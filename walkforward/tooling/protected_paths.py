@@ -1,0 +1,103 @@
+"""Fail an agent PR that touches protected paths (SPEC §9.4).
+
+The research agent may not change the engine, metrics, evaluator, live trading
+code, promotion gates, their tests, secrets, live configs, CI config or its own
+instructions. CI runs this on every PR from an `agent/` branch:
+
+    python -m walkforward.tooling.protected_paths --base origin/main
+
+Only a human can merge a PR that this check fails.
+"""
+
+from __future__ import annotations
+
+import argparse
+import subprocess
+import sys
+from collections.abc import Iterable, Sequence
+
+# Directory prefixes (ending in "/") and exact files the agent may not change.
+PROTECTED: tuple[str, ...] = (
+    # Engine, metrics, evaluator, live trading, promotion gates.
+    "walkforward/engine/",
+    "walkforward/research/metrics.py",
+    "walkforward/research/deflated_sharpe.py",
+    "walkforward/research/evaluator.py",
+    "walkforward/live/",
+    # The agent's own launcher and guardrails, and these checks.
+    "walkforward/agent/",
+    "walkforward/tooling/",
+    # Their tests.
+    "tests/engine/",
+    "tests/research/test_metrics.py",
+    "tests/research/test_deflated_sharpe.py",
+    "tests/research/test_evaluator.py",
+    "tests/live/",
+    "tests/agent/",
+    "tests/tooling/",
+    # Secrets, live approval and live configs/limits.
+    ".env",
+    ".env.live",
+    "live_approval.yaml",
+    "configs/live/",
+    "configs/system.yaml",
+    # CI, build and dependency config (coverage threshold lives in pyproject).
+    ".github/",
+    ".pre-commit-config.yaml",
+    "pyproject.toml",
+    "uv.lock",
+    "Dockerfile",
+    "docker-compose.yml",
+    # The agent's instructions, settings and budget.
+    "agent/",
+)
+
+
+def is_protected(path: str) -> bool:
+    """True if `path` (repo-relative, forward slashes) is protected."""
+    path = path.removeprefix("./")
+    for rule in PROTECTED:
+        if rule.endswith("/"):
+            if path.startswith(rule):
+                return True
+        elif path == rule:
+            return True
+    return False
+
+
+def protected_changes(paths: Iterable[str]) -> list[str]:
+    """Return the protected paths among `paths`, in input order."""
+    return [p for p in paths if is_protected(p)]
+
+
+def changed_paths(base: str) -> list[str]:
+    """Paths changed between the merge base with `base` and HEAD (renames count as both sides)."""
+    out = subprocess.run(
+        ["git", "diff", "--name-only", "--no-renames", "-z", f"{base}...HEAD"],
+        check=True,
+        capture_output=True,
+        text=True,
+    ).stdout
+    return [p for p in out.split("\0") if p]
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Check explicit paths, or the diff against `--base`. Returns an exit code."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--base", help="git ref to diff against, e.g. origin/main")
+    parser.add_argument("paths", nargs="*", help="paths to check instead of a git diff")
+    args = parser.parse_args(argv)
+    if not args.paths and not args.base:
+        parser.error("give --base or explicit paths")
+    paths: list[str] = args.paths or changed_paths(args.base)
+    hits = protected_changes(paths)
+    for path in hits:
+        print(f"protected path changed: {path}", file=sys.stderr)
+    if hits:
+        print(f"{len(hits)} protected path(s); a human must review and merge", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":  # pragma: no cover
+    raise SystemExit(main())
