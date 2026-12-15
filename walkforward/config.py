@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import date
 from enum import StrEnum
 from pathlib import Path
 from typing import Any, TypeVar
@@ -113,6 +114,44 @@ class EvaluatorConfig(StrictModel):
     research_cutoff_months: int = Field(default=6, ge=1)
 
 
+class QualityThresholds(StrictModel):
+    """Data-quality report thresholds (§3.4). A move beyond these with no corporate action is an error."""
+
+    max_abs_daily_return: float = Field(default=0.25, gt=0)
+    max_abs_bar_return: float = Field(default=0.08, gt=0)
+    allowlist: Path = Path("configs/data_quality_allowlist.yaml")
+
+
+class DataConfig(StrictModel):
+    """Historical data, cache and fetch limits (§3)."""
+
+    root: Path = Path("data")
+    # Earliest date each feed has history (probed 2026-12: SIP from 2016, IEX from 2018-11-01).
+    history_start: dict[str, date] = Field(
+        default_factory=lambda: {"sip": date(2016, 1, 1), "iex": date(2018, 11, 1)}
+    )
+    sip_delay_minutes: int = Field(default=16, ge=15)
+    rate_limit_per_minute: int = Field(default=190, ge=1, le=200)
+    max_retries: int = Field(default=5, ge=0)
+    symbols_per_request: int = Field(default=100, ge=1)
+    request_timeout_seconds: float = Field(default=60.0, gt=0)
+    # Disk caps per dataset ("<feed>/<timeframe>", "actions"), in GB; others use default_budget_gb.
+    budgets_gb: dict[str, float] = Field(default_factory=dict)
+    default_budget_gb: float = Field(default=20.0, gt=0)
+    quality: QualityThresholds = QualityThresholds()
+
+    @model_validator(mode="after")
+    def _budgets_positive(self) -> DataConfig:
+        bad = [k for k, v in self.budgets_gb.items() if v <= 0]
+        if bad:
+            raise ValueError(f"data.budgets_gb must be positive: {bad}")
+        return self
+
+    def budget_bytes(self, dataset: str) -> int:
+        """Disk cap for a dataset, in bytes."""
+        return int(self.budgets_gb.get(dataset, self.default_budget_gb) * 1024**3)
+
+
 class SystemConfig(StrictModel):
     """Top-level `configs/system.yaml`."""
 
@@ -121,6 +160,7 @@ class SystemConfig(StrictModel):
     portfolio: PortfolioConfig = PortfolioConfig()
     agent: AgentConfig
     evaluator: EvaluatorConfig = EvaluatorConfig()
+    data: DataConfig = DataConfig()
 
 
 M = TypeVar("M", bound=BaseModel)

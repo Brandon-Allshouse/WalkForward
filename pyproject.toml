@@ -60,13 +60,15 @@ select = ["E", "W", "F", "I", "B", "UP", "SIM", "RUF", "PL", "N", "C4", "PT", "P
 ignore = [
     "PLR2004",  # magic values are fine in tests and comparisons; configs hold the tunables
     "PLR0913",  # strategies and models legitimately take many parameters
+    "PLR0917",  # data APIs naturally take (symbols, start, end, timeframe, feed) positionally
 ]
 
 [tool.ruff.lint.isort]
 known-first-party = ["walkforward", "tests"]
 
 [tool.ruff.lint.per-file-ignores]
-"tests/**" = ["PLR0915", "PLC0415"]
+# Tests hold literal fixtures (API payloads, HTML) that read best on one line.
+"tests/**" = ["PLR0915", "PLC0415", "E501", "PLR0911"]
 
 # ---------------------------------------------------------------- mypy
 [tool.mypy]
@@ -75,6 +77,16 @@ strict = true
 warn_unreachable = true
 files = ["walkforward", "tests"]
 plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+# yfinance ships no type information; it is only called through an injectable wrapper.
+module = ["yfinance", "yfinance.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# pandas_market_calendars ships no type information; wrapped by walkforward.data.calendar.
+module = ["pandas_market_calendars", "pandas_market_calendars.*"]
+ignore_missing_imports = true
 
 # ---------------------------------------------------------------- pytest
 [tool.pytest.ini_options]

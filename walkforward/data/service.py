@@ -1,0 +1,321 @@
+"""Wiring and pipelines behind the data CLI: fetch, quality report, universe build.
+
+`open_data` builds the cache, action store and sources from `configs/system.yaml`
+and `.env`. Offline contexts have no sources at all, so nothing can reach the network.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from collections.abc import Callable, Iterator, Sequence
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+
+import httpx
+import pandas as pd
+
+from walkforward.config import SystemConfig
+from walkforward.data.adjustments import action_dates
+from walkforward.data.bars import Feed, Timeframe
+from walkforward.data.cache import BarCache, FetchReport, dataset_name
+from walkforward.data.calendar import MarketCalendar
+from walkforward.data.corporate_actions import ActionStore, CacheMissError
+from walkforward.data.manifest import Manifest
+from walkforward.data.quality import QualityReport, check_bars, load_allowlist
+from walkforward.data.ratelimit import RateLimiter
+from walkforward.data.sources import alpaca, reference
+from walkforward.data.sources.base import BarSource
+from walkforward.data.sources.yfinance import YFinanceBarSource
+from walkforward.data.symbols import select_candidates
+from walkforward.data.universe import build_universe, turnover
+from walkforward.secrets import Secrets
+
+log = logging.getLogger(__name__)
+
+REFERENCE_MAX_AGE = timedelta(days=30)
+
+
+@dataclass
+class DataContext:
+    """Everything the data commands need."""
+
+    config: SystemConfig
+    root: Path
+    calendar: MarketCalendar
+    manifest: Manifest
+    cache: BarCache
+    actions: ActionStore
+    alpaca_http: alpaca.AlpacaHttp | None = None
+    web: httpx.Client | None = None
+    now: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
+
+    def close(self) -> None:
+        if self.alpaca_http is not None:
+            self.alpaca_http.close()
+        if self.web is not None:
+            self.web.close()
+
+
+def open_data(
+    config: SystemConfig,
+    secrets: Secrets | None,
+    *,
+    offline: bool = False,
+    transport: httpx.BaseTransport | None = None,
+    yfinance_source: BarSource | None = None,
+    now: Callable[[], datetime] = lambda: datetime.now(UTC),
+) -> DataContext:
+    """Build a data context. Online contexts need Alpaca keys in `secrets`."""
+    dc = config.data
+    root = dc.root
+    calendar = MarketCalendar()
+    manifest = Manifest(root / "manifest.sqlite")
+    history = {Feed(k): v for k, v in dc.history_start.items()}
+    http: alpaca.AlpacaHttp | None = None
+    web: httpx.Client | None = None
+    sources: dict[Feed, BarSource] = {}
+    action_source = None
+    delay = timedelta(minutes=dc.sip_delay_minutes)
+    if not offline:
+        if secrets is None:
+            raise ValueError("online data access needs secrets")
+        http = alpaca.AlpacaHttp(
+            secrets.require("alpaca_api_key"),
+            secrets.require("alpaca_secret_key"),
+            limiter=RateLimiter(dc.rate_limit_per_minute),
+            retries=dc.max_retries,
+            timeout=dc.request_timeout_seconds,
+            transport=transport,
+        )
+        web = httpx.Client(timeout=dc.request_timeout_seconds, transport=transport, follow_redirects=True)
+        sources = {
+            Feed.SIP: alpaca.AlpacaBarSource(http, Feed.SIP, sip_delay=delay, now=now),
+            Feed.IEX: alpaca.AlpacaBarSource(http, Feed.IEX, sip_delay=delay, now=now),
+            Feed.YFINANCE: yfinance_source or YFinanceBarSource(),
+        }
+        action_source = alpaca.AlpacaActionSource(http)
+    cache = BarCache(
+        root,
+        calendar,
+        manifest,
+        sources=sources,
+        history_start=history,
+        budget_bytes=dc.budget_bytes,
+        symbols_per_request=dc.symbols_per_request,
+        final_delay=delay,
+        now=now,
+    )
+    actions = ActionStore(
+        root, manifest, action_source, symbols_per_request=dc.symbols_per_request, today=lambda: now().date()
+    )
+    return DataContext(config, root, calendar, manifest, cache, actions, http, web, now)
+
+
+# ---------------------------------------------------------------- symbols
+def universe_path(ctx: DataContext) -> Path:
+    return ctx.root / "universe" / "universe.parquet"
+
+
+def resolve_symbols(ctx: DataContext, spec: str) -> list[str]:
+    """`core`, `universe` (every symbol that was ever a member), or a comma-separated list."""
+    key = spec.strip().lower()
+    if key == "core":
+        return list(ctx.config.universe.core)
+    if key == "universe":
+        path = universe_path(ctx)
+        if not path.exists():
+            raise FileNotFoundError("no universe built yet: run `wf universe build`")
+        return sorted(set(pd.read_parquet(path)["symbol"]))
+    symbols = [s.strip().upper() for s in spec.split(",") if s.strip()]
+    if not symbols:
+        raise ValueError("no symbols given")
+    return symbols
+
+
+# ---------------------------------------------------------------- fetch
+@dataclass
+class FetchSummary:
+    bars: FetchReport
+    action_calls: int
+
+
+def fetch(
+    ctx: DataContext, symbols: Sequence[str], start: date, end: date, timeframe: Timeframe, feed: Feed
+) -> FetchSummary:
+    """Fetch missing bars (and corporate actions, for Alpaca feeds) into the cache."""
+    report = ctx.cache.ensure(symbols, start, end, timeframe, feed)
+    action_calls = 0
+    if feed in (Feed.SIP, Feed.IEX):
+        first = max(start, ctx.cache.history_start.get(feed, start))
+        action_calls = ctx.actions.ensure(symbols, first, end)
+    return FetchSummary(report, action_calls)
+
+
+# ---------------------------------------------------------------- quality
+def quality(
+    ctx: DataContext, symbols: Sequence[str], start: date, end: date, timeframe: Timeframe, feed: Feed
+) -> QualityReport:
+    """Quality report over cached data only (never fetches).
+
+    Checks one symbol at a time, so memory stays bounded for years of minute bars.
+    """
+    dataset = dataset_name(feed, timeframe)
+    miss = ctx.cache.missing(symbols, start, end, timeframe, feed)
+    if miss:
+        raise CacheMissError(
+            f"{dataset}: {len(miss)} symbol(s) not cached for {start}..{end} "
+            f"(e.g. {sorted(miss)[:5]}); run `wf fetch` first"
+        )
+    acts = action_dates(ctx.actions.read(symbols))
+    expected = ctx.cache.available_sessions(feed, start, end)
+    allowlist = load_allowlist(ctx.config.data.quality.allowlist)
+    report = QualityReport(dataset, start, end, list(symbols), 0)
+    for symbol in symbols:
+        bars = ctx.cache.read([symbol], start, end, timeframe, feed)
+        part = check_bars(
+            bars,
+            dataset=dataset,
+            calendar=ctx.calendar,
+            timeframe=timeframe,
+            start=start,
+            end=end,
+            expected_sessions=expected,
+            symbols=[symbol],
+            action_dates=acts,
+            thresholds=ctx.config.data.quality,
+            allowlist=allowlist,
+        )
+        report.bars += part.bars
+        report.issues.extend(part.issues)
+    return report
+
+
+def write_quality_report(report: QualityReport, out_dir: Path) -> tuple[Path, Path]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    stem = f"quality_{report.dataset.replace('/', '_')}_{report.start}_{report.end}"
+    md, js = out_dir / f"{stem}.md", out_dir / f"{stem}.json"
+    md.write_text(report.to_markdown(), encoding="utf-8")
+    js.write_text(report.to_json(), encoding="utf-8")
+    return md, js
+
+
+# ---------------------------------------------------------------- reference data
+def _reference_paths(ctx: DataContext, name: str) -> tuple[Path, Path]:
+    d = ctx.root / "reference"
+    return d / f"{name}.parquet", d / f"{name}.meta.json"
+
+
+def load_reference(
+    ctx: DataContext, name: str, fetcher: Callable[[], pd.DataFrame], *, refresh: bool, source: str
+) -> pd.DataFrame:
+    """Reference table from disk, re-fetched when missing, older than 30 days, or `refresh`."""
+    data, meta = _reference_paths(ctx, name)
+    if data.exists() and meta.exists() and not refresh:
+        fetched = datetime.fromisoformat(json.loads(meta.read_text(encoding="utf-8"))["fetched_at"])
+        if ctx.now() - fetched < REFERENCE_MAX_AGE:
+            return pd.read_parquet(data)
+    df = fetcher()
+    data.parent.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(data, index=False)
+    meta.write_text(
+        json.dumps({"fetched_at": ctx.now().isoformat(), "source": source, "rows": len(df)}, indent=2),
+        encoding="utf-8",
+    )
+    return df
+
+
+def candidate_symbols(ctx: DataContext, *, refresh: bool) -> tuple[list[str], dict[str, str]]:
+    """Stock-universe candidates from Alpaca assets, NASDAQ Trader and S&P 500 removals."""
+    http, web = ctx.alpaca_http, ctx.web
+    if http is None or web is None:
+        cached = all(
+            _reference_paths(ctx, n)[0].exists()
+            for n in ("alpaca_assets", "symbol_directory", "sp500_changes")
+        )
+        if not cached:
+            raise ValueError(
+                "candidate symbols need network access the first time (reference data not cached)"
+            )
+
+    def assets() -> pd.DataFrame:
+        assert http is not None
+        return pd.concat(
+            [alpaca.fetch_assets(http, "active"), alpaca.fetch_assets(http, "inactive")], ignore_index=True
+        )
+
+    def directory() -> pd.DataFrame:
+        assert web is not None
+        return reference.fetch_symbol_directory(web)
+
+    def changes() -> pd.DataFrame:
+        assert web is not None
+        return reference.fetch_sp500_changes(web)
+
+    a = load_reference(ctx, "alpaca_assets", assets, refresh=refresh, source="alpaca /v2/assets")
+    d = load_reference(ctx, "symbol_directory", directory, refresh=refresh, source="nasdaqtrader.com SymDir")
+    c = load_reference(
+        ctx, "sp500_changes", changes, refresh=refresh, source=f"wikipedia {reference.SP500_HISTORY_PAGE}"
+    )
+    first = ctx.cache.history_start.get(Feed.SIP, date(2016, 1, 1))
+    removed = c.loc[(c["removed"] != "") & (pd.to_datetime(c["date"]).dt.date >= first), "removed"]
+    return select_candidates(a, d, removed)
+
+
+# ---------------------------------------------------------------- universe
+@dataclass
+class UniverseResult:
+    universe: pd.DataFrame
+    candidates: int
+    fetch: FetchSummary | None
+    path: Path
+
+
+def build_universe_pipeline(
+    ctx: DataContext, *, end: date, refresh_reference: bool = False, offline: bool = False
+) -> UniverseResult:
+    """Candidates → daily SIP bars and actions → monthly point-in-time universe, saved to disk."""
+    candidates, _excluded = candidate_symbols(ctx, refresh=refresh_reference)
+    history_start = ctx.cache.history_start.get(Feed.SIP, date(2016, 1, 1))
+    summary = None if offline else fetch(ctx, candidates, history_start, end, Timeframe.DAY1, Feed.SIP)
+
+    def per_symbol() -> Iterator[tuple[str, pd.DataFrame]]:
+        for symbol in candidates:
+            yield symbol, ctx.cache.read([symbol], history_start, end, Timeframe.DAY1, Feed.SIP)
+
+    uni = build_universe(
+        per_symbol(),
+        calendar=ctx.calendar,
+        history_start=history_start,
+        start=history_start,
+        end=end,
+        config=ctx.config.universe,
+    )
+    path = universe_path(ctx)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    uni.to_parquet(path, index=False)
+    (path.parent / "universe.md").write_text(universe_summary(uni, len(candidates)), encoding="utf-8")
+    return UniverseResult(uni, len(candidates), summary, path)
+
+
+def universe_summary(uni: pd.DataFrame, candidates: int) -> str:
+    if uni.empty:
+        return "# Universe\n\nEmpty.\n"
+    months = uni["effective_date"].nunique()
+    sizes = uni.groupby("effective_date").size()
+    turn = turnover(uni).dropna()
+    ever = uni["symbol"].nunique()
+    latest = uni[uni["effective_date"] == uni["effective_date"].max()].sort_values("rank")
+    lines = [
+        "# Point-in-time stock universe",
+        "",
+        f"{candidates:,} candidates; {months} monthly rebalances from {uni['effective_date'].min()} to "
+        f"{uni['effective_date'].max()}; {ever} distinct symbols ever members.",
+        f"Members per month: min {sizes.min()}, max {sizes.max()}. Mean monthly turnover {turn.mean():.1%}.",
+        "",
+        f"## Latest ({latest['effective_date'].iloc[0]})",
+        "",
+        ", ".join(latest["symbol"]),
+    ]
+    return "\n".join(lines) + "\n"
