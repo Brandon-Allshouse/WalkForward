@@ -23,6 +23,17 @@ portfolio:
   max_holding_days: 5
   intraday_flatten_minutes_before_close: 5
 
+costs:                     # default cost model (SPEC §3.3); calibrated from paper fills in milestone 6
+  half_spread_bps: 4.0     # per side
+  participation_threshold: 0.01
+  participation_penalty_bps: 5.0   # extra bps per percentage point of bar volume above the threshold
+  commission_per_share: 0.0
+  borrow_fee_annual: 0.005
+  multiplier: 1.0          # cost stress tests use 1.5 and 2.0
+
+execution:
+  participation_rate: 0.10 # a fill takes at most 10% of a bar's volume; the rest stays pending
+
 agent:
   autonomy: auto_shadow        # off | propose | auto_shadow (start in propose, §17 M7)
   auth: subscription           # subscription | api

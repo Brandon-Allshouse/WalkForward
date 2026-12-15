@@ -152,3 +152,68 @@
 ### Next
 - Milestone 2 (engine) can read everything offline via `get_bars(..., offline=True)`.
 - No keys beyond Alpaca were needed; FRED/SEC keys come with feature family J/L (milestone 5).
+
+## Milestone 2: backtest engine (2026-12-15)
+
+### Built (`walkforward/engine/`, `walkforward/strategies/`)
+- **`DataView` / `BarStore`**: bars (and any precomputed feature columns) as per-symbol numpy
+  arrays; every accessor cuts at the current bar by binary search; asking for a later timestamp
+  raises `LookaheadError`. Strategies never get the underlying store.
+- **`Clock`**: every distinct bar timestamp across symbols, with session context.
+- **Orders and fills** (`orders.py`): market, limit, stop; DAY/GTC; statuses; exit reasons
+  (strategy, forced intraday close, forced holding limit); rejections log.
+- **`SimBroker`**: next-bar fills; limit orders need a trade *through* the limit and never fill
+  worse than it; stops fill at the worse of open and stop; partial fills capped at 10% of bar
+  volume; no fills on halted/missing bars; sells before buys; buys capped by cash; with shorting
+  off, sells can't overshoot into a short at fill time.
+- **`DefaultCostModel`**: 4 bps per side + 5 bps per point of volume participation above 1%,
+  $0 commission, borrow fee on shorts, stress multiplier (`costs:` in `configs/system.yaml`).
+- **`Portfolio`**: cash, signed positions with average cost and open session, realized P&L,
+  costs, dividends, fills and equity curve; splits and dividends applied to holdings.
+- **`Backtest`**: the event loop; target weights or orders → orders with limits enforced (10% per
+  position, 100% gross, no shorts, whole shares, no new intraday exposure near the close, no adding
+  to a position being force-closed); forced exits (intraday flatten before each close including
+  half-days; 5-session holding limit); corporate actions and borrow fees at session changes.
+- **`Strategy` / `Context`** (`strategies/base.py`) and the **`BuyAndHold`** benchmark.
+
+### Bugs found and fixed while building (all now covered by tests)
+- DAY orders sent on a session's last bar expired before they could fill (every daily-bar order).
+- With 15-minute bars no bar starts after 15:55, so the intraday flatten fired on the session's
+  last bar and filled the next morning (positions held overnight). Found by the property test
+  once it checked "never carried into a new session"; the exit now fills at the last bar that
+  starts by the flatten time.
+- Two open sell orders could both fill and oversell into a short with shorting off (found by the
+  property test's independent cash replay: an unexpected borrow fee).
+- The broker scanned every historical order on every bar (27M status checks for one month of
+  minute bars); it now keeps an index of open orders. One month went from 5.3 s to 0.9 s.
+
+### Results
+- **Tests:** 335 pass (Python 3.12 and 3.11), 333 + 2 expected skips in Docker with networking
+  off; **coverage 99.45%**; ruff and `mypy --strict` clean (158 files). Includes:
+  - hand-computed accounting, fill-rule and cost tests;
+  - lookahead: future access raises; an oracle that knows the next close still loses exactly the
+    hand-computed $3,940 because it fills at the next bar;
+  - doubling costs strictly lowers P&L;
+  - property tests (hypothesis, random prices and random orders/targets, 5- and 15-minute and
+    daily bars, liquid and thin volume): replaying the fill log independently reproduces cash and
+    equity on every bar; cash never negative; gross never above 100% beyond price drift; costs
+    never negative; no position older than 5 sessions; intraday positions flat from the flatten
+    time and never carried overnight;
+  - determinism.
+- **Real data** (`pytest -m integration --no-cov`, needs the local cache):
+  - Buy-and-hold SPY 2016-01-04 to 2026-12-14 on raw prices with real dividends: **+307.31%**
+    vs SPY's adjusted return **+307.83%** over the same period, 0.13% of final wealth apart
+    (costs $54, whole-share cash, dividends reinvested at the next open). Done-when met.
+  - Speed: 2 years of minute bars for the 15 core ETFs (2.9M bars) with a busy intraday strategy
+    (71k fills) in **~12 s** (target: a few minutes).
+
+### Decisions
+- Backtests run on raw prices with splits/dividends booked in the portfolio, not on adjusted
+  prices: P&L matches a real account and order prices stay real.
+- Forced exits are GTC market orders; in very thin symbols the volume cap can stretch an exit
+  over more than one bar/day (documented in SPEC §4; property tests check the timing on liquid data).
+- Benchmarks skip the holding-period and per-position limits only (they still can't use leverage).
+
+### Next
+- Milestone 3: baseline strategies 1-6, metrics, robustness checks, deflated Sharpe, experiment
+  registry, strategy configs, run IDs, HTML reports and the `wf backtest`/`wf run`/`wf compare` CLI.

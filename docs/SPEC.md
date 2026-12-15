@@ -118,12 +118,18 @@ Event-driven, bar-by-bar. **Identical strategy code** runs in backtest, shadow s
       def on_bar(self, ctx, data: DataView) -> list[Order] | dict[str, float]: ...
       def on_end(self, ctx): ...
   ```
-- `Broker` (simulated): market orders fill at next bar's open plus costs; limit orders fill only if the next bar trades **through** the limit (touching isn't enough); stops; **partial fills** capped by a participation rate of bar volume; no fills during halts or missing bars.
-- `CostModel`: §3.3. Commission $0 by default; short borrow fee if shorting is enabled.
-- `Portfolio`: cash, positions, P&L, equity curve, full fill log. Starting cash **$100,000**.
+- `Broker` (simulated): market orders fill at next bar's open plus costs; limit orders fill only if the next bar trades **through** the limit (touching isn't enough), at the better of open and limit and never worse than the limit; stops trigger when reached and fill at the worse of open and stop; **partial fills** capped by a participation rate of bar volume (`execution.participation_rate`, 10%); no fills during halts or missing bars (zero volume or no bar).
+  - Sells are processed before buys on the same bar; buys are cut to the cash available (no leverage at fill time). With shorting off, a sell can never take a position below zero at fill time, even with several sell orders open; a sell with nothing left to sell is cancelled.
+  - DAY orders expire at the end of the session they could first fill in: an order sent on a session's last bar (e.g. after the close on daily bars) is for the next session, as with a real after-hours order.
+- `CostModel`: §3.3, configured in `configs/system.yaml` `costs:` (4 bps half-spread per side, +5 bps per percentage point of bar volume above 1%, $0 commission, 0.5%/yr borrow fee on shorts charged per session, and a `multiplier` for 1.5x/2x cost stress). Milestone 6's fitted model plugs into the same interface.
+- `Portfolio`: cash, positions, P&L, equity curve, full fill log. Starting cash **$100,000**. Backtests run on **raw** prices: splits change the share count and cost basis and dividends pay (or, for shorts, charge) cash on the ex-date, so P&L matches what an account would show. Open orders for a symbol are cancelled at a split.
 - Constraints: max 10% per position, max gross 100% (no leverage), shorting off by default (on as an experiment flag), whole shares by default.
 - **Holding-period enforcement:** intraday strategies are force-flattened 5 minutes before the session close (15:55 ET normally, 12:55 ET on half-days, from the market calendar); any position older than 5 trading days is force-closed. Both are logged as engine-forced exits.
-- Performance: minute bars for ~20 symbols × 2 years should backtest in a few minutes. Precompute features vectorized; keep fills and accounting event-driven. Profile before optimizing.
+  - The flatten exit is sent when the bar after the next one would start after the flatten time, so it fills at the last bar that starts by then: 15:55 on 1-minute bars, 15:45 on 15-minute bars. From that point, orders that add intraday exposure are rejected.
+  - Forced exits are good-till-cancelled market orders: a halted symbol exits at its next bar. While a forced exit is open, orders that add to that position are rejected.
+  - A forced exit can't trade more than the participation cap, so in very thin symbols it can take more than one bar (or day) to complete.
+  - Benchmarks (buy & hold SPY) are exempt from the holding-period and per-position limits only.
+- Performance: minute bars for ~20 symbols × 2 years should backtest in a few minutes. Precompute features vectorized (`Strategy.prepare`, sliced by the same lookahead guard; features must still be causal); keep fills and accounting event-driven. Profile before optimizing. (Measured: 2.9M bars for 15 ETFs over 2 years with 71k fills in ~12 s.)
 
 ---
 

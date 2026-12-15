@@ -6,8 +6,8 @@ A self-improving short-term trading research system: a from-scratch backtester, 
 models, and an AI research agent, all checked against data they've never seen, paper-traded with
 fake money, and built to graduate to small real-money trading.
 
-> **Status:** milestone 1 (data) in review. Historical data, cache, quality report and the
-> point-in-time stock universe are built; nothing trades yet. See [`docs/progress.md`](docs/progress.md)
+> **Status:** milestone 2 (backtest engine) in review. Data layer and a from-scratch event-driven
+> backtester are built; no strategies beyond the buy-and-hold benchmark yet. See [`docs/progress.md`](docs/progress.md)
 > and the full spec in [`docs/SPEC.md`](docs/SPEC.md).
 
 The question it answers: can a system we build find short-term edges (minutes to 5 days) that
@@ -48,6 +48,15 @@ wf universe show --date 2024-03-01
 
 Re-runs fetch only what's missing. Bars are stored raw; split/dividend adjustment is computed on read,
 point-in-time (a later split never rewrites earlier prices). In Docker: `docker compose run --rm cli fetch ...`.
+
+## Backtest engine
+
+Event-driven and bar-by-bar, written from scratch. A strategy sees history only up to the current
+bar (asking for anything later raises) and its orders fill at the next bar or later, with costs,
+volume-capped partial fills, through-the-limit limit fills, and no leverage. Raw prices with real
+splits and dividends. Intraday strategies are flattened 5 minutes before each close (half-days
+included) and nothing is held more than 5 trading days. Check: buy-and-hold SPY 2016-2026 lands
+within 0.13% of SPY's adjusted return.
 
 ## Ground rules
 
