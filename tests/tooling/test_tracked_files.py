@@ -95,8 +95,10 @@ def test_main_reads_git_index_dirty(repo: Path) -> None:
 
 
 def test_repository_itself_is_clean() -> None:
-    """The real repo must never track forbidden files."""
+    """The real repo must never track forbidden files (skipped where .git is absent, e.g. Docker)."""
     root = Path(__file__).resolve().parents[2]
+    if not (root / ".git").exists():
+        pytest.skip("not a git checkout")
     out = subprocess.run(
         ["git", "ls-files", "-z"], cwd=root, check=True, capture_output=True, text=True
     ).stdout

@@ -1,0 +1,123 @@
+"""Tests for walkforward.config."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import pytest
+import yaml
+from pydantic import ValidationError
+
+from walkforward.config import (
+    AgentAutonomy,
+    SystemConfig,
+    config_hash,
+    load_system_config,
+    load_yaml,
+)
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _minimal() -> dict[str, Any]:
+    return {
+        "universe": {"core": ["SPY", "QQQ"]},
+        "agent": {
+            "weekly": {"model": "sonnet", "max_turns": 60, "max_budget_usd": 3.0},
+            "triage": {"model": "haiku", "max_turns": 15, "max_budget_usd": 0.5},
+        },
+    }
+
+
+def _write(tmp_path: Path, data: object) -> Path:
+    path = tmp_path / "system.yaml"
+    path.write_text(yaml.safe_dump(data))
+    return path
+
+
+def test_repo_system_config_matches_spec_defaults() -> None:
+    cfg = load_system_config(REPO_ROOT / "configs" / "system.yaml")
+    assert cfg.universe.core[0] == "SPY"
+    assert len(cfg.universe.core) == 15
+    assert cfg.live_data.websocket_symbol_cap == 30
+    assert cfg.portfolio.starting_cash == 100_000
+    assert cfg.portfolio.max_position_fraction == 0.10
+    assert cfg.portfolio.max_gross_exposure == 1.0
+    assert cfg.portfolio.shorting_enabled is False
+    assert cfg.agent.monthly_budget_usd == 15.0
+    assert cfg.agent.weekly.max_budget_usd == 3.0
+    assert cfg.agent.triage.max_turns == 15
+    assert cfg.agent.autonomy is AgentAutonomy.AUTO_SHADOW
+    assert cfg.evaluator.max_evaluations_per_month == 4
+
+
+def test_minimal_config_uses_defaults(tmp_path: Path) -> None:
+    cfg = load_system_config(_write(tmp_path, _minimal()))
+    assert cfg.portfolio.max_holding_days == 5
+    assert cfg.universe.top_stocks == 100
+
+
+def test_unknown_key_rejected(tmp_path: Path) -> None:
+    data = _minimal()
+    data["universe"]["typo_key"] = 1
+    with pytest.raises(ValidationError, match="typo_key"):
+        load_system_config(_write(tmp_path, data))
+
+
+def test_duplicate_core_symbols_rejected() -> None:
+    data = _minimal()
+    data["universe"]["core"] = ["SPY", "SPY"]
+    with pytest.raises(ValidationError, match="duplicate"):
+        SystemConfig.model_validate(data)
+
+
+@pytest.mark.parametrize(
+    ("section", "key", "value"),
+    [
+        ("portfolio", "max_gross_exposure", 1.5),  # no leverage
+        ("portfolio", "max_holding_days", 6),  # never longer than 5 days
+        ("portfolio", "max_position_fraction", 0),
+        ("live_data", "websocket_symbol_cap", 0),
+    ],
+)
+def test_limits_enforced(section: str, key: str, value: float) -> None:
+    data = _minimal()
+    data[section] = {key: value}
+    with pytest.raises(ValidationError):
+        SystemConfig.model_validate(data)
+
+
+def test_run_cap_above_monthly_budget_rejected() -> None:
+    data = _minimal()
+    data["agent"]["monthly_budget_usd"] = 2.0
+    with pytest.raises(ValidationError, match="monthly budget"):
+        SystemConfig.model_validate(data)
+
+
+def test_config_is_frozen(tmp_path: Path) -> None:
+    cfg = load_system_config(_write(tmp_path, _minimal()))
+    with pytest.raises(ValidationError):
+        cfg.universe.top_stocks = 5  # type: ignore[misc]
+
+
+def test_load_yaml_empty_file(tmp_path: Path) -> None:
+    path = tmp_path / "empty.yaml"
+    path.write_text("")
+    assert load_yaml(path) == {}
+
+
+def test_load_yaml_non_mapping(tmp_path: Path) -> None:
+    path = _write(tmp_path, [1, 2])
+    with pytest.raises(ValueError, match="mapping"):
+        load_yaml(path)
+
+
+def test_config_hash_stable_and_sensitive() -> None:
+    a = SystemConfig.model_validate(_minimal())
+    b = SystemConfig.model_validate(_minimal())
+    assert config_hash(a) == config_hash(b)
+    assert len(config_hash(a)) == 64
+    changed = _minimal()
+    changed["universe"]["top_stocks"] = 50
+    assert config_hash(SystemConfig.model_validate(changed)) != config_hash(a)
