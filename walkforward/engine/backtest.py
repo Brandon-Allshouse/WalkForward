@@ -1,4 +1,343 @@
-"""Event-driven backtest loop, limits and holding-period enforcement (§4).
+"""Event-driven backtest loop with limits, forced exits and corporate actions (SPEC §4).
 
-Not implemented yet (milestone 2).
+Per clock tick (bar timestamp):
+1. New session: apply that session's corporate actions to holdings (splits, dividends) and
+   charge borrow fees on shorts held overnight.
+2. Fill orders submitted on earlier ticks against this tick's bars (`SimBroker`).
+3. Mark the portfolio at this tick's closes.
+4. Show the strategy everything up to this bar and ask for a decision.
+5. Turn the decision into orders, enforce limits (position size, gross exposure, no shorts,
+   no new intraday exposure near the close), and submit; they can fill from the next bar.
+6. Engine-forced exits: flatten intraday strategies before the session's close (5 minutes
+   by default, from the calendar so half-days are right) and close any position about to
+   exceed the maximum holding period. Both are market orders that fill at the next bar, are
+   good-till-cancelled (a halted symbol exits at its next bar), and are tagged in the fill log.
+7. End of session: DAY orders expire.
+
+Benchmarks (`Strategy.benchmark`) skip the holding-period and per-position limits only.
 """
+
+from __future__ import annotations
+
+import math
+import time
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+
+import pandas as pd
+
+from walkforward.config import CostConfig, ExecutionConfig, PortfolioConfig
+from walkforward.data.bars import BAR_COLUMNS
+from walkforward.data.calendar import MarketCalendar
+from walkforward.data.sources.base import ActionKind
+from walkforward.engine.broker import SimBroker
+from walkforward.engine.clock import Clock, Tick
+from walkforward.engine.costs import CostModel, DefaultCostModel
+from walkforward.engine.dataview import BarStore, DataView
+from walkforward.engine.orders import ExitReason, Order, Rejection, Side, TimeInForce
+from walkforward.engine.portfolio import QTY_EPSILON, Portfolio
+from walkforward.strategies.base import Context, Decision, Strategy
+
+
+@dataclass
+class BacktestResult:
+    """Everything a report needs; every number traces back to `fills`."""
+
+    strategy: str
+    equity: pd.DataFrame
+    fills: pd.DataFrame
+    orders: list[Order]
+    rejections: list[Rejection]
+    portfolio: Portfolio
+    bars: int
+    seconds: float
+    messages: list[str] = field(default_factory=list)
+
+    @property
+    def final_equity(self) -> float:
+        return self.portfolio.equity()
+
+    @property
+    def total_return(self) -> float:
+        return self.final_equity / self.portfolio.starting_cash - 1
+
+    @property
+    def forced_exits(self) -> pd.DataFrame:
+        if self.fills.empty:
+            return self.fills
+        return self.fills[self.fills["reason"] != ExitReason.STRATEGY.value]
+
+
+def _bar_length(bars: pd.DataFrame) -> pd.Timedelta:
+    """The bar size: the most common gap between consecutive timestamps (1 day if unknown)."""
+    ts = pd.DatetimeIndex(bars.index.get_level_values("timestamp").unique()).sort_values()
+    gaps = pd.Series(ts[1:] - ts[:-1])
+    if gaps.empty:
+        return pd.Timedelta(days=1)
+    return pd.Timedelta(gaps.mode().iloc[0])
+
+
+def _is_daily(bars: pd.DataFrame) -> bool:
+    ts = pd.DatetimeIndex(bars.index.get_level_values("timestamp")).tz_convert("America/New_York")
+    return bool(((ts.hour == 0) & (ts.minute == 0)).all())
+
+
+class Backtest:
+    """Runs one strategy over a bars frame (raw prices) with optional corporate actions."""
+
+    def __init__(
+        self,
+        strategy: Strategy,
+        bars: pd.DataFrame,
+        *,
+        calendar: MarketCalendar | None = None,
+        portfolio: PortfolioConfig | None = None,
+        execution: ExecutionConfig | None = None,
+        cost_model: CostModel | None = None,
+        actions: pd.DataFrame | None = None,
+        params: dict[str, object] | None = None,
+    ) -> None:
+        self.strategy = strategy
+        self.calendar = calendar or MarketCalendar()
+        self.pcfg = portfolio or PortfolioConfig()
+        self.ecfg = execution or ExecutionConfig()
+        self.cost_model = cost_model or DefaultCostModel(CostConfig())
+        self.daily = _is_daily(bars) if len(bars) else True
+        self.bar_length = _bar_length(bars)
+        if strategy.horizon == "intraday" and self.daily:
+            raise ValueError("intraday strategies need intraday bars")
+        features = strategy.prepare(bars)
+        frame = bars[list(BAR_COLUMNS)] if features is None else bars[list(BAR_COLUMNS)].join(features)
+        self.store = BarStore(frame)
+        self.view = DataView(self.store)
+        self.clock = Clock(self.store.timestamps)
+        self.broker = SimBroker(
+            self.cost_model,
+            self.ecfg.participation_rate,
+            whole_shares=not self.pcfg.fractional_shares,
+            allow_short=self.pcfg.shorting_enabled,
+        )
+        self.portfolio = Portfolio(cash=self.pcfg.starting_cash)
+        self.ctx = Context(self.calendar, params or {})
+        self.rejections: list[Rejection] = []
+        self._flatten_cache: dict[date, pd.Timestamp] = {}
+        self._actions: dict[date, list[tuple[str, str, float, float]]] = defaultdict(list)
+        if actions is not None:
+            for ex, sym, kind, ratio, amount in zip(
+                actions["ex_date"],
+                actions["symbol"],
+                actions["kind"],
+                actions["ratio"],
+                actions["amount"],
+                strict=True,
+            ):
+                self._actions[ex].append((str(sym), str(kind), float(ratio), float(amount)))
+        sessions = self.clock.sessions
+        if sessions:
+            all_days = self.calendar.sessions(sessions[0], sessions[-1] + timedelta(days=10))
+            self._session_index = {d: i for i, d in enumerate(all_days)}
+        else:
+            self._session_index = {}
+
+    # ---------------------------------------------------------------- main loop
+    def run(self) -> BacktestResult:
+        started = time.perf_counter()
+        self._refresh_context(None)
+        self.strategy.on_start(self.ctx)
+        prev_session: date | None = None
+        for tick in self.clock:
+            if tick.session != prev_session:
+                if prev_session is not None:
+                    self._new_session(tick.session)
+                prev_session = tick.session
+            bars = [self.store.bar(r) for r in self.store.rows_at(tick.index)]
+            held = {s: p.quantity for s, p in self.portfolio.positions.items()}
+            for fill in self.broker.process(bars, self.portfolio.cash, held):
+                self.portfolio.apply_fill(fill, tick.session)
+            self.portfolio.mark(tick.timestamp, {b.symbol: b.close for b in bars})
+            self.view._advance(tick.timestamp)
+            self._refresh_context(tick)
+            decision = self.strategy.on_bar(self.ctx, self.view)
+            for order in self._orders_from(decision, tick):
+                self.broker.submit(order, tick.timestamp)
+            self._forced_exits(tick)
+            if tick.last_of_session:
+                self.broker.expire_day_orders(tick.timestamp)
+        self.strategy.on_end(self.ctx)
+        return BacktestResult(
+            self.strategy.name,
+            self.portfolio.equity_frame(),
+            self.portfolio.fills_frame(),
+            list(self.broker.orders.values()),
+            self.rejections,
+            self.portfolio,
+            len(self.store),
+            time.perf_counter() - started,
+            self.ctx.messages,
+        )
+
+    def _refresh_context(self, tick: Tick | None) -> None:
+        c = self.ctx
+        if tick is not None:
+            c.timestamp, c.session = tick.timestamp, tick.session
+        c.cash = self.portfolio.cash
+        c.equity = self.portfolio.equity()
+        c.positions = {s: p.quantity for s, p in self.portfolio.positions.items()}
+        c.open_orders = self.broker.open_orders()
+
+    def _new_session(self, session: date) -> None:
+        # Overnight borrow fee on shorts carried into this session.
+        short = abs(self.portfolio.short_value())
+        if short > 0:
+            self.portfolio.charge(self.cost_model.borrow_fee(short))
+        for symbol, kind, ratio, amount in self._actions.get(session, []):
+            if kind == ActionKind.SPLIT.value and ratio > 0:
+                self.portfolio.apply_split(symbol, ratio)
+                for o in self.broker.open_orders(symbol):  # prices/quantities are stale after a split
+                    self.broker.cancel(o.id)
+            elif kind == ActionKind.DIVIDEND.value:
+                self.portfolio.apply_dividend(symbol, amount)
+
+    # ---------------------------------------------------------------- decisions -> orders
+    def _last_price(self, symbol: str) -> float | None:
+        bar = self.view.latest(symbol)
+        return bar.close if bar is not None else None
+
+    def _flatten_time(self, session: date) -> pd.Timestamp:
+        """Flatten time for a session (cached: called on every intraday bar)."""
+        cached = self._flatten_cache.get(session)
+        if cached is None:
+            _, close = self.calendar.open_close(session)
+            cached = close - pd.Timedelta(minutes=self.pcfg.intraday_flatten_minutes_before_close)
+            self._flatten_cache[session] = cached
+        return cached
+
+    def _in_flatten_window(self, tick: Tick) -> bool:
+        """Intraday only: is the next bar the last chance to exit before the flatten time?
+
+        True when the bar after the next one would start after the flatten time, so an exit
+        sent now fills at the next bar: 15:55 on 1-minute bars, 15:45 on 15-minute bars
+        (earlier on half-days). Also true on a session's last bar.
+        """
+        if self.strategy.horizon != "intraday":
+            return False
+        if tick.next_timestamp is None or tick.last_of_session:
+            return True
+        return tick.next_timestamp + self.bar_length > self._flatten_time(tick.session)
+
+    def _reject(self, tick: Tick, symbol: str, detail: str, requested: float, allowed: float) -> None:
+        self.rejections.append(Rejection(tick.timestamp, symbol, detail, requested, allowed))
+
+    def _orders_from(self, decision: Decision, tick: Tick) -> list[Order]:
+        if decision is None:
+            return []
+        if isinstance(decision, dict):
+            return self._orders_from_targets(decision, tick)
+        out = []
+        for order in decision:
+            checked = self._check_order(order, tick)
+            if checked is not None:
+                out.append(checked)
+        return out
+
+    def _orders_from_targets(self, targets: dict[str, float], tick: Tick) -> list[Order]:
+        """Target weights (fraction of equity) -> orders. Symbols not listed are closed."""
+        for o in self.broker.open_orders():
+            if o.reason is ExitReason.STRATEGY:
+                self.broker.cancel(o.id)
+        weights = dict(targets)
+        for symbol, w in list(weights.items()):
+            if w < 0 and not self.pcfg.shorting_enabled:
+                self._reject(tick, symbol, "short target with shorting disabled", w, 0.0)
+                weights[symbol] = 0.0
+            elif abs(w) > self.pcfg.max_position_fraction and not self.strategy.benchmark:
+                capped = math.copysign(self.pcfg.max_position_fraction, w)
+                self._reject(tick, symbol, "target above max position", w, capped)
+                weights[symbol] = capped
+        gross = sum(abs(w) for w in weights.values())
+        if gross > self.pcfg.max_gross_exposure:
+            scale = self.pcfg.max_gross_exposure / gross
+            self._reject(
+                tick, "*", "targets above max gross exposure; scaled", gross, self.pcfg.max_gross_exposure
+            )
+            weights = {s: w * scale for s, w in weights.items()}
+        equity = self.portfolio.equity()
+        orders: list[Order] = []
+        for symbol in sorted(set(weights) | set(self.portfolio.positions)):
+            price = self._last_price(symbol)
+            if price is None or not price > 0:
+                if weights.get(symbol):
+                    self._reject(tick, symbol, "no price yet", weights[symbol], 0.0)
+                continue
+            desired = weights.get(symbol, 0.0) * equity / price
+            if not self.pcfg.fractional_shares:
+                desired = float(math.trunc(desired))
+            diff = desired - self.portfolio.quantity(symbol)
+            if abs(diff) < (QTY_EPSILON if self.pcfg.fractional_shares else 1):
+                continue
+            order = Order(symbol, Side.BUY if diff > 0 else Side.SELL, abs(diff))
+            checked = self._check_order(order, tick)
+            if checked is not None:
+                orders.append(checked)
+        return orders
+
+    def _check_order(self, order: Order, tick: Tick) -> Order | None:
+        """Enforce limits on one strategy order; may reduce its quantity. None if rejected."""
+        symbol = order.symbol
+        if symbol not in self.store.rows:
+            self._reject(tick, symbol, "unknown symbol", order.quantity, 0.0)
+            return None
+        current = self.portfolio.quantity(symbol)
+        increases = abs(current + order.side.sign * order.quantity) > abs(current) + QTY_EPSILON
+        if increases and self._in_flatten_window(tick):
+            self._reject(tick, symbol, "new intraday exposure too close to the close", order.quantity, 0.0)
+            return None
+        if increases and any(o.reason is not ExitReason.STRATEGY for o in self.broker.open_orders(symbol)):
+            self._reject(tick, symbol, "position is being force-closed", order.quantity, 0.0)
+            return None
+        qty = order.quantity
+        if order.side is Side.SELL and not self.pcfg.shorting_enabled:
+            qty = min(qty, max(current, 0.0))
+        price = self._last_price(symbol)
+        if increases and price and not self.strategy.benchmark:
+            equity = self.portfolio.equity()
+            room = self.pcfg.max_position_fraction * equity / price - abs(current)
+            gross_room = (self.pcfg.max_gross_exposure * equity - self.portfolio.gross_exposure()) / price
+            qty = min(qty, max(0.0, room), max(0.0, gross_room))
+        if not self.pcfg.fractional_shares:
+            qty = float(math.floor(qty + 1e-9))
+        if qty <= QTY_EPSILON:
+            self._reject(tick, symbol, "order exceeds limits", order.quantity, 0.0)
+            return None
+        if qty < order.quantity - QTY_EPSILON:
+            self._reject(tick, symbol, "order reduced to fit limits", order.quantity, qty)
+            order.quantity = qty
+        return order
+
+    # ---------------------------------------------------------------- forced exits
+    def _close(self, symbol: str, reason: ExitReason, tick: Tick) -> None:
+        qty = self.portfolio.quantity(symbol)
+        pending = sum(o.remaining for o in self.broker.open_orders(symbol) if o.reason is reason)
+        if pending:
+            return
+        for o in self.broker.open_orders(symbol):
+            self.broker.cancel(o.id)
+        side = Side.SELL if qty > 0 else Side.BUY
+        # GTC: if the symbol has no bar before the close (a halt), the exit fills at its next bar.
+        self.broker.submit(Order(symbol, side, abs(qty), tif=TimeInForce.GTC, reason=reason), tick.timestamp)
+
+    def _forced_exits(self, tick: Tick) -> None:
+        if not self.portfolio.positions:
+            return
+        if self.strategy.horizon == "intraday" and self._in_flatten_window(tick):
+            for symbol in list(self.portfolio.positions):
+                self._close(symbol, ExitReason.FORCED_INTRADAY_CLOSE, tick)
+            return
+        if self.strategy.benchmark or tick.next_session is None:
+            return
+        next_index = self._session_index[tick.next_session]
+        for symbol, pos in list(self.portfolio.positions.items()):
+            age_at_next = next_index - self._session_index[pos.opened_session]
+            if age_at_next >= self.pcfg.max_holding_days:
+                self._close(symbol, ExitReason.FORCED_HOLDING_LIMIT, tick)

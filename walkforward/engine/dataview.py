@@ -1,4 +1,181 @@
-"""DataView: history up to the current bar only; future access raises (§4).
+"""What a strategy is allowed to see: history up to the current bar, nothing later (SPEC §4).
 
-Not implemented yet (milestone 2).
+`BarStore` holds every bar (plus any precomputed feature columns) as per-symbol
+numpy arrays. `DataView` wraps it with a cursor at the current bar's timestamp:
+every accessor cuts at the cursor with a binary search, and asking for anything
+after it raises `LookaheadError`. Strategies never get a reference to the store.
+
+Precomputed (vectorized) features are sliced the same way, but the slicing can't
+undo a feature that was *computed* with future data: features must be causal,
+which their truncation tests check (§6.2).
 """
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+from datetime import date
+
+import numpy as np
+import pandas as pd
+
+from walkforward.data.bars import BAR_COLUMNS, NY
+
+
+class LookaheadError(RuntimeError):
+    """A strategy asked for data from after the current bar."""
+
+
+@dataclass(frozen=True)
+class Bar:
+    """One bar of one symbol."""
+
+    symbol: str
+    timestamp: pd.Timestamp
+    open: float
+    high: float
+    low: float
+    close: float
+    volume: float
+    vwap: float
+    trade_count: float
+
+
+class BarStore:
+    """All bars, time-major (for the clock) and per symbol (for history lookups)."""
+
+    def __init__(self, bars: pd.DataFrame) -> None:
+        if list(bars.index.names) != ["timestamp", "symbol"]:
+            raise ValueError("bars must be indexed by [timestamp, symbol]")
+        df = bars.sort_index()
+        if df.index.duplicated().any():
+            raise ValueError("duplicate (timestamp, symbol) bars")
+        self.fields: tuple[str, ...] = tuple(df.columns)
+        missing = [c for c in BAR_COLUMNS if c not in self.fields]
+        if missing:
+            raise ValueError(f"bars missing columns {missing}")
+        ts = pd.DatetimeIndex(df.index.get_level_values("timestamp")).tz_convert("UTC").as_unit("ns")
+        sym = df.index.get_level_values("symbol").astype(str)
+        self.symbols: tuple[str, ...] = tuple(sorted(set(sym)))
+        code = {s: i for i, s in enumerate(self.symbols)}
+        # Time-major arrays.
+        self.ts = ts.asi8
+        self.sym = np.array([code[s] for s in sym], dtype=np.int64)
+        self.values = {f: df[f].to_numpy(dtype=float) for f in self.fields}
+        self.timestamps, self._starts = np.unique(self.ts, return_index=True)
+        self._ends = np.r_[self._starts[1:], len(self.ts)]
+        # Per-symbol row indexes (in time order).
+        self.rows: dict[str, np.ndarray] = {s: np.flatnonzero(self.sym == code[s]) for s in self.symbols}
+        self.sym_ts: dict[str, np.ndarray] = {s: self.ts[r] for s, r in self.rows.items()}
+
+    def __len__(self) -> int:
+        return len(self.ts)
+
+    def rows_at(self, tick: int) -> range:
+        """Row positions of all bars at the clock's `tick`-th timestamp."""
+        return range(int(self._starts[tick]), int(self._ends[tick]))
+
+    def symbol_at(self, row: int) -> str:
+        return self.symbols[int(self.sym[row])]
+
+    def bar(self, row: int) -> Bar:
+        v = self.values
+        return Bar(
+            self.symbol_at(row),
+            pd.Timestamp(int(self.ts[row]), tz="UTC"),
+            float(v["open"][row]),
+            float(v["high"][row]),
+            float(v["low"][row]),
+            float(v["close"][row]),
+            float(v["volume"][row]),
+            float(v["vwap"][row]),
+            float(v["trade_count"][row]),
+        )
+
+
+class DataView:
+    """A strategy's read-only window onto `BarStore`, cut at the current bar."""
+
+    def __init__(self, store: BarStore) -> None:
+        self._store = store
+        self._now = np.int64(np.iinfo(np.int64).min)
+
+    def _advance(self, now: pd.Timestamp) -> None:
+        """Move the cursor (engine only). Time never goes backwards."""
+        value = np.int64(pd.Timestamp(now).as_unit("ns").value)
+        if value < self._now:
+            raise ValueError("the clock cannot go backwards")
+        self._now = value
+
+    # ---------------------------------------------------------------- properties
+    @property
+    def now(self) -> pd.Timestamp:
+        return pd.Timestamp(int(self._now), tz="UTC")
+
+    @property
+    def session(self) -> date:
+        return self.now.tz_convert(NY).date()
+
+    @property
+    def symbols(self) -> tuple[str, ...]:
+        return self._store.symbols
+
+    @property
+    def fields(self) -> tuple[str, ...]:
+        return self._store.fields
+
+    # ---------------------------------------------------------------- access
+    def _visible(self, symbol: str) -> np.ndarray:
+        """Row positions of `symbol`'s bars with timestamp <= now."""
+        if symbol not in self._store.rows:
+            raise KeyError(f"unknown symbol {symbol!r}")
+        cut = np.searchsorted(self._store.sym_ts[symbol], self._now, side="right")
+        return self._store.rows[symbol][:cut]
+
+    def values(self, symbol: str, field: str = "close", n: int | None = None) -> np.ndarray:
+        """The last `n` values (all if None) of `field` up to now, oldest first."""
+        if field not in self._store.values:
+            raise KeyError(f"unknown field {field!r}")
+        rows = self._visible(symbol)
+        if n is not None:
+            if n < 0:
+                raise ValueError("n must be non-negative")
+            rows = rows[len(rows) - n :] if n else rows[:0]
+        out: np.ndarray = self._store.values[field][rows]
+        return out
+
+    def history(self, symbol: str, field: str = "close", n: int | None = None) -> pd.Series:
+        """Like `values`, as a Series indexed by timestamp."""
+        rows = self._visible(symbol)
+        if n is not None:
+            rows = rows[max(0, len(rows) - n) :]
+        index = pd.DatetimeIndex(self._store.ts[rows], tz="UTC", name="timestamp")
+        return pd.Series(self._store.values[field][rows], index=index, name=field)
+
+    def latest(self, symbol: str) -> Bar | None:
+        """The most recent bar at or before now (None if the symbol hasn't traded yet)."""
+        rows = self._visible(symbol)
+        return self._store.bar(int(rows[-1])) if len(rows) else None
+
+    def current(self, symbol: str) -> Bar | None:
+        """The bar at exactly now, if the symbol traded in it."""
+        bar = self.latest(symbol)
+        return bar if bar is not None and bar.timestamp.value == self._now else None
+
+    def at(self, symbol: str, timestamp: pd.Timestamp) -> Bar | None:
+        """The bar at `timestamp`. Raises `LookaheadError` if `timestamp` is after now."""
+        value = pd.Timestamp(timestamp).as_unit("ns").value
+        if value > self._now:
+            raise LookaheadError(f"{symbol} at {timestamp} is after the current bar {self.now}")
+        ts = self._store.sym_ts[symbol]
+        i = np.searchsorted(ts, value)
+        if i < len(ts) and ts[i] == value:
+            return self._store.bar(int(self._store.rows[symbol][i]))
+        return None
+
+    def frame(
+        self, field: str = "close", n: int | None = None, symbols: Sequence[str] | None = None
+    ) -> pd.DataFrame:
+        """Wide frame (timestamp x symbol) of `field` for the last `n` bars per symbol."""
+        cols = {s: self.history(s, field, n) for s in (symbols or self.symbols)}
+        return pd.DataFrame(cols)

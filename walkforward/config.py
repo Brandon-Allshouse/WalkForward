@@ -63,6 +63,23 @@ class PortfolioConfig(StrictModel):
     intraday_flatten_minutes_before_close: int = Field(default=5, ge=1)
 
 
+class CostConfig(StrictModel):
+    """Default cost model (§3.3) until enough paper fills exist to calibrate one (milestone 6)."""
+
+    half_spread_bps: float = Field(default=4.0, ge=0)  # per side; spec: 3-5 bps for liquid ETFs/large caps
+    participation_threshold: float = Field(default=0.01, ge=0, le=1)  # penalty starts above 1% of bar volume
+    participation_penalty_bps: float = Field(default=5.0, ge=0)  # extra bps per percentage point above it
+    commission_per_share: float = Field(default=0.0, ge=0)
+    borrow_fee_annual: float = Field(default=0.005, ge=0)  # on short market value, accrued per session
+    multiplier: float = Field(default=1.0, ge=0)  # cost stress: 1x, 1.5x, 2x
+
+
+class ExecutionConfig(StrictModel):
+    """Simulated execution (§4)."""
+
+    participation_rate: float = Field(default=0.10, gt=0, le=1)  # max fill as a fraction of bar volume
+
+
 class AgentAutonomy(StrEnum):
     """How far the research agent's PRs may go without a human (§9.4)."""
 
@@ -158,6 +175,8 @@ class SystemConfig(StrictModel):
     universe: UniverseConfig
     live_data: LiveDataConfig = LiveDataConfig()
     portfolio: PortfolioConfig = PortfolioConfig()
+    costs: CostConfig = CostConfig()
+    execution: ExecutionConfig = ExecutionConfig()
     agent: AgentConfig
     evaluator: EvaluatorConfig = EvaluatorConfig()
     data: DataConfig = DataConfig()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -20,13 +21,15 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture(scope="module")
-def http() -> AlpacaHttp:
+def http() -> Iterator[AlpacaHttp]:
     secrets = load_secrets(REPO_ROOT / ".env")
     try:
         key, secret = secrets.require("alpaca_api_key"), secrets.require("alpaca_secret_key")
     except MissingSecretError:
         pytest.skip("Alpaca keys not configured")
-    return AlpacaHttp(key, secret, limiter=RateLimiter(100))
+    client = AlpacaHttp(key, secret, limiter=RateLimiter(100))
+    yield client
+    client.close()
 
 
 def test_sip_and_iex_history_start(http: AlpacaHttp) -> None:
