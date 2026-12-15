@@ -120,8 +120,11 @@ def test_filled_template_keys() -> None:
 
 
 def test_repo_env_template_is_empty() -> None:
-    root = Path(__file__).resolve().parents[2]
-    assert filled_template_keys((root / ".env.example").read_text(encoding="utf-8")) == []
+    """The real template ships blank (skipped where it is absent, e.g. the Docker test image)."""
+    template = Path(__file__).resolve().parents[2] / ".env.example"
+    if not template.exists():
+        pytest.skip("no .env.example in this checkout")
+    assert filled_template_keys(template.read_text(encoding="utf-8")) == []
 
 
 def test_main_flags_filled_template_on_disk(
