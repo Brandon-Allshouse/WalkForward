@@ -121,3 +121,28 @@ def test_config_hash_stable_and_sensitive() -> None:
     changed = _minimal()
     changed["universe"]["top_stocks"] = 50
     assert config_hash(SystemConfig.model_validate(changed)) != config_hash(a)
+
+
+def test_data_config_defaults_and_budget() -> None:
+    cfg = load_system_config(REPO_ROOT / "configs" / "system.yaml")
+    assert cfg.data.history_start["sip"].isoformat() == "2016-01-01"
+    assert cfg.data.history_start["iex"].isoformat() == "2018-11-01"
+    assert cfg.data.sip_delay_minutes >= 15
+    assert cfg.data.rate_limit_per_minute <= 200
+    assert cfg.data.budget_bytes("sip/1Min") == 20 * 1024**3
+    assert cfg.data.budget_bytes("unknown/1Min") == int(cfg.data.default_budget_gb * 1024**3)
+
+
+@pytest.mark.parametrize(
+    "data",
+    [
+        {"budgets_gb": {"sip/1Min": 0}},
+        {"sip_delay_minutes": 5},  # free plan needs >= 15
+        {"rate_limit_per_minute": 500},  # above Alpaca's 200/min
+    ],
+)
+def test_data_config_rejects_bad_values(data: dict[str, Any]) -> None:
+    cfg = _minimal()
+    cfg["data"] = data
+    with pytest.raises(ValidationError):
+        SystemConfig.model_validate(cfg)

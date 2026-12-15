@@ -55,11 +55,12 @@ These matter more than any model. An autonomous research loop amplifies every mi
 |---|---|---|
 | Historical minute + daily bars (primary) | **Alpaca Market Data API**, free account | Stock bars from 2016 on, any timeframe (1Min…1Day), 200 API calls/min. Use `feed=sip` for history older than 15 minutes (full market) and `feed=iex` for live. Official `alpaca-py` SDK. |
 | Daily fallback | **yfinance** | Daily only; intraday history is too short. Unofficial, may rate-limit. |
-| Live data | Alpaca websocket, IEX feed (free, up to 30 symbols) | Used by the collector and the live runner. |
+| Live data | Alpaca websocket, IEX feed (free, up to 30 symbols) | Used by the collector and the live runner. Historical IEX bars are shorter (probed 2026-12): daily from **2018-11-01**, minute from **2020-07-27**, so IEX-trained intraday models get ~6.4 years of history. Alpaca's IEX minute history also has known holes (no bars at all on 2025-03-10; see `configs/data_quality_allowlist.yaml`). |
 | Historical quotes and trades | Alpaca Market Data API | Tick-level quotes and trades for microstructure features (§6.2 G). Very large; store for core ETFs and the most liquid stocks only. |
 | News | Alpaca News API (Benzinga), historical back to 2015 plus a live websocket | Check which news access the free plan currently includes. |
 | Macro and rates | FRED API (free key, `fredapi`) | Yields, credit spreads, VIX, dollar, release calendars. Use ALFRED vintages for point-in-time values. |
 | Short interest and short volume | FINRA (free for non-commercial use) | Short interest twice a month; daily off-exchange short-sale volume. |
+| Universe reference lists | Wikipedia "Historical components of the S&P 500" changes table; NASDAQ Trader symbol directory | S&P 500 removals restore delisted large caps that Alpaca's asset list omits (e.g. TWTR, ATVI, SIVB); the NASDAQ Trader ETF flag keeps funds out of the stock universe. Cached under `data/reference/`, refreshed monthly. |
 | Company filings | SEC EDGAR (free, requires a User-Agent header) | 8-K and other filing timestamps as event features. |
 | Crypto (risk gauge) | Alpaca crypto data | Bitcoin trades 24/7, useful as an overnight/weekend risk-appetite signal. |
 
@@ -68,18 +69,21 @@ Free historical bars are the same data everyone has. Our edge in data comes from
 - **Live minute bars** (IEX) for the live universe, plus **quotes** (bid/ask/size) for the websocket symbols (§3.5), stored daily. Over time this gives us spread and order-book-top history that free historical bars don't have.
 - **Our own paper fills**: decision price, order time, fill price and time. Used to calibrate the cost model with real slippage.
 - **Derived daily snapshots:** cross-sectional stats (breadth, dispersion, sector returns), stored point-in-time.
-- Storage: Parquet partitioned by `date/symbol`. Daily integrity check; alert on gaps.
+- Storage: the collector's daily recordings are Parquet partitioned by `date/symbol`. Daily integrity check; alert on gaps. (The historical bar cache uses a different layout, §3.4.)
 
 ### 3.3 Cost model calibration
 Start with defaults (intraday 3–5 bps per side for liquid ETFs/large caps, plus a participation penalty above 1% of bar volume). Once ≥ 200 paper fills exist, fit slippage as a function of spread, volatility, time of day and order size, and use the fitted model in backtests. Re-fit monthly.
 
 ### 3.4 Requirements
 - One interface: `get_bars(symbols, start, end, timeframe) -> DataFrame` (MultiIndex `[timestamp, symbol]`; `open, high, low, close, volume, vwap, trade_count`).
-- **Local cache** in Parquet; fetch only missing ranges; backtests never hit the network.
+- **Local cache** in Parquet; fetch only missing ranges; backtests never hit the network (`get_bars(..., offline=True)` raises instead of fetching).
+  - Layout: `data/bars/<feed>/<timeframe>/symbol=<SYM>/<period>.parquet`, with `period` = `YYYY-MM` for intraday bars and `all` for daily bars. (Date/symbol partitions would mean tens of thousands of tiny files for minute data and millions for the universe's daily data.)
+  - A manifest (`data/manifest.sqlite`) records fetched session ranges per dataset and symbol, including sessions that returned no bars, plus a SHA-256 per stored file for data snapshot hashes (§10). Only sessions that closed at least 16 minutes ago are fetched or marked fetched; sessions before a feed's first available date count as unavailable, not missing.
+  - Data APIs are called over plain HTTP (httpx) rather than through the SDK's historical client, so every page request is rate-limited (190/min), counted and retried with backoff.
 - UTC tz-aware timestamps; session logic in `America/New_York`. Regular hours by default; extended hours behind a flag.
 - Holidays and half-days via `pandas_market_calendars` or Alpaca's calendar endpoint.
-- Prices: store raw bars and adjustment factors; research uses split/dividend-adjusted series (`adjustment=all`), execution and order prices always use raw prices.
-- Data-quality report: missing bars, bad prices, unexplained jumps, duplicates.
+- Prices: store **raw** bars and corporate actions (splits, dividends, spin-offs, mergers); adjustment factors are computed when reading. Research uses split/dividend-adjusted series, **point-in-time**: with `as_of=t` only actions with ex-date ≤ t are applied, so a later split never changes earlier prices. (Caching Alpaca's `adjustment=all` bars would go stale at every new split and leaks future splits into the past.) Our factors match Alpaca's `adjustment=all` to within 0.2% (integration test). Spin-offs are flagged, not price-adjusted. Execution and order prices always use raw prices.
+- Data-quality report (`wf data quality`): missing sessions, bad prices, duplicates and unexplained jumps (beyond configured thresholds on a day with no corporate action) are errors; missing intraday bars are warnings (e.g. the 2020-03 market-wide circuit-breaker halts show as 14-minute gaps). Verified findings go in `configs/data_quality_allowlist.yaml` with a reason, scoped to a dataset, `*` for market-wide gaps.
 - **Storage budget:** configurable disk cap per dataset (tick quotes/trades can reach hundreds of GB). The fetcher warns before exceeding it.
 - Secrets in `.env` (`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, `FRED_API_KEY`, `SEC_USER_AGENT`, `ANTHROPIC_API_KEY`, alert webhooks). Never committed, never printed.
 
@@ -94,7 +98,8 @@ The free plan has constraints that change what can be traded live:
 - **Core:** SPY, QQQ, IWM, DIA, plus sector ETFs (XLE, XLF, XLK, XLV, XLY, XLP, XLI, XLU, XLB), TLT, GLD.
 - **Stocks:** the top ~100 US stocks by 20-day average dollar volume, **recomputed point-in-time** each month from the data (not today's list). Keeps survivorship bias down and spreads tight.
 - Live tradable universe is the subset that fits the live data limits in §3.5.
-- Exclude: price < $10, recent IPOs (< 60 trading days), symbols with corporate actions in the last 2 days.
+- Exclude: price < $10 (raw close on the decision date), recent IPOs (< 60 sessions of data), symbols with corporate actions in the last 2 sessions (checked daily by `tradable_on`, not just at the monthly rebalance).
+- Candidates: Alpaca's active and inactive US equities on NYSE/NASDAQ/ARCA/AMEX/BATS plus tickers removed from the S&P 500 since 2016 (§3.1); minus ETFs/funds, warrants, rights, units, preferreds and notes. Membership is decided on the session before each month's first session. Because SIP data starts in 2016, no symbol has 60 sessions of history until April 2016; the universe starts then.
 
 ---
 
@@ -337,7 +342,42 @@ Defaults in `configs/system.yaml`, all adjustable:
 - Alerts to Discord or Telegram (webhook in `.env`), with email optional:
   - **Daily summary:** champion P&L, challengers' shadow P&L, trades, slippage vs model, anything unusual.
   - **Immediately:** errors, data gaps, kill-switch or loss-limit trips, promotions/demotions, an agent run that failed or exceeded its budget.
-- **Dashboard** (Streamlit, `dashboard` service): leaderboard, equity curves, live positions, champion vs challengers, agent run history and costs, journal.
+- **Dashboard** (`dashboard` service): the system's UI, specified in §11.1.
+
+### 11.1 The UI: everything visible, clean and professional
+
+One place to see everything the system knows, built so you can understand its state in seconds and trust what you read. It must look like a professional product, not a pile of default charts: clean, consistent, easy to navigate, easy to read.
+
+**Design standard (applies to every page)**
+- **One visual system:** one typeface, a restrained palette (neutral base, one accent, and fixed colors for gain/loss and for each series: our strategy, SPY, champion, challengers), consistent spacing and a consistent grid. Light and dark themes. Colors meet accessibility contrast standards and never carry meaning alone (gain/loss also shown by sign or arrow).
+- **Readable numbers:** consistent formats everywhere (currency, % with fixed decimals, bps for costs, thousands separators, dates in one format with the time zone stated). Tables right-align numbers; key figures appear as clear headline numbers with their comparison (vs SPY, vs champion, vs expectation).
+- **Honest charts:** every chart has a title, labelled axes with units, a legend only when needed, and a tooltip with exact values. Benchmarks (SPY, champion) are always one click away. No 3D, no decorative effects, no chart junk.
+- **Navigation:** a persistent sidebar of sections, breadcrumbs on detail pages, global search (strategy, model, run ID, symbol), and a shareable URL for every view and filter, so any screen can be reopened exactly. Drill-down goes summary → detail → raw (e.g. leaderboard → run → trades → a trade's fills).
+- **States:** clear loading, empty ("no paper trades yet") and error states; data freshness ("as of 15:42 ET") on every page; stale or failing data is flagged, never silently shown.
+- **Fast:** pages load in under ~2 seconds from precomputed data; heavy work happens in the pipelines, not the UI.
+- **Every number traces to its source:** each metric links to the run, fills or report it came from (§18 rule).
+- **Exports:** CSV for tables and PNG/SVG for charts.
+
+**Pages (together: everything you could need to see)**
+1. **Overview:** system health (services, heartbeat, data feed, last reconciliation), today's and month-to-date P&L for the champion vs SPY, open positions, risk-limit usage, active alerts, kill-switch state, next scheduled jobs.
+2. **Trading (paper, and live once approved):** positions, orders with their state-machine history, fills with decision vs fill price and slippage, reconciliation status, intraday flatten checks, risk-check vetoes.
+3. **Leaderboard:** every strategy and model, failures included, with forward and backtest metrics side by side at 1x and 2x costs.
+4. **Run and strategy detail:** the full §15 report interactively: equity vs SPY and champion, drawdown, monthly/daily P&L heatmap, P&L by horizon and time of day, trades, robustness checks (cost stress, deflated Sharpe with the trial count, bootstrap CIs, random-entry benchmark, delay test, sub-periods, parameter sensitivity).
+5. **Champion and challengers:** forward P&L of each, promotion/demotion gate status with how far each challenger is from passing, history of promotions and demotions.
+6. **Models:** registry versions, training windows, validation metrics, feature importance (clustered), feature and prediction drift, retraining history and sanity-check results, parity-test results.
+7. **Features:** families, ablation results, stability across folds, feed and availability lag per feature.
+8. **Market state:** the `wf market` snapshot (§6.2) with history: trend, volatility, breadth, rates, credit, news activity.
+9. **Data:** cache coverage per dataset and symbol, quality reports and their history, collector status, storage vs budget, the point-in-time universe browsable by date.
+10. **Costs:** the calibrated cost model, slippage by spread, volatility, time of day and size, and the paper-vs-backtest shadow gap over time.
+11. **Research agent:** runs, hypotheses, trials used, holdout queries, PRs and outcomes, spend vs monthly budget, cost per promoted challenger.
+12. **Experiments:** the registry: runs, global trial count, reproducibility info (commit, config, data and feature hashes).
+13. **Journal and ideas:** the research journal and ideas backlog, searchable.
+14. **Live readiness:** `wf live readiness` gates with evidence, capital-ramp stage, live vs paper tracking (read-only).
+15. **Tax:** the per-trade ledger and wash-sale flags (§12.5).
+
+**Safety:** the UI is read-only by default. Any control it offers (halt, flatten) needs an explicit confirmation and is audit-logged. It can never enable live trading, approve a version for live, or change live limits (§12.1); those stay human actions on the host.
+
+**Build:** the visual system and page skeleton come first, then pages are filled from the data each milestone already produces (pipelines write UI-friendly summaries, so the UI only reads). Streamlit is the default; if it can't meet this design standard, a dedicated web front end is considered at milestone 8 (ask before adding a substantial dependency). Tests: every page renders with fixture data, number formatting has unit tests, and each page gets a visual review against the design standard before the milestone closes.
 
 ---
 
@@ -505,7 +545,7 @@ Everything runs in containers; only Docker is needed on the host.
 | `evaluator` | Holdout evaluation service with query budget | all |
 | `retrainer` | Scheduled deterministic retraining | research + recent |
 | `agent` | Scheduled Claude Code research sessions | **research data only**; protected paths read-only |
-| `dashboard` | Streamlit on `localhost:8501` | read-only |
+| `dashboard` | The UI (§11.1), Streamlit by default, on `localhost:8501` | read-only |
 
 - Volumes on the host so data survives rebuilds: `data/`, `experiments/`, `models/`, `reports/`, `logs/`.
 - `Makefile` shortcuts: `make build test lint fetch collect-up runner-up agent-run agent-up dashboard logs down`.
@@ -520,6 +560,10 @@ The collector, runner and agent only work while the host is on. Document deployi
 Installed as a `wf` console script (`[project.scripts] wf = "walkforward.cli:main"`):
 ```
 wf fetch --universe core --timeframe 1Min --start 2018-01-01
+wf data status                           # what's cached: symbols, ranges, files, size
+wf data quality --universe core --timeframe 1Min   # quality report over the cache (no network)
+wf universe build                        # point-in-time monthly stock universe
+wf universe show --date 2024-03-01       # members (and tradable members) on a date
 wf collect                               # live data collector
 wf features build --set v1
 wf features ablate --family trend         # does this family help out-of-sample?
@@ -548,8 +592,9 @@ Reports: self-contained HTML (Plotly) per run: equity vs SPY and champion, drawd
 
 ```
 walkforward/
-  data/        sources/{alpaca,yfinance,fred,finra,sec,news}.py  cache.py  calendar.py  quality.py
-               collector.py  universe.py  snapshots.py
+  data/        sources/{base,alpaca,yfinance,reference,fred,finra,sec,news}.py  bars.py  cache.py  manifest.py
+               calendar.py  adjustments.py  corporate_actions.py  ratelimit.py  quality.py  symbols.py
+               universe.py  service.py  cli.py  collector.py  snapshots.py
   engine/      clock.py  dataview.py  broker.py  costs.py  portfolio.py  orders.py  backtest.py
   features/    base.py  registry.py  store.py  availability.py  selection.py  ablation.py
                price_action.py  trend.py  momentum.py  mean_reversion.py  volatility.py  volume_flow.py
@@ -566,7 +611,8 @@ walkforward/
   agent/       runner.py  guardrails.py
   monitoring/  alerts.py  bot.py  dashboard.py  heartbeat.py
   reports/     html_report.py
-  config.py  cli.py
+  config.py  secrets.py  cli.py
+  tooling/     tracked_files.py  protected_paths.py
 agent/         AGENT.md  settings.json  prompts/  runs/   (local only, git-ignored)
 configs/       strategies/  models/  system.yaml
 tests/         mirrors walkforward/ one-to-one, plus fixtures/ and integration/
@@ -592,7 +638,7 @@ CLAUDE.md  agent/                                   (local only, git-ignored)
 5. **Own models:** feature store and feature families A–F, H, I, M; labels; purged CV; linear then LightGBM models per horizon; model registry; model-driven strategy; `wf market`. Through the same evaluation. Then add families J, G, K, L one phase at a time, each with ablation (§6.2).
 6. **Champion/challenger:** shadow challengers, holdout evaluator with budget, automated promotion/demotion, deterministic retrainer, cost-model calibration from fills.
 7. **Research agent:** deterministic daily review (`wf review daily`, no LLM), weekly digest builder, budget gate and cost logging, then the `agent` container, `AGENT.md`, guardrails (read-only mounts, deny rules, CI protected-path check), and the weekly research run in `propose` mode. Switch to `auto_shadow` after ~4 supervised weeks.
-8. **Dashboard and polish:** Streamlit dashboard, `docs/architecture.md`, README write-up of results so far.
+8. **UI and polish:** the full UI from §11.1 (design system first, then all pages), `docs/architecture.md`, README write-up of results so far. *Done when:* every page renders from real data, meets the §11.1 design standard on review, and any metric shown can be traced to its source in two clicks or fewer.
 9. **Live readiness (still paper):** chaos tests, runbook, remote kill switch, always-on host, backups, audit log, `wf live readiness`, `wf tax export`, live broker adapter tested against the paper endpoint. *Done when:* 3 months of incident-free paper trading on the candidate version.
 10. **Live stage 1 (human-approved):** `wf live approve`, small capital, hard limits, paper running in parallel. Scale up only per 12.4.
 

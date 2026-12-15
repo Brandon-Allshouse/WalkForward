@@ -43,3 +43,24 @@ agent:
 evaluator:
   max_evaluations_per_month: 4
   research_cutoff_months: 6
+
+data:
+  root: data
+  history_start:          # earliest history per feed (probed 2026-12; IEX minute bars only from 2020-07-27)
+    sip: 2016-01-01
+    iex: 2018-11-01
+  sip_delay_minutes: 16   # free plan: SIP bars only once older than 15 minutes
+  rate_limit_per_minute: 190
+  max_retries: 5
+  symbols_per_request: 100
+  request_timeout_seconds: 60
+  budgets_gb:             # disk caps per dataset; the fetcher refuses to exceed them
+    sip/1Min: 20
+    iex/1Min: 20
+    sip/1Day: 5
+    actions: 1
+  default_budget_gb: 20
+  quality:
+    max_abs_daily_return: 0.25   # close-to-close or overnight move with no corporate action
+    max_abs_bar_return: 0.08     # bar-to-bar move inside a session
+    allowlist: configs/data_quality_allowlist.yaml

@@ -1,4 +1,263 @@
-"""Alpaca market data source: historical and live bars, quotes, trades, news (§3.1).
+"""Alpaca Market Data and asset REST APIs (SPEC §3.1), called directly over HTTP.
 
-Not implemented yet (milestone 1).
+We call the REST endpoints with httpx instead of using the SDK's historical
+client so every page request goes through our rate limiter, is counted, and is
+retried with backoff; tests mock the transport. Keys are sent only in request
+headers and never logged. Bars are always requested raw (`adjustment=raw`);
+adjustment happens in `walkforward.data.adjustments` from corporate actions.
 """
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable, Iterator, Sequence
+from datetime import UTC, date, datetime, timedelta
+from typing import Any
+
+import httpx
+import pandas as pd
+
+from walkforward.data.bars import Feed, Timeframe, empty_bars, normalize_bars
+from walkforward.data.ratelimit import RateLimiter, RetryableError, with_retries
+from walkforward.data.sources.base import ACTION_COLUMNS, ActionKind, SourceError, empty_actions
+
+log = logging.getLogger(__name__)
+
+DATA_URL = "https://data.alpaca.markets"
+PAPER_TRADING_URL = "https://paper-api.alpaca.markets"
+BARS_PAGE_LIMIT = 10_000
+ACTIONS_PAGE_LIMIT = 1_000
+
+
+def _iso(ts: datetime) -> str:
+    return pd.Timestamp(ts).tz_convert("UTC").strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+class AlpacaHttp:
+    """Authenticated, rate-limited, retrying GET with page-token pagination."""
+
+    def __init__(
+        self,
+        api_key: str,
+        secret_key: str,
+        *,
+        limiter: RateLimiter,
+        retries: int = 5,
+        timeout: float = 60.0,
+        transport: httpx.BaseTransport | None = None,
+        sleep: Callable[[float], None] | None = None,
+    ) -> None:
+        self._client = httpx.Client(
+            headers={"APCA-API-KEY-ID": api_key, "APCA-API-SECRET-KEY": secret_key},
+            timeout=timeout,
+            transport=transport,
+        )
+        self._limiter = limiter
+        self._retries = retries
+        self._sleep = sleep
+        self.calls = 0
+
+    def close(self) -> None:
+        self._client.close()
+
+    def get(self, url: str, params: dict[str, Any]) -> Any:
+        """One GET, rate-limited and retried. Returns parsed JSON."""
+
+        def attempt() -> Any:
+            self._limiter.acquire()
+            self.calls += 1
+            try:
+                resp = self._client.get(url, params=params)
+            except httpx.TransportError as exc:
+                raise RetryableError(f"network error: {type(exc).__name__}") from exc
+            if resp.status_code == 429 or resp.status_code >= 500:
+                retry_after = resp.headers.get("Retry-After")
+                raise RetryableError(f"HTTP {resp.status_code}", float(retry_after) if retry_after else None)
+            if resp.status_code in (401, 403):
+                raise SourceError(
+                    f"Alpaca rejected the request (HTTP {resp.status_code}): check ALPACA_API_KEY and "
+                    "ALPACA_SECRET_KEY in .env, and that your plan includes this data"
+                )
+            if resp.status_code >= 400:
+                raise SourceError(f"Alpaca HTTP {resp.status_code} for {url}: {resp.text[:300]}")
+            return resp.json()
+
+        kwargs: dict[str, Any] = {"retries": self._retries}
+        if self._sleep is not None:
+            kwargs["sleep"] = self._sleep
+        return with_retries(attempt, **kwargs)
+
+    def pages(self, url: str, params: dict[str, Any]) -> Iterator[Any]:
+        """Follow `next_page_token` until exhausted."""
+        token: str | None = None
+        while True:
+            page = self.get(url, {**params, "page_token": token} if token else params)
+            yield page
+            token = page.get("next_page_token")
+            if not token:
+                return
+
+
+class AlpacaBarSource:
+    """Raw historical bars from `/v2/stocks/bars`."""
+
+    name = "alpaca"
+
+    def __init__(
+        self,
+        http: AlpacaHttp,
+        feed: Feed,
+        *,
+        sip_delay: timedelta = timedelta(minutes=16),
+        now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        if feed not in (Feed.SIP, Feed.IEX):
+            raise ValueError(f"Alpaca serves sip or iex bars, not {feed}")
+        self.http = http
+        self.feed = feed
+        self._sip_delay = sip_delay
+        self._now = now
+
+    @property
+    def calls(self) -> int:
+        return self.http.calls
+
+    def fetch_bars(
+        self, symbols: Sequence[str], start: datetime, end: datetime, timeframe: Timeframe
+    ) -> pd.DataFrame:
+        if not symbols:
+            return empty_bars()
+        if self.feed is Feed.SIP:
+            # Free plan: SIP history only once it is older than 15 minutes.
+            end = min(pd.Timestamp(end), pd.Timestamp(self._now()) - self._sip_delay).to_pydatetime()
+        if end <= start:
+            return empty_bars()
+        params = {
+            "symbols": ",".join(symbols),
+            "timeframe": timeframe.value,
+            "start": _iso(start),
+            "end": _iso(end),
+            "limit": BARS_PAGE_LIMIT,
+            "adjustment": "raw",
+            "feed": self.feed.value,
+            "sort": "asc",
+        }
+        records: list[dict[str, Any]] = []
+        for page in self.http.pages(f"{DATA_URL}/v2/stocks/bars", params):
+            for symbol, bars in (page.get("bars") or {}).items():
+                records.extend({"symbol": symbol, **b} for b in bars)
+        if not records:
+            return empty_bars()
+        df = pd.DataFrame.from_records(records)
+        df = df.rename(
+            columns={
+                "t": "timestamp",
+                "o": "open",
+                "h": "high",
+                "l": "low",
+                "c": "close",
+                "v": "volume",
+                "n": "trade_count",
+                "vw": "vwap",
+            }
+        )
+        df["timestamp"] = pd.to_datetime(df["timestamp"], utc=True)
+        df = df.set_index(["timestamp", "symbol"])
+        # The API's end bound is inclusive; ours is exclusive.
+        ts = df.index.get_level_values("timestamp")
+        df = df[(ts >= pd.Timestamp(start)) & (ts < pd.Timestamp(end))]
+        return normalize_bars(df)
+
+
+def _action_rows(kind_key: str, item: dict[str, Any]) -> list[dict[str, Any]]:
+    """Map one Alpaca corporate-action record to our rows (some types concern two symbols)."""
+    ex = item.get("ex_date") or item.get("effective_date") or item.get("process_date")
+    base = {"id": str(item.get("id", "")), "ex_date": ex, "ratio": 1.0, "amount": 0.0, "detail": kind_key}
+    if kind_key in ("forward_splits", "reverse_splits", "unit_splits"):
+        ratio = float(item["new_rate"]) / float(item["old_rate"])
+        symbol = item.get("symbol") or item.get("new_symbol") or item.get("old_symbol")
+        return [{**base, "symbol": symbol, "kind": ActionKind.SPLIT.value, "ratio": ratio}]
+    if kind_key == "stock_dividends":
+        return [
+            {
+                **base,
+                "symbol": item["symbol"],
+                "kind": ActionKind.SPLIT.value,
+                "ratio": 1.0 + float(item["rate"]),
+            }
+        ]
+    if kind_key == "cash_dividends":
+        detail = (
+            "cash_dividends"
+            + (" special" if item.get("special") else "")
+            + (" foreign" if item.get("foreign") else "")
+        )
+        return [
+            {
+                **base,
+                "symbol": item["symbol"],
+                "kind": ActionKind.DIVIDEND.value,
+                "amount": float(item["rate"]),
+                "detail": detail,
+            }
+        ]
+    if kind_key == "spin_offs":
+        detail = (
+            f"spin_offs new={item.get('new_symbol')} rate={item.get('new_rate')}/{item.get('source_rate')}"
+        )
+        return [{**base, "symbol": item["source_symbol"], "kind": ActionKind.SPINOFF.value, "detail": detail}]
+    keys = ("symbol", "acquiree_symbol", "acquirer_symbol", "old_symbol", "new_symbol")
+    symbols = {str(item[k]) for k in keys if item.get(k)}
+    return [{**base, "symbol": s, "kind": ActionKind.OTHER.value} for s in sorted(symbols)]
+
+
+class AlpacaActionSource:
+    """Corporate actions from `/v1/corporate-actions`."""
+
+    def __init__(self, http: AlpacaHttp) -> None:
+        self.http = http
+
+    @property
+    def calls(self) -> int:
+        return self.http.calls
+
+    def fetch_actions(self, symbols: Sequence[str], start: date, end: date) -> pd.DataFrame:
+        if not symbols:
+            return empty_actions()
+        params = {
+            "symbols": ",".join(symbols),
+            "start": start.isoformat(),
+            "end": end.isoformat(),
+            "limit": ACTIONS_PAGE_LIMIT,
+            "sort": "asc",
+        }
+        rows: list[dict[str, Any]] = []
+        for page in self.http.pages(f"{DATA_URL}/v1/corporate-actions", params):
+            for kind_key, items in (page.get("corporate_actions") or {}).items():
+                for item in items:
+                    rows.extend(_action_rows(kind_key, item))
+        if not rows:
+            return empty_actions()
+        df = pd.DataFrame.from_records(rows)
+        df = df.dropna(subset=["ex_date", "symbol"])
+        df["ex_date"] = [date.fromisoformat(str(d)[:10]) for d in df["ex_date"]]
+        wanted = set(symbols)
+        df = df[df["symbol"].isin(wanted) & (df["ex_date"] >= start) & (df["ex_date"] <= end)]
+        df = df.drop_duplicates(subset=["id", "symbol", "kind"])
+        return df[list(ACTION_COLUMNS)].reset_index(drop=True)
+
+
+def fetch_assets(http: AlpacaHttp, status: str) -> pd.DataFrame:
+    """US equity assets (`status` = active | inactive) from the trading API's asset list."""
+    data = http.get(f"{PAPER_TRADING_URL}/v2/assets", {"status": status, "asset_class": "us_equity"})
+    rows = [
+        {
+            "symbol": a.get("symbol"),
+            "name": a.get("name") or "",
+            "exchange": a.get("exchange") or "",
+            "status": a.get("status") or status,
+            "tradable": bool(a.get("tradable")),
+        }
+        for a in data
+    ]
+    return pd.DataFrame(rows, columns=["symbol", "name", "exchange", "status", "tradable"])

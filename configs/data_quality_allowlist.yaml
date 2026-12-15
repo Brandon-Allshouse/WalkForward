@@ -1,0 +1,15 @@
+# Known, verified data-quality findings (SPEC §3.4). Each entry downgrades one finding
+# from an error to "allowed" in the report, with the reason kept for the record.
+# Add an entry only after checking it against an independent source.
+#
+# Fields: symbol ("*" = every symbol), date, check (jump | missing_session | bad_price | duplicate),
+# reason, and optionally dataset (e.g. iex/1Min; omitted = every dataset).
+entries:
+  - symbol: "*"
+    date: 2025-03-10
+    check: missing_session
+    dataset: iex/1Min
+    reason: >-
+      Alpaca's IEX minute history has no bars for this session for any symbol (re-queried
+      2026-12-15; IEX daily bars and SIP minute bars exist). Vendor gap; IEX-trained intraday
+      features have no data that day.

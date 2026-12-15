@@ -1,0 +1,44 @@
+"""Tests for loading API keys without exposing them."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from walkforward.secrets import MissingSecretError, Secrets, load_secrets
+
+
+def test_load_from_env_file_and_environment_precedence(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    env = tmp_path / ".env"
+    env.write_text("ALPACA_API_KEY=file-key\nALPACA_SECRET_KEY=file-secret  \nFRED_API_KEY=\n")
+    monkeypatch.setenv("ALPACA_API_KEY", "env-key")
+    monkeypatch.delenv("ALPACA_SECRET_KEY", raising=False)
+    monkeypatch.delenv("FRED_API_KEY", raising=False)
+    s = load_secrets(env)
+    assert s.require("alpaca_api_key") == "env-key"
+    assert s.require("alpaca_secret_key") == "file-secret"
+    assert s.fred_api_key is None
+
+
+def test_missing_file_and_missing_key(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    for var in ("ALPACA_API_KEY", "ALPACA_SECRET_KEY", "FRED_API_KEY", "SEC_USER_AGENT"):
+        monkeypatch.delenv(var, raising=False)
+    s = load_secrets(tmp_path / "nope.env")
+    with pytest.raises(MissingSecretError, match=r"ALPACA_API_KEY is not set: add it to \.env"):
+        s.require("alpaca_api_key")
+
+
+def test_values_never_shown() -> None:
+    s = Secrets.model_validate({"alpaca_api_key": "PKSECRETVALUE", "alpaca_secret_key": "abc123"})
+    for text in (repr(s), str(s), s.model_dump_json()):
+        assert "PKSECRETVALUE" not in text
+        assert "abc123" not in text
+
+
+def test_blank_value_counts_as_missing() -> None:
+    s = Secrets.model_validate({"alpaca_api_key": "   "})
+    with pytest.raises(MissingSecretError):
+        s.require("alpaca_api_key")

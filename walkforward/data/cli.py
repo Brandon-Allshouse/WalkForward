@@ -1,0 +1,196 @@
+"""Data commands: `wf fetch`, `wf data status|quality`, `wf universe build|show`."""
+
+from __future__ import annotations
+
+import logging
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from datetime import UTC, date, datetime
+from pathlib import Path
+from typing import Annotated
+
+import pandas as pd
+import typer
+
+from walkforward.config import load_system_config
+from walkforward.data import service
+from walkforward.data.adjustments import action_dates
+from walkforward.data.bars import Feed, Timeframe
+from walkforward.data.cache import BudgetExceededError
+from walkforward.data.corporate_actions import CacheMissError
+from walkforward.data.sources.base import SourceError
+from walkforward.data.universe import members_on, tradable_on
+from walkforward.secrets import MissingSecretError, load_secrets
+
+data_app = typer.Typer(help="Cached market data: status and quality.", no_args_is_help=True)
+universe_app = typer.Typer(help="Point-in-time stock universe.", no_args_is_help=True)
+
+# Expected failures: print the message (never a traceback with secrets in scope) and exit 1.
+_USER_ERRORS = (
+    MissingSecretError,
+    CacheMissError,
+    BudgetExceededError,
+    SourceError,
+    FileNotFoundError,
+    ValueError,
+)
+
+
+def _today() -> date:
+    return datetime.now(UTC).date()
+
+
+def _context(offline: bool) -> service.DataContext:
+    """Build the data context from configs/system.yaml and .env (replaced in tests)."""
+    config = load_system_config()
+    return service.open_data(config, None if offline else load_secrets(), offline=offline)
+
+
+@contextmanager
+def _session(offline: bool) -> Iterator[service.DataContext]:
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+    try:
+        ctx = _context(offline)
+    except _USER_ERRORS as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    try:
+        yield ctx
+    except _USER_ERRORS as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    finally:
+        ctx.close()
+
+
+def _parse_date(value: str | None, default: Callable[[], date]) -> date:
+    return default() if value is None else date.fromisoformat(value)
+
+
+UniverseOpt = Annotated[str, typer.Option("--universe", help="core, universe, or comma-separated symbols.")]
+TimeframeOpt = Annotated[Timeframe, typer.Option("--timeframe", help="Bar size.")]
+FeedOpt = Annotated[
+    Feed, typer.Option("--feed", help="sip (full market), iex (live feed), yfinance (daily).")
+]
+StartOpt = Annotated[
+    str | None, typer.Option("--start", help="First session (YYYY-MM-DD); default: feed's first date.")
+]
+EndOpt = Annotated[str | None, typer.Option("--end", help="Last session (YYYY-MM-DD); default: today.")]
+
+
+def fetch(
+    universe: UniverseOpt = "core",
+    timeframe: TimeframeOpt = Timeframe.DAY1,
+    feed: FeedOpt = Feed.SIP,
+    start: StartOpt = None,
+    end: EndOpt = None,
+) -> None:
+    """Fetch historical bars (and corporate actions) into the local cache; re-runs fetch only gaps."""
+    with _session(offline=False) as ctx:
+        symbols = service.resolve_symbols(ctx, universe)
+        first = _parse_date(start, lambda: ctx.cache.history_start.get(feed, date(2016, 1, 1)))
+        last = _parse_date(end, _today)
+        summary = service.fetch(ctx, symbols, first, last, timeframe, feed)
+        r = summary.bars
+        used = ctx.manifest.dataset_bytes(r.dataset) / 1024**2
+        typer.echo(
+            f"{r.dataset}: {len(symbols)} symbols, {first}..{last}: {r.requests} requests, "
+            f"{r.calls} API calls, {r.rows:,} bars written; "
+            f"corporate actions: {summary.action_calls} API calls; "
+            f"dataset size {used:,.1f} MB"
+        )
+
+
+@data_app.command("status")
+def status() -> None:
+    """Datasets in the cache: symbols, covered range, files, rows and size."""
+    with _session(offline=True) as ctx:
+        rows = ctx.manifest.summary()
+        if not rows:
+            typer.echo("cache is empty: run `wf fetch`")
+            return
+        for r in rows:
+            typer.echo(
+                f"{r['dataset']:<14} {r['symbols']:>6} symbols  {r['first']}..{r['last']}  "
+                f"{r['partitions']:>6} files  {r['rows']:>12,} rows  {int(r['bytes']) / 1024**2:>9,.1f} MB"  # type: ignore[call-overload]
+            )
+
+
+@data_app.command("quality")
+def quality(
+    universe: UniverseOpt = "core",
+    timeframe: TimeframeOpt = Timeframe.DAY1,
+    feed: FeedOpt = Feed.SIP,
+    start: StartOpt = None,
+    end: EndOpt = None,
+    out: Annotated[Path, typer.Option(help="Report directory.")] = Path("reports/quality"),
+) -> None:
+    """Data-quality report over cached data (no network). Exits 1 if there are errors."""
+    with _session(offline=True) as ctx:
+        symbols = service.resolve_symbols(ctx, universe)
+        first = _parse_date(start, lambda: ctx.cache.history_start.get(feed, date(2016, 1, 1)))
+        last = _parse_date(end, _today)
+        report = service.quality(ctx, symbols, first, last, timeframe, feed)
+        md, _ = service.write_quality_report(report, out)
+        typer.echo(
+            f"{report.dataset} {first}..{last}: {'CLEAN' if report.clean else 'NOT CLEAN'} - "
+            f"{len(report.errors)} errors, {len(report.warnings)} warnings, {len(report.allowed)} allowed "
+            f"({report.bars:,} bars). Report: {md}"
+        )
+        for issue in report.errors[:10]:
+            typer.echo(f"  {issue.symbol} {issue.check} {issue.session or ''}: {issue.detail}")
+        if not report.clean:
+            raise typer.Exit(1)
+
+
+@universe_app.command("build")
+def universe_build(
+    end: EndOpt = None,
+    refresh_reference: Annotated[
+        bool, typer.Option("--refresh-reference", help="Re-download asset lists and S&P 500 changes.")
+    ] = False,
+    offline: Annotated[bool, typer.Option("--offline", help="Use only cached data.")] = False,
+) -> None:
+    """Build the monthly point-in-time stock universe (fetches daily bars for all candidates)."""
+    with _session(offline=offline) as ctx:
+        result = service.build_universe_pipeline(
+            ctx, end=_parse_date(end, _today), refresh_reference=refresh_reference, offline=offline
+        )
+        uni = result.universe
+        fetched = (
+            f"; fetched with {result.fetch.bars.calls + result.fetch.action_calls} API calls"
+            if result.fetch
+            else ""
+        )
+        months = uni["effective_date"].nunique() if not uni.empty else 0
+        typer.echo(
+            f"universe: {result.candidates:,} candidates, {months} months, "
+            f"{uni['symbol'].nunique() if not uni.empty else 0} distinct members{fetched}. "
+            f"Saved {result.path}"
+        )
+
+
+@universe_app.command("show")
+def universe_show(
+    on: Annotated[str | None, typer.Option("--date", help="Date (YYYY-MM-DD); default today.")] = None,
+) -> None:
+    """Members in force on a date, and which are tradable (no recent corporate action)."""
+    with _session(offline=True) as ctx:
+        path = service.universe_path(ctx)
+        if not path.exists():
+            raise FileNotFoundError("no universe built yet: run `wf universe build`")
+        uni = pd.read_parquet(path)
+        day = _parse_date(on, _today)
+        members = members_on(uni, day)
+        acts = action_dates(ctx.actions.read(members))
+        tradable = (
+            set(
+                tradable_on(uni, day, ctx.calendar, acts, ctx.config.universe.corporate_action_exclusion_days)
+            )
+            if ctx.calendar.is_session(day)
+            else set(members)
+        )
+        blocked = [s for s in members if s not in tradable]
+        typer.echo(f"{len(members)} members on {day}: {', '.join(members)}")
+        if blocked:
+            typer.echo(f"not tradable (recent corporate action): {', '.join(blocked)}")

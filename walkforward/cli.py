@@ -15,6 +15,7 @@ import typer
 
 from walkforward import __version__
 from walkforward.config import config_hash, load_system_config
+from walkforward.data.cli import data_app, fetch, universe_app
 
 NOT_IMPLEMENTED_EXIT = 2
 
@@ -32,8 +33,11 @@ for _name, _sub in (
     ("live", live_app),
     ("tax", tax_app),
     ("config", config_app),
+    ("data", data_app),
+    ("universe", universe_app),
 ):
     app.add_typer(_sub, name=_name)
+app.command("fetch")(fetch)
 
 
 def _version_callback(value: bool) -> None:
@@ -67,7 +71,6 @@ def config_check(
 
 # (typer app, command name, milestone that implements it, help text)
 _STUBS: list[tuple[typer.Typer, str, int, str]] = [
-    (app, "fetch", 1, "Fetch historical bars into the local cache."),
     (app, "collect", 4, "Run the live data collector."),
     (features_app, "build", 5, "Build a feature set."),
     (features_app, "ablate", 5, "Test whether a feature family helps out of sample."),

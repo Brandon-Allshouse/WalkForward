@@ -6,7 +6,8 @@ A self-improving short-term trading research system: a from-scratch backtester, 
 models, and an AI research agent, all checked against data they've never seen, paper-traded with
 fake money, and built to graduate to small real-money trading.
 
-> **Status:** milestone 0 (repo setup). Nothing trades yet. See [`docs/progress.md`](docs/progress.md)
+> **Status:** milestone 1 (data) in review. Historical data, cache, quality report and the
+> point-in-time stock universe are built; nothing trades yet. See [`docs/progress.md`](docs/progress.md)
 > and the full spec in [`docs/SPEC.md`](docs/SPEC.md).
 
 The question it answers: can a system we build find short-term edges (minutes to 5 days) that
@@ -31,6 +32,22 @@ uv run pytest
 uv run pre-commit install   # ruff, mypy and the tracked-files check on every commit
 uv run wf --help
 ```
+
+## Data
+
+Needs `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` (free Alpaca paper account) in `.env`.
+
+```bash
+wf fetch --universe core --timeframe 1Day          # 15 core ETFs, daily, full-market (SIP) since 2016
+wf fetch --universe core --timeframe 1Min --feed iex   # the live feed's history (from 2018-11)
+wf data status                                     # what's cached
+wf data quality --universe core --timeframe 1Min   # quality report (no network); exits 1 on errors
+wf universe build                                  # monthly point-in-time top-100 stock universe
+wf universe show --date 2024-03-01
+```
+
+Re-runs fetch only what's missing. Bars are stored raw; split/dividend adjustment is computed on read,
+point-in-time (a later split never rewrites earlier prices). In Docker: `docker compose run --rm cli fetch ...`.
 
 ## Ground rules
 
