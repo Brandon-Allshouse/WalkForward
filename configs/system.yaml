@@ -1,0 +1,45 @@
+# System-wide configuration (SPEC §3.5, §3.6, §4, §9.4, §9.5).
+# Validated by walkforward.config.SystemConfig; unknown keys are errors.
+
+universe:
+  core: [SPY, QQQ, IWM, DIA, XLE, XLF, XLK, XLV, XLY, XLP, XLI, XLU, XLB, TLT, GLD]
+  top_stocks: 100
+  dollar_volume_days: 20
+  min_price: 10.0
+  min_trading_days_since_ipo: 60
+  corporate_action_exclusion_days: 2
+
+live_data:
+  websocket_symbol_cap: 30
+  live_feed: iex
+  historical_feed: sip
+
+portfolio:
+  starting_cash: 100000.0
+  max_position_fraction: 0.10
+  max_gross_exposure: 1.0
+  shorting_enabled: false
+  fractional_shares: false
+  max_holding_days: 5
+  intraday_flatten_minutes_before_close: 5
+
+agent:
+  autonomy: auto_shadow        # off | propose | auto_shadow (start in propose, §17 M7)
+  auth: subscription           # subscription | api
+  scheduled_runs_per_week: 1
+  weekly:
+    model: sonnet
+    max_turns: 60
+    max_budget_usd: 3.0
+  triage:
+    model: haiku
+    max_turns: 15
+    max_budget_usd: 0.5
+  monthly_budget_usd: 15.0
+  max_event_runs_per_month: 2
+  max_trials_per_session: 50
+  unproductive_weeks_before_alert: 3
+
+evaluator:
+  max_evaluations_per_month: 4
+  research_cutoff_months: 6

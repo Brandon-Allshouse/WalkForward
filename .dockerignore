@@ -1,0 +1,34 @@
+# Secrets: never in an image
+.env
+.env.*
+!.env.example
+live_approval.yaml
+*.pem
+*.key
+
+# Claude / agent local files
+CLAUDE.md
+CLAUDE.local.md
+.claude
+.mcp.json
+agent
+
+# Data and outputs (mounted as volumes instead)
+data
+experiments
+models
+reports
+logs
+
+# VCS and tooling
+.git
+.github
+.venv
+**/__pycache__
+**/*.pyc
+.pytest_cache
+.mypy_cache
+.ruff_cache
+.coverage
+htmlcov
+coverage.xml

@@ -1,0 +1,102 @@
+# Services (SPEC §14). Long-running services whose code doesn't exist yet sit behind the
+# "services" profile until their milestone; runner-live is behind "live" and is never
+# started by default. Only runner-live may ever mount .env.live.
+
+x-volumes: &data-volumes
+  - ./data:/app/data
+  - ./experiments:/app/experiments
+  - ./models:/app/models
+  - ./reports:/app/reports
+  - ./logs:/app/logs
+
+x-prod: &prod
+  build:
+    context: .
+    target: prod
+  image: walkforward:prod
+  env_file:
+    - path: .env
+      required: false
+  volumes: *data-volumes
+
+services:
+  cli:
+    <<: *prod
+    profiles: [tools]
+    entrypoint: ["wf"]
+    command: ["--help"]
+
+  test:
+    build:
+      context: .
+      target: dev
+    image: walkforward:dev
+    profiles: [tools]
+    # Fixtures only: no data volumes, no .env.
+    network_mode: none
+
+  collector:
+    <<: *prod
+    profiles: [services]   # milestone 4
+    command: ["wf", "collect"]
+    restart: unless-stopped
+
+  runner:
+    <<: *prod
+    profiles: [services]   # milestone 4
+    command: ["wf", "paper"]
+    restart: unless-stopped
+    # healthcheck on the heartbeat file arrives with the runner (milestone 4)
+
+  runner-live:
+    <<: *prod
+    profiles: [live]       # human-approved only (SPEC §12); never started by default
+    command: ["wf", "live", "status"]
+    env_file:
+      - path: .env
+        required: false
+      - path: .env.live
+        required: true
+    restart: unless-stopped
+
+  evaluator:
+    <<: *prod
+    profiles: [services]   # milestone 6
+    command: ["wf", "evaluate", "--serve"]
+    restart: unless-stopped
+
+  retrainer:
+    <<: *prod
+    profiles: [services]   # milestone 6
+    command: ["wf", "train", "--scheduled"]
+    restart: unless-stopped
+
+  agent:
+    build:
+      context: .
+      target: agent
+    image: walkforward:agent
+    profiles: [agent]      # milestone 7
+    env_file:
+      - path: .env
+        required: false
+    # Research data only; its own instructions/settings read-only (SPEC §9.4).
+    # Network restriction and the agent's own git clone are set up in milestone 7.
+    volumes:
+      - ./data/research:/app/data/research:ro
+      - ./agent:/app/agent:ro
+    command: ["wf", "agent", "run", "--mode", "weekly"]
+
+  dashboard:
+    <<: *prod
+    profiles: [services]   # milestone 8
+    command: ["streamlit", "run", "/app/.venv/lib/python3.12/site-packages/walkforward/monitoring/dashboard.py",
+              "--server.address=0.0.0.0", "--server.port=8501"]
+    volumes:
+      - ./data:/app/data:ro
+      - ./experiments:/app/experiments:ro
+      - ./models:/app/models:ro
+      - ./reports:/app/reports:ro
+      - ./logs:/app/logs:ro
+    ports:
+      - "127.0.0.1:8501:8501"

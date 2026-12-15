@@ -1,0 +1,37 @@
+# Claude / agent files: never committed
+/CLAUDE.md
+CLAUDE.local.md
+.claude/
+.mcp.json
+/agent/
+**/*claude*
+**/*Claude*
+
+# Secrets
+.env
+.env.*
+!.env.example
+live_approval.yaml
+*.pem
+*.key
+
+# Data and outputs (anchored, so walkforward/data/, walkforward/models/ etc. stay tracked)
+/data/
+/experiments/
+/models/
+/reports/
+/logs/
+
+# Python / tooling
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+coverage.xml
+*.egg-info/
+build/
+dist/
