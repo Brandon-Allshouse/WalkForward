@@ -217,3 +217,126 @@
 ### Next
 - Milestone 3: baseline strategies 1-6, metrics, robustness checks, deflated Sharpe, experiment
   registry, strategy configs, run IDs, HTML reports and the `wf backtest`/`wf run`/`wf compare` CLI.
+
+## Milestone 3: baselines and evaluation (2026-12-15)
+
+### Built
+- **Configs** (`walkforward/config.py`): `RunConfig` for `configs/strategies/*.yaml` (strategy, params,
+  symbols, timeframe, feed, dates, seed, warm-up sessions, portfolio/cost overrides, sweep grid,
+  walk-forward windows) and a `research:` section in `system.yaml` holding every robustness threshold.
+  Seven configs: buy & hold SPY, ORB, VWAP reversion, RSI(2), overnight drift, cross-sectional
+  reversal (long only) and its market-neutral variant.
+- **Strategies 2–6** (`walkforward/strategies/`), each with a pydantic parameter model, causal
+  vectorized signals in `prepare` (truncation-tested) and a name lookup (`registry.py`). Shared
+  helpers: order sizing, flatten, a holding-period tracker, and the `adj_factor` column for
+  split/dividend-adjusted signals.
+- **Metrics** (`research/metrics.py`): every §7.1 metric from the equity curve and a FIFO round-trip
+  trade list rebuilt from fills (splits rescale open lots); P&L by horizon and by hour of entry.
+- **Deflated Sharpe** (`research/deflated_sharpe.py`): probabilistic Sharpe, expected maximum Sharpe
+  of N trials, deflated Sharpe; matches the paper's worked example (0.9004).
+- **Robustness** (`research/robustness.py`): block bootstrap, random-entry benchmark, delay wrapper,
+  monthly/quarterly consistency, parameter plateau; verdicts as `Check`s.
+- **Registry** (`research/registry.py`): SQLite runs / trials / holdout queries / model versions /
+  promotions, global trial count and trial-Sharpe variance, leaderboard, `runs.csv`, champion lookup.
+- **Runner** (`research/runner.py`): resolves a config against `system.yaml` and the research cutoff,
+  loads exactly what's needed from the cache (offline) and hashes it, runs the strategy, the
+  benchmark over the same sessions, the champion (once there is one), 2x-cost and delay reruns, the
+  statistics and the sweep; walk-forward with parameter selection per training window and stitched
+  test windows; artifacts per run; `reproduce`.
+- **Reports** (`reports/html_report.py`): one self-contained HTML file per run (plotly.js inlined).
+- **CLI**: `wf backtest` (`--fast`, `--no-report`, `--include-holdout`, `--author`), `wf run`,
+  `wf compare`, `wf reproduce`.
+- **Engine additions** (protected path): `DataView.cross_section` and `BarStore.bars_at` (fast
+  paths), strategy cancel requests (`Context.cancel`), `portfolio.min_rebalance_fraction`.
+- **Protected paths** extended to the code that judges and counts experiments: runner, registry,
+  robustness, splits (research cutoff), reports, and their tests.
+
+### Bugs found and fixed
+- **Engine:** a pending intraday limit entry sent before the flatten window could fill inside it, after the
+  engine's flatten check, leaving a position open at the close. Found by the property test (new random
+  example); the engine now cancels the strategy's pending orders when it flattens. Regression test added.
+- **Cross-sectional reversal:** the first bar (no lookback return yet) counted as a rebalance, delaying the
+  first trade by `hold_sessions`.
+- **Target weights** caused 1-share trades as equity drifted; fixed with the rebalance band above.
+- **Speed:** a 10-year minute-bar run took 5 minutes. Profiling found per-bar calendar lookups (pandas
+  indexing), per-row `Bar` construction, a per-row symbol loop in `BarStore`, a Python-level
+  regular-hours filter and a second full read of the minute bars for adjustment factors. Now 2.2 minutes,
+  identical results.
+- Config hashes included output folders, so identical runs got different IDs in different folders.
+
+### Decisions
+- Default research period ends at the research cutoff (today minus 6 months, now 2026-06-15); the
+  holdout stays unseen until the milestone 6 evaluator.
+- Trials counted for the deflated Sharpe: main runs, sweep points and walk-forward windows. Diagnostic
+  reruns (2x costs, delay) and benchmark runs are logged but not counted; reproductions log nothing.
+- Data snapshot hash = hash of exactly what the run loaded (in-range bars, actions, benchmark, universe),
+  not whole manifest partitions: daily data lives in one file per symbol that changes at every fetch,
+  which would make every daily run look stale.
+- `walkforward/research/walk_forward.py` stays a stub for milestone 5's model retraining; the baseline
+  walk-forward (parameter selection) lives in the runner, its windows in `splits.py`.
+- Baselines run on SIP bars (full-market volume for realistic fills); IEX-trained models come in milestone 5.
+- Reports are light mode only (documents for reading and printing); the dashboard (milestone 8) gets
+  both modes.
+
+### Results on real data (research period 2016-01-04 to 2026-06-15; costs on; 1x unless noted)
+Every config was run with `wf backtest` (benchmark, 2x costs, delay, bootstrap, random entries,
+sub-periods, sweep) and `wf run` (walk-forward: 24-month training, 6-month test windows, stitched
+from 2018). Registry wiped first, then all runs one at a time: **685 trials** logged in total.
+
+| Config | Kind | Sharpe | SPY Sharpe | Return | SPY return | Max DD | Trades | Costs paid |
+|---|---|---|---|---|---|---|---|---|
+| Buy & hold SPY | backtest | 0.90 | 0.90 | +338% | +338% | -34% | 0 | $52 |
+| Cross-sectional reversal (long) | walk-forward | 0.67 | 0.86 | +270% | +223% | -55% | 6,043 | $57,462 |
+| Cross-sectional reversal (long) | backtest | 0.49 | 0.91 | +159% | +327% | -48% | 6,417 | $58,867 |
+| Cross-sectional reversal (neutral) | backtest | 0.20 | 0.91 | +18% | +327% | -21% | 7,251 | $38,716 |
+| RSI(2) core ETFs | backtest | 0.20 | 0.90 | +9% | +338% | -15% | 1,198 | $9,248 |
+| RSI(2) core ETFs | walk-forward | 0.01 | 0.81 | -1% | +213% | -15% | 933 | $6,786 |
+| Overnight drift (4 index ETFs) | walk-forward | -0.56 | 0.81 | -23% | +213% | -26% | 8,420 | $58,547 |
+| Overnight drift (4 index ETFs) | backtest | -0.65 | 0.90 | -29% | +338% | -31% | 10,504 | $69,710 |
+| Opening range breakout | walk-forward | -2.29 | 0.81 | -74% | +213% | -75% | 17,718 | $79,344 |
+| Opening range breakout | backtest | -2.40 | 0.90 | -81% | +338% | -82% | 23,508 | $92,030 |
+| VWAP reversion | walk-forward | -4.54 | 0.81 | -90% | +213% | -90% | 22,672 | $81,027 |
+| VWAP reversion | backtest | -6.13 | 0.90 | -98% | +338% | -98% | 44,955 | $97,473 |
+
+What this says (honestly: **no baseline beats buy & hold SPY after costs**):
+- **Cross-sectional reversal on stocks is the only one with a signal.** It passes cost stress,
+  the bootstrap (Sharpe interval above 0), the delay test and the parameter plateau, and its
+  walk-forward made more money than SPY over the same period. But its Sharpe is lower than SPY's,
+  its drawdown deeper (-55%), it fails the random-entry test (picking random stocks with the same
+  holding times does about as well, so much of its return is market beta), and with 685 trials its
+  deflated Sharpe is 0.00. The market-neutral version, which removes the beta, is left with
+  Sharpe 0.20 and fails cost stress.
+- **Overnight drift has a gross edge that costs eat.** It is the only intraday-family strategy
+  that beats random entries, and before costs it made about +$40k; after ~$70k of costs it
+  lost 29%. SPY's own split over the period: $1 grew to 2.46 from overnight moves alone and
+  1.79 from intraday moves alone (4.41 close to close).
+- **ORB and VWAP reversion have no edge before costs** (ORB's costs ≈ its losses; VWAP's gross P&L
+  is about zero) and trade so often that 8 bps per round trip destroys them.
+- **RSI(2) on ETFs** is barely positive in the full-period backtest and flat out of sample.
+- Walk-forward results are close to the full-period ones, i.e. the parameter choice hardly
+  matters, which is what the plateau checks also show.
+
+Takeaway for milestone 5: the bar is SPY's 0.9 Sharpe, and costs are the main enemy at short
+horizons. Edges need to be large per trade (or trades rare); the overnight effect and
+cross-sectional reversal are the starting points with real gross signal.
+
+Runtime (one at a time): daily configs 2 s to 2.5 min each; minute-bar backtests with
+robustness 2-15 min; the VWAP walk-forward (17 windows x 9 parameter points) 34 min. Running four
+minute-bar jobs in parallel exhausted the machine's free memory (~3 GB per job); run them one
+at a time.
+
+### Tests and checks
+- ruff clean, `mypy --strict` clean (180 files), pre-commit passes.
+- pytest on Python 3.12 and 3.11: **457 passed**, coverage **99.0%** lines+branches.
+- `make test` (Docker, network off): 455 passed, 2 skipped (they need `.git` / `.env.example`).
+- Integration (`pytest -m integration --no-cov tests/integration`, real cache): 6 passed, including the
+  new research check: RSI(2) on the core ETFs runs end to end, closed-trade P&L + open positions +
+  dividends equals net P&L to the cent, and `reproduce` gives an identical fingerprint.
+- Every strategy feature has a truncation (lookahead) test; the deflated Sharpe matches the paper's
+  example; metrics are checked against hand-computed values.
+
+### Next
+Milestone 4: paper trading v1 (order management core, live runner on the best baseline, Alpaca
+paper, alerts, collector, shadow comparison, feature parity checks). Candidate for the paper
+champion: cross-sectional reversal (long) is the best baseline but trails SPY; it will run as the
+first paper strategy to exercise the pipeline, with SPY as the bar to beat.

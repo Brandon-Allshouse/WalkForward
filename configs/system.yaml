@@ -22,6 +22,7 @@ portfolio:
   fractional_shares: false
   max_holding_days: 5
   intraday_flatten_minutes_before_close: 5
+  min_rebalance_fraction: 0.005   # target weights: skip resizing a held position by < 0.5% of equity
 
 costs:                     # default cost model (SPEC §3.3); calibrated from paper fills in milestone 6
   half_spread_bps: 4.0     # per side
@@ -75,3 +76,23 @@ data:
     max_abs_daily_return: 0.25   # close-to-close or overnight move with no corporate action
     max_abs_bar_return: 0.08     # bar-to-bar move inside a session
     allowlist: configs/data_quality_allowlist.yaml
+
+research:                  # evaluation and robustness thresholds (SPEC §7, §10)
+  registry: experiments/registry.db
+  runs_dir: experiments/runs        # per-run artifacts: resolved config, daily equity, fills, trades
+  reports_dir: reports/runs
+  benchmark: SPY
+  periods_per_year: 252
+  cost_stress_multiplier: 2.0       # must still be profitable at 2x costs
+  bootstrap_samples: 1000
+  bootstrap_block_days: 5
+  confidence: 0.90                  # bootstrap interval (5th..95th percentile)
+  random_entry_samples: 500
+  random_entry_percentile: 95       # must beat this percentile of random entries
+  delay_bars: 1                     # delay test: execute one bar later
+  delay_min_retention: 0.25         # delayed Sharpe below 25% of the original = collapse
+  top_days: 5
+  top_days_max_share: 0.5           # flag if the best 5 days make over half the profit
+  min_positive_month_share: 0.5
+  plateau_min_ratio: 0.5            # neighbouring parameters keep at least half the best Sharpe
+  min_deflated_sharpe: 0.95

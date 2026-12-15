@@ -5,13 +5,14 @@ Per clock tick (bar timestamp):
    charge borrow fees on shorts held overnight.
 2. Fill orders submitted on earlier ticks against this tick's bars (`SimBroker`).
 3. Mark the portfolio at this tick's closes.
-4. Show the strategy everything up to this bar and ask for a decision.
+4. Show the strategy everything up to this bar and ask for a decision; apply its cancel requests.
 5. Turn the decision into orders, enforce limits (position size, gross exposure, no shorts,
    no new intraday exposure near the close), and submit; they can fill from the next bar.
 6. Engine-forced exits: flatten intraday strategies before the session's close (5 minutes
-   by default, from the calendar so half-days are right) and close any position about to
-   exceed the maximum holding period. Both are market orders that fill at the next bar, are
-   good-till-cancelled (a halted symbol exits at its next bar), and are tagged in the fill log.
+   by default, from the calendar so half-days are right; their pending orders are cancelled
+   too) and close any position about to exceed the maximum holding period. Both are market
+   orders that fill at the next bar, are good-till-cancelled (a halted symbol exits at its
+   next bar), and are tagged in the fill log.
 7. End of session: DAY orders expire.
 
 Benchmarks (`Strategy.benchmark`) skip the holding-period and per-position limits only.
@@ -151,7 +152,7 @@ class Backtest:
                 if prev_session is not None:
                     self._new_session(tick.session)
                 prev_session = tick.session
-            bars = [self.store.bar(r) for r in self.store.rows_at(tick.index)]
+            bars = self.store.bars_at(tick.index, tick.timestamp)
             held = {s: p.quantity for s, p in self.portfolio.positions.items()}
             for fill in self.broker.process(bars, self.portfolio.cash, held):
                 self.portfolio.apply_fill(fill, tick.session)
@@ -159,6 +160,7 @@ class Backtest:
             self.view._advance(tick.timestamp)
             self._refresh_context(tick)
             decision = self.strategy.on_bar(self.ctx, self.view)
+            self._process_cancels()
             for order in self._orders_from(decision, tick):
                 self.broker.submit(order, tick.timestamp)
             self._forced_exits(tick)
@@ -185,6 +187,14 @@ class Backtest:
         c.equity = self.portfolio.equity()
         c.positions = {s: p.quantity for s, p in self.portfolio.positions.items()}
         c.open_orders = self.broker.open_orders()
+
+    def _process_cancels(self) -> None:
+        """Cancel the strategy's requested orders (never an engine-forced exit)."""
+        for order_id in self.ctx.cancel_requests:
+            order = self.broker.orders.get(order_id)
+            if order is not None and order.reason is ExitReason.STRATEGY:
+                self.broker.cancel(order_id)
+        self.ctx.cancel_requests.clear()
 
     def _new_session(self, session: date) -> None:
         # Overnight borrow fee on shorts carried into this session.
@@ -246,6 +256,32 @@ class Backtest:
         for o in self.broker.open_orders():
             if o.reason is ExitReason.STRATEGY:
                 self.broker.cancel(o.id)
+        weights = self._clip_targets(targets, tick)
+        equity = self.portfolio.equity()
+        orders: list[Order] = []
+        for symbol in sorted(set(weights) | set(self.portfolio.positions)):
+            price = self._last_price(symbol)
+            if price is None or not price > 0:
+                if weights.get(symbol):
+                    self._reject(tick, symbol, "no price yet", weights[symbol], 0.0)
+                continue
+            desired = weights.get(symbol, 0.0) * equity / price
+            if not self.pcfg.fractional_shares:
+                desired = float(math.trunc(desired))
+            current = self.portfolio.quantity(symbol)
+            diff = desired - current
+            if abs(diff) < (QTY_EPSILON if self.pcfg.fractional_shares else 1):
+                continue
+            if desired * current > 0 and abs(diff) * price < self.pcfg.min_rebalance_fraction * equity:
+                continue  # a small top-up or trim of a held position: not worth the trade
+            order = Order(symbol, Side.BUY if diff > 0 else Side.SELL, abs(diff))
+            checked = self._check_order(order, tick)
+            if checked is not None:
+                orders.append(checked)
+        return orders
+
+    def _clip_targets(self, targets: dict[str, float], tick: Tick) -> dict[str, float]:
+        """Apply the no-short, per-position and gross limits to target weights (logging each cut)."""
         weights = dict(targets)
         for symbol, w in list(weights.items()):
             if w < 0 and not self.pcfg.shorting_enabled:
@@ -262,25 +298,7 @@ class Backtest:
                 tick, "*", "targets above max gross exposure; scaled", gross, self.pcfg.max_gross_exposure
             )
             weights = {s: w * scale for s, w in weights.items()}
-        equity = self.portfolio.equity()
-        orders: list[Order] = []
-        for symbol in sorted(set(weights) | set(self.portfolio.positions)):
-            price = self._last_price(symbol)
-            if price is None or not price > 0:
-                if weights.get(symbol):
-                    self._reject(tick, symbol, "no price yet", weights[symbol], 0.0)
-                continue
-            desired = weights.get(symbol, 0.0) * equity / price
-            if not self.pcfg.fractional_shares:
-                desired = float(math.trunc(desired))
-            diff = desired - self.portfolio.quantity(symbol)
-            if abs(diff) < (QTY_EPSILON if self.pcfg.fractional_shares else 1):
-                continue
-            order = Order(symbol, Side.BUY if diff > 0 else Side.SELL, abs(diff))
-            checked = self._check_order(order, tick)
-            if checked is not None:
-                orders.append(checked)
-        return orders
+        return weights
 
     def _check_order(self, order: Order, tick: Tick) -> Order | None:
         """Enforce limits on one strategy order; may reduce its quantity. None if rejected."""
@@ -328,11 +346,16 @@ class Backtest:
         self.broker.submit(Order(symbol, side, abs(qty), tif=TimeInForce.GTC, reason=reason), tick.timestamp)
 
     def _forced_exits(self, tick: Tick) -> None:
-        if not self.portfolio.positions:
-            return
         if self.strategy.horizon == "intraday" and self._in_flatten_window(tick):
+            # Pending strategy orders could still open a position after the flatten point (e.g. a
+            # limit entry sent earlier that fills late), so they are cancelled too.
+            for o in self.broker.open_orders():
+                if o.reason is ExitReason.STRATEGY:
+                    self.broker.cancel(o.id)
             for symbol in list(self.portfolio.positions):
                 self._close(symbol, ExitReason.FORCED_INTRADAY_CLOSE, tick)
+            return
+        if not self.portfolio.positions:
             return
         if self.strategy.benchmark or tick.next_session is None:
             return

@@ -1,0 +1,22 @@
+# RSI(2) reversion (SPEC §5.4), swing on daily SIP bars, core ETFs, long only.
+name: rsi2_core
+description: Buy oversold dips (RSI(2) low) above the 200-day average; sell on a bounce or after 4 sessions.
+strategy: rsi2
+params:
+  rsi_period: 2
+  entry_below: 10
+  exit_above: 70
+  trend_sma: 200
+  exit_sma: 5
+  max_hold_sessions: 4
+  weight: 0.10
+symbols: core
+timeframe: 1Day
+feed: sip
+start: 2016-01-04
+warmup_sessions: 210        # history for the 200-day average; no trading before start
+seed: 7
+sweep:
+  entry_below: [5, 10, 15]
+  exit_above: [60, 70, 80]
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

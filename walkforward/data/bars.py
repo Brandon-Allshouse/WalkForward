@@ -83,6 +83,17 @@ def session_dates(timestamps: pd.DatetimeIndex) -> pd.Index:
     return pd.Index(timestamps.tz_convert(NY).date, dtype=object)
 
 
+_EPOCH_ORDINAL = date(1970, 1, 1).toordinal()
+_NS_PER_DAY = 86_400 * 10**9
+
+
+def session_ordinals(timestamps: pd.DatetimeIndex) -> np.ndarray:
+    """Like `session_dates`, as `date.toordinal()` integers (vectorized: no Python date objects)."""
+    local = timestamps.tz_convert(NY).tz_localize(None).as_unit("ns").asi8
+    out: np.ndarray = local // _NS_PER_DAY + _EPOCH_ORDINAL
+    return out
+
+
 def daily_timestamp(session: date) -> pd.Timestamp:
     """The UTC timestamp a daily bar for `session` is stamped with (midnight New York)."""
     return pd.Timestamp(session.year, session.month, session.day, tz=NY).tz_convert("UTC").as_unit("ns")

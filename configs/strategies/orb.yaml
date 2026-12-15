@@ -1,0 +1,19 @@
+# Opening range breakout (SPEC §5.2), intraday on 1-minute SIP bars, core ETFs, long only.
+name: orb_core
+description: Buy the first close above the opening range high; stop at the range low; flat before the close.
+strategy: orb
+params:
+  range_minutes: 30
+  weight: 0.10
+  allow_short: false
+  use_stop: true
+  last_entry_minutes_before_close: 60
+  exit_minutes_before_close: 10
+symbols: core
+timeframe: 1Min
+feed: sip
+start: 2016-01-04
+seed: 7
+sweep:
+  range_minutes: [15, 30, 60]
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

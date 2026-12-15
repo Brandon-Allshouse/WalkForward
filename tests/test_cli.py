@@ -51,22 +51,18 @@ SPEC_COMMANDS = [
     ["features", "ablate", "--family", "trend"],
     ["market"],
     ["train", "--model", "lgbm_60min"],
-    ["backtest", "--config", "configs/strategies/orb.yaml"],
-    ["run", "--config", "x.yaml"],
     ["evaluate", "--candidate", "abc"],
     ["paper"],
     ["promote", "--status"],
     ["review", "daily"],
     ["agent", "run", "--mode", "weekly"],
     ["agent", "budget"],
-    ["reproduce", "run123"],
     ["live", "readiness"],
     ["live", "approve"],
     ["live", "status"],
     ["live", "halt"],
     ["live", "flatten"],
     ["tax", "export", "--year", "2027"],
-    ["compare"],
 ]
 
 

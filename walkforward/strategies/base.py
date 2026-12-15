@@ -9,15 +9,18 @@ at the next bar or later.
 
 from __future__ import annotations
 
+import math
 from abc import ABC, abstractmethod
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Generic, Literal, TypeVar, cast
 
 import pandas as pd
+from pydantic import BaseModel, ConfigDict
 
-from walkforward.engine.orders import Order
+from walkforward.data.bars import NY
+from walkforward.engine.orders import ExitReason, Order, OrderType, Side
 
 if TYPE_CHECKING:
     from walkforward.data.calendar import MarketCalendar
@@ -25,6 +28,36 @@ if TYPE_CHECKING:
 
 Horizon = Literal["intraday", "overnight", "swing"]
 Decision = list[Order] | dict[str, float] | None
+
+# Optional column the research runner adds to bars: adjusted close / raw close (§3.4). Strategies
+# use it only for scale-invariant signals (returns, ratios, RSI, moving-average crossovers): for
+# those, factors computed as of the run's end give exactly the point-in-time values, because a
+# later split or dividend rescales a whole lookback window by one constant. Price levels used
+# for sizing, orders and filters (e.g. "price >= $10") stay raw.
+ADJ_FACTOR = "adj_factor"
+
+
+class StrategyParams(BaseModel):
+    """Base for strategy parameter models: immutable, unknown keys rejected."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class NoParams(StrategyParams):
+    """For strategies without parameters."""
+
+
+@dataclass
+class StrategyEnv:
+    """What a strategy may know when it is built, besides its parameters (set by the runner)."""
+
+    symbols: tuple[str, ...] = ()
+    calendar: MarketCalendar | None = None
+    max_position_fraction: float = 0.10
+    shorting_enabled: bool = False
+    universe: pd.DataFrame | None = None  # point-in-time monthly membership (§3.6)
+    action_dates: Mapping[str, set[date]] = field(default_factory=dict)
+    exclusion_days: int = 2
 
 
 @dataclass
@@ -40,6 +73,7 @@ class Context:
     positions: dict[str, float] = field(default_factory=dict)
     open_orders: list[Order] = field(default_factory=list)
     messages: list[str] = field(default_factory=list)
+    cancel_requests: list[int] = field(default_factory=list)
 
     def position(self, symbol: str) -> float:
         return self.positions.get(symbol, 0.0)
@@ -52,6 +86,23 @@ class Context:
     def log(self, message: str) -> None:
         self.messages.append(f"{self.timestamp.isoformat()} {message}")
 
+    def orders_for(self, symbol: str) -> list[Order]:
+        """This strategy's open orders for `symbol` (engine-forced exits excluded)."""
+        return [o for o in self.open_orders if o.symbol == symbol and o.reason is ExitReason.STRATEGY]
+
+    def cancel(self, order_id: int) -> None:
+        """Ask the engine to cancel one of the strategy's open orders after this bar.
+
+        Engine-forced exits can't be cancelled; requests for them are ignored.
+        """
+        self.cancel_requests.append(order_id)
+
+    def cancel_all(self, symbol: str | None = None) -> None:
+        """Cancel all of the strategy's open orders (for one symbol, or all)."""
+        for o in self.open_orders:
+            if o.reason is ExitReason.STRATEGY and (symbol is None or o.symbol == symbol):
+                self.cancel(o.id)
+
 
 class Strategy(ABC):
     """Base class. Subclasses set `name`, `horizon` and implement `on_bar`."""
@@ -60,6 +111,12 @@ class Strategy(ABC):
     horizon: Horizon = "swing"
     # Benchmarks (buy & hold SPY) are exempt from the holding-period and per-position limits.
     benchmark: bool = False
+    # Needs the point-in-time stock universe (`StrategyEnv.universe`).
+    needs_universe: ClassVar[bool] = False
+
+    def required_symbols(self) -> list[str]:
+        """Symbols the strategy trades or reads beyond the run's symbol list (e.g. hedges)."""
+        return []
 
     def prepare(self, bars: pd.DataFrame) -> pd.DataFrame | None:
         """Optional vectorized feature columns, indexed like `bars`. Must be causal (no future data)."""
@@ -74,3 +131,100 @@ class Strategy(ABC):
 
     def on_end(self, ctx: Context) -> None:  # noqa: B027 - optional hook
         """Called once after the last bar."""
+
+
+P = TypeVar("P", bound=StrategyParams)
+
+
+class ParamStrategy(Strategy, Generic[P]):
+    """A strategy built from a validated parameter model (`params_model`) and a `StrategyEnv`."""
+
+    params_model: ClassVar[type[StrategyParams]] = NoParams
+
+    def __init__(self, params: P, env: StrategyEnv | None = None) -> None:
+        self.p = params
+        self.env = env or StrategyEnv()
+
+    @classmethod
+    def from_params(cls, params: Mapping[str, Any], env: StrategyEnv | None = None) -> ParamStrategy[P]:
+        return cls(cast(P, cls.params_model.model_validate(dict(params))), env)
+
+
+# ---------------------------------------------------------------- helpers
+def bar_length(bars: pd.DataFrame) -> pd.Timedelta:
+    """The bar size: the most common gap between consecutive timestamps (1 day if unknown)."""
+    ts = pd.DatetimeIndex(bars.index.get_level_values("timestamp").unique()).sort_values()
+    gaps = pd.Series(ts[1:] - ts[:-1])
+    if gaps.empty:
+        return pd.Timedelta(days=1)
+    return pd.Timedelta(gaps.mode().iloc[0])
+
+
+def adjusted_close(bars: pd.DataFrame) -> pd.Series:
+    """Close times the runner's adjustment factor (raw close if there is none). See `ADJ_FACTOR`."""
+    if ADJ_FACTOR in bars.columns:
+        return bars["close"] * bars[ADJ_FACTOR]
+    return bars["close"].copy()
+
+
+def session_of(bars: pd.DataFrame) -> pd.Series:
+    """Each bar's New York session date, as a Series aligned with `bars`."""
+    ts = pd.DatetimeIndex(bars.index.get_level_values("timestamp")).tz_convert(NY)
+    return pd.Series(ts.date, index=bars.index)
+
+
+def entry_order(
+    ctx: Context, symbol: str, weight: float, price: float, side: Side = Side.BUY
+) -> Order | None:
+    """A market order for `weight` of equity in whole shares at about `price` (None if under 1 share)."""
+    if not price > 0 or not weight > 0:
+        return None
+    qty = math.floor(weight * ctx.equity / price)
+    return Order(symbol, side, float(qty)) if qty >= 1 else None
+
+
+def exit_order(ctx: Context, symbol: str) -> Order | None:
+    """A market order that closes the whole position (None if flat)."""
+    qty = ctx.position(symbol)
+    if qty == 0:
+        return None
+    return Order(symbol, Side.SELL if qty > 0 else Side.BUY, abs(qty))
+
+
+def flatten_orders(ctx: Context) -> list[Order]:
+    """Close every position with market orders, cancelling the strategy's other orders first.
+
+    Skips symbols that already have a pending market order (the exit sent on an earlier bar).
+    """
+    orders: list[Order] = []
+    for symbol in sorted(ctx.positions):
+        pending = ctx.orders_for(symbol)
+        if any(o.type is OrderType.MARKET for o in pending):
+            continue
+        for o in pending:
+            ctx.cancel(o.id)
+        order = exit_order(ctx, symbol)
+        if order is not None:
+            orders.append(order)
+    return orders
+
+
+class HoldingTracker:
+    """Remembers the session each position was first seen, to count sessions held."""
+
+    def __init__(self) -> None:
+        self.opened: dict[str, date] = {}
+
+    def update(self, ctx: Context) -> None:
+        for s in [s for s in self.opened if ctx.position(s) == 0]:
+            del self.opened[s]
+        for s, q in ctx.positions.items():
+            if q != 0 and s not in self.opened:
+                self.opened[s] = ctx.session
+
+    def sessions_held(self, ctx: Context, symbol: str) -> int:
+        """Sessions since the position was first seen (0 on that session)."""
+        opened = self.opened.get(symbol)
+        if opened is None:
+            return 0
+        return len(ctx.calendar.sessions(opened, ctx.session)) - 1

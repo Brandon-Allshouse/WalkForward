@@ -6,9 +6,10 @@ A self-improving short-term trading research system: a from-scratch backtester, 
 models, and an AI research agent, all checked against data they've never seen, paper-traded with
 fake money, and built to graduate to small real-money trading.
 
-> **Status:** milestone 2 (backtest engine) in review. Data layer and a from-scratch event-driven
-> backtester are built; no strategies beyond the buy-and-hold benchmark yet. See [`docs/progress.md`](docs/progress.md)
-> and the full spec in [`docs/SPEC.md`](docs/SPEC.md).
+> **Status:** milestone 3 (baselines and evaluation) in review. Data layer, a from-scratch
+> event-driven backtester, five baseline strategies, metrics, robustness checks, deflated Sharpe, an
+> experiment registry and HTML reports are built. See [`docs/progress.md`](docs/progress.md) and the
+> full spec in [`docs/SPEC.md`](docs/SPEC.md).
 
 The question it answers: can a system we build find short-term edges (minutes to 5 days) that
 survive costs and hold up on future data, and do it reliably enough to trust with real money?
@@ -57,6 +58,35 @@ volume-capped partial fills, through-the-limit limit fills, and no leverage. Raw
 splits and dividends. Intraday strategies are flattened 5 minutes before each close (half-days
 included) and nothing is held more than 5 trading days. Check: buy-and-hold SPY 2016-2026 lands
 within 0.13% of SPY's adjusted return.
+
+## Research: baselines and evaluation
+
+```bash
+wf backtest -c configs/strategies/rsi2.yaml   # backtest + SPY benchmark + robustness checks + HTML report
+wf run -c configs/strategies/rsi2.yaml        # walk-forward: pick parameters per window, stitch the tests
+wf compare                                    # leaderboard (latest run per config, failures included)
+wf reproduce <run_id>                         # re-run from the stored config; checks it's identical
+```
+
+Every run is logged in `experiments/registry.db`; the global trial count feeds the deflated Sharpe.
+Research runs stop 6 months before today (the holdout). Each verdict (2x costs, bootstrap, random
+entries, one-bar delay, monthly consistency, parameter plateau, deflated Sharpe, beats SPY) is
+shown in the report `reports/runs/<run_id>.html`.
+
+### Honest leaderboard (2016-01 to 2026-06, costs on)
+
+| Strategy | Sharpe | Return | Max DD | vs buy & hold SPY (Sharpe 0.90, +338%) |
+|---|---|---|---|---|
+| Cross-sectional reversal, stocks (walk-forward, from 2018) | 0.67 | +270% | -55% | more return, worse risk; SPY 0.86 / +223% over those years |
+| Cross-sectional reversal, stocks | 0.49 | +159% | -48% | behind |
+| RSI(2), core ETFs | 0.20 | +9% | -15% | behind |
+| Cross-sectional reversal, market-neutral | 0.20 | +18% | -21% | behind |
+| Overnight drift, index ETFs | -0.65 | -29% | -31% | gross edge, eaten by costs |
+| Opening range breakout, core ETFs | -2.40 | -81% | -82% | no edge; costs |
+| VWAP reversion, core ETFs | -6.13 | -98% | -98% | no edge; costs |
+
+None beats buy-and-hold SPY after costs, and all deflated Sharpe ratios are ~0 after 685 trials.
+That's the bar milestone 5's own models have to clear. Details in [`docs/progress.md`](docs/progress.md).
 
 ## Ground rules
 

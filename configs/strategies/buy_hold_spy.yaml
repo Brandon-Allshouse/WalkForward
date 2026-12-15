@@ -1,0 +1,9 @@
+# Benchmark (SPEC §5.1): fully invested in SPY, dividends reinvested. Exempt from position and holding limits.
+name: buy_hold_spy
+description: Buy and hold SPY, the benchmark every strategy is compared with.
+strategy: buy_hold
+params: {symbol: SPY, weight: 1.0}
+symbols: SPY
+timeframe: 1Day
+feed: sip
+start: 2016-01-04
