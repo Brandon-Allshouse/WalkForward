@@ -12,10 +12,12 @@ import json
 from datetime import date
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any, Literal, TypeVar
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+from walkforward.data.bars import Feed, Timeframe
 
 DEFAULT_SYSTEM_CONFIG = Path("configs/system.yaml")
 
@@ -61,6 +63,8 @@ class PortfolioConfig(StrictModel):
     fractional_shares: bool = False
     max_holding_days: int = Field(default=5, ge=1, le=5)
     intraday_flatten_minutes_before_close: int = Field(default=5, ge=1)
+    # Target weights: skip resizing a held position (same side) by less than this fraction of equity.
+    min_rebalance_fraction: float = Field(default=0.0, ge=0, le=0.1)
 
 
 class CostConfig(StrictModel):
@@ -169,6 +173,30 @@ class DataConfig(StrictModel):
         return int(self.budgets_gb.get(dataset, self.default_budget_gb) * 1024**3)
 
 
+class ResearchConfig(StrictModel):
+    """Evaluation, robustness thresholds and the experiment registry (§7, §10)."""
+
+    registry: Path = Path("experiments/registry.db")
+    runs_dir: Path = Path("experiments/runs")  # per-run artifacts: config, daily equity, fills, trades
+    reports_dir: Path = Path("reports/runs")
+    benchmark: str = "SPY"
+    periods_per_year: int = Field(default=252, ge=1)  # annualization (daily returns)
+    cost_stress_multiplier: float = Field(default=2.0, ge=1)
+    bootstrap_samples: int = Field(default=1000, ge=10)
+    bootstrap_block_days: int = Field(default=5, ge=1)
+    confidence: float = Field(default=0.90, gt=0, lt=1)  # two-sided interval for bootstrap CIs
+    random_entry_samples: int = Field(default=500, ge=10)
+    random_entry_percentile: float = Field(default=95.0, gt=0, lt=100)
+    delay_bars: int = Field(default=1, ge=1)
+    # Delay test: a delayed Sharpe below this fraction of the original counts as a collapse.
+    delay_min_retention: float = Field(default=0.25, ge=0, le=1)
+    top_days: int = Field(default=5, ge=1)
+    top_days_max_share: float = Field(default=0.5, gt=0)  # flag: top days' share of total profit above this
+    min_positive_month_share: float = Field(default=0.5, ge=0, le=1)
+    plateau_min_ratio: float = Field(default=0.5, ge=0, le=1)  # neighbours' Sharpe / best Sharpe
+    min_deflated_sharpe: float = Field(default=0.95, gt=0, lt=1)
+
+
 class SystemConfig(StrictModel):
     """Top-level `configs/system.yaml`."""
 
@@ -180,6 +208,54 @@ class SystemConfig(StrictModel):
     agent: AgentConfig
     evaluator: EvaluatorConfig = EvaluatorConfig()
     data: DataConfig = DataConfig()
+    research: ResearchConfig = ResearchConfig()
+
+
+class WalkForwardConfig(StrictModel):
+    """Rolling windows for `wf run`: choose parameters on `train_months`, trade the next `test_months`."""
+
+    train_months: int = Field(default=24, ge=1)
+    test_months: int = Field(default=6, ge=1)
+    select_by: Literal["sharpe", "total_return"] = "sharpe"
+
+
+class RunConfig(StrictModel):
+    """One strategy experiment: a file in `configs/strategies/` (§10)."""
+
+    name: str = Field(pattern=r"^[a-z0-9][a-z0-9_\-]*$")
+    description: str = ""
+    strategy: str
+    params: dict[str, Any] = Field(default_factory=dict)
+    symbols: str = "core"  # core | universe | comma-separated list
+    timeframe: Timeframe = Timeframe.DAY1
+    feed: Feed = Feed.SIP
+    start: date
+    end: date | None = None  # None: the research cutoff (§9.4)
+    seed: int = 0
+    warmup_sessions: int = Field(default=0, ge=0)  # history loaded before start for indicators; no trading
+    portfolio: dict[str, Any] = Field(default_factory=dict)  # overrides of system.yaml portfolio:
+    costs: dict[str, Any] = Field(default_factory=dict)  # overrides of system.yaml costs:
+    sweep: dict[str, list[Any]] = Field(default_factory=dict)  # parameter grid (sensitivity, walk-forward)
+    walk_forward: WalkForwardConfig = WalkForwardConfig()
+
+    @model_validator(mode="after")
+    def _check(self) -> RunConfig:
+        if self.end is not None and self.end < self.start:
+            raise ValueError("end is before start")
+        if self.feed is Feed.YFINANCE:
+            raise ValueError("backtests use raw bars; yfinance closes are adjusted")
+        empty = [k for k, v in self.sweep.items() if not v]
+        if empty:
+            raise ValueError(f"sweep values must be non-empty: {empty}")
+        PortfolioConfig.model_validate(self.portfolio)  # unknown keys / bad values fail here
+        CostConfig.model_validate(self.costs)
+        return self
+
+    def resolved_portfolio(self, base: PortfolioConfig) -> PortfolioConfig:
+        return PortfolioConfig.model_validate({**base.model_dump(), **self.portfolio})
+
+    def resolved_costs(self, base: CostConfig) -> CostConfig:
+        return CostConfig.model_validate({**base.model_dump(), **self.costs})
 
 
 M = TypeVar("M", bound=BaseModel)
@@ -199,6 +275,11 @@ def load_yaml(path: Path) -> dict[str, Any]:
 def load_config(path: Path, model: type[M]) -> M:
     """Load and validate a YAML file against `model`."""
     return model.model_validate(load_yaml(path))
+
+
+def load_run_config(path: Path) -> RunConfig:
+    """Load a strategy run config (`configs/strategies/*.yaml`)."""
+    return load_config(path, RunConfig)
 
 
 def load_system_config(path: Path = DEFAULT_SYSTEM_CONFIG) -> SystemConfig:

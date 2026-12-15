@@ -1,0 +1,22 @@
+# VWAP mean reversion (SPEC §5.3), intraday on 1-minute SIP bars, core ETFs, long only.
+name: vwap_reversion_core
+description: Buy when price is far below session VWAP (z-score), sell when it reverts; flat before the close.
+strategy: vwap_reversion
+params:
+  lookback_bars: 60
+  entry_z: 2.0
+  exit_z: 0.0
+  weight: 0.10
+  allow_short: false
+  warmup_minutes: 30
+  last_entry_minutes_before_close: 30
+  exit_minutes_before_close: 10
+symbols: core
+timeframe: 1Min
+feed: sip
+start: 2016-01-04
+seed: 7
+sweep:
+  entry_z: [1.5, 2.0, 2.5]
+  lookback_bars: [30, 60, 120]
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

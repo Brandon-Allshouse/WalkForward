@@ -1,0 +1,993 @@
+"""Runs strategy experiments end to end (SPEC §7, §10): `wf backtest`, `wf run`, `wf reproduce`.
+
+1. **Resolve** the run config against `system.yaml` (portfolio, costs, execution, research
+   thresholds) and the research cutoff. The resolved config is what gets hashed and stored, so a
+   run can be re-created even after `system.yaml` changes.
+2. **Load** raw bars from the local cache (never the network), the adjustment factor per bar,
+   corporate actions, the universe if the strategy needs it, and the benchmark's daily bars.
+   Then hash exactly what was loaded (the data snapshot hash).
+3. **Run** the strategy through the engine, the benchmark (buy & hold SPY) over the same
+   sessions, and the robustness reruns and statistics.
+4. **Record** trials and the run in the registry, write artifacts (daily equity, fills, trades)
+   and the HTML report.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import hashlib
+import json
+import math
+import subprocess
+import tempfile
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pandas as pd
+from pydantic import Field
+
+from walkforward.config import (
+    CostConfig,
+    ExecutionConfig,
+    PortfolioConfig,
+    ResearchConfig,
+    RunConfig,
+    StrictModel,
+    SystemConfig,
+)
+from walkforward.data.adjustments import apply_factors
+from walkforward.data.bars import Feed, Timeframe, session_dates, session_ordinals
+from walkforward.data.cache import BarCache
+from walkforward.data.calendar import MarketCalendar
+from walkforward.data.service import DataContext, resolve_symbols, universe_path
+from walkforward.engine.backtest import Backtest, BacktestResult
+from walkforward.engine.costs import DefaultCostModel
+from walkforward.engine.dataview import DataView
+from walkforward.reports.html_report import ReportData, write_report
+from walkforward.research.deflated_sharpe import DeflatedSharpe, deflated_sharpe
+from walkforward.research.metrics import (
+    TRADE_COLUMNS,
+    Metrics,
+    compute_metrics,
+    metrics_for,
+    session_equity,
+)
+from walkforward.research.registry import Registry, RunRecord, TrialRecord, new_run_id
+from walkforward.research.robustness import (
+    BootstrapResult,
+    Check,
+    Delayed,
+    PlateauResult,
+    RandomEntryResult,
+    SubPeriodResult,
+    bootstrap,
+    plateau,
+    random_entry_benchmark,
+    sub_period_consistency,
+)
+from walkforward.research.splits import resolve_end, walk_forward_windows
+from walkforward.research.sweep import grid, label
+from walkforward.strategies.base import ADJ_FACTOR, Context, Decision, Strategy, StrategyEnv
+from walkforward.strategies.buy_hold import BuyAndHold
+from walkforward.strategies.overnight import decompose_returns
+from walkforward.strategies.registry import build_strategy, strategy_class
+
+FEATURE_HASH_NONE = "none"  # rule-based baselines have no feature set (models from milestone 5)
+
+
+# ---------------------------------------------------------------- provenance
+def git_commit(repo: Path = Path()) -> str:
+    """HEAD's commit, with `-dirty` if there are uncommitted changes ("unknown" without git)."""
+    try:
+        head = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=repo, capture_output=True, text=True, check=True, timeout=10
+        ).stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            cwd=repo,
+            capture_output=True,
+            text=True,
+            check=True,
+            timeout=10,
+        ).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+    return f"{head}-dirty" if dirty else head
+
+
+def frame_hash(df: pd.DataFrame | pd.Series) -> str:
+    """SHA-256 of a frame's index and values (row order matters)."""
+    h = hashlib.sha256()
+    h.update(",".join(map(str, df.columns if isinstance(df, pd.DataFrame) else [df.name])).encode())
+    if len(df):
+        h.update(pd.util.hash_pandas_object(df, index=True).to_numpy().tobytes())
+    return h.hexdigest()
+
+
+# ---------------------------------------------------------------- resolved config
+class ResolvedRun(StrictModel):
+    """A run config with every system default it depends on filled in (what gets hashed and stored)."""
+
+    run: RunConfig
+    end: date
+    holdout: bool
+    portfolio: PortfolioConfig
+    costs: CostConfig
+    execution: ExecutionConfig
+    research: ResearchConfig
+    exclusion_days: int = Field(ge=0)
+
+    @property
+    def hash(self) -> str:
+        """Hash of everything that can change results (output locations excluded)."""
+        payload = self.model_dump(mode="json", exclude={"research": {"registry", "runs_dir", "reports_dir"}})
+        return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def resolve(run: RunConfig, system: SystemConfig, today: date, include_holdout: bool = False) -> ResolvedRun:
+    end, holdout = resolve_end(run.end, today, system.evaluator.research_cutoff_months, include_holdout)
+    if end < run.start:
+        raise ValueError(f"start {run.start} is after the run's end {end}")
+    return ResolvedRun(
+        run=run,
+        end=end,
+        holdout=holdout,
+        portfolio=run.resolved_portfolio(system.portfolio),
+        costs=run.resolved_costs(system.costs),
+        execution=system.execution,
+        research=system.research,
+        exclusion_days=system.universe.corporate_action_exclusion_days,
+    )
+
+
+# ---------------------------------------------------------------- inputs
+@dataclass
+class RunInputs:
+    """Everything a run reads, loaded once from the cache."""
+
+    bars: pd.DataFrame  # raw bars plus the ADJ_FACTOR column
+    actions: pd.DataFrame
+    benchmark_bars: pd.DataFrame  # raw daily bars of the benchmark
+    benchmark_actions: pd.DataFrame
+    benchmark_adjusted: pd.DataFrame  # adjusted daily bars of the benchmark (overnight analysis)
+    calendar: MarketCalendar
+    data_hash: str
+    symbols: tuple[str, ...]
+    universe: pd.DataFrame | None = None
+    action_dates: dict[str, set[date]] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        self._ordinals = session_ordinals(pd.DatetimeIndex(self.bars.index.get_level_values("timestamp")))
+        self._bench_ordinals = session_ordinals(
+            pd.DatetimeIndex(self.benchmark_bars.index.get_level_values("timestamp"))
+        )
+
+    def slice(self, start: date, end: date) -> pd.DataFrame:
+        mask = (self._ordinals >= start.toordinal()) & (self._ordinals <= end.toordinal())
+        return self.bars[mask]
+
+    def benchmark_slice(self, start: date, end: date) -> pd.DataFrame:
+        mask = (self._bench_ordinals >= start.toordinal()) & (self._bench_ordinals <= end.toordinal())
+        return self.benchmark_bars[mask]
+
+
+def _required_symbols(resolved: ResolvedRun) -> list[str]:
+    run = resolved.run
+    env = StrategyEnv(shorting_enabled=resolved.portfolio.shorting_enabled)
+    out: list[str] = []
+    for params in grid(run.params, run.sweep):
+        out.extend(build_strategy(run.strategy, params, env).required_symbols())
+    return out
+
+
+def _data_start(resolved: ResolvedRun, calendar: MarketCalendar) -> date:
+    warmup = resolved.run.warmup_sessions
+    if not warmup:
+        return resolved.run.start
+    first = calendar.sessions(resolved.run.start, resolved.end)
+    anchor = first[0] if first else resolved.run.start
+    try:
+        return calendar.offset_sessions(anchor, -warmup)
+    except (ValueError, IndexError):
+        return resolved.run.start
+
+
+def adjustment_factor(
+    ctx: DataContext,
+    bars: pd.DataFrame,
+    actions: pd.DataFrame,
+    timeframe: Timeframe,
+    feed: Feed,
+    start: date,
+    end: date,
+) -> np.ndarray:
+    """Adjusted close / raw close per bar, with corporate actions known as of `end` (see `ADJ_FACTOR`)."""
+    if bars.empty:
+        return np.ones(0)
+    daily = (
+        bars
+        if timeframe is Timeframe.DAY1
+        else ctx.cache.get_bars(
+            list(bars.index.get_level_values("symbol").unique()),
+            start,
+            end,
+            Timeframe.DAY1,
+            feed=feed,
+            offline=True,
+        )
+    )
+    factors = BarCache.factors(daily, actions, end)
+    adjusted = apply_factors(bars[["open", "high", "low", "close", "volume", "vwap"]], factors)
+    out: np.ndarray = (adjusted["close"] / bars["close"]).fillna(1.0).to_numpy()
+    return out
+
+
+def load_inputs(ctx: DataContext, resolved: ResolvedRun) -> RunInputs:
+    """Load a run's data from the cache (offline: raises if anything is missing)."""
+    run = resolved.run
+    cache, calendar = ctx.cache, ctx.calendar
+    symbols = list(dict.fromkeys(resolve_symbols(ctx, run.symbols) + _required_symbols(resolved)))
+    start, end = _data_start(resolved, calendar), resolved.end
+    bars = cache.get_bars(symbols, start, end, run.timeframe, feed=run.feed, offline=True).copy()
+    all_actions = ctx.actions.read(symbols)
+    bars[ADJ_FACTOR] = adjustment_factor(ctx, bars, all_actions, run.timeframe, run.feed, start, end)
+    in_range = (all_actions["ex_date"] >= start) & (all_actions["ex_date"] <= end)
+    actions = all_actions[in_range].reset_index(drop=True)
+    bench = resolved.research.benchmark
+    bench_bars = cache.get_bars([bench], start, end, Timeframe.DAY1, feed=Feed.SIP, offline=True)
+    bench_adj = cache.get_bars(
+        [bench], start, end, Timeframe.DAY1, feed=Feed.SIP, offline=True, adjusted=True, actions=ctx.actions
+    )
+    bench_actions = ctx.actions.read([bench])
+    bench_actions = bench_actions[(bench_actions["ex_date"] >= start) & (bench_actions["ex_date"] <= end)]
+    universe = None
+    action_dates: dict[str, set[date]] = {}
+    if strategy_class(run.strategy).needs_universe:
+        uni = pd.read_parquet(universe_path(ctx))
+        universe = uni[uni["effective_date"] <= end].reset_index(drop=True)
+        for sym, ex in zip(actions["symbol"], actions["ex_date"], strict=True):
+            action_dates.setdefault(str(sym), set()).add(ex)
+    parts = [
+        f"bars:{run.feed}/{run.timeframe}:{frame_hash(bars)}",
+        f"actions:{frame_hash(actions)}",
+        f"benchmark:{frame_hash(bench_bars)}:{frame_hash(bench_actions)}",
+        f"universe:{frame_hash(universe) if universe is not None else '-'}",
+    ]
+    return RunInputs(
+        bars=bars,
+        actions=actions,
+        benchmark_bars=bench_bars,
+        benchmark_actions=bench_actions.reset_index(drop=True),
+        benchmark_adjusted=bench_adj,
+        calendar=calendar,
+        data_hash=hashlib.sha256("\n".join(parts).encode()).hexdigest(),
+        symbols=tuple(symbols),
+        universe=universe,
+        action_dates=action_dates,
+    )
+
+
+# ---------------------------------------------------------------- single runs
+class WarmupGate(Strategy):
+    """Lets a strategy see history before `first_session` (indicator warm-up) but not trade before it."""
+
+    def __init__(self, inner: Strategy, first_session: date) -> None:
+        self.inner = inner
+        self.first_session = first_session
+        self.name = inner.name
+        self.horizon = inner.horizon
+        self.benchmark = inner.benchmark
+
+    def prepare(self, bars: pd.DataFrame) -> pd.DataFrame | None:
+        return self.inner.prepare(bars)
+
+    def on_start(self, ctx: Context) -> None:
+        self.inner.on_start(ctx)
+
+    def on_bar(self, ctx: Context, data: DataView) -> Decision:
+        decision = self.inner.on_bar(ctx, data)
+        return decision if ctx.session >= self.first_session else None
+
+    def on_end(self, ctx: Context) -> None:
+        self.inner.on_end(ctx)
+
+
+def strategy_env(resolved: ResolvedRun, inputs: RunInputs) -> StrategyEnv:
+    return StrategyEnv(
+        symbols=inputs.symbols,
+        calendar=inputs.calendar,
+        max_position_fraction=resolved.portfolio.max_position_fraction,
+        shorting_enabled=resolved.portfolio.shorting_enabled,
+        universe=inputs.universe,
+        action_dates=inputs.action_dates,
+        exclusion_days=resolved.exclusion_days,
+    )
+
+
+def _trim(result: BacktestResult, first_session: date) -> BacktestResult:
+    """Drop the warm-up sessions (no trading happened there) from the equity curve."""
+    eq = result.equity
+    if eq.empty:
+        return result
+    keep = pd.DatetimeIndex(eq.index).tz_convert("America/New_York").date >= first_session
+    return dataclasses.replace(result, equity=eq[keep])
+
+
+def run_backtest(
+    resolved: ResolvedRun,
+    inputs: RunInputs,
+    *,
+    params: Mapping[str, Any] | None = None,
+    start: date | None = None,
+    end: date | None = None,
+    cost_multiplier: float = 1.0,
+    delay: int = 0,
+) -> BacktestResult:
+    """One engine run of the configured strategy over `[start, end]` (defaults: the run's dates)."""
+    run = resolved.run
+    first = start or run.start
+    last = end or resolved.end
+    sessions = inputs.calendar.sessions(first, last)
+    if not sessions:
+        raise ValueError(f"no sessions between {first} and {last}")
+    data_start = first
+    if run.warmup_sessions:
+        data_start = max(inputs.calendar.offset_sessions(sessions[0], -run.warmup_sessions), date(1900, 1, 1))
+    strategy: Strategy = build_strategy(
+        run.strategy, run.params if params is None else params, strategy_env(resolved, inputs)
+    )
+    strategy = WarmupGate(strategy, sessions[0])
+    if delay:
+        strategy = Delayed(strategy, delay)
+    costs = resolved.costs.model_copy(update={"multiplier": resolved.costs.multiplier * cost_multiplier})
+    bars = inputs.slice(data_start, last)
+    if bars.empty:
+        raise ValueError(f"no bars between {first} and {last} for {', '.join(inputs.symbols)}")
+    result = Backtest(
+        strategy,
+        bars,
+        calendar=inputs.calendar,
+        portfolio=resolved.portfolio,
+        execution=resolved.execution,
+        cost_model=DefaultCostModel(costs),
+        actions=inputs.actions,
+    ).run()
+    return _trim(result, sessions[0])
+
+
+def run_benchmark(resolved: ResolvedRun, inputs: RunInputs, start: date, end: date) -> BacktestResult:
+    """Buy & hold the benchmark (SPY) on daily bars over `[start, end]`, same costs and starting cash."""
+    return Backtest(
+        BuyAndHold(resolved.research.benchmark),
+        inputs.benchmark_slice(start, end),
+        calendar=inputs.calendar,
+        portfolio=resolved.portfolio,
+        execution=resolved.execution,
+        cost_model=DefaultCostModel(resolved.costs),
+        actions=inputs.benchmark_actions,
+    ).run()
+
+
+def fingerprint(fills: pd.DataFrame, equity: pd.DataFrame) -> str:
+    """Identifies a result exactly: same fills and same equity curve, same fingerprint."""
+    return hashlib.sha256(f"{frame_hash(fills)}|{frame_hash(equity)}".encode()).hexdigest()
+
+
+# ---------------------------------------------------------------- evaluation
+@dataclass
+class Evaluation:
+    """Everything one `wf backtest` / `wf run` produced."""
+
+    record: RunRecord
+    metrics: Metrics
+    benchmark: Metrics
+    champion: Metrics | None
+    checks: list[Check]
+    trades: pd.DataFrame
+    fills: pd.DataFrame
+    daily: pd.DataFrame  # session x [strategy, benchmark, champion?] equity
+    dsr: DeflatedSharpe
+    bootstrap: BootstrapResult | None = None
+    random_entry: RandomEntryResult | None = None
+    sub_periods: SubPeriodResult | None = None
+    sweep: pd.DataFrame | None = None
+    plateau: PlateauResult | None = None
+    windows: pd.DataFrame | None = None
+    stress: Metrics | None = None
+    delayed: Metrics | None = None
+    notes: list[str] = field(default_factory=list)
+
+    @property
+    def run_id(self) -> str:
+        return self.record.run_id
+
+
+class Experiment:
+    """Evaluates one resolved run config with the registry and output folders."""
+
+    def __init__(
+        self,
+        resolved: ResolvedRun,
+        inputs: RunInputs,
+        registry: Registry,
+        *,
+        author: str = "human",
+        commit: str | None = None,
+        now: datetime | None = None,
+    ) -> None:
+        self.resolved = resolved
+        self.inputs = inputs
+        self.registry = registry
+        self.author = author
+        self.commit = commit if commit is not None else git_commit()
+        self.created = now or datetime.now(UTC)
+        self.cfg = resolved.run
+        self.research = resolved.research
+        # Benchmarks are logged but aren't candidates: they don't add to the trial count.
+        self.is_benchmark = strategy_class(self.cfg.strategy).benchmark
+
+    # ------------------------------------------------------------ helpers
+    def _run_id(self, kind: str) -> str:
+        parts = (kind, self.resolved.hash, self.inputs.data_hash, self.commit, self.cfg.seed, self.created)
+        content = "|".join(map(str, parts))
+        return new_run_id(hashlib.sha256(content.encode()).hexdigest(), self.created)
+
+    def _metrics(self, result: BacktestResult) -> tuple[Metrics, pd.DataFrame]:
+        return metrics_for(result, self.inputs.actions, self.inputs.calendar, self.research.periods_per_year)
+
+    def _trial(
+        self, run_id: str, kind: str, params: Mapping[str, Any], m: Metrics, *, counted: bool = True
+    ) -> None:
+        def num(x: float) -> float | None:
+            return x if math.isfinite(x) else None
+
+        self.registry.record_trial(
+            TrialRecord(
+                run_id=run_id,
+                kind=kind,
+                name=self.cfg.name,
+                strategy=self.cfg.strategy,
+                author=self.author,
+                params=params,
+                start=m.start,
+                end=m.end,
+                sharpe=num(m.sharpe),
+                daily_sharpe=num(m.daily_sharpe),
+                total_return=num(m.total_return),
+                sessions=m.sessions,
+                counted=counted,
+            )
+        )
+
+    def _benchmark(self, daily: pd.Series) -> tuple[Metrics, pd.Series]:
+        if daily.empty:
+            raise ValueError("the strategy run produced no equity curve (no bars in range?)")
+        bench = run_benchmark(self.resolved, self.inputs, daily.index[0], daily.index[-1])
+        m, _ = metrics_for(
+            bench, self.inputs.benchmark_actions, self.inputs.calendar, self.research.periods_per_year
+        )
+        return m, session_equity(bench.equity)
+
+    def _champion(self, daily: pd.Series) -> tuple[Metrics | None, pd.Series | None]:
+        champion = self.registry.champion()
+        if champion is None:
+            return None, None
+        rec = self.registry.get_run(champion)
+        path = Path(rec.artifacts_path) / "daily_equity.parquet"
+        if not path.exists():
+            return None, None
+        eq = pd.read_parquet(path)["strategy"]
+        eq.index = [pd.Timestamp(d).date() for d in eq.index]
+        eq = eq[(eq.index >= daily.index[0]) & (eq.index <= daily.index[-1])]
+        if eq.empty:
+            return None, None
+        first = float(eq.iloc[0])
+        rebased = eq / first * self.resolved.portfolio.starting_cash
+        frame = pd.DataFrame(
+            {"equity": rebased.to_numpy()},
+            index=pd.DatetimeIndex([pd.Timestamp(d, tz="America/New_York") for d in rebased.index]),
+        )
+        m = compute_metrics(
+            frame,
+            pd.DataFrame(),
+            starting_equity=self.resolved.portfolio.starting_cash,
+            periods=self.research.periods_per_year,
+        )
+        return m, rebased
+
+    def _dsr(self, m: Metrics) -> DeflatedSharpe:
+        return deflated_sharpe(
+            m.daily_sharpe,
+            m.sessions,
+            m.skew,
+            m.kurtosis,
+            self.registry.trial_count(),
+            self.registry.trial_sharpe_variance(),
+        )
+
+    def _common_checks(self, m: Metrics, bench: Metrics, dsr: DeflatedSharpe) -> list[Check]:
+        r = self.research
+        return [
+            Check(
+                "beats_benchmark",
+                None if self.is_benchmark else m.sharpe > bench.sharpe,
+                m.sharpe,
+                bench.sharpe,
+                f"Sharpe vs buy & hold {r.benchmark} over the same sessions",
+            ),
+            Check(
+                "deflated_sharpe",
+                dsr.probability >= r.min_deflated_sharpe if math.isfinite(dsr.probability) else None,
+                dsr.probability,
+                r.min_deflated_sharpe,
+                f"P(true Sharpe > luck threshold {dsr.threshold:.4f}/day) with {dsr.trials} trials so far",
+            ),
+        ]
+
+    def _statistics(
+        self, daily: pd.Series, trades: pd.DataFrame, bars: pd.DataFrame
+    ) -> tuple[BootstrapResult, RandomEntryResult, SubPeriodResult, list[Check]]:
+        r = self.research
+        start_cash = self.resolved.portfolio.starting_cash
+        returns = daily / daily.shift(1).fillna(start_cash) - 1
+        boot = bootstrap(
+            returns,
+            samples=r.bootstrap_samples,
+            block=r.bootstrap_block_days,
+            confidence=r.confidence,
+            seed=self.cfg.seed,
+            periods=r.periods_per_year,
+        )
+        rt_cost = 2 * self.resolved.costs.half_spread_bps * self.resolved.costs.multiplier / 10_000
+        rnd = random_entry_benchmark(
+            trades,
+            bars,
+            samples=r.random_entry_samples,
+            percentile=r.random_entry_percentile,
+            round_trip_cost=rt_cost,
+            seed=self.cfg.seed,
+        )
+        sub = sub_period_consistency(daily, start_cash, top_days=r.top_days)
+        lo = (1 - r.confidence) / 2 * 100
+        checks = [
+            Check(
+                "bootstrap_sharpe",
+                boot.sharpe_low > 0 if math.isfinite(boot.sharpe_low) else None,
+                boot.sharpe_low,
+                0.0,
+                f"{lo:g}th percentile of block-bootstrap Sharpe "
+                f"({boot.samples} samples, {boot.block}-day blocks)",
+            ),
+            Check(
+                "random_entry",
+                rnd.actual > rnd.threshold if rnd.trades else None,
+                rnd.actual,
+                rnd.threshold,
+                f"net trade P&L vs the {r.random_entry_percentile:g}th percentile "
+                f"of {rnd.samples} random-entry runs",
+            ),
+            Check(
+                "positive_months",
+                sub.positive_month_share >= r.min_positive_month_share
+                if math.isfinite(sub.positive_month_share)
+                else None,
+                sub.positive_month_share,
+                r.min_positive_month_share,
+                "share of months with positive P&L",
+            ),
+            Check(
+                "profit_concentration",
+                sub.top_days_share <= r.top_days_max_share if math.isfinite(sub.top_days_share) else None,
+                sub.top_days_share,
+                r.top_days_max_share,
+                f"share of total profit from the best {r.top_days} days (n/a when unprofitable)",
+            ),
+        ]
+        return boot, rnd, sub, checks
+
+    def _artifacts(
+        self,
+        run_id: str,
+        daily: pd.DataFrame,
+        fills: pd.DataFrame,
+        trades: pd.DataFrame,
+        extra: dict[str, Any],
+    ) -> Path:
+        folder = self.research.runs_dir / run_id
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "resolved_config.json").write_text(
+            json.dumps(self.resolved.model_dump(mode="json"), indent=2, sort_keys=True), encoding="utf-8"
+        )
+        out = daily.copy()
+        out.index = pd.Index([str(d) for d in out.index], name="session")
+        out.to_parquet(folder / "daily_equity.parquet")
+        fills.to_parquet(folder / "fills.parquet")
+        trades.to_parquet(folder / "trades.parquet")
+        (folder / "summary.json").write_text(
+            json.dumps(extra, indent=2, sort_keys=True, default=str), encoding="utf-8"
+        )
+        return folder
+
+    def _finish(
+        self,
+        kind: str,
+        run_id: str,
+        m: Metrics,
+        bench: Metrics,
+        champion: Metrics | None,
+        daily: pd.DataFrame,
+        fills: pd.DataFrame,
+        trades: pd.DataFrame,
+        equity: pd.DataFrame,
+        checks: list[Check],
+        dsr: DeflatedSharpe,
+        report: bool,
+        **parts: Any,
+    ) -> Evaluation:
+        metrics = m.to_dict() | {
+            "benchmark_sharpe": bench.sharpe,
+            "benchmark_total_return": bench.total_return,
+            "benchmark_cagr": bench.cagr,
+            "benchmark_max_drawdown": bench.max_drawdown,
+            "deflated_sharpe": dsr.probability if math.isfinite(dsr.probability) else None,
+            "trials": dsr.trials,
+        }
+        record = RunRecord(
+            run_id=run_id,
+            kind=kind,
+            name=self.cfg.name,
+            strategy=self.cfg.strategy,
+            author=self.author,
+            config=self.resolved.model_dump(mode="json"),
+            config_hash=self.resolved.hash,
+            git_commit=self.commit,
+            data_hash=self.inputs.data_hash,
+            feature_hash=FEATURE_HASH_NONE,
+            seed=self.cfg.seed,
+            start=m.start,
+            end=m.end,
+            holdout=self.resolved.holdout,
+            metrics=metrics,
+            checks=[c.to_dict() for c in checks],
+            fingerprint=fingerprint(fills, equity),
+            created_at=self.created.isoformat(timespec="seconds"),
+        )
+        ev = Evaluation(
+            record=record,
+            metrics=m,
+            benchmark=bench,
+            champion=champion,
+            checks=checks,
+            trades=trades,
+            fills=fills,
+            daily=daily,
+            dsr=dsr,
+            **parts,
+        )
+        folder = self._artifacts(run_id, daily, fills, trades, {"metrics": metrics, "checks": record.checks})
+        record.artifacts_path = str(folder)
+        if report:
+            path = self.research.reports_dir / f"{run_id}.html"
+            write_report(path, self._report_data(ev))
+            record.report_path = str(path)
+        self.registry.record_run(record)
+        return ev
+
+    def _report_data(self, ev: Evaluation) -> ReportData:
+        overnight = None
+        if self.cfg.strategy == "overnight" and not self.inputs.benchmark_adjusted.empty:
+            first, last = ev.daily.index[0], ev.daily.index[-1]
+            adj = self.inputs.benchmark_adjusted
+            days = session_dates(pd.DatetimeIndex(adj.index.get_level_values("timestamp")))
+            overnight = decompose_returns(adj[(days >= first) & (days <= last)])
+        return ReportData(
+            run_id=ev.run_id,
+            kind=ev.record.kind,
+            name=self.cfg.name,
+            strategy=self.cfg.strategy,
+            description=self.cfg.description,
+            benchmark=self.research.benchmark,
+            provenance={
+                "run_id": ev.run_id,
+                "created": ev.record.created_at,
+                "author": self.author,
+                "git_commit": self.commit,
+                "config_hash": ev.record.config_hash,
+                "data_hash": ev.record.data_hash,
+                "feature_hash": ev.record.feature_hash,
+                "seed": str(self.cfg.seed),
+                "symbols": f"{self.cfg.symbols} ({len(self.inputs.symbols)})",
+                "bars": f"{self.cfg.feed}/{self.cfg.timeframe}",
+                "holdout": "yes (flagged)" if self.resolved.holdout else "no",
+            },
+            params=dict(self.cfg.params),
+            metrics=ev.metrics.to_dict(),
+            benchmark_metrics=ev.benchmark.to_dict(),
+            champion_metrics=ev.champion.to_dict() if ev.champion else None,
+            checks=[c.to_dict() for c in ev.checks],
+            dsr=dataclasses.asdict(ev.dsr),
+            daily=ev.daily,
+            trades=ev.trades,
+            bootstrap=dataclasses.asdict(ev.bootstrap) if ev.bootstrap else None,
+            random_entry=dataclasses.asdict(ev.random_entry) if ev.random_entry else None,
+            monthly_pnl=ev.sub_periods.monthly if ev.sub_periods else None,
+            sweep=ev.sweep,
+            sweep_keys=list(self.cfg.sweep),
+            plateau=dataclasses.asdict(ev.plateau) if ev.plateau else None,
+            windows=ev.windows,
+            overnight=overnight,
+            stress=ev.stress.to_dict() if ev.stress else None,
+            delayed=ev.delayed.to_dict() if ev.delayed else None,
+            cost_multiplier=self.research.cost_stress_multiplier,
+            delay_bars=self.research.delay_bars,
+            notes=ev.notes,
+        )
+
+    def _daily_frame(self, strategy: pd.Series, bench: pd.Series, champion: pd.Series | None) -> pd.DataFrame:
+        frame = pd.DataFrame({"strategy": strategy, "benchmark": bench.reindex(strategy.index)})
+        if champion is not None:
+            frame["champion"] = champion.reindex(strategy.index)
+        return frame
+
+    # ------------------------------------------------------------ wf backtest
+    def backtest(self, *, robustness: bool = True, report: bool = True) -> Evaluation:
+        """The configured strategy over the full period, with benchmark, robustness and report."""
+        run_id = self._run_id("backtest")
+        r = self.research
+        result = run_backtest(self.resolved, self.inputs)
+        m, trades = self._metrics(result)
+        self._trial(run_id, "backtest", self.cfg.params, m, counted=not self.is_benchmark)
+        daily = session_equity(result.equity)
+        bench, bench_daily = self._benchmark(daily)
+        champ, champ_daily = self._champion(daily)
+        checks: list[Check] = []
+        parts: dict[str, Any] = {}
+        notes: list[str] = []
+        if robustness:
+            stressed, _ = self._metrics(
+                run_backtest(self.resolved, self.inputs, cost_multiplier=r.cost_stress_multiplier)
+            )
+            self._trial(
+                run_id, "diagnostic", {"cost_multiplier": r.cost_stress_multiplier}, stressed, counted=False
+            )
+            delayed, _ = self._metrics(run_backtest(self.resolved, self.inputs, delay=r.delay_bars))
+            self._trial(run_id, "diagnostic", {"delay_bars": r.delay_bars}, delayed, counted=False)
+            checks.append(
+                Check(
+                    "cost_stress",
+                    stressed.net_pnl > 0,
+                    stressed.net_pnl,
+                    0.0,
+                    f"net P&L at {r.cost_stress_multiplier:g}x costs",
+                )
+            )
+            retention = delayed.sharpe / m.sharpe if m.sharpe > 0 else math.nan
+            checks.append(
+                Check(
+                    "delay",
+                    retention >= r.delay_min_retention if math.isfinite(retention) else None,
+                    retention,
+                    r.delay_min_retention,
+                    f"Sharpe kept when executing {r.delay_bars} bar(s) later "
+                    f"({delayed.sharpe:.2f} vs {m.sharpe:.2f}); n/a if the original Sharpe <= 0",
+                )
+            )
+            boot, rnd, sub, stat_checks = self._statistics(
+                daily, trades, self.inputs.slice(self.cfg.start, self.resolved.end)
+            )
+            checks.extend(stat_checks)
+            parts.update(bootstrap=boot, random_entry=rnd, sub_periods=sub, stress=stressed, delayed=delayed)
+            if self.cfg.sweep:
+                table, plat = self._sweep(run_id)
+                parts.update(sweep=table, plateau=plat)
+                checks.append(
+                    Check(
+                        "parameter_plateau",
+                        plat.ratio >= r.plateau_min_ratio if math.isfinite(plat.ratio) else None,
+                        plat.ratio,
+                        r.plateau_min_ratio,
+                        f"neighbours keep this share of the best Sharpe ({plat.neighbours} neighbours); "
+                        "n/a if the best Sharpe <= 0",
+                    )
+                )
+            else:
+                notes.append("No parameter sweep in the config: parameter sensitivity not checked.")
+        else:
+            notes.append("Robustness checks skipped (--fast).")
+        dsr = self._dsr(m)
+        checks = self._common_checks(m, bench, dsr) + checks
+        frame = self._daily_frame(daily, bench_daily, champ_daily)
+        if champ is None:
+            notes.append("No champion yet (promotions start in milestone 6).")
+        return self._finish(
+            "backtest",
+            run_id,
+            m,
+            bench,
+            champ,
+            frame,
+            result.fills,
+            trades,
+            result.equity,
+            checks,
+            dsr,
+            report,
+            notes=notes,
+            **parts,
+        )
+
+    def _sweep(self, run_id: str) -> tuple[pd.DataFrame, PlateauResult]:
+        rows = []
+        points = []
+        for params in grid(self.cfg.params, self.cfg.sweep):
+            m, _ = self._metrics(run_backtest(self.resolved, self.inputs, params=params))
+            self._trial(run_id, "sweep", params, m)
+            rows.append({**{k: params[k] for k in self.cfg.sweep}, **_headline(m)})
+            points.append((params, m.sharpe))
+        return pd.DataFrame(rows), plateau(points, self.cfg.sweep)
+
+    # ------------------------------------------------------------ wf run
+    def walk_forward(self, *, report: bool = True) -> Evaluation:
+        """Choose parameters on each training window, trade the next test window, stitch the tests."""
+        cfg, wf = self.cfg, self.cfg.walk_forward
+        windows = walk_forward_windows(cfg.start, self.resolved.end, wf.train_months, wf.test_months)
+        if not windows:
+            raise ValueError(
+                f"{cfg.start}..{self.resolved.end} is too short for one "
+                f"{wf.train_months}-month training window"
+            )
+        run_id = self._run_id("walk_forward")
+        points = grid(cfg.params, cfg.sweep)
+        rows: list[dict[str, Any]] = []
+        equity_parts: list[pd.DataFrame] = []
+        trade_parts: list[pd.DataFrame] = []
+        fill_parts: list[pd.DataFrame] = []
+        capital = self.resolved.portfolio.starting_cash
+        for w in windows:
+            scored = []
+            for params in points:
+                m, _ = self._metrics(
+                    run_backtest(
+                        self.resolved, self.inputs, params=params, start=w.train_start, end=w.train_end
+                    )
+                )
+                self._trial(run_id, "walk_forward_train", params, m)
+                score = m.sharpe if wf.select_by == "sharpe" else m.total_return
+                scored.append((score if math.isfinite(score) else -math.inf, params, m))
+            _, best, train_m = max(scored, key=lambda s: s[0])
+            test = run_backtest(self.resolved, self.inputs, params=best, start=w.test_start, end=w.test_end)
+            test_m, test_trades = self._metrics(test)
+            self._trial(run_id, "walk_forward_test", best, test_m)
+            scale = capital / self.resolved.portfolio.starting_cash
+            eq = test.equity[["equity", "gross"]] * scale
+            if not eq.empty:
+                capital = float(eq["equity"].iloc[-1])
+            equity_parts.append(eq)
+            if len(test_trades):
+                t = test_trades.copy()
+                for col in ("quantity", "pnl", "costs"):
+                    t[col] = t[col] * scale
+                trade_parts.append(t)
+            fill_parts.append(test.fills)
+            rows.append(
+                {
+                    "train": f"{w.train_start}..{w.train_end}",
+                    "test": f"{w.test_start}..{w.test_end}",
+                    "chosen": label(best, list(cfg.sweep)),
+                    "train_sharpe": train_m.sharpe,
+                    "test_sharpe": test_m.sharpe,
+                    "test_return": test_m.total_return,
+                    "test_trades": test_m.trades,
+                }
+            )
+        equity = pd.concat(equity_parts)
+        trades = pd.concat(trade_parts, ignore_index=True) if trade_parts else metrics_for_empty()
+        fills = pd.concat(fill_parts)
+        start_cash = self.resolved.portfolio.starting_cash
+        m = compute_metrics(
+            equity,
+            trades,
+            starting_equity=start_cash,
+            total_costs=float(trades["costs"].sum()) if len(trades) else 0.0,
+            traded_value=float((fills["quantity"] * fills["price"]).sum()) if len(fills) else 0.0,
+            forced_exits=int((fills["reason"] != "strategy").sum()) if len(fills) else 0,
+            periods=self.research.periods_per_year,
+        )
+        daily = session_equity(equity)
+        bench, bench_daily = self._benchmark(daily)
+        champ, champ_daily = self._champion(daily)
+        first_test = windows[0].test_start
+        boot, rnd, sub, stat_checks = self._statistics(
+            daily, trades, self.inputs.slice(first_test, self.resolved.end)
+        )
+        dsr = self._dsr(m)
+        checks = self._common_checks(m, bench, dsr) + stat_checks
+        notes = [
+            "Stitched out-of-sample result: each test window starts from the previous window's ending "
+            "equity; trade sizes and P&L are scaled to match.",
+            "Cost stress and delay reruns are run by `wf backtest`, not per window.",
+        ]
+        if champ is None:
+            notes.append("No champion yet (promotions start in milestone 6).")
+        return self._finish(
+            "walk_forward",
+            run_id,
+            m,
+            bench,
+            champ,
+            self._daily_frame(daily, bench_daily, champ_daily),
+            fills,
+            trades,
+            equity,
+            checks,
+            dsr,
+            report,
+            bootstrap=boot,
+            random_entry=rnd,
+            sub_periods=sub,
+            windows=pd.DataFrame(rows),
+            notes=notes,
+        )
+
+
+def metrics_for_empty() -> pd.DataFrame:
+    return pd.DataFrame(columns=list(TRADE_COLUMNS))
+
+
+def _headline(m: Metrics) -> dict[str, Any]:
+    return {
+        "sharpe": m.sharpe,
+        "total_return": m.total_return,
+        "max_drawdown": m.max_drawdown,
+        "trades": m.trades,
+    }
+
+
+# ---------------------------------------------------------------- reproduce
+@dataclass
+class Reproduction:
+    original: RunRecord
+    fingerprint: str
+    data_hash: str
+    commit: str
+
+    @property
+    def identical(self) -> bool:
+        return self.fingerprint == self.original.fingerprint
+
+    @property
+    def same_data(self) -> bool:
+        return self.data_hash == self.original.data_hash
+
+    @property
+    def same_code(self) -> bool:
+        return self.commit == self.original.git_commit
+
+
+def reproduce(original: RunRecord, ctx: DataContext, *, commit: str | None = None) -> Reproduction:
+    """Re-run a recorded run from its stored resolved config and compare fingerprints.
+
+    Logs nothing to the registry: re-running isn't a new trial.
+    """
+    resolved = ResolvedRun.model_validate(original.config)
+    inputs = load_inputs(ctx, resolved)
+    current = commit if commit is not None else git_commit()
+    if original.kind == "walk_forward":
+        ev = _quiet_experiment(resolved, inputs, current).walk_forward(report=False)
+        fp = ev.record.fingerprint
+    else:
+        result = run_backtest(resolved, inputs)
+        fp = fingerprint(result.fills, result.equity)
+    return Reproduction(original, fp, inputs.data_hash, current)
+
+
+def _quiet_experiment(resolved: ResolvedRun, inputs: RunInputs, commit: str) -> Experiment:
+    """An experiment whose registry and outputs live in a throwaway folder (for reproduce)."""
+    tmp = Path(tempfile.mkdtemp(prefix="wf-reproduce-"))
+    research = resolved.research.model_copy(update={"runs_dir": tmp / "runs", "reports_dir": tmp / "reports"})
+    quiet = resolved.model_copy(update={"research": research})
+    return Experiment(quiet, inputs, Registry(tmp / "registry.db"), commit=commit)

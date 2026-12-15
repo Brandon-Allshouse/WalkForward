@@ -16,6 +16,7 @@ import typer
 from walkforward import __version__
 from walkforward.config import config_hash, load_system_config
 from walkforward.data.cli import data_app, fetch, universe_app
+from walkforward.research import cli as research_cli
 
 NOT_IMPLEMENTED_EXIT = 2
 
@@ -38,6 +39,10 @@ for _name, _sub in (
 ):
     app.add_typer(_sub, name=_name)
 app.command("fetch")(fetch)
+app.command("backtest")(research_cli.backtest)
+app.command("run")(research_cli.run)
+app.command("compare")(research_cli.compare)
+app.command("reproduce")(research_cli.reproduce_cmd)
 
 
 def _version_callback(value: bool) -> None:
@@ -76,22 +81,18 @@ _STUBS: list[tuple[typer.Typer, str, int, str]] = [
     (features_app, "ablate", 5, "Test whether a feature family helps out of sample."),
     (app, "market", 5, "Print the current market state report."),
     (app, "train", 5, "Train a model."),
-    (app, "backtest", 3, "Backtest a strategy config."),
-    (app, "run", 3, "Run a walk-forward analysis."),
     (app, "evaluate", 6, "Submit a candidate to the holdout evaluator (budgeted)."),
     (app, "paper", 4, "Run the champion on paper plus challenger shadows."),
     (app, "promote", 6, "Show promotion gate status."),
     (review_app, "daily", 7, "Deterministic daily review."),
     (agent_app, "run", 7, "Run a budget-gated research session."),
     (agent_app, "budget", 7, "Show this month's agent spend vs cap."),
-    (app, "reproduce", 3, "Re-create a run exactly from its run ID."),
     (live_app, "readiness", 9, "Go-live gate report (advisory)."),
     (live_app, "approve", 10, "Approve a version for live trading (human, interactive)."),
     (live_app, "status", 9, "Live status."),
     (live_app, "halt", 9, "Halt live trading."),
     (live_app, "flatten", 9, "Flatten all live positions."),
     (tax_app, "export", 9, "Export the per-trade tax ledger."),
-    (app, "compare", 3, "Show the leaderboard."),
 ]
 
 

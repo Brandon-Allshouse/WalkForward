@@ -1,0 +1,35 @@
+"""Strategy lookup by config name (`strategy:` in `configs/strategies/*.yaml`)."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from typing import Any
+
+from walkforward.strategies.base import ParamStrategy, StrategyEnv
+from walkforward.strategies.buy_hold import BuyAndHold
+from walkforward.strategies.orb import OpeningRangeBreakout
+from walkforward.strategies.overnight import OvernightDrift
+from walkforward.strategies.rsi2 import Rsi2Reversion
+from walkforward.strategies.vwap_reversion import VwapReversion
+from walkforward.strategies.xs_reversal import XsReversal
+
+STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
+    "buy_hold": BuyAndHold,
+    "orb": OpeningRangeBreakout,
+    "vwap_reversion": VwapReversion,
+    "rsi2": Rsi2Reversion,
+    "overnight": OvernightDrift,
+    "xs_reversal": XsReversal,
+}
+
+
+def strategy_class(key: str) -> type[ParamStrategy[Any]]:
+    try:
+        return STRATEGIES[key]
+    except KeyError:
+        raise ValueError(f"unknown strategy {key!r}; known: {sorted(STRATEGIES)}") from None
+
+
+def build_strategy(key: str, params: Mapping[str, Any], env: StrategyEnv | None = None) -> ParamStrategy[Any]:
+    """A fresh strategy instance (strategies keep state, so never reuse one across runs)."""
+    return strategy_class(key).from_params(params, env)

@@ -55,17 +55,20 @@ class BarStore:
         if missing:
             raise ValueError(f"bars missing columns {missing}")
         ts = pd.DatetimeIndex(df.index.get_level_values("timestamp")).tz_convert("UTC").as_unit("ns")
-        sym = df.index.get_level_values("symbol").astype(str)
-        self.symbols: tuple[str, ...] = tuple(sorted(set(sym)))
-        code = {s: i for i, s in enumerate(self.symbols)}
+        codes, uniques = pd.factorize(df.index.get_level_values("symbol").astype(str), sort=True)
+        self.symbols: tuple[str, ...] = tuple(str(s) for s in uniques)
         # Time-major arrays.
         self.ts = ts.asi8
-        self.sym = np.array([code[s] for s in sym], dtype=np.int64)
+        self.sym = np.asarray(codes, dtype=np.int64)
         self.values = {f: df[f].to_numpy(dtype=float) for f in self.fields}
         self.timestamps, self._starts = np.unique(self.ts, return_index=True)
         self._ends = np.r_[self._starts[1:], len(self.ts)]
         # Per-symbol row indexes (in time order).
-        self.rows: dict[str, np.ndarray] = {s: np.flatnonzero(self.sym == code[s]) for s in self.symbols}
+        by_symbol = np.argsort(self.sym, kind="stable")  # time order kept within each symbol
+        bounds = np.searchsorted(self.sym[by_symbol], np.arange(len(self.symbols) + 1))
+        self.rows: dict[str, np.ndarray] = {
+            s: by_symbol[bounds[i] : bounds[i + 1]] for i, s in enumerate(self.symbols)
+        }
         self.sym_ts: dict[str, np.ndarray] = {s: self.ts[r] for s, r in self.rows.items()}
 
     def __len__(self) -> int:
@@ -74,6 +77,14 @@ class BarStore:
     def rows_at(self, tick: int) -> range:
         """Row positions of all bars at the clock's `tick`-th timestamp."""
         return range(int(self._starts[tick]), int(self._ends[tick]))
+
+    def bars_at(self, tick: int, timestamp: pd.Timestamp) -> list[Bar]:
+        """All bars at the clock's `tick`-th timestamp (built column by column: the hot path)."""
+        start, end = int(self._starts[tick]), int(self._ends[tick])
+        v = self.values
+        cols = [v[f][start:end].tolist() for f in BAR_COLUMNS]
+        symbols = [self.symbols[c] for c in self.sym[start:end].tolist()]
+        return [Bar(s, timestamp, *row) for s, *row in zip(symbols, *cols, strict=True)]
 
     def symbol_at(self, row: int) -> str:
         return self.symbols[int(self.sym[row])]
@@ -91,6 +102,25 @@ class BarStore:
             float(v["vwap"][row]),
             float(v["trade_count"][row]),
         )
+
+
+@dataclass(frozen=True)
+class CrossSection:
+    """Every symbol's bar at exactly the current timestamp: `values[field][i]` belongs to `symbols[i]`."""
+
+    symbols: tuple[str, ...]
+    values: dict[str, np.ndarray]
+
+    def __len__(self) -> int:
+        return len(self.symbols)
+
+    def get(self, symbol: str, field: str) -> float | None:
+        """One symbol's value, or None if it has no bar now."""
+        try:
+            i = self.symbols.index(symbol)
+        except ValueError:
+            return None
+        return float(self.values[field][i])
 
 
 class DataView:
@@ -172,6 +202,24 @@ class DataView:
         if i < len(ts) and ts[i] == value:
             return self._store.bar(int(self._store.rows[symbol][i]))
         return None
+
+    def cross_section(self, *fields: str) -> CrossSection:
+        """All symbols with a bar at exactly now, with the given fields (all if none given).
+
+        One binary search per call instead of one per symbol: the fast path for strategies
+        that scan every symbol on every bar. Only the current bar is visible, never a later one.
+        """
+        store = self._store
+        names = fields or store.fields
+        for f in names:
+            if f not in store.values:
+                raise KeyError(f"unknown field {f!r}")
+        i = int(np.searchsorted(store.timestamps, self._now))
+        if i == len(store.timestamps) or store.timestamps[i] != self._now:
+            return CrossSection((), {f: np.empty(0) for f in names})
+        rows = store.rows_at(i)
+        symbols = tuple(store.symbols[int(c)] for c in store.sym[rows.start : rows.stop])
+        return CrossSection(symbols, {f: store.values[f][rows.start : rows.stop] for f in names})
 
     def frame(
         self, field: str = "close", n: int | None = None, symbols: Sequence[str] | None = None

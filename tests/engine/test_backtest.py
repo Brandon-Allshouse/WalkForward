@@ -307,3 +307,72 @@ def test_empty_bars_and_messages() -> None:
     assert r.messages[0].endswith("2 min to close")
     assert CAL.is_session(DAYS[0])
     assert Timeframe.MIN1.is_intraday
+
+
+def test_strategy_cancel_requests() -> None:
+    """A strategy can cancel its own open orders; engine-forced exits ignore cancel requests."""
+    bars = daily("X", DAYS[:5], [10.0, 11.0, 12.0, 13.0, 14.0])
+    seen: list[int] = []
+
+    def script(ctx: Context, data: DataView) -> Decision:
+        if not seen:
+            seen.append(1)
+            return [Order("X", Side.BUY, 10, OrderType.LIMIT, limit_price=1.0, tif=TimeInForce.GTC)]
+        for o in ctx.open_orders:
+            ctx.cancel(o.id)
+        ctx.cancel(999)  # unknown ids are ignored
+        return None
+
+    r = Backtest(Scripted(script), bars).run()
+    (order,) = r.orders
+    assert order.status is OrderStatus.CANCELLED
+
+
+def test_forced_exits_cannot_be_cancelled() -> None:
+    bars = daily("X", DAYS[:9], [10.0] * 9)
+
+    def script(ctx: Context, data: DataView) -> Decision:
+        ctx.cancel_all()
+        for o in ctx.open_orders:  # even asking by id does nothing to a forced exit
+            ctx.cancel(o.id)
+        return [Order("X", Side.BUY, 10)] if ctx.position("X") == 0 and ctx.session == DAYS[0] else None
+
+    r = Backtest(Scripted(script), bars).run()
+    assert len(r.forced_exits) == 1
+
+
+def test_pending_entries_are_cancelled_at_the_flatten_point() -> None:
+    """Regression (found by the property test): a limit entry sent before the flatten window
+    must not fill inside it, after the engine's flatten check has already run."""
+    day = DAYS[0]
+    # 5-minute bars at 100; the 15:55 bar dips to 95, which would fill a 96 limit buy.
+    bars = minutes("X", day, 100.0, tf=Timeframe.MIN5)
+    last = bars.index[-1]
+    bars.loc[last, ["open", "low"]] = [95.0, 95.0]
+
+    def script(ctx: Context, data: DataView) -> Decision:
+        if ctx.timestamp.tz_convert("America/New_York").strftime("%H:%M") == "15:45":
+            return [Order("X", Side.BUY, 10, OrderType.LIMIT, limit_price=96.0)]
+        return None
+
+    r = Backtest(Scripted(script, horizon="intraday"), bars).run()
+    assert r.portfolio.fills == []
+    (order,) = r.orders
+    assert order.status is OrderStatus.CANCELLED
+
+
+def test_rebalance_band_skips_small_resizes_only() -> None:
+    bars = daily("X", DAYS[:4], [100.0, 100.0, 103.0, 100.0])
+    pcfg = PortfolioConfig(min_rebalance_fraction=0.005)
+    r = Backtest(Scripted(lambda c, d: {"X": 0.1}), bars, portfolio=pcfg, cost_model=FREE).run()
+    assert [f.quantity for f in r.portfolio.fills] == [100.0]  # later 1-3 share trims skipped
+    without = Backtest(Scripted(lambda c, d: {"X": 0.1}), bars, cost_model=FREE).run()
+    assert len(without.portfolio.fills) > 1
+    calls: list[int] = []
+
+    def then_close(ctx: Context, data: DataView) -> Decision:
+        calls.append(1)
+        return {"X": 0.1} if len(calls) < 2 else {}
+
+    closes = Backtest(Scripted(then_close), bars, portfolio=pcfg).run()
+    assert closes.portfolio.quantity("X") == 0  # closing is never skipped

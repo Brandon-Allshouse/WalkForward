@@ -5,20 +5,34 @@ Benchmark only: exempt from the holding-period and per-position limits, never a 
 
 from __future__ import annotations
 
+from pydantic import Field
+
 from walkforward.engine.dataview import DataView
-from walkforward.strategies.base import Context, Decision, Strategy
+from walkforward.strategies.base import Context, Decision, ParamStrategy, StrategyEnv, StrategyParams
 
 
-class BuyAndHold(Strategy):
+class BuyAndHoldParams(StrategyParams):
+    symbol: str = "SPY"
+    weight: float = Field(default=1.0, gt=0, le=1)
+
+
+class BuyAndHold(ParamStrategy[BuyAndHoldParams]):
     """Target 100% of equity in `symbol` every bar (so dividend cash is reinvested)."""
 
     name = "buy_hold"
     horizon = "swing"
     benchmark = True
+    params_model = BuyAndHoldParams
 
-    def __init__(self, symbol: str = "SPY", weight: float = 1.0) -> None:
-        self.symbol = symbol
-        self.weight = weight
+    def __init__(self, params: BuyAndHoldParams | str = "SPY", env: StrategyEnv | None = None) -> None:
+        super().__init__(BuyAndHoldParams(symbol=params) if isinstance(params, str) else params, env)
+
+    @property
+    def symbol(self) -> str:
+        return self.p.symbol
+
+    def required_symbols(self) -> list[str]:
+        return [self.p.symbol]
 
     def on_bar(self, ctx: Context, data: DataView) -> Decision:
-        return {self.symbol: self.weight}
+        return {self.p.symbol: self.p.weight}

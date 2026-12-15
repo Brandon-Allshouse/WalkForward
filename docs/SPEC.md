@@ -124,8 +124,9 @@ Event-driven, bar-by-bar. **Identical strategy code** runs in backtest, shadow s
 - `CostModel`: §3.3, configured in `configs/system.yaml` `costs:` (4 bps half-spread per side, +5 bps per percentage point of bar volume above 1%, $0 commission, 0.5%/yr borrow fee on shorts charged per session, and a `multiplier` for 1.5x/2x cost stress). Milestone 6's fitted model plugs into the same interface.
 - `Portfolio`: cash, positions, P&L, equity curve, full fill log. Starting cash **$100,000**. Backtests run on **raw** prices: splits change the share count and cost basis and dividends pay (or, for shorts, charge) cash on the ex-date, so P&L matches what an account would show. Open orders for a symbol are cancelled at a split.
 - Constraints: max 10% per position, max gross 100% (no leverage), shorting off by default (on as an experiment flag), whole shares by default.
+- Strategies return orders or target weights, and can cancel their own open orders (`Context.cancel`; engine-forced exits can't be cancelled). Target weights skip resizing a held position by less than `portfolio.min_rebalance_fraction` of equity (0.5%), so drifting equity doesn't cause 1-share trades; opening and closing are never skipped.
 - **Holding-period enforcement:** intraday strategies are force-flattened 5 minutes before the session close (15:55 ET normally, 12:55 ET on half-days, from the market calendar); any position older than 5 trading days is force-closed. Both are logged as engine-forced exits.
-  - The flatten exit is sent when the bar after the next one would start after the flatten time, so it fills at the last bar that starts by then: 15:55 on 1-minute bars, 15:45 on 15-minute bars. From that point, orders that add intraday exposure are rejected.
+  - The flatten exit is sent when the bar after the next one would start after the flatten time, so it fills at the last bar that starts by then: 15:55 on 1-minute bars, 15:45 on 15-minute bars. From that point, orders that add intraday exposure are rejected, and the strategy's pending orders are cancelled (a limit entry sent earlier could otherwise fill after the flatten point).
   - Forced exits are good-till-cancelled market orders: a halted symbol exits at its next bar. While a forced exit is open, orders that add to that position are rejected.
   - A forced exit can't trade more than the participation cap, so in very thin symbols it can take more than one bar (or day) to complete.
   - Benchmarks (buy & hold SPY) are exempt from the holding-period and per-position limits only.
@@ -143,6 +144,15 @@ Simple, well-known short-term strategies. They test the pipeline and set the bar
 4. **RSI(2) reversion** (swing, ≤ 5 days): buy oversold dips in an uptrend; exit on a bounce or after 5 days.
 5. **Overnight drift** (overnight): buy near the close, sell at the next open. Also an analysis of how much of SPY's return comes overnight vs intraday.
 6. **Short-term cross-sectional reversal** (swing): buy the biggest 1–5-day losers in the stock universe, hold ≤ 5 days. A market-neutral variant (hedged with SPY or sector ETF shorts) runs only with the shorting flag on.
+
+Implementation notes (milestone 3; configs in `configs/strategies/`):
+- Each strategy has a pydantic parameter model (unknown keys are errors) and is built by name (`strategies/registry.py`). Signals are precomputed in `prepare` and read per bar through `DataView.cross_section` (one lookup for all symbols); every feature has a truncation test.
+- Indicators use split/dividend-adjusted closes via a per-bar `adj_factor` the runner adds. Factors as of the run's end give exactly the point-in-time values for scale-invariant signals (returns, ratios, RSI, moving-average comparisons), because a later action rescales a whole lookback window by one constant. Orders, sizing and price filters use raw prices.
+- ORB: long only by default; one entry per symbol per session; stop at the other side of the range; strategy exit 10 minutes before the close (the engine's 5-minute flatten is the backstop).
+- VWAP reversion: z-score of `close / session VWAP - 1` against its rolling standard deviation; long only by default.
+- RSI(2): exits on RSI above 70, a close above the 5-day average, or after 4 sessions, so the engine's 5-day limit stays a backstop.
+- Overnight drift: buys on the bar 2 minutes before the close and sends the sell on the session's last bar, so it fills at the next session's first open; equal weight capped at 10% per position. The report adds the benchmark's overnight vs intraday return split.
+- Cross-sectional reversal: rebalances every `hold_sessions` into the `n_long` worst performers among the tradable universe members (§3.6); the market-neutral variant splits the hedge across several index ETFs because each position is capped at 10%. A position that stays among the picks is still closed at the 5-day limit and can be re-bought.
 
 ---
 
@@ -227,6 +237,8 @@ Every trained model is saved with: model version, feature set hash, training win
 ### 7.1 Metrics (every report)
 Total return, CAGR, volatility, **Sharpe**, Sortino, **max drawdown** and duration, Calmar, turnover, average holding time, trades per day, win rate, average win / average loss, profit factor, exposure, total costs paid, P&L per horizon, and the same for SPY and the champion over the same period.
 
+Definitions (shown in every report): returns are daily (equity at each session's last bar); Sharpe and Sortino are annualized with 252 sessions and a zero risk-free rate; max drawdown uses every bar, its duration the longest run of sessions below an earlier high; trades are FIFO round trips rebuilt from fills, one per (entry order, exit order) pair, net of slippage and commissions; turnover is traded value per year over average equity; exposure is average gross/equity; a trade's horizon is intraday, overnight or swing by sessions held. The benchmark (buy & hold SPY) runs through the same engine, costs and sessions.
+
 ### 7.2 Robustness checks
 - **Cost stress:** 2× costs must still be profitable.
 - **Deflated Sharpe ratio:** uses the **global trial count** from the registry. Implement it.
@@ -235,6 +247,8 @@ Total return, CAGR, volatility, **Sharpe**, Sortino, **max drawdown** and durati
 - **Delay test:** executing one bar later should degrade results gracefully. A collapse suggests lookahead.
 - **Sub-period consistency:** per month/quarter; flag strategies whose profit comes from a few days.
 - **Parameter sensitivity:** look for broad plateaus, not sharp peaks.
+
+Each check is a pass/fail/n.a. verdict against thresholds in `system.yaml` `research:` (milestone 3): 2x-cost net P&L > 0; deflated Sharpe ≥ 0.95; the bootstrap Sharpe's 5th percentile > 0 (circular 5-day blocks); net trade P&L above the 95th percentile of random entries (same symbol, size and holding time in bars, intraday trades kept inside one session, flat round-trip cost); a one-bar delay keeps ≥ 25% of the Sharpe; ≥ 50% of months positive; the best 5 days ≤ 50% of the profit; grid neighbours keep ≥ 50% of the best Sharpe. Plus Sharpe above the benchmark's. Cost stress and delay are reruns of `wf backtest`; `wf run` (walk-forward) reports the rest on the stitched out-of-sample result.
 
 ---
 
@@ -307,7 +321,7 @@ The LLM is used only where it adds something code can't: forming hypotheses and 
 ### 9.4 Guardrails (enforced in code and infrastructure, not just in the prompt)
 - **Data separation:** the agent container mounts only `data/research/`, which holds data up to `RESEARCH_CUTOFF` (rolling: today minus 6 months). A nightly job materializes this snapshot, **including derived artifacts** (feature store, labels, caches), cut at the same date. The most recent 6 months and all forward data are mounted only into the `evaluator`, `retrainer` and `runner` services. The agent can't read trained model files from after the cutoff.
 - **Holdout evaluator:** a deterministic service. Input: a candidate (strategy + model version). Output: pass/fail plus a few summary metrics. Budget: one evaluation per candidate, max 4 per month globally (configurable). Every query is logged.
-- **Protected paths** the agent may not change: `walkforward/engine/`, `walkforward/research/metrics.py`, `deflated_sharpe.py`, the evaluator, `walkforward/live/` (risk checks, order management, broker adapters, mode guards), the promotion gates, their tests, `.env`, `.env.live`, `live_approval.yaml`, all live configs and limits, CI config, and everything under `agent/` (its own instructions, settings and budget). Enforced three ways: mounted **read-only** in the agent container; deny rules in `agent/settings.json`; and a CI check that fails any agent PR touching protected source paths (only a human can merge those). The monthly budget in 9.5 is read from a file the agent can't write.
+- **Protected paths** the agent may not change: `walkforward/engine/`, `walkforward/research/metrics.py`, `deflated_sharpe.py`, the evaluator, how experiments are judged and counted (`robustness.py`, `registry.py`, `splits.py` with the research cutoff, `runner.py`, and the report generator; added in milestone 3), `walkforward/live/` (risk checks, order management, broker adapters, mode guards), the promotion gates, their tests, `.env`, `.env.live`, `live_approval.yaml`, all live configs and limits, CI config, and everything under `agent/` (its own instructions, settings and budget). Enforced three ways: mounted **read-only** in the agent container; deny rules in `agent/settings.json`; and a CI check that fails any agent PR touching protected source paths (only a human can merge those). The monthly budget in 9.5 is read from a file the agent can't write.
 - **Trial budget:** max experiments per session (e.g. 50), all logged to the registry, so the deflated Sharpe reflects the agent's search.
 - **Network:** the agent container can reach only the Anthropic API and GitHub.
 - **GitHub access:** the agent uses a fine-grained token limited to this repo, allowed to push branches and open PRs but **not** to merge or change settings. `main` has branch protection: required CI checks, no force-pushes, no direct pushes. The agent works in its own clone inside its container.
@@ -338,6 +352,9 @@ Defaults in `configs/system.yaml`, all adjustable:
 - **Config files:** every strategy/model is defined by a YAML file in `configs/`, validated with pydantic. No magic numbers in code.
 - **Run IDs:** every run records the git commit, config hash, data snapshot hash, feature set hash and random seed. Any result can be re-created exactly with `wf reproduce <run_id>`.
 - **Experiment registry:** SQLite (`experiments/registry.db`) with runs, trials, holdout queries, model versions, promotions. `runs.csv` exports for convenience.
+  - A *trial* is any backtest someone could select from: the main run, each sweep point and each walk-forward window. Diagnostic reruns (2x costs, delay) and benchmark runs are logged but not counted; reproductions log nothing. The counted total and the variance of the trials' daily Sharpe ratios feed the deflated Sharpe.
+  - The stored config is the *resolved* one (run config plus every `system.yaml` value it depends on), so `wf reproduce` doesn't depend on later config edits. Its hash leaves out output folders. The data snapshot hash covers exactly what the run loaded (bars, actions, benchmark, universe). Each run also stores artifacts under `experiments/runs/<run_id>/` (resolved config, daily equity, fills, trades) and a fingerprint of its fills and equity curve; `wf reproduce` re-runs and compares fingerprints, and says whether the code or data changed.
+  - Research runs end at the research cutoff (§9.4) by default; `--include-holdout` (human only) flags the run and keeps it off the leaderboard.
 - **Data snapshots:** a content hash of the cached data per run, built from per-partition hashes stored in a manifest (so large datasets aren't re-hashed every run); vendors sometimes revise history, and this catches it.
 - **Research journal:** `docs/journal.md`, written by humans and the agent in a fixed format (date, author, hypothesis, what was tried, results, decision). `docs/ideas_backlog.md` for untested ideas.
 
@@ -590,7 +607,7 @@ wf live status | halt | flatten
 wf tax export --year 2027
 wf compare                               # leaderboard
 ```
-Reports: self-contained HTML (Plotly) per run: equity vs SPY and champion, drawdown, monthly/daily P&L heatmap, P&L by horizon and time of day, metrics, trades, feature importance, parameter sensitivity.
+Reports: self-contained HTML (Plotly) per run: equity vs SPY and champion, drawdown, monthly/daily P&L heatmap, P&L by horizon and time of day, metrics, trades, feature importance, parameter sensitivity. Written to `reports/runs/<run_id>.html` (plotly.js inlined, ~5 MB, opens offline), with a verdict panel of the §7.2 checks, walk-forward windows, and for the overnight strategy the benchmark's overnight vs intraday split. `wf backtest --fast` skips the robustness reruns; `wf compare` shows the latest run per config with SPY over the same period, failures included.
 
 ---
 
@@ -608,9 +625,9 @@ walkforward/
                calendar.py  own_execution.py
   labels/      forward_returns.py  triple_barrier.py
   models/      base.py  linear.py  lgbm.py  registry.py  retrain.py
-  strategies/  base.py  buy_hold.py  orb.py  vwap_reversion.py  rsi2.py  overnight.py
+  strategies/  base.py  registry.py  buy_hold.py  orb.py  vwap_reversion.py  rsi2.py  overnight.py
                xs_reversal.py  model_strategy.py
-  research/    splits.py  purged_cv.py  walk_forward.py  sweep.py  metrics.py  robustness.py
+  research/    splits.py  purged_cv.py  walk_forward.py  sweep.py  metrics.py  robustness.py  runner.py  cli.py
                deflated_sharpe.py  evaluator.py  registry.py
   live/        runner.py  brokers/{base,sim,alpaca_paper,alpaca_live}.py  oms.py  reconcile.py
                risk.py  guards.py  approval.py  shadow.py  promotion.py  scheduler.py  tax.py

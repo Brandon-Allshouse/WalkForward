@@ -36,6 +36,7 @@ class Clock:
             raise ValueError("clock timestamps must be strictly increasing")
         self._ts = pd.DatetimeIndex(pd.to_datetime(timestamps, unit="ns", utc=True))
         self._sessions = list(session_dates(self._ts))
+        self._stamps: list[pd.Timestamp] = list(self._ts)  # built once: indexing the index is slow
 
     def __len__(self) -> int:
         return len(self._ts)
@@ -51,8 +52,8 @@ class Clock:
             nxt = i + 1 < n
             yield Tick(
                 i,
-                self._ts[i],
+                self._stamps[i],
                 self._sessions[i],
-                self._ts[i + 1] if nxt else None,
+                self._stamps[i + 1] if nxt else None,
                 self._sessions[i + 1] if nxt else None,
             )

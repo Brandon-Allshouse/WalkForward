@@ -1,0 +1,411 @@
+"""The experiment runner: resolve, load, run, evaluate, record, reproduce."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from tests.data.mock_api import MockApi, config_for, make_context
+from tests.engine.conftest import CAL, daily, sessions
+from walkforward.config import RunConfig, SystemConfig, load_system_config
+from walkforward.data import service
+from walkforward.data.bars import Feed, Timeframe
+from walkforward.data.sources.base import ACTION_COLUMNS
+from walkforward.research import runner
+from walkforward.research.registry import Registry
+from walkforward.research.splits import HoldoutError, walk_forward_windows
+from walkforward.strategies.base import ADJ_FACTOR, Context
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+D = sessions(date(2023, 1, 3), 300)
+TODAY = date(2030, 1, 1)
+WHEN = datetime(2026, 12, 15, 12, tzinfo=UTC)
+
+
+def system(tmp_path: Path) -> SystemConfig:
+    cfg = load_system_config(REPO_ROOT / "configs" / "system.yaml")
+    research = cfg.research.model_copy(
+        update={
+            "registry": tmp_path / "experiments" / "registry.db",
+            "runs_dir": tmp_path / "experiments" / "runs",
+            "reports_dir": tmp_path / "reports",
+            "bootstrap_samples": 50,
+            "random_entry_samples": 20,
+        }
+    )
+    return cfg.model_copy(update={"research": research})
+
+
+def run_config(**kw: object) -> RunConfig:
+    fields: dict[str, object] = {
+        "name": "rsi2_test",
+        "strategy": "rsi2",
+        "params": {"trend_sma": 20, "exit_sma": 0, "entry_below": 20},
+        "symbols": "A,B",
+        "start": D[30],
+        "end": D[-1],
+        "seed": 5,
+        **kw,
+    }
+    return RunConfig.model_validate(fields)
+
+
+def walk(seed: int, n: int, start: float) -> list[float]:
+    rng = np.random.default_rng(seed)
+    return list(start * np.cumprod(1 + rng.normal(0.0005, 0.02, n)))
+
+
+def inputs(days: list[date] = D) -> runner.RunInputs:
+    bars = pd.concat([daily("A", days, walk(1, len(days), 50)), daily("B", days, walk(2, len(days), 80))])
+    bars[ADJ_FACTOR] = 1.0
+    spy = daily("SPY", days, walk(3, len(days), 400))
+    empty = pd.DataFrame(columns=list(ACTION_COLUMNS))
+    return runner.RunInputs(
+        bars=bars,
+        actions=empty,
+        benchmark_bars=spy,
+        benchmark_actions=empty,
+        benchmark_adjusted=spy,
+        calendar=CAL,
+        data_hash="h" * 64,
+        symbols=("A", "B"),
+    )
+
+
+def experiment(
+    tmp_path: Path, cfg: RunConfig | None = None, inp: runner.RunInputs | None = None
+) -> runner.Experiment:
+    sys_cfg = system(tmp_path)
+    resolved = runner.resolve(cfg or run_config(), sys_cfg, TODAY)
+    return runner.Experiment(
+        resolved, inp or inputs(), Registry(sys_cfg.research.registry), commit="abc", now=WHEN
+    )
+
+
+# ---------------------------------------------------------------- provenance and resolution
+def test_git_commit(tmp_path: Path) -> None:
+    commit = runner.git_commit(REPO_ROOT)
+    if (REPO_ROOT / ".git").exists():
+        assert len(commit.removesuffix("-dirty")) == 40
+    assert runner.git_commit(tmp_path) == "unknown"  # not a repository
+
+
+def test_git_commit_without_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    def boom(*a: object, **k: object) -> None:
+        raise OSError("no git")
+
+    monkeypatch.setattr(subprocess, "run", boom)
+    assert runner.git_commit() == "unknown"
+
+
+def test_frame_hash() -> None:
+    a = pd.DataFrame({"x": [1.0, 2.0]})
+    assert runner.frame_hash(a) == runner.frame_hash(a.copy())
+    assert runner.frame_hash(a) != runner.frame_hash(pd.DataFrame({"x": [1.0, 2.5]}))
+    assert runner.frame_hash(a.iloc[:0]) == runner.frame_hash(pd.DataFrame({"x": []}))
+    assert runner.frame_hash(pd.Series([1.0], name="s"))
+
+
+def test_resolve(tmp_path: Path) -> None:
+    sys_cfg = system(tmp_path)
+    r = runner.resolve(run_config(end=None), sys_cfg, date(2026, 12, 15))
+    assert r.end == date(2026, 6, 15)
+    assert not r.holdout
+    assert r.portfolio == sys_cfg.portfolio
+    with pytest.raises(HoldoutError):
+        runner.resolve(run_config(end=date(2026, 12, 1)), sys_cfg, date(2026, 12, 15))
+    held = runner.resolve(
+        run_config(end=date(2026, 12, 1)), sys_cfg, date(2026, 12, 15), include_holdout=True
+    )
+    assert held.holdout
+    with pytest.raises(ValueError, match="after the run's end"):
+        runner.resolve(run_config(start=date(2026, 7, 1), end=None), sys_cfg, date(2026, 12, 15))
+    over = runner.resolve(
+        run_config(portfolio={"shorting_enabled": True}, costs={"multiplier": 2.0}), sys_cfg, TODAY
+    )
+    assert over.portfolio.shorting_enabled
+    assert over.costs.multiplier == 2.0
+    assert over.hash != r.hash
+    assert runner.ResolvedRun.model_validate(over.model_dump(mode="json")) == over
+
+
+# ---------------------------------------------------------------- single runs
+def test_run_backtest_warmup_gate_and_trim(tmp_path: Path) -> None:
+    exp = experiment(tmp_path)
+    r = runner.run_backtest(exp.resolved, exp.inputs)
+    first = pd.DatetimeIndex(r.equity.index).tz_convert("America/New_York")[0].date()
+    assert first == D[30]  # equity starts at the run's start
+    assert all(f.timestamp.tz_convert("America/New_York").date() > D[30] for f in r.portfolio.fills)
+    warm = experiment(tmp_path, run_config(warmup_sessions=25))
+    rw = runner.run_backtest(warm.resolved, warm.inputs)
+    assert pd.DatetimeIndex(rw.equity.index).tz_convert("America/New_York")[0].date() == D[30]
+    assert len(rw.portfolio.fills) >= len(r.portfolio.fills)  # indicators ready from the first session
+    with pytest.raises(ValueError, match="no sessions"):
+        runner.run_backtest(exp.resolved, exp.inputs, start=date(2023, 1, 1), end=date(2023, 1, 2))
+
+
+def test_cost_multiplier_and_delay(tmp_path: Path) -> None:
+    exp = experiment(tmp_path)
+    base = runner.run_backtest(exp.resolved, exp.inputs)
+    stressed = runner.run_backtest(exp.resolved, exp.inputs, cost_multiplier=2.0)
+    assert base.portfolio.fills, "fixture should trade"
+    assert stressed.portfolio.costs_paid > base.portfolio.costs_paid
+    assert stressed.final_equity < base.final_equity
+    delayed = runner.run_backtest(exp.resolved, exp.inputs, delay=1)
+    assert delayed.strategy.endswith("+delay1")
+
+
+def test_warmup_gate_passes_hooks() -> None:
+    from tests.engine.conftest import Scripted
+
+    calls: list[str] = []
+
+    class Inner(Scripted):
+        def on_start(self, ctx: Context) -> None:
+            calls.append("start")
+
+        def on_end(self, ctx: Context) -> None:
+            calls.append("end")
+
+    gate = runner.WarmupGate(Inner(lambda c, d: None, horizon="overnight"), D[1])
+    assert gate.horizon == "overnight"
+    assert gate.prepare(pd.DataFrame()) is None
+    from walkforward.engine.backtest import Backtest
+
+    Backtest(gate, daily("A", D[:3], [1.0, 1.0, 1.0])).run()
+    assert calls == ["start", "end"]
+
+
+# ---------------------------------------------------------------- evaluation
+def test_backtest_records_everything(tmp_path: Path) -> None:
+    cfg = run_config(sweep={"entry_below": [10, 20, 30]})
+    exp = experiment(tmp_path, cfg)
+    ev = exp.backtest()
+    rec = Registry(system(tmp_path).research.registry).get_run(ev.run_id)
+    assert rec == ev.record
+    assert rec.run_id.startswith("20261215-120000-")
+    assert (rec.kind, rec.git_commit, rec.data_hash, rec.feature_hash, rec.seed) == (
+        "backtest",
+        "abc",
+        "h" * 64,
+        "none",
+        5,
+    )
+    assert rec.config == exp.resolved.model_dump(mode="json")
+    names = [c.name for c in ev.checks]
+    assert names == [
+        "beats_benchmark",
+        "deflated_sharpe",
+        "cost_stress",
+        "delay",
+        "bootstrap_sharpe",
+        "random_entry",
+        "positive_months",
+        "profit_concentration",
+        "parameter_plateau",
+    ]
+    trials = exp.registry.trials(ev.run_id)
+    assert sorted(trials["kind"]) == ["backtest", "diagnostic", "diagnostic", "sweep", "sweep", "sweep"]
+    assert exp.registry.trial_count() == 4
+    assert ev.dsr.trials == 4
+    assert ev.sweep is not None
+    assert list(ev.sweep.columns[:1]) == ["entry_below"]
+    assert ev.stress is not None
+    assert ev.stress.total_costs > ev.metrics.total_costs
+    assert ev.metrics.trades == len(ev.trades) > 0
+    assert list(ev.daily.columns) == ["strategy", "benchmark"]
+    folder = Path(rec.artifacts_path)
+    assert {p.name for p in folder.iterdir()} == {
+        "resolved_config.json",
+        "daily_equity.parquet",
+        "fills.parquet",
+        "trades.parquet",
+        "summary.json",
+    }
+    assert json.loads((folder / "summary.json").read_text())["metrics"]["trials"] == 4
+    report = Path(rec.report_path).read_text(encoding="utf-8")
+    assert "rsi2_test" in report
+    assert "Parameter sensitivity" in report
+    assert rec.metrics["benchmark_sharpe"] == pytest.approx(ev.benchmark.sharpe)
+
+
+def test_results_are_deterministic(tmp_path: Path) -> None:
+    a = experiment(tmp_path / "a").backtest(report=False)
+    b = experiment(tmp_path / "b").backtest(report=False)
+    assert a.record.fingerprint == b.record.fingerprint
+    assert a.record.run_id == b.record.run_id
+    assert a.bootstrap == b.bootstrap
+    assert a.random_entry == b.random_entry
+    assert a.record.report_path == ""
+
+
+def test_fast_mode_and_no_trades(tmp_path: Path) -> None:
+    ev = experiment(tmp_path, run_config(params={"entry_below": 1, "trend_sma": 20})).backtest(
+        robustness=False
+    )
+    assert [c.name for c in ev.checks] == ["beats_benchmark", "deflated_sharpe"]
+    assert any("skipped" in n for n in ev.notes)
+    assert any("champion" in n for n in ev.notes)
+    assert ev.bootstrap is None
+
+
+def test_champion_column(tmp_path: Path) -> None:
+    exp = experiment(tmp_path)
+    first = exp.backtest(robustness=False, report=False)
+    exp.registry.record_promotion("promote", first.run_id)
+    second = experiment(tmp_path, run_config(params={"trend_sma": 20, "exit_sma": 0, "entry_below": 30}))
+    ev = second.backtest(robustness=False)
+    assert ev.champion is not None
+    assert ev.champion.total_return == pytest.approx(first.metrics.total_return, abs=1e-9)
+    assert "champion" in ev.daily.columns
+    assert "Champion" in Path(ev.record.report_path).read_text(encoding="utf-8")
+
+
+def test_champion_missing_artifacts_or_no_overlap(tmp_path: Path) -> None:
+    exp = experiment(tmp_path)
+    first = exp.backtest(robustness=False, report=False)
+    exp.registry.record_promotion("promote", first.run_id)
+    later = experiment(tmp_path, run_config(start=D[200]), inputs())
+    (Path(first.record.artifacts_path) / "daily_equity.parquet").unlink()
+    assert later.backtest(robustness=False, report=False).champion is None
+
+
+def test_walk_forward(tmp_path: Path) -> None:
+    days = sessions(date(2021, 1, 4), 600)
+    cfg = run_config(
+        start=days[0],
+        end=days[-1],
+        sweep={"entry_below": [10, 30]},
+        walk_forward={"train_months": 12, "test_months": 6},
+    )
+    exp = experiment(tmp_path, cfg, inputs(days))
+    ev = exp.walk_forward()
+    assert ev.record.kind == "walk_forward"
+    assert ev.windows is not None
+    assert len(ev.windows) == len(walk_forward_windows(days[0], days[-1], 12, 6))
+    trials = exp.registry.trials(ev.run_id)
+    assert (trials["kind"] == "walk_forward_train").sum() == 2 * len(ev.windows)
+    assert (trials["kind"] == "walk_forward_test").sum() == len(ev.windows)
+    assert ev.metrics.start == str(
+        walk_forward_windows(days[0], days[-1], 12, 6)[0].test_start
+    ) or ev.metrics.start > str(days[0])
+    # Stitched: no jumps between windows (each continues from the last window's equity).
+    eq = ev.daily["strategy"]
+    assert (eq.pct_change().abs().dropna() < 0.2).all()
+    assert "Walk-forward windows" in Path(ev.record.report_path).read_text(encoding="utf-8")
+    assert [c.name for c in ev.checks][:2] == ["beats_benchmark", "deflated_sharpe"]
+
+
+def test_walk_forward_too_short(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="too short"):
+        experiment(tmp_path, run_config(walk_forward={"train_months": 60})).walk_forward()
+
+
+def test_empty_run_is_an_error(tmp_path: Path) -> None:
+    exp = experiment(tmp_path, run_config(start=date(2025, 1, 2), end=date(2025, 1, 31)))
+    with pytest.raises(ValueError, match="no bars between"):
+        exp.backtest()
+
+
+# ---------------------------------------------------------------- loading from the cache, reproduce
+def cached_context(tmp_path: Path) -> service.DataContext:
+    api = MockApi()
+    online = make_context(tmp_path, api)
+    service.fetch(
+        online, ["SPY", "QQQ", "AAPL", "MSFT"], date(2016, 1, 4), date(2016, 6, 30), Timeframe.DAY1, Feed.SIP
+    )
+    online.close()
+    return make_context(tmp_path, api, offline=True)
+
+
+def test_load_inputs_and_reproduce(tmp_path: Path) -> None:
+    ctx = cached_context(tmp_path)
+    sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+    cfg = run_config(symbols="AAPL,MSFT", start=date(2016, 2, 1), end=date(2016, 6, 30), warmup_sessions=5)
+    resolved = runner.resolve(cfg, sys_cfg, TODAY)
+    inp = runner.load_inputs(ctx, resolved)
+    assert inp.symbols == ("AAPL", "MSFT")
+    assert (inp.bars[ADJ_FACTOR] == 1.0).all()
+    first_bar = (
+        pd.DatetimeIndex(inp.bars.index.get_level_values("timestamp"))
+        .tz_convert("America/New_York")[0]
+        .date()
+    )
+    assert first_bar < date(2016, 2, 1)  # warm-up history loaded
+    assert len(inp.data_hash) == 64
+    assert inp.universe is None
+    again = runner.load_inputs(ctx, resolved)
+    assert again.data_hash == inp.data_hash
+    registry = Registry(sys_cfg.research.registry)
+    ev = runner.Experiment(resolved, inp, registry, commit="abc").backtest(robustness=False, report=False)
+    rep = runner.reproduce(registry.get_run(ev.run_id), ctx, commit="abc")
+    assert rep.identical
+    assert rep.same_data
+    assert rep.same_code
+    other = runner.reproduce(registry.get_run(ev.run_id), ctx, commit="def")
+    assert not other.same_code
+    assert other.identical
+
+
+def test_load_inputs_with_universe_and_hedges(tmp_path: Path) -> None:
+    ctx = cached_context(tmp_path)
+    path = service.universe_path(ctx)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(
+        {
+            "effective_date": [date(2016, 2, 1), date(2016, 2, 1)],
+            "decision_date": [date(2016, 1, 29)] * 2,
+            "rank": [1, 2],
+            "symbol": ["AAPL", "MSFT"],
+            "dollar_volume": [1e9, 1e9],
+            "close": [100.0, 50.0],
+        }
+    ).to_parquet(path)
+    sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+    cfg = run_config(
+        strategy="xs_reversal",
+        params={"hedge_symbols": ["QQQ"], "n_long": 1},
+        symbols="universe",
+        start=date(2016, 2, 1),
+        end=date(2016, 6, 30),
+        portfolio={"shorting_enabled": True},
+    )
+    inp = runner.load_inputs(ctx, runner.resolve(cfg, sys_cfg, TODAY))
+    assert inp.symbols == ("AAPL", "MSFT", "QQQ")
+    assert inp.universe is not None
+    assert len(inp.universe) == 2
+
+
+def test_reproduce_walk_forward(tmp_path: Path) -> None:
+    ctx = cached_context(tmp_path)
+    sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+    cfg = run_config(
+        symbols="AAPL",
+        start=date(2016, 1, 4),
+        end=date(2016, 6, 30),
+        walk_forward={"train_months": 3, "test_months": 1},
+    )
+    resolved = runner.resolve(cfg, sys_cfg, TODAY)
+    registry = Registry(sys_cfg.research.registry)
+    ev = runner.Experiment(resolved, runner.load_inputs(ctx, resolved), registry, commit="abc").walk_forward(
+        report=False
+    )
+    rep = runner.reproduce(registry.get_run(ev.run_id), ctx, commit="abc")
+    assert rep.identical
+    assert registry.trial_count() == len(registry.trials(ev.run_id))  # reproduce logged nothing here
+
+
+def test_benchmark_runs_are_not_candidates(tmp_path: Path) -> None:
+    cfg = run_config(strategy="buy_hold", params={"symbol": "A"}, symbols="A")
+    exp = experiment(tmp_path, cfg)
+    ev = exp.backtest(robustness=False, report=False)
+    assert ev.checks[0].name == "beats_benchmark"
+    assert ev.checks[0].passed is None
+    assert exp.registry.trial_count() == 0
+    assert len(exp.registry.trials(ev.run_id)) == 1  # still logged

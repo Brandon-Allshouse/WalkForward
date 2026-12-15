@@ -23,6 +23,13 @@ PROTECTED: tuple[str, ...] = (
     "walkforward/research/metrics.py",
     "walkforward/research/deflated_sharpe.py",
     "walkforward/research/evaluator.py",
+    # How experiments are judged and counted: robustness verdicts, the trial registry, the
+    # research/holdout cutoff and the runner that ties them together (milestone 3).
+    "walkforward/research/robustness.py",
+    "walkforward/research/registry.py",
+    "walkforward/research/splits.py",
+    "walkforward/research/runner.py",
+    "walkforward/reports/",
     "walkforward/live/",
     # The agent's own launcher and guardrails, and these checks.
     "walkforward/agent/",
@@ -32,6 +39,11 @@ PROTECTED: tuple[str, ...] = (
     "tests/research/test_metrics.py",
     "tests/research/test_deflated_sharpe.py",
     "tests/research/test_evaluator.py",
+    "tests/research/test_robustness.py",
+    "tests/research/test_registry.py",
+    "tests/research/test_splits.py",
+    "tests/research/test_runner.py",
+    "tests/reports/",
     "tests/live/",
     "tests/agent/",
     "tests/tooling/",

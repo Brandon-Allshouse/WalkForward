@@ -100,3 +100,36 @@ def test_store_validation_and_layout() -> None:
         BarStore(pd.concat([bars, bars]))
     with pytest.raises(ValueError, match="missing columns"):
         BarStore(bars.drop(columns=["vwap"]))
+
+
+def test_cross_section_and_bars_at() -> None:
+    from tests.engine.conftest import daily as _daily
+    from tests.engine.conftest import sessions as _sessions
+
+    days = _sessions(date(2024, 1, 2), 3)
+    bars = pd.concat([_daily("A", days, [1.0, 2.0, 3.0]), _daily("B", days[1:], [20.0, 30.0])])
+    store = BarStore(bars)
+    view = DataView(store)
+    view._advance(store_ts(days[0]))
+    cs = view.cross_section("close")
+    assert (cs.symbols, cs.values["close"].tolist(), len(cs)) == (("A",), [1.0], 1)
+    assert cs.get("A", "close") == 1.0
+    assert cs.get("B", "close") is None
+    view._advance(store_ts(days[1]))
+    full = view.cross_section()
+    assert full.symbols == ("A", "B")
+    assert set(full.values) == set(store.fields)
+    view._advance(store_ts(days[1]) + pd.Timedelta(hours=1))  # between bars: nothing current
+    assert len(view.cross_section("close")) == 0
+    with pytest.raises(KeyError, match="unknown field"):
+        view.cross_section("nope")
+    stamp = store_ts(days[1])
+    bars_now = store.bars_at(1, stamp)
+    assert [(b.symbol, b.close, b.timestamp) for b in bars_now] == [("A", 2.0, stamp), ("B", 20.0, stamp)]
+    assert bars_now[0] == store.bar(int(store.rows_at(1).start))
+
+
+def store_ts(d: date) -> pd.Timestamp:
+    from walkforward.data.bars import daily_timestamp
+
+    return daily_timestamp(d)

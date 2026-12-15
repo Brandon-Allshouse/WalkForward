@@ -69,6 +69,8 @@ known-first-party = ["walkforward", "tests"]
 [tool.ruff.lint.per-file-ignores]
 # Tests hold literal fixtures (API payloads, HTML) that read best on one line.
 "tests/**" = ["PLR0915", "PLC0415", "E501", "PLR0911"]
+# The report's CSS and HTML templates read best as whole lines.
+"walkforward/reports/html_report.py" = ["E501"]
 
 # ---------------------------------------------------------------- mypy
 [tool.mypy]
@@ -81,6 +83,11 @@ plugins = ["pydantic.mypy"]
 [[tool.mypy.overrides]]
 # yfinance ships no type information; it is only called through an injectable wrapper.
 module = ["yfinance", "yfinance.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# plotly ships no type information; only used by walkforward.reports.html_report.
+module = ["plotly", "plotly.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

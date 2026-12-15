@@ -11,10 +11,11 @@ from bisect import bisect_left, bisect_right
 from datetime import date, datetime, timedelta
 from functools import cached_property
 
+import numpy as np
 import pandas as pd
 import pandas_market_calendars as mcal
 
-from walkforward.data.bars import NY, Timeframe
+from walkforward.data.bars import NY, Timeframe, session_ordinals
 
 _SCHEDULE_START = "2000-01-01"
 _SCHEDULE_END = "2040-12-31"
@@ -45,6 +46,12 @@ class MarketCalendar:
     def _sessions(self) -> list[date]:
         return list(self._schedule.index)
 
+    @cached_property
+    def _bounds(self) -> dict[date, tuple[pd.Timestamp, pd.Timestamp]]:
+        """Open and close per session, for fast per-bar lookups."""
+        s = self._schedule
+        return dict(zip(s.index, zip(s["market_open"], s["market_close"], strict=True), strict=True))
+
     def _check(self, d: date) -> None:
         if not (date.fromisoformat(_SCHEDULE_START) <= d <= date.fromisoformat(_SCHEDULE_END)):
             raise ValueError(f"{d} is outside the calendar range {_SCHEDULE_START}..{_SCHEDULE_END}")
@@ -60,11 +67,10 @@ class MarketCalendar:
 
     def open_close(self, d: date) -> tuple[pd.Timestamp, pd.Timestamp]:
         """Regular-hours open and close of session `d`, in UTC."""
-        if not self.is_session(d):
+        bounds = self._bounds.get(d)
+        if bounds is None:
             raise ValueError(f"{d} is not a trading day")
-        open_: pd.Timestamp = self._schedule["market_open"][d]
-        close: pd.Timestamp = self._schedule["market_close"][d]
-        return open_, close
+        return bounds
 
     def is_half_day(self, d: date) -> bool:
         return self.is_session(d) and bool(self._schedule["half_day"][d])
@@ -120,10 +126,14 @@ class MarketCalendar:
 
     def is_regular_hours(self, timestamps: pd.DatetimeIndex) -> pd.Series:
         """Boolean mask: is each timestamp within its session's regular hours `[open, close)`?"""
-        ts = timestamps.tz_convert("UTC")
-        days = [t.date() for t in ts.tz_convert(NY)]
-        sched = self._schedule.reindex(days)
-        opens = pd.DatetimeIndex(sched["market_open"])
-        closes = pd.DatetimeIndex(sched["market_close"])
-        inside = (ts >= opens) & (ts < closes)  # NaT for non-sessions compares False
+        ts = timestamps.tz_convert("UTC").as_unit("ns")
+        days = session_ordinals(ts)
+        s = self._schedule
+        keys = np.array([d.toordinal() for d in s.index], dtype=np.int64)
+        pos = np.clip(np.searchsorted(keys, days), 0, len(keys) - 1)
+        known = keys[pos] == days
+        opens = pd.DatetimeIndex(s["market_open"]).as_unit("ns").asi8[pos]
+        closes = pd.DatetimeIndex(s["market_close"]).as_unit("ns").asi8[pos]
+        values = ts.asi8
+        inside = known & (values >= opens) & (values < closes)
         return pd.Series(inside, index=timestamps, dtype=bool)
