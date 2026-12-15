@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from walkforward.tooling import tracked_files
-from walkforward.tooling.tracked_files import find_violations, main, violation
+from walkforward.tooling.tracked_files import filled_template_keys, find_violations, main, violation
 
 FORBIDDEN = [
     "CLAUDE.md",
@@ -67,7 +67,7 @@ def test_main_with_explicit_paths(capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["README.md", "CLAUDE.md"]) == 1
     err = capsys.readouterr().err
     assert "CLAUDE.md" in err
-    assert "1 forbidden" in err
+    assert "1 problem" in err
 
 
 def _git(repo: Path, *args: str) -> None:
@@ -103,3 +103,46 @@ def test_repository_itself_is_clean() -> None:
         ["git", "ls-files", "-z"], cwd=root, check=True, capture_output=True, text=True
     ).stdout
     assert find_violations(p for p in out.split("\0") if p) == []
+
+
+def test_filled_template_keys() -> None:
+    text = (
+        "# comment\n"
+        "\n"
+        "ALPACA_API_KEY=\n"
+        "FRED_API_KEY=abc123 \n"
+        'export ANTHROPIC_API_KEY="sk-x"\n'
+        "EMPTY_QUOTED=''\n"
+        "AGENT_AUTH=subscription\n"
+        "not an assignment\n"
+    )
+    assert filled_template_keys(text) == ["FRED_API_KEY", "ANTHROPIC_API_KEY"]
+
+
+def test_repo_env_template_is_empty() -> None:
+    """The real template ships blank (skipped where it is absent, e.g. the Docker test image)."""
+    template = Path(__file__).resolve().parents[2] / ".env.example"
+    if not template.exists():
+        pytest.skip("no .env.example in this checkout")
+    assert filled_template_keys(template.read_text(encoding="utf-8")) == []
+
+
+def test_main_flags_filled_template_on_disk(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env.example").write_text("ALPACA_SECRET_KEY=topsecretvalue\n")
+    assert main([".env.example"]) == 1
+    err = capsys.readouterr().err
+    assert "ALPACA_SECRET_KEY has a value" in err
+    assert "topsecretvalue" not in err
+
+
+def test_main_checks_staged_template_not_working_copy(repo: Path) -> None:
+    template = repo / ".env.example"
+    template.write_text("ALPACA_API_KEY=\n")
+    _git(repo, "add", ".env.example")
+    template.write_text("ALPACA_API_KEY=unstaged-secret\n")
+    assert main([]) == 0  # the unstaged edit isn't what a commit would record
+    _git(repo, "add", ".env.example")
+    assert main([]) == 1
