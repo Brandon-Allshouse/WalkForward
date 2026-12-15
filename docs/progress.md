@@ -37,7 +37,14 @@
   "YAML configs validated with pydantic" rule requires.
 
 ### Results
-- See the end of this section for test, coverage, lint and Docker results.
+- `make test` (Docker, dev image, no network): ruff clean, `mypy --strict` clean on 111 files,
+  117 passed / 1 skipped (the repo self-check, which needs `.git`; it runs on the host and in CI),
+  **coverage 100%** lines+branches (207 statements, 50 branches).
+- Host, Python 3.12 and 3.11: 118 passed, 100% coverage. `pre-commit run --all-files` passes.
+- `prod` image: runs as non-root `wf`, `wf config check` ok. `agent` image: Claude Code CLI, gh,
+  Node 20, git present. `docker compose config` valid.
+- `git ls-files`: 133 files, none matching the Claude/agent/secret patterns.
+- CI not yet run on GitHub (branch not pushed at time of writing).
 
 ### Deferred / decisions
 - Long-running services (`collector`, `runner`, `evaluator`, `retrainer`, `dashboard`) sit behind
