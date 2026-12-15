@@ -1,0 +1,26 @@
+# All hooks use the tool versions pinned in uv.lock, so they match CI exactly.
+repos:
+  - repo: local
+    hooks:
+      - id: tracked-files
+        name: no Claude/agent files or secrets tracked (SPEC §12.7)
+        entry: uv run python -m walkforward.tooling.tracked_files
+        language: system
+        pass_filenames: false
+        always_run: true
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
+      - id: mypy
+        name: mypy --strict
+        entry: uv run mypy
+        language: system
+        types: [python]
+        pass_filenames: false

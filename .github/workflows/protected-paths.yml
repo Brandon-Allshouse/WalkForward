@@ -1,0 +1,24 @@
+name: Protected paths
+
+# Fails any PR from the research agent's branch prefix that touches a protected path
+# (SPEC §9.4). Make this a required check on main; only a human can merge such a PR.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  protected-paths:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check changed paths
+        if: startsWith(github.head_ref, 'agent/')
+        run: python3 -m walkforward.tooling.protected_paths --base "origin/${{ github.base_ref }}"
+      - name: Not an agent PR
+        if: ${{ !startsWith(github.head_ref, 'agent/') }}
+        run: echo "Not from an agent/ branch; protected-path check not required."
