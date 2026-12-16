@@ -107,6 +107,7 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
   reconcile_minutes: 15
   poll_seconds: 60         # intraday loop: poll the latest IEX minute bars
   stale_bar_seconds: 180   # intraday: no trading if the newest bar is older than this
+  cancel_confirm_seconds: 5   # intraday: wait for cancels (e.g. a stop) before the next order in that symbol
   max_clock_drift_seconds: 5.0
   parity_tolerance: 1.0e-9
   sleeves:

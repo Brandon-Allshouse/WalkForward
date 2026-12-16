@@ -478,6 +478,16 @@ quotes (spreads) and real fills.
   its slippage against the decision price (positive = worse), and every non-empty decision or failed
   check. Runner redeployed at 13:28 ET mid-session and reconciled cleanly (stops stayed at the broker).
 
+- **Intraday exits vs open stops (2026-12-16, found before the first 15:50 exit):** ORB's exit cancels
+  the protective stop and sells in the same minute, but Alpaca cancels asynchronously (`pending_cancel`).
+  The risk module counted the still-open stop plus the exit as a short sale and **vetoed every exit**
+  (a Discord alert each, the exit a minute late; Alpaca would also reject a sell of shares a stop holds).
+  The runner now waits up to `paper.cancel_confirm_seconds` (5 s) for cancels to be confirmed before
+  sending new orders in those symbols, and skips a symbol to the next bar (`cancel_unconfirmed` event)
+  if a cancel is still pending; the clock flatten waits the same way. The simulated broker can now model
+  asynchronous cancels and shares held for open orders; regression tests cover both paths. Runner
+  redeployed at 13:39 ET with 8 ORB positions open (reconciled cleanly).
+
 ## Milestone 5: own models (plan, 2026-12-16)
 
 Goal: our own alpha models through the same evaluation as the baselines, **intraday horizons first**

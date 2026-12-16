@@ -49,6 +49,7 @@ class _Order:
     filled: float = 0.0
     notional: float = 0.0  # sum of fill qty * price
     submitted_at: datetime | None = None
+    cancel_polls: int = -1  # asynchronous cancel: reads left before it takes effect (-1: none pending)
 
     def view(self) -> BrokerOrder:
         r = self.request
@@ -90,6 +91,8 @@ class SimLiveBroker:
         self.untradable: set[str] = set()
         self.fail_next: list[Failure] = []
         self.submit_calls = 0
+        self.cancel_delay_polls = 0  # >0: a cancel takes effect only after this many get_order reads
+        self.hold_for_orders = False  # Alpaca: shares held by open sell orders can't be sold again
 
     # ---------------------------------------------------------------- test controls
     def set_price(self, symbol: str, price: float) -> None:
@@ -176,6 +179,14 @@ class SimLiveBroker:
             raise DuplicateOrderError(request.client_order_id)
         if request.symbol in self.untradable:
             raise BrokerRejectedError(f"{request.symbol} is not tradable")
+        if self.hold_for_orders and request.side is Side.SELL:
+            held = sum(
+                o.request.quantity - o.filled
+                for o in self.orders.values()
+                if o.state.is_open and o.request.symbol == request.symbol and o.request.side is Side.SELL
+            )
+            if request.quantity > self.quantities.get(request.symbol, 0.0) - held + EPS:
+                raise BrokerRejectedError(f"insufficient qty available for order (held for orders: {held:g})")
         o = _Order(request, uuid.uuid4().hex, OrderState.ACCEPTED, submitted_at=self.now)
         self.orders[request.client_order_id] = o
         if failure is Failure.TIMEOUT_AFTER:
@@ -184,7 +195,14 @@ class SimLiveBroker:
 
     def get_order(self, client_order_id: str) -> BrokerOrder | None:
         o = self.orders.get(client_order_id)
-        return None if o is None else o.view()
+        if o is None:
+            return None
+        if o.cancel_polls > 0:
+            o.cancel_polls -= 1
+        if o.cancel_polls == 0 and o.state.is_open:
+            o.state = OrderState.CANCELLED
+            o.cancel_polls = -1
+        return o.view()
 
     def open_orders(self) -> list[BrokerOrder]:
         return [o.view() for o in self.orders.values() if o.state.is_open]
@@ -192,7 +210,10 @@ class SimLiveBroker:
     def cancel(self, client_order_id: str) -> None:
         o = self.orders.get(client_order_id)
         if o is not None and o.state.is_open:
-            o.state = OrderState.CANCELLED
+            if self.cancel_delay_polls > 0:
+                o.cancel_polls = self.cancel_delay_polls  # like Alpaca's pending_cancel
+            else:
+                o.state = OrderState.CANCELLED
 
     def positions(self) -> dict[str, BrokerPosition]:
         return {

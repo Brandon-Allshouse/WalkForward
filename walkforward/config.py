@@ -251,6 +251,9 @@ class PaperConfig(StrictModel):
     reconcile_minutes: int = Field(default=15, ge=1)
     poll_seconds: int = Field(default=60, ge=5)  # intraday loop
     stale_bar_seconds: int = Field(default=180, ge=30)  # intraday: newest bar older than this blocks trading
+    # intraday: wait this long for the broker to confirm a cancel before sending a new order in that
+    # symbol (shares held by an open stop make an exit sell fail); unconfirmed -> retried next bar
+    cancel_confirm_seconds: float = Field(default=5.0, ge=0)
     max_clock_drift_seconds: float = Field(default=5.0, gt=0)
     parity_tolerance: float = Field(default=1e-9, ge=0)  # relative, live vs historical signal values
     sleeves: list[SleeveConfig] = Field(default_factory=list)
