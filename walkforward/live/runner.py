@@ -18,6 +18,7 @@ order, veto and fill is logged with the price at decision time.
 from __future__ import annotations
 
 import json
+import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -44,6 +45,8 @@ from walkforward.live.reconcile import ReconcileReport, clock_drift_seconds, is_
 from walkforward.live.risk import RiskContext, RiskManager
 from walkforward.monitoring.alerts import Alerter
 from walkforward.strategies.registry import build_strategy
+
+CANCEL_POLL_SECONDS = 0.25  # how often to re-read an order while waiting for its cancel
 
 HALT_KEY = "halted"
 LAST_TICK_KEY = "last_tick"
@@ -88,8 +91,10 @@ class SleeveRunner:
         calendar: MarketCalendar,
         *,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
+        sleep: Callable[[float], None] = time.sleep,
     ) -> None:
         self.cfg = cfg
+        self.sleep = sleep
         self.run = run
         self.paper: PaperConfig = system.paper
         self.system = system
@@ -285,6 +290,7 @@ class SleeveRunner:
         self._record_step(step)
         for cid in step.cancels:
             self.oms.cancel(cid)
+        unconfirmed = self._confirm_cancels(step.cancels) if self.intraday else set()
         decided_at = step.timestamp.to_pydatetime()
         bar_end = (step.timestamp + pd.Timedelta(minutes=self.run.timeframe.minutes)).to_pydatetime()
         stale = self.intraday and is_stale(bar_end, now, self.paper.stale_bar_seconds)
@@ -294,6 +300,9 @@ class SleeveRunner:
             price = step.prices.get(order.symbol)
             if price is None:
                 self.oms.log_event("no_price", symbol=order.symbol)
+                continue
+            if order.symbol in unconfirmed:  # e.g. an exit while the stop still holds the shares
+                self.oms.log_event("cancel_unconfirmed", symbol=order.symbol)
                 continue
             if self.intraday and self._increases(order):
                 if self._in_flatten_window(step.timestamp):
@@ -310,6 +319,26 @@ class SleeveRunner:
             else:
                 out.append(stored)
         return out
+
+    def _confirm_cancels(self, cids: list[str]) -> set[str]:
+        """Wait (up to `cancel_confirm_seconds`) until the broker has closed the cancelled orders.
+
+        Alpaca cancels asynchronously (`pending_cancel`), and shares still held by an open stop make a
+        new sell in that symbol fail. Returns the symbols whose cancels are still open.
+        """
+        waited = 0.0
+        while True:
+            still = [o for cid in cids if (o := self.oms.get(cid)) is not None and o.state.is_open]
+            if not still:
+                return set()
+            if waited >= self.paper.cancel_confirm_seconds:
+                return {o.symbol for o in still}
+            self.sleep(CANCEL_POLL_SECONDS)
+            waited += CANCEL_POLL_SECONDS
+            for o in still:
+                found = self.broker.get_order(o.client_order_id)
+                if found is not None:
+                    self.oms.apply(found)
 
     def _increases(self, order: Order) -> bool:
         held = sum(p.quantity for s, p in self.broker.positions().items() if s == order.symbol)
@@ -440,9 +469,12 @@ class SleeveRunner:
         now = self.now()
         minute = now.replace(second=0, microsecond=0)
         working = self.oms.orders(open_only=True)
+        cancelled = []
         for o in working:
             if o.reason == ExitReason.STRATEGY.value or (now - o.decision_time) > timedelta(seconds=55):
                 self.oms.cancel(o.client_order_id)
+                cancelled.append(o.client_order_id)
+        self._confirm_cancels(cancelled)
         still = {o.symbol for o in self.oms.orders(open_only=True)}
         session = now.astimezone(ZoneInfo(self.paper.timezone)).date()
         sent = 0

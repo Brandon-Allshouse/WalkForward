@@ -1,0 +1,14 @@
+# Ridge on the 15-minute net return, families that earned their place only. Ablation on ridge_15m
+# (journal 2026-12-16, paired-IC rule): price action (A) and relative-to-market (H) carry the
+# signal (+0.006 IC each, t 8-11), regime (I) adds a little; the other families slightly hurt.
+name: ridge_15m_lean
+description: Ridge on the 15-minute return net of costs; price action, relative and regime families.
+feature_set: configs/features/intraday_v1.yaml
+label: 15m
+model: ridge
+params: {alpha: 100.0}
+tune: {alpha: [10.0, 100.0, 1000.0]}
+seed: 7
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}
+drop_families: [B, C, D, E, F, M]
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: true}

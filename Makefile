@@ -24,10 +24,10 @@ fetch:
 	$(COMPOSE) run --rm cli fetch $(ARGS)
 
 collect-up:
-	$(COMPOSE) --profile services up -d collector
+	$(COMPOSE) --profile services up -d --build --force-recreate collector
 
 runner-up:
-	$(COMPOSE) --profile services up -d runner
+	$(COMPOSE) --profile services up -d --build --force-recreate runner
 
 agent-run:
 	$(COMPOSE) --profile agent run --rm agent

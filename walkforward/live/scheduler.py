@@ -28,6 +28,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
+from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
@@ -261,7 +262,9 @@ def guarded(service: PaperService, name: str, fn: Callable[[], object]) -> Calla
 def build_scheduler(service: PaperService) -> BlockingScheduler:
     p = service.paper
     tz = p.timezone
-    sched = BlockingScheduler(timezone=tz)
+    # One worker: jobs never overlap (each sleeve's order database and broker state are used by one job
+    # at a time); a missed run is coalesced into the next.
+    sched = BlockingScheduler(timezone=tz, executors={"default": ThreadPoolExecutor(max_workers=1)})
 
     def cron(t: time) -> CronTrigger:
         return CronTrigger(day_of_week="mon-fri", hour=t.hour, minute=t.minute, timezone=tz)

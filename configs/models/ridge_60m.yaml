@@ -1,0 +1,13 @@
+# Ridge regression on the 60-minute net forward return (SPEC §6.3 step 2), intraday feature set v1.
+name: ridge_60m
+description: Regularized linear model of the 60-minute return net of costs; alpha chosen by purged CV.
+feature_set: configs/features/intraday_v1.yaml
+label: 60m
+model: ridge
+params: {alpha: 100.0}
+tune: {alpha: [10.0, 100.0, 1000.0]}
+cv_folds: 4
+embargo_minutes: 60
+seed: 7
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: true}

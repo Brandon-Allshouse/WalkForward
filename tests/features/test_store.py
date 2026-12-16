@@ -1,0 +1,145 @@
+"""Feature store: build per symbol, decision grid, labels, membership, panel, manifest, reload."""
+
+from __future__ import annotations
+
+from datetime import date
+from pathlib import Path
+from types import SimpleNamespace
+from typing import Any
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from tests.features.conftest import CAL, SESSIONS, noisy_bars
+from walkforward.config import load_system_config
+from walkforward.features import store as store_mod
+from walkforward.features.registry import FeatureSet, FeatureSetConfig
+from walkforward.features.store import DatasetBuilder, FeatureStore, Membership
+
+REPO = Path(__file__).resolve().parents[2]
+END = date(2027, 2, 26)
+
+
+def fake_ctx(tmp_path: Path, symbols: dict[str, pd.DataFrame]) -> SimpleNamespace:
+    def get_bars(
+        syms: list[str], start: Any, end: Any, timeframe: Any, *, feed: Any, offline: bool
+    ) -> pd.DataFrame:
+        parts = []
+        for s in syms:
+            if s in symbols:
+                df = symbols[s].drop(columns=["adj_factor"]).copy()
+                df["symbol"] = s
+                parts.append(df.set_index("symbol", append=True))
+        return pd.concat(parts) if parts else pd.DataFrame()
+
+    cache = SimpleNamespace(get_bars=get_bars, snapshot_hash=lambda *a: "d" * 64)
+    actions = SimpleNamespace(read=lambda syms: pd.DataFrame())
+    return SimpleNamespace(cache=cache, actions=actions, calendar=CAL, root=tmp_path)
+
+
+@pytest.fixture
+def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
+    monkeypatch.setattr(store_mod, "adjustment_factor", lambda ctx, bars, *a: np.ones(len(bars)))
+    system = load_system_config(REPO / "configs" / "system.yaml")
+    system = system.model_copy(
+        update={"universe": system.universe.model_copy(update={"core": ["SPY", "AAA"]})}
+    )
+    data = {"SPY": noisy_bars(1, 30), "AAA": noisy_bars(2, 30)}
+    cfg = FeatureSetConfig.model_validate(
+        {"name": "t", "kind": "intraday", "symbols": "core", "start": SESSIONS[0],
+         "features": ["ret_15m", "rv_30m", "rank_ret_60m", "ret_60m_vs_spy", "minute_of_session"]}
+    )  # fmt: skip
+    fset = FeatureSet(cfg)
+    st = FeatureStore(tmp_path / "features")
+    logs: list[str] = []
+    builder = DatasetBuilder(fake_ctx(tmp_path, data), system, fset, st, end=END, log=logs.append)  # type: ignore[arg-type]
+    return builder, fset, st, logs
+
+
+def test_build_and_load(setup) -> None:  # type: ignore[no-untyped-def]
+    builder, fset, st, logs = setup
+    report = builder.build()
+    assert report.symbols == 2
+    assert report.built == 2
+    assert len(logs) == 2
+    panel = st.load(fset)
+    assert list(panel.index.names) == ["timestamp", "symbol"]
+    assert set(fset.names) <= set(panel.columns)
+    assert "ret_60m" not in panel.columns  # helper only
+    assert {"label_15m", "label_60m", "label_close", "label_tb_60m", "label_end_15m"} <= set(panel.columns)
+    minutes = panel["minute_of_session"].to_numpy()
+    assert set(((minutes + 1) % 15).tolist()) == {0}  # every 15 minutes
+    assert minutes.min() == 14  # 09:45 decision (bar 09:44)
+    assert minutes.max() <= 374  # the last decision leaves 15 minutes
+    assert panel.loc[pd.IndexSlice[:, "SPY"], "ret_60m_vs_spy"].dropna().abs().max() == 0
+    manifest = st.manifest(fset)
+    assert manifest["rows"] == len(panel)
+    assert manifest["features"] == fset.names
+    assert manifest["label_cost"] == pytest.approx(0.0008)
+    assert "rows" in report.line()
+    again = builder.build()
+    assert again.reused == 2  # resumable: symbol files are reused
+    part = st.load(fset, start=SESSIONS[5], end=SESSIONS[6], columns=["ret_15m"])
+    days = set(pd.DatetimeIndex(part.index.get_level_values("timestamp")).tz_convert("America/New_York").date)
+    assert days == {SESSIONS[5], SESSIONS[6]}
+
+
+def test_manifest_missing_and_empty(setup, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    builder, fset, st, _ = setup
+    with pytest.raises(FileNotFoundError, match="not built"):
+        st.load(fset)
+    assert builder.symbol_rows("NOPE").empty
+    builder.membership.always = {"NOPE"}
+    with pytest.raises(ValueError, match="no rows"):
+        builder.build()
+
+
+def test_membership_is_point_in_time() -> None:
+    uni = pd.DataFrame(
+        {
+            "effective_date": [date(2027, 1, 4), date(2027, 1, 4), date(2027, 2, 1)],
+            "symbol": ["AAA", "BBB", "CCC"],
+        }
+    )
+    m = Membership(uni, {"SPY"})
+    assert m.members(date(2027, 1, 3)) == {"SPY"}
+    assert m.members(date(2027, 1, 20)) == {"SPY", "AAA", "BBB"}
+    assert m.members(date(2027, 2, 2)) == {"SPY", "CCC"}
+    assert m.symbols_between(date(2027, 1, 5), date(2027, 1, 30)) == ["AAA", "BBB", "SPY"]
+    assert m.symbols_between(date(2027, 2, 5), date(2027, 3, 1)) == ["CCC", "SPY"]
+
+
+def test_rows_outside_membership_are_dropped(setup) -> None:  # type: ignore[no-untyped-def]
+    builder, *_ = setup
+    builder.membership = Membership(
+        pd.DataFrame({"effective_date": [SESSIONS[10]], "symbol": ["AAA"]}), {"SPY"}
+    )
+    rows = builder.symbol_rows("AAA")
+    first = pd.DatetimeIndex(rows.index).tz_convert("America/New_York").date.min()
+    assert first == SESSIONS[10]
+
+
+def test_daily_set_builds(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from tests.features.test_daily import bars as daily_bars
+
+    monkeypatch.setattr(store_mod, "adjustment_factor", lambda ctx, bars, *a: np.ones(len(bars)))
+    system = load_system_config(REPO / "configs" / "system.yaml")
+    system = system.model_copy(
+        update={"universe": system.universe.model_copy(update={"core": ["SPY", "AAA"]})}
+    )
+    rng = np.random.default_rng(0)
+    data = {s: daily_bars(list(50 * np.cumprod(1 + rng.normal(0, 0.01, 260)))) for s in ("SPY", "AAA")}
+    cfg = FeatureSetConfig.model_validate(
+        {"name": "d", "kind": "daily", "feed": "sip", "symbols": "core", "start": date(2026, 1, 2),
+         "features": ["d_ret_1d", "d_rank_ret_5d", "d_mkt_rv_20d"]}
+    )  # fmt: skip
+    fset = FeatureSet(cfg)
+    st = FeatureStore(tmp_path / "features")
+    builder = DatasetBuilder(fake_ctx(tmp_path, data), system, fset, st, end=date(2027, 6, 30))  # type: ignore[arg-type]
+    assert builder.timeframe.value == "1Day"
+    report = builder.build()
+    panel = st.load(fset)
+    assert report.rows == 2 * 260
+    assert {"label_1d", "label_3d", "label_5d", "label_end_5d", "d_rank_ret_5d"} <= set(panel.columns)
+    assert panel.loc[pd.IndexSlice[:, "AAA"], "label_1d"].notna().sum() == 258

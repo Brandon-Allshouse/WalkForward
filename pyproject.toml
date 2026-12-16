@@ -71,6 +71,13 @@ known-first-party = ["walkforward", "tests"]
 "tests/**" = ["PLR0915", "PLC0415", "E501", "PLR0911"]
 # The report's CSS and HTML templates read best as whole lines.
 "walkforward/reports/html_report.py" = ["E501"]
+# Machine-learning code keeps the conventional X (feature matrix) naming.
+"walkforward/models/**" = ["N803", "N806"]
+"walkforward/features/selection.py" = ["N803", "N806"]
+"walkforward/research/walk_forward.py" = ["N803", "N806"]
+"tests/models/**" = ["N803", "N806"]
+"tests/research/test_walk_forward.py" = ["N803", "N806"]
+"tests/features/test_selection.py" = ["N803", "N806"]
 
 # ---------------------------------------------------------------- mypy
 [tool.mypy]
@@ -88,6 +95,11 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 # plotly ships no type information; only used by walkforward.reports.html_report.
 module = ["plotly", "plotly.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+# scikit-learn and SciPy ship no type information; used by walkforward.models and features.selection.
+module = ["sklearn", "sklearn.*", "scipy", "scipy.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

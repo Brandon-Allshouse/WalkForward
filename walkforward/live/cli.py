@@ -17,9 +17,11 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
+from pathlib import Path
 from typing import Annotated, cast
 
 import typer
+from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
@@ -82,19 +84,35 @@ def _sleeve_names(system: SystemConfig) -> list[str]:
     return [s.name for s in system.paper.sleeves]
 
 
+# HTTP client loggers print full request URLs at INFO, and a webhook URL is a secret.
+QUIET_LOGGERS = ("httpx", "httpcore", "websockets", "urllib3", "apscheduler")
+
+
+@contextmanager
+def _file_logging(path: Path) -> Iterator[None]:
+    """INFO logging to `path` and the console for a long-running service; secrets never logged."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handler = logging.FileHandler(path, encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
+    root = logging.getLogger()
+    root.addHandler(handler)
+    root.setLevel(logging.INFO)
+    for name in QUIET_LOGGERS:
+        logging.getLogger(name).setLevel(logging.WARNING)
+    try:
+        yield
+    finally:
+        root.removeHandler(handler)
+        handler.close()
+
+
 @paper_app.callback()
 def paper(ctx: typer.Context) -> None:
     """Run the paper service (with no subcommand): blocks, trading on the market-hours schedule."""
     if ctx.invoked_subcommand is not None:
         return
     system = _system()
-    system.paper.logs_dir.mkdir(parents=True, exist_ok=True)
-    handler = logging.FileHandler(system.paper.logs_dir / "paper.log", encoding="utf-8")
-    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s"))
-    root = logging.getLogger()
-    root.addHandler(handler)
-    root.setLevel(logging.INFO)
-    try:
+    with _file_logging(system.paper.logs_dir / "paper.log"):
         with _errors():
             svc = _service(system, _secrets())
         svc.startup()
@@ -105,9 +123,6 @@ def paper(ctx: typer.Context) -> None:
             typer.echo("stopped")
         finally:
             svc.close()
-    finally:
-        root.removeHandler(handler)
-        handler.close()
 
 
 @paper_app.command("check")
@@ -261,7 +276,7 @@ def _collector_service(system: SystemConfig, secrets: Secrets) -> CollectorServi
 
 def build_collector_scheduler(svc: CollectorService, system: SystemConfig) -> BlockingScheduler:
     tz = system.paper.timezone
-    sched = BlockingScheduler(timezone=tz)
+    sched = BlockingScheduler(timezone=tz, executors={"default": ThreadPoolExecutor(max_workers=1)})
     beat = system.paper.logs_dir / "heartbeat" / "collector.json"
 
     def minute() -> None:
@@ -290,12 +305,15 @@ def build_collector_scheduler(svc: CollectorService, system: SystemConfig) -> Bl
 def collect() -> None:
     """Run the live data collector: IEX bars and quotes (websocket, capped) plus polled bars."""
     system = _system()
-    with _errors():
-        svc = _collector_service(system, _secrets())
-    typer.echo(f"collector running (websocket cap {system.live_data.websocket_symbol_cap}), Ctrl+C to stop")
-    try:
-        build_collector_scheduler(svc, system).start()
-    except (KeyboardInterrupt, SystemExit):
-        typer.echo("stopped")
-    finally:
-        svc.stop_stream()
+    with _file_logging(system.paper.logs_dir / "collector.log"):
+        with _errors():
+            svc = _collector_service(system, _secrets())
+        typer.echo(
+            f"collector running (websocket cap {system.live_data.websocket_symbol_cap}), Ctrl+C to stop"
+        )
+        try:
+            build_collector_scheduler(svc, system).start()
+        except (KeyboardInterrupt, SystemExit):
+            typer.echo("stopped")
+        finally:
+            svc.stop_stream()

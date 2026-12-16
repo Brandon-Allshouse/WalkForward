@@ -1,0 +1,126 @@
+"""`wf features build|list|ablate`, `wf train`, `wf market` with factories replaced (no network)."""
+
+from __future__ import annotations
+
+from datetime import date
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+from typer.testing import CliRunner
+
+from tests.features.test_market import ctx as market_ctx
+from tests.models.test_train import REPO, TODAY, fake_ctx, store_panel, write_set
+from walkforward.cli import app
+from walkforward.config import load_system_config
+from walkforward.features import base as _base  # noqa: F401  (registry import order)
+from walkforward.models import cli
+from walkforward.models.train import Trainer
+
+runner = CliRunner()
+
+
+@pytest.fixture
+def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
+    system = load_system_config(REPO / "configs" / "system.yaml")
+    data = system.data.model_copy(update={"root": tmp_path / "data"})
+    research = system.research.model_copy(update={"registry": tmp_path / "registry.db"})
+    system = system.model_copy(update={"data": data, "research": research})
+    context = fake_ctx()
+    context.close = lambda: None
+    monkeypatch.setattr(cli, "_system", lambda: system)
+    monkeypatch.setattr(cli, "_context", lambda s: context)
+    monkeypatch.setattr(cli, "_today", lambda: TODAY)
+    monkeypatch.chdir(tmp_path)
+    return system, context, tmp_path
+
+
+def model_config(tmp_path: Path, set_path: Path) -> Path:
+    path = tmp_path / "m.yaml"
+    path.write_text(
+        f"name: m\nfeature_set: {set_path.as_posix()}\nlabel: 60m\nmodel: ridge\nparams: {{alpha: 1.0}}\n"
+        "walk_forward: {train_months: 6, test_months: 6}\n"
+    )
+    return path
+
+
+def test_train_and_ablate(env) -> None:  # type: ignore[no-untyped-def]
+    *_, tmp_path = env
+    set_path = write_set(tmp_path)
+    store_panel(tmp_path, set_path)
+    cfg = model_config(tmp_path, set_path)
+    result = runner.invoke(app, ["train", "--config", str(cfg)])
+    assert result.exit_code == 0, result.output
+    assert "Sharpe" in result.output
+    assert runner.invoke(app, ["train", "--config", str(cfg), "--model", "lgbm"]).exit_code == 1
+    trained: list[str] = []
+    real_train = Trainer.train
+
+    def counting(self, config):  # type: ignore[no-untyped-def]
+        trained.append(config.name)
+        return real_train(self, config)
+
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(Trainer, "train", counting)
+        result = runner.invoke(
+            app, ["features", "ablate", "--family", "volatility", "--family", "B", "--config", str(cfg)]
+        )
+    assert result.exit_code == 0, result.output
+    assert "family E (volatility)" in result.output
+    assert "family B (trend)" in result.output
+    assert trained == ["m", "m-noe", "m-nob"]  # the base model is trained once
+    journal_text = (tmp_path / "docs" / "journal.md").read_text(encoding="utf-8")
+    assert "family E" in journal_text
+    assert "family B" in journal_text
+    assert runner.invoke(app, ["features", "ablate", "--family", "Q", "--config", str(cfg)]).exit_code == 1
+
+
+def test_list_and_build(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    _, _, tmp_path = env
+    result = runner.invoke(
+        app, ["features", "list", "--set", str(REPO / "configs" / "features" / "intraday_v1.yaml")]
+    )
+    assert result.exit_code == 0, result.output
+    assert "ret_15m" in result.output
+    built: list[date] = []
+
+    class FakeBuilder:
+        def __init__(self, ctx, system, fset, store, *, end, log):  # type: ignore[no-untyped-def]
+            built.append(end)
+
+        def build(self, rebuild: bool = False) -> SimpleNamespace:
+            return SimpleNamespace(line=lambda: f"built rebuild={rebuild}")
+
+    monkeypatch.setattr(cli, "DatasetBuilder", FakeBuilder)
+    (tmp_path / "configs" / "features").mkdir(parents=True)
+    (tmp_path / "configs" / "features" / "intraday_v1.yaml").write_text(
+        (REPO / "configs" / "features" / "intraday_v1.yaml").read_text()
+    )
+    result = runner.invoke(app, ["features", "build", "--set", "intraday_v1", "--rebuild"])
+    assert result.exit_code == 0, result.output
+    assert "built rebuild=True" in result.output
+    assert built == [date(2023, 1, 1)]  # the research cutoff, never the holdout
+    assert runner.invoke(app, ["features", "build", "--set", "nope"]).exit_code == 1
+
+
+def test_market(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    _, _, tmp_path = env
+    mc = market_ctx(tmp_path / "m")
+    mc.close = lambda: None
+    monkeypatch.setattr(cli, "_context", lambda s: mc)
+    result = runner.invoke(app, ["market", "--date", "2027-06-30"])
+    assert result.exit_code == 0, result.output
+    assert "Market state as of 2027-06-30" in result.output
+    result = runner.invoke(app, ["market"])
+    assert "Market state as of 2023-06-30" in result.output
+
+
+def test_default_factories(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(REPO)
+    system = cli._system()
+    assert system.paper.sleeves
+    assert cli._today() <= date.today()
+    assert cli._set_path("intraday_v1") == Path("configs/features/intraday_v1.yaml")
+    assert cli._set_path("x/y.yaml") == Path("x/y.yaml")
+    c = cli._context(system)
+    c.close()

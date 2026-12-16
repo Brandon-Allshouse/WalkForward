@@ -1,0 +1,10 @@
+# LightGBM on the 60-minute net forward return (SPEC §6.3 step 3): run only if the linear model shows signal.
+name: lgbm_60m
+description: Gradient-boosted trees on the 60-minute return net of costs.
+feature_set: configs/features/intraday_v1.yaml
+label: 60m
+model: lgbm
+params: {n_estimators: 300, learning_rate: 0.03, num_leaves: 15, min_child_samples: 500}
+seed: 7
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: true}

@@ -224,3 +224,16 @@ def test_collector_service_factory(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     assert svc.collector.live is not None
     assert svc.stream_factory().__class__.__name__ == "AlpacaStream"
     svc.collector.ctx.close()
+
+
+def test_service_logging_never_shows_request_urls(tmp_path: Path) -> None:
+    import logging
+
+    with cli._file_logging(tmp_path / "svc.log"):
+        assert logging.getLogger("httpx").getEffectiveLevel() == logging.WARNING
+        assert logging.getLogger("apscheduler").getEffectiveLevel() == logging.WARNING  # 30 s job noise
+        logging.getLogger("httpx").info("HTTP Request: POST https://discord.com/api/webhooks/1/SECRET")
+        logging.getLogger("walkforward.test").info("kept")
+    text = (tmp_path / "svc.log").read_text(encoding="utf-8")
+    assert "SECRET" not in text
+    assert "kept" in text

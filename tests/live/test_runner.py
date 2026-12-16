@@ -392,3 +392,46 @@ def test_intraday_broker_error_is_alerted(intraday) -> None:  # type: ignore[no-
     at(clock, broker, utc(DAY, 10, 0, 10))
     runner.cycle()
     assert "broker error" in (runner.paper.logs_dir / "alerts.log").read_text(encoding="utf-8")
+
+
+def test_intraday_exit_waits_for_the_stop_cancel(intraday) -> None:  # type: ignore[no-untyped-def]
+    """Alpaca cancels asynchronously, and an open stop holds the shares: the exit must wait for it."""
+    runner, clock, broker, closes = intraday
+    broker.hold_for_orders = True
+    broker.cancel_delay_polls = 2  # pending_cancel for two reads
+    naps: list[float] = []
+    runner.sleep = naps.append
+    at(clock, broker, utc(DAY, 9, 29))
+    runner.startup()
+    run_minutes(runner, clock, broker, closes, range(0, 45))
+    assert any(o.kind is LiveOrderKind.STOP for o in runner.oms.orders(open_only=True))
+    run_minutes(runner, clock, broker, closes, range(370, 389))  # strategy exit at 15:50
+    assert broker.positions() == {}
+    assert not [o for o in runner.oms.orders() if o.state is OrderState.REJECTED]
+    assert naps  # it waited for the cancel
+    assert not runner.oms.events("cancel_unconfirmed")
+    assert not runner.oms.events("veto")  # without the wait: "would go short" (stop + exit both open)
+    exit_ = next(o for o in runner.oms.orders() if o.side is Side.SELL and o.kind is LiveOrderKind.LIMIT)
+    assert exit_.state is OrderState.FILLED
+    assert exit_.decision_time == utc(DAY, 15, 50)  # first try, not a minute late
+
+
+def test_intraday_unconfirmed_cancel_retries_next_bar(intraday) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, closes = intraday
+    broker.hold_for_orders = True
+    broker.cancel_delay_polls = 1_000  # the cancel stays pending past the wait
+    runner.sleep = lambda s: None
+    at(clock, broker, utc(DAY, 9, 29))
+    runner.startup()
+    run_minutes(runner, clock, broker, closes, range(0, 45))
+    run_minutes(runner, clock, broker, closes, range(380, 381))  # 15:50: strategy exit
+    assert runner.oms.events("cancel_unconfirmed")
+    assert broker.positions()  # no exit sent, and nothing rejected or vetoed
+    assert not [o for o in runner.oms.orders() if o.state is OrderState.REJECTED]
+    assert not runner.oms.events("veto")
+    for o in broker.orders.values():  # the broker finally cancels
+        o.cancel_polls = 1
+    broker.cancel_delay_polls = 0
+    run_minutes(runner, clock, broker, closes, range(381, 389))
+    assert broker.positions() == {}
+    assert not [o for o in runner.oms.orders() if o.state is OrderState.REJECTED]
