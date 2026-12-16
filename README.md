@@ -6,7 +6,7 @@ A self-improving short-term trading research system: a from-scratch backtester, 
 models, and an AI research agent, all checked against data they've never seen, paper-traded with
 fake money, and built to graduate to small real-money trading.
 
-> **Status:** milestone 4 (paper trading v1) in review. Data layer, a from-scratch event-driven
+> **Status:** milestone 5 (own models) built, first results in, no model passing yet; paper trading (milestone 4) running daily. Data layer, a from-scratch event-driven
 > backtester, baseline strategies, evaluation (robustness, deflated Sharpe, registry, reports) and now
 > paper trading: an order management system, pre-trade risk, reconciliation, a live runner on the
 > Alpaca paper account, shadows, alerts and a live data collector. See
@@ -88,6 +88,30 @@ shown in the report `reports/runs/<run_id>.html`.
 
 None beats buy-and-hold SPY after costs, and all deflated Sharpe ratios are ~0 after 685 trials.
 That's the bar milestone 5's own models have to clear. Details in [`docs/progress.md`](docs/progress.md).
+
+## Own models (milestone 5)
+
+Intraday-first: models predict 15-minute, 60-minute and to-the-close returns (net of costs) from 50
+features of IEX minute bars (price action, trend, momentum, mean reversion, volatility, volume,
+cross-sectional ranks, market breadth, calendar). Every feature has a hand-computed test and a
+truncation test (recomputing on data cut at any minute gives identical past values). Validation is
+purged, embargoed cross-validation and walk-forward retraining; every training run is a counted trial.
+
+```bash
+wf fetch --universe <symbols> --timeframe 1Min --feed iex --start 2020-07-27   # one-off, ~2 h
+wf features build --set intraday_v1      # dataset up to the research cutoff (~15 min, resumable)
+wf train --config configs/models/ridge_60m.yaml          # walk-forward train + OOS evaluation
+wf features ablate --family A --family trend --config configs/models/ridge_15m.yaml   # base trained once
+wf market                                 # current regime: trend, vol, breadth, dispersion
+```
+
+Results go to `experiments/models/<version>/` and `reports/models/<version>.md`; the registry
+records the run, its trials and the model version.
+
+First results (docs/progress.md): the 15-minute models rank stocks with a real and stable signal
+(IC +0.019, t 15.5, for the lean price-action/relative/regime model), but the edge is a few basis
+points, below the round-trip cost, so no model passes yet. Daily models show no signal beyond
+market beta.
 
 ## Paper trading
 

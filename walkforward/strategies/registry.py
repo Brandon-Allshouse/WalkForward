@@ -7,6 +7,7 @@ from typing import Any
 
 from walkforward.strategies.base import ParamStrategy, StrategyEnv
 from walkforward.strategies.buy_hold import BuyAndHold
+from walkforward.strategies.model_strategy import ModelStrategy
 from walkforward.strategies.orb import OpeningRangeBreakout
 from walkforward.strategies.overnight import OvernightDrift
 from walkforward.strategies.rsi2 import Rsi2Reversion
@@ -20,6 +21,7 @@ STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
     "rsi2": Rsi2Reversion,
     "overnight": OvernightDrift,
     "xs_reversal": XsReversal,
+    "model": ModelStrategy,
 }
 
 

@@ -17,12 +17,12 @@ from walkforward import __version__
 from walkforward.config import config_hash, load_system_config
 from walkforward.data.cli import data_app, fetch, universe_app
 from walkforward.live.cli import alerts_app, collect, paper_app
+from walkforward.models.cli import features_app, market, train
 from walkforward.research import cli as research_cli
 
 NOT_IMPLEMENTED_EXIT = 2
 
 app = typer.Typer(name="wf", help="walkforward: short-term trading research system.", no_args_is_help=True)
-features_app = typer.Typer(help="Feature store and ablation.", no_args_is_help=True)
 review_app = typer.Typer(help="Deterministic reviews (no LLM).", no_args_is_help=True)
 agent_app = typer.Typer(help="Budget-gated research agent.", no_args_is_help=True)
 live_app = typer.Typer(help="Live trading readiness and control (human only).", no_args_is_help=True)
@@ -78,13 +78,11 @@ def config_check(
 
 
 app.command("collect")(collect)
+app.command("train")(train)
+app.command("market")(market)
 
 # (typer app, command name, milestone that implements it, help text)
 _STUBS: list[tuple[typer.Typer, str, int, str]] = [
-    (features_app, "build", 5, "Build a feature set."),
-    (features_app, "ablate", 5, "Test whether a feature family helps out of sample."),
-    (app, "market", 5, "Print the current market state report."),
-    (app, "train", 5, "Train a model."),
     (app, "evaluate", 6, "Submit a candidate to the holdout evaluator (budgeted)."),
     (app, "promote", 6, "Show promotion gate status."),
     (review_app, "daily", 7, "Deterministic daily review."),

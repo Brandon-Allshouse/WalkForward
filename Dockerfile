@@ -33,8 +33,10 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-install-project
 COPY README.md LICENSE ./
 COPY walkforward ./walkforward
+# --reinstall-package: uv's cache keys a local project's wheel on pyproject.toml only, so without it a
+# code change with an unchanged pyproject would ship the previously built (stale) package.
 RUN --mount=type=cache,target=/root/.cache/uv \
-    uv sync --frozen --no-dev --no-editable
+    uv sync --frozen --no-dev --no-editable --reinstall-package walkforward
 
 # ---------------------------------------------------------------- prod
 FROM base AS prod

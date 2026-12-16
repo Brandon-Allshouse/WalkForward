@@ -194,7 +194,7 @@ The models should see far more than price. Features are organized into **familie
 
 #### More features isn't automatically better
 Hundreds of features make it much easier for a model to find patterns that are only noise. So:
-- **Family ablation:** a family is kept only if adding it improves walk-forward out-of-sample results (at 1.5× costs). Results go in the registry and journal.
+- **Family ablation:** a family is kept only if adding it improves walk-forward out-of-sample results: the Sharpe at 1.5× costs when both runs (with and without the family) make at least `ablation_min_trades` trades (model config, default 100), otherwise the paired per-session information coefficient (with minus without, t-statistic reported), because a Sharpe from a handful of trades is noise. Results go in the registry and journal.
 - **Feature selection happens inside each CV fold**, never on the full dataset.
 - **Clustered feature importance** (group correlated features, López de Prado) so similar features don't hide or inflate each other.
 - **Stability check:** a feature that's important in one fold and useless in the next is treated as noise.
@@ -220,6 +220,8 @@ Each phase goes through ablation before the next starts.
 - **Purged, embargoed k-fold** cross-validation for tuning (labels overlap in time; purging removes leakage between folds).
 - **Walk-forward retraining** for performance estimates: train on a rolling window, predict the next block, roll forward. The stitched out-of-sample result is the headline number.
 - Feature importance (permutation / SHAP) logged per model version; flag models that lean on one feature.
+- **Intraday datasets (milestone 5):** decisions every `grid_minutes` (15) from 09:45 ET on the live feed's (IEX) minute bars, reindexed to the full minute grid per session (prices carried forward inside a session only). Labels follow the engine's conventions: entry at the next bar's open, exit at the close of the bar `h` minutes later (or the session's last bar for `close`), never across the close, net of the estimated round-trip cost. Feature sets (`configs/features/*.yaml`) and model configs (`configs/models/*.yaml`) are validated with pydantic; the store is keyed by the feature set's hash (names, metadata, function source, dataset parameters).
+- **Out-of-sample evaluation:** walk-forward predictions become trades with the §6.5 rules and each trade earns its label (the engine's entry/exit conventions, costs included); this panel simulation runs at 1x, 1.5x and 2x costs and is what model selection and ablation use, because the event-driven engine can't hold minute bars of a 350-stock universe in memory. The `model` strategy (`strategies/model_strategy.py`) runs the same predictions through the engine for chosen symbols and is what shadows and paper sleeves use. Every training run is a `walk_forward` run in the registry with one counted trial per test window.
 
 ### 6.5 From prediction to trades
 - Trade only when expected edge > **2× estimated round-trip cost**.
@@ -591,10 +593,11 @@ wf data quality --universe core --timeframe 1Min   # quality report over the cac
 wf universe build                        # point-in-time monthly stock universe
 wf universe show --date 2024-03-01       # members (and tradable members) on a date
 wf collect                               # live data collector
-wf features build --set v1
-wf features ablate --family trend         # does this family help out-of-sample?
+wf features build --set intraday_v1         # dataset up to the research cutoff (resumable)
+wf features list --set intraday_v1
+wf features ablate --family trend [--family ...]   # does this family help out-of-sample?
 wf market                                  # current market state report
-wf train --model lgbm_60min --config configs/models/lgbm_60min.yaml
+wf train --config configs/models/ridge_60m.yaml   # walk-forward train + OOS evaluation + registry
 wf backtest --config configs/strategies/orb.yaml
 wf run --config ...                      # walk-forward analysis
 wf evaluate --candidate <id>             # holdout evaluator (budgeted)
@@ -624,12 +627,12 @@ walkforward/
                calendar.py  adjustments.py  corporate_actions.py  ratelimit.py  quality.py  symbols.py
                universe.py  service.py  cli.py  collector.py  live_bars.py  snapshots.py
   engine/      clock.py  dataview.py  broker.py  costs.py  portfolio.py  orders.py  sizing.py  backtest.py
-  features/    base.py  registry.py  store.py  availability.py  selection.py  ablation.py
+  features/    base.py  registry.py  store.py  availability.py  selection.py  ablation.py  market.py
                price_action.py  trend.py  momentum.py  mean_reversion.py  volatility.py  volume_flow.py
                microstructure.py  relative.py  regime.py  cross_asset.py  positioning.py  news_events.py
                calendar.py  own_execution.py
   labels/      forward_returns.py  triple_barrier.py
-  models/      base.py  linear.py  lgbm.py  registry.py  retrain.py
+  models/      base.py  linear.py  lgbm.py  registry.py  train.py  cli.py  retrain.py
   strategies/  base.py  registry.py  buy_hold.py  orb.py  vwap_reversion.py  rsi2.py  overnight.py
                xs_reversal.py  model_strategy.py
   research/    splits.py  purged_cv.py  walk_forward.py  sweep.py  metrics.py  robustness.py  runner.py  cli.py
@@ -642,7 +645,7 @@ walkforward/
   config.py  secrets.py  cli.py
   tooling/     tracked_files.py  protected_paths.py
 agent/         AGENT.md  settings.json  prompts/  runs/   (local only, git-ignored)
-configs/       strategies/  models/  system.yaml
+configs/       strategies/  features/  models/  system.yaml
 tests/         mirrors walkforward/ one-to-one, plus fixtures/ and integration/
 docs/          SPEC.md  progress.md  journal.md  ideas_backlog.md  architecture.md  deploy.md  runbook.md
 .github/workflows/  ci.yml  protected-paths.yml

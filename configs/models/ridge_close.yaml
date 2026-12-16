@@ -1,0 +1,11 @@
+# Ridge regression on the return to the session's close, net of costs.
+name: ridge_close
+description: Regularized linear model of the return from the decision to the close, net of costs.
+feature_set: configs/features/intraday_v1.yaml
+label: close
+model: ridge
+params: {alpha: 100.0}
+tune: {alpha: [10.0, 100.0, 1000.0]}
+seed: 7
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: true}

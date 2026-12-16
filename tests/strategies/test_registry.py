@@ -10,10 +10,19 @@ from walkforward.strategies.rsi2 import Rsi2Reversion
 
 
 def test_every_strategy_builds_with_defaults() -> None:
+    needs = {"model": {"predictions": "preds.parquet"}}  # the model strategy needs a model's predictions
     for key in STRATEGIES:
-        s = build_strategy(key, {}, StrategyEnv())
+        s = build_strategy(key, needs.get(key, {}), StrategyEnv())
         assert s.name == key
-    assert set(STRATEGIES) == {"buy_hold", "orb", "vwap_reversion", "rsi2", "overnight", "xs_reversal"}
+    assert set(STRATEGIES) == {
+        "buy_hold",
+        "orb",
+        "vwap_reversion",
+        "rsi2",
+        "overnight",
+        "xs_reversal",
+        "model",
+    }
 
 
 def test_lookup_and_params() -> None:

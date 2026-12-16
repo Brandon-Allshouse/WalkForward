@@ -139,7 +139,7 @@ def random_entry_benchmark(
     rng = np.random.default_rng(seed)
     opens: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
     for symbol, sub in bars["open"].groupby(level="symbol"):
-        ts = pd.DatetimeIndex(sub.index.get_level_values("timestamp"))
+        ts = pd.DatetimeIndex(sub.index.get_level_values("timestamp")).as_unit("ns")  # compared with ns below
         order = np.argsort(ts.asi8, kind="stable")
         sessions = pd.Series(ts.tz_convert(NY).date).factorize()[0]
         opens[str(symbol)] = (ts.asi8[order], sub.to_numpy(dtype=float)[order], sessions[order])

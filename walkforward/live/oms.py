@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -43,6 +44,8 @@ from walkforward.live.brokers.base import (
     OrderRequest,
     OrderState,
 )
+
+log = logging.getLogger(__name__)
 
 EPS = 1e-9
 
@@ -244,7 +247,9 @@ class OrderManager:
         self.sleeve = sleeve
         self.strategy_version = strategy_version
         self.now = now
-        self._db = sqlite3.connect(db_path, isolation_level=None)
+        # The scheduler's startup runs on the main thread and its jobs on one worker thread, one at a time
+        # (single-worker executor), so the connection is shared across threads but never used concurrently.
+        self._db = sqlite3.connect(db_path, isolation_level=None, check_same_thread=False)
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.executescript(SCHEMA)
@@ -274,6 +279,9 @@ class OrderManager:
         self._db.execute("INSERT OR REPLACE INTO kv(key, value) VALUES (?, ?)", (key, value))
 
     def log_event(self, kind: str, **detail: Any) -> None:
+        if not (kind == "decision" and not detail.get("orders")):  # empty decisions every minute: db only
+            level = logging.WARNING if detail.get("ok") is False else logging.INFO
+            log.log(level, "%s: %s", kind, json.dumps(detail, default=str, sort_keys=True))
         self._db.execute(
             "INSERT INTO events(at, kind, detail) VALUES (?, ?, ?)",
             (self._ts(), kind, json.dumps(detail, default=str, sort_keys=True)),
@@ -339,6 +347,12 @@ class OrderManager:
         if to not in ALLOWED[order.state]:
             raise IllegalTransitionError(f"{order.client_order_id}: {order.state} -> {to} is not allowed")
         ts = self._ts()
+        log.log(
+            logging.WARNING if to is S.REJECTED else logging.INFO,
+            "%s %s %s %g %s: %s -> %s%s",
+            order.sleeve, order.client_order_id[:11], order.side.value, order.quantity, order.symbol,
+            order.state.value, to.value, f" ({detail})" if detail else "",
+        )  # fmt: skip
         db.execute(
             "UPDATE orders SET state = ?, updated_at = ?, detail = ? WHERE client_order_id = ?",
             (to.value, ts, detail, order.client_order_id),
@@ -446,6 +460,15 @@ class OrderManager:
                 prev_notional = order.filled_quantity * (order.filled_avg_price or 0.0)
                 notional = view.filled_quantity * (view.filled_avg_price or 0.0)
                 price = (notional - prev_notional) / new_filled
+                slip = ""
+                if order.decision_price:
+                    sign = 1 if order.side is Side.BUY else -1
+                    slip = f", slippage {sign * (price / order.decision_price - 1) * 1e4:+.1f} bps"
+                log.info(
+                    "%s fill: %s %g %s @ %.4f (decision %s%s)",
+                    order.sleeve, order.side.value, new_filled, order.symbol, price,
+                    order.decision_price, slip,
+                )  # fmt: skip
                 db.execute(
                     """INSERT INTO fills(client_order_id, symbol, side, quantity, price, decision_price, at)
                        VALUES (?, ?, ?, ?, ?, ?, ?)""",

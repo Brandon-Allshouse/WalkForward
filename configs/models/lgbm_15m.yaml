@@ -1,0 +1,11 @@
+# LightGBM on the 15-minute net forward return: the linear model shows a significant ranking signal
+# here (IC +0.015, t 13), so trees are the next step (SPEC §6.3).
+name: lgbm_15m
+description: Gradient-boosted trees on the 15-minute return net of costs.
+feature_set: configs/features/intraday_v1.yaml
+label: 15m
+model: lgbm
+params: {n_estimators: 300, learning_rate: 0.03, num_leaves: 15, min_child_samples: 500}
+seed: 7
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: true}

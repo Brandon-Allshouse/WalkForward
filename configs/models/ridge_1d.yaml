@@ -1,0 +1,12 @@
+# Ridge regression on the 1d net forward return from daily features (entry next open).
+name: ridge_1d
+description: Regularized linear model of the 1d return net of costs on daily features.
+feature_set: configs/features/daily_v1.yaml
+label: 1d
+model: ridge
+params: {alpha: 100.0}
+tune: {alpha: [10.0, 100.0, 1000.0]}
+embargo_minutes: 10080
+seed: 7
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: true}

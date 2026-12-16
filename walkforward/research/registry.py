@@ -154,6 +154,23 @@ class TrialRecord:
     created_at: str = field(default_factory=_now)
 
 
+@dataclass
+class ModelVersionRecord:
+    """One row of `model_versions` (§6.6): everything needed to reload and audit a trained model."""
+
+    version: str
+    model: str
+    feature_set_hash: str
+    train_start: str
+    train_end: str
+    data_hash: str
+    git_commit: str
+    params: Mapping[str, Any]
+    metrics: Mapping[str, Any]
+    path: str
+    created_at: str = field(default_factory=_now)
+
+
 def new_run_id(content_hash: str, when: datetime | None = None) -> str:
     """`YYYYmmdd-HHMMSS-<8 hex>`: sortable by time, unique by content."""
     t = when or datetime.now(UTC)
@@ -359,6 +376,35 @@ class Registry:
         if len(values) < 2:
             return 0.0
         return float(pd.Series(values).var(ddof=1))
+
+    # ---------------------------------------------------------------- model versions (§6.6)
+    def record_model_version(self, mv: ModelVersionRecord) -> None:
+        with self._connect() as con:
+            con.execute(
+                """INSERT INTO model_versions (version, created_at, model, feature_set_hash, train_start,
+                train_end, data_hash, git_commit, params_json, metrics_json, path)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    mv.version, mv.created_at, mv.model, mv.feature_set_hash, mv.train_start, mv.train_end,
+                    mv.data_hash, mv.git_commit, _dumps(dict(mv.params)), _dumps(dict(mv.metrics)), mv.path,
+                ),
+            )  # fmt: skip
+
+    def model_version(self, version: str) -> ModelVersionRecord:
+        with self._connect() as con:
+            row = con.execute("SELECT * FROM model_versions WHERE version = ?", (version,)).fetchone()
+        if row is None:
+            raise KeyError(f"no model version {version!r}")
+        return ModelVersionRecord(
+            version=row["version"], model=row["model"], feature_set_hash=row["feature_set_hash"],
+            train_start=row["train_start"], train_end=row["train_end"], data_hash=row["data_hash"],
+            git_commit=row["git_commit"], params=json.loads(row["params_json"]),
+            metrics=json.loads(row["metrics_json"]), path=row["path"], created_at=row["created_at"],
+        )  # fmt: skip
+
+    def model_versions(self) -> pd.DataFrame:
+        with self._connect() as con:
+            return pd.read_sql_query("SELECT * FROM model_versions ORDER BY created_at", con)
 
     # ---------------------------------------------------------------- promotions
     def record_promotion(self, action: str, run_id: str, previous_run_id: str = "", reason: str = "") -> None:

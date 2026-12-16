@@ -219,3 +219,50 @@ def test_invalid_intent_is_not_stored(tmp_path: Path, broker: SimLiveBroker) -> 
     with pytest.raises(ValueError, match="positive"):
         m.create(intent(qty=0))
     assert m.orders() == []
+
+
+def test_usable_from_another_thread(tmp_path: Path, broker: SimLiveBroker) -> None:
+    """The scheduler opens it on the main thread and uses it from its worker thread."""
+    import threading
+
+    m = oms(tmp_path, broker)
+    m.set_value("k", "v")
+    seen: list[str | None] = []
+    worker = threading.Thread(target=lambda: seen.append(m.get_value("k")))
+    worker.start()
+    worker.join()
+    assert seen == ["v"]
+
+
+def test_orders_fills_and_events_are_logged(
+    tmp_path: Path, broker: SimLiveBroker, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level("INFO", logger="walkforward.live.oms")
+    m = oms(tmp_path, broker)
+    o = m.submit(intent())  # decision price 100.0
+    broker.fill(o.client_order_id, 10, 100.5)
+    m.sync()
+    text = caplog.text
+    assert f"s {o.client_order_id[:11]} buy 10 A: new -> submitted" in text
+    assert "-> filled" in text
+    assert "s fill: buy 10 A @ 100.5000 (decision 100.0, slippage +50.0 bps)" in text
+    sell = m.submit(intent("B", Side.SELL))
+    broker.fill(sell.client_order_id, 10, 99.0)
+    m.sync()
+    assert "sell 10 B @ 99.0000 (decision 100.0, slippage +100.0 bps)" in caplog.text  # + = worse
+
+    caplog.clear()
+    broker.fail_next = [Failure.REJECT]
+    m.submit(intent("C"))
+    assert any(r.levelname == "WARNING" and "-> rejected" in r.message for r in caplog.records)
+
+    caplog.clear()
+    m.log_event("decision", orders=[])  # every minute: database only
+    m.log_event("decision", orders=["buy 1 A"])
+    m.log_event("reconcile", ok=False, summary="mismatch")
+    messages = [(r.levelname, r.message) for r in caplog.records]
+    assert messages == [
+        ("INFO", 'decision: {"orders": ["buy 1 A"]}'),
+        ("WARNING", 'reconcile: {"ok": false, "summary": "mismatch"}'),
+    ]
+    assert len(m.events("decision")) == 2

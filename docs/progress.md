@@ -458,3 +458,157 @@ uv run wf paper halt           # kill switch; `wf paper resume <sleeve>` to undo
 ### Next
 Let the paper runner and collector run every trading day. Milestone 5 (own models) starts from the intraday data this builds: IEX minute bars,
 quotes (spreads) and real fills.
+
+## Milestone 4 deployment fixes (2026-12-16, found in the first minutes of running in Docker)
+- **SQLite across threads:** the scheduler opened each sleeve's order database on the main thread and
+  ran jobs on worker threads, so the heartbeat job failed (the guarded job alerted, as designed). The
+  scheduler now has a single worker (jobs never overlap) and the connection allows cross-thread use.
+- **Secret in a log:** httpx's INFO logging wrote the Discord webhook URL into `logs/paper.log`. Service
+  logging now keeps HTTP client loggers at WARNING (`QUIET_LOGGERS`); the URL was redacted from the
+  local logs (never committed: `logs/` is git-ignored). Test added.
+- **Stale Docker images:** uv's build cache keyed the project wheel on `pyproject.toml` only, so a
+  code-only change produced an image with the old package. The Dockerfile now reinstalls the project
+  package on every build, and `make runner-up` / `make collect-up` rebuild and recreate the container.
+- Services running since 2026-12-16 02:28 ET: `walkforward-runner-1`, `walkforward-collector-1`
+  (both healthy). Logs: `logs/paper.log`, `logs/collector.log`, `logs/alerts.log`.
+
+- **Readable service log (2026-12-16, first session):** `logs/paper.log` was only APScheduler job lines
+  every 30 s, and decisions, orders and fills lived only in the OMS database. The scheduler logger is now
+  quiet (WARNING), and the OMS logs every order state change (rejections as warnings), every fill with
+  its slippage against the decision price (positive = worse), and every non-empty decision or failed
+  check. Runner redeployed at 13:28 ET mid-session and reconciled cleanly (stops stayed at the broker).
+
+## Milestone 5: own models (plan, 2026-12-16)
+
+Goal: our own alpha models through the same evaluation as the baselines, **intraday horizons first**
+(user's priority: the edge has to be found at minutes-to-hours). Bar to clear: SPY's ~0.9 Sharpe
+after costs, and costs are the main enemy at short horizons (milestone 3).
+
+### Data (one-off fetch, background)
+- **IEX minute bars** (the live feed, §3.5: train the way you trade) for every stock that was in the
+  point-in-time universe since 2020-07-27 (354 symbols) plus the core ETFs: an estimated ~5 GB,
+  ~2 hours of rate-limited fetching. Quality report over it; allowlist verified gaps.
+- Daily horizons use SIP daily bars (already cached; decisions use bars older than the delay).
+
+### Build, in order (each with hand-computed and truncation/lookahead tests)
+1. **Feature framework** (`features/base.py`, `registry.py`, `store.py`, `availability.py`):
+   a feature declares family, lookback, source, **feed**, availability lag and cost; computed per symbol,
+   causal, rolling/cross-sectional normalization only; feature store in Parquet keyed by feature-set
+   hash; built per symbol-month so memory stays bounded (the machine has ~11 GB free).
+2. **Decision grid**: intraday decisions every 15 minutes from 09:45 to 15:45 ET on IEX bars (sparse IEX
+   minutes forward-filled for prices only, with a staleness feature); daily decisions at the close.
+3. **Families A–F, H, I, M** (price action, trend, momentum, mean reversion, volatility, volume/flow,
+   relative/cross-sectional, regime/breadth, calendar), ~50 features to start (the cap of §6.2).
+4. **Labels** (`labels/`): forward return over 15 min, 60 min, to the close, 1, 3, 5 days, **net of
+   estimated round-trip cost**; triple-barrier labels for classifiers.
+5. **Validation** (`research/purged_cv.py`, `research/walk_forward.py`): purged, embargoed k-fold for
+   tuning; walk-forward retraining (rolling train window, next block out of sample, stitched) for the
+   headline numbers. Research cutoff and holdout rules unchanged; every fit counted as a trial.
+6. **Models** (`models/`): regularized linear/logistic first, LightGBM only if linear shows signal;
+   seeded and deterministic; permutation/SHAP importance with clustered importance and a stability check
+   across folds; **model registry** (version, feature-set hash, window, data hash, commit, params, metrics).
+7. **Model strategy** (`strategies/model_strategy.py`): trade only when predicted edge > 2x estimated
+   round-trip cost; size by edge and inverse volatility under the portfolio limits; one strategy per
+   horizon, through `wf backtest`/`wf run` like any baseline (costs 1x/2x, robustness, deflated Sharpe).
+8. **Ablation** (`wf features ablate --family X`): a family stays only if walk-forward results improve
+   at 1.5x costs; results in the registry and journal.
+9. **`wf market`**: current regime snapshot (trend, volatility, breadth, dispersion, correlation).
+10. Docs, results table (failures included) and the paper-trading hookup: a model that passes the gates
+    can become a shadow in `paper.shadows` (promotion itself is milestone 6).
+
+### Later phases of §6.2 (separate milestones/PRs, each with ablation)
+J (cross-asset/macro), then G (microstructure: the collector's quotes become useful after a few
+months of recording), then K and L.
+
+### Dependencies
+None new: lightgbm, shap and scikit-learn are already in the lockfile.
+
+## Milestone 5: own models (built and first results, 2026-12-16)
+
+### Built
+- **Data:** IEX minute bars for every point-in-time universe member since 2020-07-27 plus the core ETFs
+  (369 symbols, 131.5M bars, 4.0 GB); SIP daily bars refreshed for current members.
+- **Feature framework** (`features/base.py`, `registry.py`, `store.py`): `@register` declares family,
+  kind (intraday/daily), lookback and cost; `SymbolFrame` puts a symbol's sparse IEX minutes on the full
+  session grid (prices forward-filled within the session only, plus a staleness feature); cross-sectional
+  features run on the assembled panel. The feature store (`data/features/<set>-<hash12>/`) is keyed by a
+  hash of the feature specs, their source code and the dataset parameters; builds are per symbol and
+  resumable; membership is point-in-time.
+- **Features:** 50 intraday features in families A–F, H, I, M (`intraday_v1`) and 36 daily features
+  (`features/daily.py`, `daily_v1` on SIP daily bars since 2016). Each has a hand-computed test and a
+  truncation test.
+- **Labels** (`labels/`): forward returns net of a round-trip cost (2 × 4 bps): 15 min, 60 min and to
+  the close (entry at the next bar's open, never across the session) and 1/3/5 days (next open to open);
+  triple-barrier labels.
+- **Validation:** purged, embargoed k-fold (`research/purged_cv.py`) for tuning inside each training
+  window; walk-forward retraining (`research/walk_forward.py`) for every headline number.
+- **Models** (`models/`): ridge, logistic and LightGBM (seeded, deterministic) behind one interface,
+  with in-fold preprocessing (median fill, clipping, standardization); clustered importance and a
+  stability check across windows; model versions in the registry; artifacts in
+  `experiments/models/<version>/`, a report in `reports/models/<version>.md`.
+- **Model strategy** (`strategies/model_strategy.py`, registered as `model`) for shadows and sleeves.
+- **Ablation** (`wf features ablate`; Sharpe at 1.5x when both runs trade enough, otherwise paired IC), **`wf market`** (regime snapshot) and a research journal
+  (`docs/journal.md`).
+
+### Decisions and deviations
+- **Out-of-sample evaluation is a panel simulation, not the event engine.** The engine can't hold the
+  minute bars of a 350-stock universe in memory, so walk-forward predictions become trades with the
+  §6.5 rules (edge > 2× cost, at most 10 positions, 10% each, long only) and each trade earns its net
+  label, at 1x, 1.5x and 2x costs. The `model` strategy runs the same predictions through the engine for
+  chosen symbols (SPEC §6.4).
+- **Daily dataset added** (not in the plan): the user asked that every horizon be tested, and daily
+  features on 10 years of SIP bars cost little.
+- **Ablation rule changed after the first run.** The planned rule (Sharpe at 1.5x decides) dropped price
+  action because the run without it made **3 trades** in five years and scored a Sharpe of 0.61. Now
+  Sharpe decides only when both runs make at least `ablation_min_trades` (100) trades; otherwise the
+  paired per-session IC difference decides. The nine ablations were re-judged from their saved
+  predictions (no retraining); both verdicts are in the journal.
+
+### Results (out of sample, walk-forward, research period only; SPY Sharpe 0.80 over the intraday sessions, 0.81 over the daily ones)
+| Model | Label | IC (t) | Trades | Sharpe 1x / 1.5x / 2x | Verdict |
+|---|---|---|---|---|---|
+| ridge_15m | 15 min | +0.0153 (13.4) | 77 | −0.17 / −0.23 / −0.29 | real ranking signal, too small for costs |
+| lgbm_15m | 15 min | +0.0125 (11.1) | 8,373 | −1.07 / −1.69 / −2.26 | trades far more, loses −6.4 bps/trade |
+| ridge_60m | 60 min | +0.0054 (2.7) | 4,431 | −0.54 / −0.90 / −1.25 | weak signal |
+| lgbm_60m | 60 min | +0.0067 (3.2) | 13,141 | −0.20 / −0.73 / −1.25 | −1.5 bps/trade net (+6.5 gross): closest to break-even |
+| ridge_close | to close | −0.0008 (−0.2) | 9,464 | −0.77 / −1.06 / −1.35 | no signal |
+| ridge_1d | 1 day | −0.0002 (−0.1) | 8,946 | −0.06 / −0.23 / −0.41 | no signal |
+| ridge_3d | 3 days | −0.0027 (−0.6) | 5,001 | 0.26 / 0.16 / 0.05 | positive from market beta, not the model |
+| ridge_5d | 5 days | −0.0059 (−1.3) | 3,444 | 0.13 / 0.07 / 0.01 | deciles hint at reversal |
+
+Deflated Sharpe is 0.00 for all of them: **no model passes**, and nothing goes to the shadows.
+The deciles of ridge_15m are monotonic, but the spread between the top and bottom decile is about
+1.2 bps gross against 8 bps of round-trip cost. The signal is real but much smaller than the cost of
+trading it.
+
+Ablation on ridge_15m (paired-IC rule): **price action (A)** +0.0063 IC (t 7.8) and **relative to
+market (H)** +0.0060 (t 10.9) carry the signal; regime (I) +0.0005 (t 2.3) keep; trend (B) −0.0012
+(t −3.7), momentum, mean reversion, volatility, volume/flow and calendar drop (all |gain| ≤ 0.0005).
+
+Follow-up: **ridge_15m_lean** (families A, H and I only, 24 features) raised the IC to **+0.0192 (t 15.5)**,
+the strongest ranking signal so far. But its predicted edge cleared 2× cost only 20 times in five years:
+Sharpe 0.10 / 0.06 / 0.01, total return +0.2%. That is still no pass.
+
+### What this says, and next steps
+1. **The intraday signal is real and stable; the problem is cost.** A 15-minute stock-picking edge of about
+   1–2 bps gross can't pay 8 bps round-trip with marketable orders. Ways to use it anyway:
+   (a) **cut the cost**: passive limit entries, with fill rates calibrated from the ORB probe's real
+   paper fills (the probe exists for exactly this);
+   (b) **use it as an overlay** at no extra cost: time the entries of strategies that trade anyway
+   (the reversal champion's open, ORB) or veto bad ones;
+   (c) **longer holds with the same ranking**: the 60m IC is weak, so look at 30m and at exits
+   triggered by the signal flipping rather than a fixed horizon.
+2. **Labels for larger moves**: meta-labeling and triple-barrier classifiers on event bars (gaps, opening
+   range breaks, volume shocks), where a gross move can exceed the cost.
+3. **Daily horizons**: no linear signal from these features. The 5-day deciles point to reversal, which
+   the cross-sectional reversal champion already trades. Next is LightGBM on daily labels, then
+   families J (cross-asset) and K/L (events), with ablation.
+4. **Trial hygiene (fixed)**: the overnight ablations retrained the base model for every family
+   (ridge_15m was fit 10 times with an identical config, each fit a counted trial, which makes deflated
+   Sharpe needlessly harsh). `wf features ablate` now takes several `--family` options and trains the
+   base model once.
+5. **lgbm_60m is the closest to break-even** (+6.5 bps gross per trade vs 8 bps cost, 13k trades). A
+   few basis points of cost saved, or a stricter edge threshold, could tip it: the first target for (1a).
+
+### Tests
+774 passed (9 integration deselected), coverage 98.7%; ruff, ruff format and mypy --strict clean.
