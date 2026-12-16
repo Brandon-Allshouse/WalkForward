@@ -191,7 +191,8 @@ def test_service_stream_failure_alerts(setup) -> None:  # type: ignore[no-untype
     assert alerts[0][0] == "collector stream stopped"
 
 
-def test_service_end_of_day(setup, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+def test_service_end_of_day(setup, monkeypatch, caplog) -> None:  # type: ignore[no-untyped-def]
+    caplog.set_level("INFO", logger="walkforward.data.collector")
     collector, clock, _ = setup
     alerts: list[tuple[str, str]] = []
     svc = CollectorService(collector, FakeStream, lambda t, b: alerts.append((t, b)))
@@ -200,6 +201,7 @@ def test_service_end_of_day(setup, monkeypatch) -> None:  # type: ignore[no-unty
     line = svc.end_of_day(DAY)
     assert line.startswith(f"collector {DAY}")
     assert alerts[0][0] == "collector gaps"  # nothing was recorded
+    assert f"end of day {DAY} (" in caplog.text  # the result and how long it took are logged
 
 
 def test_alpaca_stream_handlers(monkeypatch) -> None:  # type: ignore[no-untyped-def]
