@@ -42,3 +42,20 @@ def test_blank_value_counts_as_missing() -> None:
     s = Secrets.model_validate({"alpaca_api_key": "   "})
     with pytest.raises(MissingSecretError):
         s.require("alpaca_api_key")
+
+
+def test_get_and_alpaca_keys_by_prefix() -> None:
+    s = Secrets.model_validate(
+        {
+            "alpaca_api_key": "k1",
+            "alpaca_secret_key": "s1",
+            "alpaca_intraday_api_key": "k2",
+            "fred_api_key": " ",
+        }
+    )
+    assert s.get("fred_api_key") is None
+    assert s.get("alpaca_api_key") == "k1"
+    assert s.alpaca_keys("ALPACA") == ("k1", "s1")
+    assert s.alpaca_keys("ALPACA_INTRADAY") is None  # secret missing
+    with pytest.raises(ValueError, match="unknown Alpaca key prefix"):
+        s.alpaca_keys("ALPACA_LIVE")

@@ -16,6 +16,7 @@ import typer
 from walkforward import __version__
 from walkforward.config import config_hash, load_system_config
 from walkforward.data.cli import data_app, fetch, universe_app
+from walkforward.live.cli import alerts_app, collect, paper_app
 from walkforward.research import cli as research_cli
 
 NOT_IMPLEMENTED_EXIT = 2
@@ -36,6 +37,8 @@ for _name, _sub in (
     ("config", config_app),
     ("data", data_app),
     ("universe", universe_app),
+    ("paper", paper_app),
+    ("alerts", alerts_app),
 ):
     app.add_typer(_sub, name=_name)
 app.command("fetch")(fetch)
@@ -74,15 +77,15 @@ def config_check(
     typer.echo(f"ok {path} sha256={config_hash(cfg)[:12]} core={len(cfg.universe.core)} symbols")
 
 
+app.command("collect")(collect)
+
 # (typer app, command name, milestone that implements it, help text)
 _STUBS: list[tuple[typer.Typer, str, int, str]] = [
-    (app, "collect", 4, "Run the live data collector."),
     (features_app, "build", 5, "Build a feature set."),
     (features_app, "ablate", 5, "Test whether a feature family helps out of sample."),
     (app, "market", 5, "Print the current market state report."),
     (app, "train", 5, "Train a model."),
     (app, "evaluate", 6, "Submit a candidate to the holdout evaluator (budgeted)."),
-    (app, "paper", 4, "Run the champion on paper plus challenger shadows."),
     (app, "promote", 6, "Show promotion gate status."),
     (review_app, "daily", 7, "Deterministic daily review."),
     (agent_app, "run", 7, "Run a budget-gated research session."),

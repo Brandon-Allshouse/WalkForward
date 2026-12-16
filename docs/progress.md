@@ -340,3 +340,121 @@ Milestone 4: paper trading v1 (order management core, live runner on the best ba
 paper, alerts, collector, shadow comparison, feature parity checks). Candidate for the paper
 champion: cross-sectional reversal (long) is the best baseline but trails SPY; it will run as the
 first paper strategy to exercise the pipeline, with SPY as the bar to beat.
+
+## Milestone 4: paper trading v1 (2026-12-16)
+
+Goal: the best baseline trading the Alpaca **paper** account every day through the same order
+management, risk and reconciliation code live trading will use; intraday data and real intraday
+fills recorded from day one (user's priority: the edge has to be found at minutes-to-hours).
+Nothing here can reach a live endpoint.
+
+### Built
+- **Shared sizing** (`engine/sizing.py`, protected): target weights -> share orders, used by the
+  backtest *and* the live runner (the backtest was refactored onto it; results unchanged).
+- **Config** (`paper:` in `system.yaml`, `PaperConfig`): schedule, guards and thresholds; **sleeves**
+  (a strategy + its own paper account, order type, risk limits) and **shadows**. Two sleeves:
+  `xs_reversal_long` (champion, main paper account, limit-on-open) and `orb_probe` (intraday execution
+  probe, second paper account `ALPACA_INTRADAY_*`, marketable limits). Shadows: VWAP reversion and
+  overnight drift on live IEX bars.
+- **Mode guards** (`live/guards.py`, `live/approval.py`): the paper path accepts only Alpaca's paper
+  host and refuses to start if it can see `.env.live`, `LIVE_TRADING_ENABLED` or live keys. The live
+  path's two-key check (`.env.live` flag + unexpired `live_approval.yaml` naming the exact version) is
+  built and tested; nothing can write an approval (milestone 10).
+- **Brokers** (`live/brokers/`): one interface; `AlpacaPaperBroker` (httpx, rate-limited, reads retried,
+  submits never retried blindly; errors split into rejected / unavailable / unknown-outcome) and
+  `SimLiveBroker` (in-memory, engine cost model, failure injection for tests).
+- **OMS** (`live/oms.py`): SQLite order state machine new -> submitted -> accepted -> partially filled ->
+  filled / cancelled / rejected / expired, every transition logged, illegal ones raise. Deterministic
+  `client_order_id` from (sleeve, version, decision time, symbol, side); the order is stored as
+  `submitted` before the request goes out and looked up by id before any resend, so retries can't
+  double-submit. Fills recorded with the decision-time price (slippage per fill). Audit events table.
+- **Pre-trade risk** (`live/risk.py`): independent veto: tradable/active asset, reference price, price
+  collar, no shorts, market/stop orders only to reduce, max order value, max position, max gross (1x),
+  buying power, orders per minute. Reducing orders always pass the exposure limits.
+- **Reconciliation** (`live/reconcile.py`): positions and open orders must match exactly (halt), cash
+  against baseline minus fills (warning: dividends). First start requires a flat account. Clock drift
+  and stale-data checks.
+- **Runner** (`live/runner.py`, `live/driver.py`, `live/inputs.py`): runs the strategy's own code on
+  live bars (same frame, same `prepare`, `on_bar` with the real account; strategy state persisted).
+  Daily sleeves: decide 16:20 ET -> store orders; submit 09:20 (reconcile, risk, send); fill check 09:45.
+  Intraday sleeves: minute loop, marketable limits, protective stops, no entries on stale bars or near
+  the close, engine-style flatten from 5 minutes before the close with re-pricing. Kill switch (`STOP`
+  file), daily loss limit (flatten + halt), holding-period exits, startup reconciliation before trading.
+- **Shadows, tracking, parity** (`live/shadow.py`): nightly replay of each shadow and of each paper
+  sleeve through research's runner on forward data; paper-vs-simulated equity gap and per-fill price
+  difference (bps) saved per sleeve; live signal snapshots recomputed from the historical cache and
+  compared (parity).
+- **Service + schedule** (`live/scheduler.py`): APScheduler jobs in New York time, each checking the
+  trading calendar; jobs that raise are alerted, never fatal. Month-end refresh of the stock universe.
+- **Alerts + heartbeat** (`monitoring/`): Discord and/or Telegram webhooks plus `logs/alerts.log`;
+  never raise; duplicates suppressed for 30 minutes. Heartbeat files drive the Docker healthchecks.
+- **Collector** (`data/collector.py`, `data/live_bars.py`): core ETFs then universe stocks by rank; the
+  first 30 stream bars *and quotes* over the websocket (cap never exceeded), the rest are polled each
+  minute; Parquet by date/symbol; end-of-day coverage check against IEX history (gaps alert) and a
+  daily cross-sectional snapshot (breadth, dispersion, sector returns).
+- **CLI**: `wf paper` (service), `wf paper check|status|halt|resume|flatten|eod|health`, `wf collect`,
+  `wf alerts test`. Docker: `collector` and `runner` with heartbeat healthchecks (`make collect-up`,
+  `make runner-up`).
+
+### Decisions and spec changes (SPEC updated)
+- **One paper account per sleeve.** Sharing an account would mean attributing positions between
+  strategies and reconciling a mix; separate accounts keep each sleeve's books exact. The intraday
+  probe needs a second Alpaca paper account (keys not yet created: until then it runs as a shadow).
+- **Intraday probe = ORB on core ETFs.** It lost money in the backtest; it's there for the data:
+  real minute fills (decision vs fill price by time of day and order type) for the cost model, which
+  milestone 3 showed is the main obstacle at short horizons. Its signal is price-based, so the IEX/SIP
+  difference matters least.
+- **Shadows are nightly replays**, not a parallel live loop: identical results (deterministic, causal
+  simulated broker), research's code, no extra moving parts.
+- **Websocket ownership:** Alpaca's free plan allows one market-data websocket per account, so the
+  collector owns it; the runner polls REST once a minute (one batched call).
+- **Daily orders are limit-on-open** (TIF `opg`, limit 3% through the last close; risk collar 5%) to
+  get the backtest's next-open fill with a cap on gaps. Unfilled ones expire; the next decision
+  re-targets.
+- **Paper data is forward data**, outside the research period; shadows and tracking read it with
+  `include_holdout=True` in deterministic code only. Shadow replays are monitoring, not trials: they
+  are not added to the registry's trial count.
+- **Halts need a human**: a reconciliation mismatch, clock drift or the daily loss limit halts the
+  sleeve until `wf paper resume <sleeve>`. The kill switch keeps positions (`wf paper flatten` closes them).
+- Added an APScheduler mypy override (no type information shipped), `alpaca_intraday_*`, webhook and
+  Telegram fields in `Secrets`, and a public `research.runner.run_symbols`.
+
+### Known limitations
+- Halt detection uses Alpaca's asset `tradable` flag; LULD pauses aren't streamed yet (the stream has
+  `subscribe_trading_statuses`; candidate for milestone 9 together with chaos tests).
+- The paper account's dividends show as a cash warning in reconciliation (not modelled as orders).
+- Cost-model calibration from the recorded fills, promotion gates and challenger rotation are
+  milestone 6; the runner, collector and alerts run only while this machine is on (hosting: milestone 9).
+
+### Results
+- Paper account (read-only check, 2026-12-16): `xs_reversal_long` account flat, equity $100,000.00,
+  clock within 5 s of Alpaca's. `orb_probe`: second paper account added the same day (separate account
+  confirmed), flat, $100,000.00. Discord test alert sent.
+- First trading session: 2026-12-17 (decision after the close, orders at the 2026-12-18 open).
+
+### Tests and checks
+- ruff clean, `mypy --strict` clean (209 files).
+- pytest (Python 3.12): **614 passed**, coverage **98.6%** lines+branches; the new live/collector/engine
+  tests also pass on 3.11. `make test` (Docker, network off): 612 passed, 2 skipped (need `.git` / `.env.example`).
+- Live package coverage: risk 100%, OMS 99%, reconcile 99%, brokers 98-100%, runner 93%.
+- Integration (`pytest -m integration --no-cov tests/integration/test_paper_account.py`, real paper
+  account, read-only): 2 passed.
+- Required tests from SPEC §13 covered: every OMS transition and illegal transitions; idempotent ids
+  (timeout before/after accept, duplicate at broker, crash and restart); crash recovery reconciles
+  before trading; stale data blocks entries; collar and every risk limit veto; mode guards (paper refuses
+  live endpoint/keys/`.env.live`; live refuses without both keys, expired or mismatched approval); runner
+  with a mocked broker places the expected orders for given targets; kill switch, loss limit, holding
+  limit, intraday flatten; websocket cap never exceeded; feature parity on fixtures; alerts mocked.
+
+### How to run
+```
+uv run wf paper check          # read-only: keys, equity, positions per sleeve
+uv run wf paper                # the service (or: make runner-up), leave it running
+uv run wf collect              # the collector (or: make collect-up)
+uv run wf paper status         # halts, kill switch, heartbeat, positions
+uv run wf paper halt           # kill switch; `wf paper resume <sleeve>` to undo
+```
+
+### Next
+Let the paper runner and collector run every trading day. Milestone 5 (own models) starts from the intraday data this builds: IEX minute bars,
+quotes (spreads) and real fills.

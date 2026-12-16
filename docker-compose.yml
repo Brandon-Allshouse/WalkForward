@@ -37,16 +37,27 @@ services:
 
   collector:
     <<: *prod
-    profiles: [services]   # milestone 4
+    profiles: [services]   # milestone 4: `make collect-up`
     command: ["wf", "collect"]
     restart: unless-stopped
+    healthcheck:           # the collector beats every minute
+      test: ["CMD", "wf", "paper", "health", "--name", "collector", "--max-age", "180"]
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 120s
 
   runner:
     <<: *prod
-    profiles: [services]   # milestone 4
+    profiles: [services]   # milestone 4: `make runner-up`; paper keys only (the mode guard refuses live ones)
     command: ["wf", "paper"]
     restart: unless-stopped
-    # healthcheck on the heartbeat file arrives with the runner (milestone 4)
+    healthcheck:           # the runner beats every 30 s
+      test: ["CMD", "wf", "paper", "health", "--max-age", "180"]
+      interval: 60s
+      timeout: 20s
+      retries: 3
+      start_period: 120s
 
   runner-live:
     <<: *prod

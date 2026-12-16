@@ -1,4 +1,117 @@
-"""Reconciliation and crash recovery (§12.2).
+"""Reconciliation, crash recovery checks, clock drift and stale data (SPEC §12.2).
 
-Not implemented yet (milestone 4).
+The order manager is the only thing trading its paper account, so the account must show exactly
+the positions its recorded fills imply and exactly its working orders. `reconcile` brings every
+order up to date from the broker, then compares:
+
+- positions (halt on any difference),
+- open orders (an order at the broker the OMS doesn't know, or the reverse: halt),
+- cash against the baseline minus fill notional (warning only: the paper account also receives
+  dividends and fees that aren't orders).
+
+On first start the account must be flat with no open orders; the runner adopts nothing it didn't
+place. The runner calls this at startup (and refuses to trade until it passes), every few minutes
+during the session, and at the end of the day.
 """
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime
+from enum import StrEnum
+
+from walkforward.live.brokers.base import Broker, OrderState
+from walkforward.live.oms import OrderManager
+
+QTY_TOLERANCE = 1e-6
+BASELINE_KEY = "baseline_cash"
+
+
+class Severity(StrEnum):
+    HALT = "halt"
+    WARN = "warn"
+
+
+@dataclass(frozen=True)
+class Mismatch:
+    kind: str
+    key: str  # symbol or client_order_id
+    expected: float | str
+    actual: float | str
+    severity: Severity = Severity.HALT
+
+    def describe(self) -> str:
+        return f"{self.kind} {self.key}: expected {self.expected}, broker has {self.actual}"
+
+
+@dataclass(frozen=True)
+class ReconcileReport:
+    at: datetime
+    mismatches: list[Mismatch] = field(default_factory=list)
+    positions: dict[str, float] = field(default_factory=dict)
+    equity: float = 0.0
+    cash: float = 0.0
+
+    @property
+    def ok(self) -> bool:
+        """No mismatch that must halt trading."""
+        return not any(m.severity is Severity.HALT for m in self.mismatches)
+
+    def summary(self) -> str:
+        if not self.mismatches:
+            return f"reconciled: {len(self.positions)} positions, equity {self.equity:,.2f}"
+        return "; ".join(m.describe() for m in self.mismatches)
+
+
+def reconcile(
+    oms: OrderManager, broker: Broker, now: datetime, *, cash_tolerance: float = 1.0
+) -> ReconcileReport:
+    """Compare the OMS with the broker account (after syncing every open order)."""
+    oms.sync()
+    account = broker.account()
+    actual = {s: p.quantity for s, p in broker.positions().items() if abs(p.quantity) > QTY_TOLERANCE}
+    broker_open = {o.client_order_id for o in broker.open_orders()}
+    mismatches: list[Mismatch] = []
+    baseline = oms.get_value(BASELINE_KEY)
+    if baseline is None and not oms.orders():
+        # First start: adopt nothing we didn't place.
+        if actual or broker_open:
+            mismatches.append(
+                Mismatch(
+                    "first_start",
+                    "account",
+                    "flat with no open orders",
+                    f"{len(actual)} positions, {len(broker_open)} open orders",
+                )
+            )
+        else:
+            oms.set_value(BASELINE_KEY, repr(account.cash))
+            oms.log_event("baseline", cash=account.cash)
+        return ReconcileReport(now, mismatches, actual, account.equity, account.cash)
+    expected = oms.expected_positions()
+    for symbol in sorted(set(expected) | set(actual)):
+        e, a = expected.get(symbol, 0.0), actual.get(symbol, 0.0)
+        if abs(e - a) > QTY_TOLERANCE:
+            mismatches.append(Mismatch("position", symbol, e, a))
+    ours_open = {o.client_order_id for o in oms.orders(open_only=True) if o.state is not OrderState.NEW}
+    for cid in sorted(broker_open - ours_open):
+        mismatches.append(Mismatch("unknown_order", cid, "not in OMS", "open"))
+    for cid in sorted(ours_open - broker_open):
+        mismatches.append(Mismatch("missing_order", cid, "open", "not open at broker"))
+    if baseline is not None:
+        expected_cash = float(baseline) - sum(f.signed_quantity * f.price for f in oms.fills())
+        if abs(expected_cash - account.cash) > cash_tolerance:
+            mismatches.append(
+                Mismatch("cash", "account", round(expected_cash, 2), round(account.cash, 2), Severity.WARN)
+            )
+    return ReconcileReport(now, mismatches, actual, account.equity, account.cash)
+
+
+def clock_drift_seconds(broker: Broker, now: datetime) -> float:
+    """Host clock minus broker clock, in seconds."""
+    return (now - broker.clock().timestamp).total_seconds()
+
+
+def is_stale(latest_bar_end: datetime | None, now: datetime, max_age_seconds: float) -> bool:
+    """True if there is no bar yet or the newest bar ended more than `max_age_seconds` ago."""
+    return latest_bar_end is None or (now - latest_bar_end).total_seconds() > max_age_seconds

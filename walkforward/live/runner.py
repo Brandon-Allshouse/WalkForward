@@ -1,4 +1,526 @@
-"""Live runner loop (§8.2).
+"""Live paper runner: one `SleeveRunner` per strategy and paper account (SPEC §8.2, §12.2).
 
-Not implemented yet (milestone 4).
+Daily sleeves (the champion, swing on daily bars):
+  decide (after the close, once SIP bars are final) -> orders stored as `new` for the next open;
+  submit (before the open) -> reconcile, risk-check and send limit-on-open orders;
+  fill check (after the open) -> sync fills, reconcile.
+Intraday sleeves: a minute loop during regular hours -> poll bars, decide on each new bar, risk-check
+and send marketable limits, flatten before the close (chasing the price if an exit doesn't fill).
+Both: reconcile at start, every few minutes and at the end of the day; end-of-day summary.
+
+Safety, checked before any order: startup reconciliation passed, no `STOP` file (kill switch:
+cancels working orders, sends nothing; `<state_dir>/STOP` for all sleeves or `<state_dir>/<sleeve>/STOP`),
+not halted (daily loss limit or a reconciliation mismatch halt a sleeve until `wf paper resume`),
+broker clock within the allowed drift, fresh data (stale bars block new entries). Every decision,
+order, veto and fill is logged with the price at decision time.
 """
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+import pandas as pd
+
+from walkforward.config import PaperConfig, RunConfig, SleeveConfig, SystemConfig
+from walkforward.data.calendar import MarketCalendar
+from walkforward.engine.orders import ExitReason, Order, Side, TimeInForce
+from walkforward.live.brokers.base import Broker, BrokerError, LiveOrderKind, LiveTif, OrderState
+from walkforward.live.driver import (
+    AccountView,
+    Step,
+    StrategyDriver,
+    round_price,
+    strategy_version,
+    to_intent,
+)
+from walkforward.live.inputs import SleeveData
+from walkforward.live.oms import OrderIntent, OrderManager, StoredOrder
+from walkforward.live.reconcile import ReconcileReport, clock_drift_seconds, is_stale, reconcile
+from walkforward.live.risk import RiskContext, RiskManager
+from walkforward.monitoring.alerts import Alerter
+from walkforward.strategies.registry import build_strategy
+
+HALT_KEY = "halted"
+LAST_TICK_KEY = "last_tick"
+EQUITY_START_KEY = "equity_start"  # first equity on record: the sleeve's forward P&L baseline
+
+
+@dataclass
+class DayReport:
+    """One sleeve's end of day, for the summary."""
+
+    sleeve: str
+    session: date
+    equity: float | None = None
+    day_pnl: float | None = None
+    fills: int = 0
+    slippage_bps: float | None = None  # mean vs decision price, quantity-weighted
+    open_positions: int = 0
+    notes: list[str] = field(default_factory=list)
+
+    def line(self) -> str:
+        if self.equity is None:
+            return f"{self.sleeve}: " + ("; ".join(self.notes) or "no data")
+        parts = [f"{self.sleeve}: equity {self.equity:,.0f}"]
+        if self.day_pnl is not None:
+            parts.append(f"day {self.day_pnl:+,.0f}")
+        parts.append(f"{self.fills} fills")
+        if self.slippage_bps is not None:
+            parts.append(f"slippage {self.slippage_bps:+.1f} bps")
+        parts.append(f"{self.open_positions} positions")
+        return ", ".join(parts) + ("".join(f"\n  - {n}" for n in self.notes))
+
+
+class SleeveRunner:
+    def __init__(
+        self,
+        cfg: SleeveConfig,
+        run: RunConfig,
+        system: SystemConfig,
+        broker: Broker,
+        data: SleeveData,
+        alerter: Alerter,
+        calendar: MarketCalendar,
+        *,
+        now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        self.cfg = cfg
+        self.run = run
+        self.paper: PaperConfig = system.paper
+        self.system = system
+        self.broker = broker
+        self.data = data
+        self.alerter = alerter
+        self.calendar = calendar
+        self.now = now
+        self.version = strategy_version(run)
+        self.dir = self.paper.state_dir / cfg.name
+        self.oms = OrderManager(
+            self.dir / "oms.sqlite", broker, sleeve=cfg.name, strategy_version=self.version, now=now
+        )
+        self.risk = RiskManager(cfg.risk)
+        self.pcfg = run.resolved_portfolio(system.portfolio)
+        self.intraday = run.timeframe.is_intraday
+        self.ready = False
+        self._last_reconcile: datetime | None = None
+        self._stop_noted = False
+        self._prices: dict[str, float] = {}
+
+    # ---------------------------------------------------------------- guards
+    def halted(self) -> str | None:
+        return self.oms.get_value(HALT_KEY) or None
+
+    def halt(self, reason: str) -> None:
+        if self.halted():
+            return
+        self.oms.set_value(HALT_KEY, reason)
+        self.oms.log_event("halt", reason=reason)
+        self.alerter.critical(
+            f"{self.cfg.name} halted", f"{reason}\nResume with `wf paper resume {self.cfg.name}`."
+        )
+        self._cancel_all("halt")
+
+    def resume(self) -> None:
+        self.oms.set_value(HALT_KEY, "")
+        self.oms.log_event("resume")
+
+    def stop_file(self) -> Path | None:
+        for path in (self.paper.state_dir / "STOP", self.dir / "STOP"):
+            if path.exists():
+                return path
+        return None
+
+    def _cancel_all(self, why: str) -> None:
+        try:
+            n = self.oms.cancel_all()
+        except BrokerError as exc:
+            self.alerter.critical(f"{self.cfg.name}: cancel failed", str(exc))
+            return
+        if n:
+            self.oms.log_event("cancel_all", why=why, orders=n)
+
+    def startup(self) -> bool:
+        """Crash recovery: refuse to trade until the broker clock and account check out."""
+        now = self.now()
+        try:
+            drift = clock_drift_seconds(self.broker, now)
+            if abs(drift) > self.paper.max_clock_drift_seconds:
+                self.halt(
+                    f"host clock is {drift:+.1f} s off the broker's "
+                    f"(max {self.paper.max_clock_drift_seconds:g})"
+                )
+                return False
+            report = self.reconcile(now)
+        except BrokerError as exc:
+            self.alerter.critical(f"{self.cfg.name}: broker unavailable at startup", str(exc))
+            return False
+        self.ready = report.ok and not self.halted()
+        if self.oms.get_value(EQUITY_START_KEY) is None and report.ok:
+            self.oms.set_value(EQUITY_START_KEY, repr(report.equity))
+        self.oms.log_event("startup", ok=self.ready, version=self.version)
+        return self.ready
+
+    def reconcile(self, now: datetime) -> ReconcileReport:
+        report = reconcile(self.oms, self.broker, now)
+        self._last_reconcile = now
+        self.oms.log_event("reconcile", ok=report.ok, summary=report.summary())
+        if not report.ok:
+            self.halt(f"reconciliation mismatch: {report.summary()}")
+        elif report.mismatches:
+            self.alerter.warn(f"{self.cfg.name}: reconciliation warning", report.summary())
+        return report
+
+    def can_trade(self) -> bool:
+        stop = self.stop_file()
+        if stop is not None:
+            if not self._stop_noted:
+                self._stop_noted = True
+                self._cancel_all("kill switch")
+                self.alerter.critical(
+                    f"{self.cfg.name}: kill switch", f"{stop} exists: no orders until it is removed"
+                )
+            return False
+        self._stop_noted = False
+        return self.ready and not self.halted()
+
+    # ---------------------------------------------------------------- account and orders
+    def account_view(self) -> AccountView:
+        acct = self.broker.account()
+        positions = {s: p.quantity for s, p in self.broker.positions().items()}
+        return AccountView(acct.cash, acct.equity, positions, self.oms.orders(open_only=True))
+
+    def _risk_ctx(self) -> RiskContext:
+        acct = self.broker.account()
+        positions = self.broker.positions()
+        prices = dict(self._prices)
+        for s, p in positions.items():
+            if p.quantity:
+                prices.setdefault(s, p.market_value / p.quantity)
+        return RiskContext(
+            equity=acct.equity,
+            buying_power=acct.buying_power,
+            positions={s: p.quantity for s, p in positions.items()},
+            prices=prices,
+            # Orders at the broker (stored-but-unsent `new` orders, including the one being checked, aren't).
+            open_orders=[o for o in self.oms.orders(open_only=True) if o.state is not OrderState.NEW],
+            tradable=lambda s: (a := self.broker.asset(s)).tradable and a.active,
+            shorting_enabled=self.pcfg.shorting_enabled,
+        )
+
+    def _send(self, order: StoredOrder) -> StoredOrder | None:
+        """Risk-check a stored `new` order and send it, or cancel it with the veto logged."""
+        now = self.now()
+        intent = OrderIntent(
+            order.session, order.decision_time, order.symbol, order.side, order.quantity, order.kind,
+            order.tif, order.decision_price, order.limit_price, order.stop_price, order.reason,
+        )  # fmt: skip
+        veto = self.risk.check(intent, self._risk_ctx(), now)
+        if veto is not None:
+            self.oms.cancel(order.client_order_id)
+            self.oms.log_event(
+                "veto", client_order_id=order.client_order_id, rule=veto.rule, detail=veto.detail
+            )
+            self.alerter.warn(f"{self.cfg.name}: order vetoed ({veto.rule})", veto.detail)
+            return None
+        self.risk.record_sent(now)
+        sent = self.oms.send(order.client_order_id)
+        if sent.state is OrderState.REJECTED:
+            self.alerter.warn(
+                f"{self.cfg.name}: order rejected",
+                f"{sent.symbol} {sent.side} {sent.quantity:g}: {sent.detail}",
+            )
+        return sent
+
+    def _record_step(self, step: Step) -> None:
+        folder = self.dir / "signals"
+        folder.mkdir(parents=True, exist_ok=True)
+        path = folder / f"{step.session.isoformat()}.parquet"
+        snap = step.snapshot.reset_index()
+        if path.exists():
+            snap = pd.concat([pd.read_parquet(path), snap], ignore_index=True)
+            snap = snap.drop_duplicates(subset=["timestamp", "symbol"], keep="last")
+        snap.to_parquet(path, index=False)
+        for issue in step.issues:
+            self.oms.log_event(
+                "sizing",
+                symbol=issue.symbol,
+                detail=issue.detail,
+                requested=issue.requested,
+                allowed=issue.allowed,
+            )
+        self.oms.log_event(
+            "decision",
+            at=step.timestamp,
+            orders=[f"{o.side} {o.quantity:g} {o.symbol}" for o in step.orders],
+            cancels=len(step.cancels),
+        )
+
+    def _steps(self, session: date, now: datetime) -> list[Step]:
+        window = self.data.window(self.run, self.cfg.feed, session, now)
+        bars = window.bars
+        if bars.empty:
+            return []
+        strategy = build_strategy(self.run.strategy, self.run.params, window.env)
+        driver = StrategyDriver(
+            strategy, self.calendar, self.pcfg, self.dir / "strategy_state.pkl", self.run.params
+        )
+        stamps = pd.DatetimeIndex(bars.index.get_level_values("timestamp")).unique().sort_values()
+        saved = self.oms.get_value(LAST_TICK_KEY)
+        after = pd.Timestamp(saved) if saved else (stamps[-2] if len(stamps) > 1 else None)
+        steps = []
+        for step in driver.steps(bars, after, self.account_view):
+            self._prices.update(step.prices)
+            self._act(step, now)
+            self.oms.set_value(LAST_TICK_KEY, step.timestamp.isoformat())
+            steps.append(step)
+        return steps
+
+    def _act(self, step: Step, now: datetime) -> list[StoredOrder]:
+        """Store (daily) or send (intraday) one step's orders; apply its cancels."""
+        self._record_step(step)
+        for cid in step.cancels:
+            self.oms.cancel(cid)
+        decided_at = step.timestamp.to_pydatetime()
+        bar_end = (step.timestamp + pd.Timedelta(minutes=self.run.timeframe.minutes)).to_pydatetime()
+        stale = self.intraday and is_stale(bar_end, now, self.paper.stale_bar_seconds)
+        out = []
+        orders = step.orders + (self._holding_exits(step) if not self.intraday else [])
+        for order in orders:
+            price = step.prices.get(order.symbol)
+            if price is None:
+                self.oms.log_event("no_price", symbol=order.symbol)
+                continue
+            if self.intraday and self._increases(order):
+                if self._in_flatten_window(step.timestamp):
+                    self.oms.log_event("too_close_to_close", symbol=order.symbol)
+                    continue
+                if stale:  # a late bar: never open positions on old prices
+                    self.oms.log_event("stale_bar", symbol=order.symbol, bar=step.timestamp)
+                    continue
+            stored = self.oms.create(to_intent(order, self.cfg, step.session, decided_at, price))
+            if self.intraday:
+                sent = self._send(stored)
+                if sent is not None:
+                    out.append(sent)
+            else:
+                out.append(stored)
+        return out
+
+    def _increases(self, order: Order) -> bool:
+        held = sum(p.quantity for s, p in self.broker.positions().items() if s == order.symbol)
+        return abs(held + order.side.sign * order.quantity) > abs(held)
+
+    # ---------------------------------------------------------------- holding period (daily sleeves)
+    def opened_sessions(self) -> dict[str, date]:
+        """Session each current position was opened in (from the fill history)."""
+        tz = ZoneInfo(self.paper.timezone)
+        qty: dict[str, float] = {}
+        opened: dict[str, date] = {}
+        for f in self.oms.fills():
+            before = qty.get(f.symbol, 0.0)
+            after = before + f.signed_quantity
+            if abs(before) < 1e-9 and abs(after) > 1e-9:
+                opened[f.symbol] = f.at.astimezone(tz).date()
+            qty[f.symbol] = after
+        return {s: d for s, d in opened.items() if abs(qty.get(s, 0.0)) > 1e-9}
+
+    def _holding_exits(self, step: Step) -> list[Order]:
+        """Close positions that would exceed the max holding period at the next session (engine rule)."""
+        nxt = self.calendar.next_session(step.session)
+        selling = {o.symbol for o in step.orders}
+        positions = {s: p.quantity for s, p in self.broker.positions().items()}
+        out = []
+        for symbol, opened in self.opened_sessions().items():
+            age = len(self.calendar.sessions(opened, nxt)) - 1
+            qty = positions.get(symbol, 0.0)
+            if age >= self.pcfg.max_holding_days and qty and symbol not in selling:
+                side = Side.SELL if qty > 0 else Side.BUY
+                out.append(
+                    Order(symbol, side, abs(qty), tif=TimeInForce.DAY, reason=ExitReason.FORCED_HOLDING_LIMIT)
+                )
+        return out
+
+    # ---------------------------------------------------------------- daily sleeves
+    def decide(self, session: date) -> int:
+        """After the close: decide on the session's bar, store orders for the next open; returns how many."""
+        if not self.can_trade():
+            return 0
+        now = self.now()
+        before = {o.client_order_id for o in self.oms.orders()}
+        steps = self._steps(session, now)
+        if not steps or steps[-1].session != session:
+            self.alerter.warn(f"{self.cfg.name}: no bars for {session}", "decision skipped (stale data)")
+            return 0
+        new = [o for o in self.oms.orders(open_only=True) if o.client_order_id not in before]
+        if new:
+            listing = ", ".join(f"{o.side} {o.quantity:g} {o.symbol}" for o in new)
+            self.alerter.info(f"{self.cfg.name}: {len(new)} orders for the next open", listing)
+        return len(new)
+
+    def submit_pending(self) -> int:
+        """Before the open: reconcile, then risk-check and send the stored orders. Returns orders sent."""
+        if not self.can_trade():
+            return 0
+        now = self.now()
+        if not self._check_loss() or not self.reconcile(now).ok:
+            return 0
+        sent = 0
+        for order in self.oms.orders(open_only=True):
+            if order.state is OrderState.NEW:
+                self._prices.setdefault(order.symbol, order.decision_price)
+                result = self._send(order)
+                if result is not None and result.state is not OrderState.REJECTED:
+                    sent += 1
+        return sent
+
+    def check_fills(self) -> None:
+        self.oms.sync()
+        self.reconcile(self.now())
+        self._check_loss()
+
+    # ---------------------------------------------------------------- intraday sleeves
+    def _flatten_time(self, session: date) -> pd.Timestamp:
+        _, close = self.calendar.open_close(session)
+        return close - pd.Timedelta(minutes=self.pcfg.intraday_flatten_minutes_before_close)
+
+    def _in_flatten_window(self, bar_start: pd.Timestamp) -> bool:
+        """The engine's rule: the bar after the next one would start after the flatten time."""
+        length = pd.Timedelta(minutes=self.run.timeframe.minutes)
+        session = bar_start.tz_convert(self.paper.timezone).date()
+        return bar_start + 2 * length > self._flatten_time(session)
+
+    def cycle(self) -> None:
+        """One intraday iteration (call every `poll_seconds` during the session)."""
+        now = self.now()
+        session = now.astimezone(ZoneInfo(self.paper.timezone)).date()
+        if not self.calendar.is_session(session):
+            return
+        open_, close = self.calendar.open_close(session)
+        if not open_ <= pd.Timestamp(now) < close:
+            return
+        try:
+            self.oms.sync()
+            due = self._last_reconcile is None or now - self._last_reconcile >= timedelta(
+                minutes=self.paper.reconcile_minutes
+            )
+            if due:
+                self.reconcile(now)
+            if not self.can_trade() or not self._check_loss():
+                return
+            if pd.Timestamp(now) >= self._flatten_time(session) - pd.Timedelta(
+                minutes=self.run.timeframe.minutes
+            ):
+                self.flatten("intraday close", ExitReason.FORCED_INTRADAY_CLOSE)
+                return
+            self._steps(session, now)
+            newest = self._latest_bar()
+            length = pd.Timedelta(minutes=self.run.timeframe.minutes)
+            bar_end = None if newest is None else (newest + length).to_pydatetime()
+            warmed_up = (
+                pd.Timestamp(now) - open_ > pd.Timedelta(seconds=self.paper.stale_bar_seconds) + length
+            )
+            if warmed_up and is_stale(bar_end, now, self.paper.stale_bar_seconds):
+                self.alerter.warn(
+                    f"{self.cfg.name}: stale data", f"no new bars for over {self.paper.stale_bar_seconds} s"
+                )
+        except BrokerError as exc:
+            self.alerter.critical(f"{self.cfg.name}: broker error", str(exc))
+
+    def _latest_bar(self) -> pd.Timestamp | None:
+        saved = self.oms.get_value(LAST_TICK_KEY)
+        return pd.Timestamp(saved) if saved else None
+
+    def flatten(self, why: str, reason: ExitReason = ExitReason.STRATEGY) -> int:
+        """Close every position with marketable limits (re-pricing unfilled exits); returns orders sent."""
+        now = self.now()
+        minute = now.replace(second=0, microsecond=0)
+        working = self.oms.orders(open_only=True)
+        for o in working:
+            if o.reason == ExitReason.STRATEGY.value or (now - o.decision_time) > timedelta(seconds=55):
+                self.oms.cancel(o.client_order_id)
+        still = {o.symbol for o in self.oms.orders(open_only=True)}
+        session = now.astimezone(ZoneInfo(self.paper.timezone)).date()
+        sent = 0
+        for symbol, pos in sorted(self.broker.positions().items()):
+            if not pos.quantity or symbol in still:
+                continue
+            price = abs(pos.market_value / pos.quantity)
+            side = Side.SELL if pos.quantity > 0 else Side.BUY
+            limit = round_price(price * (1 + side.sign * self.cfg.limit_offset_bps * 1e-4), side)
+            intent = OrderIntent(
+                session,
+                minute,
+                symbol,
+                side,
+                abs(pos.quantity),
+                LiveOrderKind.LIMIT,
+                LiveTif.DAY,
+                price,
+                limit,
+                reason=reason.value,
+            )
+            self._prices[symbol] = price
+            stored = self.oms.create(intent)
+            if stored.state is OrderState.NEW and self._send(stored) is not None:
+                sent += 1
+        if sent:
+            self.oms.log_event("flatten", why=why, orders=sent)
+        return sent
+
+    def _check_loss(self) -> bool:
+        """Max daily loss: flatten and halt. Returns False once tripped."""
+        acct = self.broker.account()
+        floor = acct.last_equity * (1 - self.cfg.risk.max_daily_loss)
+        if acct.equity < floor:
+            self.halt(f"daily loss limit: equity {acct.equity:,.2f} below {floor:,.2f}")
+            self.flatten("daily loss limit")
+            return False
+        return True
+
+    # ---------------------------------------------------------------- end of day
+    def end_of_day(self, session: date) -> DayReport:
+        report = DayReport(self.cfg.name, session)
+        now = self.now()
+        try:
+            rec = self.reconcile(now)
+            acct = self.broker.account()
+        except BrokerError as exc:
+            report.notes.append(f"broker unavailable: {exc}")
+            return report
+        report.equity = acct.equity
+        report.day_pnl = acct.equity - acct.last_equity
+        report.open_positions = len(rec.positions)
+        tz = ZoneInfo(self.paper.timezone)
+        fills = [f for f in self.oms.fills() if f.at.astimezone(tz).date() == session]
+        report.fills = len(fills)
+        qty = sum(f.quantity for f in fills)
+        if qty:
+            report.slippage_bps = sum(f.slippage_bps * f.quantity for f in fills) / qty
+        if self.intraday and rec.positions:
+            report.notes.append(f"NOT FLAT at the close: {', '.join(sorted(rec.positions))}")
+            self.alerter.critical(
+                f"{self.cfg.name}: not flat after the close", ", ".join(sorted(rec.positions))
+            )
+        if self.halted():
+            report.notes.append(f"halted: {self.halted()}")
+        if self.stop_file() is not None:
+            report.notes.append("kill switch on")
+        self.oms.log_event(
+            "eod", session=session, equity=acct.equity, cash=acct.cash, positions=rec.positions
+        )
+        self._write_equity(session, acct.equity, acct.cash)
+        return report
+
+    def _write_equity(self, session: date, equity: float, cash: float) -> None:
+        path = self.dir / "equity.jsonl"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as fh:
+            fh.write(json.dumps({"session": session.isoformat(), "equity": equity, "cash": cash}) + "\n")
+
+    def close(self) -> None:
+        self.oms.close()

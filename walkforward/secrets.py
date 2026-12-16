@@ -28,6 +28,11 @@ class Secrets(BaseModel):
     alpaca_secret_key: SecretStr | None = None
     fred_api_key: SecretStr | None = None
     sec_user_agent: SecretStr | None = None
+    alpaca_intraday_api_key: SecretStr | None = None  # second paper account (intraday sleeve)
+    alpaca_intraday_secret_key: SecretStr | None = None
+    discord_webhook_url: SecretStr | None = None
+    telegram_bot_token: SecretStr | None = None
+    telegram_chat_id: SecretStr | None = None
 
     def require(self, field: str) -> str:
         """Return the plain value of `field`, or raise naming the variable to set."""
@@ -36,6 +41,21 @@ class Secrets(BaseModel):
             var = field.upper()
             raise MissingSecretError(f"{var} is not set: add it to .env (see .env.example)")
         return value.get_secret_value().strip()
+
+    def get(self, field: str) -> str | None:
+        """The plain value of `field`, or None if it is unset or blank."""
+        value: SecretStr | None = getattr(self, field)
+        if value is None or not value.get_secret_value().strip():
+            return None
+        return value.get_secret_value().strip()
+
+    def alpaca_keys(self, prefix: str) -> tuple[str, str] | None:
+        """The (key id, secret) pair named `<prefix>_API_KEY` / `<prefix>_SECRET_KEY`, or None if unset."""
+        base = prefix.lower()
+        if f"{base}_api_key" not in type(self).model_fields:
+            raise ValueError(f"unknown Alpaca key prefix {prefix!r}")
+        key, secret = self.get(f"{base}_api_key"), self.get(f"{base}_secret_key")
+        return (key, secret) if key and secret else None
 
 
 def load_secrets(env_file: Path = DEFAULT_ENV_FILE) -> Secrets:

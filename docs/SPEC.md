@@ -256,12 +256,15 @@ Each check is a pass/fail/n.a. verdict against thresholds in `system.yaml` `rese
 
 ### 8.1 Setup
 - **Champion:** the current best strategy/model set, trading the **Alpaca paper account** (free, simulated $100k).
-- **Challengers (max 3):** run in **shadow mode**: the same live data goes through our simulated `Broker` with the calibrated cost model, producing forward P&L without placing orders.
+- **Challengers (max 3):** run in **shadow mode**: the same live data goes through our simulated `Broker` with the calibrated cost model, producing forward P&L without placing orders. Implemented as a nightly replay of the forward period through the backtester on the strategy's live feed: the simulated broker is deterministic and causal, so this equals a bar-by-bar shadow, with research's own code.
+- **Sleeves:** each strategy that places paper orders is a *sleeve* with its **own Alpaca paper account** (keys `<PREFIX>_API_KEY/_SECRET_KEY`), its own order database and its own reconciliation, so sleeves never share positions. Besides the champion, an **intraday execution probe** (milestone 4: ORB on the core ETFs, second paper account) records real minute-level fills from the start, because costs decide short-horizon strategies; it is not a champion. A sleeve without keys runs as a shadow.
 - Same code path for both; only the broker differs.
 
 ### 8.2 Live runner
 - Market hours loop on minute bars; daily-horizon logic at configured times (e.g. 15:50 ET entries, 09:35 ET exits for overnight).
-- Each cycle: fetch latest bars → compute features → model predictions → target positions → orders. Risk checks before every order.
+- Each cycle: fetch latest bars → compute features → model predictions → target positions → orders. Risk checks before every order. The strategy code is the backtest's: the runner rebuilds the backtest's frame (bars + causal `prepare` features) on the bars so far and calls `on_bar` with the real account; target weights go through the engine's sizing code (`engine/sizing.py`).
+- Daily (swing) sleeves decide after the close once SIP bars are final (16:20 ET) and send **limit-on-open** orders before the open (09:20 ET; limit a configured distance through the last close), matching the backtest's next-open fill. Intraday sleeves send **marketable limits** (`limit_offset_bps` through the last price) and stop orders for protective exits; they stop opening positions on bars older than `stale_bar_seconds` and flatten from 5 minutes before the close, re-pricing unfilled exits every minute.
+- Live bars: the collector owns the account's single market-data websocket (§3.5); the runner polls the latest complete IEX bars over REST each minute.
 - Safety: kill switch (`STOP` file), max daily loss (flatten and halt), max order size, position reconciliation at start and end of day, heartbeat file.
 - Logging: every signal, prediction, order and fill, with the price at decision time.
 - **Shadow comparison:** daily, replay the day in the backtester and compare with the paper results. Track the gap; it's the reality check on the cost model.
@@ -595,7 +598,9 @@ wf train --model lgbm_60min --config configs/models/lgbm_60min.yaml
 wf backtest --config configs/strategies/orb.yaml
 wf run --config ...                      # walk-forward analysis
 wf evaluate --candidate <id>             # holdout evaluator (budgeted)
-wf paper                                 # champion + shadows
+wf paper                                 # champion + shadows (scheduled service)
+wf paper check | status | halt | resume | flatten | eod | health
+wf alerts test                           # test message to every alert channel
 wf promote --status                      # gate status for each challenger
 wf review daily                          # deterministic, no LLM
 wf agent run --mode weekly|triage        # budget-gated LLM session
@@ -617,8 +622,8 @@ Reports: self-contained HTML (Plotly) per run: equity vs SPY and champion, drawd
 walkforward/
   data/        sources/{base,alpaca,yfinance,reference,fred,finra,sec,news}.py  bars.py  cache.py  manifest.py
                calendar.py  adjustments.py  corporate_actions.py  ratelimit.py  quality.py  symbols.py
-               universe.py  service.py  cli.py  collector.py  snapshots.py
-  engine/      clock.py  dataview.py  broker.py  costs.py  portfolio.py  orders.py  backtest.py
+               universe.py  service.py  cli.py  collector.py  live_bars.py  snapshots.py
+  engine/      clock.py  dataview.py  broker.py  costs.py  portfolio.py  orders.py  sizing.py  backtest.py
   features/    base.py  registry.py  store.py  availability.py  selection.py  ablation.py
                price_action.py  trend.py  momentum.py  mean_reversion.py  volatility.py  volume_flow.py
                microstructure.py  relative.py  regime.py  cross_asset.py  positioning.py  news_events.py
@@ -629,8 +634,8 @@ walkforward/
                xs_reversal.py  model_strategy.py
   research/    splits.py  purged_cv.py  walk_forward.py  sweep.py  metrics.py  robustness.py  runner.py  cli.py
                deflated_sharpe.py  evaluator.py  registry.py
-  live/        runner.py  brokers/{base,sim,alpaca_paper,alpaca_live}.py  oms.py  reconcile.py
-               risk.py  guards.py  approval.py  shadow.py  promotion.py  scheduler.py  tax.py
+  live/        runner.py  driver.py  inputs.py  cli.py  brokers/{base,sim,alpaca_paper,alpaca_live}.py  oms.py
+               reconcile.py  risk.py  guards.py  approval.py  shadow.py  promotion.py  scheduler.py  tax.py
   agent/       runner.py  guardrails.py
   monitoring/  alerts.py  bot.py  dashboard.py  heartbeat.py
   reports/     html_report.py

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import date
+from datetime import date, time
 from enum import StrEnum
 from pathlib import Path
 from typing import Any, Literal, TypeVar
@@ -197,6 +197,76 @@ class ResearchConfig(StrictModel):
     min_deflated_sharpe: float = Field(default=0.95, gt=0, lt=1)
 
 
+class RiskLimits(StrictModel):
+    """Pre-trade risk limits for one paper sleeve (§12.2). The risk module vetoes any order beyond them."""
+
+    max_position_fraction: float = Field(default=0.10, gt=0, le=1)  # of account equity, after the order
+    max_order_value: float = Field(default=15_000.0, gt=0)  # dollars per order
+    max_orders_per_minute: int = Field(default=30, ge=1)
+    max_gross_exposure: float = Field(default=1.0, gt=0, le=1)  # 1x: no leverage, even on a margin account
+    price_collar: float = Field(default=0.03, gt=0, lt=1)  # limit price at most 3% from the last trade
+    max_daily_loss: float = Field(default=0.03, gt=0, lt=1)  # fraction of start-of-day equity: flatten, halt
+
+
+class LiveOrderType(StrEnum):
+    """How a sleeve's orders reach the market (§12.2: marketable limits rather than market orders)."""
+
+    LIMIT_ON_OPEN = "limit_on_open"  # opening auction (TIF opg), like the backtest's next-open fill
+    MARKETABLE_LIMIT = "marketable_limit"  # limit a little through the last price, TIF day
+
+
+class SleeveConfig(StrictModel):
+    """One strategy trading one Alpaca paper account (§8.1). Each sleeve has its own keys and OMS."""
+
+    name: str = Field(pattern=r"^[a-z0-9][a-z0-9_\-]*$")
+    strategy_config: Path  # a configs/strategies/*.yaml file
+    feed: Feed  # the feed its live decisions use (and its shadow replay)
+    start: date  # first session of forward tracking
+    keys: str = "ALPACA"  # env prefix of its paper keys: <keys>_API_KEY / <keys>_SECRET_KEY
+    order_type: LiveOrderType
+    limit_offset_bps: float = Field(default=10.0, ge=0)  # marketable limit: this far through the last price
+    enabled: bool = True  # off: tracked as a shadow only
+    risk: RiskLimits = RiskLimits()
+
+
+class ShadowConfig(StrictModel):
+    """A strategy run on forward data through the simulated broker, without orders (§8.1)."""
+
+    name: str = Field(pattern=r"^[a-z0-9][a-z0-9_\-]*$")
+    strategy_config: Path
+    feed: Feed
+    start: date
+
+
+class PaperConfig(StrictModel):
+    """Paper trading: sleeves, shadows, schedule and guards (§8, §12.2)."""
+
+    state_dir: Path = Path("data/live")  # OMS databases, strategy state, decisions, shadow results
+    logs_dir: Path = Path("logs")
+    timezone: str = "America/New_York"
+    decision_time: time = time(16, 20)  # daily sleeves decide after the close, once SIP bars are final
+    submit_time: time = time(9, 20)  # daily sleeves submit opening-auction orders (Alpaca cutoff 09:28)
+    fill_check_time: time = time(9, 45)
+    eod_time: time = time(16, 30)  # reconciliation, shadow comparison, daily summary
+    reconcile_minutes: int = Field(default=15, ge=1)
+    poll_seconds: int = Field(default=60, ge=5)  # intraday loop
+    stale_bar_seconds: int = Field(default=180, ge=30)  # intraday: newest bar older than this blocks trading
+    max_clock_drift_seconds: float = Field(default=5.0, gt=0)
+    parity_tolerance: float = Field(default=1e-9, ge=0)  # relative, live vs historical signal values
+    sleeves: list[SleeveConfig] = Field(default_factory=list)
+    shadows: list[ShadowConfig] = Field(default_factory=list)
+
+    @model_validator(mode="after")
+    def _unique(self) -> PaperConfig:
+        names = [s.name for s in self.sleeves] + [s.name for s in self.shadows]
+        if len(names) != len(set(names)):
+            raise ValueError(f"paper sleeve/shadow names must be unique: {names}")
+        keys = [s.keys for s in self.sleeves if s.enabled]
+        if len(keys) != len(set(keys)):
+            raise ValueError("each enabled sleeve needs its own paper account (keys prefix)")
+        return self
+
+
 class SystemConfig(StrictModel):
     """Top-level `configs/system.yaml`."""
 
@@ -209,6 +279,7 @@ class SystemConfig(StrictModel):
     evaluator: EvaluatorConfig = EvaluatorConfig()
     data: DataConfig = DataConfig()
     research: ResearchConfig = ResearchConfig()
+    paper: PaperConfig = PaperConfig()
 
 
 class WalkForwardConfig(StrictModel):
