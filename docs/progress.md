@@ -622,3 +622,136 @@ Sharpe 0.10 / 0.06 / 0.01, total return +0.2%. That is still no pass.
 
 ### Tests
 774 passed (9 integration deselected), coverage 98.7%; ruff, ruff format and mypy --strict clean.
+
+## Milestone 6: champion and challengers (plan, 2026-12-16)
+
+Goal (SPEC §8, §3.3, §9.4): forward data decides. Challengers run as shadows next to the champion,
+costs come from our own fills and quotes instead of a fixed guess, the holdout is queried only through a
+budgeted evaluator, and promotion/demotion follows §8.3 automatically (paper only). Ordered by what
+helps the short-term edge soonest: M5 showed **cost** is what blocks the intraday models.
+
+### Build, in order
+1. **Cost calibration** (`costs/calibration.py`, `wf costs report|calibrate`):
+   - *Spreads now*: the collector has recorded IEX quotes since 12-16. Estimate the half-spread by symbol
+     and time of day (quoted, and effective from our fills), and the share of minutes with a usable quote.
+   - *Slippage from fills*: every paper fill has its decision price. Fit slippage against spread,
+     volatility, time of day and order size once ≥ 200 fills exist (§3.3; the ORB probe makes about
+     5–10 a day). Below that, report only and keep the default model. Monthly re-fit via the scheduler.
+   - A calibrated `CostModel` (per-symbol/time-of-day half-spread plus impact) usable by the engine,
+     shadows and model labels (`round_trip_cost` becomes the calibrated cost), versioned and hashed into
+     runs so results stay reproducible.
+   - Re-evaluate the M5 intraday models at calibrated costs (new counted trials). If real large-cap
+     costs are nearer 2 bps a side than 4, lgbm_60m's +6.5 bps gross edge may clear them.
+2. **Holdout evaluator** (`research/evaluator.py`, `wf evaluate --candidate <run|model version>`):
+   deterministic, runs the candidate once on the holdout (the last 6 months) and returns only pass/fail
+   plus a few metrics; one query per candidate, max 4 a month (config); every query logged in the
+   registry's holdout table. Protected path.
+3. **Model challengers in shadow**: the live side of §6.6. Compute features on forward bars with the
+   feature code (parity check against the store), load models only by registry version, predict, and
+   trade them with the `model` strategy in the nightly shadow replay. Max 3 challengers (config).
+4. **Promotion and demotion** (`live/promotion.py`, protected): §8.3 gates on forward data (≥ 4/8 weeks,
+   ≥ 100 trades, beats the champion with block-bootstrap confidence ≥ 90%, forward Sharpe inside the
+   backtest's range; demote below the 5th percentile or past the drawdown limit). Decisions are logged
+   in the registry's promotions table, journaled and alerted. The champion is a state file the paper
+   runner reads at startup. Paper only: nothing here can touch live trading.
+5. **Deterministic retrainer** (`wf retrain`): retrain a registered model on a rolling window on a
+   schedule, same config and seed, as a new registry version; it becomes a challenger, never the champion
+   directly.
+6. Docs (SPEC deviations, README, results), scheduler jobs, tests (unit + property tests for the
+   gates), Docker redeploy.
+
+### Not in this milestone
+Families J, G, K, L (later M5 phases, each with ablation), the research agent (M7), the UI (M8).
+
+## Milestone 6: build log
+
+### 1. Cost calibration (done)
+- `walkforward/costs/`: `fills.py` (every sleeve's fills with slippage vs the decision price, or vs
+  the stop price for stops; + = cost), `quotes.py` (collector IEX quotes reduced once per closed
+  session to per-symbol, per-30-minute half-spread summaries in `data/costs/spreads/`),
+  `calibration.py` (per-symbol cost = mean slippage shrunk toward the pooled mean, floored at 0;
+  needs `cost_calibration.min_fills` = 200 marketable fills; a Huber regression on spread, size and
+  time of day is reported as a diagnostic), `breakeven.py` (re-prices a model's saved predictions at
+  other costs), `service.py` and `wf costs spreads|report|calibrate|breakeven`.
+- The fitted table is written to `costs.calibration_file` and merged into `costs.half_spread_by_symbol`
+  when the system config loads; `DefaultCostModel` charges a symbol's calibrated cost, else the default.
+  So every backtest, shadow and replay uses it, and each run's stored resolved config records it.
+- Runner: a costs line in each daily summary, the cost report in `reports/costs/`, and a monthly re-fit
+  (with the universe refresh). Costs are now a protected path (results are judged at these costs).
+- **Deviation:** no time-of-day term in the engine's cost (the `CostModel` interface has no timestamp);
+  per-symbol only, time of day stays in the report and regression.
+- **First data (12-16):** IEX half-spreads for the liquid ETFs are 0.2-1.4 bps (SPY 0.22), far below the
+  4 bps default; IEX quotes for single stocks are not usable as costs (IEX's own thin book: TSLA 33 bps,
+  META 19 bps), so stock costs must come from fills. First 11 ORB fills: +0.7 bps mean slippage.
+- **Break-even (a diagnostic, not trials):** ridge_15m_lean earns Sharpe 0.72 at 2 bps round trip and
+  0.57 at 4 bps (vs 0.10 at 8); lgbm_60m breaks even near 2 bps; lgbm_15m and ridge_60m lose at any cost
+  tested. Whether the short-term models work depends on real stock costs, which only stock fills
+  can tell: the ORB probe trades ETFs only.
+
+### 2. Holdout evaluator (done)
+- `research/evaluator.py`, `wf evaluate --candidate <run>`: runs a recorded research run once over the
+  holdout (after the research cutoff, to the newest cached session) at 1x and 2x costs; returns only
+  pass/fail and a few metrics. Pass: Sharpe >= 0.5, >= 0.5 x its research Sharpe, positive at 2x costs,
+  >= 10 trades (`evaluator:` in system.yaml). Budget: one look per candidate (keyed by strategy, params,
+  symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look) and 4 a month; every
+  query logged in `holdout_queries`. Model runs are refused (they go through the `model` strategy).
+- Verified on synthetic data only. Running it on real data spends a holdout look, which is the
+  human's call.
+
+### 3. Model challengers in shadow (done)
+- `models/forward.py` + `paper.model_shadows`: each evening the model's features are computed for the
+  last `lookback_sessions` sessions by the training `DatasetBuilder` (a test checks the nightly window
+  reproduces the full build's features and predictions exactly), predicted with the saved model (by
+  version), upserted with labels, and scored: forward IC and the research trade simulation at
+  1x/1.5x/2x costs. Daily returns go to `data/live/models/<name>/daily.csv` for promotion.
+- **Deviation:** model challengers are scored with the label-based panel simulation, not an event-engine
+  replay (the engine can't hold a 350-stock minute universe; it's also exactly how research judged
+  them). Shadows + model shadows are capped at 3 (`paper.max_challengers`).
+- First model challenger: `ridge_15m_lean_shadow` from 2026-12-17 (about 26 s a night for ~115 symbols).
+
+### 4. Promotion and demotion (done)
+- `live/promotion.py` (statistics, protected) and `live/champion.py` (the desk): every evening the
+  champion (the `promotion.champion_sleeve` sleeve's paper equity) and each challenger (strategy shadows'
+  replays, model shadows' forward simulations) are judged on forward data against §8.3:
+  - challenger: >= 4 weeks (intraday) / 8 weeks (swing), >= 100 trades, beats the champion on P&L and
+    Sharpe with paired block-bootstrap confidence >= 90%, and its forward Sharpe sits inside the
+    5th-95th percentile band of its own backtest's Sharpe over the same number of sessions;
+  - champion: demoted below the 5th percentile of its backtest's bootstrapped return over the same
+    number of sessions (after 10 sessions), or past a 15% drawdown.
+- A passing **strategy** challenger is promoted in place: the champion sleeve swaps strategy inside the
+  evening job (jobs run one at a time); positions carry over and the new strategy's targets rebalance
+  them at its next decision; the old strategy's saved state is set aside. A demotion falls back to the
+  previous champion, else to the new `cash` strategy (empty targets: everything is sold at the next
+  open). The choice persists in `data/live/champion.yaml` (read at startup), is recorded in the
+  registry's promotions table by research run ID (so `registry.champion()` stays the research
+  comparison), journaled to `data/live/journal.md` and alerted.
+- A passing **model** challenger is alerted as eligible but can't take the sleeve yet: that needs a live
+  model sleeve (intraday features in real time), which is a later step.
+- Run symbols accept `universe+core` (the cash strategy needs a price for anything the sleeve may hold).
+- Every number is seeded; tests cover each gate, both directions of the swap and the startup override.
+
+### 5. Deterministic retrainer (done)
+- `models/retrain.py`, `wf retrain [--config ...] [--scheduled]`, the `retrainer` service
+  (`make retrain-up`): on the first `retrain.weekday` (Saturday) of each month at `retrain.hour`, for each
+  of `retrain.configs`: fetch what the cache lacks up to the new research cutoff, rebuild the feature
+  store if its manifest ends earlier, and train the config walk-forward with its seed (a new, counted
+  model version). Model shadows can follow `model_version: latest:<config name>`, so the new version
+  becomes the challenger; it never becomes the champion directly.
+- `docker-compose.yml`: the placeholder `evaluator` service is gone (the evaluator is a human-run
+  command, `wf evaluate`), the `retrainer` runs `wf retrain --scheduled`.
+
+### First live session with milestone 6 (2026-12-16)
+- **ORB exits at 15:50 worked** with the cancel-confirmation fix: all 10 stops cancelled and 10 exits
+  sent in the same minute, filled by 15:52, no vetoes; exit slippage -4.2 to +4.4 bps (mean -0.1).
+  Day: +$278 on the probe account, 22 fills, +1.6 bps mean slippage. The reversal champion decided
+  its first 10 orders for the 12-17 open.
+- **Incident: ORB parity check failed** (`CacheMissError`): the check rebuilds the day's signals from
+  cached IEX minutes but, unlike the shadows, didn't refresh the cache first. Fixed: it refreshes, then
+  compares. Re-run by hand on 12-16: 52,060 of 52,090 values matched.
+- **Incident: the 30 mismatches were real.** At the session's first bar a live intraday window with no
+  warm-up holds a single bar; `bar_length` inferred "1 day" from it, so ORB's opening range read as
+  complete at 09:30 (orb_high/orb_low = the first bar's range) while the backtest pipeline gives NaN.
+  No trade was affected (entries also need the bar to close an hour before the close, which a "1 day"
+  bar can't), but it's a training/serving mismatch. Fixed: strategies get the run's bar size
+  (`StrategyEnv.bar`, from the timeframe) and only infer it when it's unknown. `wf reproduce` of the
+  recorded ORB and overnight backtests is identical (fills and equity), so research results don't move.

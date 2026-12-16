@@ -67,7 +67,7 @@ class VwapReversion(ParamStrategy[VwapParams]):
         z = dev / std.where(std > 0)
         opens, closes = session_bounds(bars, self.env.calendar or MarketCalendar())
         start = pd.DatetimeIndex(bars.index.get_level_values("timestamp")).as_unit("ns").asi8
-        blen = bar_length(bars).value
+        blen = bar_length(bars, self.env.bar).value
         window = (start + blen >= opens + p.warmup_minutes * NS_PER_MINUTE) & (
             start + blen <= closes - p.last_entry_minutes_before_close * NS_PER_MINUTE
         )

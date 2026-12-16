@@ -1,0 +1,12 @@
+# Cash: the champion sleeve's fallback after a demotion with no previous champion (SPEC §8.3).
+# Empty targets close every position at the next open; the universe and core ETFs give it a price for
+# anything the sleeve may hold.
+name: cash
+description: Hold nothing (demotion fallback).
+strategy: cash
+params: {}
+symbols: universe+core
+timeframe: 1Day
+feed: sip
+start: 2016-05-02
+seed: 7

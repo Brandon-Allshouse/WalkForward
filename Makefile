@@ -2,11 +2,11 @@
 COMPOSE ?= docker compose
 ARGS ?=
 
-.PHONY: help build test lint fetch collect-up runner-up agent-run agent-up dashboard logs down \
+.PHONY: help build test lint fetch collect-up runner-up retrain-up agent-run agent-up dashboard logs down \
         test-local lint-local check-tracked
 
 help:
-	@echo "build test lint fetch collect-up runner-up agent-run agent-up dashboard logs down"
+	@echo "build test lint fetch collect-up runner-up retrain-up agent-run agent-up dashboard logs down"
 	@echo "test-local lint-local check-tracked  (host, needs uv)"
 
 build:
@@ -28,6 +28,9 @@ collect-up:
 
 runner-up:
 	$(COMPOSE) --profile services up -d --build --force-recreate runner
+
+retrain-up:
+	$(COMPOSE) --profile services up -d --build --force-recreate retrainer
 
 agent-run:
 	$(COMPOSE) --profile agent run --rm agent

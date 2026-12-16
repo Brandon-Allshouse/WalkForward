@@ -19,11 +19,12 @@ import typer
 from walkforward.config import SystemConfig, load_run_config, load_system_config
 from walkforward.data import service
 from walkforward.data.corporate_actions import CacheMissError
+from walkforward.research.evaluator import EvaluatorError, evaluate
 from walkforward.research.registry import Registry
 from walkforward.research.runner import Evaluation, Experiment, load_inputs, reproduce, resolve
 from walkforward.research.splits import HoldoutError
 
-_USER_ERRORS = (CacheMissError, HoldoutError, FileNotFoundError, KeyError, ValueError)
+_USER_ERRORS = (CacheMissError, EvaluatorError, HoldoutError, FileNotFoundError, KeyError, ValueError)
 
 ConfigArg = Annotated[
     Path, typer.Option("--config", "-c", help="Strategy config (configs/strategies/*.yaml).")
@@ -186,5 +187,25 @@ def reproduce_cmd(run_id: Annotated[str, typer.Argument(help="Run ID (or a uniqu
             return
         typer.echo("result: DIFFERENT from the recorded run", err=True)
         raise typer.Exit(1)
+
+    _guard(action)
+
+
+def evaluate_cmd(
+    candidate: Annotated[
+        str, typer.Option("--candidate", help="Run ID of a research run (or a unique prefix).")
+    ],
+) -> None:
+    """Holdout evaluation: pass/fail and a few metrics, once per candidate, budgeted per month."""
+
+    def action() -> None:
+        system = _system()
+        registry = Registry(system.research.registry)
+        ctx = _data(system)
+        try:
+            result = evaluate(candidate, ctx, registry, system.evaluator, _today(), datetime.now(UTC))
+        finally:
+            ctx.close()
+        typer.echo("\n".join(result.lines()))
 
     _guard(action)

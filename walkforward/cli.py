@@ -15,9 +15,10 @@ import typer
 
 from walkforward import __version__
 from walkforward.config import config_hash, load_system_config
+from walkforward.costs.cli import costs_app
 from walkforward.data.cli import data_app, fetch, universe_app
 from walkforward.live.cli import alerts_app, collect, paper_app
-from walkforward.models.cli import features_app, market, train
+from walkforward.models.cli import features_app, market, retrain_cmd, train
 from walkforward.research import cli as research_cli
 
 NOT_IMPLEMENTED_EXIT = 2
@@ -39,6 +40,7 @@ for _name, _sub in (
     ("universe", universe_app),
     ("paper", paper_app),
     ("alerts", alerts_app),
+    ("costs", costs_app),
 ):
     app.add_typer(_sub, name=_name)
 app.command("fetch")(fetch)
@@ -46,6 +48,7 @@ app.command("backtest")(research_cli.backtest)
 app.command("run")(research_cli.run)
 app.command("compare")(research_cli.compare)
 app.command("reproduce")(research_cli.reproduce_cmd)
+app.command("evaluate")(research_cli.evaluate_cmd)
 
 
 def _version_callback(value: bool) -> None:
@@ -79,11 +82,11 @@ def config_check(
 
 app.command("collect")(collect)
 app.command("train")(train)
+app.command("retrain")(retrain_cmd)
 app.command("market")(market)
 
 # (typer app, command name, milestone that implements it, help text)
 _STUBS: list[tuple[typer.Typer, str, int, str]] = [
-    (app, "evaluate", 6, "Submit a candidate to the holdout evaluator (budgeted)."),
     (app, "promote", 6, "Show promotion gate status."),
     (review_app, "daily", 7, "Deterministic daily review."),
     (agent_app, "run", 7, "Run a budget-gated research session."),

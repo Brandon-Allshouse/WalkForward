@@ -124,3 +124,58 @@ def test_default_factories(monkeypatch: pytest.MonkeyPatch) -> None:
     assert cli._set_path("x/y.yaml") == Path("x/y.yaml")
     c = cli._context(system)
     c.close()
+
+
+def test_retrain_command(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    system, *_ = env
+    seen: list[list[Path]] = []
+
+    def once(system: object, configs: list[Path], today: date) -> list[str]:
+        seen.append(configs)
+        return ["m: new version v2"]
+
+    monkeypatch.setattr(cli, "retrain_once", once)
+    result = runner.invoke(app, ["retrain", "--config", "a.yaml"])
+    assert result.exit_code == 0, result.output
+    assert "m: new version v2" in result.output
+    assert seen == [[Path("a.yaml")]]
+    empty = system.model_copy(update={"retrain": system.retrain.model_copy(update={"configs": []})})
+    monkeypatch.setattr(cli, "_system", lambda: empty)
+    assert runner.invoke(app, ["retrain"]).exit_code == 1
+
+    started: list[str] = []
+
+    class Sched:
+        def __init__(self, job) -> None:  # type: ignore[no-untyped-def]
+            self.job = job
+
+        def start(self) -> None:
+            self.job()
+            started.append("ran")
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, "build_retrain_scheduler", lambda system, job: Sched(job))
+    result = runner.invoke(app, ["retrain", "--scheduled", "--config", "b.yaml"])
+    assert result.exit_code == 0, result.output
+    assert "retrainer running: 1 config(s), first sat of each month" in result.output
+    assert started == ["ran"]
+    assert "stopped" in result.output
+
+
+def test_retrain_schedule_and_once(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    system, _, _ = env
+    sched = cli.build_retrain_scheduler(system, lambda: None)
+    [job] = sched.get_jobs()
+    trigger = str(job.trigger)
+    assert "day='1-7'" in trigger
+    assert "day_of_week='sat'" in trigger
+    assert "hour='6'" in trigger
+    closed: list[bool] = []
+    fake = SimpleNamespace(close=lambda: closed.append(True))
+    monkeypatch.setattr(cli, "_online", lambda s: fake)
+    monkeypatch.setattr(cli, "_trainer", lambda s, c: "trainer")
+    monkeypatch.setattr(
+        cli, "retrain", lambda c, s, t, path, today, log: SimpleNamespace(line=lambda: f"done {path}")
+    )
+    assert cli.retrain_once(system, [Path("x.yaml")], date(2027, 1, 2)) == ["done x.yaml"]
+    assert closed == [True]

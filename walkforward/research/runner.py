@@ -310,6 +310,7 @@ def strategy_env(resolved: ResolvedRun, inputs: RunInputs) -> StrategyEnv:
         universe=inputs.universe,
         action_dates=inputs.action_dates,
         exclusion_days=resolved.exclusion_days,
+        bar=resolved.run.timeframe.length,
     )
 
 

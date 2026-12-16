@@ -73,6 +73,7 @@ Free historical bars are the same data everyone has. Our edge in data comes from
 
 ### 3.3 Cost model calibration
 Start with defaults (intraday 3–5 bps per side for liquid ETFs/large caps, plus a participation penalty above 1% of bar volume). Once ≥ 200 paper fills exist, fit slippage as a function of spread, volatility, time of day and order size, and use the fitted model in backtests. Re-fit monthly.
+- *Implementation (milestone 6, `walkforward/costs/`):* slippage per paper fill against the decision price (stops: the stop price), + = cost; per-symbol cost = mean slippage of marketable fills shrunk toward the pooled mean (`prior_fills`), floored at 0, fitted once `cost_calibration.min_fills` exist (lookback 90 days) and re-fitted monthly. The table goes to `costs.calibration_file` and is merged into `costs.half_spread_by_symbol` when the system config loads, so backtests, shadows and replays use it and each run's resolved config records it; symbols without fills keep the default. The regression on spread, size and time of day is reported as a diagnostic (the engine's cost interface has no timestamp, so time of day doesn't price yet). The collector's IEX quotes are summarized per closed session into per-symbol, per-30-minute spread profiles; IEX's own book is a fair spread for liquid ETFs but not for single stocks, whose costs must come from fills. `wf costs breakeven --model <version>` re-prices a model's predictions at other costs (a diagnostic, not a trial).
 
 ### 3.4 Requirements
 - One interface: `get_bars(symbols, start, end, timeframe) -> DataFrame` (MultiIndex `[timestamp, symbol]`; `open, high, low, close, volume, vwap, trade_count`).
@@ -261,6 +262,7 @@ Each check is a pass/fail/n.a. verdict against thresholds in `system.yaml` `rese
 - **Challengers (max 3):** run in **shadow mode**: the same live data goes through our simulated `Broker` with the calibrated cost model, producing forward P&L without placing orders. Implemented as a nightly replay of the forward period through the backtester on the strategy's live feed: the simulated broker is deterministic and causal, so this equals a bar-by-bar shadow, with research's own code.
 - **Sleeves:** each strategy that places paper orders is a *sleeve* with its **own Alpaca paper account** (keys `<PREFIX>_API_KEY/_SECRET_KEY`), its own order database and its own reconciliation, so sleeves never share positions. Besides the champion, an **intraday execution probe** (milestone 4: ORB on the core ETFs, second paper account) records real minute-level fills from the start, because costs decide short-horizon strategies; it is not a champion. A sleeve without keys runs as a shadow.
 - Same code path for both; only the broker differs.
+- **Model challengers** (`paper.model_shadows`, milestone 6): a registered model version on forward data. Each evening its features are computed for the recent sessions by the training dataset code (parity by construction, and tested), predicted with the saved model (by version, or `latest:<config name>` to follow the retrainer), and scored once labels are known: forward IC and the research trade simulation at 1x/1.5x/2x costs. They are not replayed through the event engine (it can't hold a 350-stock minute universe); the panel simulation is how research judged them. Shadows plus model shadows: at most `paper.max_challengers` (3).
 
 ### 8.2 Live runner
 - Market hours loop on minute bars; daily-horizon logic at configured times (e.g. 15:50 ET entries, 09:35 ET exits for overnight).
@@ -280,6 +282,8 @@ A challenger **replaces the champion** only if, on forward data:
 The champion is **demoted** (to the previous champion, or to cash) if forward results fall below the 5th percentile of its backtest bootstrap distribution, or if drawdown exceeds a configured limit.
 
 Every promotion and demotion is logged, journaled and alerted.
+
+*Implementation (milestone 6, `live/promotion.py`, `live/champion.py`, `paper.promotion`):* checked every evening after the shadows. Confidence is a paired block bootstrap of the sessions both have; "within the range its backtest predicted" is the 5th–95th percentile band of block-bootstrapped backtest Sharpe over the same number of sessions; the demotion floor is the 5th percentile of bootstrapped backtest return over the same number of sessions (judged after 10 sessions), or a 15% drawdown. A promoted strategy takes over the champion sleeve in place (positions carry over and are rebalanced by its first decision); a demotion falls back to the previous champion, else to the `cash` strategy (sells everything at the next open). The current champion persists in `data/live/champion.yaml`. Model challengers that pass are alerted as eligible; trading one needs a live model sleeve (a later milestone).
 
 ---
 
@@ -325,7 +329,7 @@ The LLM is used only where it adds something code can't: forming hypotheses and 
 
 ### 9.4 Guardrails (enforced in code and infrastructure, not just in the prompt)
 - **Data separation:** the agent container mounts only `data/research/`, which holds data up to `RESEARCH_CUTOFF` (rolling: today minus 6 months). A nightly job materializes this snapshot, **including derived artifacts** (feature store, labels, caches), cut at the same date. The most recent 6 months and all forward data are mounted only into the `evaluator`, `retrainer` and `runner` services. The agent can't read trained model files from after the cutoff.
-- **Holdout evaluator:** a deterministic service. Input: a candidate (strategy + model version). Output: pass/fail plus a few summary metrics. Budget: one evaluation per candidate, max 4 per month globally (configurable). Every query is logged.
+- **Holdout evaluator:** deterministic code (`research/evaluator.py`, `wf evaluate --candidate <run>`; a command, not a service). Input: a recorded research run (its stored config fixes strategy, parameters and costs). It runs once over the holdout at 1x and 2x costs. Output: pass/fail plus a few summary metrics (Sharpe, return, drawdown, trades, SPY). Pass: Sharpe ≥ `evaluator.min_sharpe`, ≥ `min_research_sharpe_fraction` of its research Sharpe, positive at 2x costs, ≥ `min_trades`. Budget: one evaluation per candidate (keyed by strategy, parameters, symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look), max 4 per month globally (configurable). Every query is logged in `holdout_queries`.
 - **Protected paths** the agent may not change: `walkforward/engine/`, `walkforward/research/metrics.py`, `deflated_sharpe.py`, the evaluator, how experiments are judged and counted (`robustness.py`, `registry.py`, `splits.py` with the research cutoff, `runner.py`, and the report generator; added in milestone 3), `walkforward/live/` (risk checks, order management, broker adapters, mode guards), the promotion gates, their tests, `.env`, `.env.live`, `live_approval.yaml`, all live configs and limits, CI config, and everything under `agent/` (its own instructions, settings and budget). Enforced three ways: mounted **read-only** in the agent container; deny rules in `agent/settings.json`; and a CI check that fails any agent PR touching protected source paths (only a human can merge those). The monthly budget in 9.5 is read from a file the agent can't write.
 - **Trial budget:** max experiments per session (e.g. 50), all logged to the registry, so the deflated Sharpe reflects the agent's search.
 - **Network:** the agent container can reach only the Anthropic API and GitHub.
@@ -600,7 +604,10 @@ wf market                                  # current market state report
 wf train --config configs/models/ridge_60m.yaml   # walk-forward train + OOS evaluation + registry
 wf backtest --config configs/strategies/orb.yaml
 wf run --config ...                      # walk-forward analysis
-wf evaluate --candidate <id>             # holdout evaluator (budgeted)
+wf evaluate --candidate <run>            # holdout evaluator (budgeted; a human's call)
+wf retrain [--config ...] [--scheduled]  # deterministic retrain on newer data (monthly service)
+wf costs spreads|report|calibrate        # quoted spreads, fills and slippage, the calibrated cost table
+wf costs breakeven --model <version>     # what a model earns at other costs (diagnostic)
 wf paper                                 # champion + shadows (scheduled service)
 wf paper check | status | halt | resume | flatten | eod | health
 wf alerts test                           # test message to every alert channel
@@ -632,13 +639,15 @@ walkforward/
                microstructure.py  relative.py  regime.py  cross_asset.py  positioning.py  news_events.py
                calendar.py  own_execution.py
   labels/      forward_returns.py  triple_barrier.py
-  models/      base.py  linear.py  lgbm.py  registry.py  train.py  cli.py  retrain.py
+  costs/       fills.py  quotes.py  calibration.py  breakeven.py  service.py  cli.py
+  models/      base.py  linear.py  lgbm.py  registry.py  train.py  cli.py  retrain.py  forward.py
   strategies/  base.py  registry.py  buy_hold.py  orb.py  vwap_reversion.py  rsi2.py  overnight.py
-               xs_reversal.py  model_strategy.py
+               xs_reversal.py  model_strategy.py  cash.py
   research/    splits.py  purged_cv.py  walk_forward.py  sweep.py  metrics.py  robustness.py  runner.py  cli.py
                deflated_sharpe.py  evaluator.py  registry.py
   live/        runner.py  driver.py  inputs.py  cli.py  brokers/{base,sim,alpaca_paper,alpaca_live}.py  oms.py
-               reconcile.py  risk.py  guards.py  approval.py  shadow.py  promotion.py  scheduler.py  tax.py
+               reconcile.py  risk.py  guards.py  approval.py  shadow.py  promotion.py  champion.py
+               scheduler.py  tax.py
   agent/       runner.py  guardrails.py
   monitoring/  alerts.py  bot.py  dashboard.py  heartbeat.py
   reports/     html_report.py

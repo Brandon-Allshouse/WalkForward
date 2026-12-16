@@ -406,6 +406,25 @@ class Registry:
         with self._connect() as con:
             return pd.read_sql_query("SELECT * FROM model_versions ORDER BY created_at", con)
 
+    # ---------------------------------------------------------------- holdout queries
+    def record_holdout_query(
+        self, candidate: str, run_id: str, passed: bool, summary: dict[str, Any], at: datetime | None = None
+    ) -> None:
+        """Log one holdout evaluation (the evaluator's budget is counted from this table)."""
+        when = at.astimezone(UTC).isoformat(timespec="seconds") if at is not None else _now()
+        with self._connect() as con:
+            con.execute(
+                "INSERT INTO holdout_queries (created_at, candidate, run_id, passed, summary_json) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (when, candidate, run_id, int(passed), json.dumps(summary, sort_keys=True, default=str)),
+            )
+
+    def holdout_queries(self) -> pd.DataFrame:
+        with self._connect() as con:
+            df = pd.read_sql_query("SELECT * FROM holdout_queries ORDER BY id", con)
+        df["passed"] = df["passed"].astype(bool)
+        return df
+
     # ---------------------------------------------------------------- promotions
     def record_promotion(self, action: str, run_id: str, previous_run_id: str = "", reason: str = "") -> None:
         if action not in ("promote", "demote"):

@@ -31,6 +31,26 @@ costs:                     # default cost model (SPEC §3.3); calibrated from pa
   commission_per_share: 0.0
   borrow_fee_annual: 0.005
   multiplier: 1.0          # cost stress tests use 1.5 and 2.0
+  # per-symbol costs fitted from our paper fills (`wf costs calibrate`, written once >= min_fills exist);
+  # merged in when this config loads, so every run's resolved config records the costs it used
+  calibration_file: data/costs/calibrated.yaml
+
+retrain:                   # deterministic retrainer (`wf retrain`, the `retrainer` service): same config and
+                           # seed on newer data -> a new model version; model shadows following
+                           # `latest:<name>` pick it up as the challenger (never the champion directly)
+  configs:
+    - configs/models/ridge_15m_lean.yaml
+  weekday: sat             # the first Saturday of each month
+  hour: 6
+
+cost_calibration:          # fitting costs to our own quotes and fills (SPEC §3.3)
+  min_fills: 200           # marketable fills needed before a fit replaces the defaults
+  prior_fills: 20          # each symbol's mean is shrunk toward the pooled mean with this weight
+  lookback_days: 90        # fills a fit uses
+  bucket_minutes: 30       # time-of-day buckets in spread profiles
+  max_half_spread_bps: 50  # wider IEX quotes are thin-book artifacts, not costs
+  spreads_dir: data/costs/spreads
+  reports_dir: reports/costs
 
 execution:
   participation_rate: 0.10 # a fill takes at most 10% of a bar's volume; the rest stays pending
@@ -55,6 +75,9 @@ agent:
 evaluator:
   max_evaluations_per_month: 4
   research_cutoff_months: 6
+  min_sharpe: 0.5                    # holdout pass: Sharpe after costs at least this
+  min_research_sharpe_fraction: 0.5  # ...and at least this fraction of its research-period Sharpe
+  min_trades: 10                     # ...with enough trades, and still profitable at 2x costs
 
 data:
   root: data
@@ -147,4 +170,25 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
     - name: overnight_shadow
       strategy_config: configs/strategies/overnight.yaml
       feed: iex
+      start: 2026-12-17
+  promotion:               # champion/challenger gates on forward data (SPEC §8.3); paper only
+    champion_sleeve: xs_reversal_long
+    state_file: data/live/champion.yaml   # the current champion's strategy (overrides the sleeve's config)
+    cash_config: configs/strategies/cash.yaml  # demoted with no previous champion: close everything
+    min_weeks_intraday: 4
+    min_weeks_swing: 8
+    min_trades: 100
+    confidence: 0.90       # block-bootstrap confidence that the challenger beats the champion (P&L and Sharpe)
+    range_low: 0.05        # forward Sharpe inside the 5th-95th percentile of its backtest's, same length
+    range_high: 0.95
+    demote_percentile: 0.05  # champion's forward return below its backtest's 5th percentile: demote
+    max_drawdown: 0.15
+    min_sessions_demotion: 10
+    bootstrap_samples: 2000
+    block_days: 5
+    seed: 7
+  model_shadows:           # registered models on forward data: nightly features + predictions, scored
+                           # by forward IC and the research trade simulation (counts toward the 3 challengers)
+    - name: ridge_15m_lean_shadow   # strongest 15-minute ranking signal (IC +0.019); positive at <= 4 bps round trip
+      model_version: latest:ridge_15m_lean   # today: ridge_15m_lean-20261216-110235-2b980b63
       start: 2026-12-17

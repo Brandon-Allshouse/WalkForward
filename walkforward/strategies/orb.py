@@ -62,7 +62,7 @@ class OpeningRangeBreakout(ParamStrategy[OrbParams]):
         calendar = self.env.calendar or MarketCalendar()
         opens, closes = session_bounds(bars, calendar)
         start = pd.DatetimeIndex(bars.index.get_level_values("timestamp")).as_unit("ns").asi8
-        blen = bar_length(bars).value
+        blen = bar_length(bars, self.env.bar).value
         range_end = opens + p.range_minutes * NS_PER_MINUTE
         in_range = start < range_end
         ready = start + blen >= range_end  # the range is complete at this bar's close

@@ -110,3 +110,16 @@ def test_features_are_causal() -> None:
 def test_params_validation() -> None:
     with pytest.raises(ValueError, match="exit_minutes_before_close"):
         OrbParams(exit_minutes_before_close=5)
+
+
+def test_first_bar_alone_is_not_a_complete_range() -> None:
+    """A live window can hold only the session's first bar; the range must still read as incomplete."""
+    first = session_bars(D[0]).iloc[:1]
+    known = OpeningRangeBreakout(
+        OrbParams(range_minutes=30), StrategyEnv(calendar=CAL, bar=Timeframe.MIN1.length)
+    )
+    f = known.prepare(first)
+    assert np.isnan(f["orb_high"].iloc[0])
+    assert f["orb_signal"].iloc[0] == 0
+    # without the run's bar size a single bar looks like a daily bar: the range would read as complete
+    assert not np.isnan(orb(range_minutes=30).prepare(first)["orb_high"].iloc[0])
