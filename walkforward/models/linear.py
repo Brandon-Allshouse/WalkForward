@@ -7,6 +7,7 @@ return-like number usable with the same cost threshold.
 
 from __future__ import annotations
 
+import inspect
 from typing import Any
 
 import numpy as np
@@ -14,6 +15,14 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression, Ridge
 
 from walkforward.models.base import Model, Preprocessor
+
+# scikit-learn 1.10 replaced LogisticRegression's C with alpha = 1 / C (C is deprecated there); the
+# lockfile resolves 1.9 on Python 3.11 and 1.10 on newer Pythons, so pass whichever this one takes.
+_HAS_ALPHA = "alpha" in inspect.signature(LogisticRegression).parameters
+
+
+def _strength(c: float) -> dict[str, float]:
+    return {"alpha": 1 / c} if _HAS_ALPHA else {"C": c}
 
 
 class RidgeModel(Model):
@@ -44,7 +53,7 @@ class LogisticModel(Model):
         self.features = list(X.columns)
         self.prep = Preprocessor(self.params.get("clip_quantile", 0.01)).fit(X)
         c: Any = float(self.params.get("C", 0.01))  # inverse regularization strength, as in older sklearn
-        self.model = LogisticRegression(alpha=1 / c, max_iter=500, random_state=self.seed)
+        self.model = LogisticRegression(**_strength(c), max_iter=500, random_state=self.seed)
         target = (y.to_numpy(dtype=float) > 0).astype(int)
         self.model.fit(self.prep.transform(X), target)
         self.scale = float(np.nanmean(np.abs(y.to_numpy(dtype=float)))) * 2
