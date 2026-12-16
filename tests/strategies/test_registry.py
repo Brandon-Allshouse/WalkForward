@@ -11,7 +11,10 @@ from walkforward.strategies.rsi2 import Rsi2Reversion
 
 def test_every_strategy_builds_with_defaults() -> None:
     needs = {"model": {"predictions": "preds.parquet"}}  # the model strategy needs a model's predictions
+    skip = {"live_model"}  # needs a saved model version (tested in test_live_model.py)
     for key in STRATEGIES:
+        if key in skip:
+            continue
         s = build_strategy(key, needs.get(key, {}), StrategyEnv())
         assert s.name == key
     assert set(STRATEGIES) == {
@@ -23,6 +26,7 @@ def test_every_strategy_builds_with_defaults() -> None:
         "xs_reversal",
         "model",
         "cash",
+        "live_model",
     }
 
 

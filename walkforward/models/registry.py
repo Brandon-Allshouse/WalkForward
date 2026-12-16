@@ -12,6 +12,7 @@ from __future__ import annotations
 import hashlib
 import json
 import pickle
+import re
 from datetime import date
 from pathlib import Path
 from typing import Any, Literal
@@ -88,3 +89,22 @@ def load_model(folder: Path) -> Model:
     with (folder / "model.pkl").open("rb") as fh:
         model: Model = pickle.load(fh)  # our own file, written by save_model
     return model
+
+
+LATEST = "latest:"
+
+
+def resolve_version(models_dir: Path, spec: str) -> str:
+    """A model version folder name; `latest:<config name>` is that config's newest version."""
+    if not spec.startswith(LATEST):
+        return spec
+    name = spec.removeprefix(LATEST)
+    pattern = re.compile(rf"^{re.escape(name)}-(\d{{8}}-\d{{6}})-[0-9a-f]{{8}}$")
+    found = sorted(
+        (m.group(1), d.name)
+        for d in models_dir.glob(f"{name}-*")
+        if d.is_dir() and (m := pattern.match(d.name))
+    )
+    if not found:
+        raise FileNotFoundError(f"no version of model {name!r} in {models_dir}")
+    return found[-1][1]

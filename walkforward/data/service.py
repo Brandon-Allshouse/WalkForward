@@ -119,10 +119,18 @@ def universe_path(ctx: DataContext) -> Path:
 
 
 def resolve_symbols(ctx: DataContext, spec: str) -> list[str]:
-    """`core`, `universe` (every symbol ever a member), `universe+core`, or a comma-separated list."""
+    """`core`, `universe` (every symbol ever a member), `universe+core`, `members+core` (the latest
+    month's members plus the core ETFs: for live sleeves only, it isn't point-in-time), or a list."""
     key = spec.strip().lower()
     if key == "core":
         return list(ctx.config.universe.core)
+    if key == "members+core":
+        path = universe_path(ctx)
+        if not path.exists():
+            raise FileNotFoundError("no universe built yet: run `wf universe build`")
+        uni = pd.read_parquet(path)
+        latest = uni[uni["effective_date"] == uni["effective_date"].max()]["symbol"]
+        return sorted(set(latest) | set(ctx.config.universe.core))
     if key in ("universe", "universe+core"):
         path = universe_path(ctx)
         if not path.exists():

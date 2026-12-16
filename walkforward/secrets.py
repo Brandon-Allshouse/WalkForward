@@ -30,6 +30,8 @@ class Secrets(BaseModel):
     sec_user_agent: SecretStr | None = None
     alpaca_intraday_api_key: SecretStr | None = None  # second paper account (intraday sleeve)
     alpaca_intraday_secret_key: SecretStr | None = None
+    alpaca_model_api_key: SecretStr | None = None  # third paper account (live model sleeve)
+    alpaca_model_secret_key: SecretStr | None = None
     discord_webhook_url: SecretStr | None = None
     telegram_bot_token: SecretStr | None = None
     telegram_chat_id: SecretStr | None = None

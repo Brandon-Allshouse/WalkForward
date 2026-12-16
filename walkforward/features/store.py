@@ -14,7 +14,6 @@ cross-sectional features. Labels are stored as `label_*` columns and are never m
 
 from __future__ import annotations
 
-import bisect
 import json
 import time
 from collections.abc import Callable
@@ -28,7 +27,14 @@ import pandas as pd
 from walkforward.config import SystemConfig
 from walkforward.data.bars import Timeframe
 from walkforward.data.service import DataContext, universe_path
-from walkforward.features.base import Kind, SymbolFrame, daily_frame, minute_grid
+from walkforward.features.base import Kind, SymbolFrame, daily_frame
+from walkforward.features.compute import (
+    Membership,
+    decision_rows,
+    intraday_frame,
+    symbol_values,
+    with_cross_features,
+)
 from walkforward.features.registry import FeatureSet
 from walkforward.features.volatility import rv_30m
 from walkforward.labels.forward_returns import (
@@ -112,28 +118,6 @@ class BuildReport:
         )
 
 
-class Membership:
-    """Point-in-time universe membership per session (latest monthly list on or before the session)."""
-
-    def __init__(self, universe: pd.DataFrame, always: set[str]) -> None:
-        self.dates = sorted(set(universe["effective_date"]))
-        self.sets = {d: set(universe.loc[universe["effective_date"] == d, "symbol"]) for d in self.dates}
-        self.always = always
-
-    def members(self, session: date) -> set[str]:
-        i = bisect.bisect_right(self.dates, session) - 1
-        return self.always | (self.sets[self.dates[i]] if i >= 0 else set())
-
-    def symbols_between(self, start: date, end: date) -> list[str]:
-        """Every symbol that was a member at some point in `[start, end]`, plus the always-included ones."""
-        out = set(self.always)
-        for i, d in enumerate(self.dates):
-            following = self.dates[i + 1] if i + 1 < len(self.dates) else date.max
-            if d <= end and following > start:
-                out |= self.sets[d]
-        return sorted(out)
-
-
 class DatasetBuilder:
     def __init__(
         self,
@@ -201,19 +185,10 @@ class DatasetBuilder:
         bars[ADJ_FACTOR] = adjustment_factor(
             self.ctx, bars, actions, Timeframe.MIN1, cfg.feed, self.start, self.end
         )
-        grid = minute_grid(bars.droplevel("symbol"), cal)
-        frame = SymbolFrame(grid, Kind.INTRADAY)
-        values = {f.name: f.symbol_fn(frame) for f in self.fset.symbol_features() if f.symbol_fn is not None}
-        minute = grid["minute"].to_numpy()
-        step = cfg.grid_minutes
-        closes = {
-            d: cal.open_close(d)[1] for d in {date.fromordinal(int(o)) for o in np.unique(grid["session"])}
-        }
-        close_ts = pd.DatetimeIndex([closes[date.fromordinal(int(o))] for o in grid["session"]])
-        bar_end = pd.DatetimeIndex(grid.index) + pd.Timedelta(minutes=1)
-        to_close = ((close_ts - bar_end).total_seconds() / 60).to_numpy()
-        decision = ((minute + 1) % step == 0) & (to_close >= step)
-        rows = np.flatnonzero(decision)
+        frame = intraday_frame(bars.droplevel("symbol"), cal)
+        grid = frame.df
+        values = symbol_values(frame, self.fset)
+        rows = decision_rows(grid, cal, cfg.grid_minutes)
         adj = pd.DataFrame(
             {"open": frame.adj("open"), "close": frame.close, "session": grid["session"]}, index=grid.index
         )
@@ -278,11 +253,6 @@ class DatasetBuilder:
             raise ValueError("no rows built: is the minute data fetched?")
         panel = pd.concat(parts)
         panel.index.name = "timestamp"
-        panel = panel.set_index("symbol", append=True).sort_index()
-        for f in self.fset.cross_features():
-            assert f.cross_fn is not None
-            panel[f.name] = f.cross_fn(panel).astype("float32")
-        helpers = [f.name for f in self.fset.helpers]
-        panel = panel.drop(columns=helpers)
+        panel = with_cross_features(panel.set_index("symbol", append=True).sort_index(), self.fset)
         panel.to_parquet(self.store.panel_path(self.fset))
         return panel

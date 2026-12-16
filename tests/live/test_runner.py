@@ -435,3 +435,29 @@ def test_intraday_unconfirmed_cancel_retries_next_bar(intraday) -> None:  # type
     run_minutes(runner, clock, broker, closes, range(381, 389))
     assert broker.positions() == {}
     assert not [o for o in runner.oms.orders() if o.state is OrderState.REJECTED]
+
+
+def test_poll_minutes_steps_only_on_the_decision_grid(intraday) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, closes = intraday
+    runner.cfg = runner.cfg.model_copy(update={"poll_minutes": 15})
+    open_, _ = CAL.open_close(DAY)
+    due = [
+        m
+        for m in range(0, 61)
+        if runner._poll_due((open_ + pd.Timedelta(minutes=m, seconds=30)).to_pydatetime(), open_)
+    ]
+    assert due == [0, 1, 15, 16, 30, 31, 45, 46, 60]
+    at(clock, broker, utc(DAY, 9, 29))
+    runner.startup()
+    run_minutes(runner, clock, broker, closes, range(0, 10))  # 09:31-09:40: only the first two minutes step
+    assert runner._latest_bar() == pd.Timestamp(utc(DAY, 9, 30))
+    assert not any("stale" in line for line in alerts_text(runner))  # no stale alarm between polls
+    run_minutes(runner, clock, broker, closes, range(14, 15))  # 09:45: due again, catches up every bar
+    assert runner._latest_bar() == pd.Timestamp(utc(DAY, 9, 44))
+    runner.cfg = runner.cfg.model_copy(update={"poll_minutes": 1})
+    assert runner._poll_due(utc(DAY, 10, 7, 30), open_)
+
+
+def alerts_text(runner: SleeveRunner) -> list[str]:
+    path = runner.paper.logs_dir / "alerts.log"
+    return path.read_text(encoding="utf-8").splitlines() if path.exists() else []

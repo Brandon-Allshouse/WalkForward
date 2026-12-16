@@ -14,7 +14,7 @@ from walkforward.config import RunConfig
 from walkforward.data.bars import Feed
 from walkforward.data.live_bars import LiveBars
 from walkforward.live.inputs import CacheData
-from walkforward.strategies.base import ADJ_FACTOR
+from walkforward.strategies.base import ADJ_FACTOR, StrategyEnv
 
 LATE = datetime(2016, 7, 1, 12, tzinfo=UTC)
 DAY = date(2016, 6, 29)
@@ -75,3 +75,63 @@ def test_refresh_with_warmup_fetches_daily_too(tmp_path: Path) -> None:
     timeframes = {r.url.params.get("timeframe") for r in api.requests if r.url.path == "/v2/stocks/bars"}
     assert timeframes == {"1Min", "1Day"}
     context.close()
+
+
+def test_history_is_adjusted_as_of_the_trading_session(ctx, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """A 2-for-1 split going ex today halves the history, as the training set's as-of-date adjustment does."""
+    data = CacheData(ctx, ctx.config)
+    cfg = run(warmup_sessions=3)
+    start = ctx.calendar.offset_sessions(DAY, -5)
+    plain, _ = data._history(cfg, Feed.SIP, start, ctx.calendar.previous_session(DAY))
+    split = pd.DataFrame(
+        [
+            {
+                "id": "x",
+                "symbol": "SPY",
+                "ex_date": DAY,
+                "kind": "split",
+                "ratio": 2.0,
+                "amount": 0.0,
+                "detail": "",
+            }
+        ]
+    )
+    monkeypatch.setattr(ctx.actions, "ensure", lambda *a: 0)
+    monkeypatch.setattr(ctx.actions, "read", lambda symbols: split)
+    adjusted, env = data._history_as_of(cfg, Feed.SIP, start, DAY)
+    assert len(adjusted) == len(plain)
+    ratio = (adjusted[ADJ_FACTOR] / plain[ADJ_FACTOR]).to_numpy()
+    assert ratio == pytest.approx([0.5] * len(ratio))
+    assert env.symbols == ("SPY",)
+
+
+def test_intraday_warmup_history_is_loaded_once_per_session(ctx, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    source = FakeBarSource(minute_bars("SPY", DAY), Feed.IEX)
+    data = CacheData(ctx, ctx.config, LiveBars(source, ctx.calendar))
+    loads: list[date] = []
+    real = data._history_as_of
+
+    def counting(r: RunConfig, feed: Feed, start: date, session: date):  # type: ignore[no-untyped-def]
+        loads.append(session)
+        return real(r, feed, start, session)
+
+    monkeypatch.setattr(data, "_history_as_of", counting)
+    open_, _ = ctx.calendar.open_close(DAY)
+    cfg = run(timeframe="1Min", strategy="orb", warmup_sessions=2)
+    for minutes in (5, 20):
+        data.window(cfg, Feed.IEX, DAY, (open_ + pd.Timedelta(minutes=minutes, seconds=30)).to_pydatetime())
+    assert loads == [DAY]
+    nxt = ctx.calendar.next_session(DAY)
+    nxt_open, _ = ctx.calendar.open_close(nxt)
+    data.window(cfg, Feed.IEX, nxt, (nxt_open + pd.Timedelta(minutes=5)).to_pydatetime())
+    assert loads == [DAY, nxt]
+    assert {k[2] for k in data._prior} == {nxt}  # the previous day's history is dropped
+
+
+def test_empty_history_needs_no_adjustment(ctx, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    data = CacheData(ctx, ctx.config)
+    marker = StrategyEnv(symbols=("X",))
+    monkeypatch.setattr(data, "_history", lambda *a: (pd.DataFrame(), marker))
+    bars, env = data._history_as_of(run(timeframe="1Min", warmup_sessions=2), Feed.IEX, DAY, DAY)
+    assert bars.empty
+    assert env is marker

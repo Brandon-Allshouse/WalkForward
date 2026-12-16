@@ -123,7 +123,9 @@ All of these are after costs, on research data (2016 to mid-2026). Failures stay
 - **Daily models:** no signal beyond the market's own movement.
 
 **Paper trading** started 2026-12-16. The cross-sectional reversal strategy is the champion. The
-challengers are VWAP reversion, overnight drift and the lean 15-minute model.
+challengers are VWAP reversion, overnight drift and the lean 15-minute model. From 2026-12-17 the
+lean model also trades live on stocks in its own paper account (the **model sleeve**). Its job is to
+measure what stocks really cost to trade.
 
 Full tables, decisions and dead ends are in [`docs/progress.md`](docs/progress.md).
 
@@ -151,6 +153,7 @@ cp .env.example .env
 |---|---|---|
 | `ALPACA_API_KEY`, `ALPACA_SECRET_KEY` | data and the champion's paper account | yes |
 | `ALPACA_INTRADAY_API_KEY`, `ALPACA_INTRADAY_SECRET_KEY` | the intraday probe's own paper account | no (it runs as a shadow without them) |
+| `ALPACA_MODEL_API_KEY`, `ALPACA_MODEL_SECRET_KEY` | the model sleeve's own paper account | no (likewise) |
 | `DISCORD_WEBHOOK_URL` | alerts and the daily summary | no (alerts also go to `logs/alerts.log`) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | alerts on Telegram instead | no |
 | `FRED_API_KEY`, `SEC_USER_AGENT` | macro and filings data (later feature families) | not yet |
@@ -205,7 +208,7 @@ Once the services are up there's nothing to do by hand. Times are US Eastern:
 |---|---|
 | 09:20 | The champion sends its opening-auction orders (decided the evening before) |
 | 09:25 | The collector connects to the live data stream |
-| 09:30–16:00 | Intraday sleeves trade every minute; positions are reconciled with the broker every 15 minutes |
+| 09:30–16:00 | Intraday sleeves trade every minute (the model sleeve every 15); positions are reconciled with the broker every 15 minutes |
 | 09:45 | Opening fills are checked |
 | 15:50 | Intraday positions are closed (a forced close follows at 15:55 if needed) |
 | 16:20 | The champion decides tomorrow's orders on the final daily bars |

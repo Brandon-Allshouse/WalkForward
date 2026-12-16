@@ -20,9 +20,9 @@ from walkforward.features import store as store_mod
 from walkforward.features.registry import load_feature_set
 from walkforward.features.store import DatasetBuilder, FeatureStore
 from walkforward.models import forward as forward_mod
-from walkforward.models.forward import ForwardModel, label_cost, resolve_version, sessions_of
+from walkforward.models.forward import ForwardModel, label_cost, sessions_of
 from walkforward.models.linear import RidgeModel
-from walkforward.models.registry import ModelConfig, save_model
+from walkforward.models.registry import ModelConfig, resolve_version, save_model
 
 REPO = Path(__file__).resolve().parents[2]
 DAYS = CAL.sessions(date(2027, 1, 4), date(2027, 3, 31))[:30]

@@ -760,3 +760,69 @@ Families J, G, K, L (later M5 phases, each with ablation), the research agent (M
   (harmless at that hour). It passed: no gap alert, snapshot of 100 stocks written. It logged neither
   its result nor its duration, so it now logs both (`end of day <session> (<s> s): <integrity line>`).
   If it keeps taking this long, profile the integrity check next.
+
+## Live model sleeve (plan, 2026-12-16; branch `model-sleeve`)
+
+Why: whether the short-term models work depends on what **stocks** cost us to trade. The lean
+15-minute model has Sharpe 0.72 at 2 bps round trip and 0.10 at 8. Nothing measures stock costs
+today (the intraday probe trades ETFs, and IEX's stock quotes are too thin to use). A sleeve that
+trades the model live on stocks gives real stock fills for calibration, a live forward test of
+the best model, and a way for a model challenger to actually hold a sleeve.
+
+### Build, in order
+1. **One feature function for both worlds.** Move the per-symbol and cross-sectional feature code
+   out of `DatasetBuilder` into a pure function over bars, used by the dataset builder (training)
+   and by the live strategy (serving): parity by construction, plus the existing truncation tests.
+2. **`live_model` strategy**: `prepare` computes the model's features on the bars it's given (point-in-time
+   universe members plus core ETFs), predicts with the saved model (by version, or `latest:<name>`),
+   on the 15-minute decision grid; `on_bar` trades like `model` (enter when the predicted edge clears
+   k x the configured round-trip cost, best first, at most N positions, exit after the label horizon,
+   flat by the close). The same class runs in backtests, so it can be checked against the walk-forward
+   simulation.
+3. **Live window for a stock universe**: symbol spec `members+core` (the universe's latest
+   point-in-time members plus the core ETFs, about 115 symbols); the warm-up history (25 sessions of
+   minute bars) is loaded once per session and cached; the sleeve polls on its own cadence
+   (`poll_minutes: 15`, its decision grid) rather than every minute.
+4. **The sleeve**: `ridge_15m_lean` on the third paper account (`ALPACA_MODEL_*`). Small and many:
+   3% per position, up to 10 positions, marketable limits, 15-minute holds, flat by the close. It
+   trades at a deliberately low cost bar (edge > 2 x 2 bps round trip) because its first job is to
+   measure stock fills. The nightly parity check compares its live features with the rebuild.
+5. **Costs feedback**: its fills go into `wf costs`; at 200 marketable stock fills the calibrated
+   table prices every backtest, and the break-even analysis says whether the edge survives.
+6. **Promotion**: the model challenger can then take a sleeve the same way strategies do.
+7. Docs, tests, deploy, `.env.example`, secrets.
+
+### Also recorded
+- Real money is expected to start around $1,000. Paper research stays at $100k (costs in basis points
+  don't depend on size; at $1,000, share rounding would swamp the edge). A dress rehearsal at live
+  size became a go-live gate in SPEC §12.3.
+
+### Live model sleeve: build log (2026-12-16)
+- **Shared feature code** (`features/compute.py`): the minute grid, symbol features, decision grid,
+  cross-sectional features and point-in-time membership now live in one module used by both the
+  training `DatasetBuilder` and the live strategy. The store's tests and the nightly forward parity
+  test are unchanged and pass.
+- **`live_model` strategy** (`strategies/live_model.py`): computes the model's features on the bars it's
+  given, predicts with the saved version (`latest:<name>`), and trades with the `model` strategy's rules
+  (now shared, `trade_predictions`). Tests: on the same bars its features equal the training
+  pipeline's exactly; predictions never change when later bars arrive (no lookahead); point-in-time
+  membership; error paths.
+- **Live window for a stock universe**: symbol spec `members+core` (the latest month's members plus core
+  ETFs; for live sleeves only, it isn't point-in-time); the intraday warm-up history is loaded once
+  per session and cached; `poll_minutes` steps a sleeve on its decision grid (first two minutes of
+  each block; reconciliation, the loss check and the flatten still run every minute; the stale-data
+  alarm only runs after a step).
+- **Bug found by the real-data parity check, fixed:** the intraday warm-up history was adjusted for
+  splits and dividends as of the *previous* session, while today's bars are raw. On KLAC's 10-for-1
+  split day (2026-06-12) the history sat 10x above today's prices, so every multi-day feature saw a
+  90% drop (predictions off by up to 2 bps). The training set adjusts as of each decision date, so
+  the live history is now adjusted as of the session being traded (`adjustment_factor(..., as_of=)`).
+  Re-check on that day: 647 decisions, max difference 7e-11. It applied to any intraday sleeve with
+  warm-up history (today: none besides this one).
+- **The sleeve** (`model_sleeve`, `configs/strategies/live_model_15m.yaml`, account `ALPACA_MODEL_*`):
+  ridge_15m_lean on about 115 stocks and ETFs, 3% a position, up to 10, 15-minute holds, entries
+  need a predicted gross edge above 2 x 2 bps; risk: 4% per position, 35% gross, $5k per order,
+  1% price collar, 2% daily loss. Starts 2026-12-17.
+- **Real-data checks:** live window build about 14 s for history (once a day) + about 10 s per poll;
+  an engine replay of 5 research-period sessions: 98 round trips (about 40 fills a day, so about a
+  week to the 200 fills calibration needs), 15-minute holds, 2% average exposure.
