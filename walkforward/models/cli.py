@@ -7,13 +7,15 @@ period: datasets are built up to the research cutoff (today - 6 months), never i
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated
 
 import typer
+from apscheduler.schedulers.blocking import BlockingScheduler
+from apscheduler.triggers.cron import CronTrigger
 
 from walkforward.config import SystemConfig, load_system_config
 from walkforward.data import service
@@ -24,9 +26,11 @@ from walkforward.features.market import market_state
 from walkforward.features.registry import describe, load_feature_set
 from walkforward.features.store import DatasetBuilder, FeatureStore
 from walkforward.models.registry import load_model_config
+from walkforward.models.retrain import retrain
 from walkforward.models.train import Trainer
 from walkforward.research.registry import Registry
 from walkforward.research.splits import research_cutoff
+from walkforward.secrets import load_secrets
 
 features_app = typer.Typer(help="Feature store and ablation.", no_args_is_help=True)
 
@@ -150,3 +154,57 @@ def market(
         day = date.fromisoformat(on) if on else ctx.calendar.previous_session(_today())
         for line in market_state(ctx, day, list(system.universe.core)).lines():
             typer.echo(line)
+
+
+def _online(system: SystemConfig) -> service.DataContext:
+    return service.open_data(system, load_secrets())
+
+
+def retrain_once(system: SystemConfig, configs: list[Path], today: date) -> list[str]:
+    """Retrain each config on data up to the current research cutoff (fetching what's missing)."""
+    ctx = _online(system)
+    try:
+        trainer = _trainer(system, ctx)
+        return [retrain(ctx, system, trainer, path, today, log=typer.echo).line() for path in configs]
+    finally:
+        ctx.close()
+
+
+def retrain_cmd(
+    config: Annotated[
+        list[Path] | None, typer.Option("--config", "-c", help="Model config(s); default: retrain.configs.")
+    ] = None,
+    scheduled: Annotated[
+        bool, typer.Option("--scheduled", help="Run as a service: retrain monthly (retrain.weekday/hour).")
+    ] = False,
+) -> None:
+    """Deterministic retrain: same config and seed on newer data -> a new model version (a challenger)."""
+    logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
+    system = _system()
+    configs = list(config or system.retrain.configs)
+    if not configs:
+        typer.echo("nothing to retrain: no --config and retrain.configs is empty", err=True)
+        raise typer.Exit(1)
+    if not scheduled:
+        for line in retrain_once(system, configs, _today()):
+            typer.echo(line)
+        return
+
+    def job() -> None:
+        for line in retrain_once(system, configs, _today()):
+            typer.echo(line)
+
+    sched = build_retrain_scheduler(system, job)
+    typer.echo(f"retrainer running: {len(configs)} config(s), first {system.retrain.weekday} of each month")
+    try:
+        sched.start()
+    except (KeyboardInterrupt, SystemExit):
+        typer.echo("stopped")
+
+
+def build_retrain_scheduler(system: SystemConfig, job: Callable[[], object]) -> BlockingScheduler:
+    r, tz = system.retrain, system.paper.timezone
+    sched = BlockingScheduler(timezone=tz)
+    trigger = CronTrigger(day="1-7", day_of_week=r.weekday, hour=r.hour, minute=0, timezone=tz)
+    sched.add_job(job, trigger, id="retrain", max_instances=1, coalesce=True, misfire_grace_time=3600)
+    return sched

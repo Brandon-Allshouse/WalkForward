@@ -181,7 +181,7 @@ class Trainer:
         run_id = new_run_id(content)
         version = f"{config.name}-{run_id}"
         folder = self.models_dir / version
-        self._save(folder, config, fset, result, sims, evaluation, features)
+        self._save(folder, config, fset, result, sims, evaluation, features, cost)
         report = self._report(version, config, fset, result, evaluation, panel, features)
         self._record(
             run_id, version, config, fset, manifest, result, sims, evaluation, start, end, folder, report
@@ -222,7 +222,7 @@ class Trainer:
 
     def _save(
         self, folder: Path, config: ModelConfig, fset: FeatureSet, result: WalkForwardResult,
-        sims: dict[float, Simulation], ev: Evaluation, features: list[str],
+        sims: dict[float, Simulation], ev: Evaluation, features: list[str], label_cost: float,
     ) -> None:  # fmt: skip
         folder.mkdir(parents=True, exist_ok=True)
         save_model(result.windows[-1].model, folder)
@@ -232,7 +232,8 @@ class Trainer:
         result.importances.to_csv(folder / "importances.csv")
         (folder / "config.json").write_text(config.model_dump_json(indent=2), encoding="utf-8")
         summary = {"evaluation": ev.as_dict(), "feature_set": fset.name, "feature_set_hash": fset.hash,
-                   "features": features, "windows": [w.window.__dict__ for w in result.windows]}  # fmt: skip
+                   "features": features, "windows": [w.window.__dict__ for w in result.windows],
+                   "label_cost": label_cost}  # fmt: skip
         (folder / "summary.json").write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
 
     def _report(

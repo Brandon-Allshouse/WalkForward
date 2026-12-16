@@ -1,10 +1,9 @@
 """Trading cost model (SPEC §3.3, §4).
 
-Default model, per side: a half-spread in bps, plus a penalty for size above a
-fraction of the bar's volume, times a stress multiplier. Commission per share
-(0 by default) and a borrow fee on short positions accrued per session.
-Milestone 6 replaces the defaults with a model fitted to our own paper fills,
-behind the same `CostModel` interface.
+Default model, per side: a half-spread in bps (per symbol once calibrated from our own fills,
+milestone 6, else the configured default), plus a penalty for size above a fraction of the bar's
+volume, times a stress multiplier. Commission per share (0 by default) and a borrow fee on short
+positions accrued per session.
 """
 
 from __future__ import annotations
@@ -44,7 +43,7 @@ class DefaultCostModel:
         c = self.config
         participation = quantity / bar_volume if bar_volume > 0 else 1.0
         excess_pct = max(0.0, participation - c.participation_threshold) * 100
-        return (c.half_spread_bps + c.participation_penalty_bps * excess_pct) * c.multiplier
+        return (c.half_spread_for(symbol) + c.participation_penalty_bps * excess_pct) * c.multiplier
 
     def commission(self, quantity: float) -> float:
         return abs(quantity) * self.config.commission_per_share * self.config.multiplier

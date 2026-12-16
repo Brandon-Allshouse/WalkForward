@@ -39,6 +39,11 @@ class Timeframe(StrEnum):
         """Bar length in minutes (a regular session's 390 for daily)."""
         return {"1Min": 1, "5Min": 5, "15Min": 15, "1Hour": 60, "1Day": 390}[self.value]
 
+    @property
+    def length(self) -> pd.Timedelta:
+        """Spacing between consecutive bars' timestamps (a day for daily bars)."""
+        return pd.Timedelta(days=1) if self is Timeframe.DAY1 else pd.Timedelta(minutes=self.minutes)
+
 
 class Feed(StrEnum):
     """Where bars come from. Features declare their feed (§3.5)."""

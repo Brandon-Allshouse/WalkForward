@@ -2,159 +2,429 @@
 
 [![CI](https://github.com/Brandon-Allshouse/WalkForward/actions/workflows/ci.yml/badge.svg)](https://github.com/Brandon-Allshouse/WalkForward/actions/workflows/ci.yml)
 
-A self-improving short-term trading research system: a from-scratch backtester, its own ML alpha
-models, and an AI research agent, all checked against data they've never seen, paper-traded with
-fake money, and built to graduate to small real-money trading.
+**A research system that looks for short-term trading edges in US stocks and ETFs (minutes to a few
+days), refuses to fool itself about them, and paper-trades the survivors.**
 
-> **Status:** milestone 5 (own models) built, first results in, no model passing yet; paper trading (milestone 4) running daily. Data layer, a from-scratch event-driven
-> backtester, baseline strategies, evaluation (robustness, deflated Sharpe, registry, reports) and now
-> paper trading: an order management system, pre-trade risk, reconciliation, a live runner on the
-> Alpaca paper account, shadows, alerts and a live data collector. See
-> [`docs/progress.md`](docs/progress.md) and the full spec in [`docs/SPEC.md`](docs/SPEC.md).
+It has its own backtester, its own machine-learning models and its own paper-trading service. Every
+idea is held to the same evidence: costs always on, no peeking at the future, every experiment
+counted, a holdout nobody tunes against, and finally real forward trading with fake money. The goal
+is a strategy that wins consistently enough to trust with a small amount of real money. "Nothing
+works yet" is a valid answer, and the results below say so when it is.
 
-The question it answers: can a system we build find short-term edges (minutes to 5 days) that
-survive costs and hold up on future data, and do it reliably enough to trust with real money?
-"No" is a likely and valid answer, and the leaderboard will say so if it is.
+| | |
+|---|---|
+| **Status** | Milestone 6 of 10 (champion/challenger, real costs) in progress. Paper trading runs every market day |
+| **Best result so far** | Nothing beats buy-and-hold SPY after costs yet ([results](#results-so-far)) |
+| **Money at risk** | None: paper accounts only. Live trading is locked behind human-only gates (SPEC §12) |
+| **Docs** | [`docs/SPEC.md`](docs/SPEC.md) (the design), [`docs/progress.md`](docs/progress.md) (what's built, decisions, results), [`docs/journal.md`](docs/journal.md) (research log) |
 
-## Quick start
+---
 
-Only Docker is required; `make` is a convenience (on Windows: `winget install ezwinports.make`).
+## Contents
 
-```bash
-cp .env.example .env        # fill in keys when a milestone needs them
-make test                   # ruff + mypy --strict + pytest with coverage, in Docker
-docker compose run --rm cli --help
+- [How it works](#how-it-works)
+- [Results so far](#results-so-far)
+- [Getting started](#getting-started)
+- [Running it every day](#running-it-every-day)
+- [Doing research](#doing-research)
+- [Command reference](#command-reference)
+- [Configuration](#configuration)
+- [Project layout](#project-layout)
+- [Development](#development)
+- [Safety](#safety)
+- [Roadmap](#roadmap)
+
+---
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Market data<br/>Alpaca SIP + IEX,<br/>our own collector] --> B[Features + labels<br/>causal, net of costs]
+    B --> C[Strategies + models<br/>baselines, ridge, LightGBM]
+    C --> D[Backtest + evaluation<br/>walk-forward, robustness,<br/>deflated Sharpe]
+    D --> E[Paper trading<br/>champion + up to 3 challengers]
+    E --> F{Promotion gates<br/>on forward data}
+    F -->|beats champion| E
+    E -->|fills + quotes| G[Cost model<br/>from our own trades]
+    G --> D
+    F -.->|years later, human approval| H[Live, small capital]
 ```
 
-Local development (optional) uses [uv](https://docs.astral.sh/uv/):
+1. **Data.** Daily and minute bars come from Alpaca: the full market (SIP) for history and IEX for
+   what the live feed sees. Corporate actions are applied point in time, so a later split never
+   rewrites earlier prices. There's a monthly point-in-time universe of the 100 most liquid stocks,
+   plus 15 core ETFs. A collector records live IEX bars and quotes every day, building our own dataset.
+2. **Backtester.** It's event-driven and written from scratch. A strategy sees data only up to the
+   current bar (asking for a later one raises an error), and orders fill at the next bar or later.
+   Fills include spread costs, volume caps, partial fills and limit orders that trade through. It
+   uses real splits and dividends and no leverage. Intraday positions are closed before the bell,
+   and nothing is held more than 5 days.
+3. **Strategies and models.**
+   - Six classic baselines: opening range breakout, VWAP reversion, RSI(2), overnight drift, and
+     cross-sectional reversal in long-only and market-neutral forms.
+   - Our own models, which predict 15-minute, 60-minute, to-the-close and 1–5 day returns **net of
+     costs**. They use 86 features across price action, trend, momentum, mean reversion, volatility,
+     volume, relative strength, market regime and calendar.
+4. **Evaluation.** Parameters are chosen on past windows and tested on the next one (walk-forward).
+   Every result is shown at 1x and 2x costs, with a bootstrap, random-entry and one-bar-delay
+   checks, monthly consistency and parameter plateaus. Every backtest ever run counts toward the
+   **deflated Sharpe ratio**, so trying 700 ideas and reporting the best one doesn't look like skill.
+   The last 6 months are a **holdout** that research never touches; only a budgeted evaluator may
+   look at it.
+5. **Paper trading.** The **champion** (best strategy so far) trades an Alpaca paper account. The
+   service uses the backtest's own strategy code on live bars, an order database whose retries can
+   never double-submit, an independent risk check on every order, and reconciliation with the
+   broker. A second account runs an **intraday execution probe** that measures real minute-level
+   fills. Up to three **challengers** run on the same forward data without placing orders.
+6. **Promotion.** Each evening the challengers are compared with the champion on forward data. A
+   challenger takes over only after 4–8 weeks and 100 trades, if it beats the champion with 90%
+   confidence and its results stay within the range its backtest predicted. A champion that falls
+   below its own backtest's 5th percentile is demoted.
+7. **Costs from our own trades.** Every paper fill is compared with the price at decision time.
+   Once 200 fills exist, per-symbol costs are fitted and every backtest uses them. Short-term edges
+   live or die on costs, so this loop matters most.
+
+**Ground rules** (SPEC §2):
+- No lookahead.
+- Costs always on.
+- Forward data is the final judge.
+- The holdout is never tuned against.
+- Every trial is counted.
+- Train the way you trade: same data feed, point in time.
+
+---
+
+## Results so far
+
+All of these are after costs, on research data (2016 to mid-2026). Failures stay on the board.
+
+**Baseline strategies** (milestone 3). Buy-and-hold SPY: Sharpe 0.90, +338%.
+
+| Strategy | Sharpe | Return | Max drawdown | Verdict |
+|---|---|---|---|---|
+| Cross-sectional reversal, stocks (walk-forward, from 2018) | 0.67 | +270% | −55% | more return than SPY over those years (0.86 / +223%), much worse risk |
+| Cross-sectional reversal, stocks | 0.49 | +159% | −48% | behind SPY |
+| RSI(2), core ETFs | 0.20 | +9% | −15% | behind |
+| Cross-sectional reversal, market-neutral | 0.20 | +18% | −21% | behind |
+| Overnight drift, index ETFs | −0.65 | −29% | −31% | real gross edge, eaten by costs |
+| Opening range breakout, core ETFs | −2.40 | −81% | −82% | no edge |
+| VWAP reversion, core ETFs | −6.13 | −98% | −98% | no edge |
+
+**Our own models** (milestone 5):
+- **15-minute models** rank stocks better than chance, and the signal is stable. The lean
+  price-action/relative/regime model has an IC of +0.019 (t 15.5). But the edge is 1–2 basis points
+  against an assumed 8 bps round trip, so it barely trades.
+- **What costs would make it work:** that model reaches Sharpe 0.72 at 2 bps round trip and 0.57 at
+  4 bps.
+- **Measured costs so far:** spreads on liquid ETFs are 0.2–1.4 bps per side. Stock costs aren't
+  known yet. Measuring them is the most important open question.
+- **60-minute LightGBM:** +6.5 bps per trade before costs, just short of break-even.
+- **Daily models:** no signal beyond the market's own movement.
+
+**Paper trading** started 2026-12-16. The cross-sectional reversal strategy is the champion. The
+challengers are VWAP reversion, overnight drift and the lean 15-minute model.
+
+Full tables, decisions and dead ends are in [`docs/progress.md`](docs/progress.md).
+
+---
+
+## Getting started
+
+### What you need
+
+- **Docker** (Docker Desktop on Windows/macOS). Everything runs in containers.
+- **`make`** is optional but convenient. On Windows: `winget install ezwinports.make`.
+- **An Alpaca account** (free) with **paper trading** API keys. These are used for market data and
+  paper orders.
+- Optional:
+  - a **second Alpaca paper account** for the intraday execution probe;
+  - a **Discord webhook** for alerts and daily summaries.
+
+### 1. Configure secrets
 
 ```bash
-uv sync                     # creates .venv with Python 3.12 and dev tools
-uv run pytest
-uv run pre-commit install   # ruff, mypy and the tracked-files check on every commit
-uv run wf --help
+cp .env.example .env
 ```
 
-## Data
+| Variable | Needed for | Required |
+|---|---|---|
+| `ALPACA_API_KEY`, `ALPACA_SECRET_KEY` | data and the champion's paper account | yes |
+| `ALPACA_INTRADAY_API_KEY`, `ALPACA_INTRADAY_SECRET_KEY` | the intraday probe's own paper account | no (it runs as a shadow without them) |
+| `DISCORD_WEBHOOK_URL` | alerts and the daily summary | no (alerts also go to `logs/alerts.log`) |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | alerts on Telegram instead | no |
+| `FRED_API_KEY`, `SEC_USER_AGENT` | macro and filings data (later feature families) | not yet |
 
-Needs `ALPACA_API_KEY` and `ALPACA_SECRET_KEY` (free Alpaca paper account) in `.env`.
+`.env` is git-ignored and never baked into images. **Never put live-trading keys in it.**
+
+### 2. Check that everything works
 
 ```bash
-wf fetch --universe core --timeframe 1Day          # 15 core ETFs, daily, full-market (SIP) since 2016
-wf fetch --universe core --timeframe 1Min --feed iex   # the live feed's history (from 2018-11)
-wf data status                                     # what's cached
-wf data quality --universe core --timeframe 1Min   # quality report (no network); exits 1 on errors
-wf universe build                                  # monthly point-in-time top-100 stock universe
-wf universe show --date 2024-03-01
+make test                               # lint, type checks and the full test suite, in Docker
+docker compose run --rm cli --help      # the `wf` command line
+docker compose run --rm cli paper check # read-only: can each paper account be reached? equity? positions?
+docker compose run --rm cli alerts test # sends a test message to your alert channels
 ```
 
-Re-runs fetch only what's missing. Bars are stored raw; split/dividend adjustment is computed on read,
-point-in-time (a later split never rewrites earlier prices). In Docker: `docker compose run --rm cli fetch ...`.
+The examples below write `wf ...` as shorthand. In Docker that's `docker compose run --rm cli ...`.
+With uv installed locally it's `uv run wf ...` (see [Development](#development)).
 
-## Backtest engine
+### 3. Download history (one-off)
 
-Event-driven and bar-by-bar, written from scratch. A strategy sees history only up to the current
-bar (asking for anything later raises) and its orders fill at the next bar or later, with costs,
-volume-capped partial fills, through-the-limit limit fills, and no leverage. Raw prices with real
-splits and dividends. Intraday strategies are flattened 5 minutes before each close (half-days
-included) and nothing is held more than 5 trading days. Check: buy-and-hold SPY 2016-2026 lands
-within 0.13% of SPY's adjusted return.
+```bash
+wf fetch --universe core --timeframe 1Day                 # 15 core ETFs, daily, since 2016 (minutes)
+wf fetch --universe core --timeframe 1Min --feed iex      # minute bars from the live feed (longer)
+wf universe build                                         # monthly point-in-time top-100 stock universe
+wf fetch --universe universe --timeframe 1Day             # daily bars for every universe member
+wf data quality --universe core --timeframe 1Min          # quality report; exits 1 on errors
+wf data status                                            # what's cached, sizes, date ranges
+```
 
-## Research: baselines and evaluation
+Data lands in `data/` (git-ignored). Re-running a fetch only downloads what's missing. The full IEX
+minute history for the stock universe is about 4 GB and 2 hours (milestone 5 notes in
+`docs/progress.md`).
+
+### 4. Start the services
+
+```bash
+make runner-up      # the paper trading service
+make collect-up     # the live data collector (IEX bars + quotes)
+make retrain-up     # the monthly model retrainer (optional)
+```
+
+They restart automatically and report health to Docker (`docker ps` shows `healthy`). After a code
+change, run the same command again: it rebuilds the image and recreates the container.
+
+---
+
+## Running it every day
+
+Once the services are up there's nothing to do by hand. Times are US Eastern:
+
+| Time | What happens |
+|---|---|
+| 09:20 | The champion sends its opening-auction orders (decided the evening before) |
+| 09:25 | The collector connects to the live data stream |
+| 09:30–16:00 | Intraday sleeves trade every minute; positions are reconciled with the broker every 15 minutes |
+| 09:45 | Opening fills are checked |
+| 15:50 | Intraday positions are closed (a forced close follows at 15:55 if needed) |
+| 16:20 | The champion decides tomorrow's orders on the final daily bars |
+| 16:30 | End of day: reconciliation, challengers scored, paper vs simulation compared, costs updated, promotion gates checked, **daily summary sent** |
+| Monthly | Stock universe refreshed, cost model refitted (at the month's last session), models retrained (first Saturday) |
+
+### Watching it
+
+```bash
+wf paper status            # each sleeve: running / halted, open orders, positions; heartbeat age
+wf costs report            # fills, slippage, quoted spreads (also written to reports/costs/)
+docker compose logs -f runner
+```
+
+Where to look:
+
+| Where | What |
+|---|---|
+| Discord (or `logs/alerts.log`) | Startup, halts, vetoed or rejected orders, the daily summary, promotions |
+| `logs/paper.log` | Every order state change, every fill with its slippage, every decision |
+| `data/live/<sleeve>/` | The sleeve's order database, daily equity, decision signals, paper-vs-simulation tracking |
+| `data/live/shadows/`, `data/live/models/` | Challenger results |
+| `data/live/champion.yaml`, `data/live/journal.md` | The current champion and the promotion history |
+
+### When something's wrong
+
+```bash
+wf paper halt                    # KILL SWITCH: no new orders, working orders cancelled; positions kept
+wf paper halt --sleeve orb_probe # the same for one sleeve
+wf paper flatten <sleeve>        # close all of a sleeve's positions now
+wf paper resume <sleeve>         # clear a halt after you've looked at why it happened
+```
+
+A sleeve halts itself in three cases, and stays halted until a human resumes it:
+- its positions don't match the broker's;
+- it hits its daily loss limit;
+- the clock drifts.
+
+---
+
+## Doing research
+
+### Strategies
 
 ```bash
 wf backtest -c configs/strategies/rsi2.yaml   # backtest + SPY benchmark + robustness checks + HTML report
-wf run -c configs/strategies/rsi2.yaml        # walk-forward: pick parameters per window, stitch the tests
-wf compare                                    # leaderboard (latest run per config, failures included)
-wf reproduce <run_id>                         # re-run from the stored config; checks it's identical
+wf run      -c configs/strategies/rsi2.yaml   # walk-forward: choose parameters per window, test on the next
+wf compare                                    # leaderboard: latest run per config, failures included
+wf reproduce <run_id>                         # re-run from the stored config; checks the result is identical
 ```
 
-Every run is logged in `experiments/registry.db`; the global trial count feeds the deflated Sharpe.
-Research runs stop 6 months before today (the holdout). Each verdict (2x costs, bootstrap, random
-entries, one-bar delay, monthly consistency, parameter plateau, deflated Sharpe, beats SPY) is
-shown in the report `reports/runs/<run_id>.html`.
+Every run is recorded in `experiments/registry.db` with its config, data snapshot hash, code commit
+and seed, and gets a report in `reports/runs/<run_id>.html`. Research runs stop at the **research
+cutoff**, 6 months before today. A new strategy is a class in `walkforward/strategies/` plus a YAML
+file in `configs/strategies/`.
 
-### Honest leaderboard (2016-01 to 2026-06, costs on)
-
-| Strategy | Sharpe | Return | Max DD | vs buy & hold SPY (Sharpe 0.90, +338%) |
-|---|---|---|---|---|
-| Cross-sectional reversal, stocks (walk-forward, from 2018) | 0.67 | +270% | -55% | more return, worse risk; SPY 0.86 / +223% over those years |
-| Cross-sectional reversal, stocks | 0.49 | +159% | -48% | behind |
-| RSI(2), core ETFs | 0.20 | +9% | -15% | behind |
-| Cross-sectional reversal, market-neutral | 0.20 | +18% | -21% | behind |
-| Overnight drift, index ETFs | -0.65 | -29% | -31% | gross edge, eaten by costs |
-| Opening range breakout, core ETFs | -2.40 | -81% | -82% | no edge; costs |
-| VWAP reversion, core ETFs | -6.13 | -98% | -98% | no edge; costs |
-
-None beats buy-and-hold SPY after costs, and all deflated Sharpe ratios are ~0 after 685 trials.
-That's the bar milestone 5's own models have to clear. Details in [`docs/progress.md`](docs/progress.md).
-
-## Own models (milestone 5)
-
-Intraday-first: models predict 15-minute, 60-minute and to-the-close returns (net of costs) from 50
-features of IEX minute bars (price action, trend, momentum, mean reversion, volatility, volume,
-cross-sectional ranks, market breadth, calendar). Every feature has a hand-computed test and a
-truncation test (recomputing on data cut at any minute gives identical past values). Validation is
-purged, embargoed cross-validation and walk-forward retraining; every training run is a counted trial.
+### Models
 
 ```bash
-wf fetch --universe <symbols> --timeframe 1Min --feed iex --start 2020-07-27   # one-off, ~2 h
-wf features build --set intraday_v1      # dataset up to the research cutoff (~15 min, resumable)
-wf train --config configs/models/ridge_60m.yaml          # walk-forward train + OOS evaluation
-wf features ablate --family A --family trend --config configs/models/ridge_15m.yaml   # base trained once
-wf market                                 # current regime: trend, vol, breadth, dispersion
+wf features build --set intraday_v1                     # dataset up to the research cutoff (resumable)
+wf train -c configs/models/ridge_15m.yaml               # walk-forward train + out-of-sample evaluation
+wf features ablate --family A --family trend -c configs/models/ridge_15m.yaml   # does a family help?
+wf costs breakeven --model <version>                    # what would it earn at 1-8 bps round trip?
+wf market                                               # today's regime: trend, volatility, breadth
 ```
 
-Results go to `experiments/models/<version>/` and `reports/models/<version>.md`; the registry
-records the run, its trials and the model version.
+Each training run saves:
+- the model, predictions, trades and importances under `experiments/models/<version>/`;
+- a report in `reports/models/<version>.md`;
+- a model version in the registry.
 
-First results (docs/progress.md): the 15-minute models rank stocks with a real and stable signal
-(IC +0.019, t 15.5, for the lean price-action/relative/regime model), but the edge is a few basis
-points, below the round-trip cost, so no model passes yet. Daily models show no signal beyond
-market beta.
+To run a model forward as a challenger, add it to `paper.model_shadows` in `configs/system.yaml`.
 
-## Paper trading
-
-Paper only: the runner talks to Alpaca's paper endpoint and refuses to start if it can see live keys
-or `.env.live`. Each **sleeve** (a strategy with its own Alpaca paper account) trades through the same
-code live trading will use: the backtest's strategy code on live bars, an order state machine in SQLite
-with idempotent order IDs (a retry can never double-submit), an independent risk module that can veto
-any order, and reconciliation with the broker at startup, during the day and at the close (a mismatch
-halts the sleeve until a human resumes it). Sleeves: the cross-sectional reversal champion (daily,
-opening-auction orders) and an intraday execution probe (ORB on the core ETFs, needs a second paper
-account in `ALPACA_INTRADAY_API_KEY`/`ALPACA_INTRADAY_SECRET_KEY`) that records real minute-level fills.
-Each evening: shadows (strategies run on the forward data without orders), paper-vs-simulated tracking,
-a feature-parity check and a summary to Discord/Telegram (`DISCORD_WEBHOOK_URL` in `.env`).
+### Costs and the holdout
 
 ```bash
-wf paper check                 # read-only: keys, equity, positions for each sleeve
-wf paper                       # run the service on the market-hours schedule (or: make runner-up)
-wf collect                     # live IEX bars + quotes recorder (or: make collect-up)
-wf paper status                # halts, kill switch, heartbeat, positions
-wf paper halt                  # kill switch (STOP file); wf paper resume <sleeve> to undo
-wf paper flatten <sleeve>      # close everything now
-wf alerts test                 # test message to the alert channels
+wf costs report                  # slippage of every paper fill, quoted spreads by symbol
+wf costs calibrate               # fit per-symbol costs (once 200 fills exist); backtests use them from then on
+wf evaluate --candidate <run_id> # one look at the holdout: pass/fail + a few numbers
 ```
 
-## Ground rules
+`wf evaluate` is deliberately scarce: one look per candidate and four a month, all logged. Use it
+for a finished candidate, never to tune one.
 
-No lookahead, costs always on, forward data is the final judge, the agent never sees the holdout,
-every trial is counted. See SPEC §2.
+---
 
-## Local-only files (never committed)
+## Command reference
 
-These hold the research agent's instructions and settings and are deliberately git-ignored
-(SPEC §12.7); a pre-commit hook and CI fail if one is ever tracked. Keep a private backup.
+| Command | What it does |
+|---|---|
+| `wf fetch` | Download bars and corporate actions into the cache (only what's missing) |
+| `wf data status` / `wf data quality` | What's cached / a quality report over it |
+| `wf universe build` / `wf universe show --date D` | Point-in-time stock universe |
+| `wf backtest` / `wf run` | Backtest / walk-forward a strategy config |
+| `wf compare` / `wf reproduce <run>` | Leaderboard / exact re-run |
+| `wf features build \| list \| ablate` | Feature datasets, their contents, family ablation |
+| `wf train` / `wf retrain [--scheduled]` | Train a model walk-forward / retrain on newer data |
+| `wf market` | Current market regime |
+| `wf costs spreads \| report \| calibrate \| breakeven` | Quoted spreads, slippage report, cost model, cost sensitivity |
+| `wf evaluate --candidate <run>` | Budgeted holdout evaluation |
+| `wf paper` | Run the paper trading service (what `make runner-up` starts) |
+| `wf paper check \| status \| halt \| resume \| flatten \| eod \| health` | Inspect and control paper trading |
+| `wf collect` | Run the live data collector (what `make collect-up` starts) |
+| `wf alerts test` | Test message to every alert channel |
+| `wf config check` | Validate `configs/system.yaml` |
 
-| Path | What it is | Recreate from |
+Every command has `--help`. Commands for later milestones (`wf review`, `wf agent`, `wf live`,
+`wf tax`) exist and say which milestone delivers them.
+
+---
+
+## Configuration
+
+Nothing is hard-coded: every number lives in YAML under `configs/` and is validated when loaded.
+
+| File | What it controls |
+|---|---|
+| `configs/system.yaml` | The universe, portfolio limits, costs, data, research thresholds, the holdout, paper trading (sleeves, shadows, model shadows, schedule, risk limits, promotion gates), the retrainer |
+| `configs/strategies/*.yaml` | One strategy each: parameters, symbols, timeframe, sweep grid, walk-forward windows |
+| `configs/features/*.yaml` | Feature sets: which families and features, feed, decision grid |
+| `configs/models/*.yaml` | Model configs: feature set, label horizon, model type and parameters, trade rules |
+
+`wf config check` validates `system.yaml`. Each run stores the fully resolved config, so changing a
+YAML file never changes an old result.
+
+---
+
+## Project layout
+
+```
+walkforward/        the package (the `wf` command line is walkforward/cli.py)
+  data/             data sources, cache, calendar, corporate actions, universe, collector
+  engine/           the backtester: clock, data view, broker, costs, portfolio, sizing
+  strategies/       baseline strategies, the model strategy, cash
+  features/         feature families, registry, feature store, ablation, market state
+  labels/           forward returns net of cost, triple barrier
+  models/           ridge/logistic/LightGBM, training, forward (shadow) runs, retraining
+  research/         runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, evaluator
+  costs/            fills, quoted spreads, cost calibration, break-even
+  live/             paper trading: orders, risk, reconciliation, runner, scheduler, shadows, promotion
+  monitoring/       alerts, heartbeat
+configs/            all settings (see above)
+tests/              mirrors walkforward/ one-to-one
+docs/               SPEC, progress, journal
+data/ experiments/ reports/ logs/   generated, git-ignored, mounted into the containers
+```
+
+---
+
+## Development
+
+Local development uses [uv](https://docs.astral.sh/uv/) and Python 3.12. CI also tests 3.11.
+
+```bash
+uv sync                      # create .venv with all dependencies
+uv run pre-commit install    # lint, type checks and the tracked-files check on every commit
+uv run wf --help
+
+# the checks CI runs
+uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+```
+
+Conventions:
+- **Tests:**
+  - every module has a matching test file (`tests/<same path>/test_<module>.py`, enforced);
+  - coverage stays at or above 90% (currently ~99%);
+  - unit tests never use the network.
+- **Features:** every feature needs a hand-computed test and a truncation test. Recomputing on data
+  cut at any point must reproduce the same past values, which proves there's no lookahead.
+- **Real-data checks** need the local cache: `uv run pytest -m integration --no-cov`.
+- **Docker:** `make test` runs everything in Docker, the same way as CI.
+
+---
+
+## Safety
+
+- **Paper only.** The paper service refuses to start if it can see live keys or `.env.live`.
+- **Live trading is locked** behind human-only steps: a separate live host, `.env.live`, a signed
+  `live_approval.yaml` and `wf live approve` (milestone 10), after the go-live gates in SPEC §12.3.
+  Nothing in this repo can switch it on by itself.
+- **Every order passes a risk check:**
+  - position and order size limits;
+  - gross exposure;
+  - a price collar;
+  - an order rate limit;
+  - a daily loss limit.
+
+  On top of that there's a kill switch, and reconciliation halts a sleeve on any mismatch.
+- **Protected paths.** The future research agent can't change the engine, metrics, evaluator, live
+  trading code, cost model, promotion gates, their tests or the CI config. CI enforces this
+  (`walkforward/tooling/protected_paths.py`).
+- **Secrets and local-only files are never committed.** A pre-commit hook and CI check every tracked
+  file (`make check-tracked`). Local-only files to back up privately:
+
+  | Path | What it is |
+  |---|---|
+  | `.env` | API keys |
+  | `CLAUDE.md` | Ground rules for Claude Code sessions |
+  | `agent/` | The research agent's instructions, settings and prompts (milestone 7) |
+
+---
+
+## Roadmap
+
+| # | Milestone | Status |
 |---|---|---|
-| `CLAUDE.md` | Short summary of the ground rules, protected paths and testing rules for Claude Code sessions | SPEC §2, §9.4, §13 |
-| `agent/AGENT.md` | The research agent's standing instructions | SPEC §9.3 (milestone 7) |
-| `agent/settings.json` | Claude Code permission/deny rules for the agent | SPEC §9.4 (milestone 7) |
-| `agent/prompts/` | Weekly research and triage prompts | SPEC §9.2 (milestone 7) |
-| `.env` | Paper-trading and data API keys | `.env.example` |
+| 0 | Repo setup: tooling, Docker, CI, git hygiene | ✅ |
+| 1 | Data: historical cache, quality report, point-in-time universe | ✅ |
+| 2 | Backtest engine | ✅ |
+| 3 | Baseline strategies, evaluation, registry, reports | ✅ |
+| 4 | Paper trading v1: order management, risk, reconciliation, collector, alerts | ✅ |
+| 5 | Own models: features, labels, purged CV, ridge/LightGBM, ablation | ✅ |
+| 6 | Champion/challenger: model shadows, holdout evaluator, promotion, retrainer, costs from fills | 🚧 |
+| 7 | Research agent: daily review, weekly AI research sessions under guardrails | |
+| 8 | UI: dashboard for every result, trade and decision | |
+| 9 | Live readiness (still paper): chaos tests, runbook, 3 months incident-free | |
+| 10 | Live stage 1: small capital, human-approved, hard limits | |
 
-`.env.live` and `live_approval.yaml` exist only on the live host and are created by a human (SPEC §12).
+Details for each are in [`docs/SPEC.md`](docs/SPEC.md) §17.
 
 ## License
 

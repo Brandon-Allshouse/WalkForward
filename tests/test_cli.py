@@ -46,7 +46,6 @@ def test_config_check_missing_file(tmp_path: Path) -> None:
 
 
 SPEC_COMMANDS = [
-    ["evaluate", "--candidate", "abc"],
     ["promote", "--status"],
     ["review", "daily"],
     ["agent", "run", "--mode", "weekly"],

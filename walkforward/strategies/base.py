@@ -58,6 +58,7 @@ class StrategyEnv:
     universe: pd.DataFrame | None = None  # point-in-time monthly membership (§3.6)
     action_dates: Mapping[str, set[date]] = field(default_factory=dict)
     exclusion_days: int = 2
+    bar: pd.Timedelta | None = None  # the run's bar size; None: inferred from the bars (`bar_length`)
 
 
 @dataclass
@@ -151,8 +152,12 @@ class ParamStrategy(Strategy, Generic[P]):
 
 
 # ---------------------------------------------------------------- helpers
-def bar_length(bars: pd.DataFrame) -> pd.Timedelta:
-    """The bar size: the most common gap between consecutive timestamps (1 day if unknown)."""
+def bar_length(bars: pd.DataFrame, known: pd.Timedelta | None = None) -> pd.Timedelta:
+    """The bar size: `known` (the run's timeframe) if given, else the most common gap between
+    consecutive timestamps (1 day if there's only one). Pass `known` whenever the strategy has it: a
+    live window can hold a single bar (an intraday strategy's first bar of the day)."""
+    if known is not None:
+        return known
     ts = pd.DatetimeIndex(bars.index.get_level_values("timestamp").unique()).sort_values()
     gaps = pd.Series(ts[1:] - ts[:-1])
     if gaps.empty:

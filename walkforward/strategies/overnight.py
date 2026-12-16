@@ -47,7 +47,7 @@ class OvernightDrift(ParamStrategy[OvernightParams]):
         self.entered: dict[str, date] = {}
 
     def prepare(self, bars: pd.DataFrame) -> None:
-        length = bar_length(bars)
+        length = bar_length(bars, self.env.bar)
         if length >= pd.Timedelta(days=1):
             raise ValueError("overnight drift needs intraday bars (buy near the close, sell at the open)")
         self.bar_minutes = length.total_seconds() / 60

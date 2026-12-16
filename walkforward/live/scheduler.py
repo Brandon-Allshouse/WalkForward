@@ -33,19 +33,27 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
-from walkforward.config import RunConfig, SleeveConfig, SystemConfig, load_run_config
+from walkforward.config import ModelShadowConfig, RunConfig, SleeveConfig, SystemConfig, load_run_config
+from walkforward.costs.service import calibrate_now
+from walkforward.costs.service import end_of_day as costs_end_of_day
 from walkforward.data.bars import Feed
 from walkforward.data.live_bars import LiveBars
 from walkforward.data.service import DataContext, build_universe_pipeline
 from walkforward.data.sources.alpaca import AlpacaBarSource
+from walkforward.engine.orders import Side
+from walkforward.features.ablation import journal
 from walkforward.live.brokers.alpaca_paper import AlpacaPaperBroker
 from walkforward.live.brokers.base import Broker
+from walkforward.live.champion import ChampionDesk
 from walkforward.live.guards import check_paper_environment
 from walkforward.live.inputs import EXTRA_SESSIONS, CacheData
+from walkforward.live.promotion import ChampionState
 from walkforward.live.runner import EQUITY_START_KEY, SleeveRunner
 from walkforward.live.shadow import check_parity, compare, historical_features, replay, save_result, summarize
+from walkforward.models.forward import ForwardModel
 from walkforward.monitoring.alerts import Alerter
 from walkforward.monitoring.heartbeat import write_heartbeat
+from walkforward.research.registry import Registry
 from walkforward.secrets import Secrets
 
 log = logging.getLogger(__name__)
@@ -87,8 +95,15 @@ class PaperService:
         self.data = data
         self.sleeves: list[SleeveRunner] = []
         self.shadow_only: list[SleeveConfig] = []
+        self.desk = ChampionDesk(system, Registry(system.research.registry))
+        self.broker_factory = broker_factory
         for cfg in self.paper.sleeves:
-            run = load_run_config(cfg.strategy_config)
+            config = cfg.strategy_config
+            if cfg.name == self.paper.promotion.champion_sleeve:
+                config = self.desk.champion_config(
+                    config
+                )  # a promotion/demotion overrides the sleeve's config
+            run = load_run_config(config)
             keys = secrets.alpaca_keys(cfg.keys)
             if not cfg.enabled or keys is None:
                 self.shadow_only.append(cfg)
@@ -171,6 +186,83 @@ class PaperService:
         save_result(self.paper.state_dir / "shadows" / name, result)
         return summarize(name, result).line()
 
+    def _model_shadow(self, cfg: ModelShadowConfig, session: date) -> str:
+        if cfg.start > session:
+            return f"{cfg.name} (model shadow): starts {cfg.start}"
+        forward = ForwardModel(self.ctx, self.system, cfg)
+        forward.refresh(session)
+        forward.update(session)
+        summary = forward.summary()
+        forward.dir.mkdir(parents=True, exist_ok=True)
+        summary.daily.rename("return").to_csv(forward.dir / "daily.csv", index_label="session")
+        info = {"sessions": summary.sessions, "trades": summary.trades, "ic": summary.ic}
+        (forward.dir / "summary.json").write_text(json.dumps(info), encoding="utf-8")
+        return summary.line()
+
+    # ---------------------------------------------------------------- champion and challengers
+    def _champion_runner(self) -> SleeveRunner | None:
+        name = self.paper.promotion.champion_sleeve
+        return next((s for s in self.sleeves if s.cfg.name == name), None)
+
+    def _promotion(self, session: date) -> str:
+        """§8.3 each evening: demote the champion, or promote a strategy challenger passing every gate."""
+        runner = self._champion_runner()
+        if runner is None:
+            return "promotion: champion sleeve not running"
+        equity = pd.Series(dtype=float)
+        path = runner.dir / "equity.jsonl"
+        if path.exists():
+            rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+            equity = pd.Series({r["session"]: float(r["equity"]) for r in rows})
+        sells = sum(1 for f in runner.oms.fills() if f.side is Side.SELL)
+        config = self.desk.champion_config(runner.cfg.strategy_config)
+        champion = self.desk.champion_track(runner.cfg.name, config, equity, sells)
+        review = self.desk.review(champion)
+        state = self.desk.state() or ChampionState(runner.run.name, config, runner.cfg.start)
+        lines = review.lines()
+        if review.demote:
+            new = state.demoted(session, self.paper.promotion.cash_config)
+            reason = "; ".join(review.champion.reasons)
+            fallback, _ = self.desk.research_run(load_run_config(new.strategy_config).name)
+            self.desk.registry.record_promotion("demote", champion.run_id, fallback, reason)
+            self._change_champion(runner, new, f"demoted {state.name} -> {new.name}: {reason}")
+            lines.append(f"DEMOTED {state.name} -> {new.name}")
+        elif review.winner is not None and (won := review.winner.strategy_config) is not None:
+            w = review.winner
+            new = state.promoted(w.name, won, session)
+            verdict = next(v for v in review.challengers if v.name == w.name)
+            reason = (
+                f"beats {state.name}: P&L {verdict.metrics['p_pnl']:.0%}, "
+                f"Sharpe {verdict.metrics['p_sharpe']:.0%} confidence "
+                f"over {int(verdict.metrics['sessions'])} sessions"
+            )
+            self.desk.registry.record_promotion("promote", w.run_id, champion.run_id, reason)
+            self._change_champion(runner, new, f"promoted {w.name} over {state.name}: {reason}")
+            lines.append(f"PROMOTED {w.name}")
+        for name in review.eligible_models:
+            self.alerter.info(
+                f"{name}: passes every promotion gate",
+                "A model challenger can't trade the champion sleeve yet (needs a live model sleeve).",
+            )
+        return "\n".join(lines)
+
+    def _change_champion(self, runner: SleeveRunner, state: ChampionState, why: str) -> None:
+        """Swap the champion sleeve's strategy now (jobs run one at a time); positions carry over and the
+        new strategy's targets rebalance them at its next decision."""
+        state.save(self.paper.promotion.state_file)
+        journal(why, self.paper.state_dir / "journal.md", self.now())
+        self.alerter.warn("champion changed", why)
+        runner.close()
+        saved = runner.dir / "strategy_state.pkl"
+        if saved.exists():  # the old strategy's variables mean nothing to the new one
+            saved.replace(runner.dir / f"strategy_state.{runner.version.replace('@', '-')}.pkl")
+        new = SleeveRunner(
+            runner.cfg, load_run_config(state.strategy_config), self.system, runner.broker, self.data,
+            self.alerter, self.calendar, now=self.now,
+        )  # fmt: skip
+        new.startup()
+        self.sleeves[self.sleeves.index(runner)] = new
+
     def _tracking(self, s: SleeveRunner, session: date) -> str:
         cfg = s.cfg
         if cfg.start > session:
@@ -200,6 +292,7 @@ class PaperService:
             return "parity: no live decisions today"
         live = pd.read_parquet(path)
         start = self.calendar.offset_sessions(session, -(s.run.warmup_sessions + EXTRA_SESSIONS))
+        self.data.refresh(s.run, s.cfg.feed, start, session)  # the day's bars may not be cached yet
         hist = historical_features(self.ctx, self.system, s.run, s.cfg.feed, start, session)
         result = check_parity(live, hist, self.paper.parity_tolerance)
         if not result.ok:
@@ -221,11 +314,34 @@ class PaperService:
         for name, config, feed, start in shadows:
             shadow = partial(self._shadow, name, load_run_config(config), feed, start, session)
             lines.append(self._safe(shadow, name))
+        for m in self.paper.model_shadows:
+            lines.append(self._safe(partial(self._model_shadow, m, session), m.name))
+        lines.append(self._safe(partial(self._promotion, session), "promotion"))
+        lines.append(
+            self._safe(partial(costs_end_of_day, self.system, self.calendar, session, self.now()), "costs")
+        )
         summary = "\n".join(lines)
         self.alerter.info(f"Daily summary {session}", summary)
         if self.calendar.next_session(session).month != session.month:
             self._safe(partial(self._refresh_universe, session), "universe refresh")
+            self._safe(partial(self._calibrate_costs, session), "cost calibration")
         return summary
+
+    def _calibrate_costs(self, session: date) -> str:
+        """Monthly re-fit (§3.3); from then on shadows and replays use the new table."""
+        result = calibrate_now(self.system, session)
+        if result is None:
+            return "cost calibration: not enough fills yet"
+        costs = self.system.costs.model_copy(
+            update={"half_spread_by_symbol": dict(result.half_spread_by_symbol)}
+        )
+        self.system = self.system.model_copy(update={"costs": costs})
+        self.alerter.info(
+            "costs calibrated",
+            f"{result.version}: {len(result.half_spread_by_symbol)} symbols from {result.fills} fills, "
+            f"pooled {result.pooled_bps:+.2f} bps per side",
+        )
+        return f"cost calibration {result.version}"
 
     def _refresh_universe(self, session: date) -> str:
         result = build_universe_pipeline(self.ctx, end=session)

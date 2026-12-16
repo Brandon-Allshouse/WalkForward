@@ -119,15 +119,18 @@ def universe_path(ctx: DataContext) -> Path:
 
 
 def resolve_symbols(ctx: DataContext, spec: str) -> list[str]:
-    """`core`, `universe` (every symbol that was ever a member), or a comma-separated list."""
+    """`core`, `universe` (every symbol ever a member), `universe+core`, or a comma-separated list."""
     key = spec.strip().lower()
     if key == "core":
         return list(ctx.config.universe.core)
-    if key == "universe":
+    if key in ("universe", "universe+core"):
         path = universe_path(ctx)
         if not path.exists():
             raise FileNotFoundError("no universe built yet: run `wf universe build`")
-        return sorted(set(pd.read_parquet(path)["symbol"]))
+        members = sorted(set(pd.read_parquet(path)["symbol"]))
+        if key == "universe":
+            return members
+        return sorted(set(members) | set(ctx.config.universe.core))
     symbols = [s.strip().upper() for s in spec.split(",") if s.strip()]
     if not symbols:
         raise ValueError("no symbols given")

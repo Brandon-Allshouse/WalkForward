@@ -148,3 +148,14 @@ def test_param_strategy_validates_params() -> None:
     assert not P.needs_universe
     with pytest.raises(ValueError, match="extra"):
         P.from_params({"typo": 1})
+
+
+def test_bar_length_prefers_the_known_bar_size() -> None:
+    one = pd.DataFrame(
+        {"close": [1.0]},
+        index=pd.MultiIndex.from_tuples(
+            [(pd.Timestamp("2027-01-04 14:30", tz="UTC"), "X")], names=["timestamp", "symbol"]
+        ),
+    )
+    assert bar_length(one) == pd.Timedelta(days=1)  # one bar: unknown spacing
+    assert bar_length(one, pd.Timedelta(minutes=1)) == pd.Timedelta(minutes=1)

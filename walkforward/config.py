@@ -76,6 +76,25 @@ class CostConfig(StrictModel):
     commission_per_share: float = Field(default=0.0, ge=0)
     borrow_fee_annual: float = Field(default=0.005, ge=0)  # on short market value, accrued per session
     multiplier: float = Field(default=1.0, ge=0)  # cost stress: 1x, 1.5x, 2x
+    # calibrated per-side cost by symbol (bps), from our own fills (milestone 6); overrides half_spread_bps.
+    # Filled from `calibration_file` when the system config is loaded, so resolved run configs record it.
+    half_spread_by_symbol: dict[str, float] = Field(default_factory=dict)
+    calibration_file: Path | None = None
+
+    def half_spread_for(self, symbol: str) -> float:
+        return self.half_spread_by_symbol.get(symbol, self.half_spread_bps)
+
+
+class CostCalibrationConfig(StrictModel):
+    """Fitting the cost model to our own quotes and paper fills (§3.3)."""
+
+    min_fills: int = Field(default=200, ge=1)  # fit only with at least this many marketable fills
+    prior_fills: float = Field(default=20.0, gt=0)  # shrink each symbol's mean toward the pooled one
+    lookback_days: int = Field(default=90, ge=1)  # fills used by a fit
+    bucket_minutes: int = Field(default=30, ge=1)  # time-of-day buckets for spread profiles
+    max_half_spread_bps: float = Field(default=50.0, gt=0)  # quotes wider than this are broken/thin: ignored
+    spreads_dir: Path = Path("data/costs/spreads")
+    reports_dir: Path = Path("reports/costs")
 
 
 class ExecutionConfig(StrictModel):
@@ -133,6 +152,11 @@ class EvaluatorConfig(StrictModel):
 
     max_evaluations_per_month: int = Field(default=4, ge=0)
     research_cutoff_months: int = Field(default=6, ge=1)
+    # pass rules on the holdout (costs on): an absolute Sharpe floor, no collapse against the
+    # research-period Sharpe, still profitable at 2x costs, and enough trades to mean anything
+    min_sharpe: float = 0.5
+    min_research_sharpe_fraction: float = Field(default=0.5, ge=0)
+    min_trades: int = Field(default=10, ge=0)
 
 
 class QualityThresholds(StrictModel):
@@ -238,6 +262,47 @@ class ShadowConfig(StrictModel):
     start: date
 
 
+class ModelShadowConfig(StrictModel):
+    """A registered model version run on forward data (§8.1): nightly features and predictions with
+    the training code, scored once outcomes are known (forward IC and the label-based trade simulation
+    at 1x/1.5x/2x costs, as in research)."""
+
+    name: str = Field(pattern=r"^[a-z0-9][a-z0-9_\-]*$")
+    # a folder in experiments/models/ (the registry's model version), or `latest:<model config name>` to
+    # follow the retrainer's newest version of that config
+    model_version: str
+    start: date  # first forward session
+    lookback_sessions: int = Field(default=25, ge=1)  # history each night's features need (20-day features)
+
+
+class RetrainConfig(StrictModel):
+    """The deterministic retrainer (§17 milestone 6): same configs and seeds, newer data, new versions."""
+
+    configs: list[Path] = Field(default_factory=list)  # model configs to retrain on schedule
+    weekday: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] = "sat"  # first such day of the month
+    hour: int = Field(default=6, ge=0, le=23)  # local time (paper.timezone)
+
+
+class PromotionConfig(StrictModel):
+    """Champion/challenger gates on forward data (§8.3). Paper only."""
+
+    champion_sleeve: str = "xs_reversal_long"  # the sleeve whose strategy is the champion
+    state_file: Path = Path("data/live/champion.yaml")
+    cash_config: Path = Path("configs/strategies/cash.yaml")  # after a demotion with no previous champion
+    min_weeks_intraday: int = Field(default=4, ge=1)
+    min_weeks_swing: int = Field(default=8, ge=1)
+    min_trades: int = Field(default=100, ge=0)
+    confidence: float = Field(default=0.90, gt=0, lt=1)  # bootstrap confidence of beating the champion
+    range_low: float = Field(default=0.05, ge=0, lt=1)  # forward Sharpe must sit inside the backtest's
+    range_high: float = Field(default=0.95, gt=0, le=1)  # bootstrap range for the same number of sessions
+    demote_percentile: float = Field(default=0.05, ge=0, lt=1)  # champion's forward return below this: demote
+    max_drawdown: float = Field(default=0.15, gt=0, lt=1)  # champion's forward drawdown beyond this: demote
+    min_sessions_demotion: int = Field(default=10, ge=1)  # judge the champion only after this many sessions
+    bootstrap_samples: int = Field(default=2000, ge=100)
+    block_days: int = Field(default=5, ge=1)
+    seed: int = 7
+
+
 class PaperConfig(StrictModel):
     """Paper trading: sleeves, shadows, schedule and guards (§8, §12.2)."""
 
@@ -258,10 +323,19 @@ class PaperConfig(StrictModel):
     parity_tolerance: float = Field(default=1e-9, ge=0)  # relative, live vs historical signal values
     sleeves: list[SleeveConfig] = Field(default_factory=list)
     shadows: list[ShadowConfig] = Field(default_factory=list)
+    model_shadows: list[ModelShadowConfig] = Field(default_factory=list)
+    max_challengers: int = Field(default=3, ge=0)  # shadows + model shadows (§8.1)
+    promotion: PromotionConfig = PromotionConfig()
 
     @model_validator(mode="after")
     def _unique(self) -> PaperConfig:
         names = [s.name for s in self.sleeves] + [s.name for s in self.shadows]
+        names += [m.name for m in self.model_shadows]
+        challengers = len(self.shadows) + len(self.model_shadows)
+        if challengers > self.max_challengers:
+            raise ValueError(
+                f"{challengers} challengers (shadows + model shadows); at most {self.max_challengers}"
+            )
         if len(names) != len(set(names)):
             raise ValueError(f"paper sleeve/shadow names must be unique: {names}")
         keys = [s.keys for s in self.sleeves if s.enabled]
@@ -277,6 +351,8 @@ class SystemConfig(StrictModel):
     live_data: LiveDataConfig = LiveDataConfig()
     portfolio: PortfolioConfig = PortfolioConfig()
     costs: CostConfig = CostConfig()
+    cost_calibration: CostCalibrationConfig = CostCalibrationConfig()
+    retrain: RetrainConfig = RetrainConfig()
     execution: ExecutionConfig = ExecutionConfig()
     agent: AgentConfig
     evaluator: EvaluatorConfig = EvaluatorConfig()
@@ -357,8 +433,16 @@ def load_run_config(path: Path) -> RunConfig:
 
 
 def load_system_config(path: Path = DEFAULT_SYSTEM_CONFIG) -> SystemConfig:
-    """Load `configs/system.yaml` (or another path)."""
-    return load_config(path, SystemConfig)
+    """Load `configs/system.yaml` (or another path), with the calibrated cost table if there is one."""
+    system = load_config(path, SystemConfig)
+    file = system.costs.calibration_file
+    if file is None or not file.exists():
+        return system
+    table = {str(k): float(v) for k, v in (load_yaml(file).get("half_spread_by_symbol") or {}).items()}
+    costs = system.costs.model_copy(
+        update={"half_spread_by_symbol": {**table, **system.costs.half_spread_by_symbol}}
+    )
+    return system.model_copy(update={"costs": CostConfig.model_validate(costs.model_dump())})
 
 
 def config_hash(config: BaseModel) -> str:

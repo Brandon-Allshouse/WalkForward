@@ -87,3 +87,9 @@ def test_bars_for_filters_symbols() -> None:
     )
     df = normalize_bars(pd.DataFrame({c: [1.0, 2.0] for c in BAR_COLUMNS}, index=idx))
     assert bars_for(df, ["B"])["close"].tolist() == [2.0]
+
+
+def test_timeframe_length() -> None:
+    assert Timeframe.MIN1.length == pd.Timedelta(minutes=1)
+    assert Timeframe.HOUR1.length == pd.Timedelta(hours=1)
+    assert Timeframe.DAY1.length == pd.Timedelta(days=1)

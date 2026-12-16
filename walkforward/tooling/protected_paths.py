@@ -30,6 +30,8 @@ PROTECTED: tuple[str, ...] = (
     "walkforward/research/splits.py",
     "walkforward/research/runner.py",
     "walkforward/reports/",
+    # What trading costs (milestone 6): results are judged at these costs.
+    "walkforward/costs/",
     "walkforward/live/",
     # The agent's own launcher and guardrails, and these checks.
     "walkforward/agent/",
@@ -44,6 +46,7 @@ PROTECTED: tuple[str, ...] = (
     "tests/research/test_splits.py",
     "tests/research/test_runner.py",
     "tests/reports/",
+    "tests/costs/",
     "tests/live/",
     "tests/agent/",
     "tests/tooling/",

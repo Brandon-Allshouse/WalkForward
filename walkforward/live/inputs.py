@@ -89,5 +89,6 @@ class CacheData:
                 calendar=cal,
                 max_position_fraction=run.resolved_portfolio(self.system.portfolio).max_position_fraction,
                 shorting_enabled=run.resolved_portfolio(self.system.portfolio).shorting_enabled,
+                bar=run.timeframe.length,
             )
         return Window(bars, env)

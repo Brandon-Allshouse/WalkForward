@@ -52,6 +52,8 @@ def test_resolve_symbols(tmp_path: Path) -> None:
     path.parent.mkdir(parents=True)
     pd.DataFrame({"symbol": ["B", "A", "B"]}).to_parquet(path)
     assert service.resolve_symbols(ctx, "universe") == ["A", "B"]
+    both = service.resolve_symbols(ctx, "Universe+Core")
+    assert both == sorted({"A", "B", *ctx.config.universe.core})
 
 
 def test_fetch_then_rerun_hits_only_cache(tmp_path: Path) -> None:

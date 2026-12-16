@@ -70,16 +70,13 @@ services:
         required: true
     restart: unless-stopped
 
-  evaluator:
-    <<: *prod
-    profiles: [services]   # milestone 6
-    command: ["wf", "evaluate", "--serve"]
-    restart: unless-stopped
+  # The holdout evaluator is a command, not a service: `wf evaluate --candidate <run>` (a human's call,
+  # budgeted and logged), e.g. `docker compose run --rm cli evaluate --candidate <run>`.
 
   retrainer:
     <<: *prod
-    profiles: [services]   # milestone 6
-    command: ["wf", "train", "--scheduled"]
+    profiles: [services]   # milestone 6: `make retrain-up`; first `retrain.weekday` of each month
+    command: ["wf", "retrain", "--scheduled"]
     restart: unless-stopped
 
   agent:

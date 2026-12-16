@@ -15,6 +15,7 @@ from walkforward.config import SystemConfig
 from walkforward.data import service
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.research import cli
+from walkforward.research.evaluator import HoldoutResult
 from walkforward.research.registry import Registry
 
 runner = CliRunner()
@@ -139,3 +140,20 @@ def test_formatting_helpers() -> None:
     assert cli._f("x", ".2f") == "n/a"
     assert cli._f(1.234, ".1f") == "1.2"
     assert cli._author("bob") == "bob"
+
+
+def test_evaluate_command(env: SystemConfig, monkeypatch: pytest.MonkeyPatch) -> None:
+    result = runner.invoke(app, ["evaluate", "--candidate", "nope"])
+    assert result.exit_code == 1
+    assert "no run 'nope'" in result.output
+
+    shown = HoldoutResult(
+        candidate="k", run_id="r", passed=False, sharpe=0.1, sharpe_2x=0.0, total_return=0.01,
+        total_return_2x=-0.01, max_drawdown=-0.05, trades=3, spy_sharpe=1.0, spy_return=0.05,
+        research_sharpe=0.9, start="2029-07-02", end="2029-12-31", sessions=126, reasons=["3 trades < 10"],
+    )  # fmt: skip
+    monkeypatch.setattr(cli, "evaluate", lambda *a: shown)
+    result = runner.invoke(app, ["evaluate", "--candidate", "r"])
+    assert result.exit_code == 0, result.output
+    assert "FAIL" in result.output
+    assert "failed: 3 trades < 10" in result.output
