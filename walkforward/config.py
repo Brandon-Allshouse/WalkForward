@@ -251,6 +251,9 @@ class SleeveConfig(StrictModel):
     limit_offset_bps: float = Field(default=10.0, ge=0)  # marketable limit: this far through the last price
     enabled: bool = True  # off: tracked as a shadow only
     risk: RiskLimits = RiskLimits()
+    # intraday: step the strategy every N minutes of the session (its decision grid), not every minute;
+    # reconciliation, the loss check and the end-of-day flatten still run every cycle
+    poll_minutes: int = Field(default=1, ge=1)
 
 
 class ShadowConfig(StrictModel):

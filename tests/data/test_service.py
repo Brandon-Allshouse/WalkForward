@@ -48,10 +48,16 @@ def test_resolve_symbols(tmp_path: Path) -> None:
         service.resolve_symbols(ctx, " , ")
     with pytest.raises(FileNotFoundError, match="universe build"):
         service.resolve_symbols(ctx, "universe")
+    with pytest.raises(FileNotFoundError, match="universe build"):
+        service.resolve_symbols(ctx, "members+core")
     path = service.universe_path(ctx)
     path.parent.mkdir(parents=True)
-    pd.DataFrame({"symbol": ["B", "A", "B"]}).to_parquet(path)
+    pd.DataFrame(
+        {"effective_date": [date(2024, 1, 2), date(2024, 1, 2), date(2024, 2, 1)], "symbol": ["B", "A", "B"]}
+    ).to_parquet(path)
     assert service.resolve_symbols(ctx, "universe") == ["A", "B"]
+    latest = service.resolve_symbols(ctx, "members+core")  # February's members only, plus core
+    assert latest == sorted({"B", *ctx.config.universe.core})
     both = service.resolve_symbols(ctx, "Universe+Core")
     assert both == sorted({"A", "B", *ctx.config.universe.core})
 

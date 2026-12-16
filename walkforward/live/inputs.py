@@ -21,7 +21,7 @@ from walkforward.config import RunConfig, SystemConfig
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.live_bars import LiveBars
 from walkforward.data.service import DataContext, resolve_symbols
-from walkforward.research.runner import load_inputs, resolve, run_symbols, strategy_env
+from walkforward.research.runner import adjustment_factor, load_inputs, resolve, run_symbols, strategy_env
 from walkforward.strategies.base import ADJ_FACTOR, StrategyEnv
 
 EXTRA_SESSIONS = 10  # history beyond the strategy's own warm-up, for lookback signals
@@ -44,6 +44,9 @@ class CacheData:
         self.ctx = ctx
         self.system = system
         self.live = live
+        # intraday warm-up history: the previous sessions don't change during the day, so they are
+        # loaded once per (strategy, feed, session) and reused by every poll
+        self._prior: dict[tuple[str, Feed, date], tuple[pd.DataFrame, StrategyEnv]] = {}
 
     def refresh(self, run: RunConfig, feed: Feed, start: date, end: date) -> None:
         """Fetch whatever the cache lacks for `run` on `feed` over `[start, end]` (plus its warm-up)."""
@@ -58,6 +61,25 @@ class CacheData:
         bench = self.system.research.benchmark
         self.ctx.cache.get_bars([bench], first, end, Timeframe.DAY1, feed=Feed.SIP)
         self.ctx.actions.ensure([*symbols, bench], first, end)
+
+    def _history_as_of(
+        self, run: RunConfig, feed: Feed, start: date, session: date
+    ) -> tuple[pd.DataFrame, StrategyEnv]:
+        """The sessions before `session`, adjusted as of `session`: a split or dividend going ex today
+        must rescale the history, or today's raw prices look like a jump against it (the training set
+        adjusts as of each decision date the same way)."""
+        prev = self.ctx.calendar.previous_session(session)
+        bars, env = self._history(run, feed, start, prev)
+        if bars.empty:
+            return bars, env
+        symbols = list(bars.index.get_level_values("symbol").unique())
+        self.ctx.actions.ensure(symbols, start, session)
+        actions = self.ctx.actions.read(symbols)
+        bars = bars.copy()
+        bars[ADJ_FACTOR] = adjustment_factor(
+            self.ctx, bars, actions, run.timeframe, feed, start, prev, as_of=session
+        )
+        return bars, env
 
     def _history(
         self, run: RunConfig, feed: Feed, start: date, end: date
@@ -80,7 +102,11 @@ class CacheData:
         today = self.live.session_bars(symbols, session, now, run.timeframe).copy()
         today[ADJ_FACTOR] = 1.0  # today's prices are today's: no later action can adjust them yet
         if run.warmup_sessions:
-            prior, env = self._history(run, feed, start, cal.previous_session(session))
+            key = (run.name, feed, session)
+            if key not in self._prior:
+                self._prior = {k: v for k, v in self._prior.items() if k[2] == session}  # drop older days
+                self._prior[key] = self._history_as_of(run, feed, start, session)
+            prior, env = self._prior[key]
             bars = pd.concat([prior, today]).sort_index()
         else:
             bars = today

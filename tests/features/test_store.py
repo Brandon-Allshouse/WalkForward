@@ -14,8 +14,9 @@ import pytest
 from tests.features.conftest import CAL, SESSIONS, noisy_bars
 from walkforward.config import load_system_config
 from walkforward.features import store as store_mod
+from walkforward.features.compute import Membership
 from walkforward.features.registry import FeatureSet, FeatureSetConfig
-from walkforward.features.store import DatasetBuilder, FeatureStore, Membership
+from walkforward.features.store import DatasetBuilder, FeatureStore
 
 REPO = Path(__file__).resolve().parents[2]
 END = date(2027, 2, 26)

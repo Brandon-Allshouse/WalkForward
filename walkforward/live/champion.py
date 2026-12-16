@@ -30,8 +30,7 @@ from walkforward.live.promotion import (
     judge_champion,
     returns_from_equity,
 )
-from walkforward.models.forward import resolve_version
-from walkforward.models.registry import ModelConfig
+from walkforward.models.registry import ModelConfig, resolve_version
 from walkforward.research.registry import Registry
 
 INTRADAY_LABELS = ("15m", "60m", "close")

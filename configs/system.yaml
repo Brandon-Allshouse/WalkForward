@@ -162,6 +162,21 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
         max_gross_exposure: 1.0
         price_collar: 0.01
         max_daily_loss: 0.03
+    - name: model_sleeve           # a registered model traded live on stocks (third paper account)
+      strategy_config: configs/strategies/live_model_15m.yaml
+      feed: iex
+      start: 2026-12-17
+      keys: ALPACA_MODEL
+      order_type: marketable_limit
+      limit_offset_bps: 10.0
+      poll_minutes: 15             # the model decides every 15 minutes
+      risk:
+        max_position_fraction: 0.04
+        max_order_value: 5000.0
+        max_orders_per_minute: 30
+        max_gross_exposure: 0.35
+        price_collar: 0.01
+        max_daily_loss: 0.02
   shadows:                 # forward P&L through the simulated broker, no orders (max 3 challengers)
     - name: vwap_reversion_shadow
       strategy_config: configs/strategies/vwap_reversion.yaml

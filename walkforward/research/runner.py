@@ -209,8 +209,10 @@ def adjustment_factor(
     feed: Feed,
     start: date,
     end: date,
+    as_of: date | None = None,
 ) -> np.ndarray:
-    """Adjusted close / raw close per bar, with corporate actions known as of `end` (see `ADJ_FACTOR`)."""
+    """Adjusted close / raw close per bar, with corporate actions known as of `as_of` (default `end`;
+    later for a live window, whose history must be adjusted as of the session being traded)."""
     if bars.empty:
         return np.ones(0)
     daily = (
@@ -225,7 +227,7 @@ def adjustment_factor(
             offline=True,
         )
     )
-    factors = BarCache.factors(daily, actions, end)
+    factors = BarCache.factors(daily, actions, as_of or end)
     adjusted = apply_factors(bars[["open", "high", "low", "close", "volume", "vwap"]], factors)
     out: np.ndarray = (adjusted["close"] / bars["close"]).fillna(1.0).to_numpy()
     return out

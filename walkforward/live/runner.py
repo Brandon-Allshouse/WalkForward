@@ -446,6 +446,8 @@ class SleeveRunner:
             ):
                 self.flatten("intraday close", ExitReason.FORCED_INTRADAY_CLOSE)
                 return
+            if not self._poll_due(now, open_):
+                return
             self._steps(session, now)
             newest = self._latest_bar()
             length = pd.Timedelta(minutes=self.run.timeframe.minutes)
@@ -459,6 +461,16 @@ class SleeveRunner:
                 )
         except BrokerError as exc:
             self.alerter.critical(f"{self.cfg.name}: broker error", str(exc))
+
+    def _poll_due(self, now: datetime, open_: pd.Timestamp) -> bool:
+        """Step the strategy this minute? Every minute by default; with `poll_minutes` N, in the first two
+        minutes of each N-minute block (the decision bar may arrive a little late; the driver steps
+        every bar since the last one, so a second look never repeats a decision)."""
+        n = self.cfg.poll_minutes
+        if n <= 1:
+            return True
+        minutes = int((pd.Timestamp(now) - open_).total_seconds() // 60)
+        return minutes % n < 2
 
     def _latest_bar(self) -> pd.Timestamp | None:
         saved = self.oms.get_value(LAST_TICK_KEY)

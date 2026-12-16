@@ -60,33 +60,50 @@ class ModelStrategy(ParamStrategy[ModelParams]):
 
     def on_bar(self, ctx: Context, data: DataView) -> Decision:
         p = self.p
-        orders: list[Order] = []
-        held = {s for s, q in ctx.positions.items() if q}
-        for symbol in sorted(held):
-            entered = self.entered.get(symbol)
-            due = p.horizon_minutes is not None and (
-                entered is None or ctx.timestamp >= entered + pd.Timedelta(minutes=p.horizon_minutes)
-            )
-            if due and not ctx.orders_for(symbol):
-                order = exit_order(ctx, symbol)
-                if order is not None:
-                    orders.append(order)
-        pending = {o.symbol for o in ctx.open_orders}
-        slots = p.max_positions - len(held | pending)
-        if slots <= 0:
-            return orders
-        cs = data.cross_section("close", "pred")
-        ranked = sorted(
-            (
-                (float(pred), symbol, float(close))
-                for symbol, pred, close in zip(cs.symbols, cs.values["pred"], cs.values["close"], strict=True)
-                if pred > p.threshold and symbol not in held and symbol not in pending  # NaN: never
-            ),
-            reverse=True,
+        return trade_predictions(
+            ctx, data, self.entered, p.threshold, p.horizon_minutes, p.max_positions, p.weight
         )
-        for _, symbol, close in ranked[:slots]:
-            order = entry_order(ctx, symbol, p.weight, close)
+
+
+def trade_predictions(
+    ctx: Context,
+    data: DataView,
+    entered: dict[str, pd.Timestamp],
+    threshold: float,
+    horizon_minutes: int | None,
+    max_positions: int,
+    weight: float,
+) -> list[Order]:
+    """The model rules (shared by `model` and `live_model`): exit positions held `horizon_minutes`
+    (none: held to the intraday flatten), then enter the best predictions above `threshold`
+    (column `pred`) up to `max_positions`, `weight` each. `entered` records entry times."""
+    orders: list[Order] = []
+    held = {s for s, q in ctx.positions.items() if q}
+    for symbol in sorted(held):
+        since = entered.get(symbol)
+        due = horizon_minutes is not None and (
+            since is None or ctx.timestamp >= since + pd.Timedelta(minutes=horizon_minutes)
+        )
+        if due and not ctx.orders_for(symbol):
+            order = exit_order(ctx, symbol)
             if order is not None:
                 orders.append(order)
-                self.entered[symbol] = ctx.timestamp
+    pending = {o.symbol for o in ctx.open_orders}
+    slots = max_positions - len(held | pending)
+    if slots <= 0:
         return orders
+    cs = data.cross_section("close", "pred")
+    ranked = sorted(
+        (
+            (float(pred), symbol, float(close))
+            for symbol, pred, close in zip(cs.symbols, cs.values["pred"], cs.values["close"], strict=True)
+            if pred > threshold and symbol not in held and symbol not in pending  # NaN: never
+        ),
+        reverse=True,
+    )
+    for _, symbol, close in ranked[:slots]:
+        order = entry_order(ctx, symbol, weight, close)
+        if order is not None:
+            orders.append(order)
+            entered[symbol] = ctx.timestamp
+    return orders
