@@ -755,3 +755,8 @@ Families J, G, K, L (later M5 phases, each with ablation), the research agent (M
   bar can't), but it's a training/serving mismatch. Fixed: strategies get the run's bar size
   (`StrategyEnv.bar`, from the timeframe) and only infer it when it's unknown. `wf reproduce` of the
   recorded ORB and overnight backtests is identical (fills and equity), so research results don't move.
+- **Observation (end-of-day check, 12-16):** the collector's 16:40 job (flush, integrity, market
+  snapshot) ran about 26 minutes, until 17:06, blocking its every-minute poll after the close
+  (harmless at that hour). It passed: no gap alert, snapshot of 100 stocks written. It logged neither
+  its result nor its duration, so it now logs both (`end of day <session> (<s> s): <integrity line>`).
+  If it keeps taking this long, profile the integrity check next.

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import logging
 import threading
+import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -341,10 +342,12 @@ class CollectorService:
         session = session or self.today()
         if not self.collector.calendar.is_session(session):
             return ""
+        started = time.perf_counter()
         self.collector.flush()
         report = self.collector.integrity(session)
         line = report.line(self.collector.min_coverage)
         self.collector.snapshot(session)
         if report.gaps(self.collector.min_coverage) or report.missing:
             self.alert("collector gaps", line)
+        log.info("end of day %s (%.0f s): %s", session, time.perf_counter() - started, line)
         return line
