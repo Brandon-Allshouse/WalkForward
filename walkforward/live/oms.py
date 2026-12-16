@@ -1,4 +1,522 @@
-"""Order management: state machine, idempotent IDs (§12.2).
+"""Order management system: persistent order state machine with idempotent submission (SPEC §12.2).
 
-Not implemented yet (milestone 4).
+Every order goes through one state machine, persisted in SQLite before anything is sent:
+
+    new -> submitted -> accepted -> partially_filled -> filled / cancelled / rejected / expired
+
+Every transition is written to `transitions` with a timestamp. Illegal transitions raise.
+
+Idempotency: an order's `client_order_id` is derived from the decision (sleeve, strategy version,
+decision time, symbol, side), so recomputing the same decision after a crash yields the same id.
+The order is stored as `submitted` *before* the request goes out; if the answer is lost (timeout),
+the order is looked up by id at the broker before anything is resent, and a resend with the same
+id is refused by the broker as a duplicate. A retry can never double-submit.
+
+Fills are recorded from increases in the broker's filled quantity (price from the change in the
+average fill price), each with the decision-time price, so slippage can be measured per fill.
+The OMS is the only writer to its paper account, so the positions its fills imply are what the
+broker must show (checked by `reconcile.py`).
 """
+
+from __future__ import annotations
+
+import hashlib
+import json
+import sqlite3
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+from datetime import UTC, date, datetime
+from pathlib import Path
+from typing import Any
+
+from walkforward.engine.orders import Side
+from walkforward.live.brokers.base import (
+    Broker,
+    BrokerOrder,
+    BrokerRejectedError,
+    BrokerTimeoutError,
+    BrokerUnavailableError,
+    DuplicateOrderError,
+    LiveOrderKind,
+    LiveTif,
+    OrderRequest,
+    OrderState,
+)
+
+EPS = 1e-9
+
+S = OrderState
+ALLOWED: dict[OrderState, frozenset[OrderState]] = {
+    S.NEW: frozenset({S.SUBMITTED, S.CANCELLED}),
+    S.SUBMITTED: frozenset({S.ACCEPTED, S.PARTIALLY_FILLED, S.FILLED, S.CANCELLED, S.REJECTED, S.EXPIRED}),
+    S.ACCEPTED: frozenset({S.PARTIALLY_FILLED, S.FILLED, S.CANCELLED, S.REJECTED, S.EXPIRED}),
+    S.PARTIALLY_FILLED: frozenset({S.PARTIALLY_FILLED, S.FILLED, S.CANCELLED, S.EXPIRED}),
+    S.FILLED: frozenset(),
+    S.CANCELLED: frozenset(),
+    S.REJECTED: frozenset(),
+    S.EXPIRED: frozenset(),
+}
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS orders (
+    client_order_id TEXT PRIMARY KEY,
+    sleeve TEXT NOT NULL,
+    strategy_version TEXT NOT NULL,
+    session TEXT NOT NULL,
+    decision_time TEXT NOT NULL,
+    symbol TEXT NOT NULL,
+    side TEXT NOT NULL,
+    quantity REAL NOT NULL,
+    kind TEXT NOT NULL,
+    tif TEXT NOT NULL,
+    limit_price REAL,
+    stop_price REAL,
+    decision_price REAL NOT NULL,
+    reason TEXT NOT NULL,
+    state TEXT NOT NULL,
+    broker_id TEXT,
+    filled_quantity REAL NOT NULL DEFAULT 0,
+    filled_avg_price REAL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS orders_state ON orders(state);
+CREATE TABLE IF NOT EXISTS transitions (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    client_order_id TEXT NOT NULL,
+    from_state TEXT,
+    to_state TEXT NOT NULL,
+    at TEXT NOT NULL,
+    detail TEXT NOT NULL DEFAULT ''
+);
+CREATE TABLE IF NOT EXISTS fills (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    client_order_id TEXT NOT NULL,
+    symbol TEXT NOT NULL,
+    side TEXT NOT NULL,
+    quantity REAL NOT NULL,
+    price REAL NOT NULL,
+    decision_price REAL NOT NULL,
+    at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS events (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    detail TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS kv (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+"""
+
+
+class IllegalTransitionError(RuntimeError):
+    """An order was asked to move to a state its current state can't reach."""
+
+
+def client_order_id(
+    sleeve: str, strategy_version: str, decision_time: datetime, symbol: str, side: Side
+) -> str:
+    """Deterministic id for one order of one decision (at most one per symbol and side)."""
+    key = f"{sleeve}|{strategy_version}|{decision_time.astimezone(UTC).isoformat()}|{symbol}|{side.value}"
+    return "wf-" + hashlib.sha256(key.encode()).hexdigest()[:40]
+
+
+@dataclass(frozen=True)
+class OrderIntent:
+    """A decided order, before it is stored."""
+
+    session: date
+    decision_time: datetime
+    symbol: str
+    side: Side
+    quantity: float
+    kind: LiveOrderKind
+    tif: LiveTif
+    decision_price: float  # last price seen when the decision was made
+    limit_price: float | None = None
+    stop_price: float | None = None
+    reason: str = "strategy"
+
+
+@dataclass(frozen=True)
+class StoredOrder:
+    client_order_id: str
+    sleeve: str
+    strategy_version: str
+    session: date
+    decision_time: datetime
+    symbol: str
+    side: Side
+    quantity: float
+    kind: LiveOrderKind
+    tif: LiveTif
+    limit_price: float | None
+    stop_price: float | None
+    decision_price: float
+    reason: str
+    state: OrderState
+    broker_id: str | None
+    filled_quantity: float
+    filled_avg_price: float | None
+    detail: str
+
+    @property
+    def remaining(self) -> float:
+        return self.quantity - self.filled_quantity
+
+    def request(self) -> OrderRequest:
+        return OrderRequest(
+            self.client_order_id,
+            self.symbol,
+            self.side,
+            self.quantity,
+            self.kind,
+            self.tif,
+            self.limit_price,
+            self.stop_price,
+        )
+
+
+@dataclass(frozen=True)
+class FillRecord:
+    client_order_id: str
+    symbol: str
+    side: Side
+    quantity: float
+    price: float
+    decision_price: float
+    at: datetime
+
+    @property
+    def signed_quantity(self) -> float:
+        return self.side.sign * self.quantity
+
+    @property
+    def slippage_bps(self) -> float:
+        """Cost versus the decision price in bps (positive = worse than decided)."""
+        return self.side.sign * (self.price / self.decision_price - 1) * 1e4
+
+
+def _row_to_order(r: sqlite3.Row) -> StoredOrder:
+    return StoredOrder(
+        client_order_id=r["client_order_id"],
+        sleeve=r["sleeve"],
+        strategy_version=r["strategy_version"],
+        session=date.fromisoformat(r["session"]),
+        decision_time=datetime.fromisoformat(r["decision_time"]),
+        symbol=r["symbol"],
+        side=Side(r["side"]),
+        quantity=r["quantity"],
+        kind=LiveOrderKind(r["kind"]),
+        tif=LiveTif(r["tif"]),
+        limit_price=r["limit_price"],
+        stop_price=r["stop_price"],
+        decision_price=r["decision_price"],
+        reason=r["reason"],
+        state=OrderState(r["state"]),
+        broker_id=r["broker_id"],
+        filled_quantity=r["filled_quantity"],
+        filled_avg_price=r["filled_avg_price"],
+        detail=r["detail"],
+    )
+
+
+class OrderManager:
+    """Orders of one sleeve on one broker account, persisted in `db_path`."""
+
+    def __init__(
+        self,
+        db_path: Path,
+        broker: Broker,
+        *,
+        sleeve: str,
+        strategy_version: str,
+        now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ) -> None:
+        db_path.parent.mkdir(parents=True, exist_ok=True)
+        self.db_path = db_path
+        self.broker = broker
+        self.sleeve = sleeve
+        self.strategy_version = strategy_version
+        self.now = now
+        self._db = sqlite3.connect(db_path, isolation_level=None)
+        self._db.row_factory = sqlite3.Row
+        self._db.execute("PRAGMA journal_mode=WAL")
+        self._db.executescript(SCHEMA)
+
+    def close(self) -> None:
+        self._db.close()
+
+    @contextmanager
+    def _tx(self) -> Iterator[sqlite3.Connection]:
+        self._db.execute("BEGIN IMMEDIATE")
+        try:
+            yield self._db
+        except BaseException:
+            self._db.execute("ROLLBACK")
+            raise
+        self._db.execute("COMMIT")
+
+    def _ts(self) -> str:
+        return self.now().astimezone(UTC).isoformat()
+
+    # ---------------------------------------------------------------- key/value and audit events
+    def get_value(self, key: str) -> str | None:
+        row = self._db.execute("SELECT value FROM kv WHERE key = ?", (key,)).fetchone()
+        return None if row is None else str(row["value"])
+
+    def set_value(self, key: str, value: str) -> None:
+        self._db.execute("INSERT OR REPLACE INTO kv(key, value) VALUES (?, ?)", (key, value))
+
+    def log_event(self, kind: str, **detail: Any) -> None:
+        self._db.execute(
+            "INSERT INTO events(at, kind, detail) VALUES (?, ?, ?)",
+            (self._ts(), kind, json.dumps(detail, default=str, sort_keys=True)),
+        )
+
+    def events(self, kind: str | None = None) -> list[tuple[datetime, str, dict[str, Any]]]:
+        q = "SELECT at, kind, detail FROM events" + (" WHERE kind = ?" if kind else "") + " ORDER BY id"
+        rows = self._db.execute(q, (kind,) if kind else ()).fetchall()
+        return [(datetime.fromisoformat(r["at"]), r["kind"], json.loads(r["detail"])) for r in rows]
+
+    # ---------------------------------------------------------------- reads
+    def get(self, cid: str) -> StoredOrder | None:
+        row = self._db.execute("SELECT * FROM orders WHERE client_order_id = ?", (cid,)).fetchone()
+        return None if row is None else _row_to_order(row)
+
+    def orders(self, *, open_only: bool = False, session: date | None = None) -> list[StoredOrder]:
+        q, args = "SELECT * FROM orders WHERE 1=1", []
+        if open_only:
+            q += f" AND state NOT IN ({','.join('?' * 4)})"
+            args += [S.FILLED.value, S.CANCELLED.value, S.REJECTED.value, S.EXPIRED.value]
+        if session is not None:
+            q += " AND session = ?"
+            args.append(session.isoformat())
+        rows = self._db.execute(q + " ORDER BY created_at, client_order_id", args).fetchall()
+        return [_row_to_order(r) for r in rows]
+
+    def transitions(self, cid: str) -> list[tuple[OrderState | None, OrderState]]:
+        rows = self._db.execute(
+            "SELECT from_state, to_state FROM transitions WHERE client_order_id = ? ORDER BY id", (cid,)
+        ).fetchall()
+        return [(OrderState(r[0]) if r[0] else None, OrderState(r[1])) for r in rows]
+
+    def fills(self, since: datetime | None = None) -> list[FillRecord]:
+        q, args = "SELECT * FROM fills", []
+        if since is not None:
+            q += " WHERE at >= ?"
+            args.append(since.astimezone(UTC).isoformat())
+        rows = self._db.execute(q + " ORDER BY id", args).fetchall()
+        return [
+            FillRecord(
+                r["client_order_id"],
+                r["symbol"],
+                Side(r["side"]),
+                r["quantity"],
+                r["price"],
+                r["decision_price"],
+                datetime.fromisoformat(r["at"]),
+            )
+            for r in rows
+        ]
+
+    def expected_positions(self) -> dict[str, float]:
+        """Signed positions implied by every fill this OMS has recorded."""
+        out: dict[str, float] = {}
+        for f in self.fills():
+            out[f.symbol] = out.get(f.symbol, 0.0) + f.signed_quantity
+        return {s: q for s, q in out.items() if abs(q) > EPS}
+
+    # ---------------------------------------------------------------- state machine
+    def _transition(
+        self, db: sqlite3.Connection, order: StoredOrder, to: OrderState, detail: str = ""
+    ) -> None:
+        if to not in ALLOWED[order.state]:
+            raise IllegalTransitionError(f"{order.client_order_id}: {order.state} -> {to} is not allowed")
+        ts = self._ts()
+        db.execute(
+            "UPDATE orders SET state = ?, updated_at = ?, detail = ? WHERE client_order_id = ?",
+            (to.value, ts, detail, order.client_order_id),
+        )
+        db.execute(
+            "INSERT INTO transitions(client_order_id, from_state, to_state, at, detail) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (order.client_order_id, order.state.value, to.value, ts, detail),
+        )
+
+    def create(self, intent: OrderIntent) -> StoredOrder:
+        """Store a new order (state `new`). The same decision again returns the stored order."""
+        cid = client_order_id(
+            self.sleeve, self.strategy_version, intent.decision_time, intent.symbol, intent.side
+        )
+        existing = self.get(cid)
+        if existing is not None:
+            return existing
+        OrderRequest(  # validates before anything is stored
+            cid,
+            intent.symbol,
+            intent.side,
+            intent.quantity,
+            intent.kind,
+            intent.tif,
+            intent.limit_price,
+            intent.stop_price,
+        )
+        ts = self._ts()
+        with self._tx() as db:
+            db.execute(
+                """INSERT INTO orders(client_order_id, sleeve, strategy_version, session, decision_time,
+                   symbol, side, quantity, kind, tif, limit_price, stop_price, decision_price, reason,
+                   state, created_at, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    cid,
+                    self.sleeve,
+                    self.strategy_version,
+                    intent.session.isoformat(),
+                    intent.decision_time.astimezone(UTC).isoformat(),
+                    intent.symbol,
+                    intent.side.value,
+                    intent.quantity,
+                    intent.kind.value,
+                    intent.tif.value,
+                    intent.limit_price,
+                    intent.stop_price,
+                    intent.decision_price,
+                    intent.reason,
+                    S.NEW.value,
+                    ts,
+                    ts,
+                ),
+            )
+            db.execute(
+                "INSERT INTO transitions(client_order_id, from_state, to_state, at) VALUES (?, NULL, ?, ?)",
+                (cid, S.NEW.value, ts),
+            )
+        order = self.get(cid)
+        assert order is not None
+        return order
+
+    def send(self, cid: str) -> StoredOrder:
+        """Send a `new` (or unresolved `submitted`) order. Never double-submits."""
+        order = self._require(cid)
+        if order.state is S.NEW:
+            with self._tx() as db:
+                self._transition(db, order, S.SUBMITTED)
+        elif order.state is not S.SUBMITTED:
+            return order
+        else:  # submitted earlier with an unknown outcome: look before resending
+            found = self.broker.get_order(cid)
+            if found is not None:
+                return self.apply(found)
+        return self._submit_once(cid)
+
+    def _submit_once(self, cid: str) -> StoredOrder:
+        order = self._require(cid)
+        try:
+            view = self.broker.submit(order.request())
+        except (BrokerTimeoutError, DuplicateOrderError) as exc:
+            found = self.broker.get_order(cid)
+            if found is not None:
+                return self.apply(found)
+            self.log_event("submit_unresolved", client_order_id=cid, error=str(exc))
+        except BrokerUnavailableError as exc:
+            self.log_event("submit_deferred", client_order_id=cid, error=str(exc))
+        except BrokerRejectedError as exc:
+            with self._tx() as db:
+                self._transition(db, order, S.REJECTED, str(exc)[:300])
+        else:
+            return self.apply(view)
+        return self._require(cid)  # unresolved orders stay submitted; `sync` resolves them
+
+    def submit(self, intent: OrderIntent) -> StoredOrder:
+        return self.send(self.create(intent).client_order_id)
+
+    def apply(self, view: BrokerOrder) -> StoredOrder:
+        """Update an order from the broker's view: state, broker id, and new fills."""
+        order = self._require(view.client_order_id)
+        new_filled = view.filled_quantity - order.filled_quantity
+        with self._tx() as db:
+            if new_filled > EPS:
+                prev_notional = order.filled_quantity * (order.filled_avg_price or 0.0)
+                notional = view.filled_quantity * (view.filled_avg_price or 0.0)
+                price = (notional - prev_notional) / new_filled
+                db.execute(
+                    """INSERT INTO fills(client_order_id, symbol, side, quantity, price, decision_price, at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        order.client_order_id,
+                        order.symbol,
+                        order.side.value,
+                        new_filled,
+                        price,
+                        order.decision_price,
+                        self._ts(),
+                    ),
+                )
+                db.execute(
+                    "UPDATE orders SET filled_quantity = ?, filled_avg_price = ? WHERE client_order_id = ?",
+                    (view.filled_quantity, view.filled_avg_price, order.client_order_id),
+                )
+            db.execute(
+                "UPDATE orders SET broker_id = ? WHERE client_order_id = ?",
+                (view.broker_id, order.client_order_id),
+            )
+            target = view.state
+            if target is S.PARTIALLY_FILLED and order.state is S.PARTIALLY_FILLED and new_filled <= EPS:
+                pass  # no change
+            elif target is S.ACCEPTED and order.state is S.PARTIALLY_FILLED:
+                pass  # broker reports a transitional status; keep the more advanced state
+            elif target is not order.state:
+                self._transition(db, order, target, view.detail)
+        return self._require(view.client_order_id)
+
+    def cancel(self, cid: str) -> StoredOrder:
+        order = self._require(cid)
+        if order.state is S.NEW:
+            with self._tx() as db:
+                self._transition(db, order, S.CANCELLED, "cancelled before sending")
+        elif order.state.is_open:
+            self.broker.cancel(cid)
+            found = self.broker.get_order(cid)
+            if found is not None:
+                return self.apply(found)
+        return self._require(cid)
+
+    def cancel_all(self) -> int:
+        n = 0
+        for o in self.orders(open_only=True):
+            self.cancel(o.client_order_id)
+            n += 1
+        return n
+
+    def sync(self) -> list[StoredOrder]:
+        """Refresh open orders from the broker and resolve unresolved submissions; returns changed orders."""
+        changed = []
+        for order in self.orders(open_only=True):
+            if order.state is S.NEW:
+                continue
+            found = self.broker.get_order(order.client_order_id)
+            if found is None:
+                if order.state is S.SUBMITTED:  # never reached the broker: send it now (same id)
+                    after = self.send(order.client_order_id)
+                    if after != order:
+                        changed.append(after)
+                    continue
+                self.log_event("order_missing_at_broker", client_order_id=order.client_order_id)
+                continue
+            after = self.apply(found)
+            if after != order:
+                changed.append(after)
+        return changed
+
+    def _require(self, cid: str) -> StoredOrder:
+        order = self.get(cid)
+        if order is None:
+            raise KeyError(f"unknown order {cid}")
+        return order

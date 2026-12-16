@@ -6,10 +6,11 @@ A self-improving short-term trading research system: a from-scratch backtester, 
 models, and an AI research agent, all checked against data they've never seen, paper-traded with
 fake money, and built to graduate to small real-money trading.
 
-> **Status:** milestone 3 (baselines and evaluation) in review. Data layer, a from-scratch
-> event-driven backtester, five baseline strategies, metrics, robustness checks, deflated Sharpe, an
-> experiment registry and HTML reports are built. See [`docs/progress.md`](docs/progress.md) and the
-> full spec in [`docs/SPEC.md`](docs/SPEC.md).
+> **Status:** milestone 4 (paper trading v1) in review. Data layer, a from-scratch event-driven
+> backtester, baseline strategies, evaluation (robustness, deflated Sharpe, registry, reports) and now
+> paper trading: an order management system, pre-trade risk, reconciliation, a live runner on the
+> Alpaca paper account, shadows, alerts and a live data collector. See
+> [`docs/progress.md`](docs/progress.md) and the full spec in [`docs/SPEC.md`](docs/SPEC.md).
 
 The question it answers: can a system we build find short-term edges (minutes to 5 days) that
 survive costs and hold up on future data, and do it reliably enough to trust with real money?
@@ -87,6 +88,29 @@ shown in the report `reports/runs/<run_id>.html`.
 
 None beats buy-and-hold SPY after costs, and all deflated Sharpe ratios are ~0 after 685 trials.
 That's the bar milestone 5's own models have to clear. Details in [`docs/progress.md`](docs/progress.md).
+
+## Paper trading
+
+Paper only: the runner talks to Alpaca's paper endpoint and refuses to start if it can see live keys
+or `.env.live`. Each **sleeve** (a strategy with its own Alpaca paper account) trades through the same
+code live trading will use: the backtest's strategy code on live bars, an order state machine in SQLite
+with idempotent order IDs (a retry can never double-submit), an independent risk module that can veto
+any order, and reconciliation with the broker at startup, during the day and at the close (a mismatch
+halts the sleeve until a human resumes it). Sleeves: the cross-sectional reversal champion (daily,
+opening-auction orders) and an intraday execution probe (ORB on the core ETFs, needs a second paper
+account in `ALPACA_INTRADAY_API_KEY`/`ALPACA_INTRADAY_SECRET_KEY`) that records real minute-level fills.
+Each evening: shadows (strategies run on the forward data without orders), paper-vs-simulated tracking,
+a feature-parity check and a summary to Discord/Telegram (`DISCORD_WEBHOOK_URL` in `.env`).
+
+```bash
+wf paper check                 # read-only: keys, equity, positions for each sleeve
+wf paper                       # run the service on the market-hours schedule (or: make runner-up)
+wf collect                     # live IEX bars + quotes recorder (or: make collect-up)
+wf paper status                # halts, kill switch, heartbeat, positions
+wf paper halt                  # kill switch (STOP file); wf paper resume <sleeve> to undo
+wf paper flatten <sleeve>      # close everything now
+wf alerts test                 # test message to the alert channels
+```
 
 ## Ground rules
 

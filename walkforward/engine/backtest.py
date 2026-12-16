@@ -38,6 +38,7 @@ from walkforward.engine.costs import CostModel, DefaultCostModel
 from walkforward.engine.dataview import BarStore, DataView
 from walkforward.engine.orders import ExitReason, Order, Rejection, Side, TimeInForce
 from walkforward.engine.portfolio import QTY_EPSILON, Portfolio
+from walkforward.engine.sizing import clip_targets, rebalance_orders
 from walkforward.strategies.base import Context, Decision, Strategy
 
 
@@ -257,24 +258,13 @@ class Backtest:
             if o.reason is ExitReason.STRATEGY:
                 self.broker.cancel(o.id)
         weights = self._clip_targets(targets, tick)
+        positions = {s: p.quantity for s, p in self.portfolio.positions.items()}
         equity = self.portfolio.equity()
+        raw, issues = rebalance_orders(weights, positions, equity, self._last_price, self.pcfg)
+        for issue in issues:
+            self._reject(tick, issue.symbol, issue.detail, issue.requested, issue.allowed)
         orders: list[Order] = []
-        for symbol in sorted(set(weights) | set(self.portfolio.positions)):
-            price = self._last_price(symbol)
-            if price is None or not price > 0:
-                if weights.get(symbol):
-                    self._reject(tick, symbol, "no price yet", weights[symbol], 0.0)
-                continue
-            desired = weights.get(symbol, 0.0) * equity / price
-            if not self.pcfg.fractional_shares:
-                desired = float(math.trunc(desired))
-            current = self.portfolio.quantity(symbol)
-            diff = desired - current
-            if abs(diff) < (QTY_EPSILON if self.pcfg.fractional_shares else 1):
-                continue
-            if desired * current > 0 and abs(diff) * price < self.pcfg.min_rebalance_fraction * equity:
-                continue  # a small top-up or trim of a held position: not worth the trade
-            order = Order(symbol, Side.BUY if diff > 0 else Side.SELL, abs(diff))
+        for order in raw:
             checked = self._check_order(order, tick)
             if checked is not None:
                 orders.append(checked)
@@ -282,22 +272,9 @@ class Backtest:
 
     def _clip_targets(self, targets: dict[str, float], tick: Tick) -> dict[str, float]:
         """Apply the no-short, per-position and gross limits to target weights (logging each cut)."""
-        weights = dict(targets)
-        for symbol, w in list(weights.items()):
-            if w < 0 and not self.pcfg.shorting_enabled:
-                self._reject(tick, symbol, "short target with shorting disabled", w, 0.0)
-                weights[symbol] = 0.0
-            elif abs(w) > self.pcfg.max_position_fraction and not self.strategy.benchmark:
-                capped = math.copysign(self.pcfg.max_position_fraction, w)
-                self._reject(tick, symbol, "target above max position", w, capped)
-                weights[symbol] = capped
-        gross = sum(abs(w) for w in weights.values())
-        if gross > self.pcfg.max_gross_exposure:
-            scale = self.pcfg.max_gross_exposure / gross
-            self._reject(
-                tick, "*", "targets above max gross exposure; scaled", gross, self.pcfg.max_gross_exposure
-            )
-            weights = {s: w * scale for s, w in weights.items()}
+        weights, issues = clip_targets(targets, self.pcfg, benchmark=self.strategy.benchmark)
+        for issue in issues:
+            self._reject(tick, issue.symbol, issue.detail, issue.requested, issue.allowed)
         return weights
 
     def _check_order(self, order: Order, tick: Tick) -> Order | None:

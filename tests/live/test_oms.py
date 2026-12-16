@@ -1,0 +1,221 @@
+"""Order manager: every transition, idempotent submission, fills, persistence (SPEC §13)."""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime
+from pathlib import Path
+
+import pytest
+
+from walkforward.engine.orders import Side
+from walkforward.live.brokers.base import BrokerOrder, LiveOrderKind, LiveTif, OrderState
+from walkforward.live.brokers.sim import Failure, SimLiveBroker
+from walkforward.live.oms import (
+    ALLOWED,
+    IllegalTransitionError,
+    OrderIntent,
+    OrderManager,
+    client_order_id,
+)
+
+S = OrderState
+T0 = datetime(2027, 1, 4, 14, 20, tzinfo=UTC)
+
+
+def intent(symbol: str = "A", side: Side = Side.BUY, qty: float = 10, at: datetime = T0) -> OrderIntent:
+    return OrderIntent(
+        date(2027, 1, 4), at, symbol, side, qty, LiveOrderKind.LIMIT, LiveTif.DAY, 100.0, 101.0
+    )
+
+
+@pytest.fixture
+def broker() -> SimLiveBroker:
+    return SimLiveBroker()
+
+
+def oms(tmp_path: Path, broker: SimLiveBroker) -> OrderManager:
+    return OrderManager(tmp_path / "oms.sqlite", broker, sleeve="s", strategy_version="v1", now=lambda: T0)
+
+
+def test_client_order_id_is_deterministic() -> None:
+    a = client_order_id("s", "v1", T0, "A", Side.BUY)
+    assert a == client_order_id("s", "v1", T0.astimezone(), "A", Side.BUY)  # same instant, other tz
+    assert a != client_order_id("s", "v1", T0, "A", Side.SELL)
+    assert a != client_order_id("s", "v2", T0, "A", Side.BUY)
+    assert a.startswith("wf-")
+    assert len(a) <= 48
+
+
+def test_happy_path_transitions_and_fills(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    o = m.submit(intent())
+    assert o.state is S.ACCEPTED
+    assert o.broker_id
+    broker.fill(o.client_order_id, 4, 100.5)
+    m.sync()
+    broker.fill(o.client_order_id, 6, 101.0)
+    m.sync()
+    done = m.get(o.client_order_id)
+    assert done is not None
+    assert done.state is S.FILLED
+    assert m.transitions(o.client_order_id) == [
+        (None, S.NEW),
+        (S.NEW, S.SUBMITTED),
+        (S.SUBMITTED, S.ACCEPTED),
+        (S.ACCEPTED, S.PARTIALLY_FILLED),
+        (S.PARTIALLY_FILLED, S.FILLED),
+    ]
+    fills = m.fills()
+    assert [f.quantity for f in fills] == [4, 6]
+    assert [f.price for f in fills] == pytest.approx([100.5, 101.0])
+    assert fills[0].slippage_bps == pytest.approx(50.0)  # bought 0.5% above the 100 decision price
+    assert m.expected_positions() == {"A": 10}
+    assert m.fills(since=T0) == fills
+    m.close()
+
+
+def test_same_decision_is_not_stored_twice(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    first = m.submit(intent())
+    again = m.submit(intent())
+    assert again.client_order_id == first.client_order_id
+    assert broker.submit_calls == 1
+    assert len(m.orders()) == 1
+
+
+def test_timeout_after_accept_never_double_submits(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    broker.fail_next = [Failure.TIMEOUT_AFTER]
+    o = m.submit(intent())
+    assert o.state is S.ACCEPTED  # found by client_order_id after the timeout
+    m.sync()
+    m.send(o.client_order_id)
+    assert broker.submit_calls == 1
+    assert len(broker.orders) == 1
+
+
+def test_timeout_before_is_resolved_by_sync(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    o = m.submit(intent())
+    assert o.state is S.SUBMITTED  # unknown outcome: not resent blindly
+    assert m.events("submit_unresolved")
+    changed = m.sync()  # looks it up (absent), then resends with the same id
+    assert [c.state for c in changed] == [S.ACCEPTED]
+    assert broker.submit_calls == 2
+    assert len(broker.orders) == 1
+
+
+def test_outage_defers_and_rejection_is_final(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    broker.fail_next = [Failure.UNAVAILABLE]
+    o = m.submit(intent())
+    assert o.state is S.SUBMITTED
+    assert m.events("submit_deferred")
+    assert m.send(o.client_order_id).state is S.ACCEPTED
+    broker.fail_next = [Failure.REJECT]
+    r = m.submit(intent("B"))
+    assert r.state is S.REJECTED
+    assert "simulated rejection" in r.detail
+    assert m.send(r.client_order_id).state is S.REJECTED  # terminal: nothing sent
+    assert broker.submit_calls == 3
+
+
+def test_duplicate_at_broker_adopts_existing(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    o = m.create(intent())
+    broker.submit(o.request())  # e.g. a previous process sent it and crashed before recording
+    after = m.send(o.client_order_id)
+    assert after.state is S.ACCEPTED
+    assert len(broker.orders) == 1
+
+
+def test_crash_recovery_resumes_from_disk(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    o = m.submit(intent())
+    m.close()  # process dies with the order unresolved
+    m2 = oms(tmp_path, broker)
+    assert m2.get(o.client_order_id).state is S.SUBMITTED  # type: ignore[union-attr]
+    m2.sync()
+    broker.fill(o.client_order_id, 10, 100)
+    m2.sync()
+    assert m2.expected_positions() == {"A": 10}
+
+
+def test_cancel_paths(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    new = m.create(intent("N"))
+    assert m.cancel(new.client_order_id).state is S.CANCELLED
+    sent = m.submit(intent("A"))
+    assert m.cancel(sent.client_order_id).state is S.CANCELLED
+    assert m.cancel(sent.client_order_id).state is S.CANCELLED  # idempotent
+    m.submit(intent("B"))
+    m.submit(intent("C"))
+    assert m.cancel_all() == 2
+    assert m.orders(open_only=True) == []
+    with pytest.raises(KeyError):
+        m.cancel("nope")
+
+
+def test_expiry_and_partial_then_cancel(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    a = m.submit(intent("A"))
+    b = m.submit(intent("B"))
+    broker.fill(b.client_order_id, 3, 99)
+    broker.expire_open()
+    m.sync()
+    assert m.get(a.client_order_id).state is S.EXPIRED  # type: ignore[union-attr]
+    got = m.get(b.client_order_id)
+    assert got is not None
+    assert got.state is S.EXPIRED
+    assert got.filled_quantity == 3
+    assert m.orders(session=date(2027, 1, 4), open_only=True) == []
+
+
+def test_illegal_transitions_raise(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    o = m.submit(intent())
+    broker.fill(o.client_order_id, 10, 100)
+    m.sync()
+    filled = broker.get_order(o.client_order_id)
+    assert filled is not None
+    stale = BrokerOrder(o.client_order_id, "x", "A", Side.BUY, 10, S.ACCEPTED, 10, 100)
+    with pytest.raises(IllegalTransitionError):
+        m.apply(stale)
+    assert all(not ALLOWED[s] for s in S if s.is_terminal)
+    assert S.NEW not in set().union(*ALLOWED.values())  # nothing goes back to new
+
+
+def test_transitional_status_keeps_partial(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    o = m.submit(intent())
+    broker.fill(o.client_order_id, 2, 100)
+    m.sync()
+    view = BrokerOrder(o.client_order_id, o.broker_id or "", "A", Side.BUY, 10, S.ACCEPTED, 2, 100)
+    assert m.apply(view).state is S.PARTIALLY_FILLED
+    assert m.sync() == []  # nothing changed
+
+
+def test_missing_accepted_order_is_logged(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    o = m.submit(intent())
+    del broker.orders[o.client_order_id]
+    assert m.sync() == []
+    assert m.events("order_missing_at_broker")[0][2] == {"client_order_id": o.client_order_id}
+
+
+def test_kv_and_events(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    assert m.get_value("halted") is None
+    m.set_value("halted", "loss limit")
+    assert m.get_value("halted") == "loss limit"
+    m.log_event("note", x=1)
+    assert m.events()[-1][1:] == ("note", {"x": 1})
+
+
+def test_invalid_intent_is_not_stored(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    with pytest.raises(ValueError, match="positive"):
+        m.create(intent(qty=0))
+    assert m.orders() == []

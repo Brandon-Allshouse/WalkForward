@@ -91,6 +91,11 @@ module = ["plotly", "plotly.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
+# APScheduler 3 ships no type information; only used by walkforward.live.scheduler.
+module = ["apscheduler", "apscheduler.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
 # pandas_market_calendars ships no type information; wrapped by walkforward.data.calendar.
 module = ["pandas_market_calendars", "pandas_market_calendars.*"]
 ignore_missing_imports = true

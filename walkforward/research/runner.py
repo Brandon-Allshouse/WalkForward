@@ -184,6 +184,11 @@ def _required_symbols(resolved: ResolvedRun) -> list[str]:
     return out
 
 
+def run_symbols(ctx: DataContext, resolved: ResolvedRun) -> list[str]:
+    """Every symbol a run reads: its configured symbols plus what its strategy requires (hedges etc.)."""
+    return list(dict.fromkeys(resolve_symbols(ctx, resolved.run.symbols) + _required_symbols(resolved)))
+
+
 def _data_start(resolved: ResolvedRun, calendar: MarketCalendar) -> date:
     warmup = resolved.run.warmup_sessions
     if not warmup:
@@ -230,7 +235,7 @@ def load_inputs(ctx: DataContext, resolved: ResolvedRun) -> RunInputs:
     """Load a run's data from the cache (offline: raises if anything is missing)."""
     run = resolved.run
     cache, calendar = ctx.cache, ctx.calendar
-    symbols = list(dict.fromkeys(resolve_symbols(ctx, run.symbols) + _required_symbols(resolved)))
+    symbols = run_symbols(ctx, resolved)
     start, end = _data_start(resolved, calendar), resolved.end
     bars = cache.get_bars(symbols, start, end, run.timeframe, feed=run.feed, offline=True).copy()
     all_actions = ctx.actions.read(symbols)

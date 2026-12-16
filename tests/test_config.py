@@ -146,3 +146,38 @@ def test_data_config_rejects_bad_values(data: dict[str, Any]) -> None:
     cfg["data"] = data
     with pytest.raises(ValidationError):
         SystemConfig.model_validate(cfg)
+
+
+def test_paper_config_validates_sleeves() -> None:
+    from datetime import date, time
+
+    from walkforward.config import LiveOrderType, PaperConfig, SleeveConfig
+
+    sleeve = {
+        "name": "a",
+        "strategy_config": "configs/strategies/xs_reversal.yaml",
+        "feed": "sip",
+        "start": date(2026, 12, 17),
+        "order_type": "limit_on_open",
+    }
+    cfg = PaperConfig.model_validate({"sleeves": [sleeve], "decision_time": "16:25"})
+    assert cfg.decision_time == time(16, 25)
+    assert cfg.sleeves[0].order_type is LiveOrderType.LIMIT_ON_OPEN
+    assert cfg.sleeves[0].risk.max_gross_exposure == 1.0
+    shadow = {"name": "a", "strategy_config": "x.yaml", "feed": "iex", "start": date(2026, 12, 17)}
+    with pytest.raises(ValueError, match="unique"):
+        PaperConfig.model_validate({"sleeves": [sleeve], "shadows": [shadow]})
+    with pytest.raises(ValueError, match="own paper account"):
+        PaperConfig.model_validate({"sleeves": [sleeve, {**sleeve, "name": "b"}]})
+    # A disabled sleeve may share keys (it only runs as a shadow).
+    PaperConfig.model_validate({"sleeves": [sleeve, {**sleeve, "name": "b", "enabled": False}]})
+    with pytest.raises(ValueError, match="less than or equal"):
+        SleeveConfig.model_validate({**sleeve, "risk": {"max_gross_exposure": 1.5}})
+
+
+def test_system_yaml_has_paper_sleeves() -> None:
+    cfg = load_system_config()
+    assert {s.name for s in cfg.paper.sleeves} >= {"xs_reversal_long", "orb_probe"}
+    paths = [s.strategy_config for s in cfg.paper.sleeves] + [s.strategy_config for s in cfg.paper.shadows]
+    for path in paths:
+        assert path.exists(), path

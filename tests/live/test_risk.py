@@ -1,0 +1,131 @@
+"""Pre-trade risk: each rule vetoes, reducing orders pass, hand-computed limits."""
+
+from __future__ import annotations
+
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+
+from walkforward.config import RiskLimits
+from walkforward.engine.orders import Side
+from walkforward.live.brokers.base import LiveOrderKind, LiveTif, OrderState
+from walkforward.live.oms import OrderIntent, StoredOrder
+from walkforward.live.risk import RiskContext, RiskManager
+
+NOW = datetime(2027, 1, 4, 15, 0, tzinfo=UTC)
+LIMITS = RiskLimits(
+    max_position_fraction=0.10,
+    max_order_value=15_000,
+    max_orders_per_minute=3,
+    max_gross_exposure=1.0,
+    price_collar=0.02,
+    max_daily_loss=0.03,
+)
+
+
+def intent(
+    symbol: str = "A", side: Side = Side.BUY, qty: float = 50, limit: float | None = 100.0
+) -> OrderIntent:
+    kind = LiveOrderKind.LIMIT if limit else LiveOrderKind.MARKET
+    return OrderIntent(date(2027, 1, 4), NOW, symbol, side, qty, kind, LiveTif.DAY, 100.0, limit)
+
+
+def working(symbol: str, side: Side, qty: float, limit: float = 100.0) -> StoredOrder:
+    return StoredOrder(
+        f"wf-{symbol}{side}", "s", "v", date(2027, 1, 4), NOW, symbol, side, qty, LiveOrderKind.LIMIT,
+        LiveTif.DAY, limit, None, 100.0, "strategy", OrderState.ACCEPTED, "b", 0.0, None, "",
+    )  # fmt: skip
+
+
+def ctx(
+    positions: dict[str, float] | None = None,
+    orders: list[StoredOrder] | None = None,
+    equity: float = 100_000,
+    buying_power: float = 100_000,
+    prices: dict[str, float] | None = None,
+    untradable: frozenset[str] = frozenset(),
+) -> RiskContext:
+    return RiskContext(
+        equity=equity,
+        buying_power=buying_power,
+        positions=positions or {},
+        prices=prices or {"A": 100.0, "B": 100.0, "C": 100.0},
+        open_orders=orders or [],
+        tradable=lambda s: s not in untradable,
+    )
+
+
+def rule(intent_: OrderIntent, context: RiskContext, rm: RiskManager | None = None) -> str | None:
+    veto = (rm or RiskManager(LIMITS)).check(intent_, context, NOW)
+    return None if veto is None else veto.rule
+
+
+def test_ok_order_passes() -> None:
+    assert rule(intent(), ctx()) is None  # 50 x 100 = 5% of equity
+
+
+@pytest.mark.parametrize(
+    ("order", "context", "expected"),
+    [
+        (intent(), ctx(untradable=frozenset({"A"})), "not_tradable"),
+        (intent(symbol="Z"), ctx(), "no_price"),
+        (intent(limit=102.5), ctx(), "price_collar"),
+        (intent(limit=97.9), ctx(), "price_collar"),
+        (intent(side=Side.SELL, qty=10), ctx(), "short"),
+        (intent(limit=None), ctx(), "market_order"),
+        (intent(qty=200, limit=100.0), ctx(equity=1e7, buying_power=1e7), "order_value"),
+        (intent(qty=60), ctx({"A": 50}), "position"),  # 110 shares = 11%
+        (intent(qty=40), ctx(orders=[working("A", Side.BUY, 80)]), "position"),  # pending counts
+        (intent(qty=60), ctx({"B": 950}), "gross"),  # 95% + 6% > 1x
+        (intent(qty=60), ctx({"B": 900}, orders=[working("C", Side.BUY, 50)]), "gross"),
+        (intent(qty=60), ctx(buying_power=5_000), "buying_power"),
+        (intent(qty=30), ctx(buying_power=5_000, orders=[working("B", Side.BUY, 25)]), "buying_power"),
+    ],
+)
+def test_vetoes(order: OrderIntent, context: RiskContext, expected: str) -> None:
+    assert rule(order, context) == expected
+
+
+def test_gross_edge_is_allowed() -> None:
+    assert rule(intent(qty=50), ctx({"B": 950})) is None  # exactly 1.0x
+
+
+def test_reducing_orders_skip_exposure_limits() -> None:
+    # Over every limit already, but selling reduces: allowed (even as a market order).
+    big = ctx({"A": 5_000}, equity=10_000, buying_power=0)
+    assert rule(intent(side=Side.SELL, qty=5_000, limit=None), big) is None
+    # A pending sell already covers the position: a second sell would go short.
+    assert (
+        rule(intent(side=Side.SELL, qty=10), ctx({"A": 10}, orders=[working("A", Side.SELL, 10)])) == "short"
+    )
+    # Selling into a pending buy reduces the net exposure: allowed.
+    assert rule(intent(side=Side.SELL, qty=10), ctx({"A": 10}, orders=[working("A", Side.BUY, 50)])) is None
+
+
+def test_pending_sells_on_other_symbols_do_not_add_gross() -> None:
+    assert rule(intent(qty=50), ctx({"B": 950}, orders=[working("B", Side.SELL, 100)])) is None
+
+
+def test_shorting_enabled_allows_short() -> None:
+    c = ctx()
+    c = RiskContext(c.equity, c.buying_power, c.positions, c.prices, c.open_orders, c.tradable, True)
+    assert rule(intent(side=Side.SELL, qty=10), c) is None
+
+
+def test_order_rate_window() -> None:
+    rm = RiskManager(LIMITS)
+    for i in range(3):
+        rm.record_sent(NOW - timedelta(seconds=50 - i))
+    assert rule(intent(), ctx(), rm) == "order_rate"
+    rm2 = RiskManager(LIMITS)
+    for _ in range(3):
+        rm2.record_sent(NOW - timedelta(seconds=61))
+    assert rule(intent(), ctx(), rm2) is None  # old sends drop out of the window
+
+
+def test_all_violations_are_listed() -> None:
+    rm = RiskManager(LIMITS)
+    rules = [v.rule for v in rm._violations(intent(symbol="Z"), ctx(untradable=frozenset({"Z"})), NOW)]
+    assert rules == ["not_tradable", "no_price"]  # stops at no price: nothing else can be checked
+    rules = [v.rule for v in rm._violations(intent(qty=200, limit=None), ctx(buying_power=1_000), NOW)]
+    assert rules == ["market_order", "order_value", "position", "buying_power"]

@@ -96,3 +96,54 @@ research:                  # evaluation and robustness thresholds (SPEC §7, §1
   min_positive_month_share: 0.5
   plateau_min_ratio: 0.5            # neighbouring parameters keep at least half the best Sharpe
   min_deflated_sharpe: 0.95
+
+paper:                     # paper trading (SPEC §8, §12.2); times are America/New_York
+  state_dir: data/live     # OMS databases, strategy state, decisions, shadow results (git-ignored)
+  logs_dir: logs
+  decision_time: "16:20"   # daily sleeves decide once the session's SIP bars are final (16 min delay)
+  submit_time: "09:20"     # daily sleeves send opening-auction orders (Alpaca accepts opg until 09:28)
+  fill_check_time: "09:45"
+  eod_time: "16:30"        # reconciliation, shadow comparison, parity check, daily summary
+  reconcile_minutes: 15
+  poll_seconds: 60         # intraday loop: poll the latest IEX minute bars
+  stale_bar_seconds: 180   # intraday: no trading if the newest bar is older than this
+  max_clock_drift_seconds: 5.0
+  parity_tolerance: 1.0e-9
+  sleeves:
+    - name: xs_reversal_long          # the champion: best baseline (milestone 3), main paper account
+      strategy_config: configs/strategies/xs_reversal.yaml
+      feed: sip
+      start: 2026-12-17
+      keys: ALPACA
+      order_type: limit_on_open
+      limit_offset_bps: 300.0         # opening auction: buy limit 3% above / sell 3% below the last close
+      risk:
+        max_position_fraction: 0.11   # 10% targets plus drift between decision and fill
+        max_order_value: 15000.0
+        max_orders_per_minute: 30
+        max_gross_exposure: 1.0
+        price_collar: 0.05            # opening auction: limit 5% through yesterday's close
+        max_daily_loss: 0.05
+    - name: orb_probe                 # intraday execution probe (second paper account): real minute fills
+      strategy_config: configs/strategies/orb.yaml
+      feed: iex
+      start: 2026-12-17
+      keys: ALPACA_INTRADAY
+      order_type: marketable_limit
+      limit_offset_bps: 10.0
+      risk:
+        max_position_fraction: 0.11
+        max_order_value: 15000.0
+        max_orders_per_minute: 30
+        max_gross_exposure: 1.0
+        price_collar: 0.01
+        max_daily_loss: 0.03
+  shadows:                 # forward P&L through the simulated broker, no orders (max 3 challengers)
+    - name: vwap_reversion_shadow
+      strategy_config: configs/strategies/vwap_reversion.yaml
+      feed: iex
+      start: 2026-12-17
+    - name: overnight_shadow
+      strategy_config: configs/strategies/overnight.yaml
+      feed: iex
+      start: 2026-12-17
