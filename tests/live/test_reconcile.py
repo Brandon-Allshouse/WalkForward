@@ -82,6 +82,26 @@ def test_cash_difference_only_warns(tmp_path: Path) -> None:
     assert [(x.kind, x.severity) for x in report.mismatches] == [("cash", Severity.WARN)]
 
 
+def test_sell_fees_are_allowed_one_way(tmp_path: Path) -> None:
+    # 2026-12-17: Alpaca deducted ~$2.25 of regulatory fees on ORB's sales; the ledger has no fees
+    broker = SimLiveBroker(cash=100_000)
+    m = make(tmp_path, broker)
+    reconcile(m, broker, T0)
+    buy = m.submit(intent(qty=500))
+    broker.fill(buy.client_order_id, 500, 100)
+    sell = m.submit(
+        OrderIntent(date(2027, 1, 4), T0, "A", Side.SELL, 500, LiveOrderKind.LIMIT, LiveTif.DAY, 100.0, 100.0)
+    )
+    broker.fill(sell.client_order_id, 500, 100)  # $50,000 sold: up to $2.50 of fees at 0.5 bps
+    broker.cash -= 2.25 + 1.0  # fees, plus the $1 general tolerance
+    assert reconcile(m, broker, T0, sell_fee_bps=0.5).mismatches == []
+    assert reconcile(m, broker, T0).mismatches != []  # without the allowance: a warning
+    broker.cash -= 0.5  # beyond fees and tolerance
+    assert [x.kind for x in reconcile(m, broker, T0, sell_fee_bps=0.5).mismatches] == ["cash"]
+    broker.cash += 3.75 + 1.5  # the broker has more than we expect: never explained by fees
+    assert [x.kind for x in reconcile(m, broker, T0, sell_fee_bps=0.5).mismatches] == ["cash"]
+
+
 def test_crash_mid_order_reconciles_after_restart(tmp_path: Path) -> None:
     broker = SimLiveBroker()
     m = make(tmp_path, broker)

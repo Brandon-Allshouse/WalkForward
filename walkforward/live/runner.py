@@ -171,7 +171,7 @@ class SleeveRunner:
         return self.ready
 
     def reconcile(self, now: datetime) -> ReconcileReport:
-        report = reconcile(self.oms, self.broker, now)
+        report = reconcile(self.oms, self.broker, now, sell_fee_bps=self.paper.sell_fee_bps)
         self._last_reconcile = now
         self.oms.log_event("reconcile", ok=report.ok, summary=report.summary())
         if not report.ok:
@@ -230,7 +230,8 @@ class SleeveRunner:
             self.oms.log_event(
                 "veto", client_order_id=order.client_order_id, rule=veto.rule, detail=veto.detail
             )
-            self.alerter.warn(f"{self.cfg.name}: order vetoed ({veto.rule})", veto.detail)
+            if veto.rule not in self.paper.quiet_veto_rules:
+                self.alerter.warn(f"{self.cfg.name}: order vetoed ({veto.rule})", veto.detail)
             return None
         self.risk.record_sent(now)
         sent = self.oms.send(order.client_order_id)
@@ -556,6 +557,14 @@ class SleeveRunner:
             report.notes.append(f"NOT FLAT at the close: {', '.join(sorted(rec.positions))}")
             self.alerter.critical(
                 f"{self.cfg.name}: not flat after the close", ", ".join(sorted(rec.positions))
+            )
+        vetoes: dict[str, int] = {}
+        for at, _, detail in self.oms.events("veto"):
+            if at.astimezone(tz).date() == session:
+                vetoes[detail["rule"]] = vetoes.get(detail["rule"], 0) + 1
+        if vetoes:
+            report.notes.append(
+                "orders refused by risk checks: " + ", ".join(f"{n} {r}" for r, n in sorted(vetoes.items()))
             )
         if self.halted():
             report.notes.append(f"halted: {self.halted()}")

@@ -212,6 +212,23 @@ def test_risk_veto_cancels_order(daily) -> None:  # type: ignore[no-untyped-def]
     assert [e[2]["rule"] for e in vetoes] == ["not_tradable"]
 
 
+def test_capacity_vetoes_are_counted_not_alerted(daily, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    # ORB's 11th breakout hits the gross cap every busy day: an alert per order was noise
+    make, clock, broker, _ = daily
+    runner = make()
+    runner.paper = runner.paper.model_copy(update={"quiet_veto_rules": ["not_tradable"]})
+    runner.startup()
+    runner.decide(SESSIONS[2])
+    broker.untradable.add("AAA")
+    at(clock, broker, utc(SESSIONS[3], 9, 20))
+    assert runner.submit_pending() == 1
+    log = tmp_path / "logs" / "alerts.log"
+    assert "order vetoed" not in (log.read_text(encoding="utf-8") if log.exists() else "")
+    at(clock, broker, utc(SESSIONS[3], 16, 30))
+    assert "orders refused by risk checks: 1 not_tradable" in runner.end_of_day(SESSIONS[3]).line()
+    runner.close()
+
+
 def test_rejection_is_alerted(daily) -> None:  # type: ignore[no-untyped-def]
     make, clock, broker, _ = daily
     runner = make()

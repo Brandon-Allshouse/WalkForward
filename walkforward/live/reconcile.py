@@ -64,9 +64,17 @@ class ReconcileReport:
 
 
 def reconcile(
-    oms: OrderManager, broker: Broker, now: datetime, *, cash_tolerance: float = 1.0
+    oms: OrderManager,
+    broker: Broker,
+    now: datetime,
+    *,
+    cash_tolerance: float = 1.0,
+    sell_fee_bps: float = 0.0,
 ) -> ReconcileReport:
-    """Compare the OMS with the broker account (after syncing every open order)."""
+    """Compare the OMS with the broker account (after syncing every open order).
+
+    The ledger has no fees; the broker deducts regulatory fees on sales (SEC fee, FINRA TAF), so its
+    cash may fall short of ours by up to `sell_fee_bps` of everything sold, never the other way."""
     oms.sync()
     account = broker.account()
     actual = {s: p.quantity for s, p in broker.positions().items() if abs(p.quantity) > QTY_TOLERANCE}
@@ -99,8 +107,11 @@ def reconcile(
     for cid in sorted(ours_open - broker_open):
         mismatches.append(Mismatch("missing_order", cid, "open", "not open at broker"))
     if baseline is not None:
-        expected_cash = float(baseline) - sum(f.signed_quantity * f.price for f in oms.fills())
-        if abs(expected_cash - account.cash) > cash_tolerance:
+        fills = oms.fills()
+        expected_cash = float(baseline) - sum(f.signed_quantity * f.price for f in fills)
+        sold = sum(-f.signed_quantity * f.price for f in fills if f.signed_quantity < 0)
+        shortfall = expected_cash - account.cash  # > 0: the broker has less (fees)
+        if not -cash_tolerance <= shortfall <= cash_tolerance + sold * sell_fee_bps * 1e-4:
             mismatches.append(
                 Mismatch("cash", "account", round(expected_cash, 2), round(account.cash, 2), Severity.WARN)
             )

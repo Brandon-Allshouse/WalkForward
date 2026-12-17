@@ -345,6 +345,12 @@ class PaperConfig(StrictModel):
     # symbol (shares held by an open stop make an exit sell fail); unconfirmed -> retried next bar
     cancel_confirm_seconds: float = Field(default=5.0, ge=0)
     max_clock_drift_seconds: float = Field(default=5.0, gt=0)
+    # reconciliation: regulatory fees on sales (SEC ~0.28 bps + FINRA TAF) the ledger does not model;
+    # the broker's cash may be this much of all sales below ours without a warning
+    sell_fee_bps: float = Field(default=0.5, ge=0)
+    # expected capacity limits (e.g. ORB's 10th position fills the gross cap): logged and counted in
+    # the daily summary instead of an alert per refused order
+    quiet_veto_rules: list[str] = Field(default_factory=lambda: ["gross"])
     # watchdog: a job still running after this long gets every thread's stack written to
     # <logs_dir>/stalls.log and a critical alert (the intraday loop normally takes well under a minute;
     # the end-of-day job several minutes)
