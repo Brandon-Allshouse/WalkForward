@@ -138,6 +138,36 @@ class AgentConfig(StrictModel):
     max_event_runs_per_month: int = Field(default=2, ge=0)
     max_trials_per_session: int = Field(default=50, ge=1)
     unproductive_weeks_before_alert: int = Field(default=3, ge=1)
+    # the only data the agent container mounts: data/ cut at the research cutoff (§9.4), refreshed
+    # nightly by the retrainer service at this hour (paper.timezone)
+    research_dir: Path = Path("data/research")
+    snapshot_hour: int = Field(default=2, ge=0, le=23)
+    # what the agent may run without asking (`--permission-mode dontAsk` refuses everything else);
+    # deny rules for protected paths and secrets live in its settings file (agent/settings.json)
+    allowed_tools: list[str] = Field(
+        default_factory=lambda: [
+            "Read",
+            "Edit",
+            "Write",
+            "Glob",
+            "Grep",
+            "Bash(wf *)",
+            "Bash(uv run wf *)",
+            "Bash(pytest *)",
+            "Bash(uv run pytest *)",
+            "Bash(ruff *)",
+            "Bash(uv run ruff *)",
+            "Bash(mypy *)",
+            "Bash(uv run mypy *)",
+            "Bash(git *)",
+            "Bash(gh pr create *)",
+        ]
+    )
+    timeout_minutes: int = Field(default=120, ge=1)  # killed after this; its cost counted at the cap
+    # `wf agent run --scheduled`: the weekly research run, after Saturday's digest (paper.timezone)
+    weekday: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] = "sun"
+    hour: int = Field(default=8, ge=0, le=23)
+    runs_log_dir: Path = Path("logs/agent")  # each run's raw JSON output
 
     @model_validator(mode="after")
     def _runs_fit_budget(self) -> AgentConfig:

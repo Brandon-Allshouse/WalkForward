@@ -1,17 +1,20 @@
-"""`wf agent budget` on a temp registry."""
+"""`wf agent budget` on a temp registry; `wf agent snapshot` on temp folders."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import ClassVar
 
 import pytest
 from typer.testing import CliRunner
 
 from walkforward.agent import cli
+from walkforward.agent.runner import AgentResult, AgentSetupError
 from walkforward.cli import app
 from walkforward.config import load_system_config
 from walkforward.research.registry import Registry
+from walkforward.secrets import Secrets
 
 runner = CliRunner()
 REPO = Path(__file__).resolve().parents[2]
@@ -34,3 +37,121 @@ def test_budget(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     result = runner.invoke(app, ["agent", "budget"])
     assert "spent $2.25 of $15.00" in result.output
     assert "2027-03-15 12:00 weekly  sonnet   $ 2.25  41 turns  10.0 min  ok  2 hypotheses" in result.output
+
+
+def test_snapshot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    base = load_system_config(REPO / "configs" / "system.yaml")
+    data = base.data.model_copy(update={"root": tmp_path / "data"})
+    agent = base.agent.model_copy(update={"research_dir": tmp_path / "data" / "research"})
+    system = base.model_copy(update={"data": data, "agent": agent})
+    monkeypatch.setattr(cli, "_system", lambda: system)
+    monkeypatch.setattr(cli, "_now", lambda: datetime(2027, 1, 1, 3, tzinfo=UTC))  # 2026-12-31 in New York
+    result = runner.invoke(app, ["agent", "snapshot"])
+    assert result.exit_code == 0, result.output
+    assert "research snapshot through 2026-06-30" in result.output  # six months before 12-31
+    assert (tmp_path / "data" / "research" / "SNAPSHOT.json").exists()
+
+
+def _service_system(tmp_path: Path):  # type: ignore[no-untyped-def]
+    base = load_system_config(REPO / "configs" / "system.yaml")
+    research = base.research.model_copy(update={"registry": tmp_path / "r.db"})
+    paper = base.paper.model_copy(update={"logs_dir": tmp_path / "logs"})
+    return base.model_copy(update={"research": research, "paper": paper})
+
+
+class FakeRunner:
+    outcome = "ok"
+    fail = False
+
+    prepared: ClassVar[list[object]] = []
+
+    def __init__(self, cfg, registry, *, root, environ, prepare) -> None:  # type: ignore[no-untyped-def]
+        self.root, self.environ = root, environ
+        FakeRunner.prepared.append(prepare)
+
+    def run(self, mode, *, cwd):  # type: ignore[no-untyped-def]
+        if FakeRunner.fail:
+            raise AgentSetupError("agent files missing: agent/AGENT.md")
+        return AgentResult(mode, "sonnet", FakeRunner.outcome, 1.5, 20, 600.0, "one hypothesis")
+
+
+@pytest.fixture
+def service(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
+    system = _service_system(tmp_path)
+    monkeypatch.setattr(cli, "_system", lambda: system)
+    monkeypatch.setattr(cli, "load_secrets", Secrets)  # no real alert channels in tests
+    monkeypatch.setattr(cli, "AgentRunner", FakeRunner)
+    FakeRunner.outcome, FakeRunner.fail = "ok", False
+    return system
+
+
+def test_run_once_alerts_the_outcome(service, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    result = runner.invoke(app, ["agent", "run"])
+    assert result.exit_code == 0, result.output
+    assert "agent weekly run: ok, $1.50, 20 turns, 10.0 min: one hypothesis" in result.output
+    alerts = (tmp_path / "logs" / "alerts.log").read_text(encoding="utf-8")
+    assert "agent weekly run finished" in alerts
+    FakeRunner.outcome = "error_max_turns"
+    runner.invoke(app, ["agent", "run", "--mode", "triage"])
+    assert "agent triage run: error_max_turns" in (tmp_path / "logs" / "alerts.log").read_text(
+        encoding="utf-8"
+    )
+    assert runner.invoke(app, ["agent", "run", "--mode", "daily"]).exit_code == 2
+
+
+def test_run_that_cannot_start(service, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    FakeRunner.fail = True
+    result = runner.invoke(app, ["agent", "run"])
+    assert result.exit_code == 1
+    assert "agent weekly run could not start" in (tmp_path / "logs" / "alerts.log").read_text(
+        encoding="utf-8"
+    )
+
+
+def test_scheduled_service(service, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    FakeRunner.fail = True  # a failing run must not stop the service
+
+    class Sched:
+        def __init__(self, job) -> None:  # type: ignore[no-untyped-def]
+            self.job = job
+
+        def start(self) -> None:
+            self.job()
+            raise KeyboardInterrupt
+
+    real = cli.build_agent_scheduler
+    monkeypatch.setattr(cli, "build_agent_scheduler", lambda system, job: Sched(job))
+    result = runner.invoke(app, ["agent", "run", "--scheduled"])
+    assert result.exit_code == 0, result.output
+    assert "weekly research run on sun at 08:00" in result.output
+    assert "stopped" in result.output
+    [job] = real(service, lambda: None).get_jobs()
+    assert "day_of_week='sun'" in str(job.trigger)
+    assert "hour='8'" in str(job.trigger)
+
+
+def test_environment_reads_dotenv_under_the_process(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    assert "WF_TEST_ONLY" not in cli._environ()
+    (tmp_path / ".env").write_text("WF_TEST_ONLY=from-file\nWF_TEST_BOTH=file\n", encoding="utf-8")
+    monkeypatch.setenv("WF_TEST_BOTH", "process")
+    env = cli._environ()
+    assert env["WF_TEST_ONLY"] == "from-file"
+    assert env["WF_TEST_BOTH"] == "process"
+
+
+def test_clone_url_resets_only_a_separate_workdir(service, tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.chdir(tmp_path)
+    url = "https://github.com/o/r.git"
+    refused = runner.invoke(app, ["agent", "run", "--clone-url", url])  # --workdir . is this folder
+    assert refused.exit_code == 2
+    assert "not this folder" in refused.output
+    FakeRunner.prepared.clear()
+    assert runner.invoke(app, ["agent", "run", "--clone-url", url, "--workdir", "clone"]).exit_code == 0
+    assert runner.invoke(app, ["agent", "run"]).exit_code == 0
+    assert callable(FakeRunner.prepared[0])
+    assert FakeRunner.prepared[1] is None  # no URL: the workdir is used as it is
+    calls: list[tuple[Path, str]] = []
+    monkeypatch.setattr(cli, "refresh_clone", lambda path, u: calls.append((path, u)))
+    FakeRunner.prepared[0](Path("clone"))
+    assert calls == [(Path("clone"), url)]

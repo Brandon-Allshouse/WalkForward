@@ -892,6 +892,49 @@ writing new experiments. It proposes; counted trials, the holdout evaluator and 
    (triage) runs capped at 2 a month; autonomy `off` refuses all. `wf agent budget` shows the gate and
    recent runs. The repo config now starts the agent in `propose` (SPEC §9.4 updated).
 
+### M7 step 4: the agent (branch `m7-agent-runner`, 2026-12-17)
+1. **Research snapshot (done):** `walkforward/agent/snapshot.py`, `wf agent snapshot`, and a nightly
+   job (02:00 ET, `agent.snapshot_hour`) in the retrainer service (one worker: never alongside a
+   retrain). Writes `data/research/` from `data/`, cut at the research cutoff:
+   - bars: minute months wholly before the cutoff copied once (again only when their hash changes),
+     the cutoff's month and the daily files rewritten truncated, later months dropped; its own
+     `manifest.sqlite` (hashes of the copies, coverage clipped at the cutoff);
+   - actions (ex_date), universe (decision and effective date) and S&P changes (date) cut;
+     Alpaca assets and the symbol directory copied whole (current listings, no dates to cut by);
+   - feature stores: copied when rebuilt; **stores built past the cutoff are left out** (their prices
+     are adjusted as of their end, so a later split would show in earlier rows); labels resolving
+     after the cutoff are blanked (defence in depth: the builder blanks them at its end already).
+   First real run: about 7 GB; later nights touch only the cutoff's month and the daily files.
+2. **Launcher (done):** `walkforward/agent/runner.py`, `wf agent run [--mode weekly|triage]
+   [--scheduled]`. Budget gate -> clone reset -> `claude -p <prompt> --model --append-system-prompt-file
+   AGENT.md --settings settings.json --permission-mode dontAsk --allowedTools <agent.allowed_tools>
+   --max-turns --max-budget-usd --output-format json --no-session-persistence` (flags checked against
+   the Claude Code CLI reference, 2026-12-17) -> result judged by `is_error`/`subtype`, not the exit
+   code -> registry `agent_runs` -> raw output in `logs/agent/` -> one alert. A timeout
+   (`agent.timeout_minutes`, 120) is counted at the run's cap. Subscription auth passes only
+   `CLAUDE_CODE_OAUTH_TOKEN` (an API key would take precedence) and never `--bare` (it ignores the
+   OAuth token). **The agent's process gets an environment allowlist** (no broker keys, no webhook)
+   and `PYTHONPATH` on its clone: its own code, the image's dependencies; the launcher and guardrails
+   always run from the image.
+3. **Clone (done):** `walkforward/agent/clone.py`: before each run the container's clone is reset
+   to `origin/main` (`gh auth setup-git` with `GH_TOKEN`, so the token is never written to disk);
+   `--clone-url` is refused when `--workdir` is the folder `wf` runs in (it would reset the human's
+   tree).
+4. **Settings (done):** `walkforward/agent/settings.py`, `wf agent settings` writes the local
+   `agent/settings.json`: an `Edit` deny for every protected path (from `protected_paths.PROTECTED`,
+   so it can't drift from CI), `Read` denies for `.env` and `/proc`, and denied commands (`wf
+   evaluate`, `wf paper`, `wf live`, `wf fetch`, force pushes, pushes to main, `gh pr merge`, `gh
+   api`). The agent never runs the holdout evaluator: its PR names a candidate and a human decides.
+5. **Container (built, not yet run end to end):** Dockerfile `agent` target (deps with dev tools,
+   Node, Claude Code, git, gh); compose `agent` on an internal network (no route out) and
+   `agent-proxy` (squid allowlist: Anthropic, GitHub, Discord); only the needed variables are passed
+   (never the whole `.env`); mounts: its clone (named volume), `data/research` as the clone's
+   `data/`, `experiments/` (registry), `logs/`, `agent/` read-only. `make agent-up`, `make agent-run`.
+6. **Local instructions (done, git-ignored):** `agent/AGENT.md`, `agent/prompts/weekly.md`,
+   `agent/prompts/triage.md`.
+7. **Waiting on:** the agent's fine-grained GitHub token (`AGENT_GITHUB_TOKEN`) for the clone,
+   pushes and PRs; then an end-to-end run.
+
 ## Incident 2026-12-17: model sleeve's first session
 
 1. **09:30 ET, every intraday cycle failed with `FileNotFoundError: configs\features\intraday_v1.yaml`.**

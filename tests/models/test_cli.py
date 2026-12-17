@@ -146,18 +146,24 @@ def test_retrain_command(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type:
     started: list[str] = []
 
     class Sched:
-        def __init__(self, job) -> None:  # type: ignore[no-untyped-def]
-            self.job = job
+        def __init__(self, job, snapshot_job) -> None:  # type: ignore[no-untyped-def]
+            self.jobs = [job, snapshot_job]
 
         def start(self) -> None:
-            self.job()
+            for job in self.jobs:
+                job()
             started.append("ran")
             raise KeyboardInterrupt
 
-    monkeypatch.setattr(cli, "build_retrain_scheduler", lambda system, job: Sched(job))
+    monkeypatch.setattr(cli, "build_retrain_scheduler", lambda system, j, s: Sched(j, s))
+    monkeypatch.setattr(
+        cli, "snapshot_now", lambda system, today: SimpleNamespace(line=lambda: "snapshot ok")
+    )
     result = runner.invoke(app, ["retrain", "--scheduled", "--config", "b.yaml"])
     assert result.exit_code == 0, result.output
     assert "retrainer running: 1 config(s), first sat of each month" in result.output
+    assert "research snapshot nightly at 02:00" in result.output
+    assert "snapshot ok" in result.output
     assert started == ["ran"]
     assert "stopped" in result.output
 
@@ -165,7 +171,13 @@ def test_retrain_command(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type:
 def test_retrain_schedule_and_once(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
     system, _, _ = env
     sched = cli.build_retrain_scheduler(system, lambda: None)
-    [job] = sched.get_jobs()
+    [job] = sched.get_jobs()  # no snapshot job unless given
+    assert [j.id for j in cli.build_retrain_scheduler(system, lambda: None, lambda: None).get_jobs()] == [
+        "retrain",
+        "snapshot",
+    ]
+    nightly = cli.build_retrain_scheduler(system, lambda: None, lambda: None).get_job("snapshot")
+    assert "hour='2'" in str(nightly.trigger)
     trigger = str(job.trigger)
     assert "day='1-7'" in trigger
     assert "day_of_week='sat'" in trigger

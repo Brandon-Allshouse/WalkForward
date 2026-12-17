@@ -90,7 +90,6 @@ app.command("market")(market)
 # (typer app, command name, milestone that implements it, help text)
 _STUBS: list[tuple[typer.Typer, str, int, str]] = [
     (app, "promote", 6, "Show promotion gate status."),
-    (agent_app, "run", 7, "Run a budget-gated research session."),
     (live_app, "readiness", 9, "Go-live gate report (advisory)."),
     (live_app, "approve", 10, "Approve a version for live trading (human, interactive)."),
     (live_app, "status", 9, "Live status."),

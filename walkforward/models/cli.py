@@ -14,9 +14,11 @@ from pathlib import Path
 from typing import Annotated
 
 import typer
+from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 
+from walkforward.agent.snapshot import snapshot_now
 from walkforward.config import SystemConfig, load_system_config
 from walkforward.data import service
 from walkforward.data.corporate_actions import CacheMissError
@@ -194,17 +196,32 @@ def retrain_cmd(
         for line in retrain_once(system, configs, _today()):
             typer.echo(line)
 
-    sched = build_retrain_scheduler(system, job)
-    typer.echo(f"retrainer running: {len(configs)} config(s), first {system.retrain.weekday} of each month")
+    def snapshot_job() -> None:
+        typer.echo(snapshot_now(system, _today()).line())
+
+    sched = build_retrain_scheduler(system, job, snapshot_job)
+    typer.echo(
+        f"retrainer running: {len(configs)} config(s), first {system.retrain.weekday} of each month; "
+        f"research snapshot nightly at {system.agent.snapshot_hour:02d}:00"
+    )
     try:
         sched.start()
     except (KeyboardInterrupt, SystemExit):
         typer.echo("stopped")
 
 
-def build_retrain_scheduler(system: SystemConfig, job: Callable[[], object]) -> BlockingScheduler:
+def build_retrain_scheduler(
+    system: SystemConfig, job: Callable[[], object], snapshot_job: Callable[[], object] | None = None
+) -> BlockingScheduler:
+    """Monthly retraining; with `snapshot_job`, also the agent's nightly research snapshot (§9.4).
+    One worker: a retrain and a snapshot never run at once."""
     r, tz = system.retrain, system.paper.timezone
-    sched = BlockingScheduler(timezone=tz)
+    sched = BlockingScheduler(timezone=tz, executors={"default": ThreadPoolExecutor(max_workers=1)})
     trigger = CronTrigger(day="1-7", day_of_week=r.weekday, hour=r.hour, minute=0, timezone=tz)
     sched.add_job(job, trigger, id="retrain", max_instances=1, coalesce=True, misfire_grace_time=3600)
+    if snapshot_job is not None:
+        nightly = CronTrigger(hour=system.agent.snapshot_hour, minute=0, timezone=tz)
+        sched.add_job(
+            snapshot_job, nightly, id="snapshot", max_instances=1, coalesce=True, misfire_grace_time=3600
+        )
     return sched
