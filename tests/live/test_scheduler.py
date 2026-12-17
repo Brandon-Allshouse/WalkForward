@@ -207,6 +207,8 @@ def test_schedule_and_guarded_jobs(svc) -> None:  # type: ignore[no-untyped-def]
         "submit",
         "fill_check",
         "eod",
+        "review",
+        "digest",
         "intraday",
         "heartbeat",
     }
@@ -366,3 +368,34 @@ def test_parity_refreshes_the_cache_first(svc, monkeypatch) -> None:  # type: ig
     )
     assert service._parity(s, session) == "ok"
     assert calls == ["refresh", "historical"]
+
+
+def test_daily_review_job(svc, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.system = service.system.model_copy(
+        update={"review": service.system.review.model_copy(update={"reports_dir": tmp_path / "review"})}
+    )
+    service.startup()
+    at(clock, broker, utc(date(2016, 6, 29), 17, 30))
+    summary = service.review()
+    assert summary.startswith("0 anomalies")
+    assert "bh: equity" in summary
+    assert (tmp_path / "review" / "2016-06-29.md").exists()
+    assert "Daily review 2016-06-29" in alerts(service)
+    assert "daily review 2016-06-29" in (tmp_path / "live" / "journal.md").read_text(encoding="utf-8")
+    at(clock, broker, utc(date(2016, 7, 4), 17, 30))
+    assert service.review() == ""  # a holiday
+    assert "review" in {job.id for job in build_scheduler(service).get_jobs()}
+
+
+def test_weekly_digest_job(svc, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    review = service.system.review.model_copy(update={"digest_path": tmp_path / "context" / "digest.md"})
+    service.system = service.system.model_copy(update={"review": review})
+    at(clock, broker, utc(date(2016, 7, 2), 6, 0))  # a Saturday: the week ends with Friday's session
+    path = Path(service.digest())
+    assert path == tmp_path / "context" / "digest.md"
+    assert path.read_text(encoding="utf-8").startswith("# Weekly digest 2016-06-27 to 2016-07-01")
+    trigger = str(build_scheduler(service).get_job("digest").trigger)
+    assert "day_of_week='sat'" in trigger
+    assert "hour='6'" in trigger

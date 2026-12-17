@@ -14,21 +14,23 @@ from typing import Annotated
 import typer
 
 from walkforward import __version__
+from walkforward.agent.cli import agent_app
 from walkforward.config import config_hash, load_system_config
 from walkforward.costs.cli import costs_app
 from walkforward.data.cli import data_app, fetch, universe_app
 from walkforward.live.cli import alerts_app, collect, paper_app
 from walkforward.models.cli import features_app, market, retrain_cmd, train
+from walkforward.monitoring.cli import review_app
 from walkforward.research import cli as research_cli
 
 NOT_IMPLEMENTED_EXIT = 2
 
 app = typer.Typer(name="wf", help="walkforward: short-term trading research system.", no_args_is_help=True)
-review_app = typer.Typer(help="Deterministic reviews (no LLM).", no_args_is_help=True)
-agent_app = typer.Typer(help="Budget-gated research agent.", no_args_is_help=True)
 live_app = typer.Typer(help="Live trading readiness and control (human only).", no_args_is_help=True)
 tax_app = typer.Typer(help="Tax ledger export.", no_args_is_help=True)
 config_app = typer.Typer(help="Configuration.", no_args_is_help=True)
+
+
 for _name, _sub in (
     ("features", features_app),
     ("review", review_app),
@@ -88,9 +90,7 @@ app.command("market")(market)
 # (typer app, command name, milestone that implements it, help text)
 _STUBS: list[tuple[typer.Typer, str, int, str]] = [
     (app, "promote", 6, "Show promotion gate status."),
-    (review_app, "daily", 7, "Deterministic daily review."),
     (agent_app, "run", 7, "Run a budget-gated research session."),
-    (agent_app, "budget", 7, "Show this month's agent spend vs cap."),
     (live_app, "readiness", 9, "Go-live gate report (advisory)."),
     (live_app, "approve", 10, "Approve a version for live trading (human, interactive)."),
     (live_app, "status", 9, "Live status."),

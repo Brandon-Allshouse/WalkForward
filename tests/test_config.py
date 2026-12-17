@@ -48,7 +48,9 @@ def test_repo_system_config_matches_spec_defaults() -> None:
     assert cfg.agent.monthly_budget_usd == 15.0
     assert cfg.agent.weekly.max_budget_usd == 3.0
     assert cfg.agent.triage.max_turns == 15
-    assert cfg.agent.autonomy is AgentAutonomy.AUTO_SHADOW
+    assert (
+        cfg.agent.autonomy is AgentAutonomy.PROPOSE
+    )  # the first ~4 supervised weeks (§17 M7), then auto_shadow
     assert cfg.evaluator.max_evaluations_per_month == 4
 
 

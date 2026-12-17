@@ -85,6 +85,17 @@ CREATE TABLE IF NOT EXISTS model_versions (
     metrics_json TEXT NOT NULL,
     path TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS agent_runs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    started_at TEXT NOT NULL,
+    mode TEXT NOT NULL,
+    model TEXT NOT NULL,
+    cost_usd REAL NOT NULL DEFAULT 0,
+    turns INTEGER NOT NULL DEFAULT 0,
+    duration_s REAL NOT NULL DEFAULT 0,
+    outcome TEXT NOT NULL,
+    note TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS promotions (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     created_at TEXT NOT NULL,
@@ -101,6 +112,14 @@ TRIAL_KINDS = ("backtest", "sweep", "walk_forward_train", "walk_forward_test", "
 
 def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def at_1x(value: Any) -> Any:
+    """A metric as a number: model runs (milestone 5) store some metrics per cost multiple
+    (`{"1.0": ..., "1.5": ..., "2.0": ...}`); the leaderboard compares them at 1x costs."""
+    if isinstance(value, dict):
+        return value.get("1.0", value.get(1.0))
+    return value
 
 
 def _dumps(value: Any) -> str:
@@ -294,12 +313,12 @@ class Registry:
                     "git_commit": r["git_commit"],
                     "config_hash": r["config_hash"],
                     "data_hash": r["data_hash"],
-                    "total_return": m.get("total_return"),
+                    "total_return": at_1x(m.get("total_return")),
                     "cagr": m.get("cagr"),
-                    "sharpe": m.get("sharpe"),
+                    "sharpe": at_1x(m.get("sharpe")),
                     "max_drawdown": m.get("max_drawdown"),
                     "trades": m.get("trades"),
-                    "spy_sharpe": m.get("benchmark_sharpe"),
+                    "spy_sharpe": m.get("benchmark_sharpe", m.get("spy_sharpe")),  # model runs: spy_sharpe
                     "spy_return": m.get("benchmark_total_return"),
                     "deflated_sharpe": m.get("deflated_sharpe"),
                     "checks_passed": sum(1 for c in checks if c.get("passed") is True),
@@ -424,6 +443,32 @@ class Registry:
             df = pd.read_sql_query("SELECT * FROM holdout_queries ORDER BY id", con)
         df["passed"] = df["passed"].astype(bool)
         return df
+
+    # ---------------------------------------------------------------- research agent runs (§9.3, §9.5)
+    def record_agent_run(
+        self, mode: str, model: str, cost_usd: float, turns: int, duration_s: float, outcome: str,
+        note: str = "", at: datetime | None = None,
+    ) -> None:  # fmt: skip
+        """Log one LLM run (or a run the budget gate refused: outcome `skipped`, cost 0)."""
+        when = at.astimezone(UTC).isoformat(timespec="seconds") if at is not None else _now()
+        with self._connect() as con:
+            con.execute(
+                "INSERT INTO agent_runs (started_at, mode, model, cost_usd, turns, duration_s, outcome, "
+                "note) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (when, mode, model, float(cost_usd), int(turns), float(duration_s), outcome, note),
+            )
+
+    def agent_runs(self) -> pd.DataFrame:
+        with self._connect() as con:
+            return pd.read_sql_query("SELECT * FROM agent_runs ORDER BY id", con)
+
+    def agent_spend(self, year: int, month: int) -> float:
+        """Logged LLM cost in a calendar month (UTC)."""
+        runs = self.agent_runs()
+        if runs.empty:
+            return 0.0
+        at = pd.to_datetime(runs["started_at"], utc=True, format="ISO8601")
+        return float(runs.loc[(at.dt.year == year) & (at.dt.month == month), "cost_usd"].sum())
 
     # ---------------------------------------------------------------- promotions
     def record_promotion(self, action: str, run_id: str, previous_run_id: str = "", reason: str = "") -> None:

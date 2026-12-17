@@ -8,7 +8,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from walkforward.research.registry import Registry, RunRecord, TrialRecord, new_run_id
+from walkforward.research.registry import Registry, RunRecord, TrialRecord, at_1x, new_run_id
 
 
 def run(
@@ -139,3 +139,17 @@ def test_new_run_id() -> None:
     when = datetime(2026, 12, 15, 17, 4, 5, tzinfo=UTC)
     assert new_run_id("0123456789abcdef", when) == "20261215-170405-01234567"
     assert len(new_run_id("f" * 64)) == len("20261215-170405-ffffffff")
+
+
+def test_model_runs_with_per_cost_metrics_sort_on_the_leaderboard(tmp_path: Path) -> None:
+    reg = Registry(tmp_path / "r.db")
+    reg.record_run(run("s1", name="strategy", sharpe=0.5))
+    model = run("m1", name="model", kind="walk_forward")
+    model.metrics.update({"sharpe": {"1.0": 0.9, "1.5": 0.4, "2.0": -0.1}, "total_return": {"1.0": 0.2}})
+    reg.record_run(model)
+    board = reg.leaderboard()
+    assert board["name"].tolist() == ["model", "strategy"]
+    assert board["sharpe"].tolist() == [0.9, 0.5]
+    assert board.loc[0, "total_return"] == 0.2
+    assert at_1x({1.0: 3.0}) == 3.0
+    assert at_1x(None) is None
