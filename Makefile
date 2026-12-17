@@ -32,11 +32,12 @@ runner-up:
 retrain-up:
 	$(COMPOSE) --profile services up -d --build --force-recreate retrainer
 
-agent-run:
-	$(COMPOSE) --profile agent run --rm agent
+agent-run:  # one weekly run now (budget-gated), then exit
+	$(COMPOSE) --profile agent run --rm agent wf agent run --workdir /work/WalkForward --root /app/agent \
+		--clone-url https://github.com/Brandon-Allshouse/WalkForward.git
 
-agent-up:
-	$(COMPOSE) --profile agent up -d agent
+agent-up:  # the weekly service (agent.weekday/hour) and its egress proxy
+	$(COMPOSE) --profile agent up -d --build --force-recreate agent agent-proxy
 
 dashboard:
 	$(COMPOSE) --profile services up -d dashboard

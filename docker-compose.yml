@@ -79,21 +79,45 @@ services:
     command: ["wf", "retrain", "--scheduled"]
     restart: unless-stopped
 
+  # The research agent (SPEC §9.3, §9.4): weekly headless Claude Code runs in its own clone.
+  # Data: only data/research (cut at the research cutoff) and the registry. Network: an internal
+  # network with no route out; the agent-proxy allowlist (Anthropic, GitHub, Discord) is the only
+  # way to the internet. Environment: only the variables below, never the whole .env (broker keys
+  # and the rest stay out). `make agent-up`.
+  agent-proxy:
+    image: ubuntu/squid@sha256:6a097f68bae708cedbabd6188d68c7e2e7a38cedd05a176e1cc0ba29e3bbe029
+    profiles: [agent]
+    volumes:
+      - ./docker/agent-proxy/squid.conf:/etc/squid/squid.conf:ro
+    networks: [agent-internal, default]
+    restart: unless-stopped
+
   agent:
     build:
       context: .
       target: agent
     image: walkforward:agent
-    profiles: [agent]      # milestone 7
-    env_file:
-      - path: .env
-        required: false
-    # Research data only; its own instructions/settings read-only (SPEC §9.4).
-    # Network restriction and the agent's own git clone are set up in milestone 7.
+    profiles: [agent]
+    depends_on: [agent-proxy]
+    networks: [agent-internal]
+    environment:
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      GH_TOKEN: ${AGENT_GITHUB_TOKEN:-}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-}   # the launcher's alerts (the agent's process never gets it)
+      HTTPS_PROXY: http://agent-proxy:3128
+      HTTP_PROXY: http://agent-proxy:3128
+      NO_PROXY: localhost,127.0.0.1
     volumes:
-      - ./data/research:/app/data/research:ro
-      - ./agent:/app/agent:ro
-    command: ["wf", "agent", "run", "--mode", "weekly"]
+      - agent-clone:/work/WalkForward
+      - ./data/research:/work/WalkForward/data          # the agent's only data
+      - ./experiments:/work/WalkForward/experiments     # registry: every trial is counted
+      - ./experiments:/app/experiments                  # the launcher's budget gate and run log
+      - ./logs:/app/logs
+      - ./agent:/app/agent:ro                           # its instructions, settings and prompts
+    command: ["wf", "agent", "run", "--scheduled", "--workdir", "/work/WalkForward", "--root", "/app/agent",
+              "--clone-url", "https://github.com/Brandon-Allshouse/WalkForward.git"]
+    restart: unless-stopped
 
   dashboard:
     <<: *prod
@@ -108,3 +132,10 @@ services:
       - ./logs:/app/logs:ro
     ports:
       - "127.0.0.1:8501:8501"
+
+volumes:
+  agent-clone:   # the agent's own clone of the repo, reset to origin/main before every run
+
+networks:
+  agent-internal:
+    internal: true   # no route to the internet: only through agent-proxy

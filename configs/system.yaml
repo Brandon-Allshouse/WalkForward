@@ -89,6 +89,8 @@ agent:
   max_event_runs_per_month: 2
   max_trials_per_session: 50
   unproductive_weeks_before_alert: 3
+  research_dir: data/research  # the agent's only data: data/ cut at the research cutoff
+  snapshot_hour: 2             # nightly refresh by the retrainer service (ET)
 
 evaluator:
   max_evaluations_per_month: 4

@@ -66,11 +66,13 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 USER wf
 CMD ["sh", "-c", "ruff check . && ruff format --check . && mypy && pytest"]
 
-# ---------------------------------------------------------------- agent (prod + Node + Claude Code CLI + git + gh)
-FROM prod AS agent
-USER root
+# ---------------------------------------------------------------- agent (deps + dev tools + Node + Claude Code + git + gh)
+# The launcher (`wf agent run`) is this image's installed package; the agent's own code is its clone
+# at /work/WalkForward, put first on PYTHONPATH for the agent's process only (walkforward/agent/runner.py).
+# Dev dependencies are installed so the agent can run the tests, ruff and mypy on its changes.
+FROM base AS agent
 ARG CLAUDE_CODE_VERSION=latest
-# gh comes from GitHub's official apt repository; Claude Code from Anthropic's official npm package.
+# gh from GitHub's official apt repository; Claude Code from Anthropic's npm package (Node 18+).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl git gnupg nodejs npm \
     && install -d -m 0755 /etc/apt/keyrings \
@@ -84,5 +86,18 @@ RUN apt-get update \
     && npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}" \
     && npm cache clean --force \
     && rm -rf /var/lib/apt/lists/*
+COPY --from=uv /uv /usr/local/bin/uv
+COPY pyproject.toml uv.lock ./
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-install-project
+COPY README.md LICENSE ./
+COPY walkforward ./walkforward
+COPY configs ./configs
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-editable --reinstall-package walkforward \
+    && mkdir -p data experiments logs /work/WalkForward \
+    && chown -R wf:wf /app /work
+ENV DISABLE_AUTOUPDATER=1 \
+    CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
 USER wf
 CMD ["wf", "agent", "--help"]
