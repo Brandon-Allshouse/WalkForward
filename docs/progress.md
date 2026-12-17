@@ -826,3 +826,68 @@ the best model, and a way for a model challenger to actually hold a sleeve.
 - **Real-data checks:** live window build about 14 s for history (once a day) + about 10 s per poll;
   an engine replay of 5 research-period sessions: 98 round trips (about 40 fills a day, so about a
   week to the 200 fills calibration needs), 15-minute holds, 2% average exposure.
+
+## Milestone 7: research agent (plan, 2026-12-16; branch `m7-agent`)
+
+Goal (SPEC §9): the system improves itself between human check-ins. Routine checks are deterministic
+code (no LLM, no cost); the LLM is used once a week for what code can't do: forming hypotheses and
+writing new experiments. It proposes; counted trials, the holdout evaluator and forward data decide.
+
+### Build, in order
+1. **Daily review** (`wf review daily`, `monitoring/review.py`, a 17:15 ET runner job): reads the
+   day's paper fills and equity, alerts, the collector's integrity result, tracking and parity, the
+   challengers' forward records and the cost picture, and flags anomalies with fixed rules
+   (`review:` thresholds in system.yaml):
+   - **Data:** stale-data or parity alerts, collector gaps, a missing market snapshot.
+   - **Execution:** unusual slippage (sleeve mean, or a single fill far from its decision price),
+     rejections and vetoes.
+   - **P&L outside the expected range:** a sleeve's day beyond the 1st/99th percentile of its own
+     backtest's daily returns.
+   - **Model drift:** the live/forward predictions' distribution against the training predictions,
+     and forward IC turning significantly negative.
+   - **Operations:** halts, critical alerts, broker errors.
+
+   Output: `reports/review/<date>.md`, an alert (info when clean, warn/critical listing anomalies)
+   and a templated entry in the journal.
+2. **Weekly digest** (`wf review weekly` -> `agent/context/weekly_digest.md`, under ~5,000 words):
+   leaderboard, champion/challenger forward results, the week's anomalies, cost calibration status,
+   recent journal entries, the ideas backlog (`docs/ideas_backlog.md`), past hypotheses.
+3. **Budget gate and cost log** (`wf agent budget`, registry table `agent_runs`): every LLM run's cost,
+   turns and duration are logged; before a run, this month's spend plus the run's cap must fit
+   the hard monthly budget ($15 default), or the run doesn't start and an alert goes out.
+4. **The agent** (`wf agent run --mode weekly`, the `agent` container): Claude Code headless with
+   `agent/AGENT.md`, `agent/settings.json` (deny rules) and `agent/prompts/` (local only, git-ignored);
+   mounts only `data/research/` (a nightly snapshot cut at the research cutoff, derived artifacts
+   included) and the repo with protected paths read-only; its own clone; pushes `agent/*` branches
+   and opens PRs; CI's protected-path check fails any agent PR touching protected code. Autonomy
+   `propose` for the first ~4 weeks (a human merges), then `auto_shadow`. Needs a token from the user
+   (`CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`) at step 4.
+5. Docs, tests, deploy.
+
+### M7 build log
+1. **Daily review (done, deployed 12-16):** `monitoring/review.py`, `wf review daily [--date]`, a runner
+   job at `review.run_at` (17:30 ET). Fixed rules over the day's alerts (operations / data / execution),
+   fills (sleeve mean slippage, single fills far from their decision price), equity (a day outside the
+   research backtest's 1st-99th percentile band), tracking gaps, model drift (prediction mean and spread
+   vs the version's walk-forward predictions; forward IC significantly negative) and the collector's
+   market snapshot. Writes `reports/review/<date>.md`, appends a journal line to `data/live/journal.md`
+   and sends one alert at the worst level found (identical anomalies collapsed with a count). A dry run
+   on 12-16 flagged that day's real incidents: the 02:21 heartbeat failures (x4) from the first deploy,
+   the ORB gross-exposure veto and the parity failure.
+2. **Weekly digest (done, deployed 12-16):** `monitoring/digest.py`, `wf review weekly`, a runner job on
+   Saturdays at 06:00 ET writing `data/research/context/weekly_digest.md` (the folder the agent
+   container will mount). Sections: research context (cutoff, trial count, holdout looks used), the
+   leaderboard, the latest version of each model config (ablation variants left out), each sleeve's and
+   model shadow's forward week, the promotion gates, costs from fills, and every anomaly the daily
+   reviews raised that week; capped at 5,000 words. The agent reads the journal and ideas backlog
+   (`docs/ideas_backlog.md`, new) from its own clone.
+   - **Bug found while building it: `wf compare` (the leaderboard) crashed since milestone 5.**
+     Model runs store Sharpe and total return per cost multiple (a dict), strategy runs as numbers;
+     sorting the mix failed. The registry now reads those metrics at 1x costs (`at_1x`), and model
+     runs' SPY Sharpe is found under either key. Regression test added.
+   - The missing-snapshot anomaly now fires only once the collector has written an earlier snapshot
+     (the days before it existed aren't gaps).
+3. **Budget gate and cost log (done):** registry table `agent_runs`, `agent/guardrails.py` (protected):
+   this month's logged spend plus the run's cap must fit the monthly budget ($15); event-triggered
+   (triage) runs capped at 2 a month; autonomy `off` refuses all. `wf agent budget` shows the gate and
+   recent runs. The repo config now starts the agent in `propose` (SPEC §9.4 updated).

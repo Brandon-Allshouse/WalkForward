@@ -35,6 +35,24 @@ costs:                     # default cost model (SPEC §3.3); calibrated from pa
   # merged in when this config loads, so every run's resolved config records the costs it used
   calibration_file: data/costs/calibrated.yaml
 
+review:                    # deterministic daily review (`wf review daily`, a runner job; SPEC §9.1): no LLM
+  run_at: "17:30"          # ET, after the runner's and collector's end-of-day jobs
+  reports_dir: reports/review
+  slippage_mean_bps: 10    # a sleeve's mean marketable slippage above this is an anomaly
+  slippage_fill_bps: 50    # so is any single fill this far from its decision price
+  pnl_low_percentile: 0.01 # a sleeve's day outside its backtest's 1st-99th percentile of daily returns
+  pnl_high_percentile: 0.99
+  drift_mean_shift: 0.5    # predictions' mean moved more than 0.5 training standard deviations
+  drift_std_ratio_low: 0.5 # or their spread is under half / over double the training spread
+  drift_std_ratio_high: 2.0
+  ic_window: 20            # forward IC over the last 20 sessions, once there are 10,
+  ic_min_sessions: 10
+  ic_tstat: -2.0           # flagged when significantly negative
+  tracking_gap: 0.01       # paper vs simulated equity apart by more than 1%
+  digest_path: data/research/context/weekly_digest.md   # the weekly digest the research agent reads first
+  digest_weekday: sat      # built Saturday 06:00 ET (`wf review weekly` by hand)
+  digest_hour: 6
+
 retrain:                   # deterministic retrainer (`wf retrain`, the `retrainer` service): same config and
                            # seed on newer data -> a new model version; model shadows following
                            # `latest:<name>` pick it up as the challenger (never the champion directly)
@@ -56,7 +74,7 @@ execution:
   participation_rate: 0.10 # a fill takes at most 10% of a bar's volume; the rest stays pending
 
 agent:
-  autonomy: auto_shadow        # off | propose | auto_shadow (start in propose, §17 M7)
+  autonomy: propose            # off | propose | auto_shadow; propose (a human merges) for the first ~4 weeks (§17 M7)
   auth: subscription           # subscription | api
   scheduled_runs_per_week: 1
   weekly:

@@ -278,6 +278,27 @@ class ModelShadowConfig(StrictModel):
     lookback_sessions: int = Field(default=25, ge=1)  # history each night's features need (20-day features)
 
 
+class ReviewConfig(StrictModel):
+    """The deterministic daily review (§9.1): fixed anomaly rules, no LLM."""
+
+    run_at: time = time(17, 30)  # ET, after the runner's (16:30) and collector's (16:40) end-of-day jobs
+    reports_dir: Path = Path("reports/review")
+    slippage_mean_bps: float = Field(default=10.0, gt=0)  # a sleeve's mean marketable slippage above this
+    slippage_fill_bps: float = Field(default=50.0, gt=0)  # any single fill this far from its decision price
+    pnl_low_percentile: float = Field(default=0.01, ge=0, lt=0.5)  # a day outside its backtest's band
+    pnl_high_percentile: float = Field(default=0.99, gt=0.5, le=1)
+    drift_mean_shift: float = Field(default=0.5, gt=0)  # |mean - training mean| / training std of predictions
+    drift_std_ratio_low: float = Field(default=0.5, gt=0)  # prediction spread vs training spread
+    drift_std_ratio_high: float = Field(default=2.0, gt=1)
+    ic_window: int = Field(default=20, ge=2)  # forward IC over the last N sessions...
+    ic_min_sessions: int = Field(default=10, ge=2)  # ...once there are at least this many...
+    ic_tstat: float = -2.0  # ...flagged when its t-statistic is below this
+    tracking_gap: float = Field(default=0.01, gt=0)  # |paper - simulated| equity as a fraction
+    digest_path: Path = Path("data/research/context/weekly_digest.md")  # what the agent reads first
+    digest_weekday: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] = "sat"
+    digest_hour: int = Field(default=6, ge=0, le=23)
+
+
 class RetrainConfig(StrictModel):
     """The deterministic retrainer (§17 milestone 6): same configs and seeds, newer data, new versions."""
 
@@ -356,6 +377,7 @@ class SystemConfig(StrictModel):
     costs: CostConfig = CostConfig()
     cost_calibration: CostCalibrationConfig = CostCalibrationConfig()
     retrain: RetrainConfig = RetrainConfig()
+    review: ReviewConfig = ReviewConfig()
     execution: ExecutionConfig = ExecutionConfig()
     agent: AgentConfig
     evaluator: EvaluatorConfig = EvaluatorConfig()

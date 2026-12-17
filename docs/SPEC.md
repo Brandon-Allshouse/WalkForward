@@ -335,7 +335,7 @@ The LLM is used only where it adds something code can't: forming hypotheses and 
 - **Trial budget:** max experiments per session (e.g. 50), all logged to the registry, so the deflated Sharpe reflects the agent's search.
 - **Network:** the agent container can reach only the Anthropic API and GitHub.
 - **GitHub access:** the agent uses a fine-grained token limited to this repo, allowed to push branches and open PRs but **not** to merge or change settings. `main` has branch protection: required CI checks, no force-pushes, no direct pushes. The agent works in its own clone inside its container.
-- **Autonomy level** in config: `propose` (opens PRs, a human merges), `auto_shadow` (auto-merges to shadow challengers; promotion to champion still automatic via gates), or `off`. Default: `auto_shadow`.
+- **Autonomy level** in config: `propose` (opens PRs, a human merges), `auto_shadow` (auto-merges to shadow challengers; promotion to champion still automatic via gates), or `off`. Default: `auto_shadow`. The repo config starts at `propose` for the first ~4 supervised weeks (§17 milestone 7), then switches.
 
 ### 9.5 Cost control
 Defaults in `configs/system.yaml`, all adjustable:

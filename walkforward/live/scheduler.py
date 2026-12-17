@@ -52,7 +52,9 @@ from walkforward.live.runner import EQUITY_START_KEY, SleeveRunner
 from walkforward.live.shadow import check_parity, compare, historical_features, replay, save_result, summarize
 from walkforward.models.forward import ForwardModel
 from walkforward.monitoring.alerts import Alerter
+from walkforward.monitoring.digest import WeeklyDigest
 from walkforward.monitoring.heartbeat import write_heartbeat
+from walkforward.monitoring.review import DailyReview
 from walkforward.research.registry import Registry
 from walkforward.secrets import Secrets
 
@@ -343,6 +345,28 @@ class PaperService:
         )
         return f"cost calibration {result.version}"
 
+    def review(self, session: date | None = None) -> str:
+        """The deterministic daily review (§9.1): report, alert, journal line."""
+        session = session or self.today()
+        if not self.calendar.is_session(session):
+            return ""
+        daily = DailyReview(self.system, registry=self.desk.registry)
+        result = daily.run(session)
+        daily.write(result)
+        journal(result.journal_line(), self.paper.state_dir / "journal.md", self.now())
+        send = {"critical": self.alerter.critical, "warn": self.alerter.warn}.get(
+            result.level, self.alerter.info
+        )
+        send(f"Daily review {session}", result.summary())
+        return result.summary()
+
+    def digest(self) -> str:
+        """The weekly digest for the research agent (§9.2), up to the latest session."""
+        today = self.today()
+        end = today if self.calendar.is_session(today) else self.calendar.previous_session(today)
+        digest = WeeklyDigest(self.system, self.desk.registry, self.calendar)
+        return str(digest.write(end, self.system.review.digest_path))
+
     def _refresh_universe(self, session: date) -> str:
         result = build_universe_pipeline(self.ctx, end=session)
         self.alerter.info("stock universe refreshed", f"{len(result.universe)} rows through {session}")
@@ -385,11 +409,22 @@ def build_scheduler(service: PaperService) -> BlockingScheduler:
     def cron(t: time) -> CronTrigger:
         return CronTrigger(day_of_week="mon-fri", hour=t.hour, minute=t.minute, timezone=tz)
 
+    review = service.system.review
     jobs: list[tuple[str, Callable[[], object], object]] = [
         ("decide", service.decide, cron(p.decision_time)),
         ("submit", service.submit, cron(p.submit_time)),
         ("fill_check", service.fill_check, cron(p.fill_check_time)),
         ("eod", service.end_of_day, cron(p.eod_time)),
+        ("review", service.review, cron(review.run_at)),
+        (
+            "digest",
+            service.digest,
+            CronTrigger(
+                day_of_week=service.system.review.digest_weekday,
+                hour=service.system.review.digest_hour,
+                timezone=tz,
+            ),
+        ),
         ("intraday", service.intraday, IntervalTrigger(seconds=p.poll_seconds, timezone=tz)),
         ("heartbeat", service.heartbeat, IntervalTrigger(seconds=30, timezone=tz)),
     ]
