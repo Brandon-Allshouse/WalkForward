@@ -1,0 +1,12 @@
+# LightGBM on the 3d net forward return from daily features (entry next open): tests whether trees
+# find nonlinear structure the ridge_3d model (IC ~0) missed.
+name: lgbm_3d
+description: Gradient-boosted trees on the 3d return net of costs on daily features.
+feature_set: configs/features/daily_v1.yaml
+label: 3d
+model: lgbm
+params: {n_estimators: 200, learning_rate: 0.03, num_leaves: 7, min_child_samples: 300}
+embargo_minutes: 10080
+seed: 7
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: true}
