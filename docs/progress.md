@@ -932,8 +932,19 @@ writing new experiments. It proposes; counted trials, the holdout evaluator and 
    `data/`, `experiments/` (registry), `logs/`, `agent/` read-only. `make agent-up`, `make agent-run`.
 6. **Local instructions (done, git-ignored):** `agent/AGENT.md`, `agent/prompts/weekly.md`,
    `agent/prompts/triage.md`.
-7. **Waiting on:** the agent's fine-grained GitHub token (`AGENT_GITHUB_TOKEN`) for the clone,
-   pushes and PRs; then an end-to-end run.
+7. **GitHub identity (done):** a user's own token acts with its owner's role, and the owner is an
+   admin whom `main`'s protection doesn't bind: such a token could merge a PR with failing checks
+   (the protected-path check included). So the agent has its own account, `walkforward-agent`, a
+   **Write** collaborator with a classic token (scope `repo`; fine-grained tokens can't contribute
+   to a repository the account only collaborates on), and `main` requires one approval: the agent
+   can neither bypass checks nor merge its own PRs.
+8. **First run (2026-12-17 14:33 ET, merged code, `make agent-run`):** ok, $0.15, 14 turns,
+   1.1 minutes. One hypothesis (LightGBM on the 3d/5d daily labels), two trials, falsified (IC
+   -0.005 and -0.014; Sharpe 0.40/0.44 at 1x, below SPY 0.81 and the champion 0.67); PR #13 from
+   `walkforward-agent` with two model configs and a journal entry; protected-path check passed.
+   Its numbers match the saved model summaries. It skipped an idea believing the model label list
+   was protected (only the research registry is): `AGENT.md` now says so, and asks it to use the
+   session's budget for depth. Weekly service started (`make agent-up`, Sundays 08:00 ET).
 
 ## Incident 2026-12-17: model sleeve's first session
 
