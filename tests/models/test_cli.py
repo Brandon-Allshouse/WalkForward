@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -119,7 +119,7 @@ def test_default_factories(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.chdir(REPO)
     system = cli._system()
     assert system.paper.sleeves
-    assert cli._today() <= date.today()
+    assert cli._today() == datetime.now(UTC).date()  # UTC, like the research cutoff (not the local date)
     assert cli._set_path("intraday_v1") == Path("configs/features/intraday_v1.yaml")
     assert cli._set_path("x/y.yaml") == Path("x/y.yaml")
     c = cli._context(system)
