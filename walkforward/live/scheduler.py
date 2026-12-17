@@ -17,9 +17,12 @@ A job that raises is caught and alerted; the scheduler keeps running.
 
 from __future__ import annotations
 
+import faulthandler
 import json
 import logging
 import os
+import sys
+import threading
 import traceback
 from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime, time, timedelta
@@ -156,6 +159,12 @@ class PaperService:
         if self.is_session():
             for s in self.daily():
                 s.decide(self.today())
+
+    def warm_up(self) -> None:
+        """Before the open: load each intraday sleeve's warm-up history, so the first poll is fast."""
+        if self.is_session():
+            for s in self.intraday_sleeves():
+                self.data.warm(s.run, s.cfg.feed, self.today())
 
     def submit(self) -> None:
         if self.is_session():
@@ -385,15 +394,58 @@ class PaperService:
             s.close()
 
 
+def _thread_stacks() -> str:
+    names = {t.ident: t.name for t in threading.enumerate()}
+    return "\n".join(
+        f"Thread {names.get(ident, ident)}:\n{''.join(traceback.format_stack(frame))}"
+        for ident, frame in sys._current_frames().items()
+    )
+
+
+def _stalled(service: PaperService, name: str, seconds: float, worker: int) -> None:
+    """The watchdog: every thread's stack to stalls.log, the stuck job's own stack in the alert."""
+    faulthandler.cancel_dump_traceback_later()  # Python can run: the unlocked fallback is not needed
+    frame = sys._current_frames().get(worker)
+    stack = "".join(traceback.format_stack(frame)[-12:]) if frame is not None else "(thread gone)"
+    path = service.paper.logs_dir / "stalls.log"
+    with path.open("a", encoding="utf-8") as f:
+        f.write(f"--- paper job {name} still running after {seconds:g} s ({service.now().isoformat()})\n")
+        f.write(_thread_stacks() + "\n")
+    log.error("paper job %s still running after %g s:\n%s", name, seconds, stack)
+    service.alerter.critical(
+        f"paper job {name} stalled",
+        f"still running after {seconds:g} s; every thread's stack is in {path}\n{stack[-1500:]}",
+    )
+
+
 def guarded(service: PaperService, name: str, fn: Callable[[], object]) -> Callable[[], None]:
-    """A job wrapper: any exception is alerted, never propagated into the scheduler."""
+    """A job wrapper: any exception is alerted, never propagated into the scheduler; a job that runs
+    past its stall limit is reported while it is still stuck (one worker: it blocks every other job).
+
+    The watchdog is a timer thread. If it cannot run (stuck code holding the GIL), faulthandler's C
+    thread writes the stacks a little later instead: it reads frames without the GIL, which is only
+    safe when no thread can run Python, so it is armed as a fallback and cancelled otherwise."""
+    p = service.paper
+    seconds = p.stall_seconds.get(name, p.default_stall_seconds)
 
     def job() -> None:
-        try:
-            fn()
-        except Exception as exc:  # a job must never take the scheduler down
-            tb = traceback.format_exc(limit=5)
-            service.alerter.critical(f"paper job {name} failed", f"{type(exc).__name__}: {exc}\n{tb[-1500:]}")
+        path = p.logs_dir / "stalls.log"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        timer = threading.Timer(seconds, _stalled, (service, name, seconds, threading.get_ident()))
+        timer.daemon = True
+        with path.open("a", encoding="utf-8") as fallback:
+            faulthandler.dump_traceback_later(seconds + p.stall_fallback_seconds, file=fallback)
+            timer.start()
+            try:
+                fn()
+            except Exception as exc:  # a job must never take the scheduler down
+                tb = traceback.format_exc(limit=5)
+                service.alerter.critical(
+                    f"paper job {name} failed", f"{type(exc).__name__}: {exc}\n{tb[-1500:]}"
+                )
+            finally:
+                timer.cancel()
+                faulthandler.cancel_dump_traceback_later()
 
     job.__name__ = f"job_{name}"
     return job
@@ -412,6 +464,7 @@ def build_scheduler(service: PaperService) -> BlockingScheduler:
     review = service.system.review
     jobs: list[tuple[str, Callable[[], object], object]] = [
         ("decide", service.decide, cron(p.decision_time)),
+        ("warm_up", service.warm_up, cron(p.warmup_time)),
         ("submit", service.submit, cron(p.submit_time)),
         ("fill_check", service.fill_check, cron(p.fill_check_time)),
         ("eod", service.end_of_day, cron(p.eod_time)),

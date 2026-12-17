@@ -206,10 +206,10 @@ Once the services are up there's nothing to do by hand. Times are US Eastern:
 
 | Time | What happens |
 |---|---|
-| 09:20 | The champion sends its opening-auction orders (decided the evening before) |
+| 09:20 | The champion sends its orders for the open: day limits 3% through the last close (decided the evening before) |
 | 09:25 | The collector connects to the live data stream |
 | 09:30–16:00 | Intraday sleeves trade every minute (the model sleeve every 15); positions are reconciled with the broker every 15 minutes |
-| 09:45 | Opening fills are checked |
+| 09:45 | Opening fills are checked; what did not fill at the open is cancelled |
 | 15:50 | Intraday positions are closed (a forced close follows at 15:55 if needed) |
 | 16:20 | The champion decides tomorrow's orders on the final daily bars |
 | 16:30 | End of day: reconciliation, challengers scored, paper vs simulation compared, costs updated, promotion gates checked, **daily summary sent** |

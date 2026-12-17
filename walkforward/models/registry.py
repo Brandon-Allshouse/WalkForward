@@ -17,7 +17,7 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Literal
 
-from pydantic import Field
+from pydantic import Field, field_validator
 
 from walkforward.config import StrictModel, WalkForwardConfig, load_config
 from walkforward.models.base import Model
@@ -67,6 +67,12 @@ class ModelConfig(StrictModel):
     # ablation: out-of-sample Sharpe decides only when both runs trade at least this often;
     # below it the paired daily IC difference decides (a Sharpe from a handful of trades is noise)
     ablation_min_trades: int = Field(default=100, ge=1)
+
+    @field_validator("feature_set", mode="before")
+    @classmethod
+    def _posix_path(cls, value: Any) -> Any:
+        # a model trained on Windows saved "configs\\features\\x.yaml"; the Linux runner must still find it
+        return str(value).replace("\\", "/") if isinstance(value, (str, Path)) else value
 
     def content_hash(self) -> str:
         payload = json.dumps(self.model_dump(mode="json"), sort_keys=True)

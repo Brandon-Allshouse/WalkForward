@@ -334,7 +334,8 @@ class PaperConfig(StrictModel):
     logs_dir: Path = Path("logs")
     timezone: str = "America/New_York"
     decision_time: time = time(16, 20)  # daily sleeves decide after the close, once SIP bars are final
-    submit_time: time = time(9, 20)  # daily sleeves submit opening-auction orders (Alpaca cutoff 09:28)
+    warmup_time: time = time(9, 0)  # intraday sleeves load their warm-up history before the open
+    submit_time: time = time(9, 20)  # daily sleeves send their orders for the open (Alpaca opg cutoff 09:28)
     fill_check_time: time = time(9, 45)
     eod_time: time = time(16, 30)  # reconciliation, shadow comparison, daily summary
     reconcile_minutes: int = Field(default=15, ge=1)
@@ -344,6 +345,14 @@ class PaperConfig(StrictModel):
     # symbol (shares held by an open stop make an exit sell fail); unconfirmed -> retried next bar
     cancel_confirm_seconds: float = Field(default=5.0, ge=0)
     max_clock_drift_seconds: float = Field(default=5.0, gt=0)
+    # watchdog: a job still running after this long gets every thread's stack written to
+    # <logs_dir>/stalls.log and a critical alert (the intraday loop normally takes well under a minute;
+    # the end-of-day job several minutes)
+    stall_seconds: dict[str, float] = Field(default_factory=lambda: {"intraday": 180.0, "heartbeat": 120.0})
+    default_stall_seconds: float = Field(default=3600.0, gt=0)
+    # fallback dump (faulthandler, no GIL needed) this long after the limit if the Python watchdog could
+    # not run; it reads frames unlocked, so it may only fire when nothing else can run Python
+    stall_fallback_seconds: float = Field(default=30.0, gt=0)
     parity_tolerance: float = Field(default=1e-9, ge=0)  # relative, live vs historical signal values
     sleeves: list[SleeveConfig] = Field(default_factory=list)
     shadows: list[ShadowConfig] = Field(default_factory=list)

@@ -142,7 +142,8 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
   state_dir: data/live     # OMS databases, strategy state, decisions, shadow results (git-ignored)
   logs_dir: logs
   decision_time: "16:20"   # daily sleeves decide once the session's SIP bars are final (16 min delay)
-  submit_time: "09:20"     # daily sleeves send opening-auction orders (Alpaca accepts opg until 09:28)
+  warmup_time: "09:00"     # intraday sleeves load their warm-up history (minutes; blocks other jobs)
+  submit_time: "09:20"     # daily sleeves send their orders for the open (Alpaca accepts opg until 09:28)
   fill_check_time: "09:45"
   eod_time: "16:30"        # reconciliation, shadow comparison, parity check, daily summary
   reconcile_minutes: 15
@@ -157,14 +158,16 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
       feed: sip
       start: 2026-12-17
       keys: ALPACA
-      order_type: limit_on_open
-      limit_offset_bps: 300.0         # opening auction: buy limit 3% above / sell 3% below the last close
+      # day limits sent at 09:20, filled at the open; unfilled ones cancelled at the 09:45 fill check.
+      # Not limit_on_open: Alpaca paper expired 6 of 10 OPG orders inside their limits (2026-12-17)
+      order_type: marketable_limit
+      limit_offset_bps: 300.0         # buy limit 3% above / sell 3% below the last close
       risk:
         max_position_fraction: 0.11   # 10% targets plus drift between decision and fill
         max_order_value: 15000.0
         max_orders_per_minute: 30
         max_gross_exposure: 1.0
-        price_collar: 0.05            # opening auction: limit 5% through yesterday's close
+        price_collar: 0.05            # limit at most 5% through yesterday's close
         max_daily_loss: 0.05
     - name: orb_probe                 # intraday execution probe (second paper account): real minute fills
       strategy_config: configs/strategies/orb.yaml

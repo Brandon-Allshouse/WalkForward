@@ -36,6 +36,8 @@ class Window:
 class SleeveData(Protocol):
     def window(self, run: RunConfig, feed: Feed, session: date, now: datetime) -> Window: ...
 
+    def warm(self, run: RunConfig, feed: Feed, session: date) -> None: ...
+
 
 class CacheData:
     """Live windows from the bar cache (kept current online) and REST polling."""
@@ -90,6 +92,21 @@ class CacheData:
         inputs = load_inputs(self.ctx, resolved)
         return inputs.bars, strategy_env(resolved, inputs)
 
+    def _prior_for(self, run: RunConfig, feed: Feed, session: date) -> tuple[pd.DataFrame, StrategyEnv]:
+        """An intraday sleeve's warm-up history (the sessions before `session`), loaded once a day."""
+        key = (run.name, feed, session)
+        if key not in self._prior:
+            start = self.ctx.calendar.offset_sessions(session, -(run.warmup_sessions + EXTRA_SESSIONS))
+            self._prior = {k: v for k, v in self._prior.items() if k[2] == session}  # drop older days
+            self._prior[key] = self._history_as_of(run, feed, start, session)
+        return self._prior[key]
+
+    def warm(self, run: RunConfig, feed: Feed, session: date) -> None:
+        """Load an intraday sleeve's warm-up history before the open: the first load takes minutes
+        (refresh, adjustment, features), and the single job worker would block every sleeve meanwhile."""
+        if run.timeframe is not Timeframe.DAY1 and run.warmup_sessions:
+            self._prior_for(run, feed, session)
+
     def window(self, run: RunConfig, feed: Feed, session: date, now: datetime) -> Window:
         cal = self.ctx.calendar
         start = cal.offset_sessions(session, -(run.warmup_sessions + EXTRA_SESSIONS))
@@ -102,11 +119,7 @@ class CacheData:
         today = self.live.session_bars(symbols, session, now, run.timeframe).copy()
         today[ADJ_FACTOR] = 1.0  # today's prices are today's: no later action can adjust them yet
         if run.warmup_sessions:
-            key = (run.name, feed, session)
-            if key not in self._prior:
-                self._prior = {k: v for k, v in self._prior.items() if k[2] == session}  # drop older days
-                self._prior[key] = self._history_as_of(run, feed, start, session)
-            prior, env = self._prior[key]
+            prior, env = self._prior_for(run, feed, session)
             bars = pd.concat([prior, today]).sort_index()
         else:
             bars = today

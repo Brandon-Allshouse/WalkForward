@@ -36,6 +36,10 @@ class FakeData:
     env: StrategyEnv
     clock: Clock
     calls: list[date] = field(default_factory=list)
+    warmed: list[tuple[str, date]] = field(default_factory=list)
+
+    def warm(self, run: RunConfig, feed: Feed, session: date) -> None:
+        self.warmed.append((run.name, session))
 
     def window(self, run: RunConfig, feed: Feed, session: date, now: datetime) -> Window:
         self.calls.append(session)

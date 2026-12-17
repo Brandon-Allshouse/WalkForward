@@ -39,6 +39,14 @@ def test_hash_and_validation() -> None:
         ModelConfig.model_validate({"name": "m", "feature_set": "x.yaml", "trades": {"weight": 0.5}})
 
 
+def test_windows_feature_set_path_loads_on_linux() -> None:
+    # a config.json saved on Windows stores backslashes; the Linux runner failed to open it (2026-12-17)
+    saved = ModelConfig.model_validate({"name": "m", "feature_set": "configs\\features\\intraday_v1.yaml"})
+    posix = ModelConfig.model_validate({"name": "m", "feature_set": "configs/features/intraday_v1.yaml"})
+    assert saved.feature_set.as_posix() == "configs/features/intraday_v1.yaml"
+    assert saved.content_hash() == posix.content_hash()  # the same on every OS
+
+
 def test_save_and_load(tmp_path: Path) -> None:
     p = panel(symbols=3, end=date(2021, 3, 31))
     m = build_model("ridge").fit(p[["f_good"]], p["label_60m"])

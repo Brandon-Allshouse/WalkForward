@@ -10,7 +10,7 @@ import pandas as pd
 import pytest
 
 from tests.live.conftest import CAL, Clock, FakeData, alerter_for, daily_frame, minute_frame, system_for, utc
-from walkforward.config import RunConfig, SystemConfig
+from walkforward.config import LiveOrderType, RunConfig, SystemConfig
 from walkforward.engine.orders import Side
 from walkforward.live.brokers.base import LiveOrderKind, LiveTif, OrderRequest, OrderState
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
@@ -69,14 +69,14 @@ def test_daily_cycle_decide_submit_fill_reconcile(daily) -> None:  # type: ignor
     assert {o.symbol for o in new} == {"AAA", "CCC"}
     aaa = next(o for o in new if o.symbol == "AAA")
     assert aaa.state is OrderState.NEW
-    assert aaa.tif is LiveTif.OPG
+    assert aaa.tif is LiveTif.DAY  # day limits, not the opening auction (system.yaml, 2026-12-17)
     assert aaa.kind is LiveOrderKind.LIMIT
     assert aaa.quantity == 212  # floor(10,000 / 47)
     assert aaa.limit_price == pytest.approx(48.41)  # 47 * 1.03 rounded up to the cent
     assert aaa.decision_price == 47
     # Deciding again is idempotent (same decision -> same orders).
     assert runner.decide(SESSIONS[2]) == 0
-    # Next morning: reconcile, risk-check and send; the auction fills them.
+    # Next morning: reconcile, risk-check and send; the open fills them.
     at(clock, broker, utc(SESSIONS[3], 9, 20))
     assert runner.submit_pending() == 2
     broker.process(closes_on(2))
@@ -93,6 +93,34 @@ def test_daily_cycle_decide_submit_fill_reconcile(daily) -> None:  # type: ignor
     assert "2 fills" in report.line()
     assert (runner.dir / "signals" / f"{SESSIONS[2]}.parquet").exists()
     assert (runner.dir / "equity.jsonl").exists()
+    runner.close()
+
+
+def test_unfilled_day_limits_cancelled(daily, tmp_path: Path, xs_run: RunConfig) -> None:  # type: ignore[no-untyped-def]
+    # 2026-12-17: Alpaca paper expired most opening-auction (OPG) orders even inside their limits, so
+    # the reversal sleeve sends day limits; what hasn't filled by the fill check is cancelled, as the
+    # backtest fills at the next open or not at all
+    _, clock, broker, system = daily
+    cfg = sleeve_cfg(system, "xs_reversal_long").model_copy(
+        update={"order_type": LiveOrderType.MARKETABLE_LIMIT}
+    )
+    universe = pd.DataFrame(
+        {"effective_date": [SESSIONS[0]] * 4, "symbol": sorted(CLOSES), "rank": [1, 2, 3, 4]}
+    )
+    env = StrategyEnv(symbols=tuple(sorted(CLOSES)), calendar=CAL, universe=universe, exclusion_days=2)
+    data = FakeData(daily_frame(CLOSES, SESSIONS), env, clock)
+    runner = SleeveRunner(cfg, xs_run, system, broker, data, alerter_for(tmp_path, clock), CAL, now=clock)
+    assert runner.startup()
+    assert runner.decide(SESSIONS[2]) == 2
+    assert {o.tif for o in runner.oms.orders(open_only=True)} == {LiveTif.DAY}
+    at(clock, broker, utc(SESSIONS[3], 9, 20))
+    assert runner.submit_pending() == 2
+    prices = closes_on(2)
+    broker.process({"AAA": prices["AAA"], "CCC": prices["CCC"] * 1.10})  # CCC opens past its 3% limit
+    at(clock, broker, utc(SESSIONS[3], 9, 45))
+    runner.check_fills()
+    assert runner.oms.expected_positions() == {"AAA": 212}
+    assert runner.oms.orders(open_only=True) == []  # CCC cancelled, not left working all day
     runner.close()
 
 

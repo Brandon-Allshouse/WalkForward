@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import threading
 from datetime import UTC, date, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -204,6 +205,7 @@ def test_schedule_and_guarded_jobs(svc) -> None:  # type: ignore[no-untyped-def]
     sched = build_scheduler(service)
     assert {j.id for j in sched.get_jobs()} == {
         "decide",
+        "warm_up",
         "submit",
         "fill_check",
         "eod",
@@ -223,6 +225,49 @@ def test_schedule_and_guarded_jobs(svc) -> None:  # type: ignore[no-untyped-def]
     job()  # never raises
     assert "paper job x failed" in alerts(service)
     assert job.__name__ == "job_x"
+
+
+def test_a_stalled_job_is_reported_while_it_is_stuck(svc) -> None:  # type: ignore[no-untyped-def]
+    # 2026-12-17: the model sleeve's first poll hung the single worker silently for minutes
+    service, *_ = svc
+    service.paper = service.paper.model_copy(update={"stall_seconds": {"slow": 0.2}})
+    release = threading.Event()
+    reported = threading.Event()
+    critical = service.alerter.critical
+
+    def watch(title: str, body: str = "") -> None:
+        critical(title, body)
+        reported.set()
+
+    service.alerter.critical = watch
+    job = guarded(service, "slow", lambda: release.wait(5))
+    worker = threading.Thread(target=job)
+    worker.start()
+    assert reported.wait(5)  # alerted while the job is still running
+    assert worker.is_alive()
+    release.set()
+    worker.join(5)
+    assert "paper job slow stalled" in alerts(service)
+    stalls = (service.paper.logs_dir / "stalls.log").read_text(encoding="utf-8")
+    assert "paper job slow still running" in stalls
+    assert "release.wait" in stalls  # every thread's stack, the stuck one included
+
+    quick = guarded(service, "quick", lambda: None)  # default limit: no report, no dump
+    quick()
+    assert alerts(service).count("paper job") == 1
+
+
+def test_warm_up_job_loads_intraday_history_on_sessions(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, clock, _ = svc
+    warmed: list[tuple[str, date]] = []
+    monkeypatch.setattr(service.data, "warm", lambda r, feed, session: warmed.append((r.name, session)))
+    sleeve = SimpleNamespace(run=SimpleNamespace(name="model"), cfg=SimpleNamespace(feed="iex"))
+    monkeypatch.setattr(service, "intraday_sleeves", lambda: [sleeve])
+    service.warm_up()
+    assert warmed == [("model", date(2016, 6, 28))]
+    clock.now = utc(date(2016, 7, 2), 9, 0)  # a Saturday
+    service.warm_up()
+    assert len(warmed) == 1
 
 
 def tmp_path_of(service: PaperService) -> Path:

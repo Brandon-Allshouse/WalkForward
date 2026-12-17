@@ -891,3 +891,42 @@ writing new experiments. It proposes; counted trials, the holdout evaluator and 
    this month's logged spend plus the run's cap must fit the monthly budget ($15); event-triggered
    (triage) runs capped at 2 a month; autonomy `off` refuses all. `wf agent budget` shows the gate and
    recent runs. The repo config now starts the agent in `propose` (SPEC §9.4 updated).
+
+## Incident 2026-12-17: model sleeve's first session
+
+1. **09:30 ET, every intraday cycle failed with `FileNotFoundError: configs\features\intraday_v1.yaml`.**
+   Models trained on Windows saved `config.json` with the feature-set path in Windows form; the Linux
+   runner could not open it. `ModelConfig` now normalises backslashes in `feature_set` on load
+   (regression test in `tests/models/test_registry.py`). Redeployed 09:36.
+2. **09:45, the model sleeve's first real poll hung the single scheduler worker** (every thread waiting
+   on a futex, 0% CPU, no network) and with it every other job: the ORB loop, heartbeat, reconciles.
+   Nothing alerted. The sleeve was halted (`data/live/model_sleeve/STOP`) and the runner restarted at
+   09:49; ORB and the reversal sleeve were unaffected after that. The same poll does **not** hang in a
+   one-off container (window 35 s, prepare 10 s), nor inside a full `PaperService` with sim brokers
+   (44 s): the cause is still unknown.
+3. **Job watchdog (new, deployed 10:08):** `guarded` jobs past `paper.stall_seconds` (intraday 180 s,
+   heartbeat 120 s, others `default_stall_seconds` 3600 s) get every thread's stack written to
+   `logs/stalls.log` and a critical alert, while still stuck. A timer thread does it; faulthandler
+   (needs no GIL) is armed `stall_fallback_seconds` (30 s) later as a fallback and cancelled whenever
+   the timer runs: its unlocked frame reads crash the process if another thread is running Python
+   (seen in the first test version).
+4. **Diagnosis, after resuming the sleeve at 12:34: slow, not deadlocked.** The 12:45 poll (the first
+   after a restart) ran 2 min 21 s at ~400% CPU and finished, just under the watchdog; the 13:00 poll,
+   with the history cached, took ~31 s. The first poll of a process loads 25+ sessions of minute
+   history for ~115 symbols (refresh, as-of adjustment); the 09:45 run was restarted after ~4 min,
+   probably before it finished (the 0%-CPU sample then is unexplained). **Fix: a 09:00 `warm_up` job**
+   (`paper.warmup_time`) loads each intraday sleeve's warm-up history before the open
+   (`CacheData.warm`), so polls during the session take ~30 s. A restart mid-session still makes the
+   next poll slow once. The sleeve made no trades today: every prediction was below its entry bar
+   (net prediction mean -3.2 bps, max +0.13 bps, bar +2 bps); to watch in the forward results.
+5. **Reversal sleeve: 8 of 10 limit-on-open orders expired** (2 filled: BKNG, BABA 61/120). Six of
+   the eight opened well inside their limits (3% above the close; e.g. HD limit 338.40, open 323.75);
+   MRNA and MSTR gapped past theirs. Alpaca paper does not run the auction: OPG orders are simulated
+   against quotes, with random partial fills and unexplained cancellations (Alpaca forum, staff
+   replies). **Fix: the sleeve now sends day limits** (`order_type: marketable_limit`, same 3% limit
+   through the last close, still submitted at 09:20), which fill at the open against the first quotes;
+   the 09:45 fill check cancels whatever is still working (`SleeveRunner.check_fills`), as the
+   backtest fills at the next open or not at all. Takes effect for the orders decided at 16:20 today.
+   Opening-auction support stays in the code (live accounts do run the real auction).
+6. ORB reconciliation warns of a $2.25 cash gap since the 12-16 session (likely regulatory sell fees the
+   ledger does not model).

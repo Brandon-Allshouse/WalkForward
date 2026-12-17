@@ -128,6 +128,30 @@ def test_intraday_warmup_history_is_loaded_once_per_session(ctx, monkeypatch) ->
     assert {k[2] for k in data._prior} == {nxt}  # the previous day's history is dropped
 
 
+def test_warm_loads_the_history_before_the_first_poll(ctx, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    # 2026-12-17: the model sleeve's first poll loaded its history inside the job (2-4 min, blocking
+    # every sleeve on the single worker); the 09:00 job loads it before the open instead
+    source = FakeBarSource(minute_bars("SPY", DAY), Feed.IEX)
+    data = CacheData(ctx, ctx.config, LiveBars(source, ctx.calendar))
+    loads: list[date] = []
+    real = data._history_as_of
+
+    def counting(r: RunConfig, feed: Feed, start: date, session: date):  # type: ignore[no-untyped-def]
+        loads.append(session)
+        return real(r, feed, start, session)
+
+    monkeypatch.setattr(data, "_history_as_of", counting)
+    data.warm(run(timeframe="1Day"), Feed.SIP, DAY)  # daily: nothing to keep
+    data.warm(run(timeframe="1Min", strategy="orb", warmup_sessions=0), Feed.IEX, DAY)  # no warm-up
+    assert loads == []
+    cfg = run(timeframe="1Min", strategy="orb", warmup_sessions=2)
+    data.warm(cfg, Feed.IEX, DAY)
+    assert loads == [DAY]
+    open_, _ = ctx.calendar.open_close(DAY)
+    data.window(cfg, Feed.IEX, DAY, (open_ + pd.Timedelta(minutes=5, seconds=30)).to_pydatetime())
+    assert loads == [DAY]  # the poll reuses it
+
+
 def test_empty_history_needs_no_adjustment(ctx, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     data = CacheData(ctx, ctx.config)
     marker = StrategyEnv(symbols=("X",))

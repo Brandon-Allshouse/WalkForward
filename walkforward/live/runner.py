@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 
-from walkforward.config import PaperConfig, RunConfig, SleeveConfig, SystemConfig
+from walkforward.config import LiveOrderType, PaperConfig, RunConfig, SleeveConfig, SystemConfig
 from walkforward.data.calendar import MarketCalendar
 from walkforward.engine.orders import ExitReason, Order, Side, TimeInForce
 from walkforward.live.brokers.base import Broker, BrokerError, LiveOrderKind, LiveTif, OrderState
@@ -408,7 +408,14 @@ class SleeveRunner:
         return sent
 
     def check_fills(self) -> None:
+        """After the open: what didn't fill at the open is cancelled (the backtest fills at the next open
+        or not at all; a day limit left working could fill hours later), then reconcile."""
         self.oms.sync()
+        if self.cfg.order_type is LiveOrderType.MARKETABLE_LIMIT:
+            for order in self.oms.orders(open_only=True):
+                if order.tif is LiveTif.DAY and order.state is not OrderState.NEW:
+                    self.oms.cancel(order.client_order_id)  # the order log records the cancel
+            self.oms.sync()
         self.reconcile(self.now())
         self._check_loss()
 
