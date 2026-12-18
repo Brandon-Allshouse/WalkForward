@@ -6,6 +6,7 @@ import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -13,6 +14,7 @@ import typer
 from walkforward.config import SystemConfig, load_system_config
 from walkforward.data import service
 from walkforward.data.corporate_actions import CacheMissError
+from walkforward.events.relative import DEFAULT_RELATIVE_CONFIG, GAP_COLUMN, load_relative_config
 from walkforward.events.scan import OpeningScan
 from walkforward.events.store import load_events, load_manifest
 from walkforward.research.splits import research_cutoff
@@ -22,6 +24,9 @@ events_app = typer.Typer(help="Event-driven intraday research: the opening scan.
 _USER_ERRORS = (CacheMissError, FileNotFoundError, KeyError, ValueError)
 MinutesOpt = Annotated[
     int | None, typer.Option("--minutes", help="Opening window (default: events.minutes).")
+]
+RelativeOpt = Annotated[
+    Path, typer.Option("--relative", help="Reference ETFs for the relative gaps (sector map, beta window).")
 ]
 
 
@@ -52,12 +57,18 @@ def _session() -> Iterator[tuple[SystemConfig, service.DataContext]]:
 
 
 @events_app.command("scan")
-def scan(minutes: MinutesOpt = None, quiet: Annotated[bool, typer.Option("--quiet")] = False) -> None:
-    """Scan every universe symbol's opening window up to the research cutoff (never the holdout)."""
+def scan(
+    minutes: MinutesOpt = None,
+    relative: RelativeOpt = DEFAULT_RELATIVE_CONFIG,
+    quiet: Annotated[bool, typer.Option("--quiet")] = False,
+) -> None:
+    """Scan every universe symbol's opening window up to the research cutoff (never the holdout), with the
+    gaps relative to the market and the sector ETF."""
     with _session() as (system, ctx):
         end = research_cutoff(_today(), system.evaluator.research_cutoff_months)
         log = (lambda _: None) if quiet else typer.echo
-        report = OpeningScan(ctx, system, end=end, minutes=minutes, log=log).run()
+        rel = load_relative_config(relative)
+        report = OpeningScan(ctx, system, end=end, minutes=minutes, relative=rel, log=log).run()
         typer.echo(report.line())
 
 
@@ -77,6 +88,9 @@ def show(minutes: MinutesOpt = None) -> None:
         f"{manifest.get('start', '?')} to {manifest.get('end', '?')} ({manifest.get('feed', '?')})"
     )
     ok = table[table["member"] & ~table["flagged"]]
-    for low in (0.02, 0.04, 0.08):
-        up, down = int((ok["gap_k"] >= low).sum()), int((ok["gap_k"] <= -low).sum())
-        typer.echo(f"  gap >= {low:.0%}: {up:,} up, {down:,} down")
+    for basis, column in GAP_COLUMN.items():
+        if column not in ok.columns:
+            continue
+        for low in (0.02, 0.04, 0.08):
+            up, down = int((ok[column] >= low).sum()), int((ok[column] <= -low).sum())
+            typer.echo(f"  {basis} gap >= {low:.0%}: {up:,} up, {down:,} down")

@@ -22,6 +22,9 @@ it has been tested (hypothesis, what was tried, result, decision), including whe
 
 ## Labels and models
 - Meta-labeling: a classifier that decides whether to take the primary model's trade.
+- ~~Hurst trade-state filter ("Petri Dish", external unreviewed write-up)~~: tested 2026-12-18 as a post-hoc
+  diagnostic (journal 2026-12-18-regime-filters): on ORB's 17,518 qualifying trades the ABOVE_UP state is not
+  better than the rest (t 0.9, still losing); the reversal's trades are too short to qualify (N < 12).
 - Triple-barrier classifiers on event bars (gaps, opening-range breaks, volume shocks), where the move
   can exceed the cost.
 - 30-minute horizon (between 15m, which has signal, and 60m, which is weak).
@@ -46,9 +49,30 @@ it has been tested (hypothesis, what was tried, result, decision), including whe
   entries on the same days) and ~~gap reversal~~ (loses before costs: gap-downs continue).
 - Gaps with a known cause: earnings dates (scheduled, known in advance: a calendar source needed) and
   news, versus unexplained gaps.
-- Gap-ups relative to the market and the stock's sector ETF (a stock gapping against a flat market).
+- ~~Gap-ups relative to the market and the stock's sector ETF~~ (tested 2026-12-18, journal
+  2026-12-18-relative-gaps): sector-relative falsified (Sharpe 0.35 < raw 0.39); market-relative and
+  beta-adjusted +15-16 bps a trade, Sharpe ~0.55 < SPY, fail random entries (t ~1.35): a weak lead at best.
+  Open: a point-in-time sector source (and XLC/XLRE bars) would remove the static map's bias; residual gaps
+  as a *feature* (per-stock, for the ranking models' family J) rather than a standalone rule.
 - Entries other than the range breakout, each against random entries: VWAP pullback, first-hour
   momentum, time of day.
 - Aggressive track (user's direction 2026-12-18): the same events with `select_by: total_return`,
   concentrated sizing, and a drawdown / worst-day limit reported alongside; its own ~$1,000 paper
   account if anything passes.
+  First try 2026-12-18 (gap_go_aggr, gap_go_rel_sector_aggr; 50% x 2): +19% vs SPY +78%, max DD -35 to
+  -41%, worst day -6 to -9%, negative at 2x costs: concentration amplifies gapped-through stops and
+  participation costs without adding edge.
+
+## Regime gates (`gated_<strategy>`; journal 2026-12-18-regime-filters)
+- ~~Fixed risk-on gates on the champion and ORB~~ (tested 2026-12-18, 16 gated walk-forwards at 1x and 2x):
+  7 of 8 gates lower the reversal's Sharpe; none rescues ORB. Only SPY's volatility rank (< 80th percentile of
+  its trailing year) passed the pre-registered rules (Sharpe 0.88 vs 0.67, max DD -32% vs -55%), but its
+  gain sits in 2018-2021, it trails the ungated strategy in each of 2022-2026, and a paired bootstrap gives
+  only ~77% confidence: a lead, not an edge.
+- If revisited: a forward shadow of `xs_reversal_long_volrank80` (no orders) to see whether the gate's
+  drawdown cut holds out of sample; it costs a challenger slot.
+- The opposite direction for the reversal (trade *more* in stress; reversal profits are known to rise with
+  volatility): an inverted volatility gate or vol-scaled gross, pre-registered as a new trial.
+- Gates that only scale exposure (e.g. half gross when off) instead of switching it off.
+- Gate selection inside the walk-forward (choose gate or no gate on each training window) instead of a
+  fixed gate: the honest version of "pick the best filter".

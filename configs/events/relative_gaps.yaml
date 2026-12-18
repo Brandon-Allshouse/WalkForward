@@ -1,0 +1,34 @@
+# Relative (residual) opening gaps: which ETF each stock's gap is measured against
+# (walkforward/events/relative.py, `wf events scan`; journal 2026-12-18-relative-gaps).
+#
+# NOT point-in-time: today's GICS sectors (approximate, by hand) applied to the whole history. Known
+# reclassifications inside the research period: V, MA, PYPL, FIS, FISV, XYZ (Block) and AFRM moved from
+# Information Technology to Financials (2023-03); TGT, DG, DLTR moved to Consumer Staples (2023-03); ADP
+# to Industrials (2023-03). There is no XLC (communication services) or XLRE (real estate) in the cache:
+# those stocks, and every symbol not listed here, are measured against `market` (SPY), so for them the
+# sector-relative gap equals the market-relative one. A stock's own sector ETF lists itself (residual 0).
+# Quote symbols YAML would read as booleans ("ON").
+market: SPY
+beta_lookback: 60            # previous scan sessions in the trailing beta of a stock's gap on its sector's gap
+sectors:
+  XLK: [XLK, AAOI, AAPL, ACN, ADBE, ADI, ADSK, AI, ALAB, AMAT, AMD, ANET, APH, APLD, APP, ARM, ASML, AVGO,
+        AXTI, BB, BMNR, CIEN, CLS, CLSK, COHR, CRDO, CRM, CRWD, CRWV, CSCO, DDOG, DELL, DOCU, ENPH, EPAM,
+        FSLR, FSLY, FTNT, GLW, IBM, INTC, INTU, IONQ, IREN, JKS, KLAC, KODK, LITE, LRCX, MARA, MDB, MPWR,
+        MRVL, MSFT, MSTR, MU, MVIS, NBIS, NET, NOK, NOW, NUAN, NVDA, NXPI, "ON", ONDS, ORCL, PANW, PLAN,
+        PLTR, QBTS, QCOM, QUBT, RGTI, RIOT, SHOP, SMCI, SNDK, SNOW, SNPS, SOUN, SPRT, STX, TEAM, TER, TSM,
+        TWLO, TXN, U, WDAY, WDC, WORK, XLNX, ZM, ZS]
+  XLV: [XLV, ABBV, ABMD, ABT, ACB, ALXN, AMGN, AZN, BIIB, BMY, BNGO, BNTX, BSX, CERN, CI, CLOV, CVS, DHR,
+        DXCM, ELV, GILD, HIMS, HUM, ILMN, IMMU, INO, ISRG, JNJ, LLY, LVGO, MCK, MDT, MRK, MRNA, MYOK, NVAX,
+        NVO, OCGN, PFE, PODD, REGN, TDOC, TEM, TLRY, TMO, UNH, VRTX, ZTS]
+  XLF: [XLF, AFRM, AJG, AON, APO, AXP, BAC, BLK, BRK.A, BRK.B, BX, C, COF, COIN, CRCL, FIS, FISV, FRC,
+        FUTU, GS, HOOD, JPM, KKR, LMND, MA, MS, NU, PGR, PNC, PYPL, SCHW, SOFI, SPGI, TFC, UPST, USB, V,
+        WFC, XYZ]
+  XLY: [XLY, ABNB, AMZN, BABA, BBBY, BKNG, CCL, CMG, CVNA, DASH, DKNG, EBAY, ETSY, F, FLUT, GM, GME, GOTU,
+        HD, JD, LCID, LI, LOW, LULU, MCD, MELI, NCLH, NIO, NKE, PDD, PENN, PTON, QS, RCL, RIVN, SBUX, TJX,
+        TSLA, ULTA, VIPS, W, WKHS, XPEV]
+  XLP: [XLP, BYND, COST, DG, DLTR, EL, K, KDP, KO, KVUE, MDLZ, MNST, MO, PEP, PG, PM, TGT, WMT]
+  XLE: [XLE, COP, CVX, DVN, EOG, EQT, HES, LNG, MPC, MRO, OKE, OXY, PXD, SLB, VLO, XOM]
+  XLI: [XLI, AAL, ADP, AXON, BA, BE, CAR, CAT, CMI, DAL, DE, ETN, FCEL, FDX, FERG, GE, GEV, HON, LMT, LUV,
+        MMM, NOC, PLUG, RKLB, RTX, RUN, SMR, SPCE, UAL, UBER, UNP, UPS, VRT]
+  XLU: [XLU, CEG, FE, NEE, OKLO, VST]
+  XLB: [XLB, CLF, CRH, DD, ECL, FCX, IFF, IP, LIN, MOS, MP, NEM, SHW, VALE]

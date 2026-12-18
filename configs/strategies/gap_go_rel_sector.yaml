@@ -1,0 +1,27 @@
+# Relative opening gaps (event-driven intraday, long only; walkforward/strategies/opening_gap.py,
+# walkforward/events/relative.py; journal 2026-12-18-relative-gaps, pre-registered run 1).
+# Gap-and-go on the gap net of the sector ETF's gap (SPY if unmapped): buy a residual gap-up on heavy volume when it breaks the 15-minute range high.
+name: gap_go_rel_sector
+description: "Gap-and-go on the gap net of the sector ETF's gap (SPY if unmapped): buy a residual gap-up on heavy volume when it breaks the 15-minute range high."
+strategy: opening_gap
+params:
+  minutes: 15
+  direction: up
+  min_gap: 0.03
+  min_rvol: 2.0
+  gap_basis: sector
+  weight: 0.10
+  max_positions: 5
+  daily_budget: 1.0          # a cash account: buys per day at most the settled cash (the starting equity)
+  stop: range_low
+  target: none
+symbols: universe+core
+timeframe: 1Min
+feed: iex
+start: 2020-08-24            # 20 sessions after IEX minute history begins (the relative-volume base)
+seed: 7
+events: {minutes: 15, min_abs_gap: 0.02, min_rvol: 1.5, gap_basis: sector}
+sweep:
+  min_gap: [0.02, 0.03, 0.05]
+  min_rvol: [1.5, 2.0, 3.0]
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}

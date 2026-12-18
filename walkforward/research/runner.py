@@ -49,6 +49,7 @@ from walkforward.engine.backtest import Backtest, BacktestResult
 from walkforward.engine.costs import DefaultCostModel
 from walkforward.engine.dataview import MARKET_VOLUME, DataView
 from walkforward.events.opening import context_columns
+from walkforward.events.relative import GAP_COLUMN, REFERENCE, RELATIVE_COLUMNS, after_known, reference_gap
 from walkforward.events.store import load_events, load_manifest
 from walkforward.reports.html_report import ReportData, write_report
 from walkforward.research.deflated_sharpe import DeflatedSharpe, deflated_sharpe
@@ -258,6 +259,11 @@ def check_event_bounds(resolved: ResolvedRun) -> None:
         if bounds is None:
             raise ValueError(f"strategy {run.strategy!r} isn't an opening-event strategy (no event_bounds)")
         minutes, min_abs_gap, min_rvol = bounds()
+        basis = getattr(strategy, "event_gap_basis", lambda: "raw")()
+        if basis != f.gap_basis:
+            raise ValueError(
+                f"events.gap_basis {f.gap_basis!r} differs from the strategy's {basis!r} ({params})"
+            )
         if minutes != f.minutes:
             raise ValueError(
                 f"events.minutes {f.minutes} differs from the strategy's window {minutes} ({params})"
@@ -284,9 +290,14 @@ def event_candidates(resolved: ResolvedRun, start: date, end: date) -> pd.DataFr
     if scanned_to < end:
         raise ValueError(f"opening scan ends {scanned_to}, before the run's end {end}: run `wf events scan`")
     table = load_events(cfg.store_dir, f.minutes)
+    gap = GAP_COLUMN[f.gap_basis]
+    if gap not in table.columns:
+        raise ValueError(f"opening scan has no {gap!r} (relative gaps): re-scan with `wf events scan`")
+    if f.gap_basis == "raw":  # raw runs hash the same candidates as before relative gaps existed
+        table = table.drop(columns=[c for c in RELATIVE_COLUMNS if c in table.columns])
     days = pd.to_datetime(pd.Index(table.index.get_level_values("session"))).date
     keep = (days >= start) & (days <= end) & ~table["flagged"].to_numpy(dtype=bool)
-    keep &= (table["gap_k"].abs() >= f.min_abs_gap).to_numpy()
+    keep &= (table[gap].abs() >= f.min_abs_gap).to_numpy()
     if f.min_rvol > 0:
         keep &= (table["rvol"] >= f.min_rvol).to_numpy()
     if f.members_only:
@@ -328,6 +339,8 @@ def _event_bars(
     context = context_columns(bars, candidates)
     for column in context.columns:
         bars[column] = context[column].to_numpy()
+    if f.gap_basis != "raw":  # the reference gap, on bars from when it is known (the window's end)
+        bars[REFERENCE] = after_known(bars, candidates, reference_gap(candidates, f.gap_basis))
     if "market_scale" in candidates.columns:  # the venue's (IEX) volume -> the market's, for fills and costs
         sessions = session_dates(pd.DatetimeIndex(bars.index.get_level_values("timestamp")))
         key = pd.MultiIndex.from_arrays([bars.index.get_level_values("symbol"), sessions])

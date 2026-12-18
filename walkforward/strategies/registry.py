@@ -1,4 +1,7 @@
-"""Strategy lookup by config name (`strategy:` in `configs/strategies/*.yaml`)."""
+"""Strategy lookup by config name (`strategy:` in `configs/strategies/*.yaml`).
+
+`gated_<name>` is strategy `<name>` behind a regime gate (`strategies/regime_gate.py`).
+"""
 
 from __future__ import annotations
 
@@ -13,6 +16,7 @@ from walkforward.strategies.model_strategy import ModelStrategy
 from walkforward.strategies.opening_gap import OpeningGap
 from walkforward.strategies.orb import OpeningRangeBreakout
 from walkforward.strategies.overnight import OvernightDrift
+from walkforward.strategies.regime_gate import gated_class, inner_key, is_gated
 from walkforward.strategies.rsi2 import Rsi2Reversion
 from walkforward.strategies.vwap_reversion import VwapReversion
 from walkforward.strategies.xs_reversal import XsReversal
@@ -32,6 +36,11 @@ STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
 
 
 def strategy_class(key: str) -> type[ParamStrategy[Any]]:
+    if is_gated(key):
+        inner = strategy_class(inner_key(key))
+        if inner.benchmark or is_gated(inner_key(key)):
+            raise ValueError(f"{key!r}: benchmarks and gated strategies can't be gated")
+        return gated_class(inner)
     try:
         return STRATEGIES[key]
     except KeyError:

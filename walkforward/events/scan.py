@@ -8,8 +8,13 @@ volume, prior sessions), and whether the session's gap can't be trusted (`flagge
 spin-off or other unmodelled action, or a split day whose adjusted gap is still beyond
 `events.split_gap_guard` (the prices don't show the recorded split).
 
+With a `RelativeGapConfig` (`wf events scan` loads `configs/events/relative_gaps.yaml`), the table also
+gets the relative gaps (`events.relative`: the gap net of SPY's and the sector ETF's over the same window).
+
 Output: `<store_dir>/opening_<minutes>m.parquet`, indexed [symbol, session], plus a manifest
-(`opening_<minutes>m.json`: window, lookback, feed, period, rows, symbols, skipped, the table's hash).
+(`opening_<minutes>m.json`: format `version`, window, lookback, feed, period, rows, symbols, skipped, the
+relative-gap settings and their hash, the table's hash). Version 2 added the relative gaps; the runner
+refuses a relative-gap run on an older table.
 """
 
 from __future__ import annotations
@@ -22,14 +27,17 @@ from pathlib import Path
 
 import pandas as pd
 
-from walkforward.config import SystemConfig
+from walkforward.config import SystemConfig, config_hash
 from walkforward.data.bars import Feed, Timeframe, session_dates
 from walkforward.data.corporate_actions import CacheMissError
 from walkforward.data.service import DataContext, universe_path
 from walkforward.events.opening import adjusted_prev_close, ex_day_adjustments, market_scale, opening_stats
+from walkforward.events.relative import RelativeGapConfig, relative_gaps
 from walkforward.events.store import events_path, table_name
 from walkforward.features.compute import Membership
 from walkforward.research.runner import frame_hash
+
+SCAN_VERSION = 2  # 2: relative gaps (`events.relative`)
 
 
 @dataclass
@@ -57,9 +65,11 @@ class OpeningScan:
         *,
         end: date,
         minutes: int | None = None,
+        relative: RelativeGapConfig | None = None,
         log: Callable[[str], None] = lambda _: None,
     ) -> None:
         self.ctx, self.system, self.end, self.log = ctx, system, end, log
+        self.relative = relative
         cfg = system.events
         self.minutes = minutes or cfg.minutes
         self.lookback, self.feed, self.store_dir = cfg.lookback, cfg.feed, cfg.store_dir
@@ -141,15 +151,23 @@ class OpeningScan:
         if not parts:
             raise ValueError("no rows: is the minute data cached?")
         table = pd.concat(parts).reorder_levels(["symbol", "session"]).sort_index()
+        if self.relative is not None:
+            table = relative_gaps(table, self.relative)
         self.store_dir.mkdir(parents=True, exist_ok=True)
         path = events_path(self.store_dir, self.minutes)
         table.to_parquet(path)
         seconds = (datetime.now(UTC) - started).total_seconds()
         n_symbols = int(table.index.get_level_values("symbol").nunique())
+        relative = (
+            {**self.relative.model_dump(mode="json", exclude={"sectors"}), "hash": config_hash(self.relative)}
+            if self.relative is not None
+            else None
+        )
         manifest = {
+            "version": SCAN_VERSION if self.relative is not None else 1,
             "minutes": self.minutes, "lookback": self.lookback, "feed": self.feed.value,
             "start": self.start.isoformat(), "end": self.end.isoformat(), "rows": len(table),
-            "symbols": n_symbols, "skipped": skipped,
+            "symbols": n_symbols, "skipped": skipped, "relative": relative,
             "hash": frame_hash(table), "built_at": started.isoformat(timespec="seconds"),
         }  # fmt: skip
         (self.store_dir / f"{table_name(self.minutes)}.json").write_text(

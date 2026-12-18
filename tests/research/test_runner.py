@@ -552,3 +552,88 @@ def test_hash_unchanged_for_runs_without_events(tmp_path: Path) -> None:
         update={"events": system.events.model_copy(update={"store_dir": Path("elsewhere")})}
     )
     assert moved.hash == with_events.hash  # where the scan lives doesn't change results
+
+
+# ---------------------------------------------------------------- relative-gap event runs
+def write_relative_scan(system: SystemConfig) -> None:
+    """A version-2 scan: A gaps +5% raw on a +4% sector morning (residual +1%), B gaps +1% raw on a -3%
+    sector morning (residual +4%)."""
+    folder = system.events.store_dir
+    folder.mkdir(parents=True, exist_ok=True)
+    day = EVENT_DAYS[1]
+    known = CAL.open_close(day)[0] + pd.Timedelta(minutes=15)
+    idx = pd.MultiIndex.from_tuples([("A", day), ("B", day)], names=["symbol", "session"])
+    pd.DataFrame(
+        {"known_at": known, "gap_k": [0.05, 0.01], "rvol": 3.0, "member": True, "flagged": False,
+         "prev_close": 100.0, "rvol_base": 5e6, "market_scale": 40.0, "sector": "XLK", "gap_mkt": [0.0, 0.0],
+         "gap_sec": [0.04, -0.03], "beta_sec": 1.0, "resid_mkt": [0.05, 0.01], "resid_sec": [0.01, 0.04],
+         "resid_beta": [0.01, 0.04]},
+        index=idx,
+    ).to_parquet(folder / "opening_15m.parquet")  # fmt: skip
+    (folder / "opening_15m.json").write_text(
+        json.dumps({"version": 2, "lookback": 20, "end": "2027-01-08"}), encoding="utf-8"
+    )
+
+
+def relative_config(basis: str = "sector", strategy_basis: str | None = None) -> RunConfig:
+    cfg = event_config(gap_basis=basis)
+    params = {**cfg.params, "gap_basis": strategy_basis or basis}
+    return cfg.model_copy(update={"params": params})
+
+
+def test_relative_event_bounds_and_candidates(tmp_path: Path) -> None:
+    system = event_system(tmp_path)
+    today = date(2027, 12, 31)
+    runner.check_event_bounds(runner.resolve(relative_config(), system, today))
+    with pytest.raises(ValueError, match="gap_basis 'sector' differs from the strategy's 'raw'"):
+        runner.check_event_bounds(runner.resolve(relative_config("sector", "raw"), system, today))
+    with pytest.raises(ValueError, match="differs from the strategy's 'market'"):
+        runner.check_event_bounds(runner.resolve(event_config().model_copy(
+            update={"params": {"min_gap": 0.03, "min_rvol": 2.0, "gap_basis": "market"}}), system, today))  # fmt: skip
+    write_relative_scan(system)
+    sector = runner.event_candidates(
+        runner.resolve(relative_config(), system, today), EVENT_DAYS[0], EVENT_DAYS[-1]
+    )
+    assert list(sector.index) == [("B", EVENT_DAYS[1])]  # selected on the residual, not the raw gap
+    raw = runner.event_candidates(
+        runner.resolve(event_config(), system, today), EVENT_DAYS[0], EVENT_DAYS[-1]
+    )
+    assert list(raw.index) == [("A", EVENT_DAYS[1])]
+    assert "resid_sec" not in raw.columns  # raw runs hash the candidates they hashed before
+    write_scan(system)  # a version-1 table: no relative gaps
+    with pytest.raises(ValueError, match="re-scan"):
+        runner.event_candidates(
+            runner.resolve(relative_config(), system, today), EVENT_DAYS[0], EVENT_DAYS[-1]
+        )
+
+
+def test_relative_event_bars_get_the_reference_after_the_window(tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    system = event_system(tmp_path)
+    write_relative_scan(system)
+    resolved = runner.resolve(relative_config(), system, date(2027, 12, 31))
+
+    def get_bars(
+        symbols: list[str], start: date, end: date, tf: Timeframe, *, feed: Feed, offline: bool
+    ) -> pd.DataFrame:
+        frames = []
+        for d in CAL.sessions(start, end):
+            starts = list(CAL.bar_starts(d, Timeframe.MIN1))[:20]
+            idx = pd.MultiIndex.from_arrays(
+                [starts, [symbols[0]] * len(starts)], names=["timestamp", "symbol"]
+            )
+            frames.append(pd.DataFrame({"open": 100.0, "high": 100.0, "low": 100.0, "close": 100.0,
+                                        "volume": 1e6, "vwap": 100.0, "trade_count": 1.0}, index=idx))  # fmt: skip
+        return pd.concat(frames)
+
+    ctx = SimpleNamespace(cache=SimpleNamespace(get_bars=get_bars), calendar=CAL, config=system)
+    bars, symbols, _ = runner._event_bars(ctx, resolved, EVENT_DAYS[0], EVENT_DAYS[-1])  # type: ignore[arg-type]
+    assert symbols == ["B", "SPY"]
+    b = bars.xs("B", level="symbol")["ref_gap"]
+    assert b.iloc[:15].isna().all()  # unknown before 15 minutes after the open
+    assert b.iloc[15:].tolist() == pytest.approx([-0.03] * 5)  # the sector's gap: raw 1% - residual 4%
+    assert bars.xs("SPY", level="symbol")["ref_gap"].isna().all()
+    raw = runner.resolve(event_config(), system, date(2027, 12, 31))
+    plain, _, _ = runner._event_bars(ctx, raw, EVENT_DAYS[0], EVENT_DAYS[-1])  # type: ignore[arg-type]
+    assert "ref_gap" not in plain.columns  # raw runs load the same bars as before

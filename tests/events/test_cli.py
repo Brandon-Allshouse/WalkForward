@@ -39,7 +39,12 @@ def test_scan_and_show(env) -> None:  # type: ignore[no-untyped-def]
     assert shown.exit_code == 0, shown.output
     assert "opening_3m: 20 rows, 2 symbols" in shown.output
     # 10.4 against yesterday's 10.0 every session: A's 5 member sessions (it leaves on the 11th) + the core ETF's 10
-    assert "gap >= 2%: 15 up, 0 down" in shown.output
+    assert "  raw gap >= 2%: 15 up, 0 down" in shown.output
+    # the shipped map's market (SPY) isn't in this fake cache: relative gaps are NaN, never made up
+    assert "  sector gap >= 2%: 0 up, 0 down" in shown.output
+    bad = runner.invoke(app, ["events", "scan", "--relative", "nowhere.yaml"])
+    assert bad.exit_code == 1
+    assert "nowhere.yaml" in bad.output
 
 
 def test_errors(env) -> None:  # type: ignore[no-untyped-def]

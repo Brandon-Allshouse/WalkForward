@@ -311,9 +311,11 @@ To run a model forward as a challenger, add it to `paper.model_shadows` in `conf
 
 ```bash
 wf events scan                                          # what's known 15 min after every open, per stock (offline, research period)
-wf events show                                          # how often gaps of 2/4/8% happen
+wf events scan --relative configs/events/relative_gaps.yaml   # (the default) sector map for the relative gaps
+wf events show                                          # how often raw and relative gaps of 2/4/8% happen
 wf run -c configs/strategies/gap_go.yaml                # gap-and-go walk-forward (gap-ups that break the opening range)
 wf run -c configs/strategies/gap_reversal.yaml          # gap reversal (gap-downs that reclaim the opening range)
+wf run -c configs/strategies/gap_go_rel_sector.yaml     # gap-and-go on the gap net of the sector ETF's gap
 ```
 
 The **opening scan** (`walkforward/events/`) records, for every universe stock and session, what is known
@@ -331,6 +333,29 @@ volume, so event runs also get `market_volume` (IEX volume times the stock's rec
 ratio), which the engine fills against and prices participation on. The strategy recomputes the event
 from the session's own bars plus two pre-open values (`prev_close`, `rvol_base`) from the same function
 the scan uses; it trades long only with a cash account's limit (buys per day at most the settled cash).
+
+### Regime gates
+
+```bash
+wf run -c configs/strategies/regime/xs_reversal_long_trend200.yaml   # the reversal, only while SPY > its 200-day average
+python -m walkforward.research.trade_state <run_id>                  # Hurst trade-state / previous-trade diagnostic on a run's trades
+```
+
+`strategy: gated_<name>` wraps any (non-benchmark) strategy behind a `regime:` block in its params
+(`walkforward/strategies/regime_gate.py`): SPY's trend against a moving average, its realized volatility
+(absolute or ranked against its trailing year), breadth (share of symbols above their moving average,
+point-in-time members for universe strategies) or its drawdown from a trailing high. The gate for a
+session uses closes up to the session before; while it is off the strategy opens nothing new, but its
+exits (stops, rebalances, the end-of-day flatten) still run. The other params, sweep and walk-forward
+windows are the wrapped strategy's own. Results: `docs/research_journal/2026-12-18-regime-filters.md`.
+
+**Relative gaps** (`walkforward/events/relative.py`): the scan also stores each gap net of SPY's gap
+(`resid_mkt`), of the stock's sector ETF's gap (`resid_sec`) and of a trailing beta times the sector's gap
+(`resid_beta`; beta from the previous 60 sessions only), all over the same opening window. The sector map
+is `configs/events/relative_gaps.yaml`: static, today's sectors (not point-in-time; unmapped stocks use
+SPY). A run selects on one with `gap_basis` in both `events:` and the strategy's params (the runner checks
+they match); the reference gap reaches the strategy as `ref_gap`, only on bars after the window. The scan
+manifest's `version` is 2; relative-gap runs refuse an older scan.
 
 ### Costs and the holdout
 
@@ -421,7 +446,7 @@ Nothing is hard-coded: every number lives in YAML under `configs/` and is valida
 | File | What it controls |
 |---|---|
 | `configs/system.yaml` | The universe, portfolio limits, costs, data, research thresholds, the holdout, paper trading (sleeves, shadows, model shadows, schedule, risk limits, promotion gates), the retrainer |
-| `configs/strategies/*.yaml` | One strategy each: parameters, symbols, timeframe, sweep grid, walk-forward windows |
+| `configs/strategies/*.yaml` | One strategy each: parameters, symbols, timeframe, sweep grid, walk-forward windows (`regime/`: the same strategies behind regime gates) |
 | `configs/features/*.yaml` | Feature sets: which families and features, feed, decision grid |
 | `configs/models/*.yaml` | Model configs: feature set, label horizon, model type and parameters, trade rules |
 
