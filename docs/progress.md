@@ -1007,3 +1007,42 @@ writing new experiments. It proposes; counted trials, the holdout evaluator and 
    predictions, 97 of the last 120 sessions had at least one entry, so a day with none is unusual
    but plausible on a quiet tape. Live/historical parity matched. To revisit if it stays flat for
    several sessions.
+
+## Milestone 8: UI (lean first version, branch `m8-dashboard`, 2026-12-17)
+
+Approved by the user as "lean" ("we can do m8 right now and keep it lean"). Streamlit (the SPEC
+default, already a dependency); nothing new added.
+
+### Built
+- **`monitoring/dashboard_data.py`**: read-only readers over what the pipelines already write: each
+  sleeve's `oms.sqlite` (opened `mode=ro`: orders, transitions, fills, the halt flag), `equity.jsonl`,
+  `tracking/sessions.csv`, heartbeats, `logs/alerts.log`, the collector's snapshots (SPY's daily return),
+  the registry (leaderboard, trial count, agent runs and spend), model folders and the review and journal
+  markdown. One set of number formats: `$100,173`, `+0.17%`, `+3.4 bps`, `2026-12-17 16:05 ET`; gain and
+  loss carry a sign or an arrow, never color alone.
+- **`monitoring/dashboard_charts.py`**: the visual system: the validated default categorical palette
+  (dataviz reference, light and dark steps), a fixed color per sleeve by its position in `system.yaml`,
+  SPY in neutral gray and dashed, one axis per chart (equity indexed to 100 so SPY is comparable),
+  titled and labelled axes, exact-value tooltips.
+- **`monitoring/dashboard.py`**: six pages: Overview, Trading, Leaderboard, Models, Research agent,
+  Journal & reviews. Each states its data freshness and flags stale heartbeats and the kill switch;
+  empty and error states are explicit; filters live in the URL (`?sleeve=`, `?kind=`, `?run=`, `?doc=`);
+  tables download as CSV, charts as PNG.
+- **`.streamlit/config.toml`**: the theme (neutral base, one blue accent, light and dark).
+- **Compose `dashboard` service**: every mount read-only, plus `docs/` and `.streamlit/`; **no `.env`**
+  (the shared template passes it to every service; the UI needs no secrets); `make dashboard` rebuilds
+  and recreates like the other services.
+- **`docs/architecture.md`**: services, data flow, packages, invariants.
+- Tests: number formats by hand, every reader on a fixture tree (`tests/monitoring/conftest.py`), the
+  figures' anatomy and colors, and every page rendered with Streamlit's `AppTest` (states, URL filters,
+  navigation). Coverage: dashboard 98%, charts 100%, data 99%.
+- Visual review: every page screenshot in light and dark (Playwright driving Edge, scratch environment
+  only) against §11.1; fixed from it: Streamlit's own delta arrow doubled ours, daily charts showed
+  hourly ticks, the month axis of the spend chart was read as a timestamp, raw UTC times and `None`
+  cells in the orders table, and Streamlit 1.68's warm default theme (now pinned).
+
+### Deferred (the full §11.1 list)
+Global search; run detail beyond metadata (the interactive §15 report: drawdown, heatmaps, robustness);
+Champion and challengers (gate distances); Features; Market state; Data; Costs; Experiments
+reproducibility browser; Live readiness; Tax; next-scheduled-jobs on the overview. Each reads data
+the pipelines already write, so they can be added page by page.
