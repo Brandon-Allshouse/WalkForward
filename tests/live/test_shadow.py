@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -140,6 +141,29 @@ def test_compare_paper_with_simulation() -> None:
     assert "gap -3" in line
     assert "+10.0 bps" in line
     assert f"1 paper / {extra} simulated" in line
+
+
+def test_compare_with_no_fills_on_one_side() -> None:
+    # 2026-12-17 incident: a side with no fills (model sleeve: no paper fills; reversal: no
+    # simulated fills that day) made the outer join fail on index names.
+    days = CAL.sessions(date(2027, 1, 4), date(2027, 1, 8))
+    bars = daily_frame({"A": [10.0] * 5}, days)
+    sim = Backtest(
+        BuyAndHold(BuyAndHoldParams(symbol="A", weight=0.1), StrategyEnv(symbols=("A",))), bars, calendar=CAL
+    ).run()
+    curve = daily_equity(sim)
+    eq: dict[date, float] = {d: float(v) for d, v in zip(curve.index, curve.to_numpy(), strict=True)}
+    no_paper = compare(sim, [], eq)
+    assert no_paper.fills.empty
+    assert no_paper.unmatched_paper == 0
+    assert no_paper.unmatched_sim == len(sim.fills)
+    assert no_paper.mean_fill_diff_bps is None
+    flat = dataclasses.replace(sim, fills=sim.fills.iloc[0:0])
+    at = datetime(2027, 1, 5, 15, tzinfo=UTC)
+    no_sim = compare(flat, [FillRecord("c1", "A", Side.BUY, 1, 10.0, 10.0, at)], eq)
+    assert no_sim.unmatched_paper == 1
+    assert no_sim.unmatched_sim == 0
+    assert compare(flat, [], eq).fills.empty
 
 
 def test_tracking_empty() -> None:

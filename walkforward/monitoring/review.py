@@ -24,9 +24,11 @@ from __future__ import annotations
 
 import json
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 import pandas as pd
@@ -38,6 +40,7 @@ from walkforward.models.registry import resolve_version
 from walkforward.models.train import daily_ic
 from walkforward.research.registry import Registry
 from walkforward.research.walk_forward import WalkForwardResult
+from walkforward.strategies.live_model import BPS, LiveModelParams
 
 NY = "America/New_York"
 CRITICAL, WARN = "critical", "warn"
@@ -142,6 +145,8 @@ def alert_anomalies(alerts: list[dict[str, str]]) -> list[Anomaly]:
     for a in alerts:
         title, level = a.get("title", ""), a.get("level", "")
         low = title.lower()
+        if low.startswith("daily review"):  # this review's own alert, when it is run again
+            continue
         if level == "critical" or "halted" in low or "broker error" in low:
             out.append(Anomaly(CRITICAL, "operations", title))
         elif any(k in low for k in DATA_ALERTS):
@@ -197,11 +202,24 @@ def tracking_anomaly(name: str, path: Path, session: date, cfg: ReviewConfig) ->
     if row.empty:
         return None
     gap = float(row["gap"].iloc[-1])
+    if "sim_equity" in df:  # the tracker's gap is in dollars: compare it as a fraction of simulated equity
+        gap /= float(row["sim_equity"].iloc[-1])
     return (
         Anomaly(WARN, "tracking", f"{name} paper vs simulated {gap:+.2%}")
         if abs(gap) > cfg.tracking_gap
         else None
     )
+
+
+def on_label_basis(pred: pd.Series, params: Mapping[str, object], summary: Mapping[str, object]) -> pd.Series:
+    """The live model sleeve's `pred` is net of its `round_trip_cost_bps`; training predictions are net of
+    the model's label cost. Shift the live ones onto the training basis before comparing them."""
+    p = LiveModelParams.model_validate(dict(params))
+    if p.label_cost_bps is not None:
+        label_cost = p.label_cost_bps * BPS
+    else:
+        label_cost = float(cast(float, summary.get("label_cost", p.round_trip_cost_bps * BPS)))
+    return pred + p.round_trip_cost_bps * BPS - label_cost
 
 
 def drift_anomalies(name: str, today: pd.Series, reference: pd.Series, cfg: ReviewConfig) -> list[Anomaly]:
@@ -263,6 +281,10 @@ class DailyReview:
             return pd.Series(dtype=float)
         return ChampionDesk(self.system, self.registry, models_dir=self.models_dir).research_run(run_name)[1]
 
+    def _summary(self, version_spec: str) -> dict[str, object]:
+        path = self.models_dir / resolve_version(self.models_dir, version_spec) / "summary.json"
+        return dict(json.loads(path.read_text(encoding="utf-8"))) if path.exists() else {}
+
     def _training_predictions(self, version_spec: str) -> pd.Series:
         version = resolve_version(self.models_dir, version_spec)
         path = self.models_dir / version / "predictions.parquet"
@@ -303,8 +325,10 @@ class DailyReview:
         if run.strategy == "live_model" and signals.exists():
             live = pd.read_parquet(signals)
             if "pred" in live:
-                ref = self._training_predictions(str(run.params["model_version"]))
-                out.anomalies += drift_anomalies(cfg.name, live["pred"], ref, self.cfg)
+                spec = str(run.params["model_version"])
+                ref = self._training_predictions(spec)
+                pred = on_label_basis(live["pred"], run.params, self._summary(spec))
+                out.anomalies += drift_anomalies(cfg.name, pred, ref, self.cfg)
 
     def _model_shadow(self, m: ModelShadowConfig, session: date, out: Review) -> None:
         path = self.paper.state_dir / "models" / m.name / "predictions.parquet"

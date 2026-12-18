@@ -37,6 +37,7 @@ def test_alert_rules_and_collapse() -> None:
         {"level": "warn", "title": "x: order vetoed (gross)"},
         {"level": "info", "title": "Daily summary"},
         {"level": "warn", "title": "model_sleeve halted"},
+        {"level": "critical", "title": "Daily review 2027-01-04"},  # its own alert, on a rerun
     ]
     got = rv.collapse(rv.alert_anomalies(alerts))
     assert [a.line() for a in got] == [
@@ -94,6 +95,31 @@ def test_tracking(tmp_path: Path) -> None:
     assert rv.tracking_anomaly("s", path, date(2027, 1, 5), CFG) is None
     pd.DataFrame({"x": [1]}).to_csv(path, index=False)
     assert rv.tracking_anomaly("s", path, DAY, CFG) is None
+    # the tracker writes the gap in dollars (2026-12-17: $567 on $100,218 was reported as +56668.76%)
+    dollars = {
+        "session": ["2027-01-04"],
+        "paper_equity": [100_784.7],
+        "sim_equity": [100_218.0],
+        "gap": [566.7],
+    }
+    pd.DataFrame(dollars).to_csv(path, index=False)
+    assert rv.tracking_anomaly("s", path, DAY, CFG) is None  # 0.57%: under the 1% bar
+    dollars["gap"] = [2_004.36]
+    pd.DataFrame(dollars).to_csv(path, index=False)
+    far = rv.tracking_anomaly("s", path, DAY, CFG)
+    assert far is not None
+    assert far.message == "s paper vs simulated +2.00%"
+
+
+def test_live_predictions_on_label_basis() -> None:
+    pred = pd.Series([0.0, -0.0002])
+    params = {"model_version": "latest:m", "round_trip_cost_bps": 2.0, "label_cost_bps": 8.0}
+    assert rv.on_label_basis(pred, params, {}).tolist() == pytest.approx([-0.0006, -0.0008])
+    no_label = {"model_version": "latest:m", "round_trip_cost_bps": 2.0}
+    assert rv.on_label_basis(pred, no_label, {"label_cost": 0.0005}).tolist() == pytest.approx(
+        [-0.0003, -0.0005]
+    )
+    assert rv.on_label_basis(pred, no_label, {}).tolist() == pytest.approx([0.0, -0.0002])
 
 
 def test_drift_and_ic() -> None:
@@ -215,3 +241,37 @@ def test_collector_missed(tmp_path: Path) -> None:
     assert rv.collector_missed(tmp_path, DAY)
     (tmp_path / "2027-01-04.parquet").write_bytes(b"")
     assert not rv.collector_missed(tmp_path, DAY)
+
+
+def test_live_model_sleeve_drift_on_label_basis(day_on_disk) -> None:  # type: ignore[no-untyped-def]
+    # 2026-12-17: the sleeve's `pred` (net of a 2 bps bar) was compared with training predictions net
+    # of the 8 bps label cost: a 6 bps offset read as a 3.3-standard-deviation drift.
+    system, tmp_path = day_on_disk
+    version = "m-20270101-000000-aaaaaaaa"
+    rng = np.random.default_rng(5)
+    models = tmp_path / "models" / version
+    idx = pd.MultiIndex.from_product(
+        [[pd.Timestamp("2026-06-01 15:00", tz="UTC")], range(500)], names=["timestamp", "symbol"]
+    )
+    pd.DataFrame({"pred": rng.normal(-0.0008, 0.00015, 500)}, index=idx).to_parquet(
+        models / "predictions.parquet"
+    )
+    (models / "summary.json").write_text(json.dumps({"label_cost": 0.0008}), encoding="utf-8")
+    run = {"name": "lm", "strategy": "live_model", "symbols": "SPY", "start": "2027-01-04", "timeframe": "1Min",
+           "params": {"model_version": version, "round_trip_cost_bps": 2.0}}  # fmt: skip
+    strategy = tmp_path / "lm.yaml"
+    strategy.write_text(json.dumps(run), encoding="utf-8")
+    sleeve = SleeveConfig(
+        name="lm", strategy_config=strategy, feed=Feed.IEX, start=DAY, order_type="marketable_limit"
+    )
+    paper = system.paper.model_copy(update={"sleeves": [sleeve], "model_shadows": []})
+    system = system.model_copy(update={"paper": paper})
+    signals = paper.state_dir / "lm" / "signals"
+    signals.mkdir(parents=True)
+    live = pd.DataFrame({"pred": rng.normal(0.0, 0.00015, 300) - 0.0002})  # same gross edge, 2 bps bar
+    live.to_parquet(signals / "2027-01-04.parquet")
+    review = DailyReview(system, models_dir=tmp_path / "models").run(DAY)
+    assert not any(a.area == "drift" for a in review.anomalies)
+    (live + 0.001).to_parquet(signals / "2027-01-04.parquet")  # a real 10 bps shift still shows
+    again = DailyReview(system, models_dir=tmp_path / "models").run(DAY)
+    assert any(a.area == "drift" and a.message.startswith("lm predictions moved") for a in again.anomalies)
