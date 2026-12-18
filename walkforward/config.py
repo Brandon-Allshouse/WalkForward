@@ -15,7 +15,14 @@ from pathlib import Path
 from typing import Any, Literal, TypeVar
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 from walkforward.data.bars import Feed, Timeframe
 
@@ -413,6 +420,20 @@ class PaperConfig(StrictModel):
         return self
 
 
+class EventsConfig(StrictModel):
+    """Event-driven intraday research: the opening scan (`wf events scan`, `walkforward/events/`)."""
+
+    minutes: int = Field(
+        default=15, ge=1, le=120
+    )  # the opening window: a row is known this long after the open
+    lookback: int = Field(default=20, ge=2)  # earlier sessions averaged for the relative-volume base
+    feed: Feed = Feed.IEX  # the minute bars stocks trade on live (train the way you trade)
+    start: date = date(2020, 7, 27)  # first session scanned (IEX minute history begins 2020-07-27)
+    # a split session whose share-basis-adjusted gap is still beyond this is flagged (a misrecorded split)
+    split_gap_guard: float = Field(default=0.25, gt=0)
+    store_dir: Path = Path("data/features/events")
+
+
 class SystemConfig(StrictModel):
     """Top-level `configs/system.yaml`."""
 
@@ -428,6 +449,7 @@ class SystemConfig(StrictModel):
     evaluator: EvaluatorConfig = EvaluatorConfig()
     data: DataConfig = DataConfig()
     research: ResearchConfig = ResearchConfig()
+    events: EventsConfig = EventsConfig()
     paper: PaperConfig = PaperConfig()
 
 
@@ -437,6 +459,21 @@ class WalkForwardConfig(StrictModel):
     train_months: int = Field(default=24, ge=1)
     test_months: int = Field(default=6, ge=1)
     select_by: Literal["sharpe", "total_return"] = "sharpe"
+
+
+class EventFilter(StrictModel):
+    """Opening-event runs (`walkforward/events/`): load only the opening scan's candidate sessions.
+
+    A candidate is a scan row (known `minutes` after the open, before any entry) with |gap_k| and rvol at
+    least these bounds, unflagged, and a universe member that session (`members_only`). The bounds must
+    be no stricter than every swept parameter set's own entry rules, or the filter would hide trades (the
+    runner checks this). Every session is still simulated (a clock symbol keeps flat days in the returns)."""
+
+    minutes: int = Field(ge=1, le=120)
+    min_abs_gap: float = Field(default=0.0, ge=0)
+    min_rvol: float = Field(default=0.0, ge=0)
+    members_only: bool = True
+    clock_symbol: str = "SPY"  # loaded every session, so daily equity covers days without events
 
 
 class RunConfig(StrictModel):
@@ -457,6 +494,16 @@ class RunConfig(StrictModel):
     costs: dict[str, Any] = Field(default_factory=dict)  # overrides of system.yaml costs:
     sweep: dict[str, list[Any]] = Field(default_factory=dict)  # parameter grid (sensitivity, walk-forward)
     walk_forward: WalkForwardConfig = WalkForwardConfig()
+    events: EventFilter | None = None  # opening-event runs: only candidate sessions are loaded
+
+    @model_serializer(mode="wrap")
+    def _drop_unset_events(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Leave `events` out when unset, so configs from before opening-event research keep their
+        hashes (strategy versions, run IDs)."""
+        data: dict[str, Any] = handler(self)
+        if data.get("events") is None:
+            data.pop("events", None)
+        return data
 
     @model_validator(mode="after")
     def _check(self) -> RunConfig:

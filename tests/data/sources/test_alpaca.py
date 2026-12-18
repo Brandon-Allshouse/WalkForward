@@ -174,6 +174,9 @@ def test_corporate_actions_parsing() -> None:
                 {"id": "2", "symbol": "GE", "new_rate": 1, "old_rate": 8, "ex_date": "2021-08-02"}
             ],
             "stock_dividends": [{"id": "3", "symbol": "XYZ", "rate": 0.05, "ex_date": "2021-01-04"}],
+            "unit_splits": [  # an acquisition's exchange ratio, filed under the acquirer: no price change
+                {"id": "7", "symbol": "XYZ", "new_rate": 2.2005, "old_rate": 1, "ex_date": "2023-02-11"}
+            ],
             "cash_dividends": [
                 {
                     "id": "4",
@@ -220,6 +223,8 @@ def test_corporate_actions_parsing() -> None:
     assert rows[("AAPL", ActionKind.SPLIT.value)].ratio == 4.0
     assert rows[("GE", ActionKind.SPLIT.value)].ratio == pytest.approx(0.125)
     assert rows[("XYZ", ActionKind.SPLIT.value)].ratio == pytest.approx(1.05)
+    unit = rows[("XYZ", ActionKind.OTHER.value)]  # flagged, never price-adjusted
+    assert (unit.ex_date, unit.detail) == (date(2023, 2, 11), "unit_splits")
     div = rows[("AAPL", ActionKind.DIVIDEND.value)]
     assert div.amount == pytest.approx(0.205)
     assert "special" in str(div.detail)

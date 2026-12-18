@@ -1,0 +1,28 @@
+# Opening gap reversal (event-driven intraday, long only; walkforward/strategies/opening_gap.py).
+# Hypothesis: a stock that gaps down on heavy opening volume and then reclaims its 15-minute opening range
+# high has exhausted its sellers and drifts back toward the previous close (the gap fills).
+# Falsified if the walk-forward Sharpe after costs is below zero (or below SPY's) at 1x costs.
+name: gap_reversal
+description: Buy a gap-down (<= -min_gap) on heavy opening volume when it reclaims the 15-minute range high; stop at the range low; optional exit at the gap fill.
+strategy: opening_gap
+params:
+  minutes: 15
+  direction: down
+  min_gap: 0.03
+  min_rvol: 2.0
+  weight: 0.10
+  max_positions: 5
+  daily_budget: 1.0
+  stop: range_low
+  target: none
+symbols: universe+core
+timeframe: 1Min
+feed: iex
+start: 2020-08-24
+seed: 7
+events: {minutes: 15, min_abs_gap: 0.02, min_rvol: 1.5}
+sweep:
+  min_gap: [0.02, 0.03, 0.05]
+  min_rvol: [1.5, 2.0, 3.0]
+  target: [none, prev_close]
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}

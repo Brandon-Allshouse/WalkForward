@@ -10,6 +10,7 @@ from walkforward.strategies.buy_hold import BuyAndHold
 from walkforward.strategies.cash import Cash
 from walkforward.strategies.live_model import LiveModelStrategy
 from walkforward.strategies.model_strategy import ModelStrategy
+from walkforward.strategies.opening_gap import OpeningGap
 from walkforward.strategies.orb import OpeningRangeBreakout
 from walkforward.strategies.overnight import OvernightDrift
 from walkforward.strategies.rsi2 import Rsi2Reversion
@@ -21,6 +22,7 @@ STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
     "cash": Cash,
     "live_model": LiveModelStrategy,
     "orb": OpeningRangeBreakout,
+    "opening_gap": OpeningGap,
     "vwap_reversion": VwapReversion,
     "rsi2": Rsi2Reversion,
     "overnight": OvernightDrift,

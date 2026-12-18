@@ -62,6 +62,14 @@ retrain:                   # deterministic retrainer (`wf retrain`, the `retrain
   weekday: sat             # the first Saturday of each month
   hour: 6
 
+events:                    # event-driven intraday research: the opening scan (`wf events scan`)
+  minutes: 15              # a row is what's known 15 minutes after the open (gap, opening range, volume)
+  lookback: 20             # earlier sessions averaged for the relative-volume base
+  feed: iex                # stocks' minute bars as traded live (train the way you trade)
+  start: 2020-07-27        # IEX minute history begins here
+  split_gap_guard: 0.25    # a split day still gapping > 25% after adjustment is flagged (bad split record)
+  store_dir: data/features/events
+
 cost_calibration:          # fitting costs to our own quotes and fills (SPEC §3.3)
   min_fills: 200           # marketable fills needed before a fit replaces the defaults
   prior_fills: 20          # each symbol's mean is shrunk toward the pooled mean with this weight

@@ -25,6 +25,7 @@ def test_every_strategy_builds_with_defaults() -> None:
         "overnight",
         "xs_reversal",
         "model",
+        "opening_gap",
         "cash",
         "live_model",
     }

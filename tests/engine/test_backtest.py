@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from tests.engine.conftest import CAL, Scripted, bars_from, daily, minutes, once, sessions
-from walkforward.config import CostConfig, PortfolioConfig
+from walkforward.config import CostConfig, ExecutionConfig, PortfolioConfig
 from walkforward.data.bars import Timeframe
 from walkforward.data.sources.base import ACTION_COLUMNS
 from walkforward.engine.backtest import Backtest
@@ -376,3 +376,23 @@ def test_rebalance_band_skips_small_resizes_only() -> None:
 
     closes = Backtest(Scripted(then_close), bars, portfolio=pcfg).run()
     assert closes.portfolio.quantity("X") == 0  # closing is never skipped
+
+
+def test_market_volume_reaches_the_broker() -> None:
+    """One venue's bars with `market_volume`: the engine keeps the column, so fills use the market's
+    liquidity (a 90-share order on 40-share bars fills at once instead of over three bars)."""
+    day = sessions(date(2024, 1, 2), 1)[0]
+    bars = minutes("X", day, 100.0, volume=40.0)
+    full = ExecutionConfig(participation_rate=1.0)
+
+    def buys(frame: pd.DataFrame) -> list[float]:
+        r = Backtest(
+            Scripted(once(Order("X", Side.BUY, 90)), horizon="intraday"),
+            frame,
+            cost_model=FREE,
+            execution=full,
+        ).run()
+        return [f.quantity for f in r.portfolio.fills if f.side is Side.BUY]
+
+    assert buys(bars) == [40, 40, 10]  # capped at each bar's 40 shares
+    assert buys(bars.assign(market_volume=2_000.0)) == [90]

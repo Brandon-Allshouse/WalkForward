@@ -1076,3 +1076,67 @@ best-calibrated intraday model and keeps the most edge at realistic costs, so it
   trade profitably depends on real costs, which the model sleeve's fills will measure (`wf costs
   calibrate` at 200 marketable fills; 41 on 12-17).
 - Dashboard fixtures follow the new challenger list.
+
+## Event-driven intraday track (branch `intraday-events`, 2026-12-17/18)
+
+Approved by the user ("lets build that ... try to maintain consistency across training so all of our data
+is completely true, also make sure everything has unit tests"). Goal: day trading that could fit a
+$1,000 cash account: few, high-conviction trades on events whose moves (several %) dwarf costs.
+Long only (a cash account can't short); buys per day capped at the settled cash.
+
+### Built
+- **`walkforward/events/opening.py`**: what is known `minutes` after each open, per symbol: opening range,
+  close, volume, VWAP; the gap against the previous **official** close on the session's own share basis
+  (`/ split ratio - dividend` for that morning's ex-date actions, announced in advance); relative opening
+  volume against the previous 20 sessions **in the same share basis** (splits rescale earlier volumes).
+  Hand-computed tests and truncation tests: a row computed from bars cut at its `known_at` is identical.
+- **`walkforward/events/scan.py`** (`wf events scan|show`): the table for every universe symbol and session
+  (IEX minute bars as traded live, SIP daily closes, point-in-time membership via the feature store's
+  `Membership`), offline, ending at the research cutoff; a manifest with the table's hash. Sessions whose
+  gap can't be trusted are flagged: spin-offs and other unmodelled actions, and split days whose adjusted
+  gap is still beyond `events.split_gap_guard` (25%), recomputed without the bogus split so it doesn't
+  rescale prices or volumes either. Real run: 479,690 rows, 358 symbols, 2020-07-27..2026-06-18, ~7 min.
+- **Runner** (`research/runner.py`): `events:` in a run config (`EventFilter`) loads minute bars **only for
+  candidate sessions**, one symbol at a time (six years of the stock universe in a few hundred MB), plus
+  every session of a clock symbol (SPY) so daily returns include the days without events (otherwise the
+  Sharpe would be annualized over event days only). The filter must be no stricter than any swept
+  parameter set's entry rules (`check_event_bounds` refuses), and the candidate rows are part of the data
+  hash. Runs without `events:` keep their exact config hashes (tested against the old formula).
+- **`walkforward/strategies/opening_gap.py`**: long-only gap-and-go (`direction: up`) and gap reversal
+  (`down`, optional exit at the gap fill); entry on the first close above the opening range after the
+  window; stop at the range low; time exit before the close; `max_positions`; a cash account's daily
+  buy budget. It recomputes the event from the session's bars plus the two pre-open context values the
+  scan's function provides, so research and a future live sleeve compute it one way.
+- Configs `gap_go.yaml`, `gap_reversal.yaml` (sweeps of min gap x min relative volume (x target)).
+
+### Data fixes found on the way (the "completely true" requirement)
+- **Alpaca `unit_splits` are not splits.** PANW 2026-02-11 carries a `unit_splits` action with ratio 2.2005
+  (apparently the CyberArk exchange ratio) but its price didn't move; the cache mapped it to `split`, so
+  every adjusted series divided PANW's history before that date by 2.2 (a fake 2.2x jump in research
+  data, features and backtests). Now `unit_splits` map to `other` (flagged, never price-adjusted), and
+  cached rows are corrected on read (`corporate_actions.normalize_actions`), so every consumer agrees.
+  Effect on existing results: PANW's adjusted history from before 2026-02-11 changes; the intraday_v1
+  feature store and models trained on it keep the old values until the next rebuild/retrain.
+- Relative volume across splits (NVDA 2024-06-10: 4.1x from a 10:1 split) fixed by the share basis.
+- **IEX bars understate liquidity ~50x.** The engine capped fills at a share of the bar's volume and priced
+  participation on it; on IEX minute bars (IEX trades ~1.5-2% of the market: SIP/IEX daily volume ~50-60
+  for NVDA, AAL, SPY, UPST) a $9k order looked like 5% of a bar and paid ~18 bps a side instead of the
+  4 bps spread (first gap_go backtest: $42k of costs on 1,446 trades), and was split into partial fills.
+  Now the scan records `market_scale` (SIP over IEX daily volume, mean of the previous 20 sessions: point-
+  in-time), the runner adds `market_volume` = IEX volume x scale to event runs, and the engine's broker
+  fills and prices participation on `Bar.liquidity` (`market_volume` when present, else `volume`). Runs
+  without the column are unchanged (engine property tests pass). The strategy still reads IEX volume for
+  its own signal (relative volume), as it will live.
+- The real scan's extreme gaps were checked by hand: every member gap beyond 30% is a known event
+  (GME/AMC 2021, NFLX 2022-04-20, UPST 2022-05-10, ORCL 2025-09-10, AMD 2025-10-06, ...).
+
+### Results (journal `docs/research_journal/2026-12-18-opening-gaps.md`)
+- `gap_go` walk-forward (2021-08-24..2026-06-18, out of sample): +8.5%, Sharpe 0.39 (SPY 0.78), 895 trades,
+  +17.7 / +9.6 bps a trade gross / net, max DD -8.4%, deflated 0; fails random-entry and bootstrap checks.
+  Falsified: the small edge is the gap-up drift, not the breakout entry.
+- `gap_reversal` walk-forward: -9.6%, Sharpe -0.64, -13.4 bps a trade before costs. Falsified: gap-downs
+  continue.
+- Registry trial count 1,913. Next: gaps with a cause (earnings, news), sector-relative gaps, other entries,
+  aggressive-track variants (see `docs/ideas_backlog.md`, Events).
+- Engine and data changes are covered by tests (977 on both Pythons); the runner, retrainer and dashboard
+  run the branch's code (strategy versions unchanged).

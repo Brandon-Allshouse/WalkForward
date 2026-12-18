@@ -35,7 +35,7 @@ from walkforward.data.sources.base import ActionKind
 from walkforward.engine.broker import SimBroker
 from walkforward.engine.clock import Clock, Tick
 from walkforward.engine.costs import CostModel, DefaultCostModel
-from walkforward.engine.dataview import BarStore, DataView
+from walkforward.engine.dataview import MARKET_VOLUME, BarStore, DataView
 from walkforward.engine.orders import ExitReason, Order, Rejection, Side, TimeInForce
 from walkforward.engine.portfolio import QTY_EPSILON, Portfolio
 from walkforward.engine.sizing import clip_targets, rebalance_orders
@@ -110,7 +110,8 @@ class Backtest:
         if strategy.horizon == "intraday" and self.daily:
             raise ValueError("intraday strategies need intraday bars")
         features = strategy.prepare(bars)
-        frame = bars[list(BAR_COLUMNS)] if features is None else bars[list(BAR_COLUMNS)].join(features)
+        columns = [*BAR_COLUMNS, *([MARKET_VOLUME] if MARKET_VOLUME in bars.columns else [])]
+        frame = bars[columns] if features is None else bars[columns].join(features)
         self.store = BarStore(frame)
         self.view = DataView(self.store)
         self.clock = Clock(self.store.timestamps)
