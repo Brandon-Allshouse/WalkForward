@@ -1057,3 +1057,22 @@ Global search; run detail beyond metadata (the interactive §15 report: drawdown
 Features; Market state; Data; Experiments
 reproducibility browser; Live readiness; Tax; next-scheduled-jobs on the overview. Each reads data
 the pipelines already write, so they can be added page by page.
+
+## 30-minute model shadow (branch `model-shadow-30m`, 2026-12-17)
+
+Following the cost-edge study (`docs/research_journal/2026-12-17-cost-edge.md`): `ridge_30m_lean` is the
+best-calibrated intraday model and keeps the most edge at realistic costs, so it gets a forward record.
+- `paper.model_shadows`: **`ridge_30m_lean_shadow`** (`latest:ridge_30m_lean`, today
+  `ridge_30m_lean-20261218-023009-fd0478b1`), from 2026-12-18.
+- The three-challenger cap (`max_challengers`) is full, so **`vwap_reversion_shadow` is dropped**: its
+  research is the worst on the leaderboard (Sharpe -6.1 backtest, -4.5 walk-forward, -98% after costs);
+  it could not pass the gates. Its old forward files stay in `data/live/shadows/` (unused).
+- `retrain.configs` adds `ridge_30m_lean.yaml`, so the monthly retrainer refreshes it like the 15-minute one.
+- Dry run of the nightly update for 12-17 (offline, scratch state dir): 2,875 forward rows in 27 s,
+  labels known for 2,760, forward IC computed. No simulated trades: at the model's 8 bps trade bar its
+  predictions (max -4.4 bps net) never cleared the entry threshold, as in research (~21 trades a year).
+- **Caveat:** both model shadows trade so rarely at an 8 bps bar that the 100-trade promotion gate is
+  years away; their forward value is the IC (does the signal hold out of sample?). Whether either can
+  trade profitably depends on real costs, which the model sleeve's fills will measure (`wf costs
+  calibrate` at 200 marketable fills; 41 on 12-17).
+- Dashboard fixtures follow the new challenger list.

@@ -185,9 +185,9 @@ def test_champions(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     ]  # three sessions: two returns
     board = at.dataframe[0].value
     assert board["challenger"].tolist() == [
-        "vwap_reversion_shadow",
         "overnight_shadow",
         "ridge_15m_lean_shadow",
+        "ridge_30m_lean_shadow",
     ]
     assert set(board["status"]) == {"⏳ not yet"}
     assert [i.value for i in at.info] == ["No promotions or demotions yet."]
