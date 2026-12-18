@@ -4,6 +4,8 @@
     symbols/<SYM>.parquet   decision rows of one symbol: symbol features + labels (resumable build)
     panel.parquet           all symbols, with cross-sectional features, indexed [timestamp, symbol]
     manifest.json           feature names, hash, data hash, rows, label cost, build time
+    labels/<name>.parquet   extra label columns added later (`wf features labels`), same index as
+                            the panel; `load` joins them, so a new horizon needs no full rebuild
 
 Building runs one symbol at a time (bounded memory): raw minute bars from the cache (offline) ->
 point-in-time adjustment factors (as of the build's end date) -> regular minute grid -> symbol
@@ -16,13 +18,14 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+import pyarrow.parquet as pq  # type: ignore[import-untyped]
 
 from walkforward.config import SystemConfig
 from walkforward.data.bars import Timeframe
@@ -49,6 +52,7 @@ from walkforward.research.runner import adjustment_factor
 from walkforward.strategies.base import ADJ_FACTOR
 
 LABEL_PREFIX = "label_"
+LABELS_DIR = "labels"
 TB_HORIZON = 60  # triple-barrier label on the 60-minute horizon
 
 
@@ -64,6 +68,19 @@ class FeatureStore:
 
     def panel_path(self, fset: FeatureSet) -> Path:
         return self.dir(fset) / "panel.parquet"
+
+    def label_path(self, fset: FeatureSet, name: str) -> Path:
+        return self.dir(fset) / LABELS_DIR / f"{name}.parquet"
+
+    def extra_labels(self, fset: FeatureSet) -> dict[str, Path]:
+        """Label columns kept beside the panel (`labels/*.parquet`), by column name."""
+        folder = self.dir(fset) / LABELS_DIR
+        found: dict[str, Path] = {}
+        for path in sorted(folder.glob("*.parquet")) if folder.exists() else []:
+            for name in pq.read_schema(path).names:
+                if name.startswith(LABEL_PREFIX):
+                    found[name] = path
+        return found
 
     def manifest(self, fset: FeatureSet) -> dict[str, object]:
         path = self.dir(fset) / "manifest.json"
@@ -84,7 +101,13 @@ class FeatureStore:
     ) -> pd.DataFrame:
         """The panel (optionally a date range and a column subset), indexed [timestamp, symbol]."""
         self.manifest(fset)
-        panel = pd.read_parquet(self.panel_path(fset), columns=columns)
+        in_panel = set(pq.read_schema(self.panel_path(fset)).names)
+        extra = {c: p for c, p in self.extra_labels(fset).items() if c not in in_panel}
+        wanted = list(extra) if columns is None else [c for c in columns if c in extra]
+        base = None if columns is None else [c for c in columns if c not in wanted]
+        panel = pd.read_parquet(self.panel_path(fset), columns=base)
+        for path in dict.fromkeys(extra[c] for c in wanted):
+            panel = panel.join(pd.read_parquet(path, columns=[c for c in wanted if extra[c] == path]))
         if start is not None or end is not None:
             days = (
                 pd.DatetimeIndex(panel.index.get_level_values("timestamp"))
@@ -172,14 +195,13 @@ class DatasetBuilder:
         member = np.array([symbol in self.membership.members(d) for d in sessions])
         return out[member].astype(dict.fromkeys(values, "float32"))
 
-    def symbol_rows(self, symbol: str) -> pd.DataFrame:
-        if self.fset.kind is Kind.DAILY:
-            return self.daily_rows(symbol)
+    def _minute(self, symbol: str) -> tuple[SymbolFrame, np.ndarray, pd.DataFrame] | None:
+        """One symbol's minute frame, its decision rows and the adjusted prices labels are made of."""
         cfg = self.fset.config
         cache, cal = self.ctx.cache, self.ctx.calendar
         bars = cache.get_bars([symbol], self.start, self.end, Timeframe.MIN1, feed=cfg.feed, offline=True)
         if bars.empty:
-            return pd.DataFrame()
+            return None
         actions = self.ctx.actions.read([symbol])
         bars = bars.copy()
         bars[ADJ_FACTOR] = adjustment_factor(
@@ -187,20 +209,63 @@ class DatasetBuilder:
         )
         frame = intraday_frame(bars.droplevel("symbol"), cal)
         grid = frame.df
-        values = symbol_values(frame, self.fset)
         rows = decision_rows(grid, cal, cfg.grid_minutes)
         adj = pd.DataFrame(
             {"open": frame.adj("open"), "close": frame.close, "session": grid["session"]}, index=grid.index
         )
+        return frame, rows, adj
+
+    def _members(self, symbol: str, frame: SymbolFrame, rows: np.ndarray) -> np.ndarray:
+        sessions = [date.fromordinal(int(o)) for o in frame.df["session"].to_numpy()[rows]]
+        return np.array([symbol in self.membership.members(d) for d in sessions], dtype=bool)
+
+    def symbol_rows(self, symbol: str) -> pd.DataFrame:
+        if self.fset.kind is Kind.DAILY:
+            return self.daily_rows(symbol)
+        minute = self._minute(symbol)
+        if minute is None:
+            return pd.DataFrame()
+        frame, rows, adj = minute
+        grid = frame.df
+        cfg = self.fset.config
+        values = symbol_values(frame, self.fset)
         labels = intraday_labels(adj, rows, self.cost, INTRADAY_HORIZONS)
         width = rv_30m(frame).to_numpy()[rows] * np.sqrt(TB_HORIZON / 390) * cfg.triple_barrier_width
         labels[f"{LABEL_PREFIX}tb_60m"] = triple_barrier(adj, rows, TB_HORIZON, width)
         out = pd.DataFrame({k: v.to_numpy()[rows] for k, v in values.items()}, index=grid.index[rows])
         out = out.join(labels)
         out.insert(0, "symbol", symbol)
-        sessions = [date.fromordinal(int(o)) for o in grid["session"].to_numpy()[rows]]
-        member = np.array([symbol in self.membership.members(d) for d in sessions])
-        return out[member].astype(dict.fromkeys(values, "float32"))
+        return out[self._members(symbol, frame, rows)].astype(dict.fromkeys(values, "float32"))
+
+    def build_labels(self, name: str, horizons: Mapping[str, int | None]) -> Path:
+        """Add intraday label columns to a built store without rebuilding it: the same decision rows,
+        membership and cost as the panel, written to `labels/<name>.parquet` (joined by `load`).
+        Build with `end` = the store's manifest end so the rows match the panel's."""
+        if self.fset.kind is Kind.DAILY:
+            raise ValueError("extra labels are for intraday sets")
+        manifest = self.store.manifest(self.fset)
+        if not np.isclose(float(str(manifest["label_cost"])), self.cost):
+            raise ValueError(f"label cost {self.cost} differs from the store's {manifest['label_cost']}")
+        parts = []
+        symbols = self.symbols()
+        for i, symbol in enumerate(symbols, 1):
+            minute = self._minute(symbol)
+            if minute is None:
+                continue
+            frame, rows, adj = minute
+            labels = intraday_labels(adj, rows, self.cost, horizons)
+            labels.insert(0, "symbol", symbol)
+            parts.append(labels[self._members(symbol, frame, rows)])
+            self.log(f"[{i}/{len(symbols)}] {symbol}: labels {', '.join(horizons)}")
+        if not parts:
+            raise ValueError("no rows: is the minute data cached?")
+        out = pd.concat(parts)
+        out.index.name = "timestamp"
+        out = out.set_index("symbol", append=True).sort_index()
+        path = self.store.label_path(self.fset, name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        out.to_parquet(path)
+        return path
 
     # ---------------------------------------------------------------- whole set
     def build(self, *, rebuild: bool = False) -> BuildReport:

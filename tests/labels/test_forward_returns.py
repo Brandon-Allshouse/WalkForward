@@ -25,16 +25,19 @@ def test_hand_computed_labels() -> None:
     out = intraday_labels(GRID, rows, cost=0.001)
     entry = price(0, 14)  # the next bar's open is this bar's close in the synthetic market
     assert out["label_15m"].iloc[0] == pytest.approx(price(0, 29) / entry - 1 - 0.001)
+    assert out["label_30m"].iloc[0] == pytest.approx(price(0, 44) / entry - 1 - 0.001)
     assert out["label_60m"].iloc[0] == pytest.approx(price(0, 74) / entry - 1 - 0.001)
     assert out["label_close"].iloc[0] == pytest.approx(price(0, 389) / entry - 1 - 0.001)
     # 15:44 decision: 15 minutes fit exactly, 60 don't (never across the close).
     assert out["label_15m"].iloc[1] == pytest.approx(price(0, 389) / price(0, 374) - 1 - 0.001)
+    assert math.isnan(out["label_30m"].iloc[1])  # 30 minutes don't fit either
     assert math.isnan(out["label_60m"].iloc[1])
     # The session's last bar: nothing left to trade.
-    assert out.iloc[2][["label_15m", "label_60m", "label_close"]].isna().all()
+    assert out.iloc[2][["label_15m", "label_30m", "label_60m", "label_close"]].isna().all()
     # Label end = close of the exit bar.
     assert out["label_end_15m"].iloc[0] == F.index[at(F, 0, 29)] + pd.Timedelta(minutes=1)
     assert pd.isna(out["label_end_60m"].iloc[1])
+    assert out["label_end_30m"].iloc[0] == F.index[at(F, 0, 44)] + pd.Timedelta(minutes=1)
     assert list(out.index) == [F.index[r] for r in rows]
 
 

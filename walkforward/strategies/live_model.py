@@ -40,7 +40,7 @@ from walkforward.strategies.base import Context, Decision, ParamStrategy, Strate
 from walkforward.strategies.model_strategy import trade_predictions
 
 BPS = 1e-4
-HORIZONS = {"15m": 15, "60m": 60, "close": None}
+HORIZONS = {"15m": 15, "30m": 30, "60m": 60, "close": None}
 
 
 class LiveModelParams(StrategyParams):

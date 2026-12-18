@@ -19,7 +19,7 @@ import pandas as pd
 
 BPS = 1e-4
 MINUTE_NS = 60_000_000_000
-INTRADAY_HORIZONS: dict[str, int | None] = {"15m": 15, "60m": 60, "close": None}
+INTRADAY_HORIZONS: dict[str, int | None] = {"15m": 15, "30m": 30, "60m": 60, "close": None}
 DAILY_HORIZONS: dict[str, int] = {"1d": 1, "3d": 3, "5d": 5}
 
 

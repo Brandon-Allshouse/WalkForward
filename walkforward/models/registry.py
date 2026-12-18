@@ -41,7 +41,9 @@ class TradeRules(StrictModel):
     edge_cost_multiple: float = Field(default=2.0, ge=1)  # trade only if predicted gross edge > k x cost
     max_positions: int = Field(default=10, ge=1)
     weight: float = Field(default=0.10, gt=0, le=0.10)  # per position (max position 10%)
-    long_only: bool = True  # shorting is off (portfolio.shorting_enabled)
+    # off: also short predicted losers (research simulation only; the live model strategies trade long,
+    # and `wf costs breakeven` re-prices long-only rules)
+    long_only: bool = True
 
 
 class ModelConfig(StrictModel):
@@ -50,7 +52,7 @@ class ModelConfig(StrictModel):
     name: str = Field(pattern=r"^[a-z0-9][a-z0-9_\-]*$")
     description: str = ""
     feature_set: Path
-    label: Literal["15m", "60m", "close", "1d", "3d", "5d"] = "60m"
+    label: Literal["15m", "30m", "60m", "close", "1d", "3d", "5d"] = "60m"
     model: str = "ridge"
     params: dict[str, Any] = Field(default_factory=dict)
     tune: dict[str, list[Any]] = Field(default_factory=dict)  # chosen by purged CV inside each window

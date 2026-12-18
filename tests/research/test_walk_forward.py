@@ -134,3 +134,27 @@ def test_simulation_hand_computed() -> None:
     none = simulate(f.iloc[:0], rules, 0.001, days)
     assert none.daily.tolist() == [0.0, 0.0]
     assert CAL.is_session(days[0])
+    assert set(sim.trades["side"]) == {1}
+
+
+def test_simulation_long_short_hand_computed() -> None:
+    # cost 0.001, k = 2: long when pred > 0.001 (edge pred - 0.001); short when pred < -0.003
+    # (edge -pred - 0.003); a short returns -label - 2 x cost
+    rules = TradeRules(edge_cost_multiple=2.0, max_positions=2, weight=0.1, long_only=False)
+    f = frame([
+        ("10:00", "A", 0.003, 0.010, 60),    # long edge 0.002
+        ("10:00", "B", -0.006, -0.012, 60),  # short edge 0.003: first
+        ("10:00", "C", -0.0035, 0.05, 60),   # short edge 0.0005: no slot left
+        ("10:00", "D", -0.002, -0.5, 60),    # between the bars: no trade either way
+        ("11:00", "C", -0.0045, -0.004, 60),  # short edge 0.0015, slots free again
+    ])  # fmt: skip
+    days = [date(2027, 1, 5)]
+    sim = simulate(f, rules, cost=0.001, sessions=days)
+    assert list(sim.trades["symbol"]) == ["B", "A", "C"]
+    assert list(sim.trades["side"]) == [-1, 1, -1]
+    assert sim.trades["ret"].tolist() == pytest.approx([0.012 - 0.002, 0.010, 0.004 - 0.002])
+    assert sim.daily[days[0]] == pytest.approx(0.1 * (0.010 + 0.010 + 0.002))
+    stressed = simulate(f, rules, cost=0.001, sessions=days, extra_cost=0.001)
+    assert stressed.trades["ret"].tolist() == pytest.approx([0.009, 0.009, 0.001])
+    longs = simulate(f, rules.model_copy(update={"long_only": True}), cost=0.001, sessions=days)
+    assert list(longs.trades["symbol"]) == ["A"]

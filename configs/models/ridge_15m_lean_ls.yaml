@@ -1,0 +1,14 @@
+# ridge_15m_lean traded both ways (journal 2026-12-17-cost-edge): the same model and bar, but
+# predicted losers are shorted too (gross edge below -k x cost). Hypothesis: the cross-sectional
+# signal is symmetric, so shorts roughly double the trades at the same edge per trade.
+name: ridge_15m_lean_ls
+description: Ridge on the 15-minute net return (families A, H, I), long and short.
+feature_set: configs/features/intraday_v1.yaml
+label: 15m
+model: ridge
+params: {alpha: 100.0}
+tune: {alpha: [10.0, 100.0, 1000.0]}
+seed: 7
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}
+drop_families: [B, C, D, E, F, M]
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: false}
