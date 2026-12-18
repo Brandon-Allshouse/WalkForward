@@ -1,0 +1,14 @@
+# The lean 15-minute model's families on a 30-minute label (journal 2026-12-17-cost-edge).
+# Hypothesis: the signal that predicts 15 minutes (IC +0.019) still predicts 30, while the gross
+# move per trade grows and the round-trip cost stays the same, so more of the edge survives.
+name: ridge_30m_lean
+description: Ridge on the 30-minute net return; price action, relative and regime families.
+feature_set: configs/features/intraday_v1.yaml
+label: 30m
+model: ridge
+params: {alpha: 100.0}
+tune: {alpha: [10.0, 100.0, 1000.0]}
+seed: 7
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}
+drop_families: [B, C, D, E, F, M]
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: true}

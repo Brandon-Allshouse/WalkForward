@@ -1,4 +1,4 @@
-"""`wf features build|list|ablate`, `wf train`, `wf market` with factories replaced (no network)."""
+"""`wf features build|labels|list|ablate`, `wf train`, `wf market` with factories replaced (no network)."""
 
 from __future__ import annotations
 
@@ -101,6 +101,36 @@ def test_list_and_build(env, monkeypatch) -> None:  # type: ignore[no-untyped-de
     assert "built rebuild=True" in result.output
     assert built == [date(2023, 1, 1)]  # the research cutoff, never the holdout
     assert runner.invoke(app, ["features", "build", "--set", "nope"]).exit_code == 1
+
+
+def test_add_labels(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    calls: list[tuple[date, str, dict[str, int | None]]] = []
+
+    class FakeBuilder:
+        def __init__(self, ctx, system, fset, store, *, end, log):  # type: ignore[no-untyped-def]
+            self.end = end
+
+        def build_labels(self, name: str, horizons: dict[str, int | None]) -> Path:
+            calls.append((self.end, name, horizons))
+            return Path("labels") / f"{name}.parquet"
+
+    class FakeStore:
+        def __init__(self, root: Path) -> None:
+            pass
+
+        def manifest(self, fset: object) -> dict[str, object]:
+            return {"end": "2022-12-30"}
+
+    monkeypatch.setattr(cli, "DatasetBuilder", FakeBuilder)
+    monkeypatch.setattr(cli, "FeatureStore", FakeStore)
+    set_path = str(REPO / "configs" / "features" / "intraday_v1.yaml")
+    result = runner.invoke(app, ["features", "labels", "--set", set_path, "--horizon", "30m"])
+    assert result.exit_code == 0, result.output
+    assert "labels 30m" in result.output
+    assert calls == [(date(2022, 12, 30), "30m", {"30m": 30})]  # the store's own end: the same rows
+    bad = runner.invoke(app, ["features", "labels", "--set", set_path, "--horizon", "45m"])
+    assert bad.exit_code == 1
+    assert "unknown intraday horizons" in bad.output
 
 
 def test_market(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]

@@ -293,6 +293,7 @@ file in `configs/strategies/`.
 
 ```bash
 wf features build --set intraday_v1                     # dataset up to the research cutoff (resumable)
+wf features labels --set intraday_v1 --horizon 30m      # add a label to a built store (no rebuild)
 wf train -c configs/models/ridge_15m.yaml               # walk-forward train + out-of-sample evaluation
 wf features ablate --family A --family trend -c configs/models/ridge_15m.yaml   # does a family help?
 wf costs breakeven --model <version>                    # what would it earn at 1-8 bps round trip?
@@ -370,7 +371,7 @@ Each run's raw output is in `logs/agent/`. Autonomy starts at `propose` (`agent.
 | `wf universe build` / `wf universe show --date D` | Point-in-time stock universe |
 | `wf backtest` / `wf run` | Backtest / walk-forward a strategy config |
 | `wf compare` / `wf reproduce <run>` | Leaderboard / exact re-run |
-| `wf features build \| list \| ablate` | Feature datasets, their contents, family ablation |
+| `wf features build \| labels \| list \| ablate` | Feature datasets, their contents, family ablation |
 | `wf train` / `wf retrain [--scheduled]` | Train a model walk-forward / retrain on newer data |
 | `wf market` | Current market regime |
 | `wf costs spreads \| report \| calibrate \| breakeven` | Quoted spreads, slippage report, cost model, cost sensitivity |

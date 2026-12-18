@@ -1,4 +1,4 @@
-"""Model commands: `wf features build|list|ablate`, `wf train`, `wf market` (SPEC §6, §15).
+"""Model commands: `wf features build|labels|list|ablate`, `wf train`, `wf market` (SPEC §6, §15).
 
 Everything here reads the local cache and feature store (offline) and stays inside the research
 period: datasets are built up to the research cutoff (today - 6 months), never into the holdout.
@@ -27,6 +27,7 @@ from walkforward.features.base import Family
 from walkforward.features.market import market_state
 from walkforward.features.registry import describe, load_feature_set
 from walkforward.features.store import DatasetBuilder, FeatureStore
+from walkforward.labels.forward_returns import INTRADAY_HORIZONS
 from walkforward.models.registry import load_model_config
 from walkforward.models.retrain import retrain
 from walkforward.models.train import Trainer
@@ -90,6 +91,24 @@ def build(
             ctx, system, fset, FeatureStore(system.data.root / "features"), end=end, log=typer.echo
         )
         typer.echo(builder.build(rebuild=rebuild).line())
+
+
+@features_app.command("labels")
+def add_labels(
+    feature_set: SetOpt,
+    horizon: Annotated[list[str], typer.Option("--horizon", help="Intraday label, e.g. 30m; repeatable.")],
+) -> None:
+    """Add intraday labels to a built store without rebuilding it (same rows as its panel)."""
+    with _session() as (system, ctx):
+        fset = load_feature_set(_set_path(feature_set))
+        unknown = [h for h in horizon if h not in INTRADAY_HORIZONS]
+        if unknown:
+            raise ValueError(f"unknown intraday horizons {unknown}; known: {sorted(INTRADAY_HORIZONS)}")
+        store = FeatureStore(system.data.root / "features")
+        end = date.fromisoformat(str(store.manifest(fset)["end"]))  # the panel's rows, not today's cutoff
+        builder = DatasetBuilder(ctx, system, fset, store, end=end, log=typer.echo)
+        path = builder.build_labels("-".join(horizon), {h: INTRADAY_HORIZONS[h] for h in horizon})
+        typer.echo(f"labels {', '.join(horizon)} -> {path}")
 
 
 @features_app.command("list")

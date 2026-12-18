@@ -80,10 +80,22 @@ def simulate(
     *,
     extra_cost: float = 0.0,
 ) -> Simulation:
-    """Trades from `frame` (index [timestamp, symbol]; columns pred, label, label_end)."""
-    threshold = (rules.edge_cost_multiple - 1) * cost
+    """Trades from `frame` (index [timestamp, symbol]; columns pred, label, label_end).
+
+    With `rules.long_only` off, a symbol is also shorted when its predicted gross return is below
+    -k x cost, i.e. `pred < -(k + 1) x cost` (labels are long returns net of one cost); the short's
+    return is `-label - 2 x cost` (the gross move reversed, one cost). Longs and shorts share the
+    slots, the largest predicted edge first."""
+    k = rules.edge_cost_multiple
     df = frame.dropna(subset=["pred", "label"])
-    df = df[df["pred"] > threshold].sort_index()
+    edge = df["pred"] - (k - 1) * cost  # a long's predicted edge above its bar
+    short_edge = -df["pred"] - (k + 1) * cost
+    side = pd.Series(1, index=df.index)
+    if not rules.long_only:
+        side = side.where(edge >= short_edge, -1)
+        edge = edge.where(side > 0, short_edge)
+    df = df.assign(edge=edge, side=side)
+    df = df[df["edge"] > 0].sort_index()
     trades = []
     open_until: dict[str, pd.Timestamp] = {}
     for ts, group in df.groupby(level="timestamp", sort=True):
@@ -92,12 +104,14 @@ def simulate(
         slots = rules.max_positions - len(open_until)
         if slots <= 0:
             continue
-        g = group.droplevel("timestamp").sort_values("pred", ascending=False)
+        g = group.droplevel("timestamp").sort_values("edge", ascending=False)
         g = g[~g.index.isin(list(open_until))].head(slots)
         for symbol, row in g.iterrows():
             open_until[str(symbol)] = pd.Timestamp(row["label_end"])
-            trades.append((stamp, symbol, float(row["pred"]), float(row["label"]) - extra_cost))
-    t = pd.DataFrame(trades, columns=["timestamp", "symbol", "pred", "ret"])
+            label = float(row["label"])
+            ret = label if row["side"] > 0 else -label - 2 * cost
+            trades.append((stamp, symbol, float(row["pred"]), ret - extra_cost, int(row["side"])))
+    t = pd.DataFrame(trades, columns=["timestamp", "symbol", "pred", "ret", "side"])
     t["weight"] = rules.weight
     days = pd.Index(sorted(sessions), name="session")
     if t.empty:

@@ -14,6 +14,7 @@ import pytest
 from tests.features.conftest import CAL, SESSIONS, noisy_bars
 from walkforward.config import load_system_config
 from walkforward.features import store as store_mod
+from walkforward.features.base import Kind
 from walkforward.features.compute import Membership
 from walkforward.features.registry import FeatureSet, FeatureSetConfig
 from walkforward.features.store import DatasetBuilder, FeatureStore
@@ -68,7 +69,9 @@ def test_build_and_load(setup) -> None:  # type: ignore[no-untyped-def]
     assert list(panel.index.names) == ["timestamp", "symbol"]
     assert set(fset.names) <= set(panel.columns)
     assert "ret_60m" not in panel.columns  # helper only
-    assert {"label_15m", "label_60m", "label_close", "label_tb_60m", "label_end_15m"} <= set(panel.columns)
+    assert {"label_15m", "label_30m", "label_60m", "label_close", "label_tb_60m", "label_end_15m"} <= set(
+        panel.columns
+    )
     minutes = panel["minute_of_session"].to_numpy()
     assert set(((minutes + 1) % 15).tolist()) == {0}  # every 15 minutes
     assert minutes.min() == 14  # 09:45 decision (bar 09:44)
@@ -94,6 +97,47 @@ def test_manifest_missing_and_empty(setup, tmp_path: Path) -> None:  # type: ign
     builder.membership.always = {"NOPE"}
     with pytest.raises(ValueError, match="no rows"):
         builder.build()
+
+
+def test_extra_labels_join_the_panel(setup) -> None:  # type: ignore[no-untyped-def]
+    builder, fset, st, _ = setup
+    builder.build()
+    full = st.load(fset)
+    # a store built before the 30-minute horizon existed: the panel has no label_30m
+    old = full.drop(columns=["label_30m", "label_end_30m"])
+    old.to_parquet(st.panel_path(fset))
+    assert "label_30m" not in st.load(fset).columns
+    assert st.extra_labels(fset) == {}
+    path = builder.build_labels("30m", {"30m": 30})
+    assert path == st.label_path(fset, "30m")
+    assert set(st.extra_labels(fset)) == {"label_30m", "label_end_30m"}
+    got = st.load(fset, columns=["ret_15m", "label_30m", "label_end_30m"])
+    assert list(got.columns) == ["ret_15m", "label_30m", "label_end_30m"]
+    assert len(got) == len(full)
+    pd.testing.assert_series_equal(got["label_30m"], full["label_30m"])
+    pd.testing.assert_series_equal(got["label_end_30m"], full["label_end_30m"])
+    everything = st.load(fset)
+    assert {"label_30m", "label_15m"} <= set(everything.columns)
+    assert len(st.load(fset, columns=["ret_15m"]).columns) == 1  # sidecars only when asked for
+    window = st.load(fset, start=SESSIONS[5], end=SESSIONS[5], columns=["label_30m"])
+    assert 0 < len(window) < len(full)
+
+
+def test_extra_labels_refuse_mismatches(setup) -> None:  # type: ignore[no-untyped-def]
+    builder, *_ = setup
+    with pytest.raises(FileNotFoundError, match="not built"):
+        builder.build_labels("30m", {"30m": 30})
+    builder.build()
+    builder.cost = 0.002
+    with pytest.raises(ValueError, match="label cost"):
+        builder.build_labels("30m", {"30m": 30})
+    builder.cost = 0.0008
+    builder.membership.always = {"NOPE"}
+    with pytest.raises(ValueError, match="no rows"):
+        builder.build_labels("30m", {"30m": 30})
+    builder.fset = SimpleNamespace(kind=Kind.DAILY)
+    with pytest.raises(ValueError, match="intraday"):
+        builder.build_labels("1d", {"1d": 1})
 
 
 def test_membership_is_point_in_time() -> None:

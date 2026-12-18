@@ -6,9 +6,19 @@ it has been tested (hypothesis, what was tried, result, decision), including whe
 ## Costs and execution (the open question for short-term models)
 - Passive or mid-price entries instead of marketable limits: how much of the 15-minute model's edge
   does a better entry keep? Needs real fills to calibrate fill probability.
-- Use the 15-minute ranking signal as an overlay: time the entries of strategies that trade anyway
-  (the reversal champion's open, ORB's breakout) instead of trading it standalone.
-- Exits when the signal flips, instead of a fixed 15-minute horizon.
+- ~~Use the 15-minute ranking signal as an overlay on ORB's breakouts~~: tested 2026-12-17
+  (journal 2026-12-17-cost-edge): no tercile of the model's prediction saves ORB (-5 to -7 bps a trade
+  in each). On the reversal champion it can't apply as built: it fills at the 09:30 open, the model's
+  first decision is 09:45. Open variant: delay the reversal's entry to 09:45 and skip names the model
+  ranks bottom (needs a minute-aware reversal backtest).
+- Exits when the signal flips, instead of a fixed 15-minute horizon. (Needs labels over variable
+  holds; the 30-minute label tested on 2026-12-17 is the fixed-hold version: it keeps more of the edge
+  at 6-8 bps costs, less at 2-4.)
+- Ensemble the 15- and 30-minute predictions (agree-to-trade, or averaged): the 15-minute model is
+  better calibrated up to ~12 bps predicted and breaks above it; the 30-minute one is monotone in the
+  tail but realizes only ~30-45% of its prediction (journal 2026-12-17-cost-edge).
+- Cap or drop the extreme tail of predictions (predicted gross > 12 bps, or < -8 bps): those rows
+  reverse (15-minute model: realized -8 / +12 bps). Must be chosen inside the training windows.
 
 ## Labels and models
 - Meta-labeling: a classifier that decides whether to take the primary model's trade.
@@ -18,10 +28,15 @@ it has been tested (hypothesis, what was tried, result, decision), including whe
 - LightGBM on the daily labels (only ridge was tried).
 
 ## Features (later families, each with ablation)
-- J: cross-asset and macro (rates, dollar, VIX, sector ETF spreads).
+- J: cross-asset and macro (rates, dollar, VIX, sector ETF spreads). Note: a market-wide value (e.g.
+  TLT's 60-minute return) is the same for every stock at a timestamp, so a linear cross-sectional
+  ranker cannot use it; J needs per-stock interactions (rolling beta to TLT/sector x its move, the
+  stock's sector ETF's relative return) or a non-linear model. Core ETFs (TLT, GLD, sectors) are cached.
 - G: microstructure from the collector's quotes (spread, quote imbalance), once months are recorded.
 - K/L: events (earnings, filings, news), positioning.
 
 ## Portfolio
-- Market-neutral version of the 15-minute model (long top, short bottom) to remove market beta.
+- ~~Market-neutral 15-minute model~~: tested 2026-12-17 (ridge_15m_lean_ls, ridge_30m_lean_ls).
+  Shorts earn as much as longs at a 2 bps bar (+3.6 vs +3.4 bps gross) but the high-conviction
+  shorts lose (-2.2 bps gross at the 4 bps bar): long-short helps only if costs are ~2 bps.
 - Combine horizons: a 15m signal and a 5-day reversal signal in one book.

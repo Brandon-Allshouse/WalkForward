@@ -162,7 +162,7 @@ Implementation notes (milestone 3; configs in `configs/strategies/`):
 The core of the project: models trained on our data to predict short-horizon returns.
 
 ### 6.1 Prediction targets
-- Horizons `h ∈ {15min, 60min, close-of-day, 1 day, 3 days, 5 days}`, each a separate model.
+- Horizons `h ∈ {15min, 30min, 60min, close-of-day, 1 day, 3 days, 5 days}`, each a separate model (30min added 2026-12-17).
 - **Labels:** forward return over `h`, **net of estimated costs**, and **triple-barrier labels** (profit-take / stop-loss / time limit, López de Prado) for classification models.
 - Optional **meta-labeling:** a second model that predicts whether a base signal (e.g. a baseline strategy's entry) will be profitable, used to filter and size trades.
 
@@ -600,6 +600,7 @@ wf universe build                        # point-in-time monthly stock universe
 wf universe show --date 2024-03-01       # members (and tradable members) on a date
 wf collect                               # live data collector
 wf features build --set intraday_v1         # dataset up to the research cutoff (resumable)
+wf features labels --set intraday_v1 --horizon 30m   # add a label to a built store (no rebuild)
 wf features list --set intraday_v1
 wf features ablate --family trend [--family ...]   # does this family help out-of-sample?
 wf market                                  # current market state report

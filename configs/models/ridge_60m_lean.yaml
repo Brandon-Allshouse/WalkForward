@@ -1,0 +1,13 @@
+# The lean 15-minute model's families on the 60-minute label (journal 2026-12-17-cost-edge), to
+# complete the horizon curve 15 / 30 / 60 minutes with the same features (ridge_60m used all families).
+name: ridge_60m_lean
+description: Ridge on the 60-minute net return; price action, relative and regime families.
+feature_set: configs/features/intraday_v1.yaml
+label: 60m
+model: ridge
+params: {alpha: 100.0}
+tune: {alpha: [10.0, 100.0, 1000.0]}
+seed: 7
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}
+drop_families: [B, C, D, E, F, M]
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: true}
