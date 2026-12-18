@@ -461,6 +461,11 @@ class WalkForwardConfig(StrictModel):
     select_by: Literal["sharpe", "total_return"] = "sharpe"
 
 
+# The gap an opening-event rule selects on (`walkforward/events/relative.py`): raw, or net of SPY's gap
+# (market), of the sector ETF's (sector), or of beta x the sector ETF's (sector_beta).
+GapBasis = Literal["raw", "market", "sector", "sector_beta"]
+
+
 class EventFilter(StrictModel):
     """Opening-event runs (`walkforward/events/`): load only the opening scan's candidate sessions.
 
@@ -474,6 +479,17 @@ class EventFilter(StrictModel):
     min_rvol: float = Field(default=0.0, ge=0)
     members_only: bool = True
     clock_symbol: str = "SPY"  # loaded every session, so daily equity covers days without events
+    # which gap `min_abs_gap` applies to: the raw gap, or the gap net of the market's / sector ETF's
+    # (`walkforward/events/relative.py`); must match the strategy's own `gap_basis`
+    gap_basis: GapBasis = "raw"
+
+    @model_serializer(mode="wrap")
+    def _drop_raw_basis(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Leave `gap_basis` out when raw, so event configs from before relative gaps keep their hashes."""
+        data: dict[str, Any] = handler(self)
+        if data.get("gap_basis") == "raw":
+            data.pop("gap_basis", None)
+        return data
 
 
 class RunConfig(StrictModel):

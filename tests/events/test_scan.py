@@ -10,9 +10,11 @@ import pytest
 
 from tests.events.conftest import DAYS
 from tests.events.test_opening import CAL, at
+from walkforward.config import config_hash
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.corporate_actions import CacheMissError
-from walkforward.events.scan import OpeningScan, ScanReport
+from walkforward.events.relative import RelativeGapConfig
+from walkforward.events.scan import SCAN_VERSION, OpeningScan, ScanReport
 from walkforward.events.store import events_path, load_events, load_manifest
 
 
@@ -87,3 +89,21 @@ def test_report_line() -> None:
         ScanReport(Path("x.parquet"), 1200, 3, [], 4.0).line()
         == "opening scan: 1,200 rows, 3 symbols -> x.parquet (4 s)"
     )
+
+
+def test_run_with_relative_gaps(scan_env) -> None:  # type: ignore[no-untyped-def]
+    """The relative gaps come from the reference ETF's own rows; the manifest records version and settings."""
+    system, ctx, _ = scan_env
+    plain = OpeningScan(ctx, system, end=DAYS[-1], minutes=3)
+    plain.run()
+    assert load_manifest(system.events.store_dir, 3)["version"] == 1  # no relative gaps: the old format
+    assert "resid_sec" not in load_events(system.events.store_dir, 3).columns
+    rel = RelativeGapConfig(market="SPYX", beta_lookback=2, sectors={})
+    OpeningScan(ctx, system, end=DAYS[-1], minutes=3, relative=rel).run()
+    table = load_events(system.events.store_dir, 3)
+    a = table.xs("A", level="symbol")
+    assert (a["sector"] == "SPYX").all()
+    assert a["resid_mkt"].iloc[1:].tolist() == pytest.approx([0.0] * (len(DAYS) - 1))  # same gap as SPYX
+    manifest = load_manifest(system.events.store_dir, 3)
+    assert manifest["version"] == SCAN_VERSION == 2
+    assert manifest["relative"] == {"market": "SPYX", "beta_lookback": 2, "hash": config_hash(rel)}

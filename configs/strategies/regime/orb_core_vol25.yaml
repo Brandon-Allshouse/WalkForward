@@ -1,0 +1,33 @@
+# Regime gate vol25 on orb_core (pre-registered; docs/research_journal/2026-12-18-regime-filters.md).
+# Same strategy, windows and sweep as configs/strategies/orb.yaml; 300 warm-up sessions so the gate is defined.
+name: orb_core_vol25
+description: orb_core trading only when SPY 20-day realized vol below 25% (pre-registered
+  regime gate, journal 2026-12-18-regime-filters).
+strategy: gated_orb
+params:
+  range_minutes: 30
+  weight: 0.1
+  allow_short: false
+  use_stop: true
+  last_entry_minutes_before_close: 60
+  exit_minutes_before_close: 10
+  regime:
+    symbol: SPY
+    signal: vol
+    window: 20
+    threshold: 0.25
+symbols: core
+timeframe: 1Min
+feed: sip
+start: 2016-01-04
+warmup_sessions: 300
+seed: 7
+sweep:
+  range_minutes:
+  - 15
+  - 30
+  - 60
+walk_forward:
+  train_months: 24
+  test_months: 6
+  select_by: sharpe

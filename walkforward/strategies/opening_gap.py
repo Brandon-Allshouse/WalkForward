@@ -18,6 +18,11 @@ Risk: a stop at the opening range low (`stop: range_low`); no new entries in the
 
 Inputs: the session's own minute bars plus two pre-open context columns the runner adds from the
 opening scan (`prev_close`, `rvol_base`); the live runner computes them with the same function.
+
+`gap_basis` (default `raw`): with `market`, `sector` or `sector_beta` the rule selects on the gap *net of
+a reference gap* (SPY's, the sector ETF's, or beta x the sector ETF's over the same window;
+`walkforward/events/relative.py`): the runner adds that reference as `ref_gap` on the bars that start at
+or after the window's end (when it is known), and the strategy subtracts it from its own gap.
 """
 
 from __future__ import annotations
@@ -28,10 +33,12 @@ import numpy as np
 import pandas as pd
 from pydantic import Field
 
+from walkforward.config import GapBasis
 from walkforward.data.calendar import MarketCalendar
 from walkforward.engine.dataview import DataView
 from walkforward.engine.orders import Order, OrderType, Side
 from walkforward.events.opening import CONTEXT
+from walkforward.events.relative import REFERENCE
 from walkforward.strategies.base import (
     Context,
     Decision,
@@ -51,6 +58,7 @@ class OpeningGapParams(StrategyParams):
     minutes: int = Field(default=15, ge=1, le=120)  # the opening window (the scan's `events.minutes`)
     direction: Literal["up", "down"] = "up"  # up: gap-and-go; down: gap reversal
     min_gap: float = Field(default=0.03, gt=0, le=0.5)  # |gap at the window's close| at least this
+    gap_basis: GapBasis = "raw"  # the gap min_gap applies to: raw, or net of the market's / sector's
     min_rvol: float = Field(default=2.0, ge=0)  # opening volume at least this x its recent base
     weight: float = Field(default=0.10, gt=0, le=1)
     max_positions: int = Field(default=5, ge=1)
@@ -80,11 +88,16 @@ class OpeningGap(ParamStrategy[OpeningGapParams]):
         event filter, which must be no stricter)."""
         return self.p.minutes, self.p.min_gap, self.p.min_rvol
 
+    def event_gap_basis(self) -> GapBasis:
+        """The gap the rule selects on (the runner's event filter must use the same)."""
+        return self.p.gap_basis
+
     def prepare(self, bars: pd.DataFrame) -> pd.DataFrame:
         """Columns `og_signal` (1 on the session's entry bar), `og_stop` (opening range low) and
         `og_target` (previous close), NaN/0 until the window is complete. Causal: each value uses only the
         session's bars up to and including its own, plus the pre-open context."""
-        missing = [c for c in CONTEXT if c not in bars.columns]
+        needed = CONTEXT if self.p.gap_basis == "raw" else [*CONTEXT, REFERENCE]
+        missing = [c for c in needed if c not in bars.columns]
         if missing:
             raise ValueError(
                 f"opening_gap needs the opening scan's context {missing}: set `events:` in the run"
@@ -103,6 +116,8 @@ class OpeningGap(ParamStrategy[OpeningGapParams]):
         close_k = bars["close"].where(in_window).groupby(key).transform("last").where(ready)
         volume_k = bars["volume"].where(in_window).groupby(key).transform("sum").where(ready)
         gap = close_k / bars["prev_close"] - 1
+        if p.gap_basis != "raw":  # NaN (no event) on bars before the reference is known
+            gap = gap - bars[REFERENCE]
         rvol = volume_k / bars["rvol_base"].where(bars["rvol_base"] > 0)
         sign = 1.0 if p.direction == "up" else -1.0
         event = ((sign * gap) >= p.min_gap) & (rvol >= p.min_rvol)

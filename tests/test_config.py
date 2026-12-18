@@ -195,3 +195,33 @@ def test_run_config_leaves_unset_events_out_of_its_hash() -> None:
     with_events = RunConfig.model_validate({**base, "events": {"minutes": 15, "min_abs_gap": 0.02}})
     assert with_events.model_dump()["events"]["minutes"] == 15
     assert config_hash(plain) != config_hash(with_events)
+
+
+def test_event_filter_leaves_a_raw_gap_basis_out_of_its_hash() -> None:
+    """Event configs from before relative gaps (gap_go, gap_reversal) keep their hashes."""
+    base = {"name": "x", "strategy": "opening_gap", "start": "2020-01-02"}
+    old = RunConfig.model_validate({**base, "events": {"minutes": 15, "min_abs_gap": 0.02}})
+    assert "gap_basis" not in old.model_dump()["events"]
+    assert RunConfig.model_validate(old.model_dump()) == old
+    rel = RunConfig.model_validate(
+        {**base, "events": {"minutes": 15, "min_abs_gap": 0.02, "gap_basis": "sector"}}
+    )
+    assert rel.model_dump()["events"]["gap_basis"] == "sector"
+    assert config_hash(rel) != config_hash(old)
+
+
+def test_strategy_versions_unchanged() -> None:
+    """Live sleeves and approvals pin these: config changes must not move them."""
+    from walkforward.config import load_run_config
+    from walkforward.live.driver import strategy_version
+
+    folder = Path(__file__).resolve().parents[1] / "configs" / "strategies"
+    pinned = {
+        "xs_reversal.yaml": "xs_reversal_long@ec08b5c455c0",
+        "orb.yaml": "orb_core@72176c9a3d75",
+        "live_model_15m.yaml": "live_model_15m@9b9528dedf73",
+        "gap_go.yaml": "gap_go@28e6fac878b3",
+        "gap_reversal.yaml": "gap_reversal@93576a752d48",
+    }
+    for file, version in pinned.items():
+        assert strategy_version(load_run_config(folder / file)) == version

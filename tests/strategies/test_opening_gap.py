@@ -151,3 +151,43 @@ def test_validation_and_bounds() -> None:
     assert og(minutes=30, min_gap=0.04, min_rvol=3.0).event_bounds() == (30, 0.04, 3.0)
     with pytest.raises(ValueError, match="opening scan's context"):
         og().prepare(session_bars(D[0]).drop(columns=["rvol_base"]))
+
+
+def with_reference(bars: pd.DataFrame, ref: float) -> pd.DataFrame:
+    """The runner's `ref_gap`: on bars that start at or after the window's end (15 minutes), NaN before."""
+    starts = pd.DatetimeIndex(bars.index.get_level_values("timestamp"))
+    opens = pd.DatetimeIndex([CAL.open_close(d)[0] for d in starts.tz_convert(NY).date])
+    return bars.assign(ref_gap=np.where(starts >= opens + pd.Timedelta(minutes=15), ref, np.nan))
+
+
+def test_relative_gap_basis() -> None:
+    """With a non-raw basis the rule selects on the gap net of the reference: +5.3% raw on a +4% sector
+    morning is a +1.3% residual (no event at 3%); on a -1% sector morning it is +6.3%."""
+    bars = session_bars(D[0])  # gap at the window's close: 100 / 95 - 1 = +5.3%
+    assert og(gap_basis="sector").prepare(with_reference(bars, 0.04))["og_signal"].sum() == 0
+    f = og(gap_basis="sector").prepare(with_reference(bars, -0.01))
+    assert np.flatnonzero(f["og_signal"].to_numpy()).tolist() == [40]  # the same entry as raw
+    pd.testing.assert_frame_equal(f, og().prepare(bars))
+    # a raw gap below the threshold that is large against a falling market: +2.0% raw, -2% market
+    small = with_reference(session_bars(D[0], prev_close=98.0), -0.02)
+    assert og(gap_basis="market").prepare(small)["og_signal"].sum() == 1
+    assert og().prepare(small)["og_signal"].sum() == 0
+    # direction down: a residual gap-down
+    rev = with_reference(session_bars(D[0], reversal, prev_close=100.0), 0.05)  # raw 0%, residual -5%
+    assert og(gap_basis="sector", direction="down").prepare(rev)["og_signal"].sum() == 1
+    assert og(gap_basis="sector_beta").event_gap_basis() == "sector_beta"
+    assert og().event_gap_basis() == "raw"
+    with pytest.raises(ValueError, match="ref_gap"):
+        og(gap_basis="sector").prepare(bars)  # the runner didn't add the reference
+
+
+def test_relative_features_are_causal() -> None:
+    bars = pd.concat(
+        [
+            with_reference(session_bars(D[0]), -0.01),
+            with_reference(session_bars(D[1], lambda i: 100 + (i % 7) - 3, prev_close=90.0), 0.02),
+            with_reference(session_bars(D[0], reversal, symbol="Y", prev_close=105.0), 0.01),
+        ]
+    ).sort_index()
+    assert_causal(lambda: og(gap_basis="sector"), bars, [5, 13, 14, 15, 40, 41, 389, 390, 420, 779])
+    assert_causal(lambda: og(gap_basis="market", direction="down"), bars, [14, 15, 40, 41, 389])

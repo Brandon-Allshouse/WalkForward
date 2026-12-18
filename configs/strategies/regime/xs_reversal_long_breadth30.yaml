@@ -1,0 +1,36 @@
+# Regime gate breadth30 on xs_reversal_long (pre-registered; docs/research_journal/2026-12-18-regime-filters.md).
+# Same strategy, windows and sweep as configs/strategies/xs_reversal.yaml; 300 warm-up sessions so the gate is defined.
+name: xs_reversal_long_breadth30
+description: xs_reversal_long trading only when over 30% of symbols above their 50-day
+  average (pre-registered regime gate, journal 2026-12-18-regime-filters).
+strategy: gated_xs_reversal
+params:
+  lookback_sessions: 3
+  n_long: 10
+  hold_sessions: 3
+  gross: 1.0
+  min_price: 10.0
+  regime:
+    min_symbols: 5
+    signal: breadth
+    window: 50
+    threshold: 0.3
+symbols: universe
+timeframe: 1Day
+feed: sip
+start: 2016-05-02
+warmup_sessions: 300
+seed: 7
+sweep:
+  lookback_sessions:
+  - 1
+  - 3
+  - 5
+  hold_sessions:
+  - 1
+  - 3
+  - 5
+walk_forward:
+  train_months: 24
+  test_months: 6
+  select_by: sharpe

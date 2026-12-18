@@ -1140,3 +1140,69 @@ Long only (a cash account can't short); buys per day capped at the settled cash.
   aggressive-track variants (see `docs/ideas_backlog.md`, Events).
 - Engine and data changes are covered by tests (977 on both Pythons); the runner, retrainer and dashboard
   run the branch's code (strategy versions unchanged).
+
+## Regime filters (meta-filtration), 2026-12-18
+
+Question from the user (a friend's claim that regime filters on existing strategies are where the edge is).
+Pre-registered before any gated run; journal `docs/research_journal/2026-12-18-regime-filters.md`.
+
+### Built
+- **`walkforward/strategies/regime_gate.py`**: `strategy: gated_<name>` wraps any non-benchmark strategy
+  (resolved in `strategies/registry.py`; one generated class per inner strategy, its params plus a required
+  `regime:` block, so sweeps and walk-forward are unchanged). Signals: SPY trend vs SMA, realized volatility
+  (absolute or trailing-rank), breadth (point-in-time members for universe strategies), drawdown from a
+  trailing high. The gate for session d uses closes through d-1. Off: no new exposure (entries, adds and
+  flips dropped; target weights capped at the current holding), exits always pass; unknown signal: on.
+  No engine or runner change.
+- **`walkforward/features/regime_daily.py`**: the causal daily signals (hand-computed and truncation tests).
+- **`walkforward/research/trade_state.py`**: post-hoc trade-state diagnostic (Hurst "Petri Dish" filter from an
+  external unreviewed write-up, and the previous-trade control): `python -m walkforward.research.trade_state <run_id>`.
+- Configs `configs/strategies/regime/` (8 gates x reversal and ORB; 300 warm-up sessions so gates are
+  defined in every test window). Tests: 1,010 passed, coverage 98.7%.
+
+### Results
+- 36 walk-forward runs (ungated + 8 gates, x 2 strategies, x 1x/2x costs), registry trial count 7,597.
+- Reversal: 7 of 8 gates lower the Sharpe (0.42-0.56 vs 0.67). Only **volrank80** (off when SPY's 20-day
+  volatility is in the top fifth of its trailing year) passes the pre-registered rules: Sharpe 0.88 / 0.92 at
+  1x / 2x vs 0.67 / 0.71, max drawdown -31.6% vs -55.0%, off 21% of sessions. Weak: the gain sits in
+  2018-2021 (it trails in 2022-2025), paired bootstrap P(no gain) 0.23, deflated Sharpe 0, Sharpe equal to SPY's.
+- ORB: no gate makes it profitable (all -2.2 to -3.0 Sharpe at 1x).
+- Hurst trade-state: untestable on the reversal (trades 2-6 bars < Nmin 12); on ORB the taken state is not
+  better (t 0.9). Not a trial (diagnostic only).
+- No champion change. Possible next step: a forward shadow of `xs_reversal_long_volrank80` when a challenger
+  slot frees up (a human change to `paper.shadows`).
+
+## Relative opening gaps (2026-12-18, same event track)
+
+Pre-registered test (journal `docs/research_journal/2026-12-18-relative-gaps.md`): do gaps net of the
+market's and the sector's gap continue better than raw gaps?
+
+### Built
+- **`walkforward/events/relative.py`**: per symbol-session, SPY's and the sector ETF's gap over the same
+  opening window (`gap_mkt`, `gap_sec`, from the ETFs' own scan rows), a trailing beta of the stock's gap on
+  its sector's (previous 60 unflagged sessions only), and the residuals `resid_mkt`, `resid_sec`,
+  `resid_beta`. Hand-computed and truncation tests (`tests/events/test_relative.py`).
+- **Sector map** `configs/events/relative_gaps.yaml` (pydantic `RelativeGapConfig`): static, today's GICS
+  sectors by hand for the 358 scanned symbols; **not point-in-time** (2023 GICS moves: V, MA, PYPL, FIS,
+  FISV, Block, Affirm to Financials; TGT, DG, DLTR to Staples); no XLC/XLRE cached, so communication-services,
+  real-estate and unmapped stocks use SPY. No sector source exists in the cache or reference data.
+- **Scan**: `wf events scan --relative <yaml>` (default the file above) adds the columns; manifest
+  `version: 2` plus the map's settings and hash. The original columns are unchanged (same frame hash).
+- **Runner/strategy**: `EventFilter.gap_basis` (raw | market | sector | sector_beta; left out of the dump
+  when raw, so `gap_go`/`gap_reversal` and every other strategy version is unchanged, tested) selects the
+  candidate column; `OpeningGapParams.gap_basis` subtracts the runner's `ref_gap`, which `after_known` puts
+  only on bars that start at or after the row's `known_at`. `check_event_bounds` refuses a basis mismatch;
+  `event_candidates` refuses a scan without the column ("re-scan"), and drops the relative columns for raw
+  runs so their candidate hash (and data hash) is the same as before.
+- Configs: `gap_go_rel_sector`, `gap_go_rel_market`, `gap_go_rel_beta`, `gap_rev_rel_sector`,
+  `gap_rev_rel_market`, and the aggressive `gap_go_aggr`, `gap_go_rel_sector_aggr` (50% x 2, select by total
+  return).
+
+### Results (walk-forward 2021-08-24..2026-06-18, 1x costs)
+- Primary, sector-relative gap-and-go: Sharpe 0.35 (raw 0.39, SPY 0.78), +10.2 bps a trade (raw 9.6), fails
+  random entries: **falsified**. Market-relative 0.56 / +16.3 bps and beta-adjusted 0.55 / +14.9 bps are the
+  best gap results so far but miss SPY, fail random entries (per-trade t ~1.35): not a pass. Residual
+  gap-down reversals lose before costs. Aggressive: +18.9% vs SPY +77.7%, max DD -35%, worst day -8.9%:
+  fail. Registry trial count 5,831.
+- Real-data commands ran the worktree's code against the main checkout's data and registry (cwd = main
+  checkout; the runs record the worktree's commit, `-dirty`).
