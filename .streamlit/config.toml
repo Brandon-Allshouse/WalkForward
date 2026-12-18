@@ -15,7 +15,6 @@ baseRadius = "0.5rem"
 showSidebarBorder = true
 
 [theme.light]
-base = "light"
 primaryColor = "#257de0"
 backgroundColor = "#f9f9f9"
 secondaryBackgroundColor = "#ffffff"
@@ -23,7 +22,6 @@ textColor = "#191919"
 borderColor = "#e7e7e7"
 
 [theme.dark]
-base = "dark"
 primaryColor = "#338ced"
 backgroundColor = "#0b0b0b"
 secondaryBackgroundColor = "#191919"

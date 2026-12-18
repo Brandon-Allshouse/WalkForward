@@ -231,6 +231,8 @@ The dashboard (`make dashboard`, http://127.0.0.1:8501) shows it all in one plac
 |---|---|
 | Overview | Each sleeve's equity and day P&L, month to date and against SPY, equity indexed against SPY, open positions, the last 24 hours' warnings, the latest review's status |
 | Trading | Per sleeve (`?sleeve=`): positions, orders with their state history, fills with slippage, paper vs simulated equity |
+| Costs | Calibration progress (marketable fills toward the 200 a fit needs), slippage by time of day and by order size, paper vs simulated equity over time, the latest cost report |
+| Champion & challengers | The §8.3 gates as the 16:30 job judges them: the champion's status, each challenger's progress (weeks, trades, confidence of beating the champion, backtest range) and what it still needs, forward records, promotion history |
 | Leaderboard | The latest research run per config, failures included, with deflated Sharpe and the global trial count; a run's commit, hashes and report |
 | Models | Every saved model version's walk-forward evaluation; which version each forward shadow uses |
 | Research agent | Every run's cost, turns and outcome; spend against the monthly budget |
@@ -489,7 +491,7 @@ Conventions:
 | 5 | Own models: features, labels, purged CV, ridge/LightGBM, ablation | ✅ |
 | 6 | Champion/challenger: model shadows, holdout evaluator, promotion, retrainer, costs from fills | ✅ |
 | 7 | Research agent: daily review, weekly AI research sessions under guardrails | ✅ (supervised `propose` weeks running) |
-| 8 | UI: dashboard for every result, trade and decision | 🚧 (lean first version: six pages) |
+| 8 | UI: dashboard for every result, trade and decision | 🚧 (lean version: eight pages) |
 | 9 | Live readiness (still paper): chaos tests, runbook, 3 months incident-free | |
 | 10 | Live stage 1: small capital, human-approved, hard limits | |
 

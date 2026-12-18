@@ -23,7 +23,10 @@ import pandas as pd
 from walkforward.config import SystemConfig
 from walkforward.costs.fills import load_fills
 from walkforward.live.brokers.base import OrderState
+from walkforward.live.champion import ChampionDesk
+from walkforward.live.promotion import Verdict, judge_challenger, judge_champion
 from walkforward.monitoring.heartbeat import read_heartbeat
+from walkforward.monitoring.review import equity_series
 from walkforward.research.registry import Registry, at_1x
 
 NY = "America/New_York"
@@ -112,6 +115,7 @@ class Paths:
     reviews_dir: Path
     snapshots_dir: Path  # the collector's end-of-day market snapshots
     docs_dir: Path
+    cost_reports_dir: Path  # `wf costs report` output
 
     @classmethod
     def from_system(cls, system: SystemConfig, root: Path = Path()) -> Paths:
@@ -123,6 +127,7 @@ class Paths:
             reviews_dir=root / system.review.reports_dir,
             snapshots_dir=root / system.data.root / "collected" / "snapshots",
             docs_dir=root / "docs",
+            cost_reports_dir=root / system.cost_calibration.reports_dir,
         )
 
 
@@ -405,3 +410,113 @@ def documents(paths: Paths, journal: Path) -> dict[str, Path]:
     for p in sorted((paths.docs_dir / "research_journal").glob("*.md"), reverse=True):
         out[f"Research: {p.stem}"] = p
     return out
+
+
+# ---------------------------------------------------------------- champion and challengers
+@dataclass(frozen=True)
+class Standings:
+    """The §8.3 promotion picture, judged by the same functions the end-of-day job uses."""
+
+    champion: Verdict
+    challengers: list[Verdict]
+    kinds: dict[str, str]  # name -> champion, strategy shadow, model shadow
+    forward: pd.DataFrame  # name, session (date), ret: each track's forward daily returns
+
+
+def standings(system: SystemConfig, paths: Paths) -> Standings | None:
+    """Champion and challenger verdicts, or None if the champion sleeve isn't configured.
+
+    Relative paths in `system.yaml` (strategy configs, run artifacts, shadow results) resolve against the
+    working directory, as they do in the runner: run the dashboard from the repository root."""
+    name = system.paper.promotion.champion_sleeve
+    sleeve = next((s for s in system.paper.sleeves if s.name == name), None)
+    if sleeve is None:
+        return None
+    desk = ChampionDesk(system, Registry(paths.registry), models_dir=paths.models_dir)
+    eq = equity_series(paths.state_dir / name / "equity.jsonl")
+    fl = load_fills(paths.state_dir)
+    sells = int(((fl["sleeve"] == name) & (fl["side"] == "sell")).sum()) if len(fl) else 0
+    champ = desk.champion_track(
+        name,
+        desk.champion_config(sleeve.strategy_config),
+        pd.Series(eq.to_numpy(), index=[str(d) for d in eq.index]),
+        sells,
+    )
+    tracks = [desk.shadow_track(s) for s in system.paper.shadows]
+    kinds = {name: "champion", **{t.name: "strategy shadow" for t in tracks}}
+    models = [desk.model_track(m) for m in system.paper.model_shadows]
+    kinds |= {t.name: "model shadow" for t in models}
+    tracks += models
+    rows = [
+        {"name": t.name, "session": pd.Timestamp(str(s)).date(), "ret": float(r)}
+        for t in [champ, *tracks]
+        for s, r in t.forward.items()
+    ]
+    return Standings(
+        judge_champion(champ, desk.cfg),
+        [judge_challenger(t, champ, desk.cfg) for t in tracks],
+        kinds,
+        pd.DataFrame(rows, columns=["name", "session", "ret"]),
+    )
+
+
+def promotions(paths: Paths) -> pd.DataFrame:
+    """Every promotion and demotion, newest first."""
+    df = _query(paths.registry, "SELECT * FROM promotions ORDER BY id DESC")
+    return (
+        df
+        if len(df)
+        else pd.DataFrame(columns=["created_at", "action", "run_id", "previous_run_id", "reason"])
+    )
+
+
+# ---------------------------------------------------------------- costs
+SIZE_BUCKETS = [0.0, 1_000.0, 5_000.0, 10_000.0, 25_000.0, math.inf]
+SIZE_LABELS = ["< $1k", "$1k-5k", "$5k-10k", "$10k-25k", "$25k+"]
+
+
+def slippage_by(fills: pd.DataFrame, by: str, bucket_minutes: int = 30) -> pd.DataFrame:
+    """Marketable fills' mean slippage (bps per side, + = cost) per sleeve and bucket.
+
+    `by`: "time" (minutes since the open, in `bucket_minutes` buckets, labelled HH:MM ET) or "size"
+    (fill notional). Columns: sleeve, bucket, order (for sorting), fills, mean_bps."""
+    cols = ["sleeve", "bucket", "order", "fills", "mean_bps"]
+    m = fills[fills["marketable"].astype(bool)] if len(fills) else fills
+    if m.empty:
+        return pd.DataFrame(columns=cols)
+    if by == "time":
+        start = (m["minute_of_session"] // bucket_minutes) * bucket_minutes
+        order = start.astype(int)
+        minutes = 9 * 60 + 30 + order
+        bucket = (minutes // 60).astype(str).str.zfill(2) + ":" + (minutes % 60).astype(str).str.zfill(2)
+    elif by == "size":
+        codes = pd.cut(m["notional"], SIZE_BUCKETS, labels=False, right=False)
+        order = codes.astype(int)
+        bucket = order.map(dict(enumerate(SIZE_LABELS)))
+    else:
+        raise ValueError(f"unknown bucket {by!r}")
+    g = m.assign(bucket=bucket, order=order).groupby(["sleeve", "bucket", "order"])["slippage_bps"]
+    out = g.agg(fills="count", mean_bps="mean").reset_index()
+    return out.sort_values(["order", "sleeve"]).reset_index(drop=True)[cols]
+
+
+def tracking_gaps(paths: Paths, sleeves: list[str]) -> pd.DataFrame:
+    """Paper minus simulated equity as a fraction of simulated equity, per sleeve and session."""
+    frames = []
+    for name in sleeves:
+        t = tracking(paths, name)
+        if len(t) and {"session", "gap", "sim_equity"} <= set(t.columns):
+            frames.append(
+                pd.DataFrame({"sleeve": name, "session": t["session"], "gap_pct": t["gap"] / t["sim_equity"]})
+            )
+    return (
+        pd.concat(frames, ignore_index=True)
+        if frames
+        else pd.DataFrame(columns=["sleeve", "session", "gap_pct"])
+    )
+
+
+def cost_reports(paths: Paths) -> list[Path]:
+    """The cost reports (`wf costs report`), newest first."""
+    folder = paths.cost_reports_dir
+    return sorted(folder.glob("*.md"), reverse=True) if folder.exists() else []
