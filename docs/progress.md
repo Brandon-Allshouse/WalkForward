@@ -1,5 +1,19 @@
 # Progress
 
+## Current status (2026-12-18)
+
+- Milestones 0-7 merged; milestone 8 (dashboard) in its lean version (eight pages); 9 and 10 not started.
+- Paper sleeves: `xs_reversal_long` (champion, daily), `orb_probe` (intraday execution probe: collects real
+  minute fills), `model_sleeve` (`live_model_15m`: ridge_15m_lean on stocks, measuring stock costs).
+- Challengers (no orders): `overnight_shadow`, `ridge_15m_lean_shadow`, `ridge_30m_lean_shadow`
+  (`vwap_reversion_shadow` dropped 2026-12-17). The retrainer refreshes ridge_15m_lean and ridge_30m_lean.
+- Research since milestone 6 (studies in `docs/research_journal/`, index in `docs/journal.md`): nothing beats
+  SPY after costs and deflation. Leads only: the volatility-rank gate on the reversal, market-relative
+  gap-ups. Registry trial count 7,597. The open question is still real stock costs (`wf costs calibrate` at
+  200 marketable fills).
+
+The sections below are the build log, oldest first.
+
 ## Milestone 0: repo setup (2026-12-15)
 
 ### Built

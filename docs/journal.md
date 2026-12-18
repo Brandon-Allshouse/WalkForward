@@ -2,6 +2,35 @@
 
 Dated entries: ablations, experiments, decisions.
 
+## Studies
+
+Each study (pre-registration, trials, results, decision) is a file in
+[`research_journal/`](research_journal/); one line each here, newest first. Every result is after
+costs, out of sample, at or before the research cutoff.
+
+- 2026-12-18 [regime filters](research_journal/2026-12-18-regime-filters.md): 8 fixed risk-on gates
+  (`gated_<strategy>`) on the champion and ORB, 36 walk-forward runs at 1x and 2x costs. 7 of 8 lower the
+  reversal's Sharpe; none rescues ORB. Only `volrank80` passed (Sharpe 0.88 vs 0.67, max DD -32% vs -55%),
+  weakly: the gain sits in 2018-2021, bootstrap P(no gain) 0.23. The Hurst trade-state filter carries no
+  information on ORB (t 0.9). No champion change. Trial count 7,597.
+- 2026-12-18 [relative gaps](research_journal/2026-12-18-relative-gaps.md): gap-and-go on gaps net of the
+  market's or the sector's gap. Primary (sector-relative) falsified: Sharpe 0.35 vs raw 0.39. Market-relative
+  (0.56, +16.3 bps a trade) and beta-adjusted (0.55) miss SPY (0.78) and random entries: a weak lead at most.
+  The aggressive track (50% x 2) fails: +18.9% vs SPY +77.7%, max DD -35%. Trial count 5,831.
+- 2026-12-18 [opening gaps](research_journal/2026-12-18-opening-gaps.md): the opening scan and two long-only
+  rules. Gap-and-go: +9.6 bps a trade, Sharpe 0.39 vs SPY 0.78, no better than random entries on gap days.
+  Gap reversal loses before costs (gap-downs continue). Falsified. Trial count 1,913.
+- 2026-12-17 [LightGBM on daily labels](research_journal/2026-12-17-lgbm-daily.md): out-of-sample IC
+  negative (3d -0.005, 5d -0.014); the Sharpe is market beta. Falsified; daily-label models dropped.
+- 2026-12-17 [cost edge](research_journal/2026-12-17-cost-edge.md): keeping more of the 15-minute edge. The
+  30-minute label keeps more at 6-8 bps (Sharpe 0.34 vs 0.10 at 8 bps), less at 2-4; long-short helps only at
+  ~2 bps; the model as an overlay on ORB doesn't help; 60 minutes is too long. Nothing beats SPY; led to the
+  `ridge_30m_lean_shadow` challenger. Trial count 1,345.
+
+## Ablations
+
+Appended by `wf features ablate`.
+
 - 2026-12-16 09:26 UTC: ablation (ridge_15m.yaml): family A (price_action): DROP; Sharpe at 1.5x costs -0.23 with vs 0.61 without; IC +0.0153 vs +0.0091 [ridge_15m-20261216-092230-7eeb745e / ridge_15m-noa-20261216-092656-42370a7d]
 
 - 2026-12-16 09:38 UTC: ablation (ridge_15m.yaml): family B (trend): KEEP; Sharpe at 1.5x costs -0.23 with vs -0.76 without; IC +0.0153 vs +0.0166 [ridge_15m-20261216-093254-7eeb745e / ridge_15m-nob-20261216-093806-10b4bfbb]

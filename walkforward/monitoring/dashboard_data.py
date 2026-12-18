@@ -13,11 +13,14 @@ from __future__ import annotations
 import json
 import math
 import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
 
 from walkforward.config import SystemConfig
@@ -25,9 +28,10 @@ from walkforward.costs.fills import load_fills
 from walkforward.live.brokers.base import OrderState
 from walkforward.live.champion import ChampionDesk
 from walkforward.live.promotion import Verdict, judge_challenger, judge_champion
+from walkforward.models.registry import resolve_version
 from walkforward.monitoring.heartbeat import read_heartbeat
 from walkforward.monitoring.review import equity_series
-from walkforward.research.registry import Registry, at_1x
+from walkforward.research.registry import SCHEMA, Registry, at_1x
 
 NY = "America/New_York"
 NA = "—"
@@ -82,13 +86,14 @@ def number(x: float | None, decimals: int = 2) -> str:
     return f"{x:,.{decimals}f}"
 
 
-def et(ts: datetime | pd.Timestamp | None, with_date: bool = True) -> str:
-    """2026-12-17 15:42 ET (always Eastern, always labelled)."""
+def et(ts: datetime | pd.Timestamp | str | None, with_date: bool = True, seconds: bool = False) -> str:
+    """2026-12-17 15:42 ET (always Eastern, always labelled; naive times are UTC)."""
     if ts is None or pd.isna(ts):
         return NA
     t = pd.Timestamp(ts)
     t = (t.tz_localize(UTC) if t.tzinfo is None else t).tz_convert(NY)
-    return t.strftime("%Y-%m-%d %H:%M ET" if with_date else "%H:%M ET")
+    clock = "%H:%M:%S" if seconds else "%H:%M"
+    return t.strftime(f"%Y-%m-%d {clock} ET" if with_date else f"{clock} ET")
 
 
 def age(seconds: float | None) -> str:
@@ -116,6 +121,9 @@ class Paths:
     snapshots_dir: Path  # the collector's end-of-day market snapshots
     docs_dir: Path
     cost_reports_dir: Path  # `wf costs report` output
+    collected_dir: Path  # the collector's output (bars, quotes, snapshots), one `date=` folder per day
+    research_dir: Path  # the agent's research snapshot (refreshed nightly, SNAPSHOT.json)
+    events_dir: Path  # the opening-event dataset (`wf events scan`)
 
     @classmethod
     def from_system(cls, system: SystemConfig, root: Path = Path()) -> Paths:
@@ -128,6 +136,9 @@ class Paths:
             snapshots_dir=root / system.data.root / "collected" / "snapshots",
             docs_dir=root / "docs",
             cost_reports_dir=root / system.cost_calibration.reports_dir,
+            collected_dir=root / system.data.root / "collected",
+            research_dir=root / system.agent.research_dir,
+            events_dir=root / system.events.store_dir,
         )
 
 
@@ -135,6 +146,33 @@ def _read_only(db: Path) -> sqlite3.Connection:
     con = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
     con.row_factory = sqlite3.Row
     return con
+
+
+class ReadOnlyRegistry(Registry):
+    """The registry's readers over a read-only connection: no schema set-up and no writes, so the
+    dashboard can never change `experiments/registry.db` (anything that tries to write fails). A missing
+    registry reads as an empty one."""
+
+    def __init__(self, path: Path) -> None:  # the parent would create the file and its schema
+        self.path = path
+
+    @contextmanager
+    def _connect(self) -> Iterator[sqlite3.Connection]:
+        if self.path.exists():
+            con = _read_only(self.path)
+        else:
+            con = sqlite3.connect(":memory:")
+            con.row_factory = sqlite3.Row
+            con.executescript(SCHEMA)
+        try:
+            with con:
+                yield con
+        finally:
+            con.close()
+
+
+def registry(paths: Paths) -> Registry:
+    return ReadOnlyRegistry(paths.registry)
 
 
 def _query(db: Path, sql: str, params: tuple[Any, ...] = ()) -> pd.DataFrame:
@@ -343,23 +381,23 @@ def review_status(path: Path) -> str:
 
 # ---------------------------------------------------------------- research
 def leaderboard(paths: Paths) -> pd.DataFrame:
-    return Registry(paths.registry).leaderboard() if paths.registry.exists() else pd.DataFrame()
+    return registry(paths).leaderboard()
 
 
 def runs(paths: Paths) -> pd.DataFrame:
-    return Registry(paths.registry).runs() if paths.registry.exists() else pd.DataFrame()
+    return registry(paths).runs()
 
 
 def trial_count(paths: Paths) -> int:
-    return Registry(paths.registry).trial_count() if paths.registry.exists() else 0
+    return registry(paths).trial_count()
 
 
 def agent_runs(paths: Paths) -> pd.DataFrame:
-    return Registry(paths.registry).agent_runs() if paths.registry.exists() else pd.DataFrame()
+    return registry(paths).agent_runs()
 
 
 def agent_month_spend(paths: Paths, year: int, month: int) -> float:
-    return Registry(paths.registry).agent_spend(year, month) if paths.registry.exists() else 0.0
+    return registry(paths).agent_spend(year, month)
 
 
 def model_summaries(paths: Paths) -> pd.DataFrame:
@@ -400,10 +438,14 @@ def model_summaries(paths: Paths) -> pd.DataFrame:
 
 
 def documents(paths: Paths, journal: Path) -> dict[str, Path]:
-    """Readable notes: the live journal, the ideas backlog and the research journal entries (newest first)."""
+    """Readable notes: the live journal, the research journal's index (studies and ablations), the ideas
+    backlog and the research journal entries (newest first)."""
     out: dict[str, Path] = {}
     if journal.exists():
         out["Trading journal"] = journal
+    index = paths.docs_dir / "journal.md"
+    if index.exists():
+        out["Research journal index"] = index
     backlog = paths.docs_dir / "ideas_backlog.md"
     if backlog.exists():
         out["Ideas backlog"] = backlog
@@ -432,7 +474,7 @@ def standings(system: SystemConfig, paths: Paths) -> Standings | None:
     sleeve = next((s for s in system.paper.sleeves if s.name == name), None)
     if sleeve is None:
         return None
-    desk = ChampionDesk(system, Registry(paths.registry), models_dir=paths.models_dir)
+    desk = ChampionDesk(system, registry(paths), models_dir=paths.models_dir)
     eq = equity_series(paths.state_dir / name / "equity.jsonl")
     fl = load_fills(paths.state_dir)
     sells = int(((fl["sleeve"] == name) & (fl["side"] == "sell")).sum()) if len(fl) else 0
@@ -520,3 +562,185 @@ def cost_reports(paths: Paths) -> list[Path]:
     """The cost reports (`wf costs report`), newest first."""
     folder = paths.cost_reports_dir
     return sorted(folder.glob("*.md"), reverse=True) if folder.exists() else []
+
+
+# ---------------------------------------------------------------- forward model shadows
+def model_shadows(system: SystemConfig, paths: Paths) -> pd.DataFrame:
+    """Each forward model shadow (`paper.model_shadows`): the model version it scores and its forward
+    record from `data/live/models/<name>` (IC, trades, compounded return), one row per shadow."""
+    rows = []
+    for m in system.paper.model_shadows:
+        try:
+            version = resolve_version(paths.models_dir, str(m.model_version))
+        except FileNotFoundError:
+            version = f"{m.model_version} (not found)"
+        folder = paths.state_dir / "models" / m.name
+        summary: dict[str, Any] = {}
+        if (folder / "summary.json").exists():
+            try:
+                summary = json.loads((folder / "summary.json").read_text(encoding="utf-8"))
+            except json.JSONDecodeError:
+                summary = {}
+        daily = pd.read_csv(folder / "daily.csv") if (folder / "daily.csv").exists() else pd.DataFrame()
+        has_daily = len(daily) > 0 and {"session", "return"} <= set(daily.columns)
+        growth = float(np.prod(1 + daily["return"].to_numpy(float))) - 1 if has_daily else None
+        rows.append(
+            {
+                "shadow": m.name,
+                "version": version,
+                "start": m.start.isoformat(),
+                "sessions": int(summary.get("sessions", len(daily))),
+                "trades": int(summary.get("trades", 0)),
+                "forward_ic": summary.get("ic"),
+                "forward_return": growth,
+                "last_session": str(daily["session"].iloc[-1]) if has_daily else NA,
+            }
+        )
+    frame = pd.DataFrame(
+        rows,
+        columns=["shadow", "version", "start", "sessions", "trades", "forward_ic", "forward_return",
+                 "last_session"],
+    )  # fmt: skip
+    # Float columns, so a shadow with no record shows an empty cell rather than "None".
+    return frame.astype({"forward_ic": float, "forward_return": float})
+
+
+# ---------------------------------------------------------------- pipelines
+Row = dict[str, str]
+
+
+def _mtime(path: Path) -> pd.Timestamp | None:
+    return pd.Timestamp(path.stat().st_mtime, unit="s", tz=UTC) if path.exists() else None
+
+
+def _json(path: Path) -> dict[str, Any] | None:
+    try:
+        out = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return out if isinstance(out, dict) else None
+
+
+def latest_day(folder: Path) -> date | None:
+    """The newest `date=YYYY-MM-DD` partition (or `YYYY-MM-DD.parquet` file) in a collector folder."""
+    days = []
+    for p in folder.iterdir() if folder.exists() else []:
+        try:
+            days.append(date.fromisoformat(p.name.removeprefix("date=").removesuffix(".parquet")))
+        except ValueError:
+            continue
+    return max(days) if days else None
+
+
+def _stamped(name: str, at: pd.Timestamp | None, detail: str, now: datetime) -> Row:
+    seconds = None if at is None else (pd.Timestamp(now) - at).total_seconds()
+    return {"pipeline": name, "last": et(at), "age": age(seconds), "detail": detail}
+
+
+def _dated(name: str, day: date | None, detail: str, now: datetime) -> Row:
+    if day is None:
+        return {"pipeline": name, "last": NA, "age": NA, "detail": detail}
+    days = (pd.Timestamp(now).tz_convert(NY).date() - day).days
+    when = "today" if days == 0 else f"{days} day{'s' if days != 1 else ''}"
+    return {"pipeline": name, "last": day.isoformat(), "age": when, "detail": detail}
+
+
+def _collector_rows(paths: Paths, now: datetime) -> list[Row]:
+    bars = latest_day(paths.collected_dir / "bars")
+    symbols = len(list((paths.collected_dir / "bars" / f"date={bars}").glob("symbol=*"))) if bars else 0
+    detail = f"{symbols:,} symbols on the last day" if bars else "no bars collected"
+    return [
+        _dated("Collector: minute bars", bars, detail, now),
+        _dated("Collector: market snapshot", latest_day(paths.snapshots_dir), "breadth and SPY return", now),
+    ]
+
+
+def _monitoring_rows(paths: Paths, now: datetime) -> list[Row]:
+    logged = alerts(paths)
+    top = logged.iloc[0] if len(logged) else None
+    alert = (
+        _stamped("Alerts", top["at"], f"{top['level']}: {top['title']}", now)
+        if top is not None
+        else _stamped("Alerts", None, "no alerts logged", now)
+    )
+    revs = reviews(paths)
+    review = (
+        _dated("Daily review", revs[0][0], f"status {review_status(revs[0][1])}", now)
+        if revs
+        else _dated("Daily review", None, "none yet", now)
+    )
+    return [alert, review]
+
+
+def _research_rows(paths: Paths, now: datetime) -> list[Row]:
+    snapshot = _json(paths.research_dir / "SNAPSHOT.json")
+    rows = [
+        _stamped(
+            "Research snapshot",
+            _mtime(paths.research_dir / "SNAPSHOT.json"),
+            f"data cut at {snapshot.get('cutoff', NA)}" if snapshot else "none yet",
+            now,
+        )
+    ]
+    reg = registry(paths)
+    trials = f"{reg.trial_count():,} counted trials"
+    last = reg.runs().head(1)
+    rows.append(
+        _stamped(
+            "Research runs",
+            pd.Timestamp(last["created_at"].iloc[0]) if len(last) else None,
+            f"{last['name'].iloc[0]} ({last['kind'].iloc[0]}) · {trials}" if len(last) else trials,
+            now,
+        )
+    )
+    models = model_summaries(paths)
+    version = str(models["version"].iloc[0]) if len(models) else None
+    rows.append(
+        _stamped(
+            "Model training",
+            _mtime(paths.models_dir / version / "summary.json") if version else None,
+            version or "no saved models",
+            now,
+        )
+    )
+    m = _json(paths.events_dir / "opening_15m.json")
+    rows.append(
+        _stamped(
+            "Opening-event dataset",
+            pd.Timestamp(m["built_at"]) if m and m.get("built_at") else None,
+            f"version {m.get('version', NA)} · {int(m.get('rows', 0)):,} rows · "
+            f"{int(m.get('symbols', 0)):,} symbols · to {m.get('end', NA)}"
+            if m
+            else "not built",
+            now,
+        )
+    )
+    agents = reg.agent_runs().tail(1)
+    rows.append(
+        _stamped(
+            "Research agent",
+            pd.Timestamp(agents["started_at"].iloc[0]) if len(agents) else None,
+            f"{agents['mode'].iloc[0]} · {agents['outcome'].iloc[0]} · "
+            f"{money(float(agents['cost_usd'].iloc[0]), 2)}"
+            if len(agents)
+            else "no runs yet",
+            now,
+        )
+    )
+    entries = sorted((paths.docs_dir / "research_journal").glob("*.md"), reverse=True)
+    rows.append(
+        {
+            "pipeline": "Research journal",
+            "last": entries[0].stem if entries else NA,
+            "age": NA,
+            "detail": f"{len(entries)} entries" if entries else "no entries",
+        }
+    )
+    return rows
+
+
+def pipelines(paths: Paths, now: datetime) -> pd.DataFrame:
+    """When each job that feeds the system last produced something. Columns: pipeline, last (ET time or
+    session day), age, detail. Read only from files the read-only dashboard can see (no secrets)."""
+    rows = _collector_rows(paths, now) + _monitoring_rows(paths, now) + _research_rows(paths, now)
+    return pd.DataFrame(rows, columns=["pipeline", "last", "age", "detail"])

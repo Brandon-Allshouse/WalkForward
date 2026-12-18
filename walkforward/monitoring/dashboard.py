@@ -105,7 +105,9 @@ def query_choice(key: str, options: list[str], label: str) -> str | None:
 
 # ---------------------------------------------------------------- pages
 def overview() -> None:
-    header("Overview", "Paper sleeves, today's P&L against SPY, positions and recent alerts.")
+    header(
+        "Overview", "Paper sleeves, today's P&L against SPY, positions, recent alerts and pipeline freshness."
+    )
     p, names = paths(), sleeve_names()
     curves = dd.equity_curves(p, names)
     statuses = [dd.sleeve_status(p, n, curves) for n in names]
@@ -166,6 +168,13 @@ def overview() -> None:
         status = dd.review_status(path)
         st.caption(f"Latest daily review: {day.isoformat()}, status **{status}** (see Journal & reviews).")
 
+    st.subheader("Pipelines")
+    st.caption(
+        "When each job last produced something: the collector, alerts and reviews, the nightly research "
+        "snapshot, research runs, model training, the opening-event dataset and the research agent."
+    )
+    table(dd.pipelines(p, now()), "pipelines")
+
 
 def trading() -> None:
     header(
@@ -214,7 +223,9 @@ def trading() -> None:
         ids = orders["client_order_id"].tolist()
         chosen = query_choice("order", ids, "Order state history")
         if chosen:
-            table(dd.transitions(p, sleeve, chosen), f"{sleeve}-{chosen}-transitions")
+            history = dd.transitions(p, sleeve, chosen)
+            history = history.assign(at=history["at"].map(lambda v: dd.et(v, seconds=True)))
+            table(history, f"{sleeve}-{chosen}-transitions")
 
     st.subheader("Fills")
     fills = dd.fills(p)
@@ -233,6 +244,7 @@ def trading() -> None:
         table(
             shown[["at", "symbol", "side", "quantity", "price", "reference", "slippage_bps", "kind", "tif"]],
             f"{sleeve}-fills",
+            column_config={"slippage_bps": st.column_config.NumberColumn("Slippage (bps)", format="%.1f")},
         )
 
     st.subheader("Paper vs simulated")
@@ -260,9 +272,10 @@ def leaderboard() -> None:
     shown = board if kind in (None, "all") else board[board["kind"] == kind]
     numeric = ["sharpe", "spy_sharpe", "deflated_sharpe", "total_return", "max_drawdown", "trades"]
     shown = shown.assign(**{c: pd.to_numeric(shown[c], errors="coerce") for c in numeric})
+    shown = shown.assign(run_at=shown["created_at"].map(dd.et))
     cols = [
         "name", "kind", "sharpe", "spy_sharpe", "deflated_sharpe", "total_return", "max_drawdown", "trades",
-        "checks_passed", "checks_failed", "start", "end", "run_id",
+        "checks_passed", "checks_failed", "run_at", "start", "end", "run_id",
     ]  # fmt: skip
     table(
         shown[cols],
@@ -276,6 +289,7 @@ def leaderboard() -> None:
             "trades": st.column_config.NumberColumn("Trades", format="%d"),
             "checks_passed": st.column_config.NumberColumn("Checks passed", format="%d"),
             "checks_failed": st.column_config.NumberColumn("Checks failed", format="%d"),
+            "run_at": st.column_config.TextColumn("Run at"),
         },
     )
     run_id = query_choice("run", shown["run_id"].tolist(), "Run detail")
@@ -296,9 +310,6 @@ def models() -> None:
     if df.empty:
         st.info("No saved models yet.")
         return
-    in_use = {s.name: str(s.model_version) for s in system().paper.model_shadows}
-    if in_use:
-        st.caption("Forward shadows: " + ", ".join(f"{k} ← {v}" for k, v in in_use.items()))
     table(
         df,
         "models",
@@ -310,6 +321,24 @@ def models() -> None:
             "total_return": st.column_config.NumberColumn("Total return", format="percent"),
             "avg_trade_bps": st.column_config.NumberColumn("Avg trade (bps)", format="%.1f"),
             "deflated_sharpe": st.column_config.NumberColumn("Deflated Sharpe", format="%.2f"),
+        },
+    )
+
+    st.subheader("Forward shadows")
+    shadows = dd.model_shadows(system(), p)
+    if shadows.empty:
+        st.info("No model shadows configured (paper.model_shadows).")
+        return
+    st.caption(
+        "Each shadow scores its model on live data every night, without orders (written by the 16:30 job); "
+        "the promotion gates are on Champion & challengers."
+    )
+    table(
+        shadows,
+        "model-shadows",
+        column_config={
+            "forward_ic": st.column_config.NumberColumn("Forward IC", format="%.4f"),
+            "forward_return": st.column_config.NumberColumn("Forward return", format="percent"),
         },
     )
 
@@ -339,14 +368,17 @@ def agent() -> None:
     table(
         shown[["started_at", "mode", "model", "outcome", "cost_usd", "turns", "duration_s", "note"]],
         "agent-runs",
-        column_config={"cost_usd": st.column_config.NumberColumn("Cost (USD)", format="$%.2f")},
+        column_config={
+            "cost_usd": st.column_config.NumberColumn("Cost (USD)", format="$%.2f"),
+            "duration_s": st.column_config.NumberColumn("Duration (s)", format="%.0f"),
+        },
     )
 
 
 def journal() -> None:
     header(
         "Journal & reviews",
-        "Daily reviews, the trading journal, the ideas backlog and research journal entries.",
+        "Daily reviews, the trading journal, the research journal index, the ideas backlog and entries.",
     )
     p = paths()
     docs = {f"Review {d.isoformat()} ({dd.review_status(path)})": path for d, path in dd.reviews(p)}
@@ -406,7 +438,7 @@ def champions() -> None:
                     "status": "✅ PASS" if v.ok else "⏳ not yet",
                     "weeks": min(m.get("sessions", 0.0) / 5 / weeks_needed, 1.0),
                     "trades": min(m.get("trades", 0.0) / cfg.min_trades, 1.0) if cfg.min_trades else 1.0,
-                    "forward_sharpe": m.get("forward_sharpe"),
+                    "forward_sharpe": m.get("forward_sharpe") if m.get("sessions", 0.0) > 1 else None,
                     "beat_confidence": min(m.get("p_pnl", 0.0), m.get("p_sharpe", 0.0)),
                     "backtest_range": f"[{dd.number(m.get('band_low'))}, {dd.number(m.get('band_high'))}]",
                     "still_needs": "; ".join(v.reasons) or "nothing",

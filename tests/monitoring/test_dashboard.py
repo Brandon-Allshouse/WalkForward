@@ -59,7 +59,10 @@ def test_overview(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert "vs SPY today +1.75%" in body  # -0.25% against SPY's -2.00%
     assert "Latest daily review: 2027-02-02, status **warn**" in body
     assert "collector: no heartbeat" in at.warning[0].value  # stale data is flagged, not silently shown
-    assert len(at.dataframe) == 2  # positions, alerts
+    assert len(at.dataframe) == 3  # positions, alerts, pipelines
+    assert "Pipelines" in body
+    jobs = at.dataframe[2].value
+    assert jobs.loc[jobs["pipeline"] == "Daily review", "detail"].tolist() == ["status warn"]
     assert not at.error
 
 
@@ -93,6 +96,7 @@ def test_trading(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert at.metric[1].value == "$100,250"
     assert "mean slippage of marketable fills" in texts(at)
     assert len(at.dataframe) == 5  # positions, orders, one order's history, fills, tracking
+    assert at.dataframe[2].value["at"].str.endswith(" ET").all()  # state history in Eastern time
     assert len(at.get("download_button")) == 5
     halted = page("trading", wf_root, monkeypatch, sleeve="orb_probe")
     assert halted.selectbox[0].value == "orb_probe"
@@ -121,6 +125,7 @@ def test_leaderboard(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert "Global trial count: 0" in texts(at)
     assert len(at.dataframe[0].value) == 2
     assert "wf reproduce run-a" in texts(at)
+    assert at.dataframe[0].value["run_at"].str.endswith(" ET").all()
     only = page("leaderboard", wf_root, monkeypatch, kind="walk_forward", run="run-b")
     assert len(only.dataframe[0].value) == 1
     assert "**model** (walk_forward" in texts(only)
@@ -133,7 +138,12 @@ def test_models(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     at = page("models", wf_root, monkeypatch)
     assert not at.exception
     assert len(at.dataframe[0].value) == 2
-    assert "Forward shadows:" in texts(at)
+    assert "Forward shadows" in texts(at)
+    shadows = at.dataframe[1].value
+    assert shadows["shadow"].tolist() == ["ridge_15m_lean_shadow", "ridge_30m_lean_shadow"]
+    setup = "dashboard.system = lambda: __import__('tests.monitoring.test_dashboard', fromlist=['x']).no_challengers()"
+    alone = page("models", wf_root, monkeypatch, setup=setup)
+    assert [i.value for i in alone.info] == ["No model shadows configured (paper.model_shadows)."]
     import shutil
 
     shutil.rmtree(wf_root / "experiments" / "models")

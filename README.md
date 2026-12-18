@@ -13,10 +13,10 @@ works yet" is a valid answer, and the results below say so when it is.
 
 | | |
 |---|---|
-| **Status** | Milestone 6 of 10 (champion/challenger, real costs) in progress. Paper trading runs every market day |
+| **Status** | Milestones 0–7 done, milestone 8 (dashboard) in its lean version. Paper trading runs every market day; research continues |
 | **Best result so far** | Nothing beats buy-and-hold SPY after costs yet ([results](#results-so-far)) |
 | **Money at risk** | None: paper accounts only. Live trading is locked behind human-only gates (SPEC §12) |
-| **Docs** | [`docs/SPEC.md`](docs/SPEC.md) (the design), [`docs/progress.md`](docs/progress.md) (what's built, decisions, results), [`docs/journal.md`](docs/journal.md) (research log) |
+| **Docs** | [`docs/SPEC.md`](docs/SPEC.md) (the design), [`docs/progress.md`](docs/progress.md) (what's built, decisions, results), [`docs/journal.md`](docs/journal.md) (research log), [`docs/architecture.md`](docs/architecture.md) (how the pieces fit) |
 
 ---
 
@@ -64,6 +64,10 @@ flowchart LR
 3. **Strategies and models.**
    - Six classic baselines: opening range breakout, VWAP reversion, RSI(2), overnight drift, and
      cross-sectional reversal in long-only and market-neutral forms.
+   - Event-driven intraday: opening gaps (gap-and-go, gap reversal), on raw gaps or gaps net of the
+     market's and the sector's.
+   - Regime gates that switch any of them off in chosen market states (trend, volatility, breadth,
+     drawdown).
    - Our own models, which predict 15-minute, 60-minute, to-the-close and 1–5 day returns **net of
      costs**. They use 86 features across price action, trend, momentum, mean reversion, volatility,
      volume, relative strength, market regime and calendar.
@@ -121,12 +125,31 @@ All of these are after costs, on research data (2016 to mid-2026). Failures stay
 - **Measured costs so far:** spreads on liquid ETFs are 0.2–1.4 bps per side. Stock costs aren't
   known yet. Measuring them is the most important open question.
 - **60-minute LightGBM:** +6.5 bps per trade before costs, just short of break-even.
-- **Daily models:** no signal beyond the market's own movement.
+- **Daily models:** no signal beyond the market's own movement, with ridge or LightGBM.
+- **30-minute model:** keeps more of the edge than the 15-minute one at 6–8 bps round trip (Sharpe
+  0.34 at 8 bps), less at 2–4. Shorting doesn't help unless costs are ~2 bps.
 
-**Paper trading** started 2026-12-16. The cross-sectional reversal strategy is the champion. The
-challengers are VWAP reversion, overnight drift and the lean 15-minute model. From 2026-12-17 the
-lean model also trades live on stocks in its own paper account (the **model sleeve**). Its job is to
-measure what stocks really cost to trade.
+**Opening gaps** (event-driven intraday, long only, 2021–2026 out of sample; SPY Sharpe 0.78):
+- Gap-and-go: +9.6 bps a trade after costs, Sharpe 0.39, no better than random entries on the same
+  days. Gap reversal loses before costs: gap-downs keep falling.
+- Gaps net of the market's or the sector's gap: the best is market-relative (+16.3 bps a trade,
+  Sharpe 0.56), still below SPY and not significant. The aggressive, concentrated version loses to SPY
+  with a −35% drawdown.
+
+**Regime gates** (8 gates each on the champion and ORB, walk-forward at 1x and 2x costs): 7 of 8 lower the
+reversal's Sharpe and none rescues ORB. Only a volatility-rank gate (off when SPY's volatility is in
+the top fifth of its past year) passed: Sharpe 0.88 vs 0.67, max drawdown −32% vs −55%, but the gain
+sits in 2018–2021 and is not significant. A lead, not an edge.
+
+Registry trial count: 7,597. Every study is in [`docs/research_journal/`](docs/research_journal/),
+indexed in [`docs/journal.md`](docs/journal.md).
+
+**Paper trading** started 2026-12-16. The cross-sectional reversal strategy (`xs_reversal_long`) is
+the champion. A second account runs opening range breakout as an execution probe (`orb_probe`): it
+collects real minute fills, not profits. The challengers, on forward data without orders, are
+overnight drift and the lean 15- and 30-minute models. From 2026-12-17 the lean 15-minute model also
+trades live on stocks in its own paper account (the **model sleeve**). Its job is to measure what
+stocks really cost to trade.
 
 Full tables, decisions and dead ends are in [`docs/progress.md`](docs/progress.md).
 
@@ -229,14 +252,14 @@ The dashboard (`make dashboard`, http://127.0.0.1:8501) shows it all in one plac
 
 | Page | What |
 |---|---|
-| Overview | Each sleeve's equity and day P&L, month to date and against SPY, equity indexed against SPY, open positions, the last 24 hours' warnings, the latest review's status |
+| Overview | Each sleeve's equity and day P&L, month to date and against SPY, equity indexed against SPY, open positions, the last 24 hours' warnings, the latest review's status, and a pipelines table: when the collector, alerts, daily review, nightly research snapshot, research runs (with the trial count), model training, opening-event dataset, research agent and research journal last produced something |
 | Trading | Per sleeve (`?sleeve=`): positions, orders with their state history, fills with slippage, paper vs simulated equity |
 | Costs | Calibration progress (marketable fills toward the 200 a fit needs), slippage by time of day and by order size, paper vs simulated equity over time, the latest cost report |
 | Champion & challengers | The §8.3 gates as the 16:30 job judges them: the champion's status, each challenger's progress (weeks, trades, confidence of beating the champion, backtest range) and what it still needs, forward records, promotion history |
-| Leaderboard | The latest research run per config, failures included, with deflated Sharpe and the global trial count; a run's commit, hashes and report |
-| Models | Every saved model version's walk-forward evaluation; which version each forward shadow uses |
+| Leaderboard | The latest research run per config, failures included, with deflated Sharpe, when it ran and the global trial count; a run's commit, hashes and report |
+| Models | Every saved model version's walk-forward evaluation; each forward model shadow's resolved version and forward record (sessions, trades, IC, return) |
 | Research agent | Every run's cost, turns and outcome; spend against the monthly budget |
-| Journal & reviews | Daily reviews, the trading journal, the ideas backlog and research journal entries |
+| Journal & reviews | Daily reviews, the trading journal, the research journal's index (`docs/journal.md`), the ideas backlog and research journal entries |
 
 Every page states how fresh its data is and flags a stale heartbeat or the kill switch. Filters live in
 the URL, tables download as CSV and charts as PNG. Light and dark themes follow the browser.
@@ -394,8 +417,9 @@ Setup, once:
 
 1. A Claude credential in `.env`: `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`; counts
    against your subscription) or `ANTHROPIC_API_KEY` with `agent.auth: api`.
-2. A fine-grained GitHub token for this repository only (Contents and Pull requests: read and
-   write) in `.env` as `AGENT_GITHUB_TOKEN`.
+2. A GitHub account of its own, added to the repository as a **Write** collaborator, with a classic
+   token (scope `repo`) in `.env` as `AGENT_GITHUB_TOKEN`. Not your own token: an admin's token could
+   merge past the checks. `main` requires one approval, so the agent can't merge its own PRs.
 3. Its local, git-ignored instructions: `agent/AGENT.md`, `agent/prompts/weekly.md` and
    `triage.md`, and `wf agent settings` to generate `agent/settings.json`.
 4. `make retrain-up` (nightly snapshot), then `make agent-up` (weekly service) or `make agent-run`
@@ -422,6 +446,7 @@ Each run's raw output is in `logs/agent/`. Autonomy starts at `propose` (`agent.
 | `wf backtest` / `wf run` | Backtest / walk-forward a strategy config |
 | `wf compare` / `wf reproduce <run>` | Leaderboard / exact re-run |
 | `wf features build \| labels \| list \| ablate` | Feature datasets, their contents, family ablation |
+| `wf events scan \| show` | The opening scan (gaps, opening range, volume; raw and relative) / how often gaps happen |
 | `wf train` / `wf retrain [--scheduled]` | Train a model walk-forward / retrain on newer data |
 | `wf market` | Current market regime |
 | `wf costs spreads \| report \| calibrate \| breakeven` | Quoted spreads, slippage report, cost model, cost sensitivity |
@@ -435,7 +460,8 @@ Each run's raw output is in `logs/agent/`. Autonomy starts at `propose` (`agent.
 | `wf config check` | Validate `configs/system.yaml` |
 
 Every command has `--help`. Commands for later milestones (`wf live`, `wf tax`) exist and say which
-milestone delivers them.
+milestone delivers them. `wf promote` is still a placeholder: the promotion gates run in the 16:30 job,
+and their status is in the daily summary and on the dashboard's Champion & challengers page.
 
 ---
 
@@ -447,8 +473,10 @@ Nothing is hard-coded: every number lives in YAML under `configs/` and is valida
 |---|---|
 | `configs/system.yaml` | The universe, portfolio limits, costs, data, research thresholds, the holdout, paper trading (sleeves, shadows, model shadows, schedule, risk limits, promotion gates), the retrainer |
 | `configs/strategies/*.yaml` | One strategy each: parameters, symbols, timeframe, sweep grid, walk-forward windows (`regime/`: the same strategies behind regime gates) |
+| `configs/events/*.yaml` | The opening scan's relative gaps: each stock's sector ETF |
 | `configs/features/*.yaml` | Feature sets: which families and features, feed, decision grid |
 | `configs/models/*.yaml` | Model configs: feature set, label horizon, model type and parameters, trade rules |
+| `configs/data_quality_allowlist.yaml` | Known, checked data-quality findings the report doesn't count as errors |
 
 `wf config check` validates `system.yaml`. Each run stores the fully resolved config, so changing a
 YAML file never changes an old result.
@@ -461,17 +489,22 @@ YAML file never changes an old result.
 walkforward/        the package (the `wf` command line is walkforward/cli.py)
   data/             data sources, cache, calendar, corporate actions, universe, collector
   engine/           the backtester: clock, data view, broker, costs, portfolio, sizing
-  strategies/       baseline strategies, the model strategy, cash
-  features/         feature families, registry, feature store, ablation, market state
+  strategies/       baselines, opening gaps, regime gates, the model strategies, cash
+  events/           the opening scan: gaps, opening range, relative gaps
+  features/         feature families, registry, feature store, ablation, market state, daily regime signals
   labels/           forward returns net of cost, triple barrier
   models/           ridge/logistic/LightGBM, training, forward (shadow) runs, retraining
-  research/         runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, evaluator
+  research/         runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, evaluator,
+                    trade-state diagnostic
   costs/            fills, quoted spreads, cost calibration, break-even
   live/             paper trading: orders, risk, reconciliation, runner, scheduler, shadows, promotion
   monitoring/       alerts, heartbeat, daily review, weekly digest, dashboard
+  agent/            the research agent: data snapshot, launcher, settings, budget gate
+  reports/          HTML run reports
+  tooling/          protected paths, tracked-files check
 configs/            all settings (see above)
 tests/              mirrors walkforward/ one-to-one
-docs/               SPEC, progress, journal
+docs/               SPEC, architecture, progress, journal and research_journal/, ideas backlog
 data/ experiments/ reports/ logs/   generated, git-ignored, mounted into the containers
 ```
 
