@@ -1041,8 +1041,19 @@ default, already a dependency); nothing new added.
   hourly ticks, the month axis of the spend chart was read as a timestamp, raw UTC times and `None`
   cells in the orders table, and Streamlit 1.68's warm default theme (now pinned).
 
+### Added the same evening (branch `m8-dashboard-pages`)
+- **Champion & challengers:** `dashboard_data.standings` builds the same tracks as the end-of-day job
+  (`ChampionDesk`) and judges them with `judge_champion` / `judge_challenger`, so the page shows exactly
+  what the gates decide: the champion's status (judged after `min_sessions_demotion` sessions), each
+  challenger's weeks and trades as progress bars, its bootstrap confidence of beating the champion, its
+  backtest range and what it still needs; forward records indexed to 100; promotion history.
+- **Costs:** calibration progress (41 of 200 marketable fills on 12-17), mean slippage by 30-minute
+  bucket and by order size per sleeve (with fill counts), paper vs simulated equity in % over time, the
+  latest `wf costs report`.
+- `.streamlit/config.toml`: `base` removed from `[theme.light]`/`[theme.dark]` (not valid there).
+
 ### Deferred (the full §11.1 list)
 Global search; run detail beyond metadata (the interactive §15 report: drawdown, heatmaps, robustness);
-Champion and challengers (gate distances); Features; Market state; Data; Costs; Experiments
+Features; Market state; Data; Experiments
 reproducibility browser; Live readiness; Tax; next-scheduled-jobs on the overview. Each reads data
 the pipelines already write, so they can be added page by page.

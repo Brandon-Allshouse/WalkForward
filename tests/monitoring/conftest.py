@@ -16,6 +16,7 @@ from tests.costs.test_fills import intent, manager
 from walkforward.engine.orders import Side
 from walkforward.live.brokers.base import LiveOrderKind
 from walkforward.live.brokers.sim import SimLiveBroker
+from walkforward.models.registry import load_model_config
 from walkforward.research.registry import Registry, RunRecord
 
 REPO = Path(__file__).resolve().parents[2]
@@ -137,6 +138,28 @@ def wf_root(tmp_path: Path) -> Path:
             },
         }
         (folder / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+    # the model shadow's version (`latest:ridge_15m_lean`), with its research daily returns
+    shadow_model = models / "ridge_15m_lean-20270125-090000-dddddddd"
+    shadow_model.mkdir()
+    cfg = load_model_config(tmp_path / "configs" / "models" / "ridge_15m_lean.yaml")
+    (shadow_model / "config.json").write_text(cfg.model_dump_json(), encoding="utf-8")
+    pd.DataFrame(
+        {"session": pd.bdate_range("2025-01-01", periods=300).date, "1.0": [0.001, -0.0005, 0.0002] * 100}
+    ).to_csv(shadow_model / "daily_returns.csv", index=False)
+    shadows = live / "shadows" / "vwap_reversion_shadow"
+    shadows.mkdir(parents=True)
+    pd.DataFrame(
+        {"session": [d.isoformat() for d in SESSIONS], "equity": [100_000.0, 100_200.0, 100_100.0]}
+    ).to_csv(shadows / "equity.csv", index=False)
+    pd.DataFrame({"side": ["buy", "sell"]}).to_csv(shadows / "fills.csv", index=False)
+    model_live = live / "models" / "ridge_15m_lean_shadow"
+    model_live.mkdir(parents=True)
+    pd.DataFrame({"session": [d.isoformat() for d in SESSIONS[1:]], "return": [0.001, -0.002]}).to_csv(
+        model_live / "daily.csv", index=False
+    )
+    (model_live / "summary.json").write_text(
+        json.dumps({"sessions": 2, "trades": 7, "ic": 0.01}), encoding="utf-8"
+    )
     broken = models / "broken-20270120-090000-cccccccc"
     broken.mkdir()
     (broken / "summary.json").write_text("{not json", encoding="utf-8")

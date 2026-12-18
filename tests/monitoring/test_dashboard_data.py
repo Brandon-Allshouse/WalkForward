@@ -11,6 +11,7 @@ import pytest
 from tests.monitoring.conftest import NOW, SESSIONS
 from walkforward.config import load_system_config
 from walkforward.monitoring import dashboard_data as dd
+from walkforward.research.registry import Registry
 
 
 def paths(root: Path) -> dd.Paths:
@@ -178,7 +179,7 @@ def test_empty_tree(tmp_path: Path) -> None:
     (root / "configs").mkdir()
     p = dd.Paths(
         root / "live", root / "logs", root / "registry.db", root / "models", root / "reviews",
-        root / "snaps", root / "docs",
+        root / "snaps", root / "docs", root / "costs",
     )  # fmt: skip
     assert dd.leaderboard(p).empty
     assert dd.runs(p).empty
@@ -189,3 +190,85 @@ def test_empty_tree(tmp_path: Path) -> None:
     assert dd.reviews(p) == []
     assert dd.documents(p, root / "journal.md") == {}
     assert dd.positions(p, "x") == {}
+
+
+def test_standings(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(wf_root)  # config paths resolve against the working directory, as in the runner
+    system = load_system_config(Path("configs/system.yaml"))
+    s = dd.standings(system, dd.Paths.from_system(system))
+    assert s is not None
+    assert s.champion.name == "xs_reversal_long"
+    assert s.champion.ok  # too few sessions to be judged
+    assert [v.name for v in s.challengers] == [
+        "vwap_reversion_shadow",
+        "overnight_shadow",
+        "ridge_15m_lean_shadow",
+    ]
+    assert s.kinds == {
+        "xs_reversal_long": "champion", "vwap_reversion_shadow": "strategy shadow",
+        "overnight_shadow": "strategy shadow", "ridge_15m_lean_shadow": "model shadow",
+    }  # fmt: skip
+    assert not any(v.ok for v in s.challengers)
+    vwap = s.challengers[0]
+    assert vwap.metrics["trades"] == 1.0
+    assert any("of 100 trades" in r for r in vwap.reasons)
+    model = s.challengers[2]
+    assert model.metrics["trades"] == 7.0
+    assert set(s.forward["name"]) == {"xs_reversal_long", "vwap_reversion_shadow", "ridge_15m_lean_shadow"}
+    returns = s.forward[s.forward["name"] == "ridge_15m_lean_shadow"]["ret"].tolist()
+    assert returns == pytest.approx([0.001, -0.002])
+    none = system.model_copy(
+        update={"paper": system.paper.model_copy(update={"promotion": system.paper.promotion.model_copy(
+            update={"champion_sleeve": "nope"})})}
+    )  # fmt: skip
+    assert dd.standings(none, dd.Paths.from_system(none)) is None
+
+
+def test_promotions(wf_root: Path) -> None:
+    p = paths(wf_root)
+    assert dd.promotions(p).empty
+    Registry(p.registry).record_promotion("promote", "run-a", reason="passed every gate")
+    history = dd.promotions(p)
+    assert history[["action", "run_id", "reason"]].values.tolist() == [
+        ["promote", "run-a", "passed every gate"]
+    ]
+
+
+def _fills() -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            "sleeve": ["a", "a", "a", "b", "b"],
+            "minute_of_session": [5, 25, 35, 0, 389],
+            "notional": [500.0, 2_000.0, 7_500.0, 12_000.0, 30_000.0],
+            "slippage_bps": [2.0, 4.0, -1.0, 3.0, 1.0],
+            "marketable": [True, True, True, True, False],
+        }
+    )
+
+
+def test_slippage_buckets() -> None:
+    by_time = dd.slippage_by(_fills(), "time", 30)
+    assert by_time[["sleeve", "bucket", "fills", "mean_bps"]].values.tolist() == [
+        ["a", "09:30", 2, 3.0], ["b", "09:30", 1, 3.0], ["a", "10:00", 1, -1.0],
+    ]  # fmt: skip
+    by_size = dd.slippage_by(_fills(), "size")
+    assert by_size[["sleeve", "bucket", "fills"]].values.tolist() == [
+        ["a", "< $1k", 1], ["a", "$1k-5k", 1], ["a", "$5k-10k", 1], ["b", "$10k-25k", 1],
+    ]  # fmt: skip
+    assert dd.slippage_by(_fills().iloc[:0], "time").empty
+    assert dd.slippage_by(_fills()[_fills()["sleeve"] == "z"], "size").empty
+    with pytest.raises(ValueError, match="unknown bucket"):
+        dd.slippage_by(_fills(), "weekday")
+
+
+def test_tracking_gaps_and_cost_reports(wf_root: Path) -> None:
+    p = paths(wf_root)
+    gaps = dd.tracking_gaps(p, SLEEVES)
+    assert gaps["sleeve"].tolist() == ["xs_reversal_long"] * 2
+    assert gaps["gap_pct"].tolist() == pytest.approx([100 / 100_400, -50 / 100_300])
+    assert dd.tracking_gaps(p, ["orb_probe"]).empty
+    assert dd.cost_reports(p) == []
+    p.cost_reports_dir.mkdir(parents=True)
+    for day in ("2027-02-01", "2027-02-02"):
+        (p.cost_reports_dir / f"{day}.md").write_text(f"# Costs {day}\n", encoding="utf-8")
+    assert [r.stem for r in dd.cost_reports(p)] == ["2027-02-02", "2027-02-01"]

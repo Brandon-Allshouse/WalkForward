@@ -4,7 +4,8 @@ Run it with `make dashboard` (the `dashboard` service, http://127.0.0.1:8501) or
 `uv run streamlit run walkforward/monitoring/dashboard.py`. It reads only what the pipelines write
 (`dashboard_data`), never places or changes anything, and states how fresh its data is on every page.
 
-Pages: Overview, Trading, Leaderboard, Models, Research agent, Journal & reviews. Every view and filter
+Pages: Overview, Trading, Costs, Champion & challengers, Leaderboard, Models, Research agent,
+Journal & reviews. Every view and filter
 lives in the URL (page path plus query parameters such as `?sleeve=orb_probe`), so any screen can be
 reopened exactly. Tables export to CSV; charts export to PNG from their toolbar.
 
@@ -359,17 +360,146 @@ def journal() -> None:
     st.markdown(path.read_text(encoding="utf-8"))
 
 
+def champions() -> None:
+    header(
+        "Champion & challengers",
+        "Promotion gates (SPEC §8.3), judged by the same code as the 16:30 job: "
+        "what each challenger still needs.",
+    )
+    sys_, p = system(), paths()
+    cfg = sys_.paper.promotion
+    standing = dd.standings(sys_, p)
+    if standing is None:
+        st.info(f"The champion sleeve `{cfg.champion_sleeve}` is not configured.")
+        return
+    champ = standing.champion
+    sessions = int(champ.metrics.get("sessions", 0))
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Champion", champ.name)
+    if sessions < cfg.min_sessions_demotion:
+        c2.metric(
+            "Status", "in place", help=f"Judged for demotion after {cfg.min_sessions_demotion} sessions."
+        )
+        c3.metric("Forward sessions", f"{sessions} of {cfg.min_sessions_demotion}")
+    else:
+        c2.metric("Status", "keeps its place" if champ.ok else "DEMOTE")
+        c3.metric("Forward return", dd.pct(champ.metrics.get("forward_return")))
+        st.caption(
+            f"Drawdown {dd.pct(champ.metrics.get('drawdown'))} (limit -{cfg.max_drawdown:.0%}); "
+            f"demotion floor {dd.pct(champ.metrics.get('floor'))}"
+            + (f" · {'; '.join(champ.reasons)}" if champ.reasons else "")
+        )
+
+    st.subheader("Challengers")
+    if not standing.challengers:
+        st.info("No challengers configured (paper.shadows, paper.model_shadows).")
+    else:
+        rows = []
+        for v in standing.challengers:
+            m = v.metrics
+            intraday = standing.kinds[v.name] == "model shadow"
+            weeks_needed = cfg.min_weeks_intraday if intraday else cfg.min_weeks_swing
+            rows.append(
+                {
+                    "challenger": v.name,
+                    "kind": standing.kinds[v.name],
+                    "status": "✅ PASS" if v.ok else "⏳ not yet",
+                    "weeks": min(m.get("sessions", 0.0) / 5 / weeks_needed, 1.0),
+                    "trades": min(m.get("trades", 0.0) / cfg.min_trades, 1.0) if cfg.min_trades else 1.0,
+                    "forward_sharpe": m.get("forward_sharpe"),
+                    "beat_confidence": min(m.get("p_pnl", 0.0), m.get("p_sharpe", 0.0)),
+                    "backtest_range": f"[{dd.number(m.get('band_low'))}, {dd.number(m.get('band_high'))}]",
+                    "still_needs": "; ".join(v.reasons) or "nothing",
+                }
+            )
+        table(
+            pd.DataFrame(rows),
+            "challengers",
+            column_config={
+                "weeks": st.column_config.ProgressColumn("Weeks", format="percent", min_value=0, max_value=1),
+                "trades": st.column_config.ProgressColumn(
+                    f"Trades (of {cfg.min_trades})", format="percent", min_value=0, max_value=1
+                ),
+                "forward_sharpe": st.column_config.NumberColumn("Forward Sharpe", format="%.2f"),
+                "beat_confidence": st.column_config.NumberColumn(
+                    f"Beats champion (needs {cfg.confidence:.0%})", format="percent"
+                ),
+            },
+        )
+        st.caption(
+            "A challenger passes when it has the weeks and trades, beats the champion with the required "
+            "bootstrap confidence, and its forward Sharpe sits inside its own backtest's range."
+        )
+
+    if len(standing.forward):
+        chart(charts.forward_chart(standing.forward, list(standing.kinds), theme()), "forward")
+
+    st.subheader("Promotion history")
+    history = dd.promotions(p)
+    if history.empty:
+        st.info("No promotions or demotions yet.")
+    else:
+        table(history, "promotions")
+
+
+def costs() -> None:
+    header("Costs", "What trading costs us, from our own paper fills; the cost model's calibration status.")
+    sys_, p, names = system(), paths(), sleeve_names()
+    cc = sys_.cost_calibration
+    fills = dd.fills(p)
+    marketable = int(fills["marketable"].astype(bool).sum()) if len(fills) else 0
+    calibrated = len(sys_.costs.half_spread_by_symbol)
+    c1, c2, c3 = st.columns(3)
+    c1.metric(
+        "Marketable fills", f"{marketable:,} of {cc.min_fills:,}", help="A calibration fit needs this many."
+    )
+    c2.metric("Calibrated symbols", f"{calibrated:,}")
+    c3.metric(
+        "Default cost", f"{sys_.costs.half_spread_bps:g} bps per side", help="Used where not calibrated."
+    )
+    share = min(marketable / cc.min_fills, 1.0)
+    st.progress(share, text=f"Calibration: {share:.0%} of the fills a fit needs")
+
+    if marketable == 0:
+        st.info("No marketable fills yet.")
+    else:
+        by_time = dd.slippage_by(fills, "time", cc.bucket_minutes)
+        x_title = f"Fill time ({cc.bucket_minutes}-minute buckets, ET)"
+        chart(charts.bucket_chart(by_time, names, theme(), "Slippage by time of day", x_title), "by-time")
+        by_size = dd.slippage_by(fills, "size")
+        chart(
+            charts.bucket_chart(by_size, names, theme(), "Slippage by order size", "Fill notional (USD)"),
+            "by-size",
+        )
+        st.caption("Marketable limit and market orders only (opening-auction orders and stops are left out).")
+
+    st.subheader("Paper vs simulated")
+    gaps = dd.tracking_gaps(p, names)
+    if gaps.empty:
+        st.info("No tracking yet (written by the 16:30 end-of-day job).")
+    else:
+        chart(charts.gap_pct_chart(gaps, names, theme()), "gaps")
+
+    reports = dd.cost_reports(p)
+    if reports:
+        with st.expander(f"Latest cost report ({reports[0].stem})"):
+            st.caption(f"Source: `{reports[0].as_posix()}`")
+            st.markdown(reports[0].read_text(encoding="utf-8"))
+
+
 PAGES: dict[str, tuple[str, Callable[[], None], str]] = {
     "overview": ("Overview", overview, "📊"),
     "trading": ("Trading", trading, "💱"),
+    "costs": ("Costs", costs, "🧾"),
+    "champions": ("Champion & challengers", champions, "🏆"),
     "leaderboard": ("Leaderboard", leaderboard, "🏁"),
     "models": ("Models", models, "🧠"),
     "agent": ("Research agent", agent, "🤖"),
     "journal": ("Journal & reviews", journal, "📓"),
 }
 SECTIONS = {
-    "Trading": ["overview", "trading"],
-    "Research": ["leaderboard", "models", "agent"],
+    "Trading": ["overview", "trading", "costs"],
+    "Research": ["champions", "leaderboard", "models", "agent"],
     "Notes": ["journal"],
 }
 
