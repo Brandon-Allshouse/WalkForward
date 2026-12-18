@@ -58,6 +58,7 @@ retrain:                   # deterministic retrainer (`wf retrain`, the `retrain
                            # `latest:<name>` pick it up as the challenger (never the champion directly)
   configs:
     - configs/models/ridge_15m_lean.yaml
+    - configs/models/ridge_30m_lean.yaml
   weekday: sat             # the first Saturday of each month
   hour: 6
 
@@ -201,10 +202,8 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
         price_collar: 0.01
         max_daily_loss: 0.02
   shadows:                 # forward P&L through the simulated broker, no orders (max 3 challengers)
-    - name: vwap_reversion_shadow
-      strategy_config: configs/strategies/vwap_reversion.yaml
-      feed: iex
-      start: 2026-12-17
+    # vwap_reversion_shadow was dropped 2026-12-17 for the 30-minute model shadow (its research: Sharpe
+    # -6.1 backtest / -4.5 walk-forward, -98% after costs; no chance at the gates)
     - name: overnight_shadow
       strategy_config: configs/strategies/overnight.yaml
       feed: iex
@@ -230,3 +229,6 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
     - name: ridge_15m_lean_shadow   # strongest 15-minute ranking signal (IC +0.019); positive at <= 4 bps round trip
       model_version: latest:ridge_15m_lean   # today: ridge_15m_lean-20261216-110235-2b980b63
       start: 2026-12-17
+    - name: ridge_30m_lean_shadow   # best-calibrated intraday model; keeps the most edge at 6-8 bps (Sharpe 0.34 at 8)
+      model_version: latest:ridge_30m_lean   # today: ridge_30m_lean-20261218-023009-fd0478b1 (journal 2026-12-17-cost-edge)
+      start: 2026-12-18

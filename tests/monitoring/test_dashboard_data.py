@@ -200,21 +200,22 @@ def test_standings(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert s.champion.name == "xs_reversal_long"
     assert s.champion.ok  # too few sessions to be judged
     assert [v.name for v in s.challengers] == [
-        "vwap_reversion_shadow",
         "overnight_shadow",
         "ridge_15m_lean_shadow",
+        "ridge_30m_lean_shadow",
     ]
     assert s.kinds == {
-        "xs_reversal_long": "champion", "vwap_reversion_shadow": "strategy shadow",
-        "overnight_shadow": "strategy shadow", "ridge_15m_lean_shadow": "model shadow",
+        "xs_reversal_long": "champion", "overnight_shadow": "strategy shadow",
+        "ridge_15m_lean_shadow": "model shadow", "ridge_30m_lean_shadow": "model shadow",
     }  # fmt: skip
     assert not any(v.ok for v in s.challengers)
-    vwap = s.challengers[0]
-    assert vwap.metrics["trades"] == 1.0
-    assert any("of 100 trades" in r for r in vwap.reasons)
-    model = s.challengers[2]
+    overnight = s.challengers[0]
+    assert overnight.metrics["trades"] == 1.0
+    assert any("of 100 trades" in r for r in overnight.reasons)
+    model = s.challengers[1]
     assert model.metrics["trades"] == 7.0
-    assert set(s.forward["name"]) == {"xs_reversal_long", "vwap_reversion_shadow", "ridge_15m_lean_shadow"}
+    assert s.challengers[2].metrics["sessions"] == 0.0  # no forward record yet
+    assert set(s.forward["name"]) == {"xs_reversal_long", "overnight_shadow", "ridge_15m_lean_shadow"}
     returns = s.forward[s.forward["name"] == "ridge_15m_lean_shadow"]["ret"].tolist()
     assert returns == pytest.approx([0.001, -0.002])
     none = system.model_copy(

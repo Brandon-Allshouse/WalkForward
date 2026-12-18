@@ -138,15 +138,19 @@ def wf_root(tmp_path: Path) -> Path:
             },
         }
         (folder / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
-    # the model shadow's version (`latest:ridge_15m_lean`), with its research daily returns
-    shadow_model = models / "ridge_15m_lean-20270125-090000-dddddddd"
-    shadow_model.mkdir()
-    cfg = load_model_config(tmp_path / "configs" / "models" / "ridge_15m_lean.yaml")
-    (shadow_model / "config.json").write_text(cfg.model_dump_json(), encoding="utf-8")
-    pd.DataFrame(
-        {"session": pd.bdate_range("2025-01-01", periods=300).date, "1.0": [0.001, -0.0005, 0.0002] * 100}
-    ).to_csv(shadow_model / "daily_returns.csv", index=False)
-    shadows = live / "shadows" / "vwap_reversion_shadow"
+    # each model shadow's version (`latest:<name>` in system.yaml), with its research daily returns
+    for name, stamp in [
+        ("ridge_15m_lean", "20270125-090000-dddddddd"),
+        ("ridge_30m_lean", "20270126-090000-eeeeeeee"),
+    ]:
+        shadow_model = models / f"{name}-{stamp}"
+        shadow_model.mkdir()
+        cfg = load_model_config(tmp_path / "configs" / "models" / f"{name}.yaml")
+        (shadow_model / "config.json").write_text(cfg.model_dump_json(), encoding="utf-8")
+        pd.DataFrame(
+            {"session": pd.bdate_range("2025-01-01", periods=300).date, "1.0": [0.001, -0.0005, 0.0002] * 100}
+        ).to_csv(shadow_model / "daily_returns.csv", index=False)
+    shadows = live / "shadows" / "overnight_shadow"
     shadows.mkdir(parents=True)
     pd.DataFrame(
         {"session": [d.isoformat() for d in SESSIONS], "equity": [100_000.0, 100_200.0, 100_100.0]}
