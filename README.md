@@ -195,6 +195,7 @@ make runner-up      # the paper trading service
 make collect-up     # the live data collector (IEX bars + quotes)
 make retrain-up     # the monthly model retrainer and the agent's nightly data snapshot
 make agent-up       # the research agent's weekly service and its egress proxy (optional, see below)
+make dashboard      # the read-only dashboard at http://127.0.0.1:8501
 ```
 
 They restart automatically and report health to Docker (`docker ps` shows `healthy`). After a code
@@ -223,6 +224,20 @@ Once the services are up there's nothing to do by hand. Times are US Eastern:
 | Monthly | Stock universe refreshed, cost model refitted (at the month's last session), models retrained (first Saturday) |
 
 ### Watching it
+
+The dashboard (`make dashboard`, http://127.0.0.1:8501) shows it all in one place, read-only:
+
+| Page | What |
+|---|---|
+| Overview | Each sleeve's equity and day P&L, month to date and against SPY, equity indexed against SPY, open positions, the last 24 hours' warnings, the latest review's status |
+| Trading | Per sleeve (`?sleeve=`): positions, orders with their state history, fills with slippage, paper vs simulated equity |
+| Leaderboard | The latest research run per config, failures included, with deflated Sharpe and the global trial count; a run's commit, hashes and report |
+| Models | Every saved model version's walk-forward evaluation; which version each forward shadow uses |
+| Research agent | Every run's cost, turns and outcome; spend against the monthly budget |
+| Journal & reviews | Daily reviews, the trading journal, the ideas backlog and research journal entries |
+
+Every page states how fresh its data is and flags a stale heartbeat or the kill switch. Filters live in
+the URL, tables download as CSV and charts as PNG. Light and dark themes follow the browser.
 
 ```bash
 wf paper status            # each sleeve: running / halted, open orders, positions; heartbeat age
@@ -400,7 +415,7 @@ walkforward/        the package (the `wf` command line is walkforward/cli.py)
   research/         runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, evaluator
   costs/            fills, quoted spreads, cost calibration, break-even
   live/             paper trading: orders, risk, reconciliation, runner, scheduler, shadows, promotion
-  monitoring/       alerts, heartbeat
+  monitoring/       alerts, heartbeat, daily review, weekly digest, dashboard
 configs/            all settings (see above)
 tests/              mirrors walkforward/ one-to-one
 docs/               SPEC, progress, journal
@@ -473,8 +488,8 @@ Conventions:
 | 4 | Paper trading v1: order management, risk, reconciliation, collector, alerts | ✅ |
 | 5 | Own models: features, labels, purged CV, ridge/LightGBM, ablation | ✅ |
 | 6 | Champion/challenger: model shadows, holdout evaluator, promotion, retrainer, costs from fills | ✅ |
-| 7 | Research agent: daily review, weekly AI research sessions under guardrails | 🚧 |
-| 8 | UI: dashboard for every result, trade and decision | |
+| 7 | Research agent: daily review, weekly AI research sessions under guardrails | ✅ (supervised `propose` weeks running) |
+| 8 | UI: dashboard for every result, trade and decision | 🚧 (lean first version: six pages) |
 | 9 | Live readiness (still paper): chaos tests, runbook, 3 months incident-free | |
 | 10 | Live stage 1: small capital, human-approved, hard limits | |
 

@@ -39,8 +39,8 @@ agent-run:  # one weekly run now (budget-gated), then exit
 agent-up:  # the weekly service (agent.weekday/hour) and its egress proxy
 	$(COMPOSE) --profile agent up -d --build --force-recreate agent agent-proxy
 
-dashboard:
-	$(COMPOSE) --profile services up -d dashboard
+dashboard:  # the read-only UI at http://127.0.0.1:8501
+	$(COMPOSE) --profile services up -d --build --force-recreate dashboard
 
 logs:
 	$(COMPOSE) --profile services --profile agent logs -f --tail=200
