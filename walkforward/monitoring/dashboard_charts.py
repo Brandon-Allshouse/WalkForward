@@ -179,3 +179,71 @@ def spend_chart(runs: pd.DataFrame, theme: Theme) -> go.Figure:
     fig.update_layout(hovermode="closest", bargap=0.6)
     fig.update_xaxes(type="category")  # "2026-12" is a month label, not a timestamp
     return fig
+
+
+def forward_chart(forward: pd.DataFrame, order: list[str], theme: Theme) -> go.Figure:
+    """Champion and challengers' forward records, compounded: the growth of 100 since each one started."""
+    colors = series_colors(order, theme)
+    fig = go.Figure()
+    for name in order:
+        mine = forward[forward["name"] == name].sort_values("session")
+        if mine.empty:
+            continue
+        idx = (1 + mine["ret"]).cumprod() * 100
+        fig.add_trace(
+            go.Scatter(
+                x=pd.to_datetime(mine["session"]), y=idx, name=name, mode="lines+markers",
+                line={"color": colors[name], "width": 2}, marker={"size": 8},
+                customdata=mine["ret"] * 100,
+                hovertemplate="%{y:.2f} (day %{customdata:+.2f}%)<extra>" + name + "</extra>",
+            )
+        )  # fmt: skip
+    fig = _layout(fig, "Forward record (growth of 100 since the start)", "Index", theme, "Session")
+    fig.update_xaxes(tickformat="%b %d", dtick=86_400_000)
+    return fig
+
+
+def bucket_chart(df: pd.DataFrame, order: list[str], theme: Theme, title: str, x_title: str) -> go.Figure:
+    """Mean slippage per bucket (bps per side, + = cost), one bar group per sleeve; hover shows fills."""
+    colors = series_colors(order, theme)
+    fig = go.Figure()
+    buckets = list(dict.fromkeys(df.sort_values("order")["bucket"])) if len(df) else []
+    for name in order:
+        mine = df[df["sleeve"] == name]
+        if mine.empty:
+            continue
+        fig.add_trace(
+            go.Bar(
+                x=mine["bucket"], y=mine["mean_bps"], name=name, customdata=mine["fills"],
+                marker={
+                    "color": colors[name], "cornerradius": 4, "line": {"color": theme.surface, "width": 2},
+                },
+                hovertemplate="%{x}: %{y:+.1f} bps over %{customdata} fills<extra>" + name + "</extra>",
+            )
+        )  # fmt: skip
+    fig = _layout(fig, title, "Mean slippage (bps per side)", theme, x_title)
+    fig.update_layout(hovermode="closest", barmode="group", bargap=0.3)
+    fig.update_xaxes(type="category", categoryorder="array", categoryarray=buckets)
+    return fig
+
+
+def gap_pct_chart(gaps: pd.DataFrame, order: list[str], theme: Theme) -> go.Figure:
+    """Paper minus simulated equity, % of simulated, per sleeve over time."""
+    colors = series_colors(order, theme)
+    fig = go.Figure()
+    for name in order:
+        mine = gaps[gaps["sleeve"] == name]
+        if mine.empty:
+            continue
+        fig.add_trace(
+            go.Scatter(
+                x=pd.to_datetime(mine["session"]), y=mine["gap_pct"] * 100, name=name, mode="lines+markers",
+                line={"color": colors[name], "width": 2}, marker={"size": 8},
+                hovertemplate="%{y:+.2f}%<extra>" + name + "</extra>",
+            )
+        )  # fmt: skip
+    fig = _layout(
+        fig, "Paper vs simulated equity (paper above simulated = positive)", "Gap (%)", theme, "Session"
+    )
+    fig.update_xaxes(tickformat="%b %d", dtick=86_400_000)
+    return fig

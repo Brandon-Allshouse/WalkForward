@@ -2,21 +2,29 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+import json
+from datetime import date, datetime
 from pathlib import Path
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
 from tests.monitoring.conftest import NOW
+from walkforward.config import SystemConfig, load_system_config
 from walkforward.monitoring import dashboard
+from walkforward.research.registry import Registry
 
 SCRIPT = """
 from datetime import datetime
 from walkforward.monitoring import dashboard
-dashboard.now = lambda: datetime.fromisoformat({now!r})
-{setup}
-dashboard.render({page!r})
+saved = dict(vars(dashboard))  # the module is shared by every test in the process: undo patches after
+try:
+    dashboard.now = lambda: datetime.fromisoformat({now!r})
+    {setup}
+    dashboard.render({page!r})
+finally:
+    for name, value in saved.items():
+        setattr(dashboard, name, value)
 """
 
 
@@ -164,3 +172,78 @@ def test_main_builds_navigation(wf_root: Path, monkeypatch: pytest.MonkeyPatch) 
     assert not at.exception
     assert at.title[0].value == "Overview"
     assert "Read-only" in at.sidebar.caption[0].value
+
+
+def test_champions(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(wf_root)
+    at = page("champions", wf_root, monkeypatch)
+    assert not at.exception
+    assert [m.value for m in at.metric] == [
+        "xs_reversal_long",
+        "in place",
+        "2 of 10",
+    ]  # three sessions: two returns
+    board = at.dataframe[0].value
+    assert board["challenger"].tolist() == [
+        "vwap_reversion_shadow",
+        "overnight_shadow",
+        "ridge_15m_lean_shadow",
+    ]
+    assert set(board["status"]) == {"⏳ not yet"}
+    assert [i.value for i in at.info] == ["No promotions or demotions yet."]
+    Registry(wf_root / "experiments" / "registry.db").record_promotion("promote", "run-a")
+    assert len(page("champions", wf_root, monkeypatch).dataframe) == 2
+
+
+def test_champions_judged_and_missing(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(wf_root)
+    rows = [
+        {"session": f"2027-01-{d:02d}", "equity": 100_000.0 - d}
+        for d in range(4, 30)
+        if date(2027, 1, d).weekday() < 5
+    ]
+    path = wf_root / "data" / "live" / "xs_reversal_long" / "equity.jsonl"
+    path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    at = page("champions", wf_root, monkeypatch)
+    assert not at.exception
+    assert at.metric[1].value in ("keeps its place", "DEMOTE")
+    assert "Drawdown" in texts(at)
+    setup = "dashboard.system = lambda: __import__('tests.monitoring.test_dashboard', fromlist=['x']).no_champion()"
+    gone = page("champions", wf_root, monkeypatch, setup=setup)
+    assert "is not configured" in gone.info[0].value
+    setup = "dashboard.system = lambda: __import__('tests.monitoring.test_dashboard', fromlist=['x']).no_challengers()"
+    alone = page("champions", wf_root, monkeypatch, setup=setup)
+    assert "No challengers configured" in alone.info[0].value
+
+
+def _system() -> SystemConfig:
+    return load_system_config(Path("configs/system.yaml"))
+
+
+def no_champion() -> SystemConfig:
+    s = _system()
+    promotion = s.paper.promotion.model_copy(update={"champion_sleeve": "nope"})
+    return s.model_copy(update={"paper": s.paper.model_copy(update={"promotion": promotion})})
+
+
+def no_challengers() -> SystemConfig:
+    s = _system()
+    return s.model_copy(update={"paper": s.paper.model_copy(update={"shadows": [], "model_shadows": []})})
+
+
+def test_costs(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (wf_root / "reports" / "costs").mkdir(parents=True)
+    (wf_root / "reports" / "costs" / "2027-02-02.md").write_text("# Cost report\n", encoding="utf-8")
+    at = page("costs", wf_root, monkeypatch)
+    assert not at.exception
+    assert [m.value for m in at.metric] == ["2 of 200", "0", "4 bps per side"]
+    assert "Cost report" in texts(at)
+    assert len(at.get("plotly_chart")) == 3  # by time of day, by size, paper vs simulated
+    import shutil
+
+    shutil.rmtree(wf_root / "data" / "live" / "xs_reversal_long")
+    empty = page("costs", wf_root, monkeypatch)
+    assert [i.value for i in empty.info] == [
+        "No marketable fills yet.",
+        "No tracking yet (written by the 16:30 end-of-day job).",
+    ]

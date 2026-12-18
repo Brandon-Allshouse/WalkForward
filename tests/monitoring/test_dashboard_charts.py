@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import date
 
 import pandas as pd
+import pytest
 
 from walkforward.monitoring import dashboard_charts as ch
 
@@ -87,3 +88,31 @@ def test_gap_slippage_spend() -> None:
     assert spend.layout.xaxis.type == "category"
     assert list(spend.data[0].y) == [0.15, 0.30]
     assert len(ch.spend_chart(pd.DataFrame(), LIGHT).data) == 0
+
+
+def test_forward_and_cost_charts() -> None:
+    forward = pd.DataFrame(
+        {"name": ["champ", "champ", "ch"], "session": [date(2027, 2, 1), date(2027, 2, 2), date(2027, 2, 2)],
+         "ret": [0.01, -0.01, 0.02]}
+    )  # fmt: skip
+    fig = ch.forward_chart(forward, ["champ", "ch", "none"], LIGHT)
+    assert [t.name for t in fig.data] == ["champ", "ch"]
+    assert list(fig.data[0].y) == pytest.approx([101.0, 99.99])
+    assert fig.data[1].line.color == "#f47230"  # second entity, second slot
+
+    buckets = pd.DataFrame(
+        {"sleeve": ["a", "b", "a"], "bucket": ["10:00", "09:30", "09:30"], "order": [30, 0, 0],
+         "fills": [3, 1, 2], "mean_bps": [1.0, 2.0, 3.0]}
+    )  # fmt: skip
+    bars = ch.bucket_chart(buckets, ["a", "b"], DARK, "Slippage by time of day", "Fill time")
+    assert [t.name for t in bars.data] == ["a", "b"]
+    assert list(bars.layout.xaxis.categoryarray) == ["09:30", "10:00"]  # in session order, not text order
+    assert bars.layout.barmode == "group"
+    assert len(ch.bucket_chart(buckets.iloc[:0], ["a"], LIGHT, "t", "x").data) == 0
+
+    gaps = pd.DataFrame(
+        {"sleeve": ["a", "a"], "session": ["2027-02-01", "2027-02-02"], "gap_pct": [0.001, -0.002]}
+    )
+    lines = ch.gap_pct_chart(gaps, ["a", "b"], LIGHT)
+    assert list(lines.data[0].y) == pytest.approx([0.1, -0.2])
+    assert lines.layout.yaxis.title.text == "Gap (%)"
