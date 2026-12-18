@@ -409,3 +409,146 @@ def test_benchmark_runs_are_not_candidates(tmp_path: Path) -> None:
     assert ev.checks[0].passed is None
     assert exp.registry.trial_count() == 0
     assert len(exp.registry.trials(ev.run_id)) == 1  # still logged
+
+
+# ---------------------------------------------------------------- opening-event runs
+EVENT_DAYS = CAL.sessions(date(2027, 1, 4), date(2027, 1, 8))
+
+
+def event_system(tmp_path: Path) -> SystemConfig:
+    base = load_system_config(REPO_ROOT / "configs" / "system.yaml")
+    events = base.events.model_copy(update={"store_dir": tmp_path / "events", "lookback": 20})
+    return base.model_copy(update={"events": events})
+
+
+def event_config(**events: object) -> RunConfig:
+    return RunConfig.model_validate(
+        {
+            "name": "og", "strategy": "opening_gap", "params": {"min_gap": 0.03, "min_rvol": 2.0},
+            "symbols": "A,B,C", "timeframe": "1Min", "feed": "iex", "start": "2027-01-04", "end": "2027-01-08",
+            "events": {"minutes": 15, "min_abs_gap": 0.02, "min_rvol": 1.0, **events},
+        }
+    )  # fmt: skip
+
+
+def write_scan(system: SystemConfig, *, end: str = "2027-01-08", lookback: int = 20) -> None:
+    folder = system.events.store_dir
+    folder.mkdir(parents=True, exist_ok=True)
+    rows = [  # symbol, session, gap_k, rvol, member, flagged
+        ("A", EVENT_DAYS[1], 0.05, 3.0, True, False),  # a candidate
+        ("A", EVENT_DAYS[2], 0.01, 3.0, True, False),  # gap too small
+        ("A", EVENT_DAYS[3], 0.05, 0.5, True, False),  # volume too low
+        ("B", EVENT_DAYS[1], -0.04, 2.5, True, False),  # a candidate (gap down)
+        ("B", EVENT_DAYS[2], 0.06, 3.0, False, False),  # not a member that day
+        ("B", EVENT_DAYS[3], 0.06, 3.0, True, True),  # spin-off day
+        ("C", EVENT_DAYS[4], 0.08, 4.0, True, False),  # a candidate, but C is filtered out by symbols below
+        ("A", date(2026, 12, 31), 0.09, 9.0, True, False),  # before the run
+    ]
+    idx = pd.MultiIndex.from_tuples([(r[0], r[1]) for r in rows], names=["symbol", "session"])
+    pd.DataFrame(
+        {"gap_k": [r[2] for r in rows], "rvol": [r[3] for r in rows], "member": [r[4] for r in rows],
+         "flagged": [r[5] for r in rows], "prev_close": 100.0, "rvol_base": 5e6, "market_scale": 40.0},
+        index=idx,
+    ).to_parquet(folder / "opening_15m.parquet")  # fmt: skip
+    (folder / "opening_15m.json").write_text(json.dumps({"lookback": lookback, "end": end}), encoding="utf-8")
+
+
+def test_event_bounds_check(tmp_path: Path) -> None:
+    system = event_system(tmp_path)
+    today = date(2027, 12, 31)
+    runner.check_event_bounds(runner.resolve(event_config(), system, today))  # filter looser than the rules
+    runner.check_event_bounds(
+        runner.resolve(run_config(), system, today)
+    )  # not an event run: nothing to check
+    with pytest.raises(ValueError, match="would hide trades"):
+        runner.check_event_bounds(runner.resolve(event_config(min_abs_gap=0.05), system, today))
+    with pytest.raises(ValueError, match="would hide trades"):
+        runner.check_event_bounds(runner.resolve(event_config(min_rvol=2.5), system, today))
+    with pytest.raises(ValueError, match="window 15"):
+        runner.check_event_bounds(runner.resolve(event_config(minutes=30), system, today))
+    swept = event_config().model_copy(update={"sweep": {"min_gap": [0.03, 0.01]}})
+    with pytest.raises(ValueError, match="would hide trades"):  # one swept set enters at 1%
+        runner.check_event_bounds(runner.resolve(swept, system, today))
+    orb = event_config().model_copy(update={"strategy": "orb", "params": {}})
+    with pytest.raises(ValueError, match="isn't an opening-event strategy"):
+        runner.check_event_bounds(runner.resolve(orb, system, today))
+
+
+def test_event_candidates(tmp_path: Path) -> None:
+    system = event_system(tmp_path)
+    write_scan(system)
+    resolved = runner.resolve(event_config(), system, date(2027, 12, 31))
+    assert resolved.events is not None
+    got = runner.event_candidates(resolved, EVENT_DAYS[0], EVENT_DAYS[-1])
+    assert list(got.index) == [("A", EVENT_DAYS[1]), ("B", EVENT_DAYS[1]), ("C", EVENT_DAYS[4])]
+    everyone = runner.resolve(event_config(members_only=False, min_rvol=0.0), system, date(2027, 12, 31))
+    assert ("B", EVENT_DAYS[2]) in runner.event_candidates(everyone, EVENT_DAYS[0], EVENT_DAYS[-1]).index
+    with pytest.raises(ValueError, match="not an opening-event run"):
+        runner.event_candidates(
+            runner.resolve(run_config(), system, date(2027, 12, 31)), EVENT_DAYS[0], EVENT_DAYS[-1]
+        )
+    write_scan(system, end="2027-01-07")
+    with pytest.raises(ValueError, match="before the run's end"):
+        runner.event_candidates(resolved, EVENT_DAYS[0], EVENT_DAYS[-1])
+    write_scan(system, lookback=10)
+    with pytest.raises(ValueError, match="re-scan"):
+        runner.event_candidates(resolved, EVENT_DAYS[0], EVENT_DAYS[-1])
+
+
+def test_event_inputs_are_sparse_with_a_clock(tmp_path: Path) -> None:
+    from types import SimpleNamespace
+
+    system = event_system(tmp_path)
+    write_scan(system)
+    resolved = runner.resolve(
+        event_config().model_copy(update={"symbols": "A,B"}), system, date(2027, 12, 31)
+    )
+
+    def get_bars(
+        symbols: list[str], start: date, end: date, tf: Timeframe, *, feed: Feed, offline: bool
+    ) -> pd.DataFrame:
+        frames = []
+        for d in CAL.sessions(start, end):
+            starts = list(CAL.bar_starts(d, Timeframe.MIN1))[:20]
+            idx = pd.MultiIndex.from_arrays(
+                [starts, [symbols[0]] * len(starts)], names=["timestamp", "symbol"]
+            )
+            frames.append(pd.DataFrame({"open": 100.0, "high": 100.0, "low": 100.0, "close": 100.0,
+                                        "volume": 1e6, "vwap": 100.0, "trade_count": 1.0}, index=idx))  # fmt: skip
+        return pd.concat(frames)
+
+    ctx = SimpleNamespace(cache=SimpleNamespace(get_bars=get_bars), calendar=CAL, config=system)
+    bars, symbols, candidates = runner._event_bars(ctx, resolved, EVENT_DAYS[0], EVENT_DAYS[-1])  # type: ignore[arg-type]
+    assert symbols == ["A", "B", "SPY"]  # C isn't in the run's symbols; SPY is the clock
+    days = pd.DatetimeIndex(bars.index.get_level_values("timestamp")).tz_convert("America/New_York").date
+    by_symbol = {s: sorted(set(days[bars.index.get_level_values("symbol") == s])) for s in symbols}
+    assert by_symbol == {"A": [EVENT_DAYS[1]], "B": [EVENT_DAYS[1]], "SPY": EVENT_DAYS}
+    spy = bars.xs("SPY", level="symbol")
+    assert spy["prev_close"].isna().all()  # the clock never trades: no event context
+    assert (bars.xs("A", level="symbol")["prev_close"] == 100.0).all()
+    a = bars.xs("A", level="symbol")
+    assert (a["market_volume"] == a["volume"] * 40).all()  # IEX volume -> the market's, for fills and costs
+    assert spy["market_volume"].isna().all()  # the clock keeps its own volume
+    assert len(candidates) == 2
+    assert bars.index.is_monotonic_increasing
+
+
+def test_hash_unchanged_for_runs_without_events(tmp_path: Path) -> None:
+    """Runs recorded before opening-event research keep their hashes (no `events` keys hashed)."""
+    import hashlib
+
+    system = event_system(tmp_path)
+    plain = runner.resolve(run_config(), system, date(2027, 12, 31))
+    assert plain.events is None
+    payload = plain.model_dump(
+        mode="json", exclude={"research": {"registry", "runs_dir", "reports_dir"}, "events": True}
+    )
+    assert "events" not in payload["run"]  # unset: left out of the dump (RunConfig's serializer)
+    old = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    assert plain.hash == old
+    with_events = runner.resolve(event_config(), system, date(2027, 12, 31))
+    assert with_events.events == system.events
+    moved = with_events.model_copy(
+        update={"events": system.events.model_copy(update={"store_dir": Path("elsewhere")})}
+    )
+    assert moved.hash == with_events.hash  # where the scan lives doesn't change results

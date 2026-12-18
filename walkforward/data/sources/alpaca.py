@@ -176,7 +176,9 @@ def _action_rows(kind_key: str, item: dict[str, Any]) -> list[dict[str, Any]]:
     if kind_key in ("forward_splits", "reverse_splits", "unit_splits"):
         ratio = float(item["new_rate"]) / float(item["old_rate"])
         symbol = item.get("symbol") or item.get("new_symbol") or item.get("old_symbol")
-        return [{**base, "symbol": symbol, "kind": ActionKind.SPLIT.value, "ratio": ratio}]
+        # unit splits convert units or exchange shares: no split of this symbol's shares (flag only)
+        kind = ActionKind.OTHER if kind_key == "unit_splits" else ActionKind.SPLIT
+        return [{**base, "symbol": symbol, "kind": kind.value, "ratio": ratio}]
     if kind_key == "stock_dividends":
         return [
             {

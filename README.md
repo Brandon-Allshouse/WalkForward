@@ -307,6 +307,31 @@ Each training run saves:
 
 To run a model forward as a challenger, add it to `paper.model_shadows` in `configs/system.yaml`.
 
+### Event-driven intraday (opening gaps)
+
+```bash
+wf events scan                                          # what's known 15 min after every open, per stock (offline, research period)
+wf events show                                          # how often gaps of 2/4/8% happen
+wf run -c configs/strategies/gap_go.yaml                # gap-and-go walk-forward (gap-ups that break the opening range)
+wf run -c configs/strategies/gap_reversal.yaml          # gap reversal (gap-downs that reclaim the opening range)
+```
+
+The **opening scan** (`walkforward/events/`) records, for every universe stock and session, what is known
+`events.minutes` after the open: the gap against the previous official close (adjusted for that morning's
+splits and dividends, which are announced in advance), the opening range, and the opening volume against
+its 20-session base (split-adjusted). It reads the cache only, ends at the research cutoff, uses
+point-in-time universe membership, and flags sessions whose gap can't be trusted (spin-offs and other
+unmodelled actions, or a recorded split the prices don't show).
+
+An opening-event run (`events:` in its config) loads minute bars **only for the candidate sessions**,
+one symbol at a time, so six years of the stock universe fit in memory. The filter must be no stricter
+than every swept parameter set's entry rules (the runner refuses otherwise), and a clock symbol (SPY)
+is loaded every session so returns include the days without events. IEX bars carry only ~2% of the market's
+volume, so event runs also get `market_volume` (IEX volume times the stock's recent SIP/IEX daily volume
+ratio), which the engine fills against and prices participation on. The strategy recomputes the event
+from the session's own bars plus two pre-open values (`prev_close`, `rvol_base`) from the same function
+the scan uses; it trades long only with a cash account's limit (buys per day at most the settled cash).
+
 ### Costs and the holdout
 
 ```bash

@@ -40,3 +40,15 @@ it has been tested (hypothesis, what was tried, result, decision), including whe
   Shorts earn as much as longs at a 2 bps bar (+3.6 vs +3.4 bps gross) but the high-conviction
   shorts lose (-2.2 bps gross at the 4 bps bar): long-short helps only if costs are ~2 bps.
 - Combine horizons: a 15m signal and a 5-day reversal signal in one book.
+
+## Events (opening scan: `wf events scan`; journal 2026-12-18-opening-gaps)
+- ~~Gap-and-go~~ (falsified 2026-12-18: +9.6 bps a trade after costs, Sharpe 0.39 < SPY, loses to random
+  entries on the same days) and ~~gap reversal~~ (loses before costs: gap-downs continue).
+- Gaps with a known cause: earnings dates (scheduled, known in advance: a calendar source needed) and
+  news, versus unexplained gaps.
+- Gap-ups relative to the market and the stock's sector ETF (a stock gapping against a flat market).
+- Entries other than the range breakout, each against random entries: VWAP pullback, first-hour
+  momentum, time of day.
+- Aggressive track (user's direction 2026-12-18): the same events with `select_by: total_return`,
+  concentrated sizing, and a drawdown / worst-day limit reported alongside; its own ~$1,000 paper
+  account if anything passes.

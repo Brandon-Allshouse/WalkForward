@@ -5,7 +5,8 @@ Rules:
 - Market orders fill at the bar's open. Limit orders fill only if the bar trades *through* the
   limit (buy: low < limit; sell: high > limit), at the better of open and limit, never worse than
   the limit. Stops trigger when the bar reaches the stop and fill at the worse of open and stop.
-- A fill takes at most `participation_rate` of the bar's volume; the rest stays open (partial fill).
+- A fill takes at most `participation_rate` of the bar's volume (its `liquidity`: the whole market's when
+  the bars are one venue's, see `Bar.market_volume`); the rest stays open (partial fill).
 - No fills on bars with zero volume or on missing bars (halts): the order waits.
 - Buys never spend more cash than is available (no leverage); sells are processed first.
 - With shorting off, a sell never takes a position below zero at fill time (even if several
@@ -148,12 +149,12 @@ class SimBroker:
         ref = self._reference_price(order, bar)
         if ref is None or not ref > 0:
             return None
-        qty = self._round(min(order.remaining, self.participation_rate * bar.volume))
+        qty = self._round(min(order.remaining, self.participation_rate * bar.liquidity))
         if order.side is Side.SELL and sellable is not None:
             qty = min(qty, sellable)
         if qty <= 0:
             return None
-        slip = self.cost_model.slippage_bps(order.symbol, qty, ref, bar.volume)
+        slip = self.cost_model.slippage_bps(order.symbol, qty, ref, bar.liquidity)
         price = fill_price(order.side, ref, slip)
         if order.type is OrderType.LIMIT:  # a limit order never fills worse than its limit
             limit = float(order.limit_price)  # type: ignore[arg-type]

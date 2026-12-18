@@ -18,6 +18,7 @@ from walkforward.agent.cli import agent_app
 from walkforward.config import config_hash, load_system_config
 from walkforward.costs.cli import costs_app
 from walkforward.data.cli import data_app, fetch, universe_app
+from walkforward.events.cli import events_app
 from walkforward.live.cli import alerts_app, collect, paper_app
 from walkforward.models.cli import features_app, market, retrain_cmd, train
 from walkforward.monitoring.cli import review_app
@@ -33,6 +34,7 @@ config_app = typer.Typer(help="Configuration.", no_args_is_help=True)
 
 for _name, _sub in (
     ("features", features_app),
+    ("events", events_app),
     ("review", review_app),
     ("agent", agent_app),
     ("live", live_app),

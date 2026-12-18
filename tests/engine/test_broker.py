@@ -181,3 +181,32 @@ def test_shorting_allowed() -> None:
     b.submit(Order("X", Side.SELL, 30), T0)
     (f,) = b.process([bar(10, 10, 10, 10)], 0.0)
     assert f.quantity == 30
+
+
+def test_one_venue_bars_fill_against_the_market_volume() -> None:
+    """IEX minute bars carry a few % of the market's volume: with `market_volume` set, fills and the
+    participation cost use it (hand-computed: 100 shares of a 1,000-share IEX bar = 10% participation,
+    but 0.25% of the 40,000-share market)."""
+    venue = Bar("X", T1, 10, 10, 10, 10, 1000, 10, 1.0)
+    market = Bar("X", T1, 10, 10, 10, 10, 1000, 10, 1.0, market_volume=40_000)
+    assert (venue.liquidity, market.liquidity) == (1000, 40_000)
+    assert Bar("X", T1, 10, 10, 10, 10, 1000, 10, 1.0, market_volume=float("nan")).liquidity == 1000
+
+    capped = broker(rate=0.05)
+    capped.submit(Order("X", Side.BUY, 100), T0)
+    assert [f.quantity for f in capped.process([venue], 1e6)] == [50]  # 5% of the IEX bar only
+    full = broker(rate=0.05)
+    full.submit(Order("X", Side.BUY, 100), T0)
+    assert [f.quantity for f in full.process([market], 1e6)] == [100]
+
+    cost = DefaultCostModel(
+        CostConfig(half_spread_bps=4.0, participation_threshold=0.01, participation_penalty_bps=5.0)
+    )
+    on_venue = broker(cost)
+    on_venue.submit(Order("X", Side.BUY, 100), T0)
+    (f1,) = on_venue.process([venue], 1e6)
+    assert f1.slippage_cost == pytest.approx(100 * 10 * (4 + 5 * 9) / 1e4)  # 10% - 1% = 9 points over
+    on_market = broker(cost)
+    on_market.submit(Order("X", Side.BUY, 100), T0)
+    (f2,) = on_market.process([market], 1e6)
+    assert f2.slippage_cost == pytest.approx(100 * 10 * 4 / 1e4)  # under the threshold: the spread only

@@ -16,13 +16,31 @@ from pathlib import Path
 import pandas as pd
 
 from walkforward.data.manifest import Manifest, Partition, file_sha256, gaps
-from walkforward.data.sources.base import ACTION_COLUMNS, ActionSource, empty_actions
+from walkforward.data.sources.base import ACTION_COLUMNS, ActionKind, ActionSource, empty_actions
 
 DATASET = "actions"
 
 
 class CacheMissError(LookupError):
     """Offline read asked for data that has not been fetched."""
+
+
+# Alpaca reports unit conversions and acquisition exchange ratios as `unit_splits`. They don't split the
+# symbol's shares (PANW 2026-02-11: ratio 2.2005 with no price change), so they're kept as `other`
+# (flagged, never price-adjusted). Older cached rows mapped them to `split`: corrected on read.
+NON_PRICE_SPLITS = ("unit_splits",)
+
+
+def normalize_actions(df: pd.DataFrame) -> pd.DataFrame:
+    """Actions with `unit_splits` rows as `other`, whatever the cache recorded."""
+    if df.empty or "detail" not in df.columns:
+        return df
+    wrong = (df["kind"] == ActionKind.SPLIT.value) & df["detail"].isin(NON_PRICE_SPLITS)
+    if not wrong.any():
+        return df
+    out = df.copy()
+    out.loc[wrong, "kind"] = ActionKind.OTHER.value
+    return out
 
 
 class ActionStore:
@@ -75,14 +93,14 @@ class ActionStore:
         return self.source.calls - calls_before
 
     def read(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:
-        """Stored actions, optionally for some symbols only."""
+        """Stored actions, optionally for some symbols only (`normalize_actions` applied)."""
         if not self.path.exists():
             return empty_actions()
         df = pd.read_parquet(self.path)
         df["ex_date"] = [d if isinstance(d, date) else pd.Timestamp(d).date() for d in df["ex_date"]]
         if symbols is not None:
             df = df[df["symbol"].isin(set(symbols))]
-        return df.reset_index(drop=True)
+        return normalize_actions(df.reset_index(drop=True))
 
     def _merge(self, new: pd.DataFrame) -> None:
         if new.empty:

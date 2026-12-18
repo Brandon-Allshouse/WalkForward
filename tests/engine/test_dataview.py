@@ -133,3 +133,15 @@ def store_ts(d: date) -> pd.Timestamp:
     from walkforward.data.bars import daily_timestamp
 
     return daily_timestamp(d)
+
+
+def test_market_volume_reaches_the_bars() -> None:
+    bars = pd.concat([daily("A", DAYS, [10.0, 11.0, 12.0, 13.0, 14.0]), daily("B", [DAYS[0]], [100.0])])
+    first = pd.Timestamp(BarStore(bars).timestamps[0], tz="UTC")
+    plain = BarStore(bars)
+    assert all(np.isnan(b.market_volume) for b in plain.bars_at(0, first))
+    assert np.isnan(plain.bar(0).market_volume)
+    scaled = BarStore(bars.assign(market_volume=bars["volume"] * 40))
+    got = scaled.bars_at(0, first)
+    assert [b.market_volume for b in got] == [b.volume * 40 for b in got]
+    assert scaled.bar(0).liquidity == scaled.bar(0).volume * 40

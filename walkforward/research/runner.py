@@ -32,6 +32,7 @@ from pydantic import Field
 
 from walkforward.config import (
     CostConfig,
+    EventsConfig,
     ExecutionConfig,
     PortfolioConfig,
     ResearchConfig,
@@ -46,7 +47,9 @@ from walkforward.data.calendar import MarketCalendar
 from walkforward.data.service import DataContext, resolve_symbols, universe_path
 from walkforward.engine.backtest import Backtest, BacktestResult
 from walkforward.engine.costs import DefaultCostModel
-from walkforward.engine.dataview import DataView
+from walkforward.engine.dataview import MARKET_VOLUME, DataView
+from walkforward.events.opening import context_columns
+from walkforward.events.store import load_events, load_manifest
 from walkforward.reports.html_report import ReportData, write_report
 from walkforward.research.deflated_sharpe import DeflatedSharpe, deflated_sharpe
 from walkforward.research.metrics import (
@@ -120,11 +123,19 @@ class ResolvedRun(StrictModel):
     execution: ExecutionConfig
     research: ResearchConfig
     exclusion_days: int = Field(ge=0)
+    events: EventsConfig | None = None  # the opening scan's settings, for opening-event runs only
 
     @property
     def hash(self) -> str:
-        """Hash of everything that can change results (output locations excluded)."""
+        """Hash of everything that can change results (output locations excluded). Unset event settings
+        are left out, so runs from before opening-event research keep their hashes."""
         payload = self.model_dump(mode="json", exclude={"research": {"registry", "runs_dir", "reports_dir"}})
+        if payload["run"].get("events") is None:
+            payload["run"].pop("events", None)
+        if payload.get("events") is None:
+            payload.pop("events", None)
+        else:
+            payload["events"].pop("store_dir", None)
         return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -141,6 +152,7 @@ def resolve(run: RunConfig, system: SystemConfig, today: date, include_holdout: 
         execution=system.execution,
         research=system.research,
         exclusion_days=system.universe.corporate_action_exclusion_days,
+        events=system.events if run.events is not None else None,
     )
 
 
@@ -233,13 +245,109 @@ def adjustment_factor(
     return out
 
 
+def check_event_bounds(resolved: ResolvedRun) -> None:
+    """An opening-event run's filter must be no stricter than any swept parameter set's entry rules (or
+    it would hide trades the strategy takes), and use the strategy's opening window."""
+    run, f = resolved.run, resolved.run.events
+    if f is None:
+        return
+    env = StrategyEnv(shorting_enabled=resolved.portfolio.shorting_enabled)
+    for params in grid(run.params, run.sweep):
+        strategy = build_strategy(run.strategy, params, env)
+        bounds = getattr(strategy, "event_bounds", None)
+        if bounds is None:
+            raise ValueError(f"strategy {run.strategy!r} isn't an opening-event strategy (no event_bounds)")
+        minutes, min_abs_gap, min_rvol = bounds()
+        if minutes != f.minutes:
+            raise ValueError(
+                f"events.minutes {f.minutes} differs from the strategy's window {minutes} ({params})"
+            )
+        if f.min_abs_gap > min_abs_gap + 1e-12 or f.min_rvol > min_rvol + 1e-12:
+            raise ValueError(
+                f"events filter (gap {f.min_abs_gap}, rvol {f.min_rvol}) is stricter than parameters "
+                f"{params} (gap {min_abs_gap}, rvol {min_rvol}): it would hide trades"
+            )
+
+
+def event_candidates(resolved: ResolvedRun, start: date, end: date) -> pd.DataFrame:
+    """The opening scan's rows an opening-event run may trade: in `[start, end]`, unflagged, members (if
+    asked) and within the filter's loose bounds. Index [symbol, session]."""
+    f, cfg = resolved.run.events, resolved.events
+    if f is None or cfg is None:
+        raise ValueError("not an opening-event run")
+    manifest = load_manifest(cfg.store_dir, f.minutes)
+    if manifest.get("lookback") != cfg.lookback:
+        raise ValueError(
+            f"opening scan lookback {manifest.get('lookback')} != events.lookback {cfg.lookback}: re-scan"
+        )
+    scanned_to = date.fromisoformat(str(manifest.get("end")))
+    if scanned_to < end:
+        raise ValueError(f"opening scan ends {scanned_to}, before the run's end {end}: run `wf events scan`")
+    table = load_events(cfg.store_dir, f.minutes)
+    days = pd.to_datetime(pd.Index(table.index.get_level_values("session"))).date
+    keep = (days >= start) & (days <= end) & ~table["flagged"].to_numpy(dtype=bool)
+    keep &= (table["gap_k"].abs() >= f.min_abs_gap).to_numpy()
+    if f.min_rvol > 0:
+        keep &= (table["rvol"] >= f.min_rvol).to_numpy()
+    if f.members_only:
+        keep &= table["member"].to_numpy(dtype=bool)
+    out: pd.DataFrame = table[keep].copy()
+    out.index = pd.MultiIndex.from_arrays(
+        [out.index.get_level_values("symbol"), days[keep]], names=["symbol", "session"]
+    )
+    return out
+
+
+def _event_bars(
+    ctx: DataContext, resolved: ResolvedRun, start: date, end: date
+) -> tuple[pd.DataFrame, list[str], pd.DataFrame]:
+    """Minute bars of the candidate sessions only (one symbol at a time: bounded memory), every session of
+    the clock symbol, and the pre-open context columns on candidate sessions (NaN elsewhere)."""
+    run, f = resolved.run, resolved.run.events
+    assert f is not None
+    check_event_bounds(resolved)
+    candidates = event_candidates(resolved, start, end)
+    allowed = set(resolve_symbols(ctx, run.symbols))
+    candidates = candidates[candidates.index.get_level_values("symbol").isin(allowed)]
+    wanted: dict[str, set[date]] = {}
+    for symbol, session in candidates.index:
+        wanted.setdefault(str(symbol), set()).add(session)
+    symbols = sorted(set(wanted) | {f.clock_symbol})
+    frames = []
+    for symbol in symbols:
+        b = ctx.cache.get_bars([symbol], start, end, run.timeframe, feed=run.feed, offline=True)
+        if symbol in wanted and symbol != f.clock_symbol:
+            b = b[
+                np.isin(
+                    session_dates(pd.DatetimeIndex(b.index.get_level_values("timestamp"))),
+                    list(wanted[symbol]),
+                )
+            ]
+        frames.append(b)
+    bars = pd.concat(frames).sort_index(level=["timestamp", "symbol"])
+    context = context_columns(bars, candidates)
+    for column in context.columns:
+        bars[column] = context[column].to_numpy()
+    if "market_scale" in candidates.columns:  # the venue's (IEX) volume -> the market's, for fills and costs
+        sessions = session_dates(pd.DatetimeIndex(bars.index.get_level_values("timestamp")))
+        key = pd.MultiIndex.from_arrays([bars.index.get_level_values("symbol"), sessions])
+        scale = candidates["market_scale"].reindex(key).to_numpy(dtype=float)
+        bars[MARKET_VOLUME] = bars["volume"].to_numpy(dtype=float) * scale
+    return bars, symbols, candidates
+
+
 def load_inputs(ctx: DataContext, resolved: ResolvedRun) -> RunInputs:
     """Load a run's data from the cache (offline: raises if anything is missing)."""
     run = resolved.run
     cache, calendar = ctx.cache, ctx.calendar
-    symbols = run_symbols(ctx, resolved)
     start, end = _data_start(resolved, calendar), resolved.end
-    bars = cache.get_bars(symbols, start, end, run.timeframe, feed=run.feed, offline=True).copy()
+    candidates = None
+    if run.events is not None:
+        bars, symbols, candidates = _event_bars(ctx, resolved, start, end)
+        bars = bars.copy()
+    else:
+        symbols = run_symbols(ctx, resolved)
+        bars = cache.get_bars(symbols, start, end, run.timeframe, feed=run.feed, offline=True).copy()
     all_actions = ctx.actions.read(symbols)
     bars[ADJ_FACTOR] = adjustment_factor(ctx, bars, all_actions, run.timeframe, run.feed, start, end)
     in_range = (all_actions["ex_date"] >= start) & (all_actions["ex_date"] <= end)
@@ -264,6 +372,8 @@ def load_inputs(ctx: DataContext, resolved: ResolvedRun) -> RunInputs:
         f"benchmark:{frame_hash(bench_bars)}:{frame_hash(bench_actions)}",
         f"universe:{frame_hash(universe) if universe is not None else '-'}",
     ]
+    if candidates is not None:
+        parts.append(f"events:{frame_hash(candidates)}")
     return RunInputs(
         bars=bars,
         actions=actions,

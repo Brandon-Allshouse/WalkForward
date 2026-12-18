@@ -9,7 +9,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from walkforward.data.corporate_actions import ActionStore, CacheMissError
+from walkforward.data.corporate_actions import ActionStore, CacheMissError, normalize_actions
 from walkforward.data.manifest import Manifest
 from walkforward.data.sources.base import ACTION_COLUMNS, ActionKind, empty_actions
 
@@ -87,3 +87,22 @@ def test_duplicate_rows_are_merged(tmp_path: Path) -> None:
     s._merge(pd.DataFrame([row("A", date(2024, 2, 1))], columns=list(ACTION_COLUMNS)))
     s._merge(empty_actions())
     assert len(s.read()) == 1
+
+
+def test_cached_unit_splits_read_as_other(tmp_path: Path) -> None:
+    """Rows cached before unit splits were mapped to `other` are corrected on read (PANW 2026-02-11)."""
+    legacy = row("PANW", date(2024, 2, 11), ActionKind.SPLIT.value, "u") | {
+        "ratio": 2.2005,
+        "detail": "unit_splits",
+    }
+    real = row("NVDA", date(2024, 6, 10), ActionKind.SPLIT.value, "s") | {
+        "ratio": 10.0,
+        "detail": "forward_splits",
+    }
+    s = store(tmp_path, FakeActions([legacy, real]))
+    s.ensure(["PANW", "NVDA"], date(2024, 1, 1), date(2024, 6, 30))
+    got = s.read().set_index("symbol")["kind"].to_dict()
+    assert got == {"PANW": ActionKind.OTHER.value, "NVDA": ActionKind.SPLIT.value}
+    assert normalize_actions(empty_actions()).empty
+    no_detail = pd.DataFrame({"kind": [ActionKind.SPLIT.value]})
+    assert normalize_actions(no_detail) is no_detail

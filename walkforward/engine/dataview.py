@@ -12,6 +12,7 @@ which their truncation tests check (§6.2).
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
@@ -39,6 +40,17 @@ class Bar:
     volume: float
     vwap: float
     trade_count: float
+    # The whole market's volume when the bars are one venue's (IEX minute bars carry ~2-3% of it); NaN when
+    # `volume` already is the market's. Fills and participation costs are measured against `liquidity`.
+    market_volume: float = math.nan
+
+    @property
+    def liquidity(self) -> float:
+        """The volume the broker fills against and prices participation on."""
+        return self.market_volume if self.market_volume > 0 else self.volume
+
+
+MARKET_VOLUME = "market_volume"
 
 
 class BarStore:
@@ -84,6 +96,8 @@ class BarStore:
         v = self.values
         cols = [v[f][start:end].tolist() for f in BAR_COLUMNS]
         symbols = [self.symbols[c] for c in self.sym[start:end].tolist()]
+        if MARKET_VOLUME in v:
+            cols.append(v[MARKET_VOLUME][start:end].tolist())
         return [Bar(s, timestamp, *row) for s, *row in zip(symbols, *cols, strict=True)]
 
     def symbol_at(self, row: int) -> str:
@@ -101,6 +115,7 @@ class BarStore:
             float(v["volume"][row]),
             float(v["vwap"][row]),
             float(v["trade_count"][row]),
+            float(v[MARKET_VOLUME][row]) if MARKET_VOLUME in v else math.nan,
         )
 
 

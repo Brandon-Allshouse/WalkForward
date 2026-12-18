@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from walkforward.config import (
     AgentAutonomy,
+    RunConfig,
     SystemConfig,
     config_hash,
     load_system_config,
@@ -183,3 +184,14 @@ def test_system_yaml_has_paper_sleeves() -> None:
     paths = [s.strategy_config for s in cfg.paper.sleeves] + [s.strategy_config for s in cfg.paper.shadows]
     for path in paths:
         assert path.exists(), path
+
+
+def test_run_config_leaves_unset_events_out_of_its_hash() -> None:
+    """Configs from before opening-event research keep their hashes (strategy versions pin them)."""
+    base = {"name": "x", "strategy": "buy_hold", "start": "2020-01-02"}
+    plain = RunConfig.model_validate(base)
+    assert "events" not in plain.model_dump()
+    assert RunConfig.model_validate(plain.model_dump()) == plain
+    with_events = RunConfig.model_validate({**base, "events": {"minutes": 15, "min_abs_gap": 0.02}})
+    assert with_events.model_dump()["events"]["minutes"] == 15
+    assert config_hash(plain) != config_hash(with_events)
