@@ -78,6 +78,8 @@ def test_gap_slippage_spend() -> None:
     assert [t.name for t in slip.data] == ["a", "b"]
     assert slip.data[0].marker.color == "#338ced"
     assert slip.layout.hovermode == "closest"
+    assert pd.Timestamp(slip.data[0].x[0]) == pd.Timestamp("2027-02-02 10:00")  # 15:00 UTC shown in ET
+    assert slip.layout.xaxis.title.text == "Fill time (ET)"
 
     runs = pd.DataFrame(
         {"started_at": ["2027-01-31T13:00:00+00:00", "2027-02-01T13:00:00+00:00", "2027-02-07T13:00:00+00:00"],

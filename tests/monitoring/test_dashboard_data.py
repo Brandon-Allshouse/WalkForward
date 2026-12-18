@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+import shutil
+import sqlite3
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -11,7 +14,7 @@ import pytest
 from tests.monitoring.conftest import NOW, SESSIONS
 from walkforward.config import load_system_config
 from walkforward.monitoring import dashboard_data as dd
-from walkforward.research.registry import Registry
+from walkforward.research.registry import Registry, TrialRecord
 
 
 def paths(root: Path) -> dd.Paths:
@@ -45,6 +48,7 @@ def test_times_and_ages() -> None:
     assert dd.et(datetime(2026, 12, 17, 21, 5, tzinfo=UTC)) == "2026-12-17 16:05 ET"
     assert dd.et(pd.Timestamp("2026-07-01 13:30")) == "2026-07-01 09:30 ET"  # naive = UTC; summer is EDT
     assert dd.et(datetime(2026, 12, 17, 21, 5, tzinfo=UTC), with_date=False) == "16:05 ET"
+    assert dd.et("2026-12-17T14:35:15.47+00:00", seconds=True) == "2026-12-17 09:35:15 ET"
     assert dd.et(None) == dd.et(pd.to_datetime(pd.Series([None])).iloc[0]) == dd.NA
     assert dd.age(45) == "45 s"
     assert dd.age(12 * 60) == "12 min"
@@ -148,6 +152,11 @@ def test_alerts_and_reviews(wf_root: Path) -> None:
     docs = dd.documents(p, p.state_dir / "journal.md")
     assert list(docs) == ["Trading journal", "Ideas backlog", "Research: 2027-01-31-idea"]
     assert next(iter(dd.documents(p, p.state_dir / "nope.md"))) == "Ideas backlog"
+    (p.docs_dir / "journal.md").write_text("# Research journal\n## Studies\n", encoding="utf-8")
+    assert list(dd.documents(p, p.state_dir / "journal.md"))[:2] == [
+        "Trading journal",
+        "Research journal index",
+    ]
 
 
 def test_research(wf_root: Path) -> None:
@@ -179,7 +188,7 @@ def test_empty_tree(tmp_path: Path) -> None:
     (root / "configs").mkdir()
     p = dd.Paths(
         root / "live", root / "logs", root / "registry.db", root / "models", root / "reviews",
-        root / "snaps", root / "docs", root / "costs",
+        root / "snaps", root / "docs", root / "costs", root / "collected", root / "research", root / "events",
     )  # fmt: skip
     assert dd.leaderboard(p).empty
     assert dd.runs(p).empty
@@ -190,6 +199,17 @@ def test_empty_tree(tmp_path: Path) -> None:
     assert dd.reviews(p) == []
     assert dd.documents(p, root / "journal.md") == {}
     assert dd.positions(p, "x") == {}
+    assert not p.registry.exists()  # reading a missing registry never creates it
+    board = dd.pipelines(p, NOW)
+    assert board["pipeline"].tolist() == [
+        "Collector: minute bars", "Collector: market snapshot", "Alerts", "Daily review", "Research snapshot",
+        "Research runs", "Model training", "Opening-event dataset", "Research agent", "Research journal",
+    ]  # fmt: skip
+    assert board["detail"].tolist() == [
+        "no bars collected", "breadth and SPY return", "no alerts logged", "none yet", "none yet",
+        "0 counted trials", "no saved models", "not built", "no runs yet", "no entries",
+    ]  # fmt: skip
+    assert set(board["last"]) == {dd.NA}
 
 
 def test_standings(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -273,3 +293,96 @@ def test_tracking_gaps_and_cost_reports(wf_root: Path) -> None:
     for day in ("2027-02-01", "2027-02-02"):
         (p.cost_reports_dir / f"{day}.md").write_text(f"# Costs {day}\n", encoding="utf-8")
     assert [r.stem for r in dd.cost_reports(p)] == ["2027-02-02", "2027-02-01"]
+
+
+def test_read_only_registry(wf_root: Path) -> None:
+    p = paths(wf_root)
+    before = p.registry.read_bytes()
+    reg = dd.registry(p)
+    assert len(reg.runs()) == 2
+    with pytest.raises(sqlite3.OperationalError, match="readonly"):
+        reg.record_promotion("promote", "run-a")
+    assert p.registry.read_bytes() == before
+
+
+def test_model_shadows(wf_root: Path) -> None:
+    p = paths(wf_root)
+    system = load_system_config(wf_root / "configs" / "system.yaml")
+    df = dd.model_shadows(system, p)
+    assert df["shadow"].tolist() == ["ridge_15m_lean_shadow", "ridge_30m_lean_shadow"]
+    first, second = df.iloc[0], df.iloc[1]
+    assert first["version"] == "ridge_15m_lean-20270125-090000-dddddddd"  # `latest:` resolved
+    assert (first["sessions"], first["trades"], first["forward_ic"]) == (2, 7, 0.01)
+    assert first["forward_return"] == pytest.approx(1.001 * 0.998 - 1)
+    assert first["last_session"] == "2027-02-02"
+    assert (second["sessions"], second["trades"], second["last_session"]) == (0, 0, dd.NA)
+    assert pd.isna(second["forward_ic"])
+    assert pd.isna(second["forward_return"])
+    assert df["forward_ic"].dtype == float  # empty cells, not "None"
+    assert df["forward_return"].dtype == float
+    (p.state_dir / "models" / "ridge_15m_lean_shadow" / "summary.json").write_text("{bad", encoding="utf-8")
+    shutil.rmtree(p.models_dir)
+    gone = dd.model_shadows(system, p).iloc[0]
+    assert gone["version"] == "latest:ridge_15m_lean (not found)"
+    assert gone["sessions"] == 2  # from daily.csv when the summary can't be read
+    none = system.model_copy(update={"paper": system.paper.model_copy(update={"model_shadows": []})})
+    assert dd.model_shadows(none, p).empty
+
+
+def _jobs(p: dd.Paths) -> dict[str, list[str]]:
+    return {
+        r["pipeline"]: [r["last"], r["age"], r["detail"]] for r in dd.pipelines(p, NOW).to_dict("records")
+    }
+
+
+def test_pipelines(wf_root: Path) -> None:
+    p = paths(wf_root)
+    for day, sym in [("2027-02-01", "SPY"), ("2027-02-02", "SPY"), ("2027-02-02", "QQQ")]:
+        (p.collected_dir / "bars" / f"date={day}" / f"symbol={sym}").mkdir(parents=True, exist_ok=True)
+    (p.collected_dir / "bars" / "date=junk").mkdir()
+    (p.snapshots_dir / "notes.txt").write_text("", encoding="utf-8")
+    p.research_dir.mkdir(parents=True)
+    (p.research_dir / "SNAPSHOT.json").write_text('{"cutoff": "2026-08-02"}', encoding="utf-8")
+    p.events_dir.mkdir(parents=True)
+    manifest = {
+        "version": 2,
+        "rows": 1234,
+        "symbols": 5,
+        "end": "2026-08-02",
+        "built_at": "2027-02-02T18:00:00+00:00",
+    }
+    (p.events_dir / "opening_15m.json").write_text(json.dumps(manifest), encoding="utf-8")
+    Registry(p.registry).record_trial(
+        TrialRecord(run_id="run-a", kind="backtest", name="good", strategy="s", author="human", params={},
+                    start="2016-01-04", end="2026-06-15", sharpe=1.0, daily_sharpe=0.06, total_return=0.5,
+                    sessions=100)
+    )  # fmt: skip
+    board = _jobs(p)
+    assert board["Collector: minute bars"] == [
+        "2027-02-02",
+        "today",
+        "2 symbols on the last day",
+    ]
+    assert board["Collector: market snapshot"] == [
+        "2027-02-02",
+        "today",
+        "breadth and SPY return",
+    ]
+    assert board["Alerts"] == ["2027-02-02 11:30 ET", "4.5 h", "info: Daily summary"]
+    assert board["Daily review"][0] == "2027-02-02"
+    assert board["Daily review"][2] == "status warn"
+    assert board["Research snapshot"][2] == "data cut at 2026-08-02"
+    assert board["Research snapshot"][0] != dd.NA
+    assert board["Research runs"][2].endswith("· 1 counted trials")
+    assert board["Model training"][2] == "lgbm_5d-20270115-090000-bbbbbbbb"
+    assert board["Opening-event dataset"] == [
+        "2027-02-02 13:00 ET", "3.0 h", "version 2 · 1,234 rows · 5 symbols · to 2026-08-02",
+    ]  # fmt: skip
+    assert board["Research agent"][2] == "triage · ok · $0.05"
+    assert board["Research journal"] == ["2027-01-31-idea", dd.NA, "1 entries"]
+    (p.research_dir / "SNAPSHOT.json").write_text("[1]", encoding="utf-8")
+    (p.events_dir / "opening_15m.json").write_text("{bad", encoding="utf-8")
+    again = _jobs(p)
+    assert again["Research snapshot"][2] == "none yet"
+    assert again["Opening-event dataset"][2] == "not built"
+    assert dd.latest_day(p.collected_dir / "nope") is None

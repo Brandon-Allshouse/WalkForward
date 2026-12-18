@@ -10,7 +10,7 @@ Everything runs in Docker Compose on one host, from one image (`walkforward:prod
 
 | Service | Command | Does | Writes |
 |---|---|---|---|
-| `runner` | `wf paper` | Paper trading: every sleeve's decisions, orders, fills, reconciliation, end of day, daily review, weekly digest | `data/live/`, `logs/`, `reports/review/`, `data/research/context/` |
+| `runner` | `wf paper` | Paper trading: every sleeve's decisions, orders, fills, reconciliation, end of day (challengers scored, promotion gates), daily review, weekly digest; on a month's last session the stock universe and the cost calibration | `data/live/`, `logs/`, `reports/review/`, `reports/costs/`, `data/research/context/`, `data/universe/`, `data/costs/` |
 | `collector` | `wf collect` | Live IEX bars and quotes over the websocket; end-of-day integrity check and market snapshot | `data/collected/`, `data/bars/` |
 | `retrainer` | `wf retrain --scheduled` | Monthly model retraining (first Saturday); the agent's nightly research snapshot (02:00) | `experiments/`, `data/research/` |
 | `agent` + `agent-proxy` | `wf agent run --scheduled` | The weekly research session (Claude Code, headless) behind an egress allowlist | a clone of the repo, branches and pull requests |
@@ -24,15 +24,17 @@ All times are US Eastern; the schedule is in the README.
 Alpaca (REST, websocket) ──► data/bars, data/actions, data/universe   (BarCache: point-in-time, offline in research)
                          └─► data/collected (collector: live bars, quotes, snapshots)
 
-data/  ──► research (wf backtest / wf run / wf models)  ──► experiments/registry.db  (every run and trial counted)
+data/  ──► research (wf backtest / wf run / wf train)   ──► experiments/registry.db  (every run and trial counted)
                                                          └─► experiments/models/<version>/  (saved models)
+data/  ──► wf events scan ──► data/features/events/  (the opening scan; event runs read it)
 
-configs/ + experiments/ ──► runner ──► Alpaca paper accounts (one per sleeve: champion, ORB probe, model)
+configs/ + experiments/ ──► runner ──► Alpaca paper accounts (one per sleeve: xs_reversal_long, orb_probe, model_sleeve)
                                    └─► data/live/<sleeve>/  (oms.sqlite: orders, transitions, fills; equity.jsonl;
                                                              signals/; tracking/)
                                    └─► logs/alerts.log ──► Discord
 
-data/live, logs, experiments, reports, docs ──► dashboard (read-only)
+data/live, data/collected, data/research, data/features/events,
+logs, experiments, reports, docs ──► dashboard (read-only)
 data/research (cut at the research cutoff) ──► agent ──► pull requests (a human merges)
 ```
 
@@ -42,13 +44,15 @@ data/research (cut at the research cutoff) ──► agent ──► pull reques
 |---|---|
 | `walkforward/data` | Data sources, the bar cache, calendar, corporate actions, universe, collector |
 | `walkforward/engine` | The backtester: clock, `DataView` (raises on future access), broker, costs, portfolio |
-| `walkforward/strategies` | Baseline strategies, the model strategies, cash |
-| `walkforward/features`, `labels`, `models` | Feature families and store, labels net of cost, training, forward shadows, retraining |
-| `walkforward/research` | Runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, holdout evaluator |
+| `walkforward/strategies` | Baseline strategies, `opening_gap` (gap-and-go, gap reversal), `regime_gate` (`gated_<name>` wraps any strategy), the model strategies (`model_strategy` for research, `live_model` for the model sleeve), cash |
+| `walkforward/events` | The opening scan (`opening`, `scan`, `store`) and gaps relative to the market and the sector (`relative`) |
+| `walkforward/features`, `labels`, `models` | Feature families and store, causal daily regime signals (`regime_daily`), labels net of cost, training, forward shadows, retraining |
+| `walkforward/research` | Runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, holdout evaluator, the post-hoc trade-state diagnostic (`trade_state`) |
 | `walkforward/costs` | Fills, quoted spreads, cost calibration, break-even |
 | `walkforward/live` | Paper trading: order manager (a state machine in SQLite), risk checks, reconciliation, runner, scheduler, shadows, promotion |
 | `walkforward/monitoring` | Alerts, heartbeat, daily review, weekly digest, the dashboard (`dashboard_data` reads, `dashboard_charts` draws, `dashboard` lays out pages) |
-| `walkforward/agent` | The research agent's snapshot, launcher, settings and budget gate |
+| `walkforward/agent` | The research agent's snapshot, its own repo clone, launcher, settings and budget gate |
+| `walkforward/reports`, `tooling` | HTML run reports; protected paths and the tracked-files check |
 
 ## Invariants
 
@@ -61,4 +65,4 @@ data/research (cut at the research cutoff) ──► agent ──► pull reques
 - **Protected paths** (`walkforward/tooling/protected_paths.py`): engine, metrics, evaluator, `live/`,
   promotion gates, CI and the agent's own guardrails. CI fails any agent pull request that touches them.
 - **Live trading is a human action.** Nothing in code or UI can enable it, approve a version or change live limits.
-- **The UI only reads.** The dashboard gets no secrets and mounts every folder read-only.
+- **The UI only reads.** The dashboard gets no secrets and mounts every folder read-only. It opens the registry over a read-only SQLite connection, so it cannot change it.

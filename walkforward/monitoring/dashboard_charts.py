@@ -141,8 +141,13 @@ def gap_chart(track: pd.DataFrame, name: str, theme: Theme) -> go.Figure:
     return fig
 
 
+def _eastern(at: pd.Series) -> pd.Series:
+    """UTC timestamps as naive US/Eastern wall-clock times (plotly drops the zone and would show UTC)."""
+    return pd.to_datetime(at, utc=True).dt.tz_convert("America/New_York").dt.tz_localize(None)
+
+
 def slippage_chart(fills: pd.DataFrame, order: list[str], theme: Theme) -> go.Figure:
-    """Slippage per fill (bps, + = cost), by sleeve, over time."""
+    """Slippage per fill (bps, + = cost), by sleeve, over time (US/Eastern wall clock, as the tables)."""
     colors = series_colors(order, theme)
     fig = go.Figure()
     for name in order:
@@ -151,13 +156,15 @@ def slippage_chart(fills: pd.DataFrame, order: list[str], theme: Theme) -> go.Fi
             continue
         fig.add_trace(
             go.Scatter(
-                x=mine["at"], y=mine["slippage_bps"], name=name, mode="markers",
+                x=_eastern(mine["at"]), y=mine["slippage_bps"], name=name, mode="markers",
                 marker={"color": colors[name], "size": 8, "line": {"color": theme.surface, "width": 2}},
                 customdata=mine[["symbol", "side"]],
                 hovertemplate="%{customdata[1]} %{customdata[0]}: %{y:+.1f} bps<extra>" + name + "</extra>",
             )
         )  # fmt: skip
-    fig = _layout(fig, "Fill slippage vs decision price (+ = cost)", "Slippage (bps)", theme, "Fill time")
+    fig = _layout(
+        fig, "Fill slippage vs decision price (+ = cost)", "Slippage (bps)", theme, "Fill time (ET)"
+    )
     fig.update_layout(hovermode="closest")
     return fig
 

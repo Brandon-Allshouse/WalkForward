@@ -1,7 +1,9 @@
 # Ideas backlog
 
-Untested ideas, for humans and the research agent (SPEC §10). Move an idea to `docs/journal.md` once
-it has been tested (hypothesis, what was tried, result, decision), including when it failed.
+Untested ideas, for humans and the research agent (SPEC §10). Once an idea is tested, write the study
+up in `docs/research_journal/<date>-<slug>.md` (hypothesis, what was tried, result, decision), including
+when it failed, add a line to `docs/journal.md`, and strike the idea through here with the result and
+the entry's name.
 
 ## Costs and execution (the open question for short-term models)
 - Passive or mid-price entries instead of marketable limits: how much of the 15-minute model's edge
@@ -27,8 +29,10 @@ it has been tested (hypothesis, what was tried, result, decision), including whe
   better than the rest (t 0.9, still losing); the reversal's trades are too short to qualify (N < 12).
 - Triple-barrier classifiers on event bars (gaps, opening-range breaks, volume shocks), where the move
   can exceed the cost.
-- 30-minute horizon (between 15m, which has signal, and 60m, which is weak).
-- LightGBM on the daily labels (only ridge was tried).
+- ~~30-minute horizon~~: tested 2026-12-17 (journal 2026-12-17-cost-edge): IC +0.0118 (t 7.6), Sharpe 0.34
+  at 8 bps vs the 15-minute model's 0.10; below SPY. Running forward as `ridge_30m_lean_shadow`.
+- ~~LightGBM on the daily labels~~: falsified 2026-12-17 (journal 2026-12-17-lgbm-daily): out-of-sample IC
+  negative for 3 and 5 days; its Sharpe is market beta.
 
 ## Features (later families, each with ablation)
 - J: cross-asset and macro (rates, dollar, VIX, sector ETF spreads). Note: a market-wide value (e.g.
