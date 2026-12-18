@@ -984,3 +984,26 @@ writing new experiments. It proposes; counted trials, the holdout evaluator and 
    Opening-auction support stays in the code (live accounts do run the real auction).
 6. ORB reconciliation warns of a $2.25 cash gap since the 12-16 session (likely regulatory sell fees the
    ledger does not model).
+7. **After the close (branch `fix/tracking-empty-fills`).** The alert-noise fix (`sell_fee_bps`,
+   `quiet_veto_rules`) was deployed at 16:05; ORB's cash warning did not come back. The 16:30 EOD
+   then failed paper-vs-simulated **tracking** for two sleeves: `xs_reversal_long` (`ValueError:
+   cannot join with no overlapping index names`) and `model_sleeve` (`KeyError: ... level (side)`).
+   Cause: `shadow._group_fills` returned a frame with a plain index when one side had no fills
+   (the model sleeve's paper account, or the reversal's simulation, had none), so the outer join
+   on (session, symbol, side) failed. **Fix:** the empty frame keeps that index; regression test
+   `test_compare_with_no_fills_on_one_side`. The runner was redeployed at 17:25. The reversal sleeve's
+   16:20 decision stored no orders, as expected: it holds for 3 sessions after the 12-16 rebalance,
+   so the first day-limit orders are decided Friday 12-19.
+8. **The 17:30 daily review had three false anomalies** (same branch). (a) Tracking: the tracker's
+   `gap` column is in dollars but `tracking_anomaly` read it as a fraction, so ORB's $567 gap
+   (0.57%) was reported as "+56668.76%"; it now divides by the simulated equity. (b) Drift: the model
+   sleeve's live `pred` is net of its 2 bps cost bar, the training predictions net of the 8 bps label
+   cost, so a 6 bps offset read as a 3.34-standard-deviation drift; `on_label_basis` puts the live
+   predictions on the training basis (real 12-17 data: 0.64 SD, the same as the model shadow's 0.63).
+   (c) A rerun counted the review's own "Daily review" alert; it is skipped now. 902 tests on both
+   Pythons; the runner was redeployed at 17:40.
+9. **The model sleeve's zero trades are not a fault.** Gross predictions on 12-17 had mean -0.9 bps,
+   SD 1.1 and max +2.1 bps, against the +4 bps an entry needs (a 2 bps bar x 2). In the walk-forward
+   predictions, 97 of the last 120 sessions had at least one entry, so a day with none is unusual
+   but plausible on a quiet tape. Live/historical parity matched. To revisit if it stays flat for
+   several sessions.

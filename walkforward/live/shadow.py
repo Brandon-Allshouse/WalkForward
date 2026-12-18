@@ -128,8 +128,9 @@ class Tracking:
 
 def _group_fills(rows: Iterable[tuple[date, str, str, float, float]]) -> pd.DataFrame:
     df = pd.DataFrame(list(rows), columns=["session", "symbol", "side", "qty", "notional"])
-    if df.empty:
-        return pd.DataFrame(columns=["qty", "price"])
+    if df.empty:  # keep the (session, symbol, side) index so the outer join still works
+        index = pd.MultiIndex.from_arrays([[], [], []], names=["session", "symbol", "side"])
+        return pd.DataFrame({"qty": pd.Series(dtype=float), "price": pd.Series(dtype=float)}, index=index)
     g = df.groupby(["session", "symbol", "side"]).sum()
     g["price"] = g["notional"] / g["qty"]
     return g[["qty", "price"]]
