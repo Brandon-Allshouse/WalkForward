@@ -53,6 +53,7 @@ from walkforward.events.relative import GAP_COLUMN, REFERENCE, RELATIVE_COLUMNS,
 from walkforward.events.store import load_events, load_manifest
 from walkforward.reports.html_report import ReportData, write_report
 from walkforward.research.deflated_sharpe import DeflatedSharpe, deflated_sharpe
+from walkforward.research.intraday_entry import check_entry_bounds, entry_bars
 from walkforward.research.metrics import (
     TRADE_COLUMNS,
     Metrics,
@@ -379,6 +380,17 @@ def load_inputs(ctx: DataContext, resolved: ResolvedRun) -> RunInputs:
         universe = uni[uni["effective_date"] <= end].reset_index(drop=True)
         for sym, ex in zip(actions["symbol"], actions["ex_date"], strict=True):
             action_dates.setdefault(str(sym), set()).add(ex)
+    if run.intraday_entry is not None:  # daily signal, intraday entries: session points + sparse minutes
+        check_entry_bounds(run, resolved.portfolio.shorting_enabled)
+        env = StrategyEnv(
+            calendar=calendar,
+            shorting_enabled=resolved.portfolio.shorting_enabled,
+            universe=universe,
+            action_dates=action_dates,
+            exclusion_days=resolved.exclusion_days,
+        )
+        bars, added, _ = entry_bars(ctx, run, bars, env, start, end)
+        symbols = [*symbols, *added]
     parts = [
         f"bars:{run.feed}/{run.timeframe}:{frame_hash(bars)}",
         f"actions:{frame_hash(actions)}",
@@ -468,9 +480,8 @@ def run_backtest(
     data_start = first
     if run.warmup_sessions:
         data_start = max(inputs.calendar.offset_sessions(sessions[0], -run.warmup_sessions), date(1900, 1, 1))
-    strategy: Strategy = build_strategy(
-        run.strategy, run.params if params is None else params, strategy_env(resolved, inputs)
-    )
+    env = dataclasses.replace(strategy_env(resolved, inputs), first_session=sessions[0])
+    strategy: Strategy = build_strategy(run.strategy, run.params if params is None else params, env)
     strategy = WarmupGate(strategy, sessions[0])
     if delay:
         strategy = Delayed(strategy, delay)

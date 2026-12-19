@@ -16,6 +16,7 @@ from walkforward.features.regime_daily import (
     drawdown,
     lag_one_session,
     realized_vol,
+    trailing_median,
     trailing_rank,
     trend_gap,
 )
@@ -50,6 +51,15 @@ def test_trailing_rank_by_hand() -> None:
     assert out.iloc[2] == pytest.approx(2 / 3)  # [3, 1, 2]: 1 and 2 are <= 2
     assert out.iloc[3] == pytest.approx(1.0)  # [1, 2, 5]: the highest
     assert out.iloc[4] == pytest.approx(2 / 3)  # [2, 5, 4]
+
+
+def test_trailing_median_by_hand() -> None:
+    out = trailing_median(series([3, 1, 2, 8, np.nan, 4]), 3)
+    assert np.isnan(out.iloc[1])
+    assert out.iloc[2] == pytest.approx(2.0)  # [3, 1, 2]
+    assert out.iloc[3] == pytest.approx(2.0)  # [1, 2, 8]
+    assert np.isnan(out.iloc[4])  # a missing value in the window: unknown, not a 2-value median
+    assert np.isnan(out.iloc[5])
 
 
 def test_drawdown_by_hand() -> None:
@@ -114,6 +124,7 @@ def test_signals_are_causal(cut: int) -> None:
                 "trend": trend_gap(a, 5),
                 "vol": realized_vol(a, 5, 252),
                 "rank": trailing_rank(realized_vol(a, 5, 252), 4),
+                "median": trailing_median(realized_vol(a, 5, 252), 4),
                 "dd": drawdown(a, 10),
                 "breadth": breadth(c, 5, 2),
                 "lag": lag_one_session(a),

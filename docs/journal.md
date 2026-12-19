@@ -8,6 +8,16 @@ Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one line each here, newest first. Every result is after
 costs, out of sample, at or before the research cutoff.
 
+- 2026-12-19 [vol-scaled reversal](research_journal/2026-12-19-vol-scaled-reversal.md): 5 exposure-scaling
+  variants and in-sample gate selection on the champion, 16 walk-forward runs at 1x and 2x. Trading more in
+  high volatility fails (Sharpe 0.37-0.64 vs 0.67; in the top vol fifth the champion is mostly beta);
+  half gross in the top fifth is a weak lead (0.86 / 0.90, max DD -44%, bootstrap P 0.23); gate selection
+  per window beats it at 1x only. A warm-up-only control moves the Sharpe by 0.1-0.25. Trial count 13,626.
+- 2026-12-19 [delayed reversal entry](research_journal/2026-12-19-delayed-reversal-entry.md): the champion's
+  picks bought at 09:45 instead of the opening auction, with and without a 15/30-minute model skip, in a new
+  minute-aware harness (`intraday_entry:`; open entry reproduces the daily run exactly). 09:45 lifts Sharpe
+  0.54 -> 0.99 but paired t 1.70 (< 2), mostly from exposure (the open rebalance runs ~70% invested); without
+  hold 5 the gain is t 0.63. Model skips lose to plain 09:45. All falsified; trial count 12,571.
 - 2026-12-18 [regime filters](research_journal/2026-12-18-regime-filters.md): 8 fixed risk-on gates
   (`gated_<strategy>`) on the champion and ORB, 36 walk-forward runs at 1x and 2x costs. 7 of 8 lower the
   reversal's Sharpe; none rescues ORB. Only `volrank80` passed (Sharpe 0.88 vs 0.67, max DD -32% vs -55%),

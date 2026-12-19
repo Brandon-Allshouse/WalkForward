@@ -8,9 +8,10 @@
 - Challengers (no orders): `overnight_shadow`, `ridge_15m_lean_shadow`, `ridge_30m_lean_shadow`
   (`vwap_reversion_shadow` dropped 2026-12-17). The retrainer refreshes ridge_15m_lean and ridge_30m_lean.
 - Research since milestone 6 (studies in `docs/research_journal/`, index in `docs/journal.md`): nothing beats
-  SPY after costs and deflation. Leads only: the volatility-rank gate on the reversal, market-relative
-  gap-ups. Registry trial count 7,597. The open question is still real stock costs (`wf costs calibrate` at
-  200 marketable fills).
+  SPY after costs and deflation. Leads only: the volatility-rank gate on the reversal (switched off or at half
+  gross in the top fifth of SPY volatility), market-relative gap-ups, and buying the reversal at 09:45 (falsified, t 1.70, mostly the open rebalance's
+  under-investment). Registry trial count 13,641. Open questions: real stock costs (`wf costs calibrate` at
+  200 marketable fills) and a sells-first rebalance (research and paper both run ~70% invested at rebalances).
 
 The sections below are the build log, oldest first.
 
@@ -1220,3 +1221,66 @@ market's and the sector's gap continue better than raw gaps?
   fail. Registry trial count 5,831.
 - Real-data commands ran the worktree's code against the main checkout's data and registry (cwd = main
   checkout; the runs record the worktree's commit, `-dirty`).
+
+## Vol-scaled reversal and in-sample gate selection (2026-12-19)
+
+Pre-registered follow-up of the regime filters (journal `docs/research_journal/2026-12-19-vol-scaled-reversal.md`):
+does the reversal pay more in high volatility (the literature), and does choosing the gate per training
+window beat a fixed gate?
+
+### Built
+- **`walkforward/strategies/regime_gate.py`**: optional exposure scaling in the `regime:` block: `low_gross`
+  (multiplier while off; 0, the default, keeps the no-new-exposure rule), `invert`, `mode: ramp`
+  (`low_gross + (1 - low_gross) x value`) and `mode: target_vol` (`min(1, median / vol)`, median over
+  `rank_window`). The multiplier for session d uses closes through d-1 and scales target weights when the
+  strategy rebalances (in [0, 1]: long only, 1x gross); order-list strategies are refused. `regime: null` is
+  ungated, so `sweep: {regime: [null, {...}]}` selects gate or no gate per walk-forward window (no runner
+  change). New fields are dropped from dumps at their defaults: existing configs and strategy versions are
+  unchanged (tested). `features/regime_daily.py`: `trailing_median`. Hand-computed and truncation tests.
+- Configs `configs/strategies/regime/xs_reversal_long_{invvol50,volstep50,volramp,targetvol,volrank80_half,
+  select_vr80,select_all,ungated_w300}.yaml`.
+
+### Results
+- 16 walk-forward runs (8 variants x 1x/2x), registry trial count 13,626.
+- Trade more in stress (inverted gate, step, ramp): all fail (Sharpe 0.37-0.64 vs 0.67). In the top fifth of
+  SPY volatility the champion earns +3.9 vs +9.5 bps a day at twice the volatility, beta 1.2, negative
+  residual: a long-only basket of large losers is mostly market beta in stress.
+- Target-vol scaling fails (0.61). Half gross in the top fifth (`volrank80_half`): Sharpe 0.86 / 0.90, max DD
+  -44%, bootstrap P(no gain) 0.23: weak lead. Gate selection per window: 0.82 / 0.84 at 1x, but below the
+  champion at 2x (0.70 / 0.63): inconclusive; the choices are unstable.
+- The control (same strategy, 300 warm-up sessions) scores 0.58 / 0.46: the rebalance phase alone moves the
+  Sharpe by 0.1-0.25 and single years by up to 1.2; against it the vol-tail cut is more consistent but not
+  significant. No champion change, no challenger change.
+
+## Research: delayed reversal entry (2026-12-19)
+
+Study: `docs/research_journal/2026-12-19-delayed-reversal-entry.md`.
+
+### Built
+- **`RunConfig.intraday_entry`** (`IntradayEntry`: `minutes`, `feed`, `clock_symbol`, `scale_lookback`; left
+  out of the dump when unset, so every existing strategy version and run hash is unchanged) and
+  **`walkforward/research/intraday_entry.py`**: daily SIP bars become an auction bar at each open and a close
+  bar at each close (`SESSION_POINT`); IEX minute bars from open + 1 to open + `minutes` only for the
+  (symbol, session) pairs the strategy could buy (`entry_candidates`, every swept parameter set), loaded a
+  month at a time, plus a clock symbol; minute volume scaled to the market's with the event track's
+  `market_scale` (previous sessions only). `check_entry_bounds` refuses an entry outside the window. Runner
+  hook in `load_inputs` (a few lines); `StrategyEnv.first_session` (set by `run_backtest`) lets a strategy
+  drop a warm-up decision whose fill would land in the run.
+- **`xs_reversal_entry`** (`walkforward/strategies/xs_reversal_entry.py`): the champion's rules with
+  `entry_minutes` (0 = the auction, an exact reproduction of the daily run) and `skip_predictions` /
+  `skip_fraction` (a model version's stitched out-of-sample predictions; skip picks ranked bottom at the
+  entry bar). `xs_reversal`'s ranking moved into `bottom_picks` (same behaviour, same version).
+- Configs `configs/strategies/entry/` (4 variants x 1x/2x, the post-hoc hold 1/3 pair, the daily reference).
+- Tests: `tests/research/test_intraday_entry.py`, `tests/strategies/test_xs_reversal_entry.py`
+  (hand-computed fills and flags, auction = daily strategy, truncation test).
+
+### Results
+- Open entry reproduces the daily champion exactly (same trades, same equity). 09:45 entry: Sharpe 0.99 / 0.86
+  (1x / 2x) vs 0.54 / 0.46, paired t 1.70 / 1.50: falsified by the pre-registered t >= 2 rule; mostly an
+  exposure effect (open-entry rebalances run ~70% invested, 09:45 ~93%); without hold 5 the gain is t 0.63.
+  The 15/30-minute model skips do worse than plain 09:45. No challenger, no shadow. Trial count 12,571.
+- For a human: the engine checks a rebalance's buys against gross exposure before that rebalance's sells
+  fill (and the holding limit drops re-picked names at hold 5), so the champion is under-invested in
+  research. Engine is protected; not changed. Live paper does the same (`live/risk.py` counts current
+  positions in gross, without netting the same rebalance's pending sells, and vetoes rather than reduces),
+  so research matches how the sleeve trades; a sells-first rebalance would change both (a proposal, not a bug).

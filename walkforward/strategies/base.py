@@ -36,6 +36,13 @@ Decision = list[Order] | dict[str, float] | None
 # for sizing, orders and filters (e.g. "price >= $10") stay raw.
 ADJ_FACTOR = "adj_factor"
 
+# Optional column of intraday-entry runs (`research/intraday_entry.py`): which point of the session a
+# daily bar stands for. Auction bars sit at the open (prices = the official open), close bars at the close
+# (prices = the close); minute bars have NaN.
+SESSION_POINT = "session_point"
+AUCTION = 0.0
+CLOSE = 1.0
+
 
 class StrategyParams(BaseModel):
     """Base for strategy parameter models: immutable, unknown keys rejected."""
@@ -59,6 +66,8 @@ class StrategyEnv:
     action_dates: Mapping[str, set[date]] = field(default_factory=dict)
     exclusion_days: int = 2
     bar: pd.Timedelta | None = None  # the run's bar size; None: inferred from the bars (`bar_length`)
+    # the run's first trading session (before it: warm-up, decisions dropped); None: not known
+    first_session: date | None = None
 
 
 @dataclass
