@@ -10,6 +10,7 @@ and half short, split across the hedge ETFs (several, because each position is c
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import date
 
 import numpy as np
@@ -27,6 +28,23 @@ from walkforward.strategies.base import (
     StrategyParams,
     adjusted_close,
 )
+
+
+def bottom_picks(
+    symbols: Sequence[str],
+    returns: np.ndarray,
+    closes: np.ndarray,
+    members: set[str],
+    min_price: float,
+    n: int,
+) -> list[str]:
+    """The `n` members with the lowest finite return and a raw close of at least `min_price`."""
+    ranked = sorted(
+        (float(ret), symbol)
+        for symbol, ret, close in zip(symbols, returns, closes, strict=True)
+        if symbol in members and np.isfinite(ret) and close >= min_price
+    )
+    return [symbol for _, symbol in ranked[:n]]
 
 
 class XsReversalParams(StrategyParams):
@@ -76,12 +94,9 @@ class XsReversal(ParamStrategy[XsReversalParams]):
                 return None
         members = self.members(ctx) - set(p.hedge_symbols)
         cs = data.cross_section("close", "xs_ret")
-        ranked = sorted(
-            (float(ret), symbol)
-            for symbol, ret, close in zip(cs.symbols, cs.values["xs_ret"], cs.values["close"], strict=True)
-            if symbol in members and np.isfinite(ret) and close >= p.min_price
+        picks = bottom_picks(
+            cs.symbols, cs.values["xs_ret"], cs.values["close"], members, p.min_price, p.n_long
         )
-        picks = [symbol for _, symbol in ranked[: p.n_long]]
         if not picks:  # nothing rankable yet (warm-up): try again next session, keep what's held
             return None
         self.last_rebalance = ctx.session

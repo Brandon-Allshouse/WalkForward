@@ -492,6 +492,19 @@ class EventFilter(StrictModel):
         return data
 
 
+class IntradayEntry(StrictModel):
+    """Daily-signal runs that enter intraday (`research/intraday_entry.py`): the daily bars become an auction
+    bar at each open and a close bar at each close, and minute bars of `feed` from open + 1 minute to
+    open + `minutes` are loaded only for the names the strategy could pick at the previous close (every
+    swept parameter set), plus `clock_symbol` every session. Minute volume is scaled to the market's with
+    SIP over `feed` daily volume averaged over the previous `scale_lookback` sessions."""
+
+    minutes: int = Field(default=30, ge=2, le=390)
+    feed: Feed = Feed.IEX
+    clock_symbol: str = "SPY"
+    scale_lookback: int = Field(default=20, ge=1)
+
+
 class RunConfig(StrictModel):
     """One strategy experiment: a file in `configs/strategies/` (§10)."""
 
@@ -511,14 +524,16 @@ class RunConfig(StrictModel):
     sweep: dict[str, list[Any]] = Field(default_factory=dict)  # parameter grid (sensitivity, walk-forward)
     walk_forward: WalkForwardConfig = WalkForwardConfig()
     events: EventFilter | None = None  # opening-event runs: only candidate sessions are loaded
+    intraday_entry: IntradayEntry | None = None  # daily signal, intraday entries (minute bars at entries)
 
     @model_serializer(mode="wrap")
     def _drop_unset_events(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
-        """Leave `events` out when unset, so configs from before opening-event research keep their
+        """Leave `events` and `intraday_entry` out when unset, so configs from before them keep their
         hashes (strategy versions, run IDs)."""
         data: dict[str, Any] = handler(self)
-        if data.get("events") is None:
-            data.pop("events", None)
+        for key in ("events", "intraday_entry"):
+            if data.get(key) is None:
+                data.pop(key, None)
         return data
 
     @model_validator(mode="after")
@@ -532,6 +547,9 @@ class RunConfig(StrictModel):
             raise ValueError(f"sweep values must be non-empty: {empty}")
         PortfolioConfig.model_validate(self.portfolio)  # unknown keys / bad values fail here
         CostConfig.model_validate(self.costs)
+        daily_only = self.events is None and self.timeframe is Timeframe.DAY1
+        if self.intraday_entry is not None and not daily_only:
+            raise ValueError("intraday_entry runs use daily bars (timeframe 1Day) and no events block")
         return self
 
     def resolved_portfolio(self, base: PortfolioConfig) -> PortfolioConfig:

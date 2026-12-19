@@ -68,6 +68,12 @@ def trailing_rank(x: pd.Series, window: int) -> pd.Series:
     return out
 
 
+def trailing_median(x: pd.Series, window: int) -> pd.Series:
+    """Median of the last `window` values (current one included); NaN until `window` finite values exist."""
+    out: pd.Series = x.rolling(window, min_periods=window).median()
+    return out
+
+
 def drawdown(close: pd.Series, window: int) -> pd.Series:
     """Close / the highest close of the last `window` sessions (current included) - 1 (<= 0)."""
     return close / close.rolling(window, min_periods=window).max() - 1

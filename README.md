@@ -139,9 +139,15 @@ All of these are after costs, on research data (2016 to mid-2026). Failures stay
 **Regime gates** (8 gates each on the champion and ORB, walk-forward at 1x and 2x costs): 7 of 8 lower the
 reversal's Sharpe and none rescues ORB. Only a volatility-rank gate (off when SPY's volatility is in
 the top fifth of its past year) passed: Sharpe 0.88 vs 0.67, max drawdown −32% vs −55%, but the gain
-sits in 2018–2021 and is not significant. A lead, not an edge.
+sits in 2018–2021 and is not significant. A lead, not an edge. Trading *more* in high volatility (as the
+reversal literature suggests) fails on our long-only champion, which is mostly market beta in stress; half
+gross in the top fifth instead of off is the same weak lead (Sharpe 0.86, max drawdown −44%), and choosing
+the gate per training window helps only at 1x costs. Buying the reversal's picks at 09:45 instead of the
+open lifts its Sharpe (0.99 vs 0.54 over 2022–2026) but is not significant (t 1.70) and comes mostly from
+exposure: at a rebalance the buys are checked before that rebalance's sells fill, so the open entry runs
+~70% invested (paper trading does the same). Skipping the intraday models' bottom picks does not help.
 
-Registry trial count: 7,597. Every study is in [`docs/research_journal/`](docs/research_journal/),
+Registry trial count: 13,641. Every study is in [`docs/research_journal/`](docs/research_journal/),
 indexed in [`docs/journal.md`](docs/journal.md).
 
 **Paper trading** started 2026-12-16. The cross-sectional reversal strategy (`xs_reversal_long`) is
@@ -372,6 +378,15 @@ session uses closes up to the session before; while it is off the strategy opens
 exits (stops, rebalances, the end-of-day flatten) still run. The other params, sweep and walk-forward
 windows are the wrapped strategy's own. Results: `docs/research_journal/2026-12-18-regime-filters.md`.
 
+Optional exposure scaling instead of on/off (target-weight strategies only; the multiplier is in [0, 1]
+because the account is long only at 1x gross, and applies when the strategy rebalances):
+`low_gross: 0.5` trades at half size while the gate is off instead of opening nothing; `invert: true`
+swaps on and off; `mode: ramp` scales by the signal (`low_gross + (1 - low_gross) x value`, for vol_rank or
+breadth); `mode: target_vol` (signal `vol`) scales by `min(1, median / vol)` with the median over
+`rank_window` sessions. `regime: null` is ungated, so a sweep such as `regime: [null, {...}]` lets each
+walk-forward training window choose gate or no gate. Results:
+`docs/research_journal/2026-12-19-vol-scaled-reversal.md`.
+
 **Relative gaps** (`walkforward/events/relative.py`): the scan also stores each gap net of SPY's gap
 (`resid_mkt`), of the stock's sector ETF's gap (`resid_sec`) and of a trailing beta times the sector's gap
 (`resid_beta`; beta from the previous 60 sessions only), all over the same opening window. The sector map
@@ -379,6 +394,21 @@ is `configs/events/relative_gaps.yaml`: static, today's sectors (not point-in-ti
 SPY). A run selects on one with `gap_basis` in both `events:` and the strategy's params (the runner checks
 they match); the reference gap reaches the strategy as `ref_gap`, only on bars after the window. The scan
 manifest's `version` is 2; relative-gap runs refuse an older scan.
+
+### Intraday entries for a daily signal
+
+```bash
+wf run -c configs/strategies/entry/xs_reversal_entry_0945.yaml   # the reversal's picks bought at 09:45, not the open
+```
+
+An `intraday_entry:` block (daily SIP runs only) turns each daily bar into an auction bar at the open and
+a close bar at the close, and adds the entry feed's minute bars (open + 1 minute to open + `minutes`) only
+for the names the strategy could buy the next session (every swept parameter set), plus a clock symbol;
+minute volume is scaled to the market's like event runs. `strategy: xs_reversal_entry` is the champion's
+reversal with `entry_minutes` (0: the opening auction, which reproduces the daily run exactly) and an
+optional `skip_predictions` filter (a model version's stitched out-of-sample predictions: skip picks the
+model ranks bottom `skip_fraction` at the entry bar). Exits stay at the open. Results:
+`docs/research_journal/2026-12-19-delayed-reversal-entry.md`.
 
 ### Costs and the holdout
 
@@ -472,7 +502,7 @@ Nothing is hard-coded: every number lives in YAML under `configs/` and is valida
 | File | What it controls |
 |---|---|
 | `configs/system.yaml` | The universe, portfolio limits, costs, data, research thresholds, the holdout, paper trading (sleeves, shadows, model shadows, schedule, risk limits, promotion gates), the retrainer |
-| `configs/strategies/*.yaml` | One strategy each: parameters, symbols, timeframe, sweep grid, walk-forward windows (`regime/`: the same strategies behind regime gates) |
+| `configs/strategies/*.yaml` | One strategy each: parameters, symbols, timeframe, sweep grid, walk-forward windows (`regime/`: the same strategies behind regime gates; `entry/`: the reversal with intraday entries) |
 | `configs/events/*.yaml` | The opening scan's relative gaps: each stock's sector ETF |
 | `configs/features/*.yaml` | Feature sets: which families and features, feed, decision grid |
 | `configs/models/*.yaml` | Model configs: feature set, label horizon, model type and parameters, trade rules |

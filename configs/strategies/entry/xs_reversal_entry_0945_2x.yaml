@@ -1,0 +1,25 @@
+# Delayed reversal entry (journal 2026-12-19-delayed-reversal-entry): the champion's rules on its
+# daily signal, entering at 09:45 (decision on the 09:44 bar), no filter.
+# Same walk-forward and sweep as the champion, from the start of IEX minute history.
+name: xs_reversal_entry_0945_2x
+description: Champion rules, entry at 09:45 instead of the open. Costs 2x.
+strategy: xs_reversal_entry
+params:
+  lookback_sessions: 3
+  n_long: 10
+  hold_sessions: 3
+  gross: 1.0
+  min_price: 10.0
+  entry_minutes: 15
+symbols: universe
+timeframe: 1Day
+feed: sip
+start: 2020-07-27          # IEX minute history begins here
+warmup_sessions: 10
+seed: 7
+costs: {multiplier: 2.0}   # cost stress
+intraday_entry: {minutes: 30, feed: iex, clock_symbol: SPY}
+sweep:
+  lookback_sessions: [1, 3, 5]
+  hold_sessions: [1, 3, 5]
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

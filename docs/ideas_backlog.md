@@ -11,8 +11,13 @@ the entry's name.
 - ~~Use the 15-minute ranking signal as an overlay on ORB's breakouts~~: tested 2026-12-17
   (journal 2026-12-17-cost-edge): no tercile of the model's prediction saves ORB (-5 to -7 bps a trade
   in each). On the reversal champion it can't apply as built: it fills at the 09:30 open, the model's
-  first decision is 09:45. Open variant: delay the reversal's entry to 09:45 and skip names the model
-  ranks bottom (needs a minute-aware reversal backtest).
+  first decision is 09:45. ~~Open variant: delay the reversal's entry to 09:45 and skip names the model
+  ranks bottom~~: tested 2026-12-19 (journal 2026-12-19-delayed-reversal-entry): 09:45 entry Sharpe 0.99 vs
+  0.54 but paired t 1.70, mostly an exposure effect (the open-entry rebalance is under-invested); the
+  15/30-minute skips do worse than plain 09:45. Falsified.
+- Net a rebalance's sells before checking its buys against gross exposure (engine, protected: a human
+  change). The champion runs ~70% invested in research because new buys are checked against positions the
+  same rebalance is selling (journal 2026-12-19-delayed-reversal-entry); check the OMS does the same first.
 - Exits when the signal flips, instead of a fixed 15-minute horizon. (Needs labels over variable
   holds; the 30-minute label tested on 2026-12-17 is the fixed-hold version: it keeps more of the edge
   at 6-8 bps costs, less at 2-4.)
@@ -75,8 +80,14 @@ the entry's name.
   only ~77% confidence: a lead, not an edge.
 - If revisited: a forward shadow of `xs_reversal_long_volrank80` (no orders) to see whether the gate's
   drawdown cut holds out of sample; it costs a challenger slot.
-- The opposite direction for the reversal (trade *more* in stress; reversal profits are known to rise with
-  volatility): an inverted volatility gate or vol-scaled gross, pre-registered as a new trial.
-- Gates that only scale exposure (e.g. half gross when off) instead of switching it off.
-- Gate selection inside the walk-forward (choose gate or no gate on each training window) instead of a
-  fixed gate: the honest version of "pick the best filter".
+- ~~The opposite direction (trade more in stress), exposure scaling, gate selection per window~~ (tested
+  2026-12-19, journal 2026-12-19-vol-scaled-reversal): trading more in high volatility fails (the long-only
+  champion is mostly beta in stress); target-vol scaling fails; half gross in the top fifth of volatility
+  (`volrank80_half`) is a weak lead (Sharpe 0.86 / 0.90, max DD -44%); in-sample gate selection beats the
+  champion only at 1x. A shadow candidate if a challenger slot frees up: `volrank80_half` or `volrank80`.
+- Rebalance-phase noise: the reversal's result depends on which session its 1-5-session rebalance cycle
+  starts (warm-up 10 vs 300: Sharpe 0.67 vs 0.58). Averaging several phases (or staggered sub-portfolios,
+  each a fraction of the gross) would make every reversal comparison less noisy; a candidate engine-free
+  change to the strategy, pre-registered as its own trial.
+- A market-neutral reversal at volatility peaks (the literature's actual claim) needs shorting, off in this
+  account.
