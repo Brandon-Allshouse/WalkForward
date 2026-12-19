@@ -225,3 +225,33 @@ def test_strategy_versions_unchanged() -> None:
     }
     for file, version in pinned.items():
         assert strategy_version(load_run_config(folder / file)) == version
+
+
+def test_net_pending_sells_is_opt_in_and_out_of_default_dumps() -> None:
+    """Off (the default) it is left out of dumps, so resolved configs and versions keep their hashes."""
+    from walkforward.config import PortfolioConfig, RiskLimits
+
+    assert "net_pending_sells" not in PortfolioConfig().model_dump()
+    assert "net_pending_sells" not in RiskLimits().model_dump()
+    on = PortfolioConfig(net_pending_sells=True)
+    assert on.model_dump()["net_pending_sells"] is True
+    assert PortfolioConfig.model_validate(on.model_dump()) == on
+    assert RiskLimits(net_pending_sells=True).model_dump()["net_pending_sells"] is True
+    run = RunConfig.model_validate(
+        {
+            "name": "x",
+            "strategy": "xs_reversal",
+            "start": "2020-01-02",
+            "portfolio": {"net_pending_sells": True},
+        }
+    )
+    assert run.resolved_portfolio(PortfolioConfig()).net_pending_sells
+    with pytest.raises(ValueError, match="long-only"):
+        RunConfig.model_validate(
+            {
+                "name": "x",
+                "strategy": "xs_reversal",
+                "start": "2020-01-02",
+                "portfolio": {"net_pending_sells": True, "shorting_enabled": True},
+            }
+        )

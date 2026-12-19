@@ -10,8 +10,10 @@
 - Research since milestone 6 (studies in `docs/research_journal/`, index in `docs/journal.md`): nothing beats
   SPY after costs and deflation. Leads only: the volatility-rank gate on the reversal (switched off or at half
   gross in the top fifth of SPY volatility), market-relative gap-ups, and buying the reversal at 09:45 (falsified, t 1.70, mostly the open rebalance's
-  under-investment). Registry trial count 13,641. Open questions: real stock costs (`wf costs calibrate` at
-  200 marketable fills) and a sells-first rebalance (research and paper both run ~70% invested at rebalances).
+  under-investment). Sells-first rebalance (2026-12-19): opt-in `portfolio.net_pending_sells` (engine) and
+  `risk.net_pending_sells` (paper) fix the ~70% invested rebalance (0.92 invested) but lower the walk-forward
+  Sharpe (0.55 vs 0.67, t -0.23): falsified, both flags off, paper unchanged (a lead at fixed 3/3 only).
+  Registry trial count 14,156. Open question: real stock costs (`wf costs calibrate` at 200 marketable fills).
 
 The sections below are the build log, oldest first.
 

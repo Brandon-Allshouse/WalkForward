@@ -9,6 +9,7 @@ the portfolio and checks, at every bar:
 - no position is held longer than the maximum holding period
 - intraday strategies are flat from the flatten time (5 minutes before each session's close,
   half-days included)
+All of it with and without the sells-first rebalance (`portfolio.net_pending_sells`).
 """
 
 from __future__ import annotations
@@ -23,6 +24,7 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from tests.engine.conftest import CAL, Scripted, bars_from, daily
+from walkforward.config import PortfolioConfig
 from walkforward.data.bars import NY, Timeframe
 from walkforward.engine.backtest import Backtest, BacktestResult
 from walkforward.engine.dataview import DataView
@@ -141,27 +143,31 @@ def check_invariants(r: BacktestResult, horizon: Horizon, liquid: bool = True) -
                 assert not qty, (ts, dict(qty))
 
 
-@settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@settings(max_examples=40, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 @given(
     seed=st.integers(0, 10**6),
     symbols=st.integers(1, 3),
     thin=st.booleans(),
     tf=st.sampled_from([Timeframe.MIN5, Timeframe.MIN15]),
+    net=st.booleans(),
 )
-def test_intraday_invariants(seed: int, symbols: int, thin: bool, tf: Timeframe) -> None:
+def test_intraday_invariants(seed: int, symbols: int, thin: bool, tf: Timeframe, net: bool) -> None:
     bars = make_bars(seed, symbols, intraday=True, thin=thin, tf=tf)
-    r = Backtest(random_strategy(seed, "intraday"), bars).run()
+    pcfg = PortfolioConfig(net_pending_sells=net)
+    r = Backtest(random_strategy(seed, "intraday"), bars, portfolio=pcfg).run()
     check_invariants(r, "intraday", liquid=not thin)
 
 
-@settings(max_examples=25, deadline=None, suppress_health_check=[HealthCheck.too_slow])
+@settings(max_examples=40, deadline=None, suppress_health_check=[HealthCheck.too_slow])
 @given(
     seed=st.integers(0, 10**6),
     symbols=st.integers(1, 3),
     horizon=st.sampled_from(["swing", "overnight"]),
     thin=st.booleans(),
+    net=st.booleans(),
 )
-def test_daily_invariants(seed: int, symbols: int, horizon: Horizon, thin: bool) -> None:
+def test_daily_invariants(seed: int, symbols: int, horizon: Horizon, thin: bool, net: bool) -> None:
     bars = make_bars(seed, symbols, intraday=False, thin=thin)
-    r = Backtest(random_strategy(seed, horizon), bars).run()
+    pcfg = PortfolioConfig(net_pending_sells=net)
+    r = Backtest(random_strategy(seed, horizon), bars, portfolio=pcfg).run()
     check_invariants(r, horizon, liquid=not thin)

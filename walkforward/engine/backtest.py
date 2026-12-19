@@ -8,6 +8,11 @@ Per clock tick (bar timestamp):
 4. Show the strategy everything up to this bar and ask for a decision; apply its cancel requests.
 5. Turn the decision into orders, enforce limits (position size, gross exposure, no shorts,
    no new intraday exposure near the close), and submit; they can fill from the next bar.
+   By default a buy's gross room is the current portfolio's, before the same decision's sells
+   fill. With `portfolio.net_pending_sells` (opt-in, long-only) the decision's reducing orders
+   are checked first and count as filled, as do pending orders; at the fill (step 2) buys may
+   then only spend the gross room left before that tick's fills plus what its filled sells
+   raised, so a sell that does not fill (halt, missing bar, volume cap) frees nothing.
 6. Engine-forced exits: flatten intraday strategies before the session's close (5 minutes
    by default, from the calendar so half-days are right; their pending orders are cancelled
    too) and close any position about to exceed the maximum holding period. Both are market
@@ -156,7 +161,7 @@ class Backtest:
                 prev_session = tick.session
             bars = self.store.bars_at(tick.index, tick.timestamp)
             held = {s: p.quantity for s, p in self.portfolio.positions.items()}
-            for fill in self.broker.process(bars, self.portfolio.cash, held):
+            for fill in self.broker.process(bars, self._fill_cash(), held):
                 self.portfolio.apply_fill(fill, tick.session)
             self.portfolio.mark(tick.timestamp, {b.symbol: b.close for b in bars})
             self.view._advance(tick.timestamp)
@@ -180,6 +185,18 @@ class Backtest:
             time.perf_counter() - started,
             self.ctx.messages,
         )
+
+    def _fill_cash(self) -> float:
+        """Cash the broker may spend on this tick's buys (it adds each filled sell's proceeds first).
+
+        With `net_pending_sells`, also capped by the gross room before this tick's fills, so buys get
+        only the room left plus what the sells that actually filled raised.
+        """
+        cash = self.portfolio.cash
+        if not self.pcfg.net_pending_sells or self.strategy.benchmark:
+            return cash
+        room = self.pcfg.max_gross_exposure * self.portfolio.equity() - self.portfolio.gross_exposure()
+        return min(cash, max(room, 0.0))
 
     def _refresh_context(self, tick: Tick | None) -> None:
         c = self.ctx
@@ -246,12 +263,7 @@ class Backtest:
             return []
         if isinstance(decision, dict):
             return self._orders_from_targets(decision, tick)
-        out = []
-        for order in decision:
-            checked = self._check_order(order, tick)
-            if checked is not None:
-                out.append(checked)
-        return out
+        return self._check_batch(list(decision), tick)
 
     def _orders_from_targets(self, targets: dict[str, float], tick: Tick) -> list[Order]:
         """Target weights (fraction of equity) -> orders. Symbols not listed are closed."""
@@ -264,12 +276,40 @@ class Backtest:
         raw, issues = rebalance_orders(weights, positions, equity, self._last_price, self.pcfg)
         for issue in issues:
             self._reject(tick, issue.symbol, issue.detail, issue.requested, issue.allowed)
-        orders: list[Order] = []
-        for order in raw:
-            checked = self._check_order(order, tick)
-            if checked is not None:
-                orders.append(checked)
-        return orders
+        return self._check_batch(raw, tick)
+
+    def _increases(self, order: Order) -> bool:
+        current = self.portfolio.quantity(order.symbol)
+        return abs(current + order.side.sign * order.quantity) > abs(current) + QTY_EPSILON
+
+    def _check_batch(self, orders: list[Order], tick: Tick) -> list[Order]:
+        """Check one decision's orders; returns the accepted ones in decision order.
+
+        Default: each order is checked against the current portfolio. With `net_pending_sells`, orders
+        that reduce exposure are checked first, and the gross room of each order that adds exposure
+        counts pending orders and this decision's already-accepted orders as filled.
+        """
+        if not self.pcfg.net_pending_sells:
+            return [c for o in orders if (c := self._check_order(o, tick)) is not None]
+        projected = {s: p.quantity for s, p in self.portfolio.positions.items()}
+        for o in self.broker.open_orders():
+            projected[o.symbol] = projected.get(o.symbol, 0.0) + o.side.sign * o.remaining
+        gross = self.portfolio.gross_exposure()
+        for symbol, qty in list(projected.items()):
+            projected[symbol] = max(qty, 0.0)  # long-only: a sell never takes a position below zero
+            price = self._last_price(symbol) or 0.0
+            gross += (projected[symbol] - abs(self.portfolio.quantity(symbol))) * price
+        accepted: dict[int, Order] = {}
+        for i in sorted(range(len(orders)), key=lambda k: self._increases(orders[k])):  # sells first
+            checked = self._check_order(orders[i], tick, gross=gross)
+            if checked is None:
+                continue
+            accepted[i] = checked
+            symbol = checked.symbol
+            before = projected.get(symbol, 0.0)
+            projected[symbol] = max(before + checked.side.sign * checked.quantity, 0.0)
+            gross += (projected[symbol] - before) * (self._last_price(symbol) or 0.0)
+        return [accepted[i] for i in sorted(accepted)]
 
     def _clip_targets(self, targets: dict[str, float], tick: Tick) -> dict[str, float]:
         """Apply the no-short, per-position and gross limits to target weights (logging each cut)."""
@@ -278,14 +318,17 @@ class Backtest:
             self._reject(tick, issue.symbol, issue.detail, issue.requested, issue.allowed)
         return weights
 
-    def _check_order(self, order: Order, tick: Tick) -> Order | None:
-        """Enforce limits on one strategy order; may reduce its quantity. None if rejected."""
+    def _check_order(self, order: Order, tick: Tick, gross: float | None = None) -> Order | None:
+        """Enforce limits on one strategy order; may reduce its quantity. None if rejected.
+
+        `gross`: the gross exposure its room is measured against (default: the current portfolio's).
+        """
         symbol = order.symbol
         if symbol not in self.store.rows:
             self._reject(tick, symbol, "unknown symbol", order.quantity, 0.0)
             return None
         current = self.portfolio.quantity(symbol)
-        increases = abs(current + order.side.sign * order.quantity) > abs(current) + QTY_EPSILON
+        increases = self._increases(order)
         if increases and self._in_flatten_window(tick):
             self._reject(tick, symbol, "new intraday exposure too close to the close", order.quantity, 0.0)
             return None
@@ -299,7 +342,8 @@ class Backtest:
         if increases and price and not self.strategy.benchmark:
             equity = self.portfolio.equity()
             room = self.pcfg.max_position_fraction * equity / price - abs(current)
-            gross_room = (self.pcfg.max_gross_exposure * equity - self.portfolio.gross_exposure()) / price
+            now = self.portfolio.gross_exposure() if gross is None else gross
+            gross_room = (self.pcfg.max_gross_exposure * equity - now) / price
             qty = min(qty, max(0.0, room), max(0.0, gross_room))
         if not self.pcfg.fractional_shares:
             qty = float(math.floor(qty + 1e-9))

@@ -1,0 +1,22 @@
+# Sells-first rebalance on the champion (pre-registered; docs/research_journal/2026-12-19-sells-first-rebalance.md).
+# configs/strategies/xs_reversal.yaml unchanged except portfolio.net_pending_sells.
+name: xs_reversal_long_sellsfirst
+description: Every few sessions, buy the universe's 10 worst performers over the last few sessions (long only).
+strategy: xs_reversal
+params:
+  lookback_sessions: 3
+  n_long: 10
+  hold_sessions: 3
+  gross: 1.0
+  min_price: 10.0
+symbols: universe
+timeframe: 1Day
+feed: sip
+start: 2016-05-02          # the universe starts in April 2016 (60 sessions of history needed)
+warmup_sessions: 10
+seed: 7
+sweep:
+  lookback_sessions: [1, 3, 5]
+  hold_sessions: [1, 3, 5]
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}
+portfolio: {net_pending_sells: true}   # buys' gross room nets the rebalance's sells (engine, opt-in)

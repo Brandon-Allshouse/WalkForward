@@ -11,7 +11,7 @@ from tests.engine.conftest import CAL, Scripted, bars_from, daily, minutes, once
 from walkforward.config import CostConfig, ExecutionConfig, PortfolioConfig
 from walkforward.data.bars import Timeframe
 from walkforward.data.sources.base import ACTION_COLUMNS
-from walkforward.engine.backtest import Backtest
+from walkforward.engine.backtest import Backtest, BacktestResult
 from walkforward.engine.costs import DefaultCostModel
 from walkforward.engine.dataview import DataView, LookaheadError
 from walkforward.engine.orders import Order, OrderStatus, OrderType, Side, TimeInForce
@@ -396,3 +396,123 @@ def test_market_volume_reaches_the_broker() -> None:
 
     assert buys(bars) == [40, 40, 10]  # capped at each bar's 40 shares
     assert buys(bars.assign(market_volume=2_000.0)) == [90]
+
+
+# ---------------------------------------------------------------- sells-first rebalance (net_pending_sells)
+HALF = {"max_position_fraction": 0.5, "min_rebalance_fraction": 0.0}
+
+
+def _rotate(ctx: Context, data: DataView) -> Decision:
+    """Day 0: A and C at 50% each (fully invested). Day 1: rotate A into B, keep C."""
+    if ctx.session == DAYS[0]:
+        return {"A": 0.5, "C": 0.5}
+    if ctx.session == DAYS[1]:
+        return {"B": 0.5, "C": 0.5}
+    return None
+
+
+def _rotation_bars(a_volume_day2: float = 1e6, a_halted_day2: bool = False) -> pd.DataFrame:
+    """A, B, C flat at 100 for four sessions; A's bar on the rebalance's fill day can be thin or missing."""
+    a_days = [d for d in DAYS[:4] if not (a_halted_day2 and d == DAYS[2])]
+    return pd.concat(
+        [
+            *(daily("A", [d], [100.0], volume=a_volume_day2 if d == DAYS[2] else 1e6) for d in a_days),
+            daily("B", DAYS[:4], [100.0] * 4),
+            daily("C", DAYS[:4], [100.0] * 4),
+        ]
+    )
+
+
+def _rotation(
+    net: bool, a_volume_day2: float = 1e6, a_halted_day2: bool = False, **limits: float
+) -> BacktestResult:
+    pcfg = PortfolioConfig.model_validate({**HALF, "net_pending_sells": net, **limits})
+    bars = _rotation_bars(a_volume_day2, a_halted_day2)
+    return Backtest(Scripted(_rotate), bars, cost_model=FREE, portfolio=pcfg).run()
+
+
+def test_rebalance_buys_are_rejected_before_the_sells_fill_by_default() -> None:
+    """The mechanism behind the champion's ~70% invested: fully invested, a rebalance that sells A and
+    buys B of the same size has its buy checked against today's gross (100%), so B is rejected."""
+    r = _rotation(net=False)
+    assert r.portfolio.quantity("A") == 0  # the sell went through...
+    assert r.portfolio.quantity("B") == 0  # ...the buy did not
+    assert r.portfolio.quantity("C") == 500
+    assert r.portfolio.cash == pytest.approx(50_000.0)  # half the account idle until the next rebalance
+    (rej,) = [x for x in r.rejections if x.symbol == "B"]
+    assert (rej.detail, rej.requested, rej.allowed) == ("order exceeds limits", 500.0, 0.0)
+
+
+def test_net_pending_sells_lets_the_rebalance_stay_invested() -> None:
+    r = _rotation(net=True)
+    assert r.portfolio.quantity("A") == 0
+    assert r.portfolio.quantity("B") == 500  # $50k of A sold at 100 buys 500 B at 100
+    assert r.portfolio.quantity("C") == 500
+    assert r.portfolio.cash == pytest.approx(0.0)
+    assert r.rejections == []
+    day2 = [(f.symbol, f.side, f.quantity) for f in r.portfolio.fills if f.timestamp.day == DAYS[2].day]
+    assert day2 == [("A", Side.SELL, 500), ("B", Side.BUY, 500)]  # same bar, the sell first
+
+
+def test_net_pending_sells_a_sell_that_does_not_fill_frees_nothing() -> None:
+    """A halted on the rebalance's fill bar: its sell can't fill, so B's buy (accepted at the decision)
+    gets no cash at the fill; nothing is bought on leverage."""
+    r = _rotation(net=True, a_halted_day2=True)
+    assert r.portfolio.quantity("A") == 500
+    assert r.portfolio.quantity("B") == 0
+    assert (r.equity["gross"] <= r.equity["equity"] + 1e-6).all()
+
+
+def test_net_pending_sells_partial_sell_trims_the_buy_and_gross_cap_holds() -> None:
+    """Gross capped at 80% (40% + 40%, $20k cash). A's volume caps its sell at 10% of 2,000 = 200 shares:
+    the fill-time room is 80k - 80k = 0 plus what the sale raised: 200 x (100 - 45 bps participation
+    penalty, 10% of the bar is 9 points over the 1% threshold at 5 bps each) = $19,910, so B gets 199
+    shares, not 400 (and the $20k of cash stays idle: spending it would break the 80% cap)."""
+    r = _rotation(net=True, a_volume_day2=2_000.0, max_position_fraction=0.4, max_gross_exposure=0.8)
+    day2 = [(f.symbol, f.quantity) for f in r.portfolio.fills if f.timestamp.day == DAYS[2].day]
+    assert day2 == [("A", 200), ("B", 199)]
+    assert r.portfolio.cash >= 20_000.0 - 1e-6
+    assert (r.equity["gross"] <= 0.8 * r.equity["equity"] + 1e-6).all()
+
+
+def test_net_pending_sells_order_lists_check_sells_first_and_count_pending_orders() -> None:
+    bars = pd.concat([daily(s, DAYS[:4], [100.0] * 4) for s in ("A", "B", "C")])
+    pcfg = PortfolioConfig(max_position_fraction=1.0, net_pending_sells=True)
+
+    def script(ctx: Context, data: DataView) -> Decision:
+        if ctx.session == DAYS[0]:
+            return [Order("A", Side.BUY, 1000)]  # fully invested in A
+        if ctx.session == DAYS[1]:
+            # The buy comes first in the list; the sell is still checked (and counted) first.
+            return [
+                Order("B", Side.BUY, 400),
+                Order("A", Side.SELL, 600),
+                Order("C", Side.BUY, 200, OrderType.LIMIT, limit_price=50.0, tif=TimeInForce.GTC),
+            ]
+        if ctx.session == DAYS[2]:
+            return [Order("B", Side.BUY, 300)]  # C's resting limit still claims 200 x $100 of room
+        return None
+
+    r = Backtest(Scripted(script), bars, cost_model=FREE, portfolio=pcfg).run()
+    sent = [o for o in r.orders if o.submitted_at is not None]
+    # Day 1: A 1,000 -> 400 after its sell frees $60k: B 400 ($40k) and C 200 ($20k) fit, in list order.
+    assert [(o.symbol, o.quantity) for o in sent[1:4]] == [("B", 400), ("A", 600), ("C", 200)]
+    assert r.portfolio.quantity("A") == 400
+    assert r.portfolio.quantity("B") == 400
+    # Day 2: A $40k + B $40k + C's resting $20k limit = 100% gross: no room for 300 more B.
+    assert [(x.symbol, x.detail) for x in r.rejections] == [("B", "order exceeds limits")]
+    # Default: day 1's buys see 100% gross and are rejected; day 2's B buy gets the idle cash instead.
+    off = Backtest(
+        Scripted(script), bars, cost_model=FREE, portfolio=PortfolioConfig(max_position_fraction=1.0)
+    ).run()
+    assert off.portfolio.quantity("B") == 300
+    assert {x.symbol for x in off.rejections} == {"B", "C"}
+
+
+def test_net_pending_sells_ignored_by_benchmarks_and_needs_long_only() -> None:
+    bars = daily("SPY", DAYS[:3], [100.0] * 3)
+    pcfg = PortfolioConfig(net_pending_sells=True)
+    r = Backtest(BuyAndHold("SPY"), bars, cost_model=FREE, portfolio=pcfg).run()
+    assert r.portfolio.quantity("SPY") > 0
+    with pytest.raises(ValueError, match="long-only"):
+        PortfolioConfig(net_pending_sells=True, shorting_enabled=True)
