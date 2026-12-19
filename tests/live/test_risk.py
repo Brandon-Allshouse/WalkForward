@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 
 import pytest
@@ -104,6 +105,41 @@ def test_reducing_orders_skip_exposure_limits() -> None:
 
 def test_pending_sells_on_other_symbols_do_not_add_gross() -> None:
     assert rule(intent(qty=50), ctx({"B": 950}, orders=[working("B", Side.SELL, 100)])) is None
+
+
+NET = LIMITS.model_copy(update={"net_pending_sells": True})
+
+
+def test_rebalance_buy_is_vetoed_before_its_sells_fill_by_default() -> None:
+    """Fully invested (B: 1,000 x $100 = 1.0x) with a working sell of 500 B for today: buying $5k of A
+    counts all of B, 1.05x > 1.0x, so it is vetoed (today's paper behaviour)."""
+    sell_b = working("B", Side.SELL, 500)
+    assert rule(intent(qty=50), ctx({"B": 1_000}, orders=[sell_b])) == "gross"
+    assert "net_pending_sells" not in LIMITS.model_dump()  # off: left out of dumps (hashes unchanged)
+
+
+def test_net_pending_sells_counts_todays_working_sells_as_filled() -> None:
+    rm = RiskManager(NET)
+    sell_b = working("B", Side.SELL, 500)
+    assert rule(intent(qty=50), ctx({"B": 1_000}, orders=[sell_b]), rm) is None  # 0.5x + 0.05x
+    assert rule(intent(qty=110), ctx({"B": 1_000}, orders=[sell_b]), rm) == "position"  # 11%: others stay
+    # Edge: B 500 left + A 500 = exactly 1.0x passes; one more share does not.
+    big = NET.model_copy(update={"max_position_fraction": 1.0, "max_order_value": 1e9})
+    rm_big = RiskManager(big)
+    assert rule(intent(qty=500), ctx({"B": 1_000}, orders=[sell_b]), rm_big) is None
+    assert rule(intent(qty=501), ctx({"B": 1_000}, orders=[sell_b]), rm_big) == "gross"
+    # A sell for another session does not count; nor does more than is held (never below flat).
+    yesterday = replace(sell_b, session=date(2027, 1, 1))
+    assert rule(intent(qty=50), ctx({"B": 1_000}, orders=[yesterday]), rm) == "gross"
+    oversold = working("B", Side.SELL, 1_500)
+    assert rule(intent(qty=500), ctx({"B": 1_000}, orders=[oversold]), rm_big) is None
+
+
+def test_net_pending_sells_leaves_shorts_alone() -> None:
+    """A working sell on a short adds exposure: still counted (shorting enabled)."""
+    c = ctx({"B": -900}, orders=[working("B", Side.SELL, 50)])
+    c = RiskContext(c.equity, c.buying_power, c.positions, c.prices, c.open_orders, c.tradable, True)
+    assert rule(intent(qty=60), c, RiskManager(NET)) == "gross"  # 900 + 50 + 60 shares x $100 > $100k
 
 
 def test_shorting_enabled_allows_short() -> None:

@@ -72,6 +72,24 @@ class PortfolioConfig(StrictModel):
     intraday_flatten_minutes_before_close: int = Field(default=5, ge=1)
     # Target weights: skip resizing a held position (same side) by less than this fraction of equity.
     min_rebalance_fraction: float = Field(default=0.0, ge=0, le=0.1)
+    # Sells-first rebalance (opt-in): a buy's gross-exposure room counts the sells sent with it (and
+    # pending ones) as already done; at the fill, buys only get the room the sells that actually filled
+    # freed. Off: the room is the current portfolio's, before that rebalance's sells (the original rule).
+    net_pending_sells: bool = False
+
+    @model_serializer(mode="wrap")
+    def _drop_default_net_pending_sells(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Leave `net_pending_sells` out when off, so resolved configs from before it keep their hashes."""
+        data: dict[str, Any] = handler(self)
+        if not data.get("net_pending_sells"):
+            data.pop("net_pending_sells", None)
+        return data
+
+    @model_validator(mode="after")
+    def _check_net_pending_sells(self) -> PortfolioConfig:
+        if self.net_pending_sells and self.shorting_enabled:
+            raise ValueError("net_pending_sells is long-only: it needs shorting_enabled false")
+        return self
 
 
 class CostConfig(StrictModel):
@@ -267,6 +285,17 @@ class RiskLimits(StrictModel):
     max_gross_exposure: float = Field(default=1.0, gt=0, le=1)  # 1x: no leverage, even on a margin account
     price_collar: float = Field(default=0.03, gt=0, lt=1)  # limit price at most 3% from the last trade
     max_daily_loss: float = Field(default=0.03, gt=0, lt=1)  # fraction of start-of-day equity: flatten, halt
+    # Opt-in: the gross check counts working sells sent for the same session (e.g. the rebalance's exits,
+    # sent before its buys) as filled. Off: every held share counts until its sell fills.
+    net_pending_sells: bool = False
+
+    @model_serializer(mode="wrap")
+    def _drop_default_net_pending_sells(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Leave `net_pending_sells` out when off, so sleeve configs from before it keep their hashes."""
+        data: dict[str, Any] = handler(self)
+        if not data.get("net_pending_sells"):
+            data.pop("net_pending_sells", None)
+        return data
 
 
 class LiveOrderType(StrEnum):

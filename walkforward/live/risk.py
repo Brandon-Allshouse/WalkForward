@@ -9,6 +9,10 @@ Rules: tradable and active asset (halted/LULD-paused symbols show as not tradabl
 price exists, limit price inside the collar around the last trade, no market orders that add
 exposure, no shorts unless enabled, max order value, max position, max gross exposure (1x: no
 leverage), buying power, max orders per minute.
+
+Gross exposure counts every held share until its sell fills. With `net_pending_sells` (opt-in, off by
+default) a long's working sells for the same session count as filled, so a rebalance's buys fit once
+its exits are at the broker (they must be sent first). Buying power is still checked as before.
 """
 
 from __future__ import annotations
@@ -105,7 +109,13 @@ class RiskManager:
                 "position",
                 f"{sym} would be {weight:.1%} of equity (max {lim.max_position_fraction:.0%})",
             )
-        gross = sum(abs(q) * ctx.prices.get(s, 0.0) for s, q in ctx.positions.items() if s != sym)
+        held = dict(ctx.positions)
+        if lim.net_pending_sells:  # working sells of longs for this session count as filled (to flat)
+            for o in ctx.open_orders:
+                long = held.get(o.symbol, 0.0)
+                if o.symbol != sym and o.side.sign < 0 and o.session == intent.session and long > 0:
+                    held[o.symbol] = max(long - o.remaining, 0.0)
+        gross = sum(abs(q) * ctx.prices.get(s, 0.0) for s, q in held.items() if s != sym)
         for o in ctx.open_orders:  # working orders on other symbols that add exposure
             if o.symbol != sym and _adds(o, ctx.positions):
                 gross += o.remaining * ctx.prices.get(o.symbol, o.limit_price or 0.0)
