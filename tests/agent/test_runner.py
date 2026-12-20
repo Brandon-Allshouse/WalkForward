@@ -81,16 +81,16 @@ def test_a_successful_run_is_launched_parsed_and_logged(cfg: AgentConfig, root: 
     fake = FakeClaude(result())
     runner = make(cfg, root, tmp_path, fake)
     r = runner.run("weekly", cwd=tmp_path)
-    assert (r.outcome, r.cost_usd, r.turns, r.duration_s, r.model) == ("ok", 1.75, 33, 540.0, "sonnet")
+    assert (r.outcome, r.cost_usd, r.turns, r.duration_s, r.model) == ("ok", 1.75, 33, 540.0, "opus")
     assert r.note == "Tested 2 hypotheses;\\n none passed."
     [call] = fake.calls
     argv = call["argv"]
     assert argv[:3] == ["claude", "-p", "do research"]
     flags = dict(zip(argv[3::2], argv[4::2], strict=False))
-    assert flags["--model"] == "sonnet"
+    assert flags["--model"] == "opus"
     assert flags["--permission-mode"] == "dontAsk"
-    assert flags["--max-turns"] == "60"
-    assert flags["--max-budget-usd"] == "3"
+    assert flags["--max-turns"] == "100"
+    assert flags["--max-budget-usd"] == "8"
     assert flags["--append-system-prompt-file"] == str(root / "AGENT.md")
     assert flags["--settings"] == str(root / "settings.json")
     assert "Bash(wf *)" in flags["--allowedTools"].split(",")
@@ -144,9 +144,9 @@ def test_caps_and_errors(cfg: AgentConfig, root: Path, tmp_path: Path) -> None:
 
 def test_a_timeout_counts_at_the_cap(cfg: AgentConfig, root: Path, tmp_path: Path) -> None:
     r = make(cfg, root, tmp_path, FakeClaude(timeout=True)).run("weekly")
-    assert (r.outcome, r.cost_usd) == ("timeout", 3.0)
+    assert (r.outcome, r.cost_usd) == ("timeout", 8.0)
     assert "killed after 120 min" in r.note
-    assert Registry(tmp_path / "r.db").agent_spend(2027, 3) == 3.0
+    assert Registry(tmp_path / "r.db").agent_spend(2027, 3) == 8.0
 
 
 def test_setup_errors(cfg: AgentConfig, root: Path, tmp_path: Path) -> None:

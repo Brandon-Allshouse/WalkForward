@@ -153,7 +153,7 @@ def test_models(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 def test_agent(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     at = page("agent", wf_root, monkeypatch, now=datetime.fromisoformat("2027-01-31T20:00:00+00:00"))
     assert not at.exception
-    assert [m.value for m in at.metric] == ["$0.15", "$15.00", "1.0%"]
+    assert [m.value for m in at.metric] == ["$0.15", "$80.00", "0.2%"]
     assert len(at.dataframe[0].value) == 2
     (wf_root / "experiments" / "registry.db").unlink()
     assert [i.value for i in page("agent", wf_root, monkeypatch).info] == ["No agent runs yet."]

@@ -189,8 +189,12 @@ class AgentConfig(StrictModel):
         ]
     )
     timeout_minutes: int = Field(default=120, ge=1)  # killed after this; its cost counted at the cap
-    # `wf agent run --scheduled`: the weekly research run, after Saturday's digest (paper.timezone)
-    weekday: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] = "sun"
+    # `wf agent run --scheduled`: the research runs, after Saturday's digest (paper.timezone); one day
+    # or a list of days (e.g. [wed, sun]), each at `hour`
+    weekday: (
+        Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+        | list[Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"]]
+    ) = "sun"
     hour: int = Field(default=8, ge=0, le=23)
     runs_log_dir: Path = Path("logs/agent")  # each run's raw JSON output
 
@@ -199,7 +203,15 @@ class AgentConfig(StrictModel):
         for name, run in (("weekly", self.weekly), ("triage", self.triage)):
             if run.max_budget_usd > self.monthly_budget_usd:
                 raise ValueError(f"agent.{name}.max_budget_usd exceeds the monthly budget")
+        days = self.weekday if isinstance(self.weekday, list) else [self.weekday]
+        if not days or len(set(days)) != len(days):
+            raise ValueError("agent.weekday: give at least one day, each once")
         return self
+
+    @property
+    def days(self) -> str:
+        """The scheduled days as a cron day-of-week field, e.g. `wed,sun`."""
+        return self.weekday if isinstance(self.weekday, str) else ",".join(self.weekday)
 
 
 class EvaluatorConfig(StrictModel):

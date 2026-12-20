@@ -313,7 +313,7 @@ The LLM is used only where it adds something code can't: forming hypotheses and 
 - A Docker service `agent` runs Claude Code headless:
   ```bash
   claude -p "$(cat agent/prompts/weekly_research.md)" \
-    --model sonnet \
+    --model opus \
     --append-system-prompt-file agent/AGENT.md \
     --settings agent/settings.json \
     --permission-mode dontAsk --permission-prompts none \
@@ -344,7 +344,7 @@ Defaults in `configs/system.yaml`, all adjustable:
 | Control | Default |
 |---|---|
 | Scheduled LLM runs | 1 per week |
-| Model | `sonnet` for research; `haiku` for event-triggered triage runs |
+| Model | `opus` for research (`sonnet` if usage runs high); `haiku` for event-triggered triage runs |
 | Max turns per run | 60 (triage: 15) |
 | Max cost per run (`--max-budget-usd`) | $3 (triage: $0.50) |
 | **Hard monthly budget** | **$15** |
