@@ -35,7 +35,7 @@ def test_budget(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         "weekly", "sonnet", 2.25, 41, 600, "ok", "2 hypotheses", at=now
     )
     result = runner.invoke(app, ["agent", "budget"])
-    assert "spent $2.25 of $15.00" in result.output
+    assert "spent $2.25 of $80.00" in result.output
     assert "2027-03-15 12:00 weekly  sonnet   $ 2.25  41 turns  10.0 min  ok  2 hypotheses" in result.output
 
 
@@ -123,11 +123,14 @@ def test_scheduled_service(service, monkeypatch: pytest.MonkeyPatch) -> None:  #
     monkeypatch.setattr(cli, "build_agent_scheduler", lambda system, job: Sched(job))
     result = runner.invoke(app, ["agent", "run", "--scheduled"])
     assert result.exit_code == 0, result.output
-    assert "weekly research run on sun at 08:00" in result.output
+    assert "research runs on wed,sun at 20:00" in result.output
     assert "stopped" in result.output
     [job] = real(service, lambda: None).get_jobs()
-    assert "day_of_week='sun'" in str(job.trigger)
-    assert "hour='8'" in str(job.trigger)
+    assert "day_of_week='wed,sun'" in str(job.trigger)
+    assert "hour='20'" in str(job.trigger)
+    one_day = service.model_copy(update={"agent": service.agent.model_copy(update={"weekday": "sun"})})
+    [single] = real(one_day, lambda: None).get_jobs()
+    assert "day_of_week='sun'" in str(single.trigger)
 
 
 def test_environment_reads_dotenv_under_the_process(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -3,7 +3,7 @@
 wf agent budget        this month's spend against the hard budget, and the gate for the next run (§9.5)
 wf agent snapshot      refresh data/research: data cut at the research cutoff, the agent's only data (§9.4)
 wf agent run [--mode]  one budget-gated headless run now (weekly research or triage) (§9.3)
-wf agent run --scheduled   the agent container's service: the weekly run on agent.weekday/hour
+wf agent run --scheduled   the agent container's service: research runs on agent.weekday/hour
 wf agent settings      write agent/settings.json: deny rules from the protected-path list (§9.4)
 """
 
@@ -114,7 +114,7 @@ def _run_once(
 def build_agent_scheduler(system: SystemConfig, job: Callable[[], object]) -> BlockingScheduler:
     a, tz = system.agent, system.paper.timezone
     sched = BlockingScheduler(timezone=tz)
-    trigger = CronTrigger(day_of_week=a.weekday, hour=a.hour, minute=0, timezone=tz)
+    trigger = CronTrigger(day_of_week=a.days, hour=a.hour, minute=0, timezone=tz)
     sched.add_job(job, trigger, id="weekly", max_instances=1, coalesce=True, misfire_grace_time=3600)
     return sched
 
@@ -152,9 +152,7 @@ def run(
             _run_once(system, "weekly", workdir, root, clone_url)
 
     sched = build_agent_scheduler(system, job)
-    typer.echo(
-        f"agent service running: weekly research run on {system.agent.weekday} at {system.agent.hour:02d}:00"
-    )
+    typer.echo(f"agent service running: research runs on {system.agent.days} at {system.agent.hour:02d}:00")
     try:
         sched.start()
     except (KeyboardInterrupt, SystemExit):

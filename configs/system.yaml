@@ -85,21 +85,23 @@ execution:
 agent:
   autonomy: propose            # off | propose | auto_shadow; propose (a human merges) for the first ~4 weeks (§17 M7)
   auth: subscription           # subscription | api
-  scheduled_runs_per_week: 1
-  weekly:
-    model: sonnet
-    max_turns: 60
-    max_budget_usd: 3.0
+  scheduled_runs_per_week: 2
+  weekly:                      # each scheduled research run (Wed and Sun)
+    model: opus
+    max_turns: 100
+    max_budget_usd: 8.0
   triage:
     model: haiku
     max_turns: 15
     max_budget_usd: 0.5
-  monthly_budget_usd: 15.0
+  monthly_budget_usd: 80.0     # notional on the subscription; ~9 runs x $8 cap
   max_event_runs_per_month: 2
   max_trials_per_session: 50
   unproductive_weeks_before_alert: 3
   research_dir: data/research  # the agent's only data: data/ cut at the research cutoff
   snapshot_hour: 2             # nightly refresh by the retrainer service (ET)
+  weekday: [wed, sun]          # research runs, evenings after the close and the 17:30 review (ET)
+  hour: 20
 
 evaluator:
   max_evaluations_per_month: 4

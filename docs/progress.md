@@ -1,6 +1,6 @@
 # Progress
 
-## Current status (2026-12-18)
+## Current status (2026-12-20)
 
 - Milestones 0-7 merged; milestone 8 (dashboard) in its lean version (eight pages); 9 and 10 not started.
 - Paper sleeves: `xs_reversal_long` (champion, daily), `orb_probe` (intraday execution probe: collects real
@@ -13,7 +13,10 @@
   under-investment). Sells-first rebalance (2026-12-19): opt-in `portfolio.net_pending_sells` (engine) and
   `risk.net_pending_sells` (paper) fix the ~70% invested rebalance (0.92 invested) but lower the walk-forward
   Sharpe (0.55 vs 0.67, t -0.23): falsified, both flags off, paper unchanged (a lead at fixed 3/3 only).
-  Registry trial count 14,156. Open question: real stock costs (`wf costs calibrate` at 200 marketable fills).
+  Agent 2026-12-20: staggered reversal falsified (Sharpe 0.45). Registry trial count 14,496.
+- Research agent: Wed and Sun 20:00 ET on Opus, 2-3 hypotheses a run ($8 and 100 turns a run, $80 a month,
+  notional on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high).
+- Open question: real stock costs (`wf costs calibrate` at 200 marketable fills).
 
 The sections below are the build log, oldest first.
 
