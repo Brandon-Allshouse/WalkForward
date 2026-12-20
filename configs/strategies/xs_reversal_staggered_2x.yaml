@@ -1,0 +1,21 @@
+# Staggered reversal at 2x costs (journal 2026-12-20-staggered-reversal).
+name: xs_reversal_staggered_2x
+description: Champion signal as 3 overlapping sub-portfolios, one re-picked each session (long only), 2x costs.
+strategy: xs_reversal_staggered
+params:
+  lookback_sessions: 3
+  n_long: 10
+  hold_sessions: 3
+  gross: 1.0
+  min_price: 10.0
+symbols: universe
+timeframe: 1Day
+feed: sip
+start: 2016-05-02
+warmup_sessions: 10
+seed: 7
+sweep:
+  lookback_sessions: [1, 3, 5]
+  hold_sessions: [1, 3, 5]
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}
+costs: {multiplier: 2.0}

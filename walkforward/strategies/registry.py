@@ -21,6 +21,7 @@ from walkforward.strategies.rsi2 import Rsi2Reversion
 from walkforward.strategies.vwap_reversion import VwapReversion
 from walkforward.strategies.xs_reversal import XsReversal
 from walkforward.strategies.xs_reversal_entry import XsReversalEntry
+from walkforward.strategies.xs_reversal_staggered import XsReversalStaggered
 
 STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
     "buy_hold": BuyAndHold,
@@ -33,6 +34,7 @@ STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
     "overnight": OvernightDrift,
     "xs_reversal": XsReversal,
     "xs_reversal_entry": XsReversalEntry,
+    "xs_reversal_staggered": XsReversalStaggered,
     "model": ModelStrategy,
 }
 
