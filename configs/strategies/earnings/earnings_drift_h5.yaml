@@ -1,0 +1,21 @@
+# Post-earnings announcement drift on SEC 8-K Item 2.02 filings (primary hold). Pre-registered:
+# docs/research_journal/2026-12-21-earnings-drift.md. Fixed parameters (no sweep): the walk-forward test
+# windows trade them as they are.
+name: earnings_drift_h5
+description: Post-earnings drift, buying large caps that beat SPY by 3%+ on their 8-K earnings day, hold 5 sessions.
+strategy: earnings_drift
+params:
+  min_excess_reaction: 0.03
+  hold_sessions: 5
+  max_positions: 10
+  weight: 0.10
+  min_price: 10.0
+  market_symbol: SPY
+  earnings_config: configs/earnings.yaml
+symbols: universe
+timeframe: 1Day
+feed: sip
+start: 2016-05-02
+warmup_sessions: 10
+seed: 7
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

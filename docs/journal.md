@@ -8,6 +8,16 @@ Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one line each here, newest first. Every result is after
 costs, out of sample, at or before the research cutoff.
 
+- 2026-12-21 [phase-averaged champion](research_journal/2026-12-21-phase-averaged-champion.md): the champion
+  walk-forward at 15 pre-registered warm-ups (10-24 sessions: every rebalance phase of holds 3 and 5 once), 1x
+  and 2x, combined with the new `wf phases` (equal-weight book of the phases' daily returns). **New reference:
+  Sharpe 0.68 at 1x, 0.52 at 2x** (mean single phase 0.59 / 0.45) vs SPY 0.86; single phases range 0.27-0.88
+  (1x) and -0.01-0.74 (2x). The stored 0.67 / 0.71 was a lucky phase at 2x. Trial count 22,031.
+- 2026-12-21 [post-earnings drift](research_journal/2026-12-21-earnings-drift.md): buy the day after an 8-K
+  earnings filing whose reaction beat SPY by 3%+ (first 8-K per ticker per quarter, intraday filings excluded,
+  point-in-time `EarningsStore` read), hold 5 (variant 3) sessions, `earnings_drift`. Falsified: Sharpe 0.38 /
+  0.30 (hold 3: 0.45 / 0.34) at 1x / 2x vs SPY 0.86, paired t -1.24 (-1.00); +38 bps a trade net but no better
+  than random entries into the same names (44th / 84th percentile, 95th needed).
 - 2026-12-21 [volume-conditioned reversal](research_journal/2026-12-21-volume-reversal.md): the champion
   skipping losers whose lookback volume is above 2x (alternative 1.5x) their trailing 60-session median,
   refilled to 10 names (`xs_reversal_volume`). Falsified: Sharpe 0.36 / 0.27 and 0.46 / 0.41 at 1x / 2x vs the

@@ -32,6 +32,7 @@ def test_every_strategy_builds_with_defaults() -> None:
         "model",
         "opening_gap",
         "cash",
+        "earnings_drift",
         "live_model",
     }
 

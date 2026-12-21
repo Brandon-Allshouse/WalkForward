@@ -20,6 +20,7 @@ from walkforward.config import SystemConfig, load_run_config, load_system_config
 from walkforward.data import service
 from walkforward.data.corporate_actions import CacheMissError
 from walkforward.research.evaluator import EvaluatorError, evaluate
+from walkforward.research.phases import format_report, load_run, phase_average
 from walkforward.research.registry import Registry
 from walkforward.research.runner import Evaluation, Experiment, load_inputs, reproduce, resolve
 from walkforward.research.splits import HoldoutError
@@ -163,6 +164,18 @@ def compare(limit: Annotated[int, typer.Option(help="Rows to show.")] = 30) -> N
         registry = Registry(_system().research.registry)
         typer.echo(leaderboard_text(registry.leaderboard(), limit))
         typer.echo(f"trials logged: {registry.trial_count()}")
+
+    _guard(action)
+
+
+def phases_cmd(
+    run_ids: Annotated[list[str], typer.Argument(help="Run IDs: one strategy at several phases.")],
+) -> None:
+    """Phase-averaged result: each run, their spread, and the equal-weight book of their daily returns."""
+
+    def action() -> None:
+        runs_dir = _system().research.runs_dir
+        typer.echo(format_report(phase_average({r: load_run(r, runs_dir) for r in run_ids})))
 
     _guard(action)
 

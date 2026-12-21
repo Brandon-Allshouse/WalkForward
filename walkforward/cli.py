@@ -56,6 +56,7 @@ app.command("backtest")(research_cli.backtest)
 app.command("run")(research_cli.run)
 app.command("compare")(research_cli.compare)
 app.command("reproduce")(research_cli.reproduce_cmd)
+app.command("phases")(research_cli.phases_cmd)
 app.command("evaluate")(research_cli.evaluate_cmd)
 
 
