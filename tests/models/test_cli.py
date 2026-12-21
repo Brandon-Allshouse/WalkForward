@@ -13,6 +13,7 @@ from tests.features.test_market import ctx as market_ctx
 from tests.models.test_train import REPO, TODAY, fake_ctx, store_panel, write_set
 from walkforward.cli import app
 from walkforward.config import load_system_config
+from walkforward.data import service
 from walkforward.features import base as _base  # noqa: F401  (registry import order)
 from walkforward.models import cli
 from walkforward.models.train import Trainer
@@ -176,8 +177,8 @@ def test_retrain_command(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type:
     started: list[str] = []
 
     class Sched:
-        def __init__(self, job, snapshot_job) -> None:  # type: ignore[no-untyped-def]
-            self.jobs = [job, snapshot_job]
+        def __init__(self, *jobs) -> None:  # type: ignore[no-untyped-def]
+            self.jobs = jobs
 
         def start(self) -> None:
             for job in self.jobs:
@@ -185,7 +186,8 @@ def test_retrain_command(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type:
             started.append("ran")
             raise KeyboardInterrupt
 
-    monkeypatch.setattr(cli, "build_retrain_scheduler", lambda system, j, s: Sched(j, s))
+    monkeypatch.setattr(cli, "build_retrain_scheduler", lambda system, j, s, r, rc: Sched(j, s, r))
+    monkeypatch.setattr(cli, "refresh_data", lambda rc, resolve, today: [f"refreshed {today}"])
     monkeypatch.setattr(
         cli, "snapshot_now", lambda system, today: SimpleNamespace(line=lambda: "snapshot ok")
     )
@@ -194,6 +196,8 @@ def test_retrain_command(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type:
     assert "retrainer running: 1 config(s), first sat of each month" in result.output
     assert "research snapshot nightly at 02:00" in result.output
     assert "snapshot ok" in result.output
+    assert "news/earnings refresh mon-fri 21:30" in result.output
+    assert f"refreshed {cli._local_today(system)}" in result.output
     assert started == ["ran"]
     assert "stopped" in result.output
 
@@ -207,6 +211,12 @@ def test_retrain_schedule_and_once(env, monkeypatch: pytest.MonkeyPatch) -> None
         "snapshot",
     ]
     nightly = cli.build_retrain_scheduler(system, lambda: None, lambda: None).get_job("snapshot")
+    refresh = cli.build_retrain_scheduler(system, lambda: None, None, lambda: None).get_job("data_refresh")
+    when = str(refresh.trigger)  # configs/data_refresh.yaml defaults: weekdays 21:30 ET
+    assert "day_of_week='mon-fri'" in when
+    assert "hour='21'" in when
+    assert "minute='30'" in when
+    assert refresh.misfire_grace_time == 3600
     assert "hour='2'" in str(nightly.trigger)
     trigger = str(job.trigger)
     assert "day='1-7'" in trigger
@@ -221,3 +231,14 @@ def test_retrain_schedule_and_once(env, monkeypatch: pytest.MonkeyPatch) -> None
     )
     assert cli.retrain_once(system, [Path("x.yaml")], date(2027, 1, 2)) == ["done x.yaml"]
     assert closed == [True]
+
+
+def test_resolve_symbols_and_local_today(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    system, *_ = env
+    closed: list[bool] = []
+    monkeypatch.setattr(cli, "_context", lambda s: SimpleNamespace(close=lambda: closed.append(True)))
+    monkeypatch.setattr(service, "resolve_symbols", lambda ctx, spec: [spec.upper()])
+    assert cli._resolve_symbols("spy") == ["SPY"]
+    assert closed == [True]
+    today = cli._local_today(system)
+    assert abs((today - datetime.now(UTC).date()).days) <= 1

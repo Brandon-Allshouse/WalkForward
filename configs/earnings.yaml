@@ -1,0 +1,109 @@
+# Point-in-time earnings filings (`wf earnings fetch|status`, walkforward/data/earnings.py; validated by
+# EarningsConfig). Source: SEC EDGAR submissions index, 8-K / 8-K/A with Item 2.02 (Item 12 before
+# 2004-08-23). Stamp: EDGAR acceptance time (UTC). See docs/progress.md for the coverage of the fetch.
+
+store_dir: data/earnings     # filings.parquet, tickers.parquet, manifest.json (git-ignored)
+# SEC asks automated clients for a descriptive User-Agent with contact details. data.sec.gov and the
+# company search accept this generic one; www.sec.gov/files/company_tickers.json returns 403 without an
+# e-mail (probed 2026-12-20), so it is only used when contact_email is set. Put YOUR OWN address here if
+# you want it; never someone else's.
+user_agent: "walkforward-research/0.1 (open-source trading research; automated EDGAR client)"
+contact_email: null
+requests_per_second: 5       # SEC's fair-access limit is 10/s; requests are spaced evenly
+max_retries: 5
+request_timeout_seconds: 30
+refresh_after_hours: 20      # a company's index fetched more recently than this is skipped
+
+# Tickers EDGAR's current lookups don't know (delisted, acquired, renamed) or know as another company.
+# Windows (valid_from/valid_to, inclusive, on the filing's ET acceptance date) give a ticker's history.
+cik_overrides:
+  # Delisted or acquired (verified 2026-12-20 against each CIK's submissions: name and filing dates).
+  - {ticker: AABA, cik: 1011006, note: "Altaba (formerly Yahoo)"}
+  - {ticker: YHOO, cik: 1011006, note: "Yahoo (renamed Altaba 2017)"}
+  - {ticker: ABMD, cik: 815094, note: "Abiomed"}
+  - {ticker: AET, cik: 1122304, note: "Aetna Inc /PA/"}
+  - {ticker: AGN, cik: 1578845, note: "Allergan plc"}
+  - {ticker: ALXN, cik: 899866, note: "Alexion Pharmaceuticals"}
+  - {ticker: ANDV, cik: 50104, note: "Andeavor (formerly Tesoro)"}
+  - {ticker: ATVI, cik: 718877, note: "Activision Blizzard"}
+  - {ticker: BBBY, cik: 886158, note: "Bed Bath & Beyond (the original company, delisted 2023)"}
+  - {ticker: BCR, cik: 9892, note: "C. R. Bard"}
+  - {ticker: BXLT, cik: 1620546, note: "Baxalta"}
+  - {ticker: CA, cik: 356028, note: "CA, Inc."}
+  - {ticker: CCE, cik: 1491675, note: "Coca-Cola Enterprises (2010-2016)"}
+  - {ticker: CELG, cik: 816284, note: "Celgene"}
+  - {ticker: CERN, cik: 804753, note: "Cerner"}
+  - {ticker: COL, cik: 1137411, note: "Rockwell Collins"}
+  - {ticker: CXO, cik: 1358071, note: "Concho Resources"}
+  - {ticker: DATA, cik: 1303652, note: "Tableau Software"}
+  - {ticker: DISCA, cik: 1437107, note: "Discovery, Inc. (now Warner Bros. Discovery)"}
+  - {ticker: DISCK, cik: 1437107, note: "Discovery, Inc. (now Warner Bros. Discovery)"}
+  - {ticker: DISH, cik: 1001082, note: "DISH Network"}
+  - {ticker: DPS, cik: 1418135, note: "Dr Pepper Snapple (now Keurig Dr Pepper)"}
+  - {ticker: DWDP, cik: 1666700, note: "DowDuPont (now DuPont de Nemours)"}
+  - {ticker: EA, cik: 712515, note: "Electronic Arts"}
+  - {ticker: ESRX, cik: 1532063, note: "Express Scripts Holding"}
+  - {ticker: FDC, cik: 883980, note: "First Data"}
+  - {ticker: FRC, cik: 1132979, note: "First Republic Bank (filed with the FDIC, not EDGAR: no 8-Ks)"}
+  - {ticker: HES, cik: 4447, note: "Hess"}
+  - {ticker: HFC, cik: 48039, note: "HollyFrontier"}
+  - {ticker: HOT, cik: 316206, note: "Starwood Hotels & Resorts Worldwide"}
+  - {ticker: IMMU, cik: 722830, note: "Immunomedics"}
+  - {ticker: K, cik: 55067, note: "Kellogg / Kellanova"}
+  - {ticker: KVUE, cik: 1944048, note: "Kenvue (EDGAR's search doesn't find its ticker)"}
+  - {ticker: LOXO, cik: 1581720, note: "Loxo Oncology"}
+  - {ticker: LVGO, cik: 1639225, note: "Livongo Health"}
+  - {ticker: MDCO, cik: 1113481, note: "The Medicines Company"}
+  - {ticker: MJN, cik: 1452575, note: "Mead Johnson Nutrition"}
+  - {ticker: MON, cik: 1110783, note: "Monsanto"}
+  - {ticker: MRO, cik: 101778, note: "Marathon Oil"}
+  - {ticker: MYL, cik: 1623613, note: "Mylan N.V."}
+  - {ticker: MYOK, cik: 1552451, note: "MyoKardia"}
+  - {ticker: NUAN, cik: 1002517, note: "Nuance Communications"}
+  - {ticker: PLAN, cik: 1540755, note: "Anaplan"}
+  - {ticker: PXD, cik: 1038357, note: "Pioneer Natural Resources"}
+  - {ticker: RAI, cik: 1275283, note: "Reynolds American"}
+  - {ticker: RHT, cik: 1087423, note: "Red Hat"}
+  - {ticker: RTN, cik: 1047122, note: "Raytheon Company (before the 2020 UTC merger)"}
+  - {ticker: SHPG, cik: 936402, note: "Shire plc"}
+  - {ticker: SNI, cik: 1430602, note: "Scripps Networks Interactive"}
+  - {ticker: SPRT, cik: 1104855, note: "Support.com"}
+  - {ticker: STJ, cik: 203077, note: "St. Jude Medical"}
+  - {ticker: TIF, cik: 98246, note: "Tiffany & Co."}
+  - {ticker: TWC, cik: 1377013, note: "Time Warner Cable"}
+  - {ticker: TWTR, cik: 1418091, note: "Twitter"}
+  - {ticker: TWX, cik: 1105705, note: "Time Warner Inc."}
+  - {ticker: WBA, cik: 1618921, note: "Walgreens Boots Alliance"}
+  - {ticker: WBD, cik: 1437107, note: "Warner Bros. Discovery"}
+  - {ticker: WCG, cik: 1279363, note: "WellCare Health Plans"}
+  - {ticker: WFM, cik: 865436, note: "Whole Foods Market"}
+  - {ticker: WORK, cik: 1764925, note: "Slack Technologies"}
+  - {ticker: WP, cik: 1533932, note: "Worldpay (formerly Vantiv)"}
+  - {ticker: XL, cik: 875159, note: "XL Group"}
+  - {ticker: XLNX, cik: 743988, note: "Xilinx"}
+  # The company behind the ticker changed CIK (new holding company or a ticker that moved): Alpaca serves
+  # the history under today's ticker, so the earlier years need the earlier CIK.
+  - {ticker: DIS, cik: 1001039, valid_to: 2019-03-19, note: "Walt Disney (old holding company, now TWDC Enterprises 18)"}
+  - {ticker: DIS, cik: 1744489, valid_from: 2019-03-20, note: "Walt Disney (holding company since the 21CF deal)"}
+  - {ticker: FOXA, cik: 1308161, valid_to: 2019-03-18, note: "Twenty-First Century Fox"}
+  - {ticker: FOXA, cik: 1754301, valid_from: 2019-03-19, note: "Fox Corp"}
+  - {ticker: CI, cik: 701221, valid_to: 2018-12-19, note: "Cigna (old holding company)"}
+  - {ticker: CI, cik: 1739940, valid_from: 2018-12-20, note: "Cigna Group (since the Express Scripts deal)"}
+  - {ticker: DD, cik: 30554, valid_to: 2017-08-31, note: "E. I. du Pont (still files results 8-Ks as a subsidiary: window matters)"}
+  - {ticker: DD, cik: 1666700, valid_from: 2017-09-01, note: "DowDuPont / DuPont de Nemours"}
+  - {ticker: DOW, cik: 29915, valid_to: 2017-08-31, note: "Dow Chemical (before the DowDuPont merger)"}
+  - {ticker: DOW, cik: 1751788, valid_from: 2019-04-01, note: "Dow Inc. (spun off 2019-04-01)"}
+  - {ticker: DINO, cik: 48039, valid_to: 2022-03-13, note: "HollyFrontier (HF Sinclair's predecessor)"}
+  - {ticker: DINO, cik: 1915657, valid_from: 2022-03-14, note: "HF Sinclair"}
+  - {ticker: FERG, cik: 1139313, valid_to: 2024-07-31, note: "Ferguson plc (filed 6-K / 20-F: no 8-Ks)"}
+  - {ticker: FERG, cik: 2011641, valid_from: 2024-08-01, note: "Ferguson Enterprises"}
+  - {ticker: AVGO, cik: 1649338, valid_to: 2018-04-04, note: "Broadcom Ltd (Singapore, before the 2018 redomicile)"}
+  - {ticker: AVGO, cik: 1730168, valid_from: 2018-04-05, note: "Broadcom Inc."}
+  - {ticker: DKNG, cik: 1772757, valid_to: 2022-05-04, note: "DraftKings (2020 SPAC-merged company)"}
+  - {ticker: DKNG, cik: 1883685, valid_from: 2022-05-05, note: "DraftKings Inc. (holding company since the 2022 GNOG deal)"}
+  - {ticker: BLK, cik: 1364742, valid_to: 2024-09-30, note: "BlackRock (now BlackRock Finance, before the 2024 holding company)"}
+  - {ticker: BLK, cik: 2012383, valid_from: 2024-10-01, note: "BlackRock, Inc. (new holding company)"}
+  - {ticker: APA, cik: 6769, valid_to: 2021-02-28, note: "Apache Corp (before the APA holding company)"}
+  - {ticker: APA, cik: 1841666, valid_from: 2021-03-01, note: "APA Corp"}
+  - {ticker: LB, cik: 701985, valid_to: 2021-08-01, note: "L Brands (now Bath & Body Works); LB was reused by LandBridge in 2024"}
+  - {ticker: CLS, cik: 1030894, note: "Celestica (EDGAR's search fails for this query; files 6-K until its 2025 switch to 10-K/8-K)"}
