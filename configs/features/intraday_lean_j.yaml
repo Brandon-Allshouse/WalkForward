@@ -1,0 +1,13 @@
+# The lean 15-minute model's families (A price action, H relative, I regime) plus family J: each
+# stock's return relative to its own sector ETF (journal 2026-12-20-sector-relative). Same dataset as
+# intraday_v1 (feed, start, universe, grid), so its rows match; ablate J by dropping it in the model.
+name: intraday_lean_j
+kind: intraday
+description: Lean intraday families plus sector-relative returns (static sector map, not point-in-time).
+families: [A, H, I, J]
+max_features: 50
+feed: iex
+start: 2020-07-27
+symbols: universe+core
+grid_minutes: 15
+triple_barrier_width: 1.0

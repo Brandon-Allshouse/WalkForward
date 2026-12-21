@@ -44,6 +44,10 @@ the entry's name.
   TLT's 60-minute return) is the same for every stock at a timestamp, so a linear cross-sectional
   ranker cannot use it; J needs per-stock interactions (rolling beta to TLT/sector x its move, the
   stock's sector ETF's relative return) or a non-linear model. Core ETFs (TLT, GLD, sectors) are cached.
+  ~~Sector-relative returns (stock minus its sector ETF, 15m / 60m / session)~~: tested 2026-12-20
+  (journal 2026-12-20-sector-relative): +0.0009 IC at 15m (t 2.4, KEEP by paired IC) and +0.0008 at 30m
+  (t 1.8, DROP: Sharpe 0.29 -> 0.04); no trading gain at 8 bps. Open: point-in-time sectors, XLC/XLRE,
+  rolling betas to TLT/sector x their move.
 - G: microstructure from the collector's quotes (spread, quote imbalance), once months are recorded.
 - K/L: events (earnings, filings, news), positioning.
 
