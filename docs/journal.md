@@ -8,6 +8,9 @@ Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one line each here, newest first. Every result is after
 costs, out of sample, at or before the research cutoff.
 
+- 2026-12-20 [scaled-exit label](research_journal/2026-12-20-scaled-exit-label.md): ridge on the mean of
+  the 15- and 30-minute net labels (half out at each). Falsified: IC +0.0166, 18 trades, Sharpe 0.08 / 0.02
+  at 1x / 2x vs ridge_30m_lean's 0.34 / 0.24; wins on the cost curve only at 3 bps.
 - 2026-12-19 [sells-first rebalance](research_journal/2026-12-19-sells-first-rebalance.md): the champion runs
   ~70% invested because a rebalance's buys were checked against gross before its sells fill. New opt-in
   `portfolio.net_pending_sells` (engine) and `risk.net_pending_sells` (paper), default off (versions unchanged;

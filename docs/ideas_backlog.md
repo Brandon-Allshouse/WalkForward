@@ -24,6 +24,9 @@ the entry's name.
 - Ensemble the 15- and 30-minute predictions (agree-to-trade, or averaged): the 15-minute model is
   better calibrated up to ~12 bps predicted and breaks above it; the 30-minute one is monotone in the
   tail but realizes only ~30-45% of its prediction (journal 2026-12-17-cost-edge).
+  ~~Averaged (one model on a half-15m / half-30m scaled-exit label)~~: falsified 2026-12-20 (journal
+  2026-12-20-scaled-exit-label): Sharpe 0.08 / 0.02 at 1x / 2x vs the 30-minute model's 0.34 / 0.24, 18
+  trades; averaging shrinks the tail. Agree-to-trade remains open.
 - Cap or drop the extreme tail of predictions (predicted gross > 12 bps, or < -8 bps): those rows
   reverse (15-minute model: realized -8 / +12 bps). Must be chosen inside the training windows.
 
