@@ -31,6 +31,7 @@ from walkforward.features.base import Family
 from walkforward.features.registry import FeatureSet, load_feature_set
 from walkforward.features.selection import clustered_importance
 from walkforward.features.store import FeatureStore
+from walkforward.labels.forward_returns import BLENDED_LABELS, blend_labels
 from walkforward.models.registry import ModelConfig, save_model
 from walkforward.research.deflated_sharpe import deflated_sharpe
 from walkforward.research.metrics import max_drawdown, moments, sharpe_ratio
@@ -164,8 +165,11 @@ class Trainer:
         start = config.start or fset.config.start
         end = min(config.end or cutoff, cutoff, date.fromisoformat(str(manifest["end"])))
         features = self.features_for(config, fset)
-        label_cols = [f"label_{config.label}", f"label_end_{config.label}"]
+        parts = BLENDED_LABELS.get(config.label, (config.label,))
+        label_cols = [c for p in parts for c in (f"label_{p}", f"label_end_{p}")]
         panel = self.store.load(fset, start=start, end=end, columns=features + label_cols)
+        if config.label in BLENDED_LABELS:
+            panel = panel.drop(columns=label_cols).join(blend_labels(panel, config.label))
         self.log(f"{len(panel):,} rows, {len(features)} features, {start}..{end}")
         result = walk_forward(panel, features, config, start, end, log=self.log)
         cost = float(str(manifest["label_cost"]))

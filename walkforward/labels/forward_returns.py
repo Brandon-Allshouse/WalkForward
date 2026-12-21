@@ -23,6 +23,21 @@ INTRADAY_HORIZONS: dict[str, int | None] = {"15m": 15, "30m": 30, "60m": 60, "cl
 DAILY_HORIZONS: dict[str, int] = {"1d": 1, "3d": 3, "5d": 5}
 
 
+# Scaled-exit labels: the position is split equally across the parts' horizons (half exits at 15
+# minutes, half at 30). Both parts carry one round-trip cost, so their mean does too; the label ends
+# with its longest part (the symbol is occupied until the last slice exits).
+BLENDED_LABELS: dict[str, tuple[str, ...]] = {"15m30m": ("15m", "30m")}
+
+
+def blend_labels(panel: pd.DataFrame, name: str) -> pd.DataFrame:
+    """`label_<name>` and `label_end_<name>` from the parts' columns in `panel` (NaN if any part is)."""
+    parts = BLENDED_LABELS[name]
+    values = panel[[f"label_{p}" for p in parts]]
+    label = values.mean(axis=1, skipna=False)
+    end = panel[f"label_end_{parts[-1]}"].where(label.notna())
+    return pd.DataFrame({f"label_{name}": label, f"label_end_{name}": end}, index=panel.index)
+
+
 def round_trip_cost(half_spread_bps: float, multiplier: float = 1.0) -> float:
     """Estimated round-trip cost as a return (two half-spreads, both sides)."""
     return 2 * half_spread_bps * BPS * multiplier

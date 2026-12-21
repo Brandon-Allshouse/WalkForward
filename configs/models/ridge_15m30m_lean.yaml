@@ -1,0 +1,15 @@
+# The lean families on a scaled-exit label: half the position exits at 15 minutes, half at 30
+# (journal 2026-12-20-scaled-exit-label). Hypothesis: the 15-minute model ranks best but trades too
+# rarely at 8 bps; the 30-minute one is monotone in the tail but realizes ~30-45% of its prediction.
+# Averaging the two targets denoises the label while the round-trip cost stays one cost.
+name: ridge_15m30m_lean
+description: Ridge on the scaled-exit (half 15m, half 30m) net return; price action, relative, regime.
+feature_set: configs/features/intraday_v1.yaml
+label: 15m30m
+model: ridge
+params: {alpha: 100.0}
+tune: {alpha: [10.0, 100.0, 1000.0]}
+seed: 7
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}
+drop_families: [B, C, D, E, F, M]
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: true}
