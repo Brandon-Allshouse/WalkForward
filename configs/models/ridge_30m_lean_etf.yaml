@@ -1,0 +1,12 @@
+# ridge_30m_lean on the 15 core ETFs (journal 2026-12-21-etf-intraday, pre-registered).
+# Same model, tuning, windows and trade rules; only the feature set (ETF universe, its cost) differs.
+name: ridge_30m_lean_etf
+description: Ridge on the 30-minute net return of the core ETFs at 4 bps; families A, H, I.
+feature_set: configs/features/intraday_etf.yaml
+label: 30m
+model: ridge
+params: {alpha: 100.0}
+tune: {alpha: [10.0, 100.0, 1000.0]}
+seed: 7
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: true}

@@ -1,0 +1,15 @@
+# The lean intraday families (A price action, H relative, I regime) on the 15 core ETFs only, labels
+# net of a measured ETF cost (journal 2026-12-21-etf-intraday, pre-registered): 4.0 bps round trip =
+# max(2 x p90 quoted half-spread 1.17 bps, 2 x median ETF fill slippage 1.94 bps), rounded up.
+# Same feed, start and grid as intraday_v1; H is computed over the 15 ETFs.
+name: intraday_etf
+kind: intraday
+description: Lean intraday families on the core ETFs, labels net of 4 bps round trip.
+families: [A, H, I]
+max_features: 50
+feed: iex
+start: 2020-07-27
+symbols: core
+grid_minutes: 15
+triple_barrier_width: 1.0
+label_round_trip_bps: 4.0

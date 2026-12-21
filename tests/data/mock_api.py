@@ -147,3 +147,56 @@ def make_context(
         transport=httpx.MockTransport(api),
         now=now,
     )
+
+
+def article(
+    id: int, created_at: str, symbols: list[str], headline: str = "", updated_at: str | None = None
+) -> dict[str, Any]:
+    """One `/v1beta1/news` record, as the API sends it."""
+    return {
+        "id": id,
+        "created_at": created_at,
+        "updated_at": updated_at or created_at,
+        "symbols": symbols,
+        "headline": headline or f"headline {id}",
+        "summary": f"summary {id}",
+        "source": "benzinga",
+        "author": "A. Writer",
+        "url": f"https://example.com/{id}",
+        "content": "<p>body</p>",
+        "images": [],
+    }
+
+
+class MockNewsApi:
+    """A fake `/v1beta1/news`: filters by symbols and an inclusive [start, end], pages by `limit`.
+
+    `fail_with` forces an HTTP status (once per status listed, in order).
+    """
+
+    def __init__(self, articles: list[dict[str, Any]]) -> None:
+        self.articles = articles
+        self.requests: list[httpx.Request] = []
+        self.fail_with: list[int] = []
+
+    def __call__(self, req: httpx.Request) -> httpx.Response:
+        self.requests.append(req)
+        if req.url.path != "/v1beta1/news":
+            return httpx.Response(404)
+        if self.fail_with:
+            return httpx.Response(self.fail_with.pop(0))
+        p = req.url.params
+        wanted = set(p["symbols"].split(","))
+        start = datetime.fromisoformat(p["start"].replace("Z", "+00:00"))
+        end = datetime.fromisoformat(p["end"].replace("Z", "+00:00"))
+        hits = [
+            a
+            for a in sorted(self.articles, key=lambda a: (a["created_at"], a["id"]))
+            if wanted.intersection(a["symbols"])
+            and start <= datetime.fromisoformat(a["created_at"].replace("Z", "+00:00")) <= end
+        ]
+        offset = int(p.get("page_token") or 0)
+        limit = int(p["limit"])
+        page = hits[offset : offset + limit]
+        token = str(offset + limit) if offset + limit < len(hits) else None
+        return httpx.Response(200, json={"news": page, "next_page_token": token})

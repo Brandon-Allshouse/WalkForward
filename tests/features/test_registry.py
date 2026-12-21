@@ -73,6 +73,18 @@ def test_hash_changes_with_contents_and_dataset() -> None:
     assert a.hash != FeatureSet(config(features=["ret_15m"], grid_minutes=30)).hash
 
 
+def test_label_cost_override_enters_the_hash_only_when_set() -> None:
+    a = FeatureSet(config(features=["ret_15m"]))
+    assert a.config.label_round_trip_bps is None
+    # unset: the hash of every existing set (and so its store folder) is unchanged
+    assert a.hash == FeatureSet(config(features=["ret_15m"], label_round_trip_bps=None)).hash
+    four = FeatureSet(config(features=["ret_15m"], label_round_trip_bps=4.0))
+    assert four.hash != a.hash
+    assert four.hash != FeatureSet(config(features=["ret_15m"], label_round_trip_bps=6.0)).hash
+    with pytest.raises(ValueError, match="greater than 0"):
+        config(features=["ret_15m"], label_round_trip_bps=0.0)
+
+
 def test_register_rejects_duplicates_and_missing_docs() -> None:
     with pytest.raises(ValueError, match="twice"):
         register("ret_15m", Family.PRICE_ACTION, Kind.INTRADAY, "1")(lambda f: f)

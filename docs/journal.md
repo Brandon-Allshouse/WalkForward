@@ -8,6 +8,15 @@ Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one line each here, newest first. Every result is after
 costs, out of sample, at or before the research cutoff.
 
+- 2026-12-21 [reversal as an SPY complement](research_journal/2026-12-21-reversal-overlay.md): 50/50 SPY and
+  champion (analysis), SPY plus a beta-hedged half reversal (analysis), and a tradable 50% sector-SPDR sleeve
+  plus the reversal (`xs_reversal_blend`, engine). Falsified: Sharpe 0.81 / 0.77 / 0.82 at 1x and 0.84 / 0.82 /
+  0.59 at 2x vs SPY 0.86, every vol-matched paired t negative. The reversal has beta 1.1 to SPY: a levered
+  market bet, not a diversifier.
+- 2026-12-21 [lean intraday ranker on the core ETFs](research_journal/2026-12-21-etf-intraday.md): ridge
+  15m / 30m lean on the 15 core ETFs at a pre-registered 4 bps round trip (measured spreads and fills).
+  Falsified: IC +0.021 (t 9.9) but 9 trades, Sharpe -0.34 / -0.35 at 1x / 2x (30m: -0.48 / -0.70) vs SPY
+  0.80; the top prediction decile earns < 1 bp gross. Trial count 15,095.
 - 2026-12-20 [hold-to-close ranking](research_journal/2026-12-20-close-horizon.md): the lean 15-minute
   families on the to-the-close label. Falsified: IC -0.002 (all families -0.001), Sharpe -0.41 / -0.93 at
   1x / 2x (all families -0.77 / -1.35); the 15-minute ranking is gone by the close.

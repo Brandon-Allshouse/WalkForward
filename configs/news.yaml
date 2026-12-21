@@ -1,0 +1,11 @@
+# Point-in-time news cache (`wf news fetch|status`, walkforward/data/news.py; validated by NewsConfig).
+# Source: Alpaca historical news (/v1beta1/news). Probed 2026-12-20: history starts 2026-04-29 (nothing
+# earlier, whatever `start`), source "fiscal.ai"; see docs/progress.md.
+
+store_dir: data/news         # <YYYY-MM>.parquet per UTC month of created_at + manifest.json (git-ignored)
+history_start: 2016-01-01    # default first month asked for; empty months are recorded as fetched
+page_limit: 50               # articles per page (the API's maximum)
+symbols_per_request: 50      # symbols per request (keeps the URL short)
+rate_limit_per_minute: 120   # below Alpaca's 200/min per account: the paper runner and collector share it
+max_retries: 5
+request_timeout_seconds: 60

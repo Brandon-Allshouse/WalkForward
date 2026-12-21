@@ -54,6 +54,14 @@ from walkforward.strategies.base import ADJ_FACTOR
 LABEL_PREFIX = "label_"
 LABELS_DIR = "labels"
 TB_HORIZON = 60  # triple-barrier label on the 60-minute horizon
+BPS = 1e-4
+
+
+def label_cost(fset: FeatureSet, system: SystemConfig) -> float:
+    """The round-trip cost (a return) the set's labels are net of: its own, else the system's."""
+    if fset.config.label_round_trip_bps is not None:
+        return fset.config.label_round_trip_bps * BPS
+    return round_trip_cost(system.costs.half_spread_bps, system.costs.multiplier)
 
 
 class FeatureStore:
@@ -161,7 +169,7 @@ class DatasetBuilder:
         else:
             uni = pd.read_parquet(universe_path(ctx))
             self.membership = Membership(uni[uni["effective_date"] <= end], core)
-        self.cost = round_trip_cost(system.costs.half_spread_bps, system.costs.multiplier)
+        self.cost = label_cost(fset, system)
 
     def symbols(self) -> list[str]:
         return self.membership.symbols_between(self.start, self.end)

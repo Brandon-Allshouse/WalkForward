@@ -20,6 +20,7 @@ from walkforward.strategies.regime_gate import gated_class, inner_key, is_gated
 from walkforward.strategies.rsi2 import Rsi2Reversion
 from walkforward.strategies.vwap_reversion import VwapReversion
 from walkforward.strategies.xs_reversal import XsReversal
+from walkforward.strategies.xs_reversal_blend import XsReversalBlend
 from walkforward.strategies.xs_reversal_entry import XsReversalEntry
 from walkforward.strategies.xs_reversal_staggered import XsReversalStaggered
 
@@ -33,6 +34,7 @@ STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
     "rsi2": Rsi2Reversion,
     "overnight": OvernightDrift,
     "xs_reversal": XsReversal,
+    "xs_reversal_blend": XsReversalBlend,
     "xs_reversal_entry": XsReversalEntry,
     "xs_reversal_staggered": XsReversalStaggered,
     "model": ModelStrategy,

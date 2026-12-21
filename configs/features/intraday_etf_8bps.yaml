@@ -1,0 +1,12 @@
+# intraday_etf at the system's default cost (8 bps round trip), for comparison only
+# (journal 2026-12-21-etf-intraday).
+name: intraday_etf_8bps
+kind: intraday
+description: Lean intraday families on the core ETFs, labels net of the default 8 bps round trip.
+families: [A, H, I]
+max_features: 50
+feed: iex
+start: 2020-07-27
+symbols: core
+grid_minutes: 15
+triple_barrier_width: 1.0
