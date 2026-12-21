@@ -5,8 +5,9 @@ and `docs/journal.md` the results. Every item here runs under the same rules as 
 (SPEC §2): written hypothesis and falsification rule before any real-data run, walk-forward, 1x and
 2x costs, every run in the registry, no holdout, a journal entry even when it fails.
 
-Where we stand (2026-12-21): 33 studies in the journal, nothing beats SPY after costs and deflation.
-The champion (5-day reversal, Sharpe 0.67) is positive but below SPY (0.86) over 2018-2026. The
+Where we stand (2026-12-21): 35 studies in the journal, nothing beats SPY after costs and deflation.
+The champion (5-day reversal; phase-averaged walk-forward Sharpe 0.68 at 1x, 0.52 at 2x costs, the stored
+single-phase run 0.67 / 0.71) is positive but below SPY (0.86) over 2018-2026. The
 15-minute model has a real ranking signal (IC t 15.5) that the assumed 8 bps round trip eats.
 
 Why the search has been hard, and what the plan changes:
@@ -27,6 +28,8 @@ Why the search has been hard, and what the plan changes:
 | ~~Reversal as an SPY overlay (fixed blends)~~ | Falsified (journal 2026-12-21-reversal-overlay): blends 0.77-0.84 vs SPY 0.86; the champion is a levered market bet (beta 1.1), not a diversifier | Sharpe not above SPY's with paired t >= 2 at 1x and 2x |
 | ~~Residual reversal (rank net of beta x SPY, or x the sector ETF)~~ | Falsified (journal 2026-12-21-residual-reversal): Sharpe 0.69 / 0.56 (market) and 0.59 / 0.52 (sector) vs the champion rerun's 0.65 / 0.41 at 1x / 2x, paired t 0.16 / -0.21; beta 1.11-1.13, not lower | Sharpe not above the champion rerun at 1x with paired t >= 2, or not above at 2x |
 | ~~Volume-conditioned reversal (skip losers that fell on heavy volume)~~ | Falsified (journal 2026-12-21-volume-reversal): Sharpe 0.36 / 0.27 (ratio > 2) and 0.46 / 0.41 (> 1.5) vs 0.65 / 0.41; skipped names did not do worse out of sample | Same, plus skipped names worse than kept out of sample (t <= -2) |
+| ~~Phase-averaged champion (measurement)~~ | Done (journal 2026-12-21-phase-averaged-champion, `wf phases`): 15 warm-ups, the equal-weight book of the phases scores **Sharpe 0.68 / 0.52 at 1x / 2x** (the new reference), single phases 0.27-0.88 / -0.01-0.74 | (an analysis tool, not a strategy) |
+| ~~Post-earnings drift on the SEC 8-K dataset~~ | Falsified (journal 2026-12-21-earnings-drift): buy after a +3% earnings-day reaction net of SPY, hold 5 (3): Sharpe 0.38 (0.45) vs SPY 0.86, +38 bps a trade net but no better than random entries into the same names (44th / 84th percentile) | Sharpe not above SPY with paired t >= 2, or not positive at 2x, or random entry not beaten |
 | ~~Point-in-time news dataset~~ | Built 2026-12-20 (`wf news fetch`, `data/news/`), but the account's news history starts 2026-04-29: about 7 weeks before the research cutoff, so it is forward data for now | (coverage and timestamp checks in docs/progress.md) |
 
 ## Next: cheap tests with a strong prior (hours each, existing data)
@@ -37,13 +40,12 @@ Why the search has been hard, and what the plan changes:
 | Calendar effects on SPY: pre-FOMC drift, turn of month, pre-holiday | Documented, rare enough to be cheap; FOMC dates are published in advance | Each effect tested separately; t < 2 out of sample, or not positive at 2x costs |
 | Overnight-intraday tug of war: stocks with strong overnight returns revert intraday | Documented cross-sectional effect; we already run an overnight shadow | Sharpe <= 0 at 2x costs or IC t < 2 |
 | A portfolio of the weak leads (vol-gated reversal, market-relative gaps, 30m model, overnight) at fixed equal-risk weights | Weak, uncorrelated edges add up; each alone is below SPY | Combined Sharpe not above SPY with paired t >= 2; weights fixed before the run |
-| Phase-averaged reversal: average the champion over several rebalance start dates | Removes the start-date noise (0.1-0.25 Sharpe; at 80 instead of 10 warm-up sessions the champion's 2x Sharpe falls 0.71 -> 0.41), so every later comparison is fairer | (an analysis tool, not a strategy) |
 
 ## Then: builds that open new edges (days each)
 | Item | What it needs | First test once built |
 |---|---|---|
 | Mid and small-cap universe, survivorship-free | Daily and minute bars for a broader set, including delisted names (Alpaca's inactive assets), point-in-time membership by liquidity | The champion reversal and the residual reversal on mid caps, with costs scaled to their wider spreads |
-| ~~Earnings events from SEC 8-K filings~~ | Built 2026-12-20: `wf earnings fetch`, `data/earnings/` (Item 2.02 from 2004-08, Item 12 from 2003-07; acceptance time + `tradable_session`); nightly news + earnings refresh in the retrainer (21:30 ET weekdays). Coverage and gap check in docs/progress.md | Post-earnings drift using the earnings-day return as the surprise; earnings gaps vs unexplained gaps (news moves tend to continue, no-news moves revert). News-count features once a year of news has accumulated |
+| ~~Earnings events from SEC 8-K filings~~ | Built 2026-12-20: `wf earnings fetch`, `data/earnings/` (Item 2.02 from 2004-08, Item 12 from 2003-07; acceptance time + `tradable_session`); nightly news + earnings refresh in the retrainer (21:30 ET weekdays). Coverage and gap check in docs/progress.md | ~~Post-earnings drift using the earnings-day return as the surprise~~ (falsified 2026-12-21, `earnings_drift`); next: earnings gaps vs unexplained gaps (news moves tend to continue, no-news moves revert), PEAD on mid and small caps. News-count features once a year of news has accumulated |
 | Point-in-time sectors and XLC/XLRE bars | A dated sector source; two more ETF histories | Re-run the sector-relative studies without the static map's bias |
 | Microstructure features from the collector (family G) | Months of recorded quotes | Spread and quote-imbalance features in the 15-minute ranker |
 

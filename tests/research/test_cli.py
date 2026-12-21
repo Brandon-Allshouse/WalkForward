@@ -157,3 +157,19 @@ def test_evaluate_command(env: SystemConfig, monkeypatch: pytest.MonkeyPatch) ->
     assert result.exit_code == 0, result.output
     assert "FAIL" in result.output
     assert "failed: 3 trades < 10" in result.output
+
+
+def test_phases_command(env: SystemConfig, tmp_path: Path) -> None:
+    """`wf phases` combines stored runs; an unknown run is a user error."""
+    for warmup in (0, 1):
+        cfg = write_config(tmp_path, name=f"cli_phase_{warmup}", warmup_sessions=warmup, sweep={})
+        out = runner.invoke(app, ["backtest", "-c", str(cfg), "--fast", "--no-report"])
+        assert out.exit_code == 0, out.output
+    ids = sorted(Registry(env.research.registry).runs()["run_id"])
+    assert len(ids) == 2
+    out = runner.invoke(app, ["phases", *ids])
+    assert out.exit_code == 0, out.output
+    assert "phase-averaged book (2)" in out.output
+    bad = runner.invoke(app, ["phases", ids[0], "nope"])
+    assert bad.exit_code == 1
+    assert "no stored daily equity" in bad.output

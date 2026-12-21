@@ -11,6 +11,7 @@ from typing import Any
 from walkforward.strategies.base import ParamStrategy, StrategyEnv
 from walkforward.strategies.buy_hold import BuyAndHold
 from walkforward.strategies.cash import Cash
+from walkforward.strategies.earnings_drift import EarningsDrift
 from walkforward.strategies.live_model import LiveModelStrategy
 from walkforward.strategies.model_strategy import ModelStrategy
 from walkforward.strategies.opening_gap import OpeningGap
@@ -29,6 +30,7 @@ from walkforward.strategies.xs_reversal_volume import XsReversalVolume
 STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
     "buy_hold": BuyAndHold,
     "cash": Cash,
+    "earnings_drift": EarningsDrift,
     "live_model": LiveModelStrategy,
     "orb": OpeningRangeBreakout,
     "opening_gap": OpeningGap,

@@ -22,6 +22,12 @@
   volume-conditioned reversal (skip heavy-volume losers; `xs_reversal_volume`) both falsified against the
   champion rerun at the same 80-session warm-up (best paired t 0.16; residual ranking does not lower beta).
   Registry trial count 16,795.
+  2026-12-21 (night): **phase-averaged champion: Sharpe 0.68 at 1x, 0.52 at 2x costs (the new reference;
+  SPY 0.86)**, the equal-weight book of 15 walk-forward runs at warm-ups 10-24 (every rebalance phase once);
+  single phases range 0.27-0.88 (1x) and -0.01-0.74 (2x), so the stored 0.67 / 0.71 was one lucky phase at 2x.
+  New `wf phases <run ids>` (`walkforward/research/phases.py`). Post-earnings drift on the SEC 8-K dataset
+  (`earnings_drift`: buy after a +3% reaction net of SPY, hold 5 / 3) falsified: Sharpe 0.38 / 0.45 vs SPY
+  0.86, no better than random entries into the same names. Registry trial count 22,031.
 - Research agent: Wed and Sun 20:00 ET on Opus, 2-3 hypotheses a run ($8 and 100 turns a run, $80 a month,
   notional on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high).
 - Open question: real stock costs (`wf costs calibrate` at 200 marketable fills).

@@ -1,0 +1,22 @@
+# Phase-averaged champion: one of 15 warm-up offsets (10-24 sessions). Pre-registered: docs/research_journal/2026-12-21-phase-averaged-champion.md.
+# Same universe, picks, holds, sizing, sweep and windows as configs/strategies/xs_reversal.yaml; only the
+# warm-up (hence the rebalance phase of every train and test window) differs.
+name: xs_reversal_long_w23
+description: The champion xs_reversal_long with 23 warm-up sessions (one phase of the phase-averaged reference).
+strategy: xs_reversal
+params:
+  lookback_sessions: 3
+  n_long: 10
+  hold_sessions: 3
+  gross: 1.0
+  min_price: 10.0
+symbols: universe
+timeframe: 1Day
+feed: sip
+start: 2016-05-02
+warmup_sessions: 23
+seed: 7
+sweep:
+  lookback_sessions: [1, 3, 5]
+  hold_sessions: [1, 3, 5]
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}
