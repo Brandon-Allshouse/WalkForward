@@ -52,7 +52,8 @@ class ModelConfig(StrictModel):
     name: str = Field(pattern=r"^[a-z0-9][a-z0-9_\-]*$")
     description: str = ""
     feature_set: Path
-    label: Literal["15m", "30m", "60m", "close", "1d", "3d", "5d"] = "60m"
+    # 15m30m: scaled exit, half at 15 minutes and half at 30 (labels.forward_returns.BLENDED_LABELS)
+    label: Literal["15m", "30m", "15m30m", "60m", "close", "1d", "3d", "5d"] = "60m"
     model: str = "ridge"
     params: dict[str, Any] = Field(default_factory=dict)
     tune: dict[str, list[Any]] = Field(default_factory=dict)  # chosen by purged CV inside each window

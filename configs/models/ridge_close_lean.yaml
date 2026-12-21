@@ -1,0 +1,15 @@
+# The lean 15-minute families on the return to the session's close (journal 2026-12-20-close-horizon).
+# Hypothesis: the 8 bps round trip swamps a 2-7 bps gross edge at 15-30 minutes; a hold of hours to the
+# close has a larger gross move per trade at the same cost, so if part of the signal persists, more of
+# it survives costs.
+name: ridge_close_lean
+description: Ridge on the return to the close, net of costs; price action, relative and regime families.
+feature_set: configs/features/intraday_v1.yaml
+label: close
+model: ridge
+params: {alpha: 100.0}
+tune: {alpha: [10.0, 100.0, 1000.0]}
+seed: 7
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}
+drop_families: [B, C, D, E, F, M]
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: true}

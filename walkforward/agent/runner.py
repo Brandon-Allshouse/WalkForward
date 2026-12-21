@@ -218,7 +218,8 @@ class AgentRunner:
             note = str(data.get("result") or "; ".join(map(str, data.get("errors") or [])))
         result = AgentResult(
             mode, model, outcome, float(data.get("total_cost_usd") or 0.0), int(data.get("num_turns") or 0),
-            float(data.get("duration_ms") or elapsed * 1000) / 1000, " ".join(note.split())[:NOTE_CHARS],
+            # wall clock: a run that waits on background jobs reports only its last stretch in duration_ms
+            max(elapsed, float(data.get("duration_ms") or 0) / 1000), " ".join(note.split())[:NOTE_CHARS],
         )  # fmt: skip
         self._record(result, started)
         return result

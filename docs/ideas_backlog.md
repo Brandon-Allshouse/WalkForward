@@ -24,6 +24,9 @@ the entry's name.
 - Ensemble the 15- and 30-minute predictions (agree-to-trade, or averaged): the 15-minute model is
   better calibrated up to ~12 bps predicted and breaks above it; the 30-minute one is monotone in the
   tail but realizes only ~30-45% of its prediction (journal 2026-12-17-cost-edge).
+  ~~Averaged (one model on a half-15m / half-30m scaled-exit label)~~: falsified 2026-12-20 (journal
+  2026-12-20-scaled-exit-label): Sharpe 0.08 / 0.02 at 1x / 2x vs the 30-minute model's 0.34 / 0.24, 18
+  trades; averaging shrinks the tail. Agree-to-trade remains open.
 - Cap or drop the extreme tail of predictions (predicted gross > 12 bps, or < -8 bps): those rows
   reverse (15-minute model: realized -8 / +12 bps). Must be chosen inside the training windows.
 
@@ -36,6 +39,8 @@ the entry's name.
   can exceed the cost.
 - ~~30-minute horizon~~: tested 2026-12-17 (journal 2026-12-17-cost-edge): IC +0.0118 (t 7.6), Sharpe 0.34
   at 8 bps vs the 15-minute model's 0.10; below SPY. Running forward as `ridge_30m_lean_shadow`.
+- ~~Hold-to-close ranking (lean or all families, label `close`)~~: falsified 2026-12-20 (journal
+  2026-12-20-close-horizon): IC ~0, Sharpe -0.41 / -0.77 at 1x; the 15-minute ranking is gone by the close.
 - ~~LightGBM on the daily labels~~: falsified 2026-12-17 (journal 2026-12-17-lgbm-daily): out-of-sample IC
   negative for 3 and 5 days; its Sharpe is market beta.
 
@@ -44,6 +49,10 @@ the entry's name.
   TLT's 60-minute return) is the same for every stock at a timestamp, so a linear cross-sectional
   ranker cannot use it; J needs per-stock interactions (rolling beta to TLT/sector x its move, the
   stock's sector ETF's relative return) or a non-linear model. Core ETFs (TLT, GLD, sectors) are cached.
+  ~~Sector-relative returns (stock minus its sector ETF, 15m / 60m / session)~~: tested 2026-12-20
+  (journal 2026-12-20-sector-relative): +0.0009 IC at 15m (t 2.4, KEEP by paired IC) and +0.0008 at 30m
+  (t 1.8, DROP: Sharpe 0.29 -> 0.04); no trading gain at 8 bps. Open: point-in-time sectors, XLC/XLRE,
+  rolling betas to TLT/sector x their move.
 - G: microstructure from the collector's quotes (spread, quote imbalance), once months are recorded.
 - K/L: events (earnings, filings, news), positioning.
 
