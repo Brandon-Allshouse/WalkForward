@@ -117,7 +117,7 @@ obstacle: "mostly in the first days" (3 sessions better than 5) is the direction
   measures the next day's move as the "reaction" (no lookahead, but a mismeasured signal for those events).
 - Low exposure makes the Sharpe comparison with a fully invested SPY harsh, but the paired test vol-matches
   SPY, and the random-entry check (same exposure, same names) is the cleaner test: it fails.
-- 20-session holds (where the literature puts most of the drift) are outside SPEC ง2's 5-day limit and were not
+- 20-session holds (where the literature puts most of the drift) are outside SPEC ยง2's 5-day limit and were not
   tested.
 - The registry's `git_commit` for these runs is the main checkout's HEAD (the code ran from the uncommitted
   worktree); the configs and strategy code are in this change.
