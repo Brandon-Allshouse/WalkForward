@@ -30,6 +30,7 @@ FAMILY_MODULES = (
     "volatility",
     "volume_flow",
     "relative",
+    "cross_asset",
     "regime",
     "calendar",
     "daily",

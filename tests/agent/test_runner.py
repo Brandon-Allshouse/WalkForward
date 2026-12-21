@@ -77,6 +77,17 @@ def make(
     return AgentRunner(cfg, Registry(tmp_path / "r.db"), root=root, environ=env, run=fake, now=lambda: NOW)
 
 
+def test_duration_is_the_wall_clock_when_the_run_resumed(
+    cfg: AgentConfig, root: Path, tmp_path: Path
+) -> None:
+    ticks = iter([0.0, 4_800.0])  # 80 minutes, though duration_ms covers only the last 9
+    runner = AgentRunner(
+        cfg, Registry(tmp_path / "r.db"), root=root, environ=ENV, run=FakeClaude(result()), now=lambda: NOW,
+        clock=lambda: next(ticks),
+    )  # fmt: skip
+    assert runner.run("weekly", cwd=tmp_path).duration_s == 4_800.0
+
+
 def test_a_successful_run_is_launched_parsed_and_logged(cfg: AgentConfig, root: Path, tmp_path: Path) -> None:
     fake = FakeClaude(result())
     runner = make(cfg, root, tmp_path, fake)

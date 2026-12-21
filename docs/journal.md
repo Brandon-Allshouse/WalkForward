@@ -8,6 +8,15 @@ Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one line each here, newest first. Every result is after
 costs, out of sample, at or before the research cutoff.
 
+- 2026-12-20 [hold-to-close ranking](research_journal/2026-12-20-close-horizon.md): the lean 15-minute
+  families on the to-the-close label. Falsified: IC -0.002 (all families -0.001), Sharpe -0.41 / -0.93 at
+  1x / 2x (all families -0.77 / -1.35); the 15-minute ranking is gone by the close.
+- 2026-12-20 [scaled-exit label](research_journal/2026-12-20-scaled-exit-label.md): ridge on the mean of
+  the 15- and 30-minute net labels (half out at each). Falsified: IC +0.0166, 18 trades, Sharpe 0.08 / 0.02
+  at 1x / 2x vs ridge_30m_lean's 0.34 / 0.24; wins on the cost curve only at 3 bps.
+- 2026-12-20 [sector-relative returns](research_journal/2026-12-20-sector-relative.md): family J (stock
+  minus its sector ETF) on the lean ranker. Mostly falsified: +0.0009 IC at 15m (t 2.4; Sharpe 0.16 / 0.05
+  vs 0.10 / 0.01 on 26 vs 20 trades), but at 30m Sharpe 0.04 / -0.07 vs 0.29 / 0.19. No candidate.
 - 2026-12-19 [sells-first rebalance](research_journal/2026-12-19-sells-first-rebalance.md): the champion runs
   ~70% invested because a rebalance's buys were checked against gross before its sells fill. New opt-in
   `portfolio.net_pending_sells` (engine) and `risk.net_pending_sells` (paper), default off (versions unchanged;
@@ -82,3 +91,7 @@ Appended by `wf features ablate`.
 - 2026-12-16 10:59 UTC: ablation re-judged (ridge_15m.yaml, paired-IC rule): family I (regime): KEEP by paired IC (trades 77/54, Sharpe needs 100); IC gain +0.0005 (t +2.3); Sharpe at 1.5x -0.23 with vs -0.09 without; IC +0.0153 vs +0.0148 [ridge_15m-20261216-103949-7eeb745e / ridge_15m-noi-20261216-104514-6083272e]
 
 - 2026-12-16 10:59 UTC: ablation re-judged (ridge_15m.yaml, paired-IC rule): family M (calendar): DROP by paired IC (trades 77/67, Sharpe needs 100); IC gain -0.0000 (t -0.6); Sharpe at 1.5x -0.23 with vs -0.12 without; IC +0.0153 vs +0.0154 [ridge_15m-20261216-105111-7eeb745e / ridge_15m-nom-20261216-105639-cf7a44d8]
+
+- 2026-12-21 01:54 UTC: ablation (ridge_15m_lean_j.yaml): family J (cross_asset): KEEP by paired IC (trades 26/20, Sharpe needs 100); IC gain +0.0009 (t +2.4); Sharpe at 1.5x 0.10 with vs 0.05 without; IC +0.0202 vs +0.0192 [ridge_15m_lean_j-20261221-015049-7a233021 / ridge_15m_lean_j-noj-20261221-015441-e61b5eeb]
+
+- 2026-12-21 02:15 UTC: ablation (ridge_30m_lean_j.yaml): family J (cross_asset): DROP by Sharpe at 1.5x costs; IC gain +0.0008 (t +1.8); Sharpe at 1.5x -0.01 with vs 0.24 without; IC +0.0126 vs +0.0118 [ridge_30m_lean_j-20261221-021134-f6296ef1 / ridge_30m_lean_j-noj-20261221-021516-2441f66e]

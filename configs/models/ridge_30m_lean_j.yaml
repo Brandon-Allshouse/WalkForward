@@ -1,0 +1,12 @@
+# ridge_30m_lean plus family J (sector-relative returns): the horizon robustness check of
+# journal 2026-12-20-sector-relative (does J's gain at 15 minutes carry to 30?).
+name: ridge_30m_lean_j
+description: Ridge on the 30-minute net return; price action, relative, regime and sector-relative.
+feature_set: configs/features/intraday_lean_j.yaml
+label: 30m
+model: ridge
+params: {alpha: 100.0}
+tune: {alpha: [10.0, 100.0, 1000.0]}
+seed: 7
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: true}
