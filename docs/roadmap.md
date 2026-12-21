@@ -5,7 +5,7 @@ and `docs/journal.md` the results. Every item here runs under the same rules as 
 (SPEC §2): written hypothesis and falsification rule before any real-data run, walk-forward, 1x and
 2x costs, every run in the registry, no holdout, a journal entry even when it fails.
 
-Where we stand (2026-12-20): 31 studies in the journal, nothing beats SPY after costs and deflation.
+Where we stand (2026-12-21): 33 studies in the journal, nothing beats SPY after costs and deflation.
 The champion (5-day reversal, Sharpe 0.67) is positive but below SPY (0.86) over 2018-2026. The
 15-minute model has a real ranking signal (IC t 15.5) that the assumed 8 bps round trip eats.
 
@@ -25,25 +25,25 @@ Why the search has been hard, and what the plan changes:
 |---|---|---|
 | ~~Intraday ranker on liquid ETFs at measured costs~~ | Falsified (journal 2026-12-21-etf-intraday): IC t 9.9 but the top decile earns ~0.9 bps gross, below even a 1.2 bps round trip; Sharpe -0.34 at 4 bps | IC t < 2, or Sharpe <= 0 at 2x the pre-registered cost, or below SPY |
 | ~~Reversal as an SPY overlay (fixed blends)~~ | Falsified (journal 2026-12-21-reversal-overlay): blends 0.77-0.84 vs SPY 0.86; the champion is a levered market bet (beta 1.1), not a diversifier | Sharpe not above SPY's with paired t >= 2 at 1x and 2x |
+| ~~Residual reversal (rank net of beta x SPY, or x the sector ETF)~~ | Falsified (journal 2026-12-21-residual-reversal): Sharpe 0.69 / 0.56 (market) and 0.59 / 0.52 (sector) vs the champion rerun's 0.65 / 0.41 at 1x / 2x, paired t 0.16 / -0.21; beta 1.11-1.13, not lower | Sharpe not above the champion rerun at 1x with paired t >= 2, or not above at 2x |
+| ~~Volume-conditioned reversal (skip losers that fell on heavy volume)~~ | Falsified (journal 2026-12-21-volume-reversal): Sharpe 0.36 / 0.27 (ratio > 2) and 0.46 / 0.41 (> 1.5) vs 0.65 / 0.41; skipped names did not do worse out of sample | Same, plus skipped names worse than kept out of sample (t <= -2) |
 | ~~Point-in-time news dataset~~ | Built 2026-12-20 (`wf news fetch`, `data/news/`), but the account's news history starts 2026-04-29: about 7 weeks before the research cutoff, so it is forward data for now | (coverage and timestamp checks in docs/progress.md) |
 
 ## Next: cheap tests with a strong prior (hours each, existing data)
 | Item | Why it could work | Falsified if |
 |---|---|---|
-| Residual reversal: rank on return net of beta x SPY (and sector) instead of raw return | The literature's reversal is much stronger on residuals; raw reversal mixes in market and sector moves | Walk-forward Sharpe not above the champion rerun at the same windows and warm-up, at 1x and 2x |
-| Volume-conditioned reversal: skip losers that fell on heavy volume | Low-volume drops tend to revert (liquidity), high-volume drops tend to continue (information) | Same as above, plus the skipped names must do worse out of sample |
 | Intraday momentum on SPY/QQQ: the first half hour predicts the last half hour | Documented on index ETFs (hedging and late-informed flows); one trade a day at ETF costs | Out-of-sample t < 2 on the last-half-hour return, or Sharpe <= 0 at 2x costs |
 | End-of-day momentum on big-move days in SPY/QQQ (leveraged-ETF rebalancing) | Leveraged ETFs must buy into the close on up days and sell on down days | Same as above, conditional on the day's move being large (threshold fixed in advance) |
 | Calendar effects on SPY: pre-FOMC drift, turn of month, pre-holiday | Documented, rare enough to be cheap; FOMC dates are published in advance | Each effect tested separately; t < 2 out of sample, or not positive at 2x costs |
 | Overnight-intraday tug of war: stocks with strong overnight returns revert intraday | Documented cross-sectional effect; we already run an overnight shadow | Sharpe <= 0 at 2x costs or IC t < 2 |
 | A portfolio of the weak leads (vol-gated reversal, market-relative gaps, 30m model, overnight) at fixed equal-risk weights | Weak, uncorrelated edges add up; each alone is below SPY | Combined Sharpe not above SPY with paired t >= 2; weights fixed before the run |
-| Phase-averaged reversal: average the champion over several rebalance start dates | Removes the 0.1-0.25 Sharpe noise from the start date, so every later comparison is fairer | (an analysis tool, not a strategy) |
+| Phase-averaged reversal: average the champion over several rebalance start dates | Removes the start-date noise (0.1-0.25 Sharpe; at 80 instead of 10 warm-up sessions the champion's 2x Sharpe falls 0.71 -> 0.41), so every later comparison is fairer | (an analysis tool, not a strategy) |
 
 ## Then: builds that open new edges (days each)
 | Item | What it needs | First test once built |
 |---|---|---|
 | Mid and small-cap universe, survivorship-free | Daily and minute bars for a broader set, including delisted names (Alpaca's inactive assets), point-in-time membership by liquidity | The champion reversal and the residual reversal on mid caps, with costs scaled to their wider spreads |
-| Earnings events from SEC 8-K filings | Item 2.02 filings from EDGAR (free, back to 2001, with an acceptance timestamp: point-in-time); a nightly `wf news fetch` so the news dataset grows with honest first-seen times | Post-earnings drift using the earnings-day return as the surprise; earnings gaps vs unexplained gaps (news moves tend to continue, no-news moves revert). News-count features once a year of news has accumulated |
+| ~~Earnings events from SEC 8-K filings~~ | Built 2026-12-20: `wf earnings fetch`, `data/earnings/` (Item 2.02 from 2004-08, Item 12 from 2003-07; acceptance time + `tradable_session`); nightly news + earnings refresh in the retrainer (21:30 ET weekdays). Coverage and gap check in docs/progress.md | Post-earnings drift using the earnings-day return as the surprise; earnings gaps vs unexplained gaps (news moves tend to continue, no-news moves revert). News-count features once a year of news has accumulated |
 | Point-in-time sectors and XLC/XLRE bars | A dated sector source; two more ETF histories | Re-run the sector-relative studies without the static map's bias |
 | Microstructure features from the collector (family G) | Months of recorded quotes | Spread and quote-imbalance features in the 15-minute ranker |
 

@@ -18,6 +18,10 @@
   -0.34, < 1 bp gross in the top decile) and the champion blended with SPY or a sector sleeve (beta 1.1, no
   blend beats SPY's 0.86) both falsified. New: feature-set `label_round_trip_bps`, strategy
   `xs_reversal_blend`. Registry trial count 15,095.
+  2026-12-21 (later): residual reversal (rank net of beta x SPY or sector; `xs_reversal_residual`) and
+  volume-conditioned reversal (skip heavy-volume losers; `xs_reversal_volume`) both falsified against the
+  champion rerun at the same 80-session warm-up (best paired t 0.16; residual ranking does not lower beta).
+  Registry trial count 16,795.
 - Research agent: Wed and Sun 20:00 ET on Opus, 2-3 hypotheses a run ($8 and 100 turns a run, $80 a month,
   notional on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high).
 - Open question: real stock costs (`wf costs calibrate` at 200 marketable fills).
@@ -27,6 +31,13 @@
   with news. One symbol tag per article (some wrong: Balfour Beatty -> BBY, Metacon -> META; broker actions
   tagged to the broker), published in half-hourly batches (99% at :00-:04 / :30-:34), results headlines 25 min
   to ~3 h after the release. Only ~7 weeks fall before the research cutoff: a forward dataset for now.
+- Earnings dataset (2026-12-20): `wf earnings fetch|status`, `data/earnings/` (SEC 8-K Item 2.02 by EDGAR
+  acceptance time, `tradable_session` = first open after it, `EarningsStore.read(as_of=...)`): 31,583 filings,
+  441 CIKs, all 475 universe tickers mapped (87 `cik_overrides` entries for 76 delisted or CIK-changed
+  tickers), 438 with filings (37 foreign 6-K filers and FRC have none; XOM files only 2). Daily-gap check 2016-2026: the
+  largest open gap within +-3 sessions falls on `tradable_session` in 78% of big-gap filings; filings accepted
+  intraday (8%) mostly lag a pre-market release (gap the session before). Nightly news + earnings refresh in
+  the retrainer at 21:30 ET weekdays (`configs/data_refresh.yaml`; needs an image rebuild).
 
 The sections below are the build log, oldest first.
 
@@ -1299,3 +1310,54 @@ Study: `docs/research_journal/2026-12-19-delayed-reversal-entry.md`.
   research. Engine is protected; not changed. Live paper does the same (`live/risk.py` counts current
   positions in gross, without netting the same rebalance's pending sells, and vetoes rather than reduces),
   so research matches how the sleeve trades; a sells-first rebalance would change both (a proposal, not a bug).
+
+## Earnings dates from SEC 8-K Item 2.02 (2026-12-20)
+
+### Built
+- `walkforward/data/sources/sec.py` (EDGAR client: User-Agent from config, requests spaced evenly by
+  `ratelimit.IntervalLimiter` at 5/s, retries on 429/5xx and on the search's HTTP-200 backend errors; ticker
+  lookup; Item 2.02 filter; acceptance-time parsing), `walkforward/data/earnings.py` (store, ticker map with
+  validity windows, `tradable_session`, resumable fetch, coverage), `earnings_cli.py` (`wf earnings
+  fetch|status`), `configs/earnings.yaml`. `walkforward/data/refresh.py` + `configs/data_refresh.yaml`: the
+  retrainer's nightly news (current month) and earnings refresh, 21:30 ET weekdays.
+- Tests (mocked HTTP only): `tests/data/sources/test_sec.py`, `tests/data/test_earnings.py`,
+  `tests/data/test_earnings_cli.py`, `tests/data/test_refresh.py`; ET->UTC with DST (both transitions),
+  `tradable_session` at 09:29:59 / 09:30 / 16:00, weekends, holidays, half days; pagination; resume after
+  an interrupted run; `as_of` truncation; cache round trip.
+
+### Facts found (probed 2026-12-20)
+- `acceptanceDateTime` in the submissions JSON is real UTC (Apple's 16:30 ET releases: 20:30Z in summer,
+  21:30Z in winter). Filings before ~2001 carry a date only (midnight ET): flagged, available at day's end.
+- `data.sec.gov` and EDGAR's company search accept our generic User-Agent; `www.sec.gov/files/
+  company_tickers.json` returns 403 without an e-mail in it. No e-mail was used: tickers resolve through the
+  search (exact ticker match) and `cik_overrides`; setting `contact_email` to your own address enables the
+  bulk file. The search misses delisted tickers, ranks some exact tickers out of its top 10 (K, EA), lacks
+  KVUE's ticker and fails for "CLS": all in the overrides, each CIK checked against its filing history.
+- Item 12 ("Results of Operations") began 2003-03-28 but EDGAR tags only show it from 2003-07-28 (earlier
+  2003 releases were furnished under Item 9, e.g. Apple's April/July 2003 8-Ks are "7,9"); Item 2.02 from
+  2004-08-24. Nothing for 2001-2002: earnings releases then were voluntary 8-Ks under other items.
+- Tickers whose company changed CIK need windows (Alpaca serves the history under today's ticker): DIS, FOXA,
+  CI, DD, DOW, DINO, FERG, AVGO, DKNG, BLK, APA; LB was reused by LandBridge. A check of every universe
+  month for a filing within 100 days now leaves only foreign filers (SHOP, NXPI, CGC, ...), XOM, pre-merger
+  SPACs (LCID, DJT) and a few sparse filers (BRK.B, APC, MARA, OKLO).
+
+### Coverage (31,583 filings, 441 CIKs)
+- Per year: 2003 349 (Jul-Dec), 2004 1,013, 2005-2015 1,117-1,396, 2016-2026 1,383-1,603 (207 companies in
+  2003 to 375 in 2025; universe companies that were public then). 8-K/A 6-20 a year. 2 without a time.
+- Per ticker: median 85, quartiles 41 / 98; most PNC 279 (it also files BlackRock's results), fewest XOM 2.
+- Timing: pre-open 47%, post-close 45%, intraday 8%, weekend/holiday 0.1%.
+- Several Item 2.02 filings per quarter are common (preliminary results, investor days, a subsidiary's
+  results): studies should take the first filing per fiscal period.
+
+### Plausibility: daily open gaps (SIP, split/dividend-adjusted) around `tradable_session`, 2016-2026
+- 7,618 8-K filings of 419 tickers inside their universe months; 5,123 (67%) have a big gap (>= 3x the
+  ticker's median absolute open gap and >= 2%) within +-3 sessions. The largest falls on `tradable_session`
+  in 78.2% (random: 14%); the session before 5.0%, other days 3.0-3.7% each (noise level).
+- By timing: post-close filings 80.1% on the session / 4.5% the session before; pre-open 78.5% / 3.4%;
+  intraday 4.8% / 68.7%. Intraday acceptances (2.3% of these, 8% overall) mostly follow a release before the
+  open or the prior evening (Costco 2022-03-04 12:47, PNC 2022-07-15 11:04, Berkshire's Saturday releases
+  filed Monday): the reaction is already in the acceptance day's open, so `tradable_session` is a session
+  after it. That errs safe for lookahead but understates availability; a study must not move these to the
+  acceptance day's open (the filing came later), but should flag them (the gap is not news to the filing)
+  or take the release time from news.
+- Excess "gap before `tradable_session`" over the noise level: about 1.7 points of big-gap filings.

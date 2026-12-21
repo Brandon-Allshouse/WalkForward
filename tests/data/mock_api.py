@@ -200,3 +200,107 @@ class MockNewsApi:
         page = hits[offset : offset + limit]
         token = str(offset + limit) if offset + limit < len(hits) else None
         return httpx.Response(200, json={"news": page, "next_page_token": token})
+
+
+# ---------------------------------------------------------------- SEC EDGAR
+def filing(
+    accession: str,
+    form: str,
+    filing_date: str,
+    acceptance: str,
+    items: str = "2.02,9.01",
+    report_date: str = "",
+) -> dict[str, str]:
+    """One filing of a submissions index (a row of its parallel arrays)."""
+    return {
+        "accessionNumber": accession,
+        "form": form,
+        "filingDate": filing_date,
+        "reportDate": report_date or filing_date,
+        "acceptanceDateTime": acceptance,
+        "items": items,
+    }
+
+
+def _columns(rows: list[dict[str, str]]) -> dict[str, list[str]]:
+    keys = ("accessionNumber", "form", "filingDate", "reportDate", "acceptanceDateTime", "items")
+    out = {k: [r[k] for r in rows] for k in keys}
+    out["primaryDocument"] = [f"doc{i}.htm" for i in range(len(rows))]
+    return out
+
+
+Company = tuple[str, list[str], list[dict[str, str]], list[list[dict[str, str]]]]
+
+
+class MockSecApi:
+    """A fake EDGAR: submissions indexes (recent + older pages), company_tickers.json and company search.
+
+    `companies` maps a 10-digit CIK to (name, current tickers, recent filings, older pages); each older
+    page is a list of filings. `fail_with` forces an HTTP status (once per status listed, in order).
+    """
+
+    def __init__(
+        self,
+        companies: dict[str, Company],
+        *,
+        bulk_status: int = 200,
+    ) -> None:
+        self.companies = companies
+        self.bulk_status = bulk_status
+        self.requests: list[httpx.Request] = []
+        self.fail_with: list[int] = []
+
+    def paths(self) -> list[str]:
+        return [r.url.path for r in self.requests]
+
+    def __call__(self, req: httpx.Request) -> httpx.Response:
+        self.requests.append(req)
+        if self.fail_with:
+            return httpx.Response(self.fail_with.pop(0))
+        host, path = req.url.host, req.url.path
+        if host == "www.sec.gov" and path == "/files/company_tickers.json":
+            if self.bulk_status != 200:
+                return httpx.Response(self.bulk_status, text="<html>Request Rate Threshold Exceeded</html>")
+            body = {
+                str(i): {"cik_str": int(cik), "ticker": t, "title": name}
+                for i, (cik, (name, tickers, _, _)) in enumerate(self.companies.items())
+                for t in tickers[:1]
+            }
+            return httpx.Response(200, json=body)
+        if host == "efts.sec.gov" and path == "/LATEST/search-index":
+            q = req.url.params["keysTyped"].upper()
+            hits = [
+                {
+                    "_id": str(int(cik)),
+                    "_source": {"entity": f"{name} ({', '.join(tickers)})", "tickers": ", ".join(tickers)},
+                }
+                for cik, (name, tickers, _, _) in self.companies.items()
+                if q in name.upper() or any(q in t for t in tickers)
+            ]
+            return httpx.Response(200, json={"hits": {"hits": hits}})
+        if host == "data.sec.gov" and path.startswith("/submissions/CIK"):
+            stem = path.removeprefix("/submissions/CIK").removesuffix(".json")
+            cik, _, page = stem.partition("-submissions-")
+            if cik not in self.companies:
+                return httpx.Response(404)
+            name, tickers, recent, older = self.companies[cik]
+            if page:
+                i = int(page) - 1
+                return httpx.Response(200, json=_columns(older[i])) if i < len(older) else httpx.Response(404)
+            files = [
+                {
+                    "name": f"CIK{cik}-submissions-{i + 1:03d}.json",
+                    "filingCount": len(rows),
+                    "filingFrom": min(r["filingDate"] for r in rows),
+                    "filingTo": max(r["filingDate"] for r in rows),
+                }
+                for i, rows in enumerate(older)
+            ]
+            index: dict[str, Any] = {
+                "cik": cik,
+                "name": name,
+                "tickers": tickers,
+                "filings": {"recent": _columns(recent), "files": files},
+            }
+            return httpx.Response(200, json=index)
+        return httpx.Response(404)

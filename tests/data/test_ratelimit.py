@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from walkforward.data.ratelimit import RateLimiter, RetryableError, with_retries
+from walkforward.data.ratelimit import IntervalLimiter, RateLimiter, RetryableError, with_retries
 
 
 class FakeClock:
@@ -93,3 +93,27 @@ def test_non_retryable_errors_propagate_immediately() -> None:
 
     with pytest.raises(KeyError):
         with_retries(fn, retries=5, sleep=lambda _s: None)
+
+
+def test_interval_limiter_spaces_calls_evenly() -> None:
+    t = [0.0]
+    slept: list[float] = []
+
+    def sleep(d: float) -> None:
+        slept.append(d)
+        t[0] += d
+
+    lim = IntervalLimiter(5, clock=lambda: t[0], sleep=sleep)
+    lim.acquire()  # first call: no wait
+    lim.acquire()  # 0.2 s later
+    t[0] += 0.5  # idle longer than the interval: no wait
+    lim.acquire()
+    t[0] += 0.05
+    lim.acquire()  # 0.15 s left
+    assert slept == pytest.approx([0.2, 0.15])
+    assert lim.interval == pytest.approx(0.2)
+
+
+def test_interval_limiter_rejects_non_positive_rate() -> None:
+    with pytest.raises(ValueError, match="per_second"):
+        IntervalLimiter(0)

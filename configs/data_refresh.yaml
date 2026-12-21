@@ -1,0 +1,14 @@
+# Nightly incremental refresh of the point-in-time event datasets (walkforward/data/refresh.py; validated
+# by DataRefreshConfig). Run by the retrainer service (`wf retrain --scheduled`) in paper.timezone (ET):
+# after the 17:30 review and the agent's 20:00 runs, before the 02:00 research snapshot, market closed.
+
+enabled: true
+day_of_week: mon-fri
+time: "21:30"
+news: true                    # `wf news fetch` for the current month only
+news_symbols: universe+core
+news_config: configs/news.yaml
+earnings: true                # `wf earnings fetch`: companies whose index is older than refresh_after_hours
+earnings_symbols: universe
+earnings_config: configs/earnings.yaml
+misfire_grace_minutes: 60

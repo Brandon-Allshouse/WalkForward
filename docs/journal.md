@@ -8,6 +8,17 @@ Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one line each here, newest first. Every result is after
 costs, out of sample, at or before the research cutoff.
 
+- 2026-12-21 [volume-conditioned reversal](research_journal/2026-12-21-volume-reversal.md): the champion
+  skipping losers whose lookback volume is above 2x (alternative 1.5x) their trailing 60-session median,
+  refilled to 10 names (`xs_reversal_volume`). Falsified: Sharpe 0.36 / 0.27 and 0.46 / 0.41 at 1x / 2x vs the
+  champion rerun's 0.65 / 0.41 (paired t -1.00 / -0.68); skipped names not worse out of sample (per-rebalance
+  t -1.05 / -0.49; pooled, the 2x-volume losers did better). Trial count 16,795.
+- 2026-12-21 [residual reversal](research_journal/2026-12-21-residual-reversal.md): the champion ranked on the
+  return net of 60-session beta x SPY (variant: x the sector SPDR, static map), `xs_reversal_residual`, vs the
+  champion rerun at the same 80-session warm-up. Falsified: Sharpe 0.69 / 0.56 (market) and 0.59 / 0.52
+  (sector) vs 0.65 / 0.41 at 1x / 2x, paired t 0.16 / -0.21 at 1x; beta 1.11-1.13, not lower (a long-only
+  basket keeps the market's beta whatever it ranks on). The champion rerun itself drops to 0.41 at 2x (warm-up
+  phase noise again).
 - 2026-12-21 [reversal as an SPY complement](research_journal/2026-12-21-reversal-overlay.md): 50/50 SPY and
   champion (analysis), SPY plus a beta-hedged half reversal (analysis), and a tradable 50% sector-SPDR sleeve
   plus the reversal (`xs_reversal_blend`, engine). Falsified: Sharpe 0.81 / 0.77 / 0.82 at 1x and 0.84 / 0.82 /

@@ -213,6 +213,8 @@ wf data quality --universe core --timeframe 1Min          # quality report; exit
 wf data status                                            # what's cached, sizes, date ranges
 wf news fetch --symbols universe+core                     # point-in-time news (Alpaca; from 2026-04-29 only)
 wf news status                                            # news coverage per month and per symbol
+wf earnings fetch                                         # earnings dates: SEC 8-K Item 2.02 acceptance times
+wf earnings status                                        # earnings filings per year and per ticker
 ```
 
 Data lands in `data/` (git-ignored). Re-running a fetch only downloads what's missing. The full IEX
@@ -227,6 +229,23 @@ requires that we had fetched it by `t`). `updated_at` (last edit) is never used 
 history starts on 2026-04-29 and its articles come from fiscal.ai, not Benzinga, as the spec assumed:
 little of it falls inside the research period (it ends six months before today), so the dataset is for
 forward studies first. Re-run `wf news fetch` to extend it; only the current month is fetched again.
+
+**Earnings dates** (`wf earnings fetch`, `walkforward/data/earnings.py`, `walkforward/data/sources/sec.py`,
+`configs/earnings.yaml`): every 8-K / 8-K/A with Item 2.02 ("Results of Operations"; Item 12 before the
+2004-08-23 renumbering) for the universe's companies, from SEC EDGAR's free submissions index (no key; a
+descriptive User-Agent, requests spaced at 5/s, under SEC's 10/s). Stored in `data/earnings/`
+(`filings.parquet` one row per CIK and accession, `tickers.parquet` the ticker -> CIK map, `manifest.json`),
+resumable and incremental. The point-in-time stamp is EDGAR's acceptance time (`acceptance_at`, UTC);
+`tradable_session` is the first regular session whose open is after it (16:05 ET -> next session, 08:00 ET
+-> that day). Read offline with `EarningsStore(...).read(as_of=t)` (only filings with `available_at <= t`).
+Tickers EDGAR no longer knows (delisted, or a company that changed CIK) are mapped in `cik_overrides`,
+with validity windows where a ticker's company changed. Companies often release results by press release
+before the 8-K is accepted, so the filing is an upper bound on when the news was out (coverage and the
+gap check in `docs/progress.md`). Foreign filers (6-K) have none.
+
+**Nightly refresh** (`configs/data_refresh.yaml`, `walkforward/data/refresh.py`): the retrainer service
+runs `wf news fetch` for the current month and the incremental `wf earnings fetch` at 21:30 ET on weekdays,
+so both datasets keep growing with honest `first_seen_at` times. Rebuild the image to pick up a change.
 
 ### 4. Start the services
 
@@ -485,6 +504,7 @@ Each run's raw output is in `logs/agent/`. Autonomy starts at `propose` (`agent.
 | `wf data status` / `wf data quality` | What's cached / a quality report over it |
 | `wf universe build` / `wf universe show --date D` | Point-in-time stock universe |
 | `wf news fetch` / `wf news status` | Download point-in-time news (resumable) / its coverage per month and symbol |
+| `wf earnings fetch` / `wf earnings status` | Download SEC 8-K Item 2.02 earnings filings (resumable, incremental) / coverage per year and ticker |
 | `wf backtest` / `wf run` | Backtest / walk-forward a strategy config |
 | `wf compare` / `wf reproduce <run>` | Leaderboard / exact re-run |
 | `wf features build \| labels \| list \| ablate` | Feature datasets, their contents, family ablation |
@@ -516,6 +536,8 @@ Nothing is hard-coded: every number lives in YAML under `configs/` and is valida
 | `configs/system.yaml` | The universe, portfolio limits, costs, data, research thresholds, the holdout, paper trading (sleeves, shadows, model shadows, schedule, risk limits, promotion gates), the retrainer |
 | `configs/strategies/*.yaml` | One strategy each: parameters, symbols, timeframe, sweep grid, walk-forward windows (`regime/`: the same strategies behind regime gates; `entry/`: the reversal with intraday entries) |
 | `configs/news.yaml` | The news cache: directory, page size, symbols per request, rate limit |
+| `configs/earnings.yaml` | The earnings cache: directory, EDGAR User-Agent (and optional contact e-mail), request rate, ticker -> CIK overrides |
+| `configs/data_refresh.yaml` | The nightly news/earnings refresh run by the retrainer: days, time, symbols |
 | `configs/events/*.yaml` | The opening scan's relative gaps: each stock's sector ETF |
 | `configs/features/*.yaml` | Feature sets: which families and features, feed, decision grid |
 | `configs/models/*.yaml` | Model configs: feature set, label horizon, model type and parameters, trade rules |
@@ -530,7 +552,7 @@ YAML file never changes an old result.
 
 ```
 walkforward/        the package (the `wf` command line is walkforward/cli.py)
-  data/             data sources, cache, calendar, corporate actions, universe, news, collector
+  data/             data sources, cache, calendar, corporate actions, universe, news, earnings, collector
   engine/           the backtester: clock, data view, broker, costs, portfolio, sizing
   strategies/       baselines, opening gaps, regime gates, the model strategies, cash
   events/           the opening scan: gaps, opening range, relative gaps

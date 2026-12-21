@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated
+from zoneinfo import ZoneInfo
 
 import typer
 from apscheduler.executors.pool import ThreadPoolExecutor
@@ -22,6 +23,7 @@ from walkforward.agent.snapshot import snapshot_now
 from walkforward.config import SystemConfig, load_system_config
 from walkforward.data import service
 from walkforward.data.corporate_actions import CacheMissError
+from walkforward.data.refresh import DataRefreshConfig, load_refresh_config, refresh_data
 from walkforward.features.ablation import ablate, journal
 from walkforward.features.base import Family
 from walkforward.features.market import market_state
@@ -47,12 +49,26 @@ def _today() -> date:
     return datetime.now(UTC).date()
 
 
+def _local_today(system: SystemConfig) -> date:
+    """Today in the services' time zone (paper.timezone): 21:30 ET is already tomorrow in UTC."""
+    return datetime.now(ZoneInfo(system.paper.timezone)).date()
+
+
 def _system() -> SystemConfig:
     return load_system_config()
 
 
 def _context(system: SystemConfig) -> service.DataContext:
     return service.open_data(system, None, offline=True)
+
+
+def _resolve_symbols(spec: str) -> list[str]:
+    """`universe`, `universe+core`, ... (`service.resolve_symbols`) from the offline cache."""
+    ctx = _context(_system())
+    try:
+        return service.resolve_symbols(ctx, spec)
+    finally:
+        ctx.close()
 
 
 def _set_path(name: str) -> Path:
@@ -218,10 +234,19 @@ def retrain_cmd(
     def snapshot_job() -> None:
         typer.echo(snapshot_now(system, _today()).line())
 
-    sched = build_retrain_scheduler(system, job, snapshot_job)
+    refresh = load_refresh_config()
+
+    def refresh_job() -> None:
+        for line in refresh_data(refresh, _resolve_symbols, today=_local_today(system)):
+            typer.echo(line)
+
+    sched = build_retrain_scheduler(
+        system, job, snapshot_job, refresh_job if refresh.enabled else None, refresh
+    )
     typer.echo(
         f"retrainer running: {len(configs)} config(s), first {system.retrain.weekday} of each month; "
         f"research snapshot nightly at {system.agent.snapshot_hour:02d}:00"
+        + (f"; news/earnings refresh {refresh.day_of_week} {refresh.time}" if refresh.enabled else "")
     )
     try:
         sched.start()
@@ -230,10 +255,15 @@ def retrain_cmd(
 
 
 def build_retrain_scheduler(
-    system: SystemConfig, job: Callable[[], object], snapshot_job: Callable[[], object] | None = None
+    system: SystemConfig,
+    job: Callable[[], object],
+    snapshot_job: Callable[[], object] | None = None,
+    refresh_job: Callable[[], object] | None = None,
+    refresh: DataRefreshConfig | None = None,
 ) -> BlockingScheduler:
-    """Monthly retraining; with `snapshot_job`, also the agent's nightly research snapshot (§9.4).
-    One worker: a retrain and a snapshot never run at once."""
+    """Monthly retraining; with `snapshot_job`, also the agent's nightly research snapshot (§9.4); with
+    `refresh_job`, the news/earnings refresh on `refresh`'s schedule (`configs/data_refresh.yaml`).
+    One worker: a retrain, a snapshot and a refresh never run at once."""
     r, tz = system.retrain, system.paper.timezone
     sched = BlockingScheduler(timezone=tz, executors={"default": ThreadPoolExecutor(max_workers=1)})
     trigger = CronTrigger(day="1-7", day_of_week=r.weekday, hour=r.hour, minute=0, timezone=tz)
@@ -242,5 +272,16 @@ def build_retrain_scheduler(
         nightly = CronTrigger(hour=system.agent.snapshot_hour, minute=0, timezone=tz)
         sched.add_job(
             snapshot_job, nightly, id="snapshot", max_instances=1, coalesce=True, misfire_grace_time=3600
+        )
+    if refresh_job is not None:
+        rc = refresh or DataRefreshConfig()
+        when = CronTrigger(day_of_week=rc.day_of_week, hour=rc.hour, minute=rc.minute, timezone=tz)
+        sched.add_job(
+            refresh_job,
+            when,
+            id="data_refresh",
+            max_instances=1,
+            coalesce=True,
+            misfire_grace_time=rc.misfire_grace_minutes * 60,
         )
     return sched

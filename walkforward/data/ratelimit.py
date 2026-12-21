@@ -1,4 +1,4 @@
-"""Client-side rate limiting and retries for data APIs (Alpaca: 200 calls/min on the free plan)."""
+"""Client-side rate limiting and retries for data APIs (Alpaca: 200 calls/min on the free plan; SEC: 10/s)."""
 
 from __future__ import annotations
 
@@ -38,6 +38,33 @@ class RateLimiter:
                 self._calls.append(now)
                 return
             self._sleep(WINDOW_SECONDS - (now - self._calls[0]))
+
+
+class IntervalLimiter:
+    """At most `per_second` calls per second, spaced evenly (SEC EDGAR's fair-access rule: no bursts)."""
+
+    def __init__(
+        self,
+        per_second: float,
+        clock: Callable[[], float] = time.monotonic,
+        sleep: Callable[[float], None] = time.sleep,
+    ) -> None:
+        if per_second <= 0:
+            raise ValueError("per_second must be > 0")
+        self.interval = 1.0 / per_second
+        self._clock = clock
+        self._sleep = sleep
+        self._last: float | None = None
+
+    def acquire(self) -> None:
+        """Block until `1 / per_second` seconds have passed since the previous call, then record it."""
+        now = self._clock()
+        if self._last is not None:
+            wait = self._last + self.interval - now
+            if wait > 0:
+                self._sleep(wait)
+                now = self._clock()
+        self._last = now
 
 
 class RetryableError(Exception):

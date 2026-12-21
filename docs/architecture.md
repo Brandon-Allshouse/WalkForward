@@ -24,6 +24,8 @@ All times are US Eastern; the schedule is in the README.
 Alpaca (REST, websocket) ──► data/bars, data/actions, data/universe   (BarCache: point-in-time, offline in research)
                          └─► data/collected (collector: live bars, quotes, snapshots)
                          └─► data/news (wf news fetch: monthly parquet by created_at; NewsStore.read(as_of) offline)
+SEC EDGAR (submissions) ──► data/earnings (wf earnings fetch: 8-K Item 2.02 by acceptance time; EarningsStore.read(as_of))
+retrainer, 21:30 ET weekdays ──► nightly news (current month) + earnings refresh (configs/data_refresh.yaml)
 
 data/  ──► research (wf backtest / wf run / wf train)   ──► experiments/registry.db  (every run and trial counted)
                                                          └─► experiments/models/<version>/  (saved models)
@@ -43,7 +45,7 @@ data/research (cut at the research cutoff) ──► agent ──► pull reques
 
 | Package | Role |
 |---|---|
-| `walkforward/data` | Data sources, the bar cache, calendar, corporate actions, universe, collector, the news cache (`news`, `news_cli`, `sources/news`) |
+| `walkforward/data` | Data sources, the bar cache, calendar, corporate actions, universe, collector, the news cache (`news`, `news_cli`, `sources/news`), earnings filings (`earnings`, `earnings_cli`, `sources/sec`), the nightly refresh (`refresh`) |
 | `walkforward/engine` | The backtester: clock, `DataView` (raises on future access), broker, costs, portfolio |
 | `walkforward/strategies` | Baseline strategies, `opening_gap` (gap-and-go, gap reversal), `regime_gate` (`gated_<name>` wraps any strategy), the model strategies (`model_strategy` for research, `live_model` for the model sleeve), cash |
 | `walkforward/events` | The opening scan (`opening`, `scan`, `store`) and gaps relative to the market and the sector (`relative`) |
@@ -61,6 +63,9 @@ data/research (cut at the research cutoff) ──► agent ──► pull reques
   News is known at its `created_at` only (`NewsStore.read(as_of=t)` returns `created_at <= t`); `updated_at`
   (last edit) never gates anything. `data/news/` is not cut at the research cutoff: research must pass an
   `as_of` at or before it, and the agent's snapshot (`data/research/`) does not include news yet.
+  Earnings filings are known at EDGAR's acceptance time (`EarningsStore.read(as_of=t)` returns
+  `available_at <= t`) and trade from `tradable_session`, the first open after it; `data/earnings/` is not cut
+  at the research cutoff either.
 - **Every backtest is counted.** Runs go through `research/runner.py` into the registry, so the deflated
   Sharpe always knows the true trial count.
 - **The holdout is the human's.** Research ends at the cutoff (today minus six months); the agent's data

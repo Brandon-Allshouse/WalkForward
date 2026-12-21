@@ -18,6 +18,7 @@ from walkforward.agent.cli import agent_app
 from walkforward.config import config_hash, load_system_config
 from walkforward.costs.cli import costs_app
 from walkforward.data.cli import data_app, fetch, universe_app
+from walkforward.data.earnings_cli import earnings_app
 from walkforward.data.news_cli import news_app
 from walkforward.events.cli import events_app
 from walkforward.live.cli import alerts_app, collect, paper_app
@@ -44,6 +45,7 @@ for _name, _sub in (
     ("data", data_app),
     ("universe", universe_app),
     ("news", news_app),
+    ("earnings", earnings_app),
     ("paper", paper_app),
     ("alerts", alerts_app),
     ("costs", costs_app),

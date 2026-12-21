@@ -61,7 +61,7 @@ These matter more than any model. An autonomous research loop amplifies every mi
 | Macro and rates | FRED API (free key, `fredapi`) | Yields, credit spreads, VIX, dollar, release calendars. Use ALFRED vintages for point-in-time values. |
 | Short interest and short volume | FINRA (free for non-commercial use) | Short interest twice a month; daily off-exchange short-sale volume. |
 | Universe reference lists | Wikipedia "Historical components of the S&P 500" changes table; NASDAQ Trader symbol directory | S&P 500 removals restore delisted large caps that Alpaca's asset list omits (e.g. TWTR, ATVI, SIVB); the NASDAQ Trader ETF flag keeps funds out of the stock universe. Cached under `data/reference/`, refreshed monthly. |
-| Company filings | SEC EDGAR (free, requires a User-Agent header) | 8-K and other filing timestamps as event features. |
+| Company filings | SEC EDGAR (free, requires a User-Agent header) | 8-K and other filing timestamps as event features. Built 2026-12-20: `wf earnings fetch` caches every 8-K / 8-K/A with Item 2.02 (Item 12 before 2004-08-23) for the universe to `data/earnings/`, stamped with EDGAR's acceptance time (UTC) and the first tradable session after it; 31.6k filings, 2003-07 to 2026-12. www.sec.gov's ticker file refuses a User-Agent without an e-mail, so tickers map through EDGAR's company search plus config overrides. |
 | Crypto (risk gauge) | Alpaca crypto data | Bitcoin trades 24/7, useful as an overnight/weekend risk-appetite signal. |
 
 ### 3.2 Our own data (the `collector` service)
