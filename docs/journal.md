@@ -8,6 +8,9 @@ Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one line each here, newest first. Every result is after
 costs, out of sample, at or before the research cutoff.
 
+- 2026-12-20 [hold-to-close ranking](research_journal/2026-12-20-close-horizon.md): the lean 15-minute
+  families on the to-the-close label. Falsified: IC -0.002 (all families -0.001), Sharpe -0.41 / -0.93 at
+  1x / 2x (all families -0.77 / -1.35); the 15-minute ranking is gone by the close.
 - 2026-12-19 [sells-first rebalance](research_journal/2026-12-19-sells-first-rebalance.md): the champion runs
   ~70% invested because a rebalance's buys were checked against gross before its sells fill. New opt-in
   `portfolio.net_pending_sells` (engine) and `risk.net_pending_sells` (paper), default off (versions unchanged;

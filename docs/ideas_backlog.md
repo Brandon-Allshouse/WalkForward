@@ -36,6 +36,8 @@ the entry's name.
   can exceed the cost.
 - ~~30-minute horizon~~: tested 2026-12-17 (journal 2026-12-17-cost-edge): IC +0.0118 (t 7.6), Sharpe 0.34
   at 8 bps vs the 15-minute model's 0.10; below SPY. Running forward as `ridge_30m_lean_shadow`.
+- ~~Hold-to-close ranking (lean or all families, label `close`)~~: falsified 2026-12-20 (journal
+  2026-12-20-close-horizon): IC ~0, Sharpe -0.41 / -0.77 at 1x; the 15-minute ranking is gone by the close.
 - ~~LightGBM on the daily labels~~: falsified 2026-12-17 (journal 2026-12-17-lgbm-daily): out-of-sample IC
   negative for 3 and 5 days; its Sharpe is market beta.
 
