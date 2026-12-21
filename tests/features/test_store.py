@@ -89,6 +89,27 @@ def test_build_and_load(setup) -> None:  # type: ignore[no-untyped-def]
     assert days == {SESSIONS[5], SESSIONS[6]}
 
 
+def test_label_cost_override(setup, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    """A set's own round-trip cost replaces the system's: labels move by exactly the difference."""
+    builder, fset, st, _ = setup
+    assert store_mod.label_cost(fset, builder.system) == pytest.approx(0.0008)  # 2 x 4 bps x 1.0
+    builder.build()
+    base = st.load(fset)
+    cfg = fset.config.model_copy(update={"name": "t4", "label_round_trip_bps": 4.0})
+    cheap = FeatureSet(cfg)
+    assert store_mod.label_cost(cheap, builder.system) == pytest.approx(0.0004)
+    other = DatasetBuilder(builder.ctx, builder.system, cheap, st, end=END)
+    other.build()
+    assert st.manifest(cheap)["label_cost"] == pytest.approx(0.0004)
+    four = st.load(cheap)
+    for h in ("15m", "30m", "60m", "close"):
+        diff = (four[f"label_{h}"] - base[f"label_{h}"]).dropna()
+        assert len(diff) > 0
+        assert np.allclose(diff, 0.0004)  # 8 bps -> 4 bps: net labels rise by 4 bps
+    assert four["label_tb_60m"].equals(base["label_tb_60m"])  # the barrier label has no cost
+    assert four["ret_15m"].equals(base["ret_15m"])  # features don't depend on the cost
+
+
 def test_manifest_missing_and_empty(setup, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
     builder, fset, st, _ = setup
     with pytest.raises(FileNotFoundError, match="not built"):

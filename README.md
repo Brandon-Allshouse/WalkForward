@@ -16,7 +16,7 @@ works yet" is a valid answer, and the results below say so when it is.
 | **Status** | Milestones 0–7 done, milestone 8 (dashboard) in its lean version. Paper trading runs every market day; research continues |
 | **Best result so far** | Nothing beats buy-and-hold SPY after costs yet ([results](#results-so-far)) |
 | **Money at risk** | None: paper accounts only. Live trading is locked behind human-only gates (SPEC §12) |
-| **Docs** | [`docs/SPEC.md`](docs/SPEC.md) (the design), [`docs/progress.md`](docs/progress.md) (what's built, decisions, results), [`docs/journal.md`](docs/journal.md) (research log), [`docs/architecture.md`](docs/architecture.md) (how the pieces fit) |
+| **Docs** | [`docs/SPEC.md`](docs/SPEC.md) (the design), [`docs/progress.md`](docs/progress.md) (what's built, decisions, results), [`docs/journal.md`](docs/journal.md) (research log), [`docs/roadmap.md`](docs/roadmap.md) (what we test next), [`docs/architecture.md`](docs/architecture.md) (how the pieces fit) |
 
 ---
 
@@ -211,11 +211,22 @@ wf universe build                                         # monthly point-in-tim
 wf fetch --universe universe --timeframe 1Day             # daily bars for every universe member
 wf data quality --universe core --timeframe 1Min          # quality report; exits 1 on errors
 wf data status                                            # what's cached, sizes, date ranges
+wf news fetch --symbols universe+core                     # point-in-time news (Alpaca; from 2026-04-29 only)
+wf news status                                            # news coverage per month and per symbol
 ```
 
 Data lands in `data/` (git-ignored). Re-running a fetch only downloads what's missing. The full IEX
 minute history for the stock universe is about 4 GB and 2 hours (milestone 5 notes in
 `docs/progress.md`).
+
+**News** (`wf news fetch`, `walkforward/data/news.py`, `configs/news.yaml`): Alpaca's historical news,
+one parquet file per UTC month in `data/news/`, deduplicated by article id, resumable. The point-in-time
+stamp is `created_at` (publication time in the feed); research reads it offline with
+`NewsStore(...).read(as_of=t)`, which returns only articles with `created_at <= t` (`strict=True` also
+requires that we had fetched it by `t`). `updated_at` (last edit) is never used for timing. The API's
+history starts on 2026-04-29 and its articles come from fiscal.ai, not Benzinga, as the spec assumed:
+little of it falls inside the research period (it ends six months before today), so the dataset is for
+forward studies first. Re-run `wf news fetch` to extend it; only the current month is fetched again.
 
 ### 4. Start the services
 
@@ -473,6 +484,7 @@ Each run's raw output is in `logs/agent/`. Autonomy starts at `propose` (`agent.
 | `wf fetch` | Download bars and corporate actions into the cache (only what's missing) |
 | `wf data status` / `wf data quality` | What's cached / a quality report over it |
 | `wf universe build` / `wf universe show --date D` | Point-in-time stock universe |
+| `wf news fetch` / `wf news status` | Download point-in-time news (resumable) / its coverage per month and symbol |
 | `wf backtest` / `wf run` | Backtest / walk-forward a strategy config |
 | `wf compare` / `wf reproduce <run>` | Leaderboard / exact re-run |
 | `wf features build \| labels \| list \| ablate` | Feature datasets, their contents, family ablation |
@@ -503,6 +515,7 @@ Nothing is hard-coded: every number lives in YAML under `configs/` and is valida
 |---|---|
 | `configs/system.yaml` | The universe, portfolio limits, costs, data, research thresholds, the holdout, paper trading (sleeves, shadows, model shadows, schedule, risk limits, promotion gates), the retrainer |
 | `configs/strategies/*.yaml` | One strategy each: parameters, symbols, timeframe, sweep grid, walk-forward windows (`regime/`: the same strategies behind regime gates; `entry/`: the reversal with intraday entries) |
+| `configs/news.yaml` | The news cache: directory, page size, symbols per request, rate limit |
 | `configs/events/*.yaml` | The opening scan's relative gaps: each stock's sector ETF |
 | `configs/features/*.yaml` | Feature sets: which families and features, feed, decision grid |
 | `configs/models/*.yaml` | Model configs: feature set, label horizon, model type and parameters, trade rules |
@@ -517,7 +530,7 @@ YAML file never changes an old result.
 
 ```
 walkforward/        the package (the `wf` command line is walkforward/cli.py)
-  data/             data sources, cache, calendar, corporate actions, universe, collector
+  data/             data sources, cache, calendar, corporate actions, universe, news, collector
   engine/           the backtester: clock, data view, broker, costs, portfolio, sizing
   strategies/       baselines, opening gaps, regime gates, the model strategies, cash
   events/           the opening scan: gaps, opening range, relative gaps

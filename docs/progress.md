@@ -14,9 +14,19 @@
   `risk.net_pending_sells` (paper) fix the ~70% invested rebalance (0.92 invested) but lower the walk-forward
   Sharpe (0.55 vs 0.67, t -0.23): falsified, both flags off, paper unchanged (a lead at fixed 3/3 only).
   Agent 2026-12-20: staggered reversal falsified (Sharpe 0.45). Registry trial count 14,496.
+  2026-12-21: the lean ranker on the 15 core ETFs at a measured 4 bps round trip (IC +0.021, t 9.9, but Sharpe
+  -0.34, < 1 bp gross in the top decile) and the champion blended with SPY or a sector sleeve (beta 1.1, no
+  blend beats SPY's 0.86) both falsified. New: feature-set `label_round_trip_bps`, strategy
+  `xs_reversal_blend`. Registry trial count 15,095.
 - Research agent: Wed and Sun 20:00 ET on Opus, 2-3 hypotheses a run ($8 and 100 turns a run, $80 a month,
   notional on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high).
 - Open question: real stock costs (`wf costs calibrate` at 200 marketable fills).
+- News dataset (2026-12-20): `wf news fetch|status`, `data/news/` (point-in-time by `created_at`,
+  `NewsStore.read(as_of=...)`). Alpaca's news starts 2026-04-29 (nothing in 2016-2026-03), source fiscal.ai
+  (not Benzinga as SPEC §3.1 assumed): 64,621 articles for the 490 universe+core symbols to 2026-12-21, 433
+  with news. One symbol tag per article (some wrong: Balfour Beatty -> BBY, Metacon -> META; broker actions
+  tagged to the broker), published in half-hourly batches (99% at :00-:04 / :30-:34), results headlines 25 min
+  to ~3 h after the release. Only ~7 weeks fall before the research cutoff: a forward dataset for now.
 
 The sections below are the build log, oldest first.
 

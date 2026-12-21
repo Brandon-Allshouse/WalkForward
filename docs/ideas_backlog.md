@@ -1,11 +1,14 @@
 # Ideas backlog
 
-Untested ideas, for humans and the research agent (SPEC §10). Once an idea is tested, write the study
+Untested ideas, for humans and the research agent (SPEC §10); `docs/roadmap.md` orders the next ones. Once an idea is tested, write the study
 up in `docs/research_journal/<date>-<slug>.md` (hypothesis, what was tried, result, decision), including
 when it failed, add a line to `docs/journal.md`, and strike the idea through here with the result and
 the entry's name.
 
 ## Costs and execution (the open question for short-term models)
+- ~~The lean intraday ranker on the cheap-to-trade core ETFs~~: falsified 2026-12-21 (journal
+  2026-12-21-etf-intraday): IC +0.021 (t 9.9) but ETF 15-30 minute moves are too small (top decile < 1 bp
+  gross), Sharpe -0.34 at 4 bps, positive only at <= 2 bps and then +0.2-0.5 bps a trade.
 - Passive or mid-price entries instead of marketable limits: how much of the 15-minute model's edge
   does a better entry keep? Needs real fills to calibrate fill probability.
 - ~~Use the 15-minute ranking signal as an overlay on ORB's breakouts~~: tested 2026-12-17
@@ -15,9 +18,9 @@ the entry's name.
   ranks bottom~~: tested 2026-12-19 (journal 2026-12-19-delayed-reversal-entry): 09:45 entry Sharpe 0.99 vs
   0.54 but paired t 1.70, mostly an exposure effect (the open-entry rebalance is under-invested); the
   15/30-minute skips do worse than plain 09:45. Falsified.
-- Net a rebalance's sells before checking its buys against gross exposure (engine, protected: a human
-  change). The champion runs ~70% invested in research because new buys are checked against positions the
-  same rebalance is selling (journal 2026-12-19-delayed-reversal-entry); check the OMS does the same first.
+- ~~Net a rebalance's sells before checking its buys against gross exposure~~: built opt-in
+  (`portfolio.net_pending_sells`, `risk.net_pending_sells`, both off) and tested 2026-12-19 (journal
+  2026-12-19-sells-first-rebalance): invested 0.75 -> 0.92 but Sharpe 0.67 -> 0.55 (1x). Falsified.
 - Exits when the signal flips, instead of a fixed 15-minute horizon. (Needs labels over variable
   holds; the 30-minute label tested on 2026-12-17 is the fixed-hold version: it keeps more of the edge
   at 6-8 bps costs, less at 2-4.)
@@ -54,19 +57,32 @@ the entry's name.
   (t 1.8, DROP: Sharpe 0.29 -> 0.04); no trading gain at 8 bps. Open: point-in-time sectors, XLC/XLRE,
   rolling betas to TLT/sector x their move.
 - G: microstructure from the collector's quotes (spread, quote imbalance), once months are recorded.
-- K/L: events (earnings, filings, news), positioning.
+- K/L: events (earnings, filings, news), positioning. **News dataset exists (2026-12-20)**: `wf news fetch`
+  -> `data/news/`, read with `NewsStore.read(as_of=t)` (only `created_at <= t`; never `updated_at`). It enables
+  news-count / unusual-news-volume features, "gap with news vs without" splits of the opening scan, earnings
+  and results-headline drift studies, and an earnings-date proxy from "Reports Qn results" headlines. Caveats:
+  history only from 2026-04-29 (about 7 weeks before the research cutoff; the rest is holdout or forward),
+  source fiscal.ai, one (sometimes wrong) symbol tag per article, timestamps are half-hourly batch times
+  25 min to ~3 h after the underlying release (safe against lookahead, too late for minute-level reactions;
+  use the next session's open as the first tradable point), tags and text as of the fetch, about 1-2% repeated
+  headlines (recurring notices, a few same-story duplicates under two ids). Re-run `wf news fetch` regularly so
+  `first_seen_at` measures real availability; a nightly job is the next step.
 
 ## Portfolio
 - ~~Market-neutral 15-minute model~~: tested 2026-12-17 (ridge_15m_lean_ls, ridge_30m_lean_ls).
   Shorts earn as much as longs at a 2 bps bar (+3.6 vs +3.4 bps gross) but the high-conviction
   shorts lose (-2.2 bps gross at the 4 bps bar): long-short helps only if costs are ~2 bps.
 - Combine horizons: a 15m signal and a 5-day reversal signal in one book.
+- ~~The reversal as a complement to SPY (50/50 blend, beta-hedged overlay, sector sleeve)~~: falsified
+  2026-12-21 (journal 2026-12-21-reversal-overlay): beta 1.1, no blend's Sharpe above SPY's at 1x or 2x.
+  A diversifier for SPY needs a return stream with low beta, which a long-only stock reversal isn't.
 
 ## Events (opening scan: `wf events scan`; journal 2026-12-18-opening-gaps)
 - ~~Gap-and-go~~ (falsified 2026-12-18: +9.6 bps a trade after costs, Sharpe 0.39 < SPY, loses to random
   entries on the same days) and ~~gap reversal~~ (loses before costs: gap-downs continue).
 - Gaps with a known cause: earnings dates (scheduled, known in advance: a calendar source needed) and
-  news, versus unexplained gaps.
+  news, versus unexplained gaps. News now exists (`data/news/`, from 2026-04-29 only; see family K/L): too
+  little before the research cutoff for a backtest yet, but enough to tag forward gaps by "had news".
 - ~~Gap-ups relative to the market and the stock's sector ETF~~ (tested 2026-12-18, journal
   2026-12-18-relative-gaps): sector-relative falsified (Sharpe 0.35 < raw 0.39); market-relative and
   beta-adjusted +15-16 bps a trade, Sharpe ~0.55 < SPY, fail random entries (t ~1.35): a weak lead at best.
@@ -95,8 +111,8 @@ the entry's name.
   (`volrank80_half`) is a weak lead (Sharpe 0.86 / 0.90, max DD -44%); in-sample gate selection beats the
   champion only at 1x. A shadow candidate if a challenger slot frees up: `volrank80_half` or `volrank80`.
 - Rebalance-phase noise: the reversal's result depends on which session its 1-5-session rebalance cycle
-  starts (warm-up 10 vs 300: Sharpe 0.67 vs 0.58). Averaging several phases (or staggered sub-portfolios,
-  each a fraction of the gross) would make every reversal comparison less noisy; a candidate engine-free
-  change to the strategy, pre-registered as its own trial.
+  starts (warm-up 10 vs 300: Sharpe 0.67 vs 0.58). ~~Staggered sub-portfolios~~: falsified 2026-12-20
+  (journal 2026-12-20-staggered-reversal): Sharpe 0.45, the daily re-picks churn. Open: averaging the
+  champion's results over several start dates (an analysis, no extra turnover).
 - A market-neutral reversal at volatility peaks (the literature's actual claim) needs shorting, off in this
   account.

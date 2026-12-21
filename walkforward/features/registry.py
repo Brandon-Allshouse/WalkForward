@@ -99,6 +99,9 @@ class FeatureSetConfig(StrictModel):
     symbols: str = "universe+core"  # point-in-time universe members plus the core ETFs
     grid_minutes: int = Field(default=15, ge=1, le=60)  # decision every N minutes
     triple_barrier_width: float = Field(default=1.0, gt=0)  # barrier = width x vol scaled to the horizon
+    # Round-trip cost (bps) the labels are net of; unset: the system cost model's (two half-spreads x
+    # multiplier). For a universe whose measured costs differ from the default, e.g. the core ETFs.
+    label_round_trip_bps: float | None = Field(default=None, gt=0)
 
 
 class FeatureSet:
@@ -153,6 +156,8 @@ class FeatureSet:
         dataset = self.config.model_dump(
             mode="json", include={"feed", "start", "symbols", "grid_minutes", "triple_barrier_width"}
         )
+        if self.config.label_round_trip_bps is not None:  # unset: existing sets keep their hashes
+            dataset["label_round_trip_bps"] = self.config.label_round_trip_bps
         payload = json.dumps(
             {"kind": self.kind.value, "features": items, "dataset": dataset}, sort_keys=True, default=str
         )

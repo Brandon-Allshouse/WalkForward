@@ -24,6 +24,7 @@ def test_every_strategy_builds_with_defaults() -> None:
         "rsi2",
         "overnight",
         "xs_reversal",
+        "xs_reversal_blend",
         "xs_reversal_entry",
         "xs_reversal_staggered",
         "model",
