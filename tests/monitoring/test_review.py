@@ -69,11 +69,14 @@ def test_slippage_rules() -> None:
             "symbol": ["A", "B", "C"],
             "slippage_bps": [12.0, 14.0, -60.0],
             "marketable": [True, True, False],
+            "overnight": [False, False, False],
         }
     )
     lines = [a.message for a in rv.slippage_anomalies("s", fills, CFG)]
     assert lines == ["s mean slippage +13.0 bps over 2 fills", "s buy C filled -60.0 bps from decision"]
     assert rv.slippage_anomalies("s", fills.iloc[:0], CFG) == []
+    gap = fills.iloc[2:].assign(overnight=True)  # the market moved before the open: no anomaly
+    assert rv.slippage_anomalies("s", gap, CFG) == []
 
 
 def test_pnl_band() -> None:

@@ -1,5 +1,5 @@
 # Intraday feature set v1 (SPEC §6.2 phase 1): families A-F, H, I, M from IEX minute bars.
-# Decisions every 15 minutes from 09:45 ET; labels 15 min, 60 min and to the close, net of costs.
+# Decisions every 15 minutes from 09:45 ET; labels 15, 30 and 60 min and to the close, net of costs.
 name: intraday_v1
 kind: intraday
 description: Bars-only features for intraday horizons on the live (IEX) feed.

@@ -27,8 +27,8 @@ membership:                     # the top-100 universe's rule, except the price 
 
 bands:                          # ranks by 20-day average dollar volume
   large: {first: 1, last: 100}  # for reference; the traded top-100 universe is data/universe/universe.parquet
-  mid: {first: 101, last: 500}  # the last mid name trades ~$100-300M a day
-  small: {first: 501, last: 1500}  # the last small name trades ~$9-55M a day: 1% of it is still > $90k
+  mid: {first: 101, last: 500}  # the last mid name trades ~$85-300M a day
+  small: {first: 501, last: 1500}  # the last small name trades ~$13-56M a day: 1% of it is still > $125k
 
 endings:                        # what a holder gets when a ticker stops trading (walkforward/data/endings.py)
   action_window_days: 15

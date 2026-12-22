@@ -15,6 +15,7 @@ from walkforward.live.brokers.base import LiveOrderKind
 from walkforward.live.brokers.sim import SimLiveBroker
 
 CAL = MarketCalendar()
+TODAY = datetime(2027, 1, 5, 15, 0, tzinfo=UTC)  # when the orders are decided and filled
 AFTER_CLOSE = datetime(2027, 1, 5, 21, 30, tzinfo=UTC)
 
 
@@ -28,8 +29,8 @@ def test_end_of_day_line_and_files(tmp_path: Path) -> None:
     assert (tmp_path / "reports" / "2027-01-05.md").exists()
 
     broker = SimLiveBroker()
-    m = manager(tmp_path / "live", "probe", broker, at=datetime(2027, 1, 5, 15, 0, tzinfo=UTC))
-    o = m.submit(intent("SPY", Side.BUY, LiveOrderKind.LIMIT, 100.0, limit_price=101.0))
+    m = manager(tmp_path / "live", "probe", broker, at=TODAY)
+    o = m.submit(intent("SPY", Side.BUY, LiveOrderKind.LIMIT, 100.0, limit_price=101.0, decided=TODAY))
     broker.fill(o.client_order_id, 10, 100.03)
     m.sync()
     costs = system.costs.model_copy(update={"half_spread_by_symbol": {"SPY": 1.0}})

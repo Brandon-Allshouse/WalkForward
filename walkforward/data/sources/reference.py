@@ -22,7 +22,7 @@ import pandas as pd
 
 from walkforward.data.sources.base import SourceError
 
-USER_AGENT = "walkforward-research/0.1 (personal research tool)"
+USER_AGENT = "research-client/0.1 (personal research tool)"
 WIKI_API = "https://en.wikipedia.org/w/api.php"
 SP500_HISTORY_PAGE = "Historical_components_of_the_S&P_500"
 NASDAQ_LISTED_URL = "https://www.nasdaqtrader.com/dynamic/SymDir/nasdaqlisted.txt"

@@ -2,8 +2,9 @@
 
 Daily sleeves (the champion, swing on daily bars):
   decide (after the close, once SIP bars are final) -> orders stored as `new` for the next open;
-  submit (before the open) -> reconcile, risk-check and send limit-on-open orders;
-  fill check (after the open) -> sync fills, reconcile.
+  submit (before the open) -> reconcile, risk-check and send the orders (`order_type`: marketable day limits
+  in every sleeve today; limit-on-open is supported);
+  fill check (after the open) -> cancel what did not fill, sync fills, reconcile.
 Intraday sleeves: a minute loop during regular hours -> poll bars, decide on each new bar, risk-check
 and send marketable limits, flatten before the close (chasing the price if an exit doesn't fill).
 Both: reconcile at start, every few minutes and at the end of the day; end-of-day summary.
@@ -39,13 +40,14 @@ from walkforward.live.driver import (
     strategy_version,
     to_intent,
 )
-from walkforward.live.inputs import SleeveData
+from walkforward.live.inputs import SleeveData, Window
 from walkforward.live.oms import OrderIntent, OrderManager, StoredOrder
 from walkforward.live.reconcile import ReconcileReport, clock_drift_seconds, is_stale, reconcile
 from walkforward.live.risk import RiskContext, RiskManager
 from walkforward.monitoring.alerts import Alerter
 from walkforward.strategies.registry import build_strategy
 
+PAPER_BROKERS = frozenset({"alpaca_paper", "sim"})  # where a sleeve with a holding exception may trade
 CANCEL_POLL_SECONDS = 0.25  # how often to re-read an order while waiting for its cancel
 
 HALT_KEY = "halted"
@@ -62,7 +64,8 @@ class DayReport:
     equity: float | None = None
     day_pnl: float | None = None
     fills: int = 0
-    slippage_bps: float | None = None  # mean vs decision price, quantity-weighted
+    slippage_bps: float | None = None  # mean vs decision price, weighted by dollars
+    overnight: bool = False  # decided at the close before, so `slippage_bps` includes the overnight move
     open_positions: int = 0
     notes: list[str] = field(default_factory=list)
 
@@ -74,7 +77,8 @@ class DayReport:
             parts.append(f"day {self.day_pnl:+,.0f}")
         parts.append(f"{self.fills} fills")
         if self.slippage_bps is not None:
-            parts.append(f"slippage {self.slippage_bps:+.1f} bps")
+            what = "{:+.1f} bps against the last close" if self.overnight else "slippage {:+.1f} bps"
+            parts.append(what.format(self.slippage_bps))
         parts.append(f"{self.open_positions} positions")
         return ", ".join(parts) + ("".join(f"\n  - {n}" for n in self.notes))
 
@@ -109,7 +113,9 @@ class SleeveRunner:
             self.dir / "oms.sqlite", broker, sleeve=cfg.name, strategy_version=self.version, now=now
         )
         self.risk = RiskManager(cfg.risk)
-        self.pcfg = run.trading_portfolio(system.portfolio)  # refuses research-only holds
+        self.pcfg = run.sleeve_portfolio(system.portfolio, cfg)  # refuses research-only holds
+        if cfg.holding_exception is not None and broker.name not in PAPER_BROKERS:
+            raise ValueError(f"{cfg.name}: a holding_exception is for paper only, not for {broker.name}")
         self.intraday = run.timeframe.is_intraday
         self.ready = False
         self._last_reconcile: datetime | None = None
@@ -168,6 +174,15 @@ class SleeveRunner:
         if self.oms.get_value(EQUITY_START_KEY) is None and report.ok:
             self.oms.set_value(EQUITY_START_KEY, repr(report.equity))
         self.oms.log_event("startup", ok=self.ready, version=self.version)
+        return self.ready
+
+    def recover(self) -> bool:
+        """Before each job: a sleeve that could not start (the broker was down, or it was halted and has been
+        resumed since) tries again, instead of staying out until someone restarts the service."""
+        if self.ready or self.halted() or self.stop_file() is not None:
+            return self.ready
+        if self.startup():
+            self.alerter.info(f"{self.cfg.name}: ready again", "the startup checks now pass")
         return self.ready
 
     def reconcile(self, now: datetime) -> ReconcileReport:
@@ -266,8 +281,21 @@ class SleeveRunner:
             cancels=len(step.cancels),
         )
 
+    def _window(self, session: date, now: datetime) -> Window:
+        """The bars to decide on. A daily sleeve has one decision a day, so a failed read is repeated;
+        that is safe because nothing has been decided or stored yet."""
+        attempts = 1 if self.intraday else self.paper.decision_attempts
+        for attempt in range(1, attempts):
+            try:
+                return self.data.window(self.run, self.cfg.feed, session, now)
+            except Exception as exc:
+                detail = f"{type(exc).__name__}: {exc}"
+                self.oms.log_event("data_retry", attempt=attempt, detail=detail)
+                self.sleep(self.paper.decision_retry_seconds)
+        return self.data.window(self.run, self.cfg.feed, session, now)
+
     def _steps(self, session: date, now: datetime) -> list[Step]:
-        window = self.data.window(self.run, self.cfg.feed, session, now)
+        window = self._window(session, now)
         bars = window.bars
         if bars.empty:
             return []
@@ -402,11 +430,23 @@ class SleeveRunner:
         sent = 0
         for order in self.oms.orders(open_only=True):
             if order.state is OrderState.NEW:
+                if self._too_late(order, now):
+                    self.oms.cancel(order.client_order_id)
+                    self.oms.log_event("too_late", client_order_id=order.client_order_id, symbol=order.symbol)
+                    continue
                 self._prices.setdefault(order.symbol, order.decision_price)
                 result = self._send(order)
                 if result is not None and result.state is not OrderState.REJECTED:
                     sent += 1
         return sent
+
+    def _too_late(self, order: StoredOrder, now: datetime) -> bool:
+        """The sleeve with a holding exception buys only at the open right after the decision: a purchase
+        left unsent by an outage is dropped, and the next close decides whether it is still in time."""
+        if self.cfg.holding_exception is None or order.side is not Side.BUY:
+            return False
+        today = now.astimezone(ZoneInfo(self.paper.timezone)).date()
+        return order.session != self.calendar.previous_session(today)
 
     def check_fills(self) -> None:
         """After the open: what didn't fill at the open is cancelled (the backtest fills at the next open
@@ -550,9 +590,10 @@ class SleeveRunner:
         tz = ZoneInfo(self.paper.timezone)
         fills = [f for f in self.oms.fills() if f.at.astimezone(tz).date() == session]
         report.fills = len(fills)
-        qty = sum(f.quantity for f in fills)
-        if qty:
-            report.slippage_bps = sum(f.slippage_bps * f.quantity for f in fills) / qty
+        report.overnight = not self.intraday
+        dollars = sum(f.quantity * f.price for f in fills)
+        if dollars:
+            report.slippage_bps = sum(f.slippage_bps * f.quantity * f.price for f in fills) / dollars
         if self.intraday and rec.positions:
             report.notes.append(f"NOT FLAT at the close: {', '.join(sorted(rec.positions))}")
             self.alerter.critical(

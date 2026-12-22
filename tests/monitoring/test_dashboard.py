@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
 from streamlit.testing.v1 import AppTest
 
+from tests.costs.test_fills import intent, manager
 from tests.monitoring.conftest import NOW
 from walkforward.config import SystemConfig, load_system_config
+from walkforward.engine.orders import Side
+from walkforward.live.brokers.base import LiveOrderKind
+from walkforward.live.brokers.sim import SimLiveBroker
 from walkforward.monitoring import dashboard
 from walkforward.research.registry import Registry
 
@@ -47,21 +51,24 @@ def test_overview(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     at = page("overview", wf_root, monkeypatch)
     assert not at.exception
     labels = [m.label for m in at.metric]
-    assert labels == [
+    assert labels[:3] == [
         "xs_reversal_long · running",
         "orb_probe · halted (daily loss limit)",
         "model_sleeve · no state yet",
     ]
+    # every configured sleeve has its card, whatever is added to system.yaml
+    assert [label.split(" · ")[0] for label in labels] == [s.name for s in _system().paper.sleeves]
     assert at.metric[0].value == "$100,250"
     assert at.metric[0].delta == "-$250 (-0.25%)"
     body = texts(at)
     assert "Session 2027-02-02" in body
-    assert "vs SPY today +1.75%" in body  # -0.25% against SPY's -2.00%
+    assert "session vs SPY +1.75%" in body  # -0.25% against SPY's -2.00%
     assert "Latest daily review: 2027-02-02, status **warn**" in body
     assert "collector: no heartbeat" in at.warning[0].value  # stale data is flagged, not silently shown
-    assert len(at.dataframe) == 3  # positions, alerts, pipelines
+    assert len(at.dataframe) == 4  # reserved accounts, positions, alerts, pipelines
+    assert len(at.dataframe[0].value) == 3
     assert "Pipelines" in body
-    jobs = at.dataframe[2].value
+    jobs = at.dataframe[3].value
     assert jobs.loc[jobs["pipeline"] == "Daily review", "detail"].tolist() == ["status warn"]
     assert not at.error
 
@@ -112,6 +119,53 @@ def test_trading(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert unknown.selectbox[0].value == "xs_reversal_long"
 
 
+def test_trading_shows_overnight_fills_apart(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    broker = SimLiveBroker()
+    filled = datetime(2027, 2, 2, 14, 31, tzinfo=UTC)
+    m = manager(wf_root / "data" / "live", "model_sleeve", broker, at=filled)
+    decided = datetime(2027, 2, 1, 21, 20, tzinfo=UTC)
+    buy = m.submit(intent("SPY", Side.BUY, LiveOrderKind.LIMIT, 100.0, limit_price=103.0, decided=decided))
+    broker.fill(buy.client_order_id, 10, 102.0)
+    m.sync()
+    m.close()
+    at = page("trading", wf_root, monkeypatch, sleeve="model_sleeve")
+    assert not at.exception
+    assert len(at.get("plotly_chart")) == 1  # the overnight chart alone: no slippage to show
+    assert "mean slippage of marketable fills —" in texts(at)
+    assert "1 fills were decided the day before: +200.0 bps" in texts(at)
+    assert "so it is not a cost" in texts(at)
+
+
+def test_overview_waits_for_spys_snapshot(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Between the equity records and the collector's snapshot, yesterday's SPY isn't put next to today."""
+    (wf_root / "data" / "collected" / "snapshots" / "2027-02-02.parquet").unlink()
+    body = texts(page("overview", wf_root, monkeypatch))
+    assert "session vs SPY —" in body
+    assert "(2027-02-02 not there yet)" in body
+    assert "The line ends" not in body
+
+
+def test_overview_says_where_spys_line_ends(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    (wf_root / "data" / "collected" / "snapshots" / "2027-02-01.parquet").unlink()
+    body = texts(page("overview", wf_root, monkeypatch))
+    assert "The line ends at 2027-01-29" in body
+    assert "session vs SPY +1.75%" in body  # the last session's own snapshot is there
+
+
+def test_overview_compares_only_one_session(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A sleeve that missed a session: its change spans two, SPY's one, so they aren't compared."""
+    path = wf_root / "data" / "live" / "xs_reversal_long" / "equity.jsonl"
+    lines = path.read_text(encoding="utf-8").splitlines()
+    path.write_text("\n".join([lines[0], lines[2]]) + "\n", encoding="utf-8")
+    other = wf_root / "data" / "live" / "orb_probe" / "equity.jsonl"
+    other.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    captions = [
+        c.value for c in page("overview", wf_root, monkeypatch).caption if "session vs SPY" in c.value
+    ]
+    assert "session vs SPY —" in captions[0]
+    assert "session vs SPY +1.75%" in captions[1]
+
+
 def test_trading_without_sleeves(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     at = page("trading", wf_root, monkeypatch, setup="dashboard.sleeve_names = list")
     assert not at.exception
@@ -122,16 +176,44 @@ def test_trading_without_sleeves(wf_root: Path, monkeypatch: pytest.MonkeyPatch)
 def test_leaderboard(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     at = page("leaderboard", wf_root, monkeypatch)
     assert not at.exception
-    assert "Global trial count: 0" in texts(at)
-    assert len(at.dataframe[0].value) == 2
+    assert "Global trial count now: 0" in texts(at)
+    assert "older rows look too good" in texts(at)
+    assert "blank means the run isn't linked to a study" in texts(at)
+    assert len(at.dataframe[0].value) == 3
     assert "wf reproduce run-a" in texts(at)
     assert at.dataframe[0].value["run_at"].str.endswith(" ET").all()
     only = page("leaderboard", wf_root, monkeypatch, kind="walk_forward", run="run-b")
     assert len(only.dataframe[0].value) == 1
     assert "**model** (walk_forward" in texts(only)
+    study = page("leaderboard", wf_root, monkeypatch, run="run-c")
+    assert "Study script; results in" in texts(study)  # `wf reproduce` can't rebuild it
+    assert "wf reproduce" not in texts(study)
+    row = study.dataframe[0].value.set_index("name").loc["odd_funds"]
+    assert (row["spy_sharpe"], row["outcome"]) == (0.5, "Lead (only lowers risk)")
     (wf_root / "experiments" / "registry.db").unlink()
     empty = page("leaderboard", wf_root, monkeypatch)
     assert [i.value for i in empty.info] == ["No research runs in the registry yet."]
+
+
+def test_research(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    at = page("research", wf_root, monkeypatch)
+    assert not at.exception
+    assert [m.value for m in at.metric] == ["2", "0", "1", "0"]  # finished, passed, waiting, trials
+    assert len(at.dataframe) == 3  # counts, studies, runs
+    assert [e.label for e in at.expander] == ["What works", "Waiting"]  # only sections that exist
+    assert at.dataframe[2].value["name"].tolist().count("odd_funds") == 1
+    waiting = page("research", wf_root, monkeypatch, outcome="Waiting")
+    assert waiting.dataframe[1].value["title"].tolist() == ["the next one"]
+    import shutil
+
+    shutil.rmtree(wf_root / "docs")
+    (wf_root / "experiments" / "registry.db").unlink()
+    empty = page("research", wf_root, monkeypatch)
+    assert not empty.exception
+    assert [i.value for i in empty.info] == [
+        "No studies found: the `docs/` folder is missing or empty here.",
+        "No research runs in the registry yet.",
+    ]
 
 
 def test_models(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:

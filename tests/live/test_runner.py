@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Iterable
 from datetime import date, timedelta
 from pathlib import Path
@@ -14,6 +15,7 @@ from walkforward.config import LiveOrderType, RunConfig, SystemConfig
 from walkforward.engine.orders import Side
 from walkforward.live.brokers.base import LiveOrderKind, LiveTif, OrderRequest, OrderState
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
+from walkforward.live.oms import OrderIntent
 from walkforward.live.runner import HALT_KEY, LAST_TICK_KEY, DayReport, SleeveRunner
 from walkforward.strategies.base import StrategyEnv
 
@@ -93,6 +95,36 @@ def test_daily_cycle_decide_submit_fill_reconcile(daily) -> None:  # type: ignor
     assert "2 fills" in report.line()
     assert (runner.dir / "signals" / f"{SESSIONS[2]}.parquet").exists()
     assert (runner.dir / "equity.jsonl").exists()
+    runner.close()
+
+
+@pytest.mark.parametrize("failures", [1, 3, 4])
+def test_decision_is_repeated_when_the_data_cannot_be_read(daily, monkeypatch, failures: int) -> None:  # type: ignore[no-untyped-def]
+    # 2026-12-22: the bar cache's database couldn't be opened at 16:20, and the day's decision was lost
+    make, _, _, system = daily
+    runner = make()
+    assert runner.startup()
+    waits: list[float] = []
+    runner.sleep = waits.append
+    read, calls = runner.data.window, []
+
+    def flaky(*args):  # type: ignore[no-untyped-def]
+        calls.append(args)
+        if len(calls) <= failures:
+            raise sqlite3.OperationalError("unable to open database file")
+        return read(*args)
+
+    monkeypatch.setattr(runner.data, "window", flaky)
+    assert system.paper.decision_attempts == 4
+    if failures == 4:  # still unreadable: reported by the scheduler, nothing stored
+        with pytest.raises(sqlite3.OperationalError):
+            runner.decide(SESSIONS[2])
+        assert runner.oms.orders() == []
+        assert runner.oms.get_value(LAST_TICK_KEY) is None
+    else:
+        assert runner.decide(SESSIONS[2]) == 2
+    assert len(calls) == min(failures + 1, 4)
+    assert waits == [system.paper.decision_retry_seconds] * min(failures, 3)
     runner.close()
 
 
@@ -182,6 +214,31 @@ def test_startup_halts_on_clock_drift_and_outage(daily) -> None:  # type: ignore
 
     runner.broker = Down()
     assert not runner.startup()
+    assert not runner.recover()  # still down
+    runner.broker = broker
+    broker.now = clock.now
+    assert runner.recover()  # back: ready without a restart
+    assert runner.can_trade()
+    assert runner.recover()
+
+
+def test_end_of_day_slippage_is_weighted_by_dollars(daily) -> None:  # type: ignore[no-untyped-def]
+    """100 shares at $10 bought 100 bps dearer, 10 at $300 at the price: (1,010 x 100) / 4,010 = 25.2 bps."""
+    make, clock, broker, _ = daily
+    runner = make()
+    runner.startup()
+    for symbol, qty, decided, paid in (("AAA", 100, 10.0, 10.1), ("BBB", 10, 300.0, 300.0)):
+        order = runner.oms.submit(
+            OrderIntent(
+                SESSIONS[2], clock.now, symbol, Side.BUY, qty, LiveOrderKind.LIMIT, LiveTif.DAY, decided,
+                limit_price=decided * 1.03,
+            )
+        )  # fmt: skip
+        broker.fill(order.client_order_id, qty, paid)
+    runner.oms.sync()
+    report = runner.end_of_day(clock.now.date())
+    assert report.slippage_bps == pytest.approx(1010 * 100 / 4010)
+    assert "+25.2 bps against the last close" in report.line()  # a daily sleeve decides the evening before
 
 
 def test_kill_switch_blocks_and_cancels(daily) -> None:  # type: ignore[no-untyped-def]

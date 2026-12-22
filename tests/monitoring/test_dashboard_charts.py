@@ -81,6 +81,13 @@ def test_gap_slippage_spend() -> None:
     assert pd.Timestamp(slip.data[0].x[0]) == pd.Timestamp("2027-02-02 10:00")  # 15:00 UTC shown in ET
     assert slip.layout.xaxis.title.text == "Fill time (ET)"
 
+    assert "+ = cost" in slip.layout.title.text
+    overnight = ch.slippage_chart(fills, ["a", "b", "c"], DARK, overnight=True)
+    labels = f"{overnight.layout.title.text} {overnight.layout.yaxis.title.text}".lower()
+    assert "includes the overnight move" in labels
+    assert "cost" not in labels
+    assert "slippage" not in labels
+
     runs = pd.DataFrame(
         {"started_at": ["2027-01-31T13:00:00+00:00", "2027-02-01T13:00:00+00:00", "2027-02-07T13:00:00+00:00"],
          "cost_usd": [0.15, 0.05, 0.25]}

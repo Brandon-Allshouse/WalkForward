@@ -149,6 +149,7 @@ def judge_challenger(ch: Track, champ: Track, cfg: PromotionConfig) -> Verdict:
     metrics = {
         "sessions": float(ch.sessions), "trades": float(ch.trades), "forward_sharpe": fwd, "p_pnl": p_pnl,
         "p_sharpe": p_sharpe, "overlap": float(overlap), "band_low": lo, "band_high": hi,
+        "weeks_needed": float(weeks_needed),
     }  # fmt: skip
     return Verdict(ch.name, not reasons, reasons, metrics)
 

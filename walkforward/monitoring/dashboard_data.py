@@ -23,14 +23,14 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from walkforward.config import SystemConfig
+from walkforward.config import SleeveConfig, SystemConfig
 from walkforward.costs.fills import load_fills
 from walkforward.live.brokers.base import OrderState
 from walkforward.live.champion import ChampionDesk
 from walkforward.live.promotion import Verdict, judge_challenger, judge_champion
 from walkforward.models.registry import resolve_version
 from walkforward.monitoring.heartbeat import read_heartbeat
-from walkforward.monitoring.review import equity_series
+from walkforward.monitoring.review import equity_series, session_of
 from walkforward.research.registry import SCHEMA, Registry, at_1x
 
 NY = "America/New_York"
@@ -281,6 +281,7 @@ class SleeveStatus:
     session: date | None
     positions: dict[str, float]
     open_orders: int
+    previous_session: date | None = None  # what `day_pnl` and `day_return` are measured from
 
 
 def sleeve_status(paths: Paths, sleeve: str, curves: pd.DataFrame) -> SleeveStatus:
@@ -291,40 +292,56 @@ def sleeve_status(paths: Paths, sleeve: str, curves: pd.DataFrame) -> SleeveStat
     state = f"halted ({reason})" if reason else "stopped" if (folder / "STOP").exists() else "running"
     mine = curves[curves["sleeve"] == sleeve]
     equity = day_pnl = day_ret = month_ret = None
-    session = None
+    session = previous = None
     if len(mine):
         last = mine.iloc[-1]
         session, equity = last["session"], float(last["equity"])
         if len(mine) > 1:
-            prev = float(mine["equity"].iloc[-2])
+            prev, previous = float(mine["equity"].iloc[-2]), mine["session"].iloc[-2]
             day_pnl, day_ret = equity - prev, equity / prev - 1
         before = mine[pd.to_datetime(mine["session"]) < pd.Timestamp(session).replace(day=1)]
         base = float(before["equity"].iloc[-1]) if len(before) else float(mine["equity"].iloc[0])
         month_ret = equity / base - 1
     return SleeveStatus(
         sleeve, state, equity, day_pnl, day_ret, month_ret, session, positions(paths, sleeve),
-        len(orders(paths, sleeve, open_only=True)),
+        len(orders(paths, sleeve, open_only=True)), previous,
     )  # fmt: skip
+
+
+def sleeve_label(status: SleeveStatus, cfg: SleeveConfig, now: datetime) -> str:
+    """The sleeve's state for its label: a sleeve that is off or not due yet says so."""
+    if not cfg.enabled:
+        return "off"
+    if status.state == "no state yet" and cfg.start > pd.Timestamp(now).tz_convert(NY).date():
+        return "not started"
+    return status.state
+
+
+def spy_return(paths: Paths, session: date) -> float | None:
+    """SPY's return on exactly this session, or None while the collector has no snapshot of it (written
+    after the sleeves' equity, so for some minutes each evening the last session has none)."""
+    path = paths.snapshots_dir / f"{session.isoformat()}.parquet"
+    if not path.exists():
+        return None
+    snap = pd.read_parquet(path, columns=["ret_SPY"])
+    value = float(snap["ret_SPY"].iloc[-1]) if len(snap) else math.nan
+    return None if math.isnan(value) else value
 
 
 def spy_curve(paths: Paths, sessions: list[date], start_value: float) -> pd.Series:
     """SPY compounded over the given sessions from the collector's daily snapshots (`ret_SPY`),
-    scaled to start at `start_value` on the first session. Sessions without a snapshot are left out."""
-    rets: dict[date, float] = {}
-    for d in sessions[1:]:
-        path = paths.snapshots_dir / f"{d.isoformat()}.parquet"
-        if path.exists():
-            snap = pd.read_parquet(path, columns=["ret_SPY"])
-            if len(snap):
-                rets[d] = float(snap["ret_SPY"].iloc[-1])
+    scaled to start at `start_value` on the first session. It ends before the first session without a
+    snapshot: going on would leave that day's return out of every later point."""
     if not sessions:
         return pd.Series(dtype=float)
     curve = {sessions[0]: start_value}
     value = start_value
     for d in sessions[1:]:
-        if d in rets:
-            value *= 1 + rets[d]
-            curve[d] = value
+        ret = spy_return(paths, d)
+        if ret is None:
+            break
+        value *= 1 + ret
+        curve[d] = value
     return pd.Series(curve, name="SPY")
 
 
@@ -438,11 +455,14 @@ def model_summaries(paths: Paths) -> pd.DataFrame:
 
 
 def documents(paths: Paths, journal: Path) -> dict[str, Path]:
-    """Readable notes: the live journal, the research journal's index (studies and ablations), the ideas
-    backlog and the research journal entries (newest first)."""
+    """Readable notes: the live journal, the roadmap, the research journal's index (studies and ablations),
+    the ideas backlog and the research journal entries (newest first)."""
     out: dict[str, Path] = {}
     if journal.exists():
         out["Trading journal"] = journal
+    roadmap = paths.docs_dir / "roadmap.md"
+    if roadmap.exists():
+        out["Research roadmap"] = roadmap
     index = paths.docs_dir / "journal.md"
     if index.exists():
         out["Research journal index"] = index
@@ -477,12 +497,12 @@ def standings(system: SystemConfig, paths: Paths) -> Standings | None:
     desk = ChampionDesk(system, registry(paths), models_dir=paths.models_dir)
     eq = equity_series(paths.state_dir / name / "equity.jsonl")
     fl = load_fills(paths.state_dir)
-    sells = int(((fl["sleeve"] == name) & (fl["side"] == "sell")).sum()) if len(fl) else 0
+    sold = fl[(fl["sleeve"] == name) & (fl["side"] == "sell")]["at"]
     champ = desk.champion_track(
         name,
         desk.champion_config(sleeve.strategy_config),
         pd.Series(eq.to_numpy(), index=[str(d) for d in eq.index]),
-        sells,
+        session_of(sold),
     )
     tracks = [desk.shadow_track(s) for s in system.paper.shadows]
     kinds = {name: "champion", **{t.name: "strategy shadow" for t in tracks}}
@@ -572,6 +592,8 @@ def model_shadows(system: SystemConfig, paths: Paths) -> pd.DataFrame:
     for m in system.paper.model_shadows:
         try:
             version = resolve_version(paths.models_dir, str(m.model_version))
+            if not (paths.models_dir / version).is_dir():
+                raise FileNotFoundError(version)
         except FileNotFoundError:
             version = f"{m.model_version} (not found)"
         folder = paths.state_dir / "models" / m.name
@@ -609,7 +631,7 @@ def model_shadows(system: SystemConfig, paths: Paths) -> pd.DataFrame:
 Row = dict[str, str]
 
 
-def _mtime(path: Path) -> pd.Timestamp | None:
+def changed_at(path: Path) -> pd.Timestamp | None:
     return pd.Timestamp(path.stat().st_mtime, unit="s", tz=UTC) if path.exists() else None
 
 
@@ -677,7 +699,7 @@ def _research_rows(paths: Paths, now: datetime) -> list[Row]:
     rows = [
         _stamped(
             "Research snapshot",
-            _mtime(paths.research_dir / "SNAPSHOT.json"),
+            changed_at(paths.research_dir / "SNAPSHOT.json"),
             f"data cut at {snapshot.get('cutoff', NA)}" if snapshot else "none yet",
             now,
         )
@@ -698,7 +720,7 @@ def _research_rows(paths: Paths, now: datetime) -> list[Row]:
     rows.append(
         _stamped(
             "Model training",
-            _mtime(paths.models_dir / version / "summary.json") if version else None,
+            changed_at(paths.models_dir / version / "summary.json") if version else None,
             version or "no saved models",
             now,
         )
@@ -727,14 +749,15 @@ def _research_rows(paths: Paths, now: datetime) -> list[Row]:
             now,
         )
     )
-    entries = sorted((paths.docs_dir / "research_journal").glob("*.md"), reverse=True)
+    entries = list((paths.docs_dir / "research_journal").glob("*.md"))
+    newest = max(entries, key=lambda p: (p.name[:10], p.stat().st_mtime), default=None)
     rows.append(
-        {
-            "pipeline": "Research journal",
-            "last": entries[0].stem if entries else NA,
-            "age": NA,
-            "detail": f"{len(entries)} entries" if entries else "no entries",
-        }
+        _stamped(
+            "Research journal",
+            changed_at(newest) if newest else None,
+            f"{newest.stem} · {len(entries)} entries" if newest else "no entries",
+            now,
+        )
     )
     return rows
 

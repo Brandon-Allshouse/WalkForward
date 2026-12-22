@@ -100,8 +100,8 @@ things: ours include old tickers of renamed companies, the SEC's include notes, 
    Report how much of a study's result comes from `delisted` exits.
 2. **Missing splits.** A missing 2:1 split is a false -50% day, which a reversal strategy buys.
 3. **Costs.** The default 4 bps a side is an assumption for far more liquid names, so band runs should use a cost table
-   (`costs: {tiers_file: ...}`, SPEC §3.3); its numbers are not in yet. The last `small` name trades $13M (2016) to
-   $39M (2026) a day.
+   (`costs: {tiers_file: ...}`, SPEC §3.3): `configs/costs/us_stocks.yaml`, or `us_stocks_intraday.yaml` for
+   intraday trades. The last `small` name trades at least $13M (2016) to $38M (2026) a day.
 4. **Missing dead names**, mostly 2016-2018 (above), and companies whose history Alpaca lost (old SanDisk, old
    DuPont, whose 2016-17 bars are old Dow's).
 5. **Types from a later listing.** A company that changed business is typed by its last name in that life.

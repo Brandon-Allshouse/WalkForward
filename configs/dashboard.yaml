@@ -1,0 +1,9 @@
+# The dashboard's own settings (`walkforward/monitoring/dashboard_research.py`); display only: changing it
+# changes no trading.
+
+# Paper accounts reserved for a purpose. An account shows as unused until a sleeve in system.yaml trades on it.
+# `keys` is the name of its settings in .env (never a key) and is not shown on the page.
+reserved_accounts:
+  - {keys: ALPACA_DAY, role: Normal intraday, size: 1000}
+  - {keys: ALPACA_AGGRO, role: Very aggressive intraday (experiment), size: 1000}
+  - {keys: ALPACA_WEEK, role: Municipal funds at New Year (nine sessions), size: 1000}

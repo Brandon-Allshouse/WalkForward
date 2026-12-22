@@ -2,7 +2,8 @@
 against the §8.3 gates every evening (`promotion.py` holds the statistics). Paper only.
 
 Forward records:
-- the champion: its sleeve's end-of-session paper equity (`<sleeve>/equity.jsonl`), trades = sell fills;
+- the champion: its sleeve's end-of-session paper equity (`<sleeve>/equity.jsonl`), trades = sell fills, both
+  only since it became champion: it doesn't answer for its predecessor's losses, or live off its gains;
 - strategy shadows: the nightly replay's equity and fills (`shadows/<name>/`);
 - model shadows: the forward simulation's daily returns and trade count (`models/<name>/`).
 Backtest references: the newest research backtest of the same config name in the registry (its
@@ -12,13 +13,16 @@ Backtest references: the newest research backtest of the same config name in the
 from __future__ import annotations
 
 import json
+from collections.abc import Iterable
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 
 import pandas as pd
 
 from walkforward.config import ModelShadowConfig, RunConfig, ShadowConfig, SystemConfig, load_run_config
 from walkforward.data.bars import Timeframe
+from walkforward.labels.forward_returns import BLENDED_LABELS, INTRADAY_HORIZONS
 from walkforward.live.promotion import (
     INTRADAY,
     SWING,
@@ -33,7 +37,9 @@ from walkforward.live.promotion import (
 from walkforward.models.registry import ModelConfig, resolve_version
 from walkforward.research.registry import Registry
 
-INTRADAY_LABELS = ("15m", "60m", "close")
+
+def is_intraday_label(label: str) -> bool:
+    return all(part in INTRADAY_HORIZONS for part in BLENDED_LABELS.get(label, (label,)))
 
 
 def horizon_of(run: RunConfig) -> str:
@@ -94,11 +100,16 @@ class ChampionDesk:
         return run_id, returns_from_equity(pd.read_parquet(path)["strategy"])
 
     # ---------------------------------------------------------------- tracks
-    def champion_track(self, name: str, config: Path, equity: pd.Series, sells: int) -> Track:
+    def champion_track(self, name: str, config: Path, equity: pd.Series, sold: Iterable[date]) -> Track:
+        """`equity` by session (ISO dates), `sold` the New York date of every sell fill."""
         run = load_run_config(config)
+        state, sold = self.state(), list(sold)
+        if state is not None:  # it took over after that session's close: its equity is the starting point
+            equity = equity[[str(s) >= state.since.isoformat() for s in equity.index]]
+            sold = [d for d in sold if d > state.since]
         run_id, backtest = self.research_run(run.name)
         return Track(
-            name, horizon_of(run), returns_from_equity(equity), sells, backtest, config, None, run_id
+            name, horizon_of(run), returns_from_equity(equity), len(sold), backtest, config, None, run_id
         )
 
     def shadow_track(self, shadow: ShadowConfig) -> Track:
@@ -127,7 +138,7 @@ class ChampionDesk:
         model_dir = self.models_dir / version
         config = ModelConfig.model_validate_json((model_dir / "config.json").read_text(encoding="utf-8"))
         backtest = pd.read_csv(model_dir / "daily_returns.csv", index_col="session")["1.0"]
-        horizon = INTRADAY if config.label in INTRADAY_LABELS else SWING
+        horizon = INTRADAY if is_intraday_label(config.label) else SWING
         return Track(m.name, horizon, forward, trades, backtest, None, version, version)
 
     # ---------------------------------------------------------------- review

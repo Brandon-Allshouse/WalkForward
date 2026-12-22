@@ -14,12 +14,13 @@ import yaml
 from tests.research.test_registry import run as record
 from walkforward.config import ModelShadowConfig, ShadowConfig, SystemConfig, load_system_config
 from walkforward.data.bars import Feed
-from walkforward.live.champion import ChampionDesk
+from walkforward.live.champion import ChampionDesk, is_intraday_label
 from walkforward.live.promotion import INTRADAY, SWING, ChampionState
 from walkforward.research.registry import Registry
 
 REPO = Path(__file__).resolve().parents[2]
 SESSIONS = [d.isoformat() for d in pd.bdate_range("2027-01-04", periods=40).date]
+SOLD = [date(2027, 2, 1)] * 12  # a dozen sales
 
 
 def strategy(tmp_path: Path, name: str, timeframe: str = "1Day") -> Path:
@@ -121,7 +122,7 @@ def test_tracks(desk: ChampionDesk, tmp_path: Path) -> None:
     (folder / "summary.json").write_text(json.dumps({"trades": 4}))
     model = desk.model_track(desk.paper.model_shadows[0])
     assert (model.trades, model.sessions) == (4, 2)
-    champ = desk.champion_track("sleeve", tmp_path / "champ.yaml", equity(0.0, 5), 12)
+    champ = desk.champion_track("sleeve", tmp_path / "champ.yaml", equity(0.0, 5), SOLD)
     assert (champ.horizon, champ.trades, champ.run_id, champ.sessions) == (SWING, 12, "r-champ", 39)
     empty = ShadowConfig(
         name="empty", strategy_config=tmp_path / "vwap.yaml", feed=Feed.IEX, start=date(2027, 1, 4)
@@ -134,7 +135,7 @@ def test_review_and_champion_config(desk: ChampionDesk, tmp_path: Path) -> None:
     assert desk.champion_config(default) == default
     ChampionState("other", tmp_path / "vwap.yaml", date(2027, 1, 4)).save(desk.cfg.state_file)
     assert desk.champion_config(default) == tmp_path / "vwap.yaml"
-    champ = desk.champion_track("sleeve", default, equity(0.0005, 11), 12)  # just like its backtest
+    champ = desk.champion_track("sleeve", default, equity(0.0005, 11), SOLD)  # just like its backtest
     review = desk.review(champ)
     assert [v.name for v in review.challengers] == ["vwap_shadow", "ms"]
     assert review.winner is not None
@@ -143,3 +144,23 @@ def test_review_and_champion_config(desk: ChampionDesk, tmp_path: Path) -> None:
     assert not review.demote
     assert review.lines()[0].startswith("champion sleeve: ok")
     assert review.lines()[1] == "  challenger vwap_shadow: PASS"
+
+
+def test_a_new_champion_starts_with_a_clean_record(desk: ChampionDesk, tmp_path: Path) -> None:
+    """Its predecessor lost 20% and sold twice; judged on that it would be demoted as well."""
+    config = strategy(tmp_path, "fresh")
+    record = pd.Series({"2027-01-04": 100.0, "2027-01-05": 80.0, "2027-01-06": 80.0, "2027-01-07": 84.0})
+    sold = [date(2027, 1, 4), date(2027, 1, 5), date(2027, 1, 7)]
+    before = desk.champion_track("xs", config, record, sold)
+    assert (before.sessions, before.trades) == (3, 3)
+    ChampionState("fresh", config, date(2027, 1, 5)).save(desk.cfg.state_file)
+    after = desk.champion_track("xs", config, record, sold)
+    assert after.forward.to_dict() == pytest.approx({"2027-01-06": 0.0, "2027-01-07": 0.05})
+    assert after.trades == 1
+
+
+@pytest.mark.parametrize(
+    ("label", "intraday"), [("30m", True), ("15m30m", True), ("close", True), ("1d", False)]
+)
+def test_intraday_labels(label: str, intraday: bool) -> None:
+    assert is_intraday_label(label) is intraday

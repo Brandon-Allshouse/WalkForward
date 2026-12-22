@@ -261,7 +261,9 @@ def test_warm_up_job_loads_intraday_history_on_sessions(svc, monkeypatch) -> Non
     service, clock, _ = svc
     warmed: list[tuple[str, date]] = []
     monkeypatch.setattr(service.data, "warm", lambda r, feed, session: warmed.append((r.name, session)))
-    sleeve = SimpleNamespace(run=SimpleNamespace(name="model"), cfg=SimpleNamespace(feed="iex"))
+    sleeve = SimpleNamespace(
+        run=SimpleNamespace(name="model"), cfg=SimpleNamespace(feed="iex"), recover=lambda: True
+    )
     monkeypatch.setattr(service, "intraday_sleeves", lambda: [sleeve])
     service.warm_up()
     assert warmed == [("model", date(2016, 6, 28))]
@@ -444,3 +446,35 @@ def test_weekly_digest_job(svc, tmp_path: Path) -> None:  # type: ignore[no-unty
     trigger = str(build_scheduler(service).get_job("digest").trigger)
     assert "day_of_week='sat'" in trigger
     assert "hour='6'" in trigger
+
+
+def test_one_sleeves_error_does_not_cost_the_others_their_turn(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    good = service.sleeves[0]
+    turns: list[str] = []
+
+    def broken(*_: object) -> None:
+        raise RuntimeError("bad sleeve")
+
+    names = ("decide", "submit_pending", "check_fills", "reconcile", "end_of_day", "recover")
+    bad = SimpleNamespace(
+        cfg=SimpleNamespace(name="bad", feed=Feed.SIP, start=date(2016, 6, 1)), run=good.run, intraday=False,
+        ready=True, halted=lambda: None, _last_reconcile=None, dir=good.dir, oms=good.oms, version="v",
+        close=lambda: None, startup=broken, **dict.fromkeys(names, broken),
+    )  # fmt: skip
+    service.sleeves.insert(0, bad)
+    monkeypatch.setattr(type(good), "submit_pending", lambda s: turns.append("submit"))
+    monkeypatch.setattr(type(good), "check_fills", lambda s: turns.append("fills"))
+    monkeypatch.setattr(type(good), "decide", lambda s, day: turns.append("decide"))
+    at(clock, broker, utc(date(2016, 6, 29), 10, 0))
+    service.startup()
+    for job in (service.submit, service.fill_check, service.decide, service.intraday):
+        job()
+    assert turns == ["submit", "fills", "decide"]
+    assert good._last_reconcile == clock.now
+    text = alerts(service)
+    for title in ("startup failed", "job submit failed", "job fill_check failed", "job reconcile failed"):
+        assert title in text
+    assert "bad end of day: failed" in service.end_of_day()
+    service.sleeves.remove(bad)

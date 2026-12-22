@@ -1,0 +1,30 @@
+# Month-end switch on top of SPY: part B of docs/research_journal/2026-12-22-month-end-rebalancing.md, fixed
+# parameters, no sweep. For a forward test on paper (journal 2026-12-22-month-end-abroad), so it keeps the
+# trading holding limit of 5 sessions: the engine sells SPY every fifth session at the open and the strategy
+# buys it back a minute later. The study held SPY without a break.
+# One fund at up to 100% of equity: the per-position cap is lifted for this run (gross stays <= 1, no leverage);
+# a paper sleeve needs the owner's exemption from max_position_fraction, as calendar_tom does.
+name: month_end_switch
+description: "SPY always, but TLT from the open with four sessions left in the month to its last close, when SPY is the month's winner so far."
+strategy: month_end_switch
+params:
+  stock_symbol: SPY
+  bond_symbol: TLT
+  weight: 1.0
+  sessions_left: 4
+  fill_minutes_before_close: 1
+symbols: SPY,TLT
+timeframe: 1Min
+feed: sip
+start: 2016-05-02
+end: 2026-06-18           # the last session before the research cutoff, pinned; the study's last day
+warmup_sessions: 25       # more than any month has: the previous month's last close is always loaded
+seed: 7
+portfolio: {max_position_fraction: 1.0, net_pending_sells: true}   # both sides of a switch at the same open
+# Per side, as in the journal. Our quote collector (IEX, 2026-12-16 to 21) measured mean half-spreads of
+# 1.2 bps for SPY in the first half hour, 0.3 in the last, and 0.6 for TLT all day (one cent wide). IEX's own
+# book is wider than the market's. The participation penalty above 1% of a minute's volume comes on top.
+costs:
+  half_spread_bps: 2.0
+  half_spread_by_symbol: {SPY: 1.0, TLT: 2.0}
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

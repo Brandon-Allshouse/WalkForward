@@ -121,10 +121,10 @@ class WeeklyDigest:
         desk = ChampionDesk(self.system, self.registry, models_dir=self.models_dir)
         eq = equity_series(self.paper.state_dir / name / "equity.jsonl")
         fills = load_fills(self.paper.state_dir)
-        sells = int(((fills["sleeve"] == name) & (fills["side"] == "sell")).sum()) if len(fills) else 0
+        sold = fills[(fills["sleeve"] == name) & (fills["side"] == "sell")]["at"]
         config = desk.champion_config(sleeve.strategy_config)
         champion = desk.champion_track(
-            name, config, pd.Series(eq.to_numpy(), index=[str(d) for d in eq.index]), sells
+            name, config, pd.Series(eq.to_numpy(), index=[str(d) for d in eq.index]), session_of(sold)
         )
         return out + [f"- {line.strip()}" for line in desk.review(champion).lines()]
 

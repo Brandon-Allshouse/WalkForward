@@ -57,5 +57,6 @@ def test_get_and_alpaca_keys_by_prefix() -> None:
     assert s.get("alpaca_api_key") == "k1"
     assert s.alpaca_keys("ALPACA") == ("k1", "s1")
     assert s.alpaca_keys("ALPACA_INTRADAY") is None  # secret missing
+    assert s.alpaca_keys("ALPACA_WEEK") is None  # a sleeve without keys: shadow only, not an error
     with pytest.raises(ValueError, match="unknown Alpaca key prefix"):
         s.alpaca_keys("ALPACA_LIVE")

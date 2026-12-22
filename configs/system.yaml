@@ -54,8 +54,8 @@ review:                    # deterministic daily review (`wf review daily`, a ru
   digest_hour: 6
 
 retrain:                   # deterministic retrainer (`wf retrain`, the `retrainer` service): same config and
-                           # seed on newer data -> a new model version; model shadows following
-                           # `latest:<name>` pick it up as the challenger (never the champion directly)
+                           # seed on newer data -> a new model version, skipped while the newest one
+                           # already has the same training window; to trade it, name it below and in configs/
   configs:
     - configs/models/ridge_15m_lean.yaml
     - configs/models/ridge_30m_lean.yaml
@@ -96,8 +96,8 @@ agent:
     max_budget_usd: 0.5
   monthly_budget_usd: 80.0     # notional on the subscription; ~9 runs x $8 cap
   max_event_runs_per_month: 2
-  max_trials_per_session: 50
-  unproductive_weeks_before_alert: 3
+  max_trials_per_session: 50   # not enforced yet: nothing reads it
+  unproductive_weeks_before_alert: 3   # not enforced yet: nothing reads it
   research_dir: data/research  # the agent's only data: data/ cut at the research cutoff
   snapshot_hour: 2             # nightly refresh by the retrainer service (ET)
   weekday: [wed, sun]          # research runs, evenings after the close and the 17:30 review (ET)
@@ -155,6 +155,8 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
   state_dir: data/live     # OMS databases, strategy state, decisions, shadow results (git-ignored)
   logs_dir: logs
   decision_time: "16:20"   # daily sleeves decide once the session's SIP bars are final (16 min delay)
+  decision_attempts: 4     # if the data can't be read, try again (nothing has been decided by then) ...
+  decision_retry_seconds: 30   # ... after this pause
   warmup_time: "09:00"     # intraday sleeves load their warm-up history (minutes; blocks other jobs)
   submit_time: "09:20"     # daily sleeves send their orders for the open (Alpaca accepts opg until 09:28)
   fill_check_time: "09:45"
@@ -211,6 +213,25 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
         max_gross_exposure: 0.35
         price_collar: 0.01
         max_daily_loss: 0.02
+    # Municipal funds over New Year (journal 2026-12-22-forced-sellers): once a year, paper only, in cash
+    # otherwise. Last in the list, so its orders and reports come after the other sleeves'.
+    - name: muni_new_year
+      strategy_config: configs/strategies/muni_new_year.yaml
+      feed: sip
+      start: 2026-12-23
+      keys: ALPACA_WEEK            # the $1,000 paper account
+      order_type: marketable_limit
+      limit_offset_bps: 100.0      # these funds move little overnight but open with wide quotes
+      # The owner's exception of 2026-12-22 to the limit of five sessions, for this sleeve only: config
+      # validation refuses it anywhere else, and more than these nine sessions here.
+      holding_exception: {max_holding_days: 9, approved: 2026-12-22}
+      risk:                        # dollars at an equity of $1,000
+        max_position_fraction: 0.055   # $55: 5% at the decision plus drift
+        max_order_value: 60.0          # one fund's purchase at its limit is at most $50.50
+        max_orders_per_minute: 30      # 25 funds
+        max_gross_exposure: 0.97       # 95% at the decision plus drift
+        price_collar: 0.02
+        max_daily_loss: 0.03           # $30; the basket's worst fall in any of 19 windows was 1.7% at closes
   shadows:                 # forward P&L through the simulated broker, no orders (max 3 challengers)
     # vwap_reversion_shadow was dropped 2026-12-17 for the 30-minute model shadow (its research: Sharpe
     # -6.1 backtest / -4.5 walk-forward, -98% after costs; no chance at the gates)
@@ -237,8 +258,8 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
   model_shadows:           # registered models on forward data: nightly features + predictions, scored
                            # by forward IC and the research trade simulation (counts toward the 3 challengers)
     - name: ridge_15m_lean_shadow   # strongest 15-minute ranking signal (IC +0.019); positive at <= 4 bps round trip
-      model_version: latest:ridge_15m_lean   # today: ridge_15m_lean-20261216-110235-2b980b63
+      model_version: ridge_15m_lean-20261221-010552-15cc7844
       start: 2026-12-17
     - name: ridge_30m_lean_shadow   # best-calibrated intraday model; keeps the most edge at 6-8 bps (Sharpe 0.34 at 8)
-      model_version: latest:ridge_30m_lean   # today: ridge_30m_lean-20261218-023009-fd0478b1 (journal 2026-12-17-cost-edge)
+      model_version: ridge_30m_lean-20261221-012334-2b7b429c   # journal 2026-12-17-cost-edge
       start: 2026-12-18

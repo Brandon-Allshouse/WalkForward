@@ -23,6 +23,43 @@ REPO = Path(__file__).resolve().parents[2]
 NOW = datetime(2027, 2, 2, 21, 0, tzinfo=UTC)  # 16:00 ET on Tuesday 2027-02-02
 SESSIONS = [date(2027, 1, 29), date(2027, 2, 1), date(2027, 2, 2)]
 
+JOURNAL = """# Research journal
+
+## Studies
+
+### Index by type and outcome
+
+| Type | Passed its test | Lead | Failed | Waiting |
+|---|---|---|---|---|
+| Funds | | `odd-funds` (only lowers risk) | | `next-one` |
+
+Measurements, not tests: `spreads`.
+
+### Every study
+
+**Waiting** (rules written, not run):
+- 2027-01-31 [the next one](research_journal/2027-01-31-next-one.md): needs $1,000
+  and data.
+
+**Finished:**
+
+- 2027-01-30 [odd funds](research_journal/2027-01-30-odd-funds.md): **a lead.** Sharpe 0.40 vs
+  [SPY](roadmap.md) 0.50.
+- 2027-01-29 [spreads](research_journal/2027-01-29-spreads.md): a measurement.
+
+## Ablations
+"""
+ROADMAP = """# Research roadmap
+
+## What works
+
+Nothing yet; closest is `2027-01-30-odd-funds`.
+
+## Waiting (pre-registered, not run)
+
+The next one.
+"""
+
 
 def _jsonl(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -37,11 +74,11 @@ def wf_root(tmp_path: Path) -> Path:
     # xs_reversal_long: three sessions across a month end, a filled buy, a partial sell, an open order
     broker = SimLiveBroker()
     m = manager(live, "xs_reversal_long", broker, at=datetime(2027, 2, 2, 14, 31, tzinfo=UTC))
-    buy = m.submit(intent("SPY", Side.BUY, LiveOrderKind.LIMIT, 100.0, limit_price=101.0))
+    buy = m.submit(intent("SPY", Side.BUY, LiveOrderKind.LIMIT, 100.0, limit_price=101.0, decided=NOW))
     broker.fill(buy.client_order_id, 10, 100.2)  # +20 bps
-    sell = m.submit(intent("QQQ", Side.SELL, LiveOrderKind.LIMIT, 200.0, limit_price=199.0))
+    sell = m.submit(intent("QQQ", Side.SELL, LiveOrderKind.LIMIT, 200.0, limit_price=199.0, decided=NOW))
     broker.fill(sell.client_order_id, 4, 199.8)
-    m.submit(intent("IWM", Side.BUY, LiveOrderKind.LIMIT, 50.0, limit_price=50.5))
+    m.submit(intent("IWM", Side.BUY, LiveOrderKind.LIMIT, 50.0, limit_price=50.5, decided=NOW))
     m.sync()
     m.close()
     equity = [100_000.0, 100_500.0, 100_250.0]
@@ -98,6 +135,10 @@ def wf_root(tmp_path: Path) -> Path:
 
     docs = tmp_path / "docs"
     (docs / "research_journal").mkdir(parents=True)
+    (docs / "journal.md").write_text(JOURNAL, encoding="utf-8")
+    (docs / "roadmap.md").write_text(ROADMAP, encoding="utf-8")
+    for name in ("2027-01-30-odd-funds", "2027-01-29-spreads", "2027-01-31-next-one"):
+        (docs / "research_journal" / f"{name}.md").write_text(f"# {name}\n", encoding="utf-8")
     (docs / "ideas_backlog.md").write_text("# Ideas\n", encoding="utf-8")
     (docs / "research_journal" / "2027-01-31-idea.md").write_text("# An idea\n", encoding="utf-8")
 
@@ -112,6 +153,19 @@ def wf_root(tmp_path: Path) -> Path:
     )
     registry.record_run(
         RunRecord(run_id="run-b", name="model", metrics={"sharpe": {"1.0": -0.3, "2.0": -0.9}}, **{**fields, "kind": "walk_forward"})
+    )  # fmt: skip
+    # a study script's run: its numbers sit under `rows`, its config names the study, no report
+    rows = {
+        "late": {"sharpe": 0.1, "spy_sharpe": 0.9},
+        "all": {"sharpe": 0.4, "spy_sharpe": 0.5, "drawdown": -0.2},
+    }
+    registry.record_run(
+        RunRecord(
+            run_id="run-c", name="odd_funds",
+            metrics={"sharpe": {"1.0": 0.4, "2.0": 0.1}, "deflated_sharpe": 0.0, "rows": rows},
+            **{**fields, "strategy": "etf:odd", "config": {"journal": "2027-01-30-odd-funds"}, "report_path": "",
+               "checks": [{"name": "t", "passed": False}, {"name": "2x", "passed": True}]},
+        )
     )  # fmt: skip
     registry.record_agent_run(
         "weekly", "sonnet", 0.15, 14, 68.0, "ok", note="tested one", at=datetime(2027, 1, 31, 13, tzinfo=UTC)
@@ -138,10 +192,10 @@ def wf_root(tmp_path: Path) -> Path:
             },
         }
         (folder / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
-    # each model shadow's version (`latest:<name>` in system.yaml), with its research daily returns
+    # each model shadow's version (pinned in system.yaml), with its research daily returns
     for name, stamp in [
-        ("ridge_15m_lean", "20270125-090000-dddddddd"),
-        ("ridge_30m_lean", "20270126-090000-eeeeeeee"),
+        ("ridge_15m_lean", "20261221-010552-15cc7844"),
+        ("ridge_30m_lean", "20261221-012334-2b7b429c"),
     ]:
         shadow_model = models / f"{name}-{stamp}"
         shadow_model.mkdir()
