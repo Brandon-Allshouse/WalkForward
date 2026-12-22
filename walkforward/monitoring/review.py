@@ -167,7 +167,8 @@ def slippage_anomalies(name: str, fills: pd.DataFrame, cfg: ReviewConfig) -> lis
                 f"{name} mean slippage {m['slippage_bps'].mean():+.1f} bps over {len(m)} fills",
             )
         )
-    far = fills[fills["slippage_bps"].abs() > cfg.slippage_fill_bps]
+    # An overnight fill is far from its decision price because the market moved, which is no anomaly.
+    far = fills[(fills["slippage_bps"].abs() > cfg.slippage_fill_bps) & ~fills["overnight"].astype(bool)]
     for row in far.itertuples():
         out.append(
             Anomaly(

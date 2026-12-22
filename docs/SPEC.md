@@ -26,7 +26,7 @@ The question this project answers: **Can a system we build find short-term edges
 ### Non-goals
 - **The AI agent never touches real money.** It can't enable live trading, promote anything to live, change live limits, or see live credentials. Only a human can (§12).
 - No managing anyone else's money. Personal account only.
-- No trading options, futures or crypto, no leverage, and no holding periods over 5 trading days (research runs may test up to 7, §4). (Crypto *data* is still used as a feature, §6.2 J.)
+- No trading options, futures or crypto, no leverage, and no holding periods over 5 trading days (research runs may test up to 7, §4). (Crypto *data* is still used as a feature, §6.2 J.) Exceptions by the owner, 2026-12-22: research may test options, leveraged funds and bitcoin funds, and bitcoin funds (not coins) may be paper traded. One trade may be held longer than 5 sessions, on paper only: the municipal funds at New Year (nine sessions, once a year; journal 2026-12-22-forced-sellers).
 - No high-frequency/latency strategies (sub-minute). We can't compete there and the free data doesn't support it.
 
 ---
@@ -73,8 +73,8 @@ Free historical bars are the same data everyone has. Our edge in data comes from
 
 ### 3.3 Cost model calibration
 Start with defaults (intraday 3–5 bps per side for liquid ETFs/large caps, plus a participation penalty above 1% of bar volume). Once ≥ 200 paper fills exist, fit slippage as a function of spread, volatility, time of day and order size, and use the fitted model in backtests. Re-fit monthly.
-- *Implementation (milestone 6, `walkforward/costs/`):* slippage per paper fill against the decision price (stops: the stop price), + = cost; per-symbol cost = mean slippage of marketable fills shrunk toward the pooled mean (`prior_fills`), floored at 0, fitted once `cost_calibration.min_fills` exist (lookback 90 days) and re-fitted monthly. The table goes to `costs.calibration_file` and is merged into `costs.half_spread_by_symbol` when the system config loads, so backtests, shadows and replays use it and each run's resolved config records it; symbols without fills keep the default. The regression on spread, size and time of day is reported as a diagnostic (the calibrated costs are one number per symbol, so time of day doesn't price yet). The collector's IEX quotes are summarized per closed session into per-symbol, per-30-minute spread profiles; IEX's own book is a fair spread for liquid ETFs but not for single stocks, whose costs must come from fills. `wf costs breakeven --model <version>` re-prices a model's predictions at other costs (a diagnostic, not a trial).
-- *Costs by liquidity and price (opt-in, `TieredCostModel`):* the flat half-spread is only fair for the most liquid stocks, so a wider universe must use a table. A run config names it (`costs: {tiers_file: ...}`); its contents are stored in the resolved config, so a run reproduces even if the file changes. Per side: half-spread (by the stock's mean dollar volume over the `lookback_sessions` sessions *before* the fill's, and by its raw price) + `impact_bps` x sqrt(order as % of that dollar volume) + the participation penalty, all times `multiplier`. Fills at a session's opening price scale spread and impact up. Unknown volume pays the dearest tier; the benchmark pays the same table; the random-entry check charges the average cost the real trades paid. The table for US stocks (`configs/costs/us_stocks.yaml`) comes from a sample of historical SIP quotes and isn't written yet. Off by default: configs without a table keep their hashes and results.
+- *Implementation (milestone 6, `walkforward/costs/`):* slippage per paper fill against the decision price (stops: the stop price), + = cost. Marketable fills are intraday limit and market orders: opening-auction orders, stops and `overnight` fills (decided on one day, filled on a later one, as the daily sleeves' are) don't count, because an overnight market move is not a cost. Per-symbol cost = mean slippage of marketable fills shrunk toward the pooled mean (`prior_fills`), floored at 0, fitted once `cost_calibration.min_fills` exist (lookback 90 days) and re-fitted monthly. The table goes to `costs.calibration_file` and is merged into `costs.half_spread_by_symbol` when the system config loads, so backtests, shadows and replays use it and each run's resolved config records it; symbols without fills keep the default. The regression on spread, size and time of day is reported as a diagnostic (the calibrated costs are one number per symbol, so time of day doesn't price yet). The collector's IEX quotes are summarized per closed session into per-symbol, per-30-minute spread profiles; IEX's own book is a fair spread for liquid ETFs but not for single stocks, whose costs must come from fills. `wf costs breakeven --model <version>` re-prices a model's predictions at other costs (a diagnostic, not a trial).
+- *Costs by liquidity and price (opt-in, `TieredCostModel`):* the flat half-spread is only fair for the most liquid stocks, so a wider universe must use a table. A run config names it (`costs: {tiers_file: ...}`); its contents are stored in the resolved config, so a run reproduces even if the file changes. Per side: half-spread (by the stock's mean dollar volume over the `lookback_sessions` sessions *before* the fill's, and by its raw price) + `impact_bps` x sqrt(order as % of that dollar volume) + the participation penalty, all times `multiplier`. Fills at a session's opening price scale spread and impact up. Unknown volume pays the dearest tier; the benchmark pays the same table; the random-entry check charges the average cost the real trades paid. The table for US stocks (`configs/costs/us_stocks.yaml`) comes from a sample of historical SIP quotes. Off by default: configs without a table keep their hashes and results.
 - *Costs by time of day (opt-in, `tiered.time_of_day`):* spreads are several times wider just after the open than from midday on, so a table can give each tier's half-spreads per part of the session (from minutes after the open or before the close; half-days follow their own close). They replace the tiers' own half-spreads and the opening spread multiplier; the opening impact multiplier stays. Daily bars don't say when they filled and pay the first bucket. A symbol's own calibrated half-spread still wins. `configs/costs/us_stocks_intraday.yaml` holds the table for intraday studies, built from the SIP quote sample by `docs/research_journal/scripts/2026-12-22-intraday-cost-table.py` (75th percentile of each cell, rounded up). Tables without `time_of_day` keep their hashes and results. The research simulation of stored models charges the same model per row (`walkforward/research/intraday_costs.py`).
 
 ### 3.4 Requirements
@@ -95,7 +95,7 @@ The free plan has constraints that change what can be traded live:
 - **Websocket limit:** the free live stream covers up to 30 symbols. The live universe is therefore capped: the runner subscribes to at most 30 symbols (core ETFs plus the top-ranked stock candidates), and gets the rest by polling batched REST requests for the latest IEX bars each minute (well within 200 calls/min). The cap is a config value, raised automatically if the data plan changes.
 - **Feed mismatch:** free *real-time* data is IEX only, a single exchange whose volume is a small fraction of the market's and whose prices can differ slightly from the full market. Historical research data is full-market (SIP). A model trained on SIP volume and fed IEX volume live will be wrong.
 - **Rule:** each feature declares which feed it is computed from. For anything used intraday live, train on the **same feed** (Alpaca's historical `feed=iex` bars), or use features that are invariant to the feed (e.g. returns and ratios rather than raw volume). Swing/daily features may use full-market data delayed by 15 minutes, as long as decisions only use bars older than the delay.
-- **Parity test:** every trading day, the runner's live-computed features are recomputed afterwards by the historical pipeline from the same feed; any mismatch beyond tolerance alerts and blocks promotion of affected models.
+- **Parity test:** every trading day, the runner's live-computed features are recomputed afterwards by the historical pipeline from the same feed; any mismatch beyond tolerance alerts. Blocking the promotion of affected models is planned, not built.
 
 ### 3.6 Universe
 - **Core:** SPY, QQQ, IWM, DIA, plus sector ETFs (XLE, XLF, XLK, XLV, XLY, XLP, XLI, XLU, XLB), TLT, GLD.
@@ -132,6 +132,7 @@ Event-driven, bar-by-bar. **Identical strategy code** runs in backtest, shadow s
 - Gross-exposure room for a buy is measured against the current portfolio, before the same decision's sells fill. Opt-in `portfolio.net_pending_sells` (long-only, default off) checks a decision's reducing orders first and counts them (and pending orders) as filled; at the fill, buys may only spend the gross room left plus what that bar's filled sells raised, so a sell that does not fill frees nothing. The paper risk check has the matching opt-in `risk.net_pending_sells` (same-session working sells of longs count as filled). Journal 2026-12-19-sells-first-rebalance: off for the champion.
 - **Holding-period enforcement:** intraday strategies are force-flattened 5 minutes before the session close (15:55 ET normally, 12:55 ET on half-days, from the market calendar); any position older than 5 trading days is force-closed. Both are logged as engine-forced exits.
   - **Research may hold longer, trading may not (2026-12-22):** a run config can set `portfolio.max_holding_days` to at most 7 trading days, to study one-week holds. `system.yaml` keeps 5 and rejects more, and paper sleeves, live and shadows refuse a run config above 5 (`RunConfig.trading_portfolio`), so a strategy that needs more can't be traded or promoted until the owner raises the trading limit.
+  - **The one exception (owner's decision, 2026-12-22):** the paper sleeve `muni_new_year` on the `ALPACA_WEEK` account may hold nine sessions, once a year, on paper only (`holding_exception` in its sleeve config). Config validation refuses it for any other sleeve or account and for more days; the champion sleeve, shadows, run configs and live trading can't have it. The limit of 5 is unchanged for everything else.
   - The age counts from the first purchase: adding to a position doesn't restart it. The exit is a market order for the open of the session on which the age reaches the limit, so a strategy that sells at the close can hold at most one session less.
   - The flatten exit is sent when the bar after the next one would start after the flatten time, so it fills at the last bar that starts by then: 15:55 on 1-minute bars, 15:45 on 15-minute bars. From that point, orders that add intraday exposure are rejected, and the strategy's pending orders are cancelled (a limit entry sent earlier could otherwise fill after the flatten point).
   - Forced exits are good-till-cancelled market orders: a halted symbol exits at its next bar. While a forced exit is open, orders that add to that position are rejected.
@@ -259,7 +260,7 @@ Definitions (shown in every report): returns are daily (equity at each session's
 - **Sub-period consistency:** per month/quarter; flag strategies whose profit comes from a few days.
 - **Parameter sensitivity:** look for broad plateaus, not sharp peaks.
 
-Each check is a pass/fail/n.a. verdict against thresholds in `system.yaml` `research:` (milestone 3): 2x-cost net P&L > 0; deflated Sharpe ≥ 0.95; the bootstrap Sharpe's 5th percentile > 0 (circular 5-day blocks); net trade P&L above the 95th percentile of random entries (same symbol, size and holding time in bars, intraday trades kept inside one session, flat round-trip cost, split-adjusted prices, holds settled at the end of a dead ticker's life); a one-bar delay keeps ≥ 25% of the Sharpe; ≥ 50% of months positive; the best 5 days ≤ 50% of the profit; grid neighbours keep ≥ 50% of the best Sharpe. Plus Sharpe above the benchmark's. Cost stress and delay are reruns of `wf backtest`; `wf run` (walk-forward) reports the rest on the stitched out-of-sample result.
+Each check is a pass/fail/n.a. verdict against thresholds in `system.yaml` `research:` (milestone 3): 2x-cost net P&L > 0; deflated Sharpe ≥ 0.95; the bootstrap Sharpe's 5th percentile > 0 (circular 5-day blocks); net trade P&L above the 95th percentile of random entries (same symbol, size and holding time in bars, intraday trades kept inside one session, the flat round-trip cost or, with per-symbol or tiered costs, the average the real trades paid, split-adjusted prices, holds settled at the end of a dead ticker's life); a one-bar delay keeps ≥ 25% of the Sharpe; ≥ 50% of months positive; the best 5 days ≤ 50% of the profit; grid neighbours keep ≥ 50% of the best Sharpe. Plus Sharpe above the benchmark's. Cost stress and delay are reruns of `wf backtest`; `wf run` (walk-forward) reports the rest on the stitched out-of-sample result.
 
 ---
 
@@ -271,20 +272,22 @@ Each check is a pass/fail/n.a. verdict against thresholds in `system.yaml` `rese
 - **Sleeves:** each strategy that places paper orders is a *sleeve* with its **own Alpaca paper account** (keys `<PREFIX>_API_KEY/_SECRET_KEY`), its own order database and its own reconciliation, so sleeves never share positions. Besides the champion, an **intraday execution probe** (milestone 4: ORB on the core ETFs, second paper account) records real minute-level fills from the start, because costs decide short-horizon strategies; it is not a champion. A sleeve without keys runs as a shadow.
 - Same code path for both; only the broker differs.
 - **Model sleeve** (milestone 6 follow-up): a registered model traded live on its own paper account through the `live_model` strategy, which computes the model's features from the live window with the training code (`features/compute.py`, shared with the dataset builder; parity tested) and trades them with the model rules. Its first job is measuring stock execution costs, so its cost bar can be set below the research cost. Intraday warm-up history is adjusted for corporate actions as of the session being traded, as the training set is.
-- **Model challengers** (`paper.model_shadows`, milestone 6): a registered model version on forward data. Each evening its features are computed for the recent sessions by the training dataset code (parity by construction, and tested), predicted with the saved model (by version, or `latest:<config name>` to follow the retrainer), and scored once labels are known: forward IC and the research trade simulation at 1x/1.5x/2x costs. They are not replayed through the event engine (it can't hold a 350-stock minute universe); the panel simulation is how research judged them. Shadows plus model shadows: at most `paper.max_challengers` (3).
+- **Municipal New Year sleeve** (`muni_new_year`, 2026-12-22): 25 municipal closed-end funds on the $1,000 `ALPACA_WEEK` account, bought at the open with four sessions left in the year, sold at the open after January's fifth close, cash otherwise. It collects data once a year; it is not a champion or a challenger. It is the only sleeve with a holding exception (§4). A purchase left unsent by an outage is dropped at the open; the next close decides whether it is still in time.
+- **Model challengers** (`paper.model_shadows`, milestone 6): a registered model version on forward data. Each evening its features are computed for the recent sessions by the training dataset code (parity by construction, and tested), predicted with the saved model, and scored once labels are known: forward IC and the research trade simulation at 1x/1.5x/2x costs. They are not replayed through the event engine (it can't hold a 350-stock minute universe); the panel simulation is how research judged them. Shadows plus model shadows: at most `paper.max_challengers` (3). Model shadows and the model sleeve name an exact version in `configs/`; a retrained version is used only once it is written there. (`latest:<config name>` still resolves to the newest version, but no config uses it.)
 
 ### 8.2 Live runner
-- Market hours loop on minute bars; daily-horizon logic at configured times (e.g. 15:50 ET entries, 09:35 ET exits for overnight).
+- Market hours loop on minute bars for the intraday sleeves; daily sleeves act at configured times (`paper.decision_time` 16:20 ET, `paper.submit_time` 09:20 ET the next session).
+- One sleeve's error is alerted and the other sleeves still get their turn, in every job. A sleeve that couldn't start (broker down, or halted and since resumed) runs its startup checks again before its next job.
 - Each cycle: fetch latest bars → compute features → model predictions → target positions → orders. Risk checks before every order. The strategy code is the backtest's: the runner rebuilds the backtest's frame (bars + causal `prepare` features) on the bars so far and calls `on_bar` with the real account; target weights go through the engine's sizing code (`engine/sizing.py`).
-- Daily (swing) sleeves decide after the close once SIP bars are final (16:20 ET) and send **limit-on-open** orders before the open (09:20 ET; limit a configured distance through the last close), matching the backtest's next-open fill. Intraday sleeves send **marketable limits** (`limit_offset_bps` through the last price) and stop orders for protective exits; they stop opening positions on bars older than `stale_bar_seconds` and flatten from 5 minutes before the close, re-pricing unfilled exits every minute.
+- Daily (swing) sleeves decide after the close once SIP bars are final (16:20 ET) and send **marketable day limits** before the open (09:20 ET; limit a configured distance through the last close), matching the backtest's next-open fill; what hasn't filled is cancelled at 09:45 (`paper.fill_check_time`). Opening-auction orders (`limit_on_open`) are supported but not used: Alpaca paper let some expire inside their limits. If the bars can't be read, the read is repeated, `paper.decision_attempts` tries in all, `paper.decision_retry_seconds` apart, before anything is decided or stored. Intraday sleeves send **marketable limits** (`limit_offset_bps` through the last price) and stop orders for protective exits; they stop opening positions on bars older than `stale_bar_seconds` and flatten from 5 minutes before the close, re-pricing unfilled exits every minute.
 - Live bars: the collector owns the account's single market-data websocket (§3.5); the runner polls the latest complete IEX bars over REST each minute.
-- Safety: kill switch (`STOP` file), max daily loss (flatten and halt), max order size, position reconciliation at start and end of day, heartbeat file.
+- Safety: kill switch (`STOP` file), max daily loss (flatten and halt), max order size, position reconciliation at start and end of day, heartbeat file (an old one marks the container unhealthy; Compose shows that but does not restart it).
 - Logging: every signal, prediction, order and fill, with the price at decision time.
-- **Shadow comparison:** daily, replay the day in the backtester and compare with the paper results. Track the gap; it's the reality check on the cost model.
+- **Shadow comparison:** daily, replay the day in the backtester and compare with the paper results. Track the gap; it's the reality check on the cost model. Average slippage and fill differences are weighted by dollars; a daily sleeve's summary reads "against the last close", since it includes the overnight move.
 
 ### 8.3 Promotion and demotion (automatic)
 A challenger **replaces the champion** only if, on forward data:
-- It has run ≥ 4 weeks (intraday) or ≥ 8 weeks (swing), with ≥ 100 trades.
+- It has run ≥ 4 weeks (intraday, which includes every model whose label ends the same day) or ≥ 8 weeks (swing), with ≥ 100 trades.
 - It beats the champion on net P&L and Sharpe, with block-bootstrap confidence ≥ 90%.
 - Its forward Sharpe is within the range its backtest predicted (otherwise its backtest was probably overfit, even if the forward results look good).
 
@@ -292,7 +295,7 @@ The champion is **demoted** (to the previous champion, or to cash) if forward re
 
 Every promotion and demotion is logged, journaled and alerted.
 
-*Implementation (milestone 6, `live/promotion.py`, `live/champion.py`, `paper.promotion`):* checked every evening after the shadows. Confidence is a paired block bootstrap of the sessions both have; "within the range its backtest predicted" is the 5th–95th percentile band of block-bootstrapped backtest Sharpe over the same number of sessions; the demotion floor is the 5th percentile of bootstrapped backtest return over the same number of sessions (judged after 10 sessions), or a 15% drawdown. A promoted strategy takes over the champion sleeve in place (positions carry over and are rebalanced by its first decision); a demotion falls back to the previous champion, else to the `cash` strategy (sells everything at the next open). The current champion persists in `data/live/champion.yaml`. Model challengers that pass are alerted as eligible; trading one needs a live model sleeve (a later milestone).
+*Implementation (milestone 6, `live/promotion.py`, `live/champion.py`, `paper.promotion`):* checked every evening after the shadows. Confidence is a paired block bootstrap of the sessions both have; "within the range its backtest predicted" is the 5th–95th percentile band of block-bootstrapped backtest Sharpe over the same number of sessions; the demotion floor is the 5th percentile of bootstrapped backtest return over the same number of sessions (judged after 10 sessions), or a 15% drawdown. A champion is judged only on equity and sales since it became champion, so it doesn't answer for its predecessor. A promoted strategy takes over the champion sleeve in place (positions carry over and are rebalanced by its first decision); a demotion falls back to the previous champion, else to the `cash` strategy (sells everything at the next open). The current champion persists in `data/live/champion.yaml`. Model challengers that pass are alerted as eligible; trading one needs a live model sleeve (a later milestone).
 
 ---
 
@@ -304,8 +307,8 @@ A scheduled Claude Code session that acts as the research team. It proposes; det
 The LLM is used only where it adds something code can't: forming hypotheses and writing new code. Everything routine is deterministic Python and costs nothing.
 - **Daily, after close: no LLM.** A Python job (`wf review daily`) checks logs and metrics, flags anomalies (data gaps, unusual slippage, model drift, P&L outside expected range) with fixed rules, sends the alert summary, and appends a templated entry to the journal.
 - **Weekly, at the weekend: the only scheduled LLM run** (the research session in 9.2). *As configured: twice a week, Wednesday and Sunday 20:00 ET (`agent.weekday`, `agent.hour`).*
-- **Event-triggered (rare):** an extra LLM session only if the champion is demoted or the daily review raises a critical anomaly. It counts against the monthly budget (9.5) and is skipped if the budget is used up.
-- **Deterministic retraining (no LLM):** nightly/weekly refit of existing models on a rolling window with fixed hyperparameters, plus sanity checks (prediction distribution, feature drift) before the new weights are used. This is the fast adaptation loop; the agent is the slow, creative one.
+- **Event-triggered (rare):** an extra LLM session only if the champion is demoted or the daily review raises a critical anomaly. It counts against the monthly budget (9.5) and is skipped if the budget is used up. *Not automatic yet: nothing starts it; a person can (`wf agent run --mode triage`).*
+- **Deterministic retraining (no LLM):** monthly refit (`retrain.weekday`) of existing models on a rolling window with fixed hyperparameters, skipped while the newest version already has the newest training window (windows move every `test_months`). A new version is used only once a person writes it into `configs/`. Automatic sanity checks of new weights are not built; the daily review watches drift. This is the fast adaptation loop; the agent is the slow, creative one.
 
 ### 9.2 Weekly research session
 1. Read **one pre-built digest**, `data/research/context/weekly_digest.md` (`review.digest_path`), generated by Python before the session: leaderboard, champion/challenger forward results, the week's anomalies, the last few journal entries, the ideas backlog and a list of past hypotheses (to avoid repeats). Kept under ~5,000 words. The agent reads raw logs or code only when it needs a specific detail.
@@ -337,12 +340,12 @@ The LLM is used only where it adds something code can't: forming hypotheses and 
 - Optional: a GitHub Actions workflow using `anthropics/claude-code-action@v1` to review the agent's PRs.
 
 ### 9.4 Guardrails (enforced in code and infrastructure, not just in the prompt)
-- **Data separation:** the agent container mounts only `data/research/`, which holds data up to `RESEARCH_CUTOFF` (rolling: today minus 6 months). A nightly job materializes this snapshot, **including derived artifacts** (feature store, labels, caches), cut at the same date. The most recent 6 months and all forward data are mounted only into the `evaluator`, `retrainer` and `runner` services. The agent can't read trained model files from after the cutoff.
+- **Data separation:** the agent container mounts only `data/research/`, which holds data up to `RESEARCH_CUTOFF` (rolling: today minus 6 months). A nightly job materializes this snapshot, **including derived artifacts** (feature store, labels, caches), cut at the same date. The most recent 6 months and all forward data are available only outside the agent's container: to the `retrainer`, the `runner` and the `wf evaluate` command. The agent can't read trained model files from after the cutoff.
 - **Holdout evaluator:** deterministic code (`research/evaluator.py`, `wf evaluate --candidate <run>`; a command, not a service). Input: a recorded research run (its stored config fixes strategy, parameters and costs). It runs once over the holdout at 1x and 2x costs. Output: pass/fail plus a few summary metrics (Sharpe, return, drawdown, trades, SPY). Pass: Sharpe ≥ `evaluator.min_sharpe`, ≥ `min_research_sharpe_fraction` of its research Sharpe, positive at 2x costs, ≥ `min_trades`. Budget: one evaluation per candidate (keyed by strategy, parameters, symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look), max 4 per month globally (configurable). Every query is logged in `holdout_queries`.
 - **Protected paths** the agent may not change: `walkforward/engine/`, `walkforward/research/metrics.py`, `deflated_sharpe.py`, the evaluator, how experiments are judged and counted (`robustness.py`, `registry.py`, `splits.py` with the research cutoff, `runner.py`, and the report generator; added in milestone 3), what trading costs and the defaults and checks of every config (`walkforward/costs/`, `configs/costs/`, `walkforward/config.py`), which stocks a broad run sees and what a holder loses when one disappears (`configs/universe/`, `walkforward/data/endings.py`), `walkforward/live/` (risk checks, order management, broker adapters, mode guards), the promotion gates, their tests, `.env`, `.env.live`, `live_approval.yaml`, all live configs and limits, `configs/system.yaml`, CI, build and dependency config, `walkforward/agent/` and `walkforward/tooling/` (its launcher and these checks), and everything under `agent/` (its own instructions, settings and budget). The list is `walkforward/tooling/protected_paths.py`. Enforced three ways: mounted **read-only** in the agent container (as built only `agent/` is; the rest of its clone is writable, and changes to protected files can't be merged); deny rules in `agent/settings.json`; and a CI check that fails any agent PR touching protected source paths (only a human can merge those). The monthly budget in 9.5 is read from a file the agent can't write.
-- **Trial budget:** max experiments per session (e.g. 50), all logged to the registry, so the deflated Sharpe reflects the agent's search.
+- **Trial budget:** max experiments per session (e.g. 50), all logged to the registry, so the deflated Sharpe reflects the agent's search. *The logging is built; the limit (`agent.max_trials_per_session`) isn't enforced yet.*
 - **Network:** the agent container can reach only Anthropic, GitHub and Discord (the launcher's alerts), through a proxy.
-- **GitHub access:** the agent uses a fine-grained token limited to this repo, allowed to push branches and open PRs but **not** to merge or change settings. `main` has branch protection: required CI checks, no force-pushes, no direct pushes. The agent works in its own clone inside its container.
+- **GitHub access:** the agent has its own GitHub account, a Write collaborator on this repo, with a classic token (scope `repo`). It can push branches and open PRs but **not** merge its own or change settings: `main` has branch protection with one required approval, required CI checks, no force-pushes, no direct pushes. The agent works in its own clone inside its container.
 - **Autonomy level** in config: `propose` (opens PRs, a human merges), `auto_shadow` (auto-merges to shadow challengers; promotion to champion still automatic via gates), or `off`. Default: `auto_shadow`. The repo config starts at `propose` for the first ~4 supervised weeks (§17 milestone 7), then switches.
 
 ### 9.5 Cost control
@@ -360,7 +363,7 @@ Values in `configs/system.yaml`, all adjustable (the first design had 1 run a we
 - **Budget gate:** before any LLM run, `wf agent run` sums this month's logged costs. If the next run's cap would exceed the monthly budget, it doesn't start; it sends an alert instead.
 - With subscription auth, the dollar figures are estimates, but the same caps still limit how much usage the agent takes from the subscription.
 - Keep `CLAUDE.md` and `AGENT.md` short; they're read on every run.
-- If an agent run produces nothing useful 3 weeks in a row, alert and suggest reducing to every 2 weeks.
+- If an agent run produces nothing useful 3 weeks in a row, alert and suggest reducing to every 2 weeks. *Not built yet; `agent.unproductive_weeks_before_alert` isn't read.*
 - Track **cost per promoted challenger** on the dashboard: the honest measure of whether the agent is worth it.
 
 ---
@@ -405,7 +408,7 @@ One place to see everything the system knows, built so you can understand its st
 3. **Leaderboard:** every strategy and model, failures included, with forward and backtest metrics side by side at 1x and 2x costs.
 4. **Run and strategy detail:** the full §15 report interactively: equity vs SPY and champion, drawdown, monthly/daily P&L heatmap, P&L by horizon and time of day, trades, robustness checks (cost stress, deflated Sharpe with the trial count, bootstrap CIs, random-entry benchmark, delay test, sub-periods, parameter sensitivity).
 5. **Champion and challengers:** forward P&L of each, promotion/demotion gate status with how far each challenger is from passing, history of promotions and demotions.
-6. **Models:** registry versions, training windows, validation metrics, feature importance (clustered), feature and prediction drift, retraining history and sanity-check results, parity-test results.
+6. **Models:** registry versions, training windows, validation metrics, feature importance (clustered), feature and prediction drift, retraining history and sanity-check results (planned: the checks aren't built), parity-test results.
 7. **Features:** families, ablation results, stability across folds, feed and availability lag per feature.
 8. **Market state:** the `wf market` snapshot (§6.2) with history: trend, volatility, breadth, rates, credit, news activity.
 9. **Data:** cache coverage per dataset and symbol, quality reports and their history, collector status, storage vs budget, the point-in-time universe browsable by date.
@@ -461,7 +464,7 @@ The readiness report is advisory; `wf live approve` (12.1) is the human decision
 ### 12.4 Capital ramp and live limits
 - **Stage 1:** a small fixed amount you can afford to lose entirely (e.g. $500–$2,000). Fractional shares on, so position sizes stay sensible.
 - **Scale up only after each stage** has run ≥ 2 months with live results within expectations and no incidents; each step at most doubles capital, and each needs a new `wf live approve`.
-- **Retraining while live:** the approval pins a strategy version and model *configuration*. Freshly retrained weights may be used live only if the approval allows it (`allow_retrained_weights: true`) and the new weights pass the retrainer's sanity checks and a parity test; otherwise the live runner keeps the approved weights. Every weight change is audit-logged and alerted.
+- **Retraining while live:** the approval pins a strategy version and model *configuration*. Freshly retrained weights may be used live only if the approval allows it (`allow_retrained_weights: true`) and the new weights pass the retrainer's sanity checks and a parity test; otherwise the live runner keeps the approved weights. *The sanity checks aren't built yet; until they are, the approved weights stay.* Every weight change is audit-logged and alerted.
 - **Hard live limits** (in `.env.live`/live config, never changeable by the agent): max capital, max position, max daily loss (flatten and halt for the day), max weekly drawdown (halt until a human restarts), max orders per day.
 - **Automatic de-risking:** if live results fall below the 5th percentile of paper expectations, cut size in half; if the drawdown limit is hit, stop and require a human restart.
 - **Live vs paper tracking:** run the paper account in parallel with the same strategy and compare daily. Persistent divergence means the cost model or execution is wrong; it alerts.
@@ -582,9 +585,8 @@ Everything runs in containers; only Docker is needed on the host.
 | `cli` | One-off commands (`docker compose run --rm cli wf ...`) | all |
 | `test` | ruff, mypy, pytest + coverage (same as CI) | fixtures only |
 | `collector` | Records live bars/quotes during market hours | writes raw data |
-| `runner` | Champion paper trading + challenger shadows. `restart: unless-stopped`, healthcheck | all |
+| `runner` | Champion paper trading + challenger shadows. `restart: unless-stopped` (restarts after a crash), healthcheck (shows a hang, does not restart) | all |
 | `runner-live` | Live trading (§12). **Not started by default**; the only service that mounts `.env.live`. Separate compose profile (`--profile live`) | all |
-| `evaluator` | Holdout evaluation service with query budget | all |
 | `retrainer` | Scheduled deterministic retraining | research + recent |
 | `agent` | Scheduled Claude Code research sessions | **research data only**; protected paths read-only |
 | `dashboard` | The UI (§11.1), Streamlit by default, on `localhost:8501` | read-only |
@@ -621,7 +623,7 @@ wf train --config configs/models/ridge_60m.yaml   # walk-forward train + OOS eva
 wf backtest --config configs/strategies/orb.yaml
 wf run --config ...                      # walk-forward analysis
 wf evaluate --candidate <run>            # holdout evaluator (budgeted; a human's call)
-wf retrain [--config ...] [--scheduled]  # deterministic retrain on newer data (monthly service)
+wf retrain [--config ...] [--scheduled]  # deterministic retrain on newer data (monthly service; skips unchanged windows)
 wf costs spreads|report|calibrate        # quoted spreads, fills and slippage, the calibrated cost table
 wf costs breakeven --model <version>     # what a model earns at other costs (diagnostic)
 wf paper                                 # champion + shadows (scheduled service)
@@ -645,18 +647,20 @@ Reports: self-contained HTML (Plotly) per run: equity vs SPY and champion, drawd
 
 ## 16. Project layout
 
+"(stub)" marks a file that holds only a description; nothing is implemented in it yet.
+
 ```
 walkforward/
-  data/        sources/{base,alpaca,yfinance,reference,fred,finra,sec,sec_archive,news,listings}.py  bars.py  cache.py  manifest.py
+  data/        sources/{base,alpaca,yfinance,reference,sec,sec_archive,news,listings}.py  sources/{fred,finra}.py (stubs)  bars.py  cache.py  manifest.py
                calendar.py  adjustments.py  corporate_actions.py  ratelimit.py  quality.py  symbols.py
-               universe.py  service.py  cli.py  collector.py  live_bars.py  snapshots.py  refresh.py
+               universe.py  service.py  cli.py  collector.py  live_bars.py  snapshots.py (stub)  refresh.py  close_fixes.py
                broad_universe.py  broad.py  broad_cli.py  endings.py  news.py  news_cli.py  earnings.py
                earnings_cli.py  cik_map.py  earnings_broad.py  earnings_broad_cli.py
   engine/      clock.py  dataview.py  broker.py  costs.py  portfolio.py  orders.py  sizing.py  backtest.py
-  features/    base.py  registry.py  store.py  availability.py  selection.py  ablation.py  market.py
+  features/    base.py  registry.py  store.py  availability.py (stub)  selection.py  ablation.py  market.py
                price_action.py  trend.py  momentum.py  mean_reversion.py  volatility.py  volume_flow.py
-               microstructure.py  relative.py  regime.py  regime_daily.py  cross_asset.py  positioning.py
-               news_events.py  calendar.py  own_execution.py  compute.py  daily.py
+               microstructure.py (stub)  relative.py  regime.py  regime_daily.py  cross_asset.py  positioning.py (stub)
+               news_events.py (stub)  calendar.py  own_execution.py (stub)  compute.py  daily.py
   labels/      forward_returns.py  triple_barrier.py
   costs/       fills.py  quotes.py  calibration.py  breakeven.py  service.py  cli.py
   models/      base.py  linear.py  lgbm.py  registry.py  train.py  cli.py  retrain.py  forward.py
@@ -665,27 +669,29 @@ walkforward/
                earnings_drift_moc.py  overnight_persistence.py  overnight_reversal.py  calendar_window.py
                intraday_momentum.py  big_move_momentum.py  model_strategy.py  live_model.py  opening_gap.py
                regime_gate.py  cash.py  close_book.py  short_term_momentum.py  range_breakout.py
+               month_end_switch.py  muni_new_year.py
   events/      opening.py  scan.py  relative.py  store.py  cli.py
   research/    splits.py  purged_cv.py  walk_forward.py  sweep.py  metrics.py  robustness.py  runner.py  cli.py
                deflated_sharpe.py  evaluator.py  registry.py  trade_state.py  intraday_entry.py  phases.py
-  live/        runner.py  driver.py  inputs.py  cli.py  brokers/{base,sim,alpaca_paper,alpaca_live}.py  oms.py
+               intraday_costs.py  spread_estimates.py
+  live/        runner.py  driver.py  inputs.py  cli.py  brokers/{base,sim,alpaca_paper}.py  brokers/alpaca_live.py (stub)  oms.py
                reconcile.py  risk.py  guards.py  approval.py  shadow.py  promotion.py  champion.py
-               scheduler.py  tax.py
+               scheduler.py  tax.py (stub)
   agent/       runner.py  guardrails.py  snapshot.py  clone.py  settings.py  cli.py
-  monitoring/  alerts.py  bot.py  dashboard.py  dashboard_data.py  dashboard_charts.py  heartbeat.py
+  monitoring/  alerts.py  bot.py (stub)  dashboard.py  dashboard_data.py  dashboard_research.py  dashboard_charts.py  heartbeat.py
                review.py  digest.py  cli.py
   reports/     html_report.py
-  config.py  secrets.py  cli.py
+  config.py  secrets.py  cli.py  docs_check.py
   tooling/     tracked_files.py  protected_paths.py
 agent/         AGENT.md  settings.json  prompts/  runs/   (local only, git-ignored)
-configs/       strategies/ (one subfolder per study)  events/  features/  models/  calendar/  universe/  system.yaml
-               news.yaml  earnings*.yaml  data_refresh.yaml  data_quality_allowlist.yaml
+configs/       strategies/ (one subfolder per study)  events/  features/  models/  calendar/  universe/  costs/  system.yaml
+               dashboard.yaml  daily_close_fixes.csv  news.yaml  earnings*.yaml  data_refresh.yaml  data_quality_allowlist.yaml
 tests/         mirrors walkforward/ one-to-one, plus fixtures/ and integration/
 docs/          SPEC.md  progress.md  roadmap.md  journal.md  research_journal/  ideas_backlog.md  architecture.md
                broad_universe.md  earnings_coverage.md  deploy.md and runbook.md (milestone 9)
 .github/workflows/  ci.yml  protected-paths.yml
 data/  experiments/  models/  reports/  logs/        (git-ignored, Docker volumes)
-Dockerfile  docker-compose.yml  .dockerignore  Makefile
+Dockerfile  docker-compose.yml  docker/agent-proxy/  .dockerignore  Makefile
 pyproject.toml  uv.lock  .env.example  README.md
 CLAUDE.md  agent/                                   (local only, git-ignored)
 ```

@@ -5,18 +5,118 @@ Dated entries: ablations, experiments, decisions.
 ## Studies
 
 Each study (pre-registration, trials, results, decision) is a file in
-[`research_journal/`](research_journal/); one line each here, newest first. Every result is after
-costs, out of sample, at or before the research cutoff.
+[`research_journal/`](research_journal/); one item each here, newest first; [`roadmap.md`](roadmap.md) sorts them by
+what works, waits and failed. Results are after costs unless marked gross, and end at or before the research cutoff.
+`python -m walkforward.docs_check` finds studies missing here.
 
+**Keep the format:** the dashboard's Research overview page reads this file (`monitoring/dashboard_research.py`). It needs the headings "Index by type and outcome"
+and "Every study", the table with outcomes as column titles, the line that starts with "Measurements", and studies written as `- date [title](file): text`, continued on lines
+indented by two spaces. From the roadmap it shows the sections What works, Waiting, Running, Next and Needs a human decision.
+
+### Index by type and outcome
+
+Search this page for a name to find its line; the file is the date plus the name. "Lead" means promising but not proven. A study with several rules stands at its best outcome.
+"Failed" (or "closed" in a line below) rules out the version tested, not the category: every type stays open for new ideas.
+The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, and `forced-sellers` isn't significant net of the funds' leverage.
+
+| Type | Passed its test | Lead | Failed | Waiting |
+|---|---|---|---|---|
+| Reversal (champion) | | `regime-filters`, `vol-scaled-reversal` | `delayed-reversal-entry`, `sells-first-rebalance`, `staggered-reversal`, `residual-reversal`, `volume-reversal`, `reversal-overlay`, `small-cap-reversal`, `champion-at-the-close` | |
+| Our models | | `cost-edge` | `lgbm-daily`, `close-horizon`, `scaled-exit-label`, `sector-relative`, `etf-intraday`, `intraday-costs`, `passive-orders` | |
+| Within the day | | `relative-gaps` | `opening-gaps`, `intraday-momentum`, `big-move-close`, `tug-of-war`, `intraday-aggressive`, `nasdaq-breakout`, `breakout-follow-up`, `six-intraday-ideas`, `first-half-hour` | `insider-same-day`, `last-half-hour`, `filing-gaps`, `lead-lag` |
+| Overnight | | | `overnight-persistence`, `bitcoin-etf-nights` | |
+| Funds, daily or weekly | | `yesterdays-losers`, `losers-in-the-auction` | `frequent-etf-rules`, `weak-close-etfs` | |
+| Stocks over days, events | | `insider-purchases` | `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | |
+| Calendar, flows, timing | `month-end-abroad` (not confirmed since 2016), `forced-sellers` | `seven-flow-ideas`, `flow-follow-ups`, `weekly-market-timing` (only lowers risk) | `month-end-rebalancing`, `month-end-tradable`, `calendar-effects`, `ten-odd-ideas`, `combined-effects` | |
+| Options | | `options-second-batch` (hedged skew, weak, before costs) | `options`, `options-strategies`, `options-to-expiry`, `options-third-batch`, `weekend-spread-to-expiry`, `hedged-skew-longer` | |
+| Combinations | | | `weak-lead-portfolio` | |
+
+Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `small-cap-costs`, `opening-auction-cost`, `daily-closes`.
+
+### Every study
+
+**Waiting** (rules written, not run):
+- 2026-12-22 [insider purchases, open to close](research_journal/2026-12-22-insider-same-day.md): the first study's lead, at real
+  prices, with matched controls and a second sample.
+- 2026-12-22 [the day's losers in the last half hour](research_journal/2026-12-22-last-half-hour.md): the 10 worst of the top 100, bought at 15:30,
+  sold in the closing auction. Market-wide minute bars have to be fetched first.
+- 2026-12-22 [overnight gaps with and without a filing](research_journal/2026-12-22-filing-gaps.md): gap-ups with a non-earnings 8-K, bought at 09:35 and held to the close or five
+  sessions, gap-downs without any filing, and an aggressive version with the two largest gap-ups. Real quotes at the purchase.
+- 2026-12-22 [one market moves first, a related one follows late](research_journal/2026-12-22-lead-lag.md): gold to miners and similar pairs, funds of giants to funds of smaller
+  companies, bitcoin's fall to an inverse Nasdaq fund, and one crypto stock (aggressive). Bought in the morning, sold before the close.
+
+**Finished:**
+
+- 2026-12-22 [five stock rules that trade often](research_journal/2026-12-22-frequent-stock-rules.md): all five falsified. Sharp falls without a filing (+14.8 bps a trade beyond the control
+  before costs, t 1.39) and lagging small caps (+17.8, t 1.06) stay positive after costs but can't be told from chance and don't beat their SPY exposure: weak hints, not leads. Rises on filings,
+  filings by noon and the leveraged-fund close (aggressive) earn nothing.
+- 2026-12-22 [buyback announcements away from earnings](research_journal/2026-12-22-buyback-announcements.md): falsified. 415 events, bought at the close after the filing, five sessions: -11 bps
+  beyond the control before costs, net t -0.85. The stocks rise 1.4% on the announcement day itself and nothing follows. An edge below about 50 bps would not have been seen.
+- 2026-12-22 [one account switching between published calendar effects](research_journal/2026-12-22-combined-effects.md): falsified. In five other countries it earned less than the
+  index (5.5% against 6.7% a year since 1989); beyond its market exposure +3.4% (t 3.29), but only t 1.27 since 2007 (needed 1.65). All five positive, Japan and Australia not significant. US: t 0.75, nothing in the second half. Aggressive (UPRO): fell 59%, less profit per unit of risk than SPY.
+  The switching account is finished as an idea; the month-end trade was not part of it.
+- 2026-12-22 [the hedged skew held to expiry](research_journal/2026-12-22-hedged-skew-longer.md): falsified. Nothing before costs (-$0.66 a trade, t -0.11): the gain is only in the first five sessions
+  (+$1.36 a session, mostly interest on the short sale), then about zero or negative. A longer hold is ruled out; the five-session version in `options-second-batch` stays a weak lead before costs.
+- 2026-12-22 [five more index option rules](research_journal/2026-12-22-options-second-batch.md): all five falsified. **A weak lead before costs:** the hedged skew (sell the 0.25-delta put, buy
+  the 0.25-delta call, shares against the delta, five sessions) earns +$6.93 a trade (t 3.74), but without interest on the short sale, which small accounts usually aren't paid, +$1.20 (t 1.93; since 2020 t 0.76) against $11.97 of costs. Selling only in fear is market
+  exposure, straddles before Fed statements lose the spread, the trend call spread (aggressive) keeps nothing after costs, and crash insurance with puts is worse than owning less SPY.
+- 2026-12-22 [weekend put spreads held to expiry](research_journal/2026-12-22-weekend-spread-to-expiry.md): both rules falsified. Costs fell to $4.02 a trade, but the spread earns nothing before
+  them (t 0.01); a single put +$3.37 after costs (t 0.28), worst trade -$1,103. The weekend idea is finished with end-of-day fills.
+- 2026-12-22 [a third batch of option rules](research_journal/2026-12-22-options-third-batch.md): all five falsified. Put spreads sold over weekends only, +$3.06 a trade
+  (t 2.60, bar 3.07) against $6.39 of costs; followed up in `weekend-spread-to-expiry`. Options dear or cheap against a forecast or another fund: nothing before costs.
+  Call spreads after a fall and calls after fear (aggressive) earned only what SPY's rise explains.
+- 2026-12-22 [yesterday's weakest funds, first half hour only](research_journal/2026-12-22-first-half-hour.md): falsified, both versions. Bought in the opening auction, sold at 10:00:
+  +2.2 bps a day before costs (t 1.50), -2.8 after. Aggressive (the weakest one at three times): -24 bps a day, lost practically everything. Most of the open-to-open gain lies later.
+- 2026-12-22 [yesterday's weakest funds in the opening auction](research_journal/2026-12-22-losers-in-the-auction.md): **falsified as registered, still a lead.** At real auction
+  prices since 2018 the rebound is there before costs (+13.8% a year, t 3.07), but after the registered charge at $1,000 only +4.7% (t 1.06; 2x -4.3%). Weaker since June 2022. The charge is a formula, not measured.
+- 2026-12-22 [options held to expiry](research_journal/2026-12-22-options-to-expiry.md): put spread, one-night condor, weekly covered call and iron fly (aggressive), one to five
+  sessions, 2008-2025. All falsified: almost no premium even before costs. The put spread wins 82% of its trades and still loses; Sharpe 0.00, -0.51, 0.54, -2.88 vs SPY 0.56.
+- 2026-12-22 [yesterday's weakest sector funds](research_journal/2026-12-22-yesterdays-losers.md): **fails after costs, still a lead.** Their one-day rebound shows before costs on unseen years
+  and funds (t 2.95, 2.78, 0.79), but mostly in older years (country funds t 2.83 to 2017, 0.72 since May 2018; nine sectors t 1.50 since 2016; an auditor's recomputation, script not in the repo). It breaks even at only 0.3 to 2.9 bps a side, and in the nine large sector
+  funds is over within half an hour of the open (not once the industry funds are included). At measured
+  spreads (mean 2.5 bps a side) the original rule falls from +10.2% a year (t 3.25) to -0.5%. Followed up at opening-auction prices in `losers-in-the-auction`.
+- 2026-12-22 [eight daily and weekly rules on liquid funds](research_journal/2026-12-22-frequent-etf-rules.md): none passes. Only yesterday's losers earn something in both periods
+  before costs. The aggressive one (the best of seven wild funds) fell 97% and 89%.
+- 2026-12-22 [two trades against forced sellers](research_journal/2026-12-22-forced-sellers.md): municipal closed-end funds at New Year **pass** (one of about 200 trials that afternoon): +152 bps net beyond MUB over
+  nine sessions, 19 years, t 2.19 (without 2009 +91, t 2.57; since 2020 +56, t 1.43). The funds are
+  leveraged; net of that not significant (t 1.58 to 1.90; without 2009 1.20 to 1.68). Only funds that still exist. Real spreads measured
+  afterwards: 7.7 bps a side, not the 20 assumed. Threshold rebalancing fails (0.74 vs 0.67, paired t 0.65).
+- 2026-12-22 [six intraday ideas on funds](research_journal/2026-12-22-six-intraday-ideas.md): none passes (bond auctions, month-end last hour, panic openings, lagging and leading sectors, midday crash).
+- 2026-12-22 [the month-end trade at opens only](research_journal/2026-12-22-month-end-tradable.md): not good enough for paper. Holding only the loser meets its written rule by a hair (t 2.17),
+  but since 2016 nothing is left (t 0.64). The sale at the month's last close is what pays (an ordinary order in the
+  last two minutes gets that price within 0.1 bps on average, 122 month ends); the versions with SPY otherwise and at three times fail.
+- 2026-12-22 [stocks before expected earnings and dividend dates](research_journal/2026-12-22-expected-dates.md): falsified on the 100 largest. At most 7 bps gross a trade against 12 bps of costs.
+- 2026-12-22 [three flow ideas on unused data](research_journal/2026-12-22-flow-follow-ups.md): all fail. The winner's payback and bonds at month end don't hold abroad; the municipal
+  bond trend is strong since 2016 (t 3.85 on other funds) but absent before. A lead for idle cash only.
+- 2026-12-22 [seven flow ideas](research_journal/2026-12-22-seven-flow-ideas.md): one passes the two-period screen, the trend in municipal bonds (t 2.79, 3.42). Betting on calm
+  with SVXY missed losing 84% in one night by a hair.
+- 2026-12-22 [the breakout on other funds and on top of SPY](research_journal/2026-12-22-breakout-follow-up.md): fails. It loses on IWM and DIA (t -2.73) and adds
+  return but no significant Sharpe to SPY (0.98 vs 0.89, paired t 0.58). Closed.
+- 2026-12-22 [Nasdaq breakouts during the day](research_journal/2026-12-22-nasdaq-breakout.md): falsified against SPY (0.78, three times 0.91, vs 0.89), though it earns 3.4% a
+  year beyond QQQ's own day (t 2.53).
+- 2026-12-22 [a bitcoin ETF only overnight](research_journal/2026-12-22-bitcoin-etf-nights.md): falsified. Nights beat days by far, net t only 1.45, Sharpe 0.62 vs 0.78.
+- 2026-12-22 [month-end rebalancing abroad](research_journal/2026-12-22-month-end-abroad.md): **passes on the whole period, not confirmed since 2016.** In Germany, Japan, Canada and Australia the month's laggard of
+  stocks and bonds gains in the last sessions too: +2.4% a year beyond holding both, t 2.97; 2.15 beyond the US rule. But since 2016 +0.6%
+  (t 0.64), without Canada -0.2% (t -0.15), Canada alone +2.7% (t 2.58). One of about 200 trials that afternoon. Not on paper: needs a shadow stage and changes in protected live files.
+- 2026-12-22 [month-end rebalancing, US](research_journal/2026-12-22-month-end-rebalancing.md): falsified by its own rule (1980-2002: t 1.00). On top of SPY since 2002 it
+  scores 0.86 vs 0.66 (paired t 2.62), on days the screen had already seen. Nine placebo dates in the month show nothing.
+- 2026-12-22 [ten unusual timing ideas](research_journal/2026-12-22-ten-odd-ideas.md): none works both before and since 2016. Buying fear stopped paying; gold at
+  night and bond auctions don't survive costs or time; month-end rebalancing misses by a little.
+- 2026-12-22 [weekly market timing](research_journal/2026-12-22-weekly-market-timing.md): the US market since 1927 and SPY since 2000, held by volatility,
+  by 200-day trend, or by trend at 2x. None beats the market (Sharpe 0.54 / 0.58 / 0.55 vs 0.45, paired t at most 1.96). The first two pass as "only lowers
+  risk": on SPY a worst fall of -25% and -24% against -55%, for 0.5 to 2 points less return a year.
+- 2026-12-22 [index funds after a weak close](research_journal/2026-12-22-weak-close-etfs.md): falsified. Sharpe 0.63 vs SPY 0.89; nothing beyond its
+  market exposure (intercept t 0.11).
 - 2026-12-22 [company insiders buying their own stock](research_journal/2026-12-22-insider-purchases.md): 5,414 purchases of $100,000 or more in mid and
   small caps, bought at the first close after the filing, held five sessions. Falsified: +3.7 bps over similar stocks before 17.7 bps of costs (net t -0.54).
   The rise is in the next opening price (+112 bps). Lead: open to close +27 bps over SPY before costs (t 5.88), to be tested at real quotes.
 - 2026-12-22 [seven index option strategies](research_journal/2026-12-22-options-strategies.md): 18 years of real end-of-day quotes on SPY, QQQ and
   IWM. All falsified: the best, a put spread sold at 45 days and closed at 21, has Sharpe 0.49 vs SPY 0.56 and adds nothing beyond SPY (t -0.42).
-  The premium before costs was real in 2008-2013 (t 3.6) and is zero since. Index options closed.
+  The premium before costs was real in 2008-2013 (t 3.6) and is zero since. These seven failed; the second and third
+  batches, both listed above, failed too.
 - 2026-12-22 [orders that wait, for the 30-minute model](research_journal/2026-12-22-passive-orders.md): its 2,477 signals bought with a limit at the
   real SIP bid. Falsified: +0.1 bps a signal (SE 4.0), Sharpe 0.01 vs SPY 0.80; market orders at real quotes -1.7 bps. 85% fill, but the filled ones move +0.8
-  bps and the missed ones +50.7. The real round trip was 9.8 bps, not the 7.3 charged. Even free fills at the midpoint give 0.75: line closed.
+  bps and the missed ones +50.7. The real round trip was 9.8 bps, not the 7.3 charged. Even free fills at the midpoint give 0.75.
 - 2026-12-22 [selling short-dated options](research_journal/2026-12-22-options.md): Cboe's weekly put-selling index against SPY 2006-2026, and 524 real
   SPY put spreads from 2024, five sessions. Falsified: Sharpe 0.26 vs 0.55 (paired t -2.47) and 0.35 / -0.12 at 1x / 2x vs 1.06; without market
   exposure -$2.7 a trade before costs [-13.5, +8.1]. $1,000 is too small (one $5 spread risks half of it). Not pursued.
@@ -158,7 +258,7 @@ costs, out of sample, at or before the research cutoff.
   rules. Gap-and-go: +9.6 bps a trade, Sharpe 0.39 vs SPY 0.78, no better than random entries on gap days.
   Gap reversal loses before costs (gap-downs continue). Falsified. Trial count 1,913.
 - 2026-12-17 [LightGBM on daily labels](research_journal/2026-12-17-lgbm-daily.md): out-of-sample IC
-  negative (3d -0.005, 5d -0.014); the Sharpe is market beta. Falsified; daily-label models dropped.
+  negative (3d -0.005, 5d -0.014); the Sharpe is market beta. Falsified; these models were dropped.
 - 2026-12-17 [cost edge](research_journal/2026-12-17-cost-edge.md): keeping more of the 15-minute edge. The
   30-minute label keeps more at 6-8 bps (Sharpe 0.34 vs 0.10 at 8 bps), less at 2-4; long-short helps only at
   ~2 bps; the model as an overlay on ORB doesn't help; 60 minutes is too long. Nothing beats SPY; led to the

@@ -85,8 +85,9 @@ def _layout(fig: go.Figure, title: str, y_title: str, theme: Theme, x_title: str
         margin={"l": 56, "r": 24, "t": 48, "b": 40},
         hovermode="x unified",
         hoverlabel={"bgcolor": theme.surface, "font": {"color": theme.ink}},
-        legend={"orientation": "h", "yanchor": "bottom", "y": 1.0, "xanchor": "right", "x": 1},
-        height=340,
+        # below the plot: above it, a long title and the legend overlap on a phone
+        legend={"orientation": "h", "yanchor": "top", "y": -0.33, "xanchor": "left", "x": 0},
+        height=380,
     )
     axis = {"gridcolor": theme.grid, "linecolor": theme.axis, "zerolinecolor": theme.axis, "showline": True}
     fig.update_xaxes(title_text=x_title, **axis)
@@ -146,8 +147,13 @@ def _eastern(at: pd.Series) -> pd.Series:
     return pd.to_datetime(at, utc=True).dt.tz_convert("America/New_York").dt.tz_localize(None)
 
 
-def slippage_chart(fills: pd.DataFrame, order: list[str], theme: Theme) -> go.Figure:
-    """Slippage per fill (bps, + = cost), by sleeve, over time (US/Eastern wall clock, as the tables)."""
+def slippage_chart(
+    fills: pd.DataFrame, order: list[str], theme: Theme, *, overnight: bool = False
+) -> go.Figure:
+    """Fill against reference price (bps), by sleeve, over time (US/Eastern wall clock, as the tables).
+
+    `overnight` picks the labels for fills decided the day before: their difference holds the market's
+    overnight move, so it isn't called slippage or a cost. Pass each kind on its own."""
     colors = series_colors(order, theme)
     fig = go.Figure()
     for name in order:
@@ -162,9 +168,11 @@ def slippage_chart(fills: pd.DataFrame, order: list[str], theme: Theme) -> go.Fi
                 hovertemplate="%{customdata[1]} %{customdata[0]}: %{y:+.1f} bps<extra>" + name + "</extra>",
             )
         )  # fmt: skip
-    fig = _layout(
-        fig, "Fill slippage vs decision price (+ = cost)", "Slippage (bps)", theme, "Fill time (ET)"
-    )
+    if overnight:
+        title, y_title = "Difference from the last close, includes the overnight move", "Difference (bps)"
+    else:
+        title, y_title = "Fill slippage vs reference price (+ = cost)", "Slippage (bps)"
+    fig = _layout(fig, title, y_title, theme, "Fill time (ET)")
     fig.update_layout(hovermode="closest")
     return fig
 

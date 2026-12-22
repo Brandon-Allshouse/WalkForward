@@ -42,6 +42,8 @@ def test_every_strategy_builds_with_defaults() -> None:
         "calendar_window",
         "intraday_momentum",
         "big_move_momentum",
+        "month_end_switch",
+        "muni_new_year",
         "overnight_persistence",
         "overnight_reversal",
         "range_breakout",

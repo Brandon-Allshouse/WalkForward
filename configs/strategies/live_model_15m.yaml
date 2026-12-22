@@ -1,5 +1,6 @@
 # The lean 15-minute model traded live on stocks (live model sleeve). Features are computed from the
-# window's bars with the training code; predictions from the newest ridge_15m_lean version.
+# window's bars with the training code; predictions from the version named below (a retrained one
+# is used only when it is written here).
 # Its first job is measuring what stocks cost us to trade, so the cost bar is low on purpose: an
 # entry needs a predicted gross edge above 2 x 2 bps (research judged it at 8 bps, where it barely
 # trades). Small and many: 3% a position, up to 10, held 15 minutes, flat by the close.
@@ -7,7 +8,7 @@ name: live_model_15m
 description: ridge_15m_lean live on the stock universe; 15-minute holds; low cost bar to gather fills.
 strategy: live_model
 params:
-  model_version: latest:ridge_15m_lean
+  model_version: ridge_15m_lean-20261221-010552-15cc7844
   round_trip_cost_bps: 2.0     # the bar the predicted edge must clear (x edge_cost_multiple)
   edge_cost_multiple: 2.0
   label_cost_bps: 8.0          # the model's labels are net of 2 x 4 bps (intraday_v1's dataset cost)

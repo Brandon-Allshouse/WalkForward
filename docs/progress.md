@@ -8,71 +8,31 @@
 - **Second independent review (2026-12-22):** no lookahead found; eight faults fixed before any mid or small run (share mergers
   settled too high, forced delistings read as deals, renames far from the end, checking scripts' exclusion and rule 5b).
 
-- Milestones 0-7 merged; milestone 8 (dashboard) in its lean version (eight pages); 9 and 10 not started.
+- Milestones 0-7 merged; milestone 8 (dashboard) in its lean version (nine pages); 9 and 10 not started.
 - Paper sleeves: `xs_reversal_long` (champion, daily), `orb_probe` (intraday execution probe: collects real
-  minute fills), `model_sleeve` (`live_model_15m`: ridge_15m_lean on stocks, measuring stock costs).
+  minute fills), `model_sleeve` (`live_model_15m`: ridge_15m_lean on stocks, meant to measure stock costs). The model sleeve works but has made no trade in its four sessions
+  (2026-12-17 to 22): its strongest predicted edge was 3.4 bps before costs, an entry needs more than 4. All 81 marketable fills are `orb_probe`'s ETFs.
+- **2026-12-22, 16:20 ET:** the champion's daily decision failed and was repeated at 16:42; no trade was lost. A retry is built, waiting for merge and deployment ("Incident 2026-12-22" below).
+- **2026-12-22, evening:** a code audit's fixes (calibration, champion judging, sleeves failing alone, pinned models) are built, waiting for merge and deployment (last section).
 - Challengers (no orders): `overnight_shadow`, `ridge_15m_lean_shadow`, `ridge_30m_lean_shadow`
   (`vwap_reversion_shadow` dropped 2026-12-17). The retrainer refreshes ridge_15m_lean and ridge_30m_lean.
-- Research since milestone 6 (studies in `docs/research_journal/`, index in `docs/journal.md`): nothing beats
-  SPY after costs and deflation. Leads only: the volatility-rank gate on the reversal (switched off or at half
+- Research since milestone 6 (studies in `docs/research_journal/`, index in `docs/journal.md`): nothing is proven to beat
+  SPY after costs and deflation. Month-end rebalancing passed in four other countries together (2026-12-22-month-end-abroad), but since 2016 nothing is significant outside Canada. It is not on paper: it needs
+  a shadow stage, changes in protected live files and a decision on the holding limit. Municipal closed-end funds at New Year passed too (2026-12-22-forced-sellers), but not significantly net of the funds' leverage:
+  approved by the owner for paper only, to collect data, once a year, as the one exception to the five-session limit; measured spreads are fine (7.7 bps a side). Its sleeve `muni_new_year` is built, waiting for merge and deployment ("Municipal New Year sleeve" below; deadline Thu 2026-12-24, 16:20 ET). `docs/roadmap.md` lists what works, waits and failed. Older leads: the volatility-rank gate on the reversal (switched off or at half
   gross in the top fifth of SPY volatility), market-relative gap-ups, and buying the reversal at 09:45 (falsified, t 1.70, mostly the open rebalance's
   under-investment). Sells-first rebalance (2026-12-19): opt-in `portfolio.net_pending_sells` (engine) and
   `risk.net_pending_sells` (paper) fix the ~70% invested rebalance (0.92 invested) but lower the walk-forward
   Sharpe (0.55 vs 0.67, t -0.23): falsified, both flags off, paper unchanged (a lead at fixed 3/3 only).
-  Agent 2026-12-20: staggered reversal falsified (Sharpe 0.45). Registry trial count 14,496.
-  2026-12-21: the lean ranker on the 15 core ETFs at a measured 4 bps round trip (IC +0.021, t 9.9, but Sharpe
-  -0.34, < 1 bp gross in the top decile) and the champion blended with SPY or a sector sleeve (beta 1.1, no
-  blend beats SPY's 0.86) both falsified. New: feature-set `label_round_trip_bps`, strategy
-  `xs_reversal_blend`. Registry trial count 15,095.
-  2026-12-21 (later): residual reversal (rank net of beta x SPY or sector; `xs_reversal_residual`) and
-  volume-conditioned reversal (skip heavy-volume losers; `xs_reversal_volume`) both falsified against the
-  champion rerun at the same 80-session warm-up (best paired t 0.16; residual ranking does not lower beta).
-  Registry trial count 16,795.
-  2026-12-21 (night): **phase-averaged champion: Sharpe 0.68 at 1x, 0.52 at 2x costs (the new reference;
-  SPY 0.86)**, the equal-weight book of 15 walk-forward runs at warm-ups 10-24 (every rebalance phase once);
-  single phases range 0.27-0.88 (1x) and -0.01-0.74 (2x), so the stored 0.67 / 0.71 was one lucky phase at 2x.
-  New `wf phases <run ids>` (`walkforward/research/phases.py`). Post-earnings drift on the SEC 8-K dataset
-  (`earnings_drift`: buy after a +3% reaction net of SPY, hold 5 / 3) falsified: Sharpe 0.38 / 0.45 vs SPY
-  0.86, no better than random entries into the same names. Registry trial count 22,031.
-  2026-12-21 (evening): calendar effects on SPY (`calendar_window`, SPY minute bars, cash otherwise: turn of
-  month -1..+3, pre-holiday from the market calendar, pre-FOMC from the official statement dates in
-  `configs/calendar/fomc_statements.yaml`) all falsified: Sharpe 0.40 / 0.32 / 0.55 vs SPY 0.84, none beats
-  random entry, 50/50 SPY overlays at most 0.88 (t 1.21). Intraday momentum on SPY/QQQ (`intraday_momentum`:
-  first half hour predicts the last) falsified: gross -0.6 bps a trade, Sharpe -3.6 at 8 bps; the positive
-  correlation (t 3.9) is a tail effect (robust t 1.2). Registry trial count 22,371.
-  2026-12-21 (late evening): end-of-day momentum on SPY/QQQ big-move days (`big_move_momentum`: beyond 1 trailing
-  sigma, 15:30 -> 15:59) falsified: gross +0.35 bps a trade, Sharpe -1.49 at 1x. Overnight-intraday tug of war
-  (`overnight_reversal`: the 10 weakest trailing-overnight names, open to close, on the `intraday_entry` harness with
-  daily bars only) falsified: IC +0.008 (t 1.89), gross +3.9 bps a trade, Sharpe -0.37 at 1x, -1.06 at 2x. Registry
-  trial count 22,711.
-  2026-12-21 (night, last cheap test): the weak leads as an equal-risk portfolio (analysis of stored returns, script in
-  `docs/research_journal/scripts/`, 2x configs in `configs/strategies/portfolio/`) falsified: Sharpe 0.16 / -0.85 at
-  1x / 2x vs SPY 0.76; 0.84 / 0.60 without the overnight sleeve (t 0.18). Registry trial count 22,979.
-  2026-12-21 (night, overnight persistence): the 10 strongest trailing-overnight names, close to open
-  (`overnight_persistence`: ranked at the open, bought at that day's close, on the `intraday_entry` harness; variant kept
-  while in the top 20) falsified: +4.8 bps a night over the average eligible name (t 2.17) against 8 bps of costs, Sharpe
-  0.32 at 1x, -0.47 at 2x (variant 0.61 / 0.47) vs SPY 0.86. Registry trial count 23,115.
-  2026-12-22: on the corrected top-100 list the champion's reference is **0.43** (was 0.68). Seven more studies at measured
-  costs, none beats SPY: the reversal and post-earnings drift in mid and small caps, the champion's signal at the close,
-  short-term momentum and range breakouts in mid caps held six sessions, the 30-minute model with costs by time of day (the
-  only one that beats random picks; its 8.1 bps equal its costs) and an aggressive earnings-morning experiment. Built for
-  them: the broad universe, its earnings filings, costs by liquidity and by time of day, and strategies that trade only at
-  the close (last sections below). Registry trial count 26,971.
-  2026-12-22 (early morning): selling options falsified (weekly put index 0.26 vs SPY 0.55 since 2006; real SPY put spreads are
-  market direction). The opening auction costs about 5.5 bps a side, but the champion's signal reaches only 0.89 without any
-  costs, against SPY's 0.85: it stays on paper as a reference, not as a candidate. Orders that wait at the bid
-  don't save the 30-minute model (0.01 vs 0.80): the winners leave without them. 779 wrong vendor closes corrected
-  on read. Registry trial count 27,092.
-  2026-12-22 (morning): seven defined-risk option strategies on 18 years of real index option quotes, all falsified (best 0.49 vs
-  SPY 0.56). Registry trial count 27,113.
-  2026-12-22 (midday): insider purchases (Form 4) held five sessions falsified; from the next open to the close they gain 27 bps over
-  SPY before costs (exploratory), to be tested at real quotes. Registry trial count 27,123.
+  The day-by-day account with the trial counts is under "Research log" below.
 - Research agent: Wed and Sun 20:00 ET on Opus, 2-3 hypotheses a run ($8 and 100 turns a run, $80 a month,
   notional on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high).
-  Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.354),
+  Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.356 since 2026-12-22),
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
-- Open question: real stock costs (`wf costs calibrate` at 200 marketable fills; a sample of historical SIP quotes for
-  the cost table by liquidity is being collected).
+- Written 2026-12-22, not run yet: insider purchases from the open to the close at real quotes, overnight gaps with and without a filing,
+  funds that follow a related market late, and the day's losers in the last half hour (`docs/journal.md`, "Waiting").
+- Open question: what our own orders cost (`wf costs calibrate` at 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
+  `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
 - News dataset (2026-12-20): `wf news fetch|status`, `data/news/` (point-in-time by `created_at`,
   `NewsStore.read(as_of=...)`). Alpaca's news starts 2026-04-29 (nothing in 2016-2026-03), source fiscal.ai
   (not Benzinga as SPEC §3.1 assumed): 64,621 articles for the 490 universe+core symbols to 2026-12-21, 433
@@ -82,10 +42,87 @@
 - Earnings dataset (2026-12-20): `wf earnings fetch|status`, `data/earnings/` (SEC 8-K Item 2.02 by EDGAR
   acceptance time, `tradable_session` = first open after it, `EarningsStore.read(as_of=...)`): 31,583 filings,
   441 CIKs, all 475 universe tickers mapped (87 `cik_overrides` entries for 76 delisted or CIK-changed
-  tickers), 438 with filings (37 foreign 6-K filers and FRC have none; XOM shows only 2, a mapping fault found and fixed 2026-12-21, last section). Daily-gap check 2016-2026: the
+  tickers), 438 with filings (37 foreign 6-K filers and FRC have none; XOM shows only 2, a mapping fault found and fixed 2026-12-21, see the section on mid and small caps;
+  since the fetch of 2026-12-22 the store has 32,101 filings, 136 of them XOM's). Daily-gap check 2016-2026: the
   largest open gap within +-3 sessions falls on `tradable_session` in 78% of big-gap filings; filings accepted
   intraday (8%) mostly lag a pre-market release (gap the session before). Nightly news + earnings refresh in
   the retrainer at 21:30 ET weekdays (`configs/data_refresh.yaml`; needs an image rebuild).
+
+## Research log (since 2026-12-20, oldest first)
+
+One item a batch of studies, with the registry's trial count after it; the count only grows, and the newest one must equal the README's
+(`python -m walkforward.docs_check`). Outcomes in short; the index with every study is `docs/journal.md`. A "reference" or "lead" is as of its date.
+
+- Agent 2026-12-20: staggered reversal falsified (Sharpe 0.45). Registry trial count 14,496.
+- 2026-12-21: the lean ranker on the 15 core ETFs at a measured 4 bps round trip (IC +0.021, t 9.9, but Sharpe
+  -0.34, < 1 bp gross in the top decile) and the champion blended with SPY or a sector sleeve (beta 1.1, no
+  blend beats SPY's 0.86) both falsified. New: feature-set `label_round_trip_bps`, strategy
+  `xs_reversal_blend`. Registry trial count 15,095.
+- 2026-12-21 (later): residual reversal (rank net of beta x SPY or sector; `xs_reversal_residual`) and
+  volume-conditioned reversal (skip heavy-volume losers; `xs_reversal_volume`) both falsified against the
+  champion rerun at the same 80-session warm-up (best paired t 0.16; residual ranking does not lower beta).
+  Registry trial count 16,795.
+- 2026-12-21 (night): **phase-averaged champion: Sharpe 0.68 at 1x, 0.52 at 2x costs (the new reference, restated to 0.43 on 2026-12-22;
+  SPY 0.86)**, the equal-weight book of 15 walk-forward runs at warm-ups 10-24 (every rebalance phase once);
+  single phases range 0.27-0.88 (1x) and -0.01-0.74 (2x), so the stored 0.67 / 0.71 was one lucky phase at 2x.
+  New `wf phases <run ids>` (`walkforward/research/phases.py`). Post-earnings drift on the SEC 8-K dataset
+  (`earnings_drift`: buy after a +3% reaction net of SPY, hold 5 / 3) falsified: Sharpe 0.38 / 0.45 vs SPY
+  0.86, no better than random entries into the same names. Registry trial count 22,031.
+- 2026-12-21 (evening): calendar effects on SPY (`calendar_window`, SPY minute bars, cash otherwise: turn of
+  month -1..+3, pre-holiday from the market calendar, pre-FOMC from the official statement dates in
+  `configs/calendar/fomc_statements.yaml`) all falsified: Sharpe 0.40 / 0.32 / 0.55 vs SPY 0.84, none beats
+  random entry, 50/50 SPY overlays at most 0.88 (t 1.21). Intraday momentum on SPY/QQQ (`intraday_momentum`:
+  first half hour predicts the last) falsified: gross -0.6 bps a trade, Sharpe -3.6 at 8 bps; the positive
+  correlation (t 3.9) is a tail effect (robust t 1.2). Registry trial count 22,371.
+- 2026-12-21 (late evening): end-of-day momentum on SPY/QQQ big-move days (`big_move_momentum`: beyond 1 trailing
+  sigma, 15:30 -> 15:59) falsified: gross +0.35 bps a trade, Sharpe -1.49 at 1x. Overnight-intraday tug of war
+  (`overnight_reversal`: the 10 weakest trailing-overnight names, open to close, on the `intraday_entry` harness with
+  daily bars only) falsified: IC +0.008 (t 1.89), gross +3.9 bps a trade, Sharpe -0.37 at 1x, -1.06 at 2x. Registry
+  trial count 22,711.
+- 2026-12-21 (night, last cheap test): the weak leads as an equal-risk portfolio (analysis of stored returns, script in
+  `docs/research_journal/scripts/`, 2x configs in `configs/strategies/portfolio/`) falsified: Sharpe 0.16 / -0.85 at
+  1x / 2x vs SPY 0.76; 0.84 / 0.60 without the overnight sleeve (t 0.18). Registry trial count 22,979.
+- 2026-12-21 (night, overnight persistence): the 10 strongest trailing-overnight names, close to open
+  (`overnight_persistence`: ranked at the open, bought at that day's close, on the `intraday_entry` harness; variant kept
+  while in the top 20) falsified: +4.8 bps a night over the average eligible name (t 2.17) against 8 bps of costs, Sharpe
+  0.32 at 1x, -0.47 at 2x (variant 0.61 / 0.47) vs SPY 0.86. Registry trial count 23,115.
+- 2026-12-22: on the corrected top-100 list the champion's reference is **0.43** (was 0.68). Seven more studies at measured
+  costs, none beats SPY: the reversal and post-earnings drift in mid and small caps, the champion's signal at the close,
+  short-term momentum and range breakouts in mid caps held six sessions, the 30-minute model with costs by time of day (the
+  only one that beats random picks; its 8.1 bps equal its costs) and an aggressive earnings-morning experiment. Built for
+  them: the broad universe, its earnings filings, costs by liquidity and by time of day, and strategies that trade only at
+  the close (last sections below). Registry trial count 26,971.
+- 2026-12-22 (early morning): selling options falsified (weekly put index 0.26 vs SPY 0.55 since 2006; real SPY put spreads are
+  market direction). The opening auction costs about 5.5 bps a side, but the champion's signal reaches only 0.89 without any
+  costs, against SPY's 0.85: it stays on paper as a reference, not as a candidate. Orders that wait at the bid
+  don't save the 30-minute model (0.01 vs 0.80): the winners leave without them. 779 wrong vendor closes corrected
+  on read. Registry trial count 27,092.
+- 2026-12-22 (morning): seven defined-risk option strategies on 18 years of real index option quotes, all falsified (best 0.49 vs
+  SPY 0.56). Registry trial count 27,113.
+- 2026-12-22 (midday): insider purchases (Form 4) held five sessions falsified; from the next open to the close they gain 27 bps over
+  SPY before costs (exploratory), to be tested at real quotes. Registry trial count 27,123.
+- 2026-12-22 (afternoon): index funds after a weak close falsified; weekly market timing by volatility or trend doesn't beat the market but
+  roughly halves its worst fall. Outside requests (SEC, Nasdaq) use a generic client name. Registry trial count 27,134.
+- Ten unusual timing ideas: none passes, but month-end rebalancing (stocks against bonds) was followed up and passes in four other
+  countries together (t 2.97), but not since 2016 (t 0.64; without Canada -0.15). Registry trial count 27,165.
+- Bitcoin ETF overnight and intraday Nasdaq breakouts (also at three times, on other funds and on top of SPY): falsified. Registry trial count 27,176.
+- Seven flow ideas and their follow-ups: nothing holds on unused data; the municipal bond trend since 2016 is a small lead. Registry trial count 27,197.
+- Stocks before expected earnings and dividend dates: falsified. Registry trial count 27,200.
+- Month-end switch built as an engine strategy (`month_end_switch`): Sharpe 0.91 vs SPY 0.89 under the five-session holding limit, and its edge needs a sale at the closing price (an ordinary order in the last two minutes gets it on average). Not on paper. Registry trial count 27,203.
+- Six intraday ideas on index, sector and bond funds: falsified. Registry trial count 27,215.
+- Forced sellers: municipal closed-end funds at New Year pass (+152 bps net beyond MUB, t 2.19; net of their leverage not significant, t 1.58 to 1.90); threshold rebalancing falsified. Registry trial count 27,217.
+- Eight daily and weekly rules on liquid funds: none passes. The one-day rebound of the weakest sector funds shows before costs on unseen data, mostly in older years; a lead until spreads are measured. Registry trial count 27,236.
+- Four index option rules held to expiry: falsified, almost no premium even before costs. Spreads of the municipal funds measured: 7.7 bps a side near the close. Registry trial count 27,248.
+- The rebound of the weakest sector funds at measured spreads: +10.2% a year before costs, -0.5% after; a lead only if opening-auction orders avoid the spread. Registry trial count 27,250.
+- The same rebound at real opening-auction prices: +13.8% a year before costs (t 3.07), +4.7% (t 1.06) after the registered charge; falsified, still a lead. Registry trial count 27,252.
+- Held for the first half hour only: +2.2 bps a day before costs (t 1.50), -2.8 after; at three times -24. Falsified. Registry trial count 27,254.
+- Third batch of option rules: all five falsified; put spreads over weekends only are a lead before costs (+$3.06 a trade, t 2.60, costs $6.39). Registry trial count 27,269.
+- Weekend put spreads held to expiry: nothing before costs (t 0.01); a single put +$3.37 a trade after costs (t 0.28). Falsified. Registry trial count 27,275.
+- Second batch of option rules (run after the third): all five falsified. The hedged skew is a weak lead before costs (+$6.93 a trade, t 3.74, with interest on the short sale; +$1.20, t 1.93, without; costs $11.97). Puts as crash insurance are worse than owning less SPY. Registry trial count 27,290.
+- The hedged skew held to expiry: nothing before costs (t -0.11), the gain is only in the first five sessions. Falsified. Registry trial count 27,293.
+- One account switching between published calendar effects: abroad it earned less than the index (5.5% against 6.7% a year); beyond its market exposure +3.4% (t 3.29), t 1.27 since 2007; nothing in the US. Falsified. Registry trial count 27,302.
+- Buyback announcements away from earnings: 415 events, -11 bps beyond the control before costs, net t -0.85. Falsified. Registry trial count 27,309.
+- Five stock rules that trade often: all falsified. Sharp falls without a filing and lagging small caps are positive after costs but not distinguishable from chance. Registry trial count 27,318.
 
 The sections below are the build log, oldest first.
 
@@ -825,7 +862,7 @@ Families J, G, K, L (later M5 phases, each with ablation), the research agent (M
   of `retrain.configs`: fetch what the cache lacks up to the new research cutoff, rebuild the feature
   store if its manifest ends earlier, and train the config walk-forward with its seed (a new, counted
   model version). Model shadows can follow `model_version: latest:<config name>`, so the new version
-  becomes the challenger; it never becomes the champion directly.
+  becomes the challenger; it never becomes the champion directly. (Changed 2026-12-22: versions are pinned, unchanged windows are skipped; last section.)
 - `docker-compose.yml`: the placeholder `evaluator` service is gone (the evaluator is a human-run
   command, `wf evaluate`), the `retrainer` runs `wf retrain --scheduled`.
 
@@ -1457,7 +1494,7 @@ Data only, no study was run. Full report: `docs/earnings_coverage.md`.
 - `map --renames` maps bars that traded under an earlier ticker by that ticker (TDAY was GCI).
 - XOM: its 2026 holding company has a new CIK, so `data/earnings` has 2 filings instead of 136. Eleven more tickers
   there are wrong or incomplete (APC, APO, AVGO, BBBY, FERG, JCI, LB, MRVL, MTCH, SE, XL). Fixed in
-  `configs/earnings.yaml`; `data/earnings` follows at the next `wf earnings fetch` after the merge.
+  `configs/earnings.yaml`, and in `data/earnings` since the fetch of 2026-12-22.
 
 ## Trading costs for mid and small caps (2026-12-21/22)
 
@@ -1484,7 +1521,7 @@ Data only, no study was run. Full report: `docs/earnings_coverage.md`.
 - **Data:** `data/quote_sample_intraday/` (git-ignored): 7,320 more quote windows, 60 days since 2021-07 in the top 100 at 11 times of day, and 120
   earnings mornings.
 - **Results:** four studies, all falsified (journals 2026-12-22-*).
-- **Paper accounts:** `.env.example` has places for three $1,000 accounts (day, aggressive, week). Nothing trades on them.
+- **Paper accounts:** `.env.example` has places for three $1,000 accounts (day, aggressive, week). Nothing trades on them (the week account is meant for `muni_new_year`, see "Municipal New Year sleeve").
 
 ## Data corrections and early-morning studies (2026-12-22)
 
@@ -1494,4 +1531,61 @@ Data only, no study was run. Full report: `docs/earnings_coverage.md`.
   pinned now. The suite is run in the Linux image before every handover.
 - **Known, not corrected:** vendor dividends missing in the test years (SPY 2018-06-15, SBUX 2018-11-14).
 - **Accounts:** Alpaca says it has no cash accounts; under $2,000 it is a "limited margin" account. The settled-cash rule in the $1,000 studies is stricter than that.
-- **Data:** `data/options/`, `data/opening_auction/`, `data/official_closes/`, `data/passive_orders/` (git-ignored).
+- **Data:** `data/options/`, `data/insiders/`, `data/opening_auction/`, `data/official_closes/`, `data/passive_orders/` (git-ignored).
+
+## Month-end switch and document check (2026-12-22, afternoon)
+
+- **`month_end_switch`** (`strategies/month_end_switch.py`, `configs/strategies/month_end_switch.yaml`): SPY, or TLT in the month's last four sessions when SPY is
+  the month's winner; sold one minute before the close. Research only.
+- **`walkforward/docs_check.py`** (`python -m walkforward.docs_check`, run by `tests/test_docs_check.py`): every study is linked from the journal, once, and named in its index table;
+  relative links in the README and `docs/*.md` work, upper and lower case included; the README's trial count is the newest one here. It is not in
+  `walkforward/tooling/` because that folder is protected. The Docker test image has no `docs/`, so there only its unit tests run; CI's own test jobs check the documents.
+
+## Municipal New Year sleeve (2026-12-22): built, waiting for merge and deployment
+
+- **What:** the municipal fund trade of `2026-12-22-forced-sellers`, part A, with its rule and its 25 funds unchanged. `strategies/muni_new_year.py`,
+  `configs/strategies/muni_new_year.yaml`, sleeve `muni_new_year` in `configs/system.yaml`. Paper only, on the $1,000 account `ALPACA_WEEK`; the other two $1,000 accounts stay empty.
+- **Deadline:** merged, deployed and checked before **Thu 2026-12-24, 16:20 ET**, when it decides.
+- **Dates:** decided at the close of Thu 2026-12-24, bought at the open of Mon 2026-12-28 (a missed purchase may still fill through Wed 12-30), sold at the open of
+  Mon 2027-01-11. Cash the rest of the year.
+- **Limits at $1,000:** $60 an order, 5.5% a fund, 97% invested, a 3% daily loss. Whole shares; no purchase with fewer than 20 funds priced.
+- **Holding exception:** nine sessions, for this sleeve and account only (`holding_exception`; SPEC §4). Everything else stays at five.
+- **Known gaps:**
+  - `wf backtest` on this config sells after five sessions, so it does not reproduce the study.
+  - A fund delisted while held needs a person.
+  - Spreads just after the open, where it trades, are not measured; near the close they are 7.7 bps a side.
+
+## Dashboard: research overview (2026-12-22): built, needs an image rebuild after the merge
+
+- **New page, Research overview** (`monitoring/dashboard_research.py`): every study with type, outcome and summary, and the roadmap's sections. It reads `docs/journal.md`,
+  `docs/roadmap.md` and the registry, and depends on the journal's table and line format (described at the top of `docs/journal.md`).
+- **Leaderboard:** shows each study's outcome, blank for runs not linked to a study. **Sleeves and the $1,000 accounts by role** come from `configs/system.yaml` and the new `configs/dashboard.yaml`.
+- Nine pages now. `make dashboard` rebuilds the image.
+
+## Incident 2026-12-22: the champion's daily decision failed
+
+1. **16:20 ET:** the paper champion's decision stopped with "unable to open database file", on the bar cache's database.
+2. **Likely cause, not proven:** a minute-bar download from Windows was writing the same file at that moment.
+3. **Outcome: no trade was lost.** The decision was repeated at 16:42 ET, after the end-of-day job. The bar of 2026-12-22 is recorded as decided, with no orders for
+   2026-12-23: the eight positions bought that morning are kept. The account is reconciled and the runner healthy.
+   *Side effect:* that day's daily summary says "no live decisions today" for this sleeve, because it ran before the repeat.
+4. **Fix, waiting for merge and deployment:** a daily sleeve reads its bars up to 4 times, 30 s apart, before anything is decided or stored (`paper.decision_attempts`,
+   `paper.decision_retry_seconds` in `configs/system.yaml`; `live/runner.py`).
+5. **Operating rule from now on:** no downloads into the data cache from the host around the paper jobs, on weekdays 09:00-09:50 and 16:15-16:45 ET (README, "Download history").
+
+## Code audit (2026-12-22, evening): fixes built, waiting for merge and deployment
+
+An independent audit of the code. No published research result changes.
+
+| What was wrong | Consequence | Fix |
+|---|---|---|
+| Fills decided at the close and made at the next open counted as marketable | The first cost calibration would have taken the market's overnight moves for trading costs. The champion's 11 fills of 2026-12-22 were such fills | Marked `overnight`, left out of the calibration and of the daily review's slippage check (`costs/fills.py`, `monitoring/review.py`) |
+| A new champion was judged on its predecessor's equity and sales too | One demotion would have caused more on the next evenings, down to cash | Judged only since it became champion (`live/champion.py`) |
+| An error in one sleeve ended the job for all | The sleeves after it did not decide, trade or reconcile | Alerted, and the others still run (`live/scheduler.py`) |
+| A sleeve that couldn't start stayed out until a restart | A broker outage at startup cost trading days | It tries again before each job (`recover` in `live/runner.py`) |
+| Slippage was averaged by shares | Cheap stocks weighed too much | Weighted by dollars. A daily sleeve's line now reads "x bps against the last close" |
+| 30-minute and scaled-exit (15m30m) models counted as swing | They would have needed 8 weeks as challengers, not 4 | Intraday: 4 weeks. The dashboard shows the judge's own number |
+| Retraining ran every month, though windows move only every `test_months` | The same model was fitted again and trials added | Skipped while the newest version has the newest training window (`models/retrain.py`) |
+| Live configs followed `latest:` | Any training run could change what the paper sleeve and shadows load | Versions pinned in `configs/system.yaml` and `configs/strategies/live_model_15m.yaml` |
+| Texts promised that a hung service restarts; the runner didn't beat during the evening reports | A hang needs a person; a healthy runner could look unhealthy | Texts corrected; it beats between the reports |
+| Model runs' deflated Sharpe was blank in the registry's list; random entries paid the flat cost even where costs are set per symbol | Missing on the leaderboard; no registered run was affected by the second | Both fixed; an unused function removed |

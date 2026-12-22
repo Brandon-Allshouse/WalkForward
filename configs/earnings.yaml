@@ -7,7 +7,7 @@ store_dir: data/earnings     # filings.parquet, tickers.parquet, manifest.json (
 # company search accept this generic one; www.sec.gov/files/company_tickers.json returns 403 without an
 # e-mail (probed 2026-12-20), so it is only used when contact_email is set. Put YOUR OWN address here if
 # you want it; never someone else's.
-user_agent: "walkforward-research/0.1 (open-source trading research; automated EDGAR client)"
+user_agent: "research-client/0.1 (automated EDGAR client)"
 contact_email: null
 requests_per_second: 5       # SEC's fair-access limit is 10/s; requests are spaced evenly
 max_retries: 5

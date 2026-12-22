@@ -12,7 +12,8 @@ New York time, every job checking the trading calendar itself (holidays, half-da
                             on a month's last session also the stock universe for the next month
     every 30 s              heartbeat file (Docker healthcheck)
 
-A job that raises is caught and alerted; the scheduler keeps running.
+A job that raises is caught and alerted, one sleeve at a time: the other sleeves still get their turn, and the
+scheduler keeps running.
 """
 
 from __future__ import annotations
@@ -36,7 +37,14 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
-from walkforward.config import ModelShadowConfig, RunConfig, SleeveConfig, SystemConfig, load_run_config
+from walkforward.config import (
+    ModelShadowConfig,
+    RunConfig,
+    ShadowConfig,
+    SleeveConfig,
+    SystemConfig,
+    load_run_config,
+)
 from walkforward.costs.service import calibrate_now
 from walkforward.costs.service import end_of_day as costs_end_of_day
 from walkforward.data.bars import Feed
@@ -141,11 +149,29 @@ class PaperService:
             },
         )
 
+    def _each(self, job: str, sleeves: list[SleeveRunner], act: Callable[[SleeveRunner], object]) -> None:
+        """`act` on every sleeve that is up; one sleeve's error is alerted and the others still run."""
+        for s in sleeves:
+            try:
+                s.recover()
+                act(s)
+            except Exception as exc:
+                log.exception("%s failed for %s", job, s.cfg.name)
+                tb = traceback.format_exc(limit=5)
+                self.alerter.critical(
+                    f"{s.cfg.name}: paper job {job} failed", f"{type(exc).__name__}: {exc}\n{tb[-1500:]}"
+                )
+
     # ---------------------------------------------------------------- jobs
     def startup(self) -> None:
         lines = []
         for s in self.sleeves:
-            ok = s.startup()
+            try:
+                ok = s.startup()
+            except Exception as exc:  # it tries again before its next job
+                ok = False
+                log.exception("startup failed for %s", s.cfg.name)
+                self.alerter.critical(f"{s.cfg.name}: startup failed", f"{type(exc).__name__}: {exc}")
             lines.append(f"{s.cfg.name} ({s.version}): {'ready' if ok else 'NOT ready'}")
         for cfg in self.shadow_only:
             why = "disabled" if not cfg.enabled else f"no {cfg.keys}_API_KEY/{cfg.keys}_SECRET_KEY in .env"
@@ -157,43 +183,47 @@ class PaperService:
 
     def decide(self) -> None:
         if self.is_session():
-            for s in self.daily():
-                s.decide(self.today())
+            self._each("decide", self.daily(), lambda s: s.decide(self.today()))
 
     def warm_up(self) -> None:
         """Before the open: load each intraday sleeve's warm-up history, so the first poll is fast."""
         if self.is_session():
-            for s in self.intraday_sleeves():
-                self.data.warm(s.run, s.cfg.feed, self.today())
+            self._each(
+                "warm_up", self.intraday_sleeves(), lambda s: self.data.warm(s.run, s.cfg.feed, self.today())
+            )
 
     def submit(self) -> None:
         if self.is_session():
-            for s in self.daily():
-                s.submit_pending()
+            self._each("submit", self.daily(), SleeveRunner.submit_pending)
 
     def fill_check(self) -> None:
         if self.is_session():
-            for s in self.daily():
-                s.check_fills()
+            self._each("fill_check", self.daily(), SleeveRunner.check_fills)
 
     def intraday(self) -> None:
         if not self.is_session():
             return
-        for s in self.intraday_sleeves():
-            s.cycle()
+        self._each("intraday", self.intraday_sleeves(), SleeveRunner.cycle)
         now = self.now()
         open_, close = self.calendar.open_close(self.today())
         if open_ <= now < close:
-            for s in self.daily():
-                last = s._last_reconcile
-                if last is None or now - last >= timedelta(minutes=self.paper.reconcile_minutes):
-                    s.reconcile(now)
+            every = timedelta(minutes=self.paper.reconcile_minutes)
+            due = [s for s in self.daily() if (last := s._last_reconcile) is None or now - last >= every]
+            self._each("reconcile", due, lambda s: s.reconcile(now))
 
-    def _shadow(self, name: str, run: RunConfig, feed: Feed, start: date, session: date) -> str:
+    def _shadow(
+        self,
+        name: str,
+        run: RunConfig,
+        feed: Feed,
+        start: date,
+        session: date,
+        sleeve: SleeveConfig | None = None,  # a paper sleeve without keys, tracked as a shadow
+    ) -> str:
         if start > session:
             return f"{name} (shadow): starts {start}"
         self.data.refresh(run, feed, start, session)
-        result = replay(self.ctx, self.system, run, feed, start, session)
+        result = replay(self.ctx, self.system, run, feed, start, session, sleeve=sleeve)
         save_result(self.paper.state_dir / "shadows" / name, result)
         return summarize(name, result).line()
 
@@ -225,9 +255,9 @@ class PaperService:
         if path.exists():
             rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
             equity = pd.Series({r["session"]: float(r["equity"]) for r in rows})
-        sells = sum(1 for f in runner.oms.fills() if f.side is Side.SELL)
+        sold = [f.at.astimezone(self.tz).date() for f in runner.oms.fills() if f.side is Side.SELL]
         config = self.desk.champion_config(runner.cfg.strategy_config)
-        champion = self.desk.champion_track(runner.cfg.name, config, equity, sells)
+        champion = self.desk.champion_track(runner.cfg.name, config, equity, sold)
         review = self.desk.review(champion)
         state = self.desk.state() or ChampionState(runner.run.name, config, runner.cfg.start)
         lines = review.lines()
@@ -282,7 +312,7 @@ class PaperService:
         self.data.refresh(s.run, cfg.feed, cfg.start, session)
         sim = replay(
             self.ctx, self.system, s.run, cfg.feed, cfg.start, session,
-            starting_cash=float(start_equity) if start_equity else None,
+            starting_cash=float(start_equity) if start_equity else None, sleeve=cfg,
         )  # fmt: skip
         equity: dict[date, float] = {}
         path = s.dir / "equity.jsonl"
@@ -317,13 +347,16 @@ class PaperService:
             return ""
         lines: list[str] = []
         for s in self.sleeves:
-            lines.append(s.end_of_day(session).line())
+            lines.append(self._safe(lambda s=s: s.end_of_day(session).line(), f"{s.cfg.name} end of day"))  # type: ignore[misc]
             lines.append("  " + self._safe(partial(self._tracking, s, session), f"{s.cfg.name} tracking"))
             lines.append("  " + self._safe(partial(self._parity, s, session), f"{s.cfg.name} parity"))
-        shadows = [(c.name, c.strategy_config, c.feed, c.start) for c in self.shadow_only]
-        shadows += [(h.name, h.strategy_config, h.feed, h.start) for h in self.paper.shadows]
-        for name, config, feed, start in shadows:
-            shadow = partial(self._shadow, name, load_run_config(config), feed, start, session)
+        shadows: list[tuple[SleeveConfig | ShadowConfig, SleeveConfig | None]] = [
+            *((c, c) for c in self.shadow_only),
+            *((h, None) for h in self.paper.shadows),
+        ]
+        for cfg, sleeve in shadows:
+            name, run = cfg.name, load_run_config(cfg.strategy_config)
+            shadow = partial(self._shadow, name, run, cfg.feed, cfg.start, session, sleeve)
             lines.append(self._safe(shadow, name))
         for m in self.paper.model_shadows:
             lines.append(self._safe(partial(self._model_shadow, m, session), m.name))
@@ -382,6 +415,7 @@ class PaperService:
         return "universe refreshed"
 
     def _safe(self, fn: Callable[[], str], what: str) -> str:
+        self.heartbeat()  # the evening reports take longer than the heartbeat may be old
         try:
             return fn()
         except Exception as exc:  # one failing report must not stop the others

@@ -14,9 +14,9 @@ works yet" is a valid answer, and the results below say so when it is.
 | | |
 |---|---|
 | **Status** | Milestones 0–7 done, milestone 8 (dashboard) in its lean version. Paper trading runs every market day; research continues |
-| **Best result so far** | Nothing beats buy-and-hold SPY after costs yet ([results](#results-so-far)) |
+| **Best result so far** | Nothing is proven to beat buy-and-hold SPY after costs yet ([results](#results-so-far)); two small effects passed their written tests, neither proven: month-end rebalancing (abroad nothing significant since 2016 outside Canada) and municipal funds at New Year (not significant net of the funds' leverage) |
 | **Money at risk** | None: paper accounts only. Live trading is locked behind human-only gates (SPEC §12) |
-| **Docs** | [`docs/SPEC.md`](docs/SPEC.md) (the design), [`docs/progress.md`](docs/progress.md) (what's built, decisions, results), [`docs/journal.md`](docs/journal.md) (research log), [`docs/roadmap.md`](docs/roadmap.md) (what we test next), [`docs/architecture.md`](docs/architecture.md) (how the pieces fit) |
+| **Docs** | [`docs/SPEC.md`](docs/SPEC.md) (the design), [`docs/progress.md`](docs/progress.md) (what's built, decisions, results), [`docs/journal.md`](docs/journal.md) (research log), [`docs/roadmap.md`](docs/roadmap.md) (what works, waits, runs and failed), [`docs/architecture.md`](docs/architecture.md) (how the pieces fit) |
 
 ---
 
@@ -69,15 +69,18 @@ flowchart LR
      cross-sectional reversal in long-only and market-neutral forms.
    - Event-driven intraday: opening gaps (gap-and-go, gap reversal), on raw gaps or gaps net of the
      market's and the sector's.
+   - Rules tested in the research journal: variants of the reversal, post-earnings drift, calendar and
+     time-of-day effects, overnight effects, short-term momentum, range breakouts, the month-end switch and
+     municipal funds at New Year.
    - Regime gates that switch any of them off in chosen market states (trend, volatility, breadth,
      drawdown).
    - Our own models, which predict 15-, 30- and 60-minute, to-the-close and 1–5 day returns **net of
-     costs**. They use 86 features across price action, trend, momentum, mean reversion, volatility,
-     volume, relative strength, market regime and calendar.
+     costs**. They choose from 89 features across price action, trend, momentum, mean reversion, volatility,
+     volume, relative strength (also against the sector), market regime and calendar.
 4. **Evaluation.** Parameters are chosen on past windows and tested on the next one (walk-forward).
    Every result is shown at 1x and 2x costs, with a bootstrap, random-entry and one-bar-delay
-   checks, monthly consistency and parameter plateaus. Every backtest ever run counts toward the
-   **deflated Sharpe ratio**, so trying 700 ideas and reporting the best one doesn't look like skill.
+   checks, monthly consistency and parameter plateaus. Every variant ever tried counts toward the
+   **deflated Sharpe ratio**, so trying thousands of variants and reporting the best one doesn't look like skill.
    The last 6 months are a **holdout** that research never touches; only a budgeted evaluator may
    look at it.
 5. **Paper trading.** The **champion** (best strategy so far) trades an Alpaca paper account. The
@@ -88,9 +91,10 @@ flowchart LR
 6. **Promotion.** Each evening the challengers are compared with the champion on forward data. A
    challenger takes over only after 4–8 weeks and 100 trades, if it beats the champion with 90%
    confidence and its results stay within the range its backtest predicted. A champion that falls
-   below its own backtest's 5th percentile is demoted.
+   below its own backtest's 5th percentile is demoted, judged only on its own time as champion.
 7. **Costs from our own trades.** Every paper fill is compared with the price at decision time.
-   Once 200 fills exist, per-symbol costs are fitted and every backtest uses them. Short-term edges
+   Fills decided on one day and made on the next don't count: the market's overnight move is not a cost.
+   Once 200 intraday marketable fills exist, per-symbol costs are fitted and every backtest uses them. Short-term edges
    live or die on costs, so this loop matters most.
 
 **Ground rules** (SPEC §2):
@@ -175,15 +179,51 @@ ranker on ETFs, held to the close or with a scaled exit; and the weak leads comb
 | 30-minute model with orders that wait at the bid, at real quotes | 0.01 / −0.48 |
 
 The 30-minute model is the only new one whose picks beat random ones: it earns 8.1 bps a trade and pays 7.3.
-At real quotes that cost was 9.8, and orders that wait for a better price miss the winners, so this line is closed.
+At real quotes that cost was 9.8, and orders that wait for a better price miss the winners, so this version failed.
 The champion's signal would reach only 0.89 with no trading costs at all, so it stays on paper as a reference.
 Selling options earned the market's direction and no premium of its own. On 18 years of real index option quotes,
 seven strategies (put spreads, condors, straddles, calendars) all fell short of SPY; the premium before costs ended around 2013.
+Four more, held to expiry over one to five sessions, failed too: the put spread won 82% of its trades and still lost money.
+A third batch of five failed as well. Put spreads sold over weekends only earned $3.06 a trade before costs but paid $6.39,
+and held to expiry, to pay the spread once, they earned nothing even before costs.
+Five more rules failed too. One, selling a put and buying a call, hedged with shares, earned $6.93 a trade before costs (t 3.74), but mostly as interest on the short sale,
+which small accounts usually aren't paid; without it $1.20 (t 1.93) against $11.97 of costs: a weak lead at best. Held to expiry it earned nothing. Insuring SPY with puts was worse than simply owning less SPY.
 
 Stocks that company insiders buy jump at the next open and give nothing more over five sessions; a small rise between that
-open and the close (+27 bps over SPY before costs) is the next thing to test at real quotes.
+open and the close (+27 bps over SPY before costs) is the lead. Its test at real quotes is
+written but not run yet. Buyback announcements fail: the stock jumps on the day (+1.4%) and nothing follows.
+Also waiting: overnight gaps with and without a company filing, funds that follow a related market late, and the day's losers in the last half hour.
 
-Registry trial count: 27,123 at the last finished study (2026-12-22). Every study is in
+**Month-end rebalancing** is the first idea to pass on data not used to find it. Large funds sell what rose before a month ends, so the
+month's loser of stocks and bonds gains in its last sessions: in Germany, Japan, Canada and Australia together +2.4% a year beyond holding both since 2002 (t 2.97).
+**Recent years don't confirm it:** since 2016 it is +0.6% a year (t 0.64), without Canada -0.2% (t -0.15); Canada alone still shows +2.7% (t 2.58). In the US it is weak since 2016 too (t 1.77).
+It must be sold at the month's last close; an ordinary order in the last two minutes gets that price on average. It is not on paper: that needs a shadow stage and changes in protected live files.
+
+**Municipal closed-end funds at New Year** are the second pass: sold for tax reasons in December, they recover in January. Nine sessions once a year earned
++1.5% beyond an ordinary municipal fund, net of assumed costs (19 years, t 2.19), but only about +0.6% since 2020, and only funds that still exist were tested.
+The funds are leveraged, and net of that exposure the gain is not significant (t 1.58 to 1.90 depending on the method; without 2009 t 1.20 to 1.68).
+The owner approved it for paper only, to collect data and not as a proven strategy, as the one exception to the five-session limit. Real spreads are lower than
+assumed (7.7 bps a side, not 20). Its paper sleeve (`muni_new_year`) is built and waits for merge and deployment.
+
+**Luck:** about 200 trials were run in that one afternoon alone, both passes among them. With so many, a few results at a t of about 2 are expected by luck.
+
+**Trading funds every day or week:** none of eight rules passes. Sector funds that fell most one day rebound the next, on unseen data too but mostly in older years, by about
+what trading costs: +10.2% a year before the measured spreads, -0.5% after. At real
+opening-auction prices +13.8% (since 2018) shrinks to +4.7% after an estimated charge, not significant. Held only for the first
+half hour it fails even before costs. The open-to-open effect stays a lead before costs.
+
+**Trading single stocks several times a week:** none of five rules passes. Buying sharp falls without a company filing, and small companies that lag their industry, stays slightly
+positive after costs, but can't be told from chance (t 0.87 and 0.67) and doesn't beat its own exposure to SPY: weak hints, not leads.
+
+A failed test rules out that version, not its category: tests go on in stocks, funds and options until something wins.
+
+**Other ideas of that afternoon, all short of SPY or of their own rules:** index funds after a weak close, a bitcoin ETF only at night, Nasdaq breakouts (also at three times),
+stocks before expected earnings and dividends, ten calendar and fear rules, threshold rebalancing, seven flow ideas and six intraday ideas on funds. Holding less of the
+market when it is volatile or below its 200-day average roughly halves the worst fall, for a lower return: a way to size a position, not an edge.
+One account switching between published calendar effects earned less than holding the index in five other countries (5.5% against 6.7% a year since 1989). Beyond its small market exposure that is
++3.4% a year (t 3.29), but it has faded since 2007 (t 1.27), and in the US nothing is left.
+
+Registry trial count: 27,318 at the last finished study (2026-12-22). Every study is in
 [`docs/research_journal/`](docs/research_journal/),
 indexed in [`docs/journal.md`](docs/journal.md).
 
@@ -192,7 +232,9 @@ the champion. A second account runs opening range breakout as an execution probe
 collects real minute fills, not profits. The challengers, on forward data without orders, are
 overnight drift and the lean 15- and 30-minute models. From 2026-12-17 the lean 15-minute model also
 trades live on stocks in its own paper account (the **model sleeve**). Its job is to measure what
-stocks really cost to trade.
+stocks really cost to trade, but it made no trade in its first four sessions (17 to 22 December): its strongest predicted edge was
+3.4 bps before costs and an entry needs more than 4. All 81 fills that measure costs so far are the probe's, on ETFs. A fourth sleeve, `muni_new_year`, is built and waits for merge and deployment: the municipal fund trade
+on a $1,000 account, once a year. The two other $1,000 accounts stay empty.
 
 Full tables, decisions and dead ends are in [`docs/progress.md`](docs/progress.md).
 
@@ -222,7 +264,7 @@ cp .env.example .env
 | `ALPACA_INTRADAY_API_KEY`, `ALPACA_INTRADAY_SECRET_KEY` | the intraday probe's own paper account | no (it runs as a shadow without them) |
 | `ALPACA_MODEL_API_KEY`, `ALPACA_MODEL_SECRET_KEY` | the model sleeve's own paper account | no (likewise) |
 | `ALPACA_AGGRO_API_KEY`, `ALPACA_AGGRO_SECRET_KEY` | $1,000 paper account for the aggressive intraday experiment | no (not used yet) |
-| `ALPACA_WEEK_API_KEY`, `ALPACA_WEEK_SECRET_KEY` | $1,000 paper account for a 5-7 day strategy | no (not used yet) |
+| `ALPACA_WEEK_API_KEY`, `ALPACA_WEEK_SECRET_KEY` | $1,000 paper account of the municipal New Year sleeve (`muni_new_year`, built, waiting for deployment) | no (it runs as a shadow without them) |
 | `ALPACA_DAY_API_KEY`, `ALPACA_DAY_SECRET_KEY` | $1,000 paper account for the normal intraday strategy | no (not used yet) |
 | `DISCORD_WEBHOOK_URL` | alerts and the daily summary | no (alerts also go to `logs/alerts.log`) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | alerts on Telegram instead | no |
@@ -259,6 +301,9 @@ wf earnings status                                        # earnings filings per
 
 Research below the top 100 also needs the broad universe and its earnings filings, built in several resumable
 steps: [`docs/broad_universe.md`](docs/broad_universe.md), [`docs/earnings_coverage.md`](docs/earnings_coverage.md).
+
+**Don't download into `data/` from the host while the paper jobs run:** on weekdays not between 09:00 and 09:50 or between 16:15 and 16:45 ET. The paper
+service in Docker uses the same cache database, and a download at 16:20 on 2026-12-22 is the likely cause of a failed daily decision.
 
 Data lands in `data/` (git-ignored). Re-running a fetch only downloads what's missing. The full IEX
 minute history for the stock universe is about 4 GB and 2 hours (milestone 5 notes in
@@ -300,7 +345,8 @@ make agent-up       # the research agent's scheduled service and its egress prox
 make dashboard      # the read-only dashboard at http://127.0.0.1:8501
 ```
 
-They restart automatically and report health to Docker (`docker ps` shows `healthy`). After a code
+They start again after a crash and report health to Docker (`docker ps` shows `healthy`). A hung service is shown as
+`unhealthy` but not restarted: do that by hand (`docker compose restart runner`). After a code
 change, run the same command again: it rebuilds the image and recreates the container.
 
 ---
@@ -318,12 +364,12 @@ Once the services are up there's nothing to do by hand. Times are US Eastern:
 | 09:30–16:00 | Intraday sleeves trade every minute (the model sleeve every 15); positions are reconciled with the broker every 15 minutes |
 | 09:45 | Opening fills are checked; what did not fill at the open is cancelled |
 | 15:50 | Intraday positions are closed (a forced close follows at 15:55 if needed) |
-| 16:20 | The champion decides tomorrow's orders on the final daily bars |
+| 16:20 | The champion decides tomorrow's orders on the final daily bars (no downloads into `data/` from the host 16:15–16:45 and 09:00–09:50) |
 | 16:30 | End of day: reconciliation, challengers scored, paper vs simulation compared, costs updated, promotion gates checked, **daily summary sent** |
 | 17:30 | Daily review: fixed rules over the day's alerts, fills, equity, tracking and model drift; `reports/review/<date>.md`, one alert at the worst level found |
 | Saturday 06:00 | Weekly digest for the research agent (`data/research/context/weekly_digest.md`) |
 | Wed and Sun 20:00 | The research agent's sessions (if `make agent-up`), Opus, budget-gated |
-| Monthly | Stock universe refreshed, cost model refitted (at the month's last session), models retrained (first Saturday) |
+| Monthly | Stock universe refreshed, cost model refitted (at the month's last session), models retrained (first Saturday; skipped while the training window is unchanged). A new version is used only once it is named in `configs/` |
 
 ### Watching it
 
@@ -334,8 +380,9 @@ The dashboard (`make dashboard`, http://127.0.0.1:8501) shows it all in one plac
 | Overview | Each sleeve's equity and day P&L, month to date and against SPY, equity indexed against SPY, open positions, the last 24 hours' warnings, the latest review's status, and a pipelines table: when the collector, alerts, daily review, nightly research snapshot, research runs (with the trial count), model training, opening-event dataset, research agent and research journal last produced something |
 | Trading | Per sleeve (`?sleeve=`): positions, orders with their state history, fills with slippage, paper vs simulated equity |
 | Costs | Calibration progress (marketable fills toward the 200 a fit needs), slippage by time of day and by order size, paper vs simulated equity over time, the latest cost report |
+| Research overview | Every study with its type, outcome and one-line summary, and what works, waits, runs and comes next: read from `docs/journal.md`, `docs/roadmap.md` and the registry |
 | Champion & challengers | The §8.3 gates as the 16:30 job judges them: the champion's status, each challenger's progress (weeks, trades, confidence of beating the champion, backtest range) and what it still needs, forward records, promotion history |
-| Leaderboard | The latest research run per config, failures included, with deflated Sharpe, when it ran and the global trial count; a run's commit, hashes and report |
+| Leaderboard | The latest research run per config with its study's outcome (blank for runs not linked to a study), failures included, with deflated Sharpe, when it ran and the global trial count; a run's commit, hashes and report |
 | Models | Every saved model version's walk-forward evaluation; each forward model shadow's resolved version and forward record (sessions, trades, IC, return) |
 | Research agent | Every run's cost, turns and outcome; spend against the monthly budget |
 | Journal & reviews | Daily reviews, the trading journal, the research journal's index (`docs/journal.md`), the ideas backlog and research journal entries |
@@ -496,13 +543,13 @@ auction. They load no minute bars for the names.
 
 ```bash
 wf costs report                  # slippage of every paper fill, quoted spreads by symbol
-wf costs calibrate               # fit per-symbol costs (once 200 fills exist); backtests use them from then on
+wf costs calibrate               # fit per-symbol costs (once 200 marketable fills exist); backtests use them from then on
 wf evaluate --candidate <run_id> # one look at the holdout: pass/fail + a few numbers
 ```
 
 A run config can replace the flat cost with a table by dollar volume and price
-(`costs: {tiers_file: ...}`, SPEC §3.3), which stocks outside the top 100 need. The table itself waits for a
-sample of historical quotes; the configs that name `configs/costs/us_stocks.yaml` can't run before it exists.
+(`costs: {tiers_file: ...}`, SPEC §3.3), which stocks outside the top 100 need. Two tables exist, both measured
+from historical quotes: `configs/costs/us_stocks.yaml`, and `us_stocks_intraday.yaml`, which adds the time of day.
 
 `wf evaluate` is deliberately scarce: one look per candidate and four a month, all logged. It does
 not take broad-universe runs yet. Use it for a finished candidate, never to tune one.
@@ -596,11 +643,14 @@ Nothing is hard-coded: every number lives in YAML under `configs/` and is valida
 | `configs/system.yaml` | The universe, portfolio limits, costs, data, research thresholds, the holdout, paper trading (sleeves, shadows, model shadows, schedule, risk limits, promotion gates), the retrainer |
 | `configs/strategies/*.yaml` | One strategy each: parameters, symbols, timeframe, sweep grid, walk-forward windows (`regime/`: the same strategies behind regime gates; `entry/`: the reversal with intraday entries; other subfolders hold one study each) |
 | `configs/universe/us_broad.yaml` | The broad universe: bands, membership rule, sweep, Alpaca call rate and size limit, how a dead ticker is settled (`us_broad_filed_endings.csv`: deals and bankruptcies shown by the companies' 8-Ks) |
+| `configs/costs/*.yaml` | Measured costs by dollar volume and price (`us_stocks.yaml`), and also by time of day (`us_stocks_intraday.yaml`); used only by run configs that name one |
+| `configs/daily_close_fixes.csv` | Wrong vendor closes, corrected when daily bars are read |
 | `configs/news.yaml` | The news cache: directory, page size, symbols per request, rate limit |
 | `configs/earnings.yaml` | The earnings cache: directory, EDGAR User-Agent (and optional contact e-mail), request rate, ticker -> CIK overrides |
 | `configs/earnings_broad.yaml`, `configs/earnings_cik_fixes.yaml` | The mid and small-cap earnings store: how much evidence a ticker's company needs, hand-checked CIKs (`earnings_broad_store.yaml` is what a strategy config names to read it) |
 | `configs/calendar/fomc_statements.yaml` | FOMC statement dates for the calendar study |
 | `configs/data_refresh.yaml` | The nightly news/earnings refresh run by the retrainer: days, time, symbols |
+| `configs/dashboard.yaml` | The dashboard's own settings: which paper accounts are reserved for what |
 | `configs/events/*.yaml` | The opening scan's relative gaps: each stock's sector ETF |
 | `configs/features/*.yaml` | Feature sets: which families and features, feed, decision grid |
 | `configs/models/*.yaml` | Model configs: feature set, label horizon, model type and parameters, trade rules |
@@ -624,13 +674,14 @@ walkforward/        the package (the `wf` command line is walkforward/cli.py)
   labels/           forward returns net of cost, triple barrier
   models/           ridge/logistic/LightGBM, training, forward (shadow) runs, retraining
   research/         runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, evaluator,
-                    intraday entries, phase averages, trade-state diagnostic
+                    intraday entries, phase averages, intraday costs, spread estimates, trade-state diagnostic
   costs/            fills, quoted spreads, cost calibration, break-even
   live/             paper trading: orders, risk, reconciliation, runner, scheduler, shadows, promotion
   monitoring/       alerts, heartbeat, daily review, weekly digest, dashboard
   agent/            the research agent: data snapshot, launcher, settings, budget gate
   reports/          HTML run reports
   tooling/          protected paths, tracked-files check
+  docs_check.py     documents: every study indexed, links work, trial count current
 configs/            all settings (see above)
 tests/              mirrors walkforward/ one-to-one
 docs/               SPEC, architecture, progress, roadmap, journal and research_journal/, ideas backlog,
@@ -651,6 +702,8 @@ uv run wf --help
 
 # the checks CI runs
 uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+
+uv run python -m walkforward.docs_check   # part of the tests: missing studies, broken links, old trial count
 ```
 
 Conventions:
@@ -704,8 +757,8 @@ Conventions:
 | 4 | Paper trading v1: order management, risk, reconciliation, collector, alerts | ✅ |
 | 5 | Own models: features, labels, purged CV, ridge/LightGBM, ablation | ✅ |
 | 6 | Champion/challenger: model shadows, holdout evaluator, promotion, retrainer, costs from fills | ✅ |
-| 7 | Research agent: daily review, weekly AI research sessions under guardrails | ✅ (supervised `propose` weeks running) |
-| 8 | UI: dashboard for every result, trade and decision | 🚧 (lean version: eight pages) |
+| 7 | Research agent: daily review, AI research sessions twice a week under guardrails | ✅ (supervised `propose` weeks running) |
+| 8 | UI: dashboard for every result, trade and decision | 🚧 (lean version: nine pages) |
 | 9 | Live readiness (still paper): chaos tests, runbook, 3 months incident-free | |
 | 10 | Live stage 1: small capital, human-approved, hard limits | |
 

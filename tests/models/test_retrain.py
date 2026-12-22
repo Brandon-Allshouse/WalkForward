@@ -13,8 +13,10 @@ import yaml
 from tests.models.test_train import REPO, TODAY, config, fake_ctx, store_panel, write_set
 from walkforward.config import load_system_config
 from walkforward.data.bars import Timeframe
+from walkforward.features.registry import load_feature_set
 from walkforward.models import retrain as retrain_mod
-from walkforward.models.retrain import Retrained, retrain, store_end
+from walkforward.models.registry import load_model_config
+from walkforward.models.retrain import Retrained, current_version, retrain, store_end
 from walkforward.models.train import Trainer
 from walkforward.research.registry import Registry
 
@@ -55,6 +57,7 @@ def test_current_store_just_trains(trainer: Trainer, tmp_path: Path) -> None:
     assert isinstance(out, Retrained)
     assert not out.rebuilt
     assert c.calls == []
+    assert out.run is not None
     assert out.run.version in out.line()
     assert "new version" in out.line()
 
@@ -98,3 +101,23 @@ def test_store_behind_the_cutoff_is_refreshed_and_rebuilt(
 def test_missing_store(trainer: Trainer, tmp_path: Path) -> None:
     set_path = write_set(tmp_path)
     assert store_end(trainer.store, model_yaml(tmp_path, set_path)) is None
+
+
+def test_the_same_training_window_is_not_trained_twice(trainer: Trainer, tmp_path: Path) -> None:
+    set_path = write_set(tmp_path)
+    store_panel(tmp_path, set_path)
+    path, c = model_yaml(tmp_path, set_path), ctx()
+    first = retrain(c, trainer.system, trainer, path, date(2023, 6, 29))  # type: ignore[arg-type]
+    assert first.run is not None
+    trials = trainer.registry.trial_count()
+    again = retrain(c, trainer.system, trainer, path, date(2023, 6, 30))  # type: ignore[arg-type]
+    assert again.run is None
+    assert again.kept == first.run.version
+    assert "not retrained" in again.line()
+    assert trainer.registry.trial_count() == trials
+    other = load_model_config(path).model_copy(update={"seed": 99})  # another config: trained
+    fset = load_feature_set(other.feature_set)
+    assert current_version(trainer, other, fset.hash, date(2022, 1, 1), date(2022, 12, 30)) == ""
+    late = date(2030, 1, 1)  # years later the window has moved
+    assert current_version(trainer, load_model_config(path), fset.hash, date(2022, 1, 1), late) == ""
+    assert current_version(trainer, load_model_config(path), fset.hash, late, late) == ""  # no window at all

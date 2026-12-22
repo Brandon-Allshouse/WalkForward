@@ -99,11 +99,6 @@ def check_budget(registry: Registry, key: str, config: EvaluatorConfig, now: dat
         )
 
 
-def _return(equity: pd.DataFrame) -> float:
-    e = equity["equity"]
-    return float(e.iloc[-1] / e.iloc[0] - 1) if len(e) else 0.0
-
-
 def evaluate(
     run_id: str, ctx: DataContext, registry: Registry, config: EvaluatorConfig, today: date, now: datetime
 ) -> HoldoutResult:

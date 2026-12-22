@@ -1,6 +1,7 @@
 # Ideas backlog
 
-Untested ideas, for humans and the research agent (SPEC §10); `docs/roadmap.md` orders the next ones. Once an idea is tested, write the study
+Every idea, for humans and the research agent (SPEC §10): untested, tested (struck through) and dropped without a test (last section).
+`docs/roadmap.md` orders the next ones. Once an idea is tested, write the study
 up in `docs/research_journal/<date>-<slug>.md` (hypothesis, what was tried, result, decision), including
 when it failed, add a line to `docs/journal.md`, and strike the idea through here with the result and
 the entry's name.
@@ -9,8 +10,9 @@ the entry's name.
 - ~~The lean intraday ranker on the cheap-to-trade core ETFs~~: falsified 2026-12-21 (journal
   2026-12-21-etf-intraday): IC +0.021 (t 9.9) but ETF 15-30 minute moves are too small (top decile < 1 bp
   gross), Sharpe -0.34 at 4 bps, positive only at <= 2 bps and then +0.2-0.5 bps a trade.
-- Passive or mid-price entries instead of marketable limits: how much of the 15-minute model's edge
-  does a better entry keep? Needs real fills to calibrate fill probability.
+- ~~Passive or mid-price entries instead of marketable limits~~: falsified 2026-12-22 for the 30-minute model (journal
+  2026-12-22-passive-orders): 85% of the orders that wait at the bid fill, but the missed ones are the winners; Sharpe 0.01
+  at real quotes, 0.75 even with free fills at the midpoint, against SPY's 0.80.
 - ~~Use the 15-minute ranking signal as an overlay on ORB's breakouts~~: tested 2026-12-17
   (journal 2026-12-17-cost-edge): no tercile of the model's prediction saves ORB (-5 to -7 bps a trade
   in each). On the reversal champion it can't apply as built: it fills at the 09:30 open, the model's
@@ -84,8 +86,10 @@ the entry's name.
 - ~~Gap-and-go~~ (falsified 2026-12-18: +9.6 bps a trade after costs, Sharpe 0.39 < SPY, loses to random
   entries on the same days) and ~~gap reversal~~ (loses before costs: gap-downs continue).
 - Gaps with a known cause: earnings dates (past ones exist since 2026-12-20: `data/earnings/`, SEC 8-K filings;
-  dates known in advance would need a calendar source) and news, versus unexplained gaps. News now exists (`data/news/`, from 2026-04-29 only; see family K/L): too
+  dates known in advance would need a calendar source) and news, versus unexplained gaps (news moves tend to continue, moves without news to revert). News now exists (`data/news/`, from 2026-04-29 only; see family K/L): too
   little before the research cutoff for a backtest yet, but enough to tag forward gaps by "had news".
+  ~~Earnings-morning gap-ups, two concentrated positions~~: falsified 2026-12-22 (journal 2026-12-22-intraday-aggressive), no
+  better than random entries on the same mornings. Gaps with a non-earnings 8-K and gaps without a filing: written, not run yet (journal 2026-12-22-filing-gaps).
 - ~~Gap-ups relative to the market and the stock's sector ETF~~ (tested 2026-12-18, journal
   2026-12-18-relative-gaps): sector-relative falsified (Sharpe 0.35 < raw 0.39); market-relative and
   beta-adjusted +15-16 bps a trade, Sharpe ~0.55 < SPY, fail random entries (t ~1.35): a weak lead at best.
@@ -100,7 +104,40 @@ the entry's name.
   -41%, worst day -6 to -9%, negative at 2x costs: concentration amplifies gapped-through stops and
   participation costs without adding edge.
 
+## Filings and options
+- ~~Insider purchases (Form 4) held five sessions~~: falsified 2026-12-22 (journal 2026-12-22-insider-purchases). From the
+  next open to the close: pre-registered, not run yet (journal 2026-12-22-insider-same-day).
+- ~~Buyback announcements away from earnings~~: falsified 2026-12-22 (journal 2026-12-22-buyback-announcements): nothing follows the announcement day.
+- ~~Sharp falls without a filing, rises on filings, lagging small caps, filings by noon, leveraged-fund buying at the close~~: falsified 2026-12-22 (journal 2026-12-22-frequent-stock-rules). The first and third are weak hints.
+- ~~Index option strategies~~: falsified 2026-12-22 (journals 2026-12-22-options, 2026-12-22-options-strategies): no premium
+  even before costs since 2014. Four rules held to expiry failed too
+  (journal 2026-12-22-options-to-expiry). A third batch of five failed as well (journal
+  2026-12-22-options-third-batch); its weekend put spreads were followed up to expiry and failed (journal 2026-12-22-weekend-spread-to-expiry). The second batch of five, run last, failed too (journal
+  2026-12-22-options-second-batch); its hedged skew is a weak lead before costs (+$1.20 a trade, t 1.93, without interest on the short sale, against $11.97 of costs), and
+  holding it to expiry failed (journal 2026-12-22-hedged-skew-longer). Options stay open. Single stocks around earnings need paid quotes (roadmap).
+- Overnight gaps with a non-earnings 8-K against gaps without any filing: written, not run yet (journal 2026-12-22-filing-gaps).
+- One market moves first, a related one follows late (gold to miners, big funds to small, bitcoin to an inverse Nasdaq fund, a crypto stock): written, not run yet (journal 2026-12-22-lead-lag).
+
+## Calendar, flows and funds
+- ~~Month-end rebalancing (the month's loser of stocks and bonds)~~: tested 2026-12-22. Passes in four other countries together, but not since 2016 (t 0.64), and fails in the older US; waits for
+  a shadow stage and changes in protected live files (roadmap, "What works").
+- ~~Municipal closed-end funds at New Year; threshold rebalancing~~: tested 2026-12-22 (journal 2026-12-22-forced-sellers). The first passes, though not significantly net of the funds' leverage, and is
+  approved for paper to collect data; its sleeve is built and waits for deployment (roadmap, "Waiting"); the second fails.
+- ~~Eight daily and weekly rankings of liquid funds~~: tested 2026-12-22 (journal 2026-12-22-frequent-etf-rules), none passes. A lead before costs: yesterday's
+  weakest sector and industry funds, open to open, mostly in older years. After costs they fail, at measured spreads and in the opening auction (journals 2026-12-22-yesterdays-losers,
+  2026-12-22-losers-in-the-auction), and for the first half hour only even before costs (journal 2026-12-22-first-half-hour).
+- ~~Ten unusual timing ideas, seven flow ideas and their follow-ups, six intraday ideas on funds, index funds after a weak close, weekly market timing, a bitcoin
+  ETF at night, Nasdaq breakouts, stocks before expected earnings and dividend dates~~: tested 2026-12-22, none beats SPY (roadmap, "What failed"). The
+  municipal bond trend remains as a place for idle cash.
+- ~~One account switching between published calendar effects~~: falsified 2026-12-22 (journal 2026-12-22-combined-effects). Less than the index in total; beyond its market exposure a gain abroad that faded since 2007, nothing in the US.
+- Dividend pay date (reinvested dividends buy the stock that day): published +31 bps, 1996-2009. No pay dates in our data. Odds about 12%.
+- Market-wide dividend days (many companies pay on one day, and part of it is reinvested in the market): published (AER 2023) +4.8 bps on the top 50 days. Needs pay dates too.
+- Small-cap losers at the turn of the year (**aggressive**): sold for tax in December, bought back in January. The data is here, but only ten events.
+- Odd-lot tenders (holders of under 100 shares are bought out in full, above the market price): tens of dollars each.
+
 ## Time of day
+- The day's losers in the last half hour: written, not run yet (journal 2026-12-22-last-half-hour). Published 1993-2024: +3 to 7 bps before costs,
+  about what it costs.
 - ~~SPY/QQQ last half hour on big-move days~~ and ~~stock intraday reversal of trailing overnight returns~~: both
   falsified 2026-12-21 (journals 2026-12-21-big-move-close, 2026-12-21-tug-of-war).
 - ~~Overnight persistence: hold the names with the strongest trailing 21-session overnight return only overnight~~:
@@ -125,6 +162,17 @@ the entry's name.
   starts (warm-up 10 vs 300: Sharpe 0.67 vs 0.58). ~~Staggered sub-portfolios~~: falsified 2026-12-20
   (journal 2026-12-20-staggered-reversal): Sharpe 0.45, the daily re-picks churn. ~~Averaging the champion's
   results over several start dates~~: done 2026-12-21 (journal 2026-12-21-phase-averaged-champion, `wf phases`):
-  Sharpe 0.68 / 0.52 at 1x / 2x, the reference since.
+  Sharpe 0.68 / 0.52 at 1x / 2x; 0.43 at 1x on the corrected top-100 list, the reference since 2026-12-22 (journal
+  2026-12-21-champion-clean-universe).
 - A market-neutral reversal at volatility peaks (the literature's actual claim) needs shorting, off in this
   account.
+
+## Looked at and dropped without a test (2026-12-22)
+These are single ideas, not categories: don't scout the same one again without a new reason. Where no reason is given, none was written down.
+- **Low share of short sales in daily volume (FINRA files):** FINRA's terms of use forbid bulk downloads, building a database and models that predict trades.
+- **First 13D filings, five sessions:** probably too few events (roughly 80 a year), and most of the rise comes before the filing.
+- **Closing-auction dislocations:** too small. **Trading halts:** obscure stocks. **Short interest:** 0.1-0.2% a quarter.
+- **Analyst upgrades:** the drift is gone, and there is no free history. **S&P additions:** mostly gone since 2010. **Splits.**
+- **Index changes and company events:** S&P and Russell deletions, spin-offs, reverse splits, lock-up expiries, secondary offerings, merger arbitrage.
+- **Funds and flows:** leveraged-fund flows, commodity rolls, fund tender offers and discounts, CFTC positions, bitcoin fund flows, volatility funds.
+- Not looked into yet: dividend changes, company guidance, flows of ordinary ETFs.

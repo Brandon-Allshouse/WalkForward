@@ -18,6 +18,8 @@ from walkforward.strategies.earnings_drift_moc import EarningsDriftMoc
 from walkforward.strategies.intraday_momentum import IntradayMomentum
 from walkforward.strategies.live_model import LiveModelStrategy
 from walkforward.strategies.model_strategy import ModelStrategy
+from walkforward.strategies.month_end_switch import MonthEndSwitch
+from walkforward.strategies.muni_new_year import MuniNewYear
 from walkforward.strategies.opening_gap import OpeningGap
 from walkforward.strategies.orb import OpeningRangeBreakout
 from walkforward.strategies.overnight import OvernightDrift
@@ -45,6 +47,8 @@ STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
     "earnings_drift_moc": EarningsDriftMoc,
     "intraday_momentum": IntradayMomentum,
     "live_model": LiveModelStrategy,
+    "month_end_switch": MonthEndSwitch,
+    "muni_new_year": MuniNewYear,
     "orb": OpeningRangeBreakout,
     "opening_gap": OpeningGap,
     "vwap_reversion": VwapReversion,

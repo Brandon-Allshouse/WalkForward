@@ -741,8 +741,10 @@ class Experiment:
             seed=self.cfg.seed,
             periods=r.periods_per_year,
         )
-        rt_cost = 2 * self.resolved.costs.half_spread_bps * self.resolved.costs.multiplier / 10_000
-        if self.resolved.costs.tiered is not None and len(trades):  # random trades pay what the real ones did
+        costs = self.resolved.costs
+        rt_cost = 2 * costs.half_spread_bps * costs.multiplier / 10_000
+        flat = costs.tiered is None and not costs.half_spread_by_symbol
+        if not flat and len(trades):  # random trades pay what the real ones did
             rt_cost = float(trades["costs"].sum() / (trades["quantity"] * trades["entry_price"]).sum())
         rnd = random_entry_benchmark(
             trades,

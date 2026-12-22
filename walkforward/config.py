@@ -65,6 +65,12 @@ class LiveDataConfig(StrictModel):
 TRADING_MAX_HOLDING_DAYS = 5
 RESEARCH_MAX_HOLDING_DAYS = 7
 
+# The one exception to TRADING_MAX_HOLDING_DAYS (owner's decision, 2026-12-22): the municipal New Year trade,
+# once a year, on this paper account only (`HoldingException`). Four sessions of December and five of January.
+HOLDING_EXCEPTION_NAME = "muni_new_year"  # the sleeve, its run config and its strategy
+HOLDING_EXCEPTION_KEYS = "ALPACA_WEEK"
+HOLDING_EXCEPTION_DAYS = 9
+
 
 class PortfolioConfig(StrictModel):
     """Portfolio limits shared by every mode (§4)."""
@@ -413,6 +419,14 @@ class LiveOrderType(StrEnum):
     MARKETABLE_LIMIT = "marketable_limit"  # limit a little through the last price, TIF day
 
 
+class HoldingException(StrictModel):
+    """A paper sleeve's leave to hold longer than TRADING_MAX_HOLDING_DAYS. `SleeveConfig` accepts it for the
+    municipal New Year sleeve only; run configs, shadows, the champion and live trading have no such field."""
+
+    max_holding_days: int = Field(gt=TRADING_MAX_HOLDING_DAYS, le=HOLDING_EXCEPTION_DAYS)
+    approved: date  # when the owner approved it
+
+
 class SleeveConfig(StrictModel):
     """One strategy trading one Alpaca paper account (§8.1). Each sleeve has its own keys and OMS."""
 
@@ -428,6 +442,25 @@ class SleeveConfig(StrictModel):
     # intraday: step the strategy every N minutes of the session (its decision grid), not every minute;
     # reconciliation, the loss check and the end-of-day flatten still run every cycle
     poll_minutes: int = Field(default=1, ge=1)
+    holding_exception: HoldingException | None = None
+
+    @model_serializer(mode="wrap")
+    def _drop_unset_exception(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Leave `holding_exception` out when unset, so other sleeves' configs keep their hashes."""
+        data: dict[str, Any] = handler(self)
+        if data.get("holding_exception") is None:
+            data.pop("holding_exception", None)
+        return data
+
+    @model_validator(mode="after")
+    def _one_exception(self) -> SleeveConfig:
+        allowed = (HOLDING_EXCEPTION_NAME, HOLDING_EXCEPTION_KEYS)
+        if self.holding_exception is not None and (self.name, self.keys) != allowed:
+            raise ValueError(
+                f"{self.name} ({self.keys}): only the paper sleeve {allowed[0]} on {allowed[1]} may have a "
+                "holding_exception"
+            )
+        return self
 
 
 class ShadowConfig(StrictModel):
@@ -508,6 +541,10 @@ class PaperConfig(StrictModel):
     logs_dir: Path = Path("logs")
     timezone: str = "America/New_York"
     decision_time: time = time(16, 20)  # daily sleeves decide after the close, once SIP bars are final
+    # A daily decision whose data can't be read (a busy database file, a lost connection) is tried again.
+    # Together well under the runner's 180 s health check, because the one job worker waits meanwhile.
+    decision_attempts: int = Field(default=4, ge=1, le=5)
+    decision_retry_seconds: float = Field(default=30.0, gt=0, le=30)
     warmup_time: time = time(9, 0)  # intraday sleeves load their warm-up history before the open
     submit_time: time = time(9, 20)  # daily sleeves send their orders for the open (Alpaca opg cutoff 09:28)
     fill_check_time: time = time(9, 45)
@@ -554,6 +591,9 @@ class PaperConfig(StrictModel):
         keys = [s.keys for s in self.sleeves if s.enabled]
         if len(keys) != len(set(keys)):
             raise ValueError("each enabled sleeve needs its own paper account (keys prefix)")
+        champion = self.promotion.champion_sleeve
+        if any(s.holding_exception is not None and s.name == champion for s in self.sleeves):
+            raise ValueError(f"{champion}: the champion sleeve can't have a holding_exception")
         return self
 
 
@@ -716,6 +756,20 @@ class RunConfig(StrictModel):
                 f"(trading holds at most {TRADING_MAX_HOLDING_DAYS} sessions)"
             )
         return portfolio
+
+    def sleeve_portfolio(self, base: PortfolioConfig, sleeve: SleeveConfig) -> PortfolioConfig:
+        """`trading_portfolio` for a paper sleeve, with its holding exception if it has one."""
+        portfolio = self.trading_portfolio(base)
+        exception = sleeve.holding_exception
+        if exception is None:
+            return portfolio
+        if (sleeve.name, self.name, self.strategy) != (HOLDING_EXCEPTION_NAME,) * 3:
+            raise ValueError(
+                f"{sleeve.name}: its holding_exception is for {HOLDING_EXCEPTION_NAME}, "
+                f"not for {self.name} ({self.strategy})"
+            )
+        # model_copy: PortfolioConfig itself refuses this many days, for every other user of it
+        return portfolio.model_copy(update={"max_holding_days": exception.max_holding_days})
 
     def resolved_costs(self, base: CostConfig) -> CostConfig:
         costs = CostConfig.model_validate({**base.model_dump(), **self.costs})

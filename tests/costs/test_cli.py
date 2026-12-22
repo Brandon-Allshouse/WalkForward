@@ -22,6 +22,7 @@ from walkforward.models.registry import ModelConfig
 
 runner = CliRunner()
 REPO = Path(__file__).resolve().parents[2]
+TODAY = datetime(2027, 1, 5, 15, 0, tzinfo=UTC)  # when the orders are decided and filled
 NOW = datetime(2027, 1, 6, 15, 0, tzinfo=UTC)  # the next morning: 2027-01-05 is closed, 01-06 is not
 
 
@@ -46,9 +47,9 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-unt
 
     write_quotes(tmp_path / "data" / "collected" / "quotes", "SPY", [("2027-01-05 14:30:00", 99.99, 100.01)])
     broker = SimLiveBroker()
-    m = manager(tmp_path / "live", "probe", broker, at=datetime(2027, 1, 5, 15, 0, tzinfo=UTC))
+    m = manager(tmp_path / "live", "probe", broker, at=TODAY)
     for symbol, side in (("SPY", Side.BUY), ("SPY", Side.SELL), ("QQQ", Side.BUY)):
-        o = m.submit(intent(symbol, side, LiveOrderKind.LIMIT, 100.0, limit_price=100.0))
+        o = m.submit(intent(symbol, side, LiveOrderKind.LIMIT, 100.0, limit_price=100.0, decided=TODAY))
         broker.fill(o.client_order_id, 10, 100.02)
         m.sync()
     return setup, tmp_path

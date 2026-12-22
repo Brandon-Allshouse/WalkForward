@@ -1,0 +1,76 @@
+# 2026-12-22: buying the day's losers for the last half hour
+
+**Question.** Do the day's worst large stocks rise from 15:30 to the close by more than it costs to trade them?
+
+## Pre-registration (written 2026-12-22 15:40 ET, before any minute bar was fetched or any return of this rule computed)
+
+**Known when written.** Baltussen, Da and Soebhag, "End-of-Day Reversal" (September 2026 version, US stocks, 1993-2024): the worst fifth by return from yesterday's close to 15:00 earns
++3.1 bps from 15:30 to 16:00 weighted by size (t 7.7) and +6.6 equally weighted (t 13.8); the worst tenth +4.8. In the *largest* fifth of companies, the closest to ours, only +2.2 (after factors, t 5.7).
+All before costs, and the authors say it may not pay after them. Their reasons: retail investors buy the dip, short sellers stop opening positions. Here, the last half hour of SPY and QQQ had no edge
+(2026-12-21-intraday-momentum, 2026-12-21-big-move-close), and the 30-minute model earned no more than its costs (2026-12-22-intraday-costs). No return of single stocks in this half hour, sorted by the day's fall, was looked at.
+
+**Data: what is missing.** There are no market-wide (SIP) minute bars of stocks on this computer, only of 15 ETFs. Share of the top 100's member-months with local minute bars:
+
+| | 2016-2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|---|---|---|
+| SIP | 0% | 0% | 0% | 0% | 0% | 0% | 0% | 0% |
+| IEX (one exchange) | 0% | 49% | 98% | 99% | 98% | 99% | 100% | 100% |
+
+IEX is not used: it starts in July 2020, so 2016-2020 couldn't be judged, and its last trade is often minutes old, which makes a rule that buys what just fell look better than it is.
+Instead `fetch` gets the SIP bars of every member on every session, one request a session (2,548). So no stock is left out because we happen to lack its bars. `build` prints the real coverage by year,
+before any return: members, without a recent corporate action, with a ranking price, buyable. It goes into this file before `study` runs.
+
+**Rule.**
+- *Names:* the point-in-time top 100 (`us_broad:large`), without those that had a corporate action on that session or the one before.
+- *Ranking:* return from yesterday's official close to the last trade before 15:00 (from 14:30 on; without one the name isn't ranked).
+  This is the paper's choice, and not 15:15: it is what the published evidence is about, and the half hour's gap keeps a last trade at the bid from looking like a fall and then a rise.
+- *Trade:* at 15:30 buy the 10 worst, a tenth of the account each, at the open of the 15:30 bar. If there is no trade in that minute, the first within five minutes; otherwise the slot stays in cash and nobody takes it.
+  Sell in the closing auction, at the daily bar's close (the official price in 99.8% of the cases, with the known errors corrected).
+- On half-days everything is counted from the 13:00 close. Nothing is held overnight. One version, no other times or numbers tried.
+
+**Period.** 2016-05-02 to 2026-06-18: 2,548 sessions.
+
+**Costs,** by stock, from `configs/costs/us_stocks_intraday.yaml` (price at yesterday's close, dollar volume of the 60 sessions before):
+- *Buying:* the half-spread for the last 30 minutes, 2 to 6 bps in the top tier.
+- *Selling in the closing auction:* the half-spread for the last 5 minutes, 1 to 4 bps. An auction has one price and no spread, so this is a stand-in, chosen because it is measured by stock and because fractional shares
+  may not be accepted in the auction; then the sale is a market order just before it. The earlier formula (2026-12-22-opening-auction-cost) gives 3.5 bps, but mostly for the impact of a $10,000 order. Ours are $100 to $500.
+- *Fee:* one cent a sale: 1 bp of $100, 0.2 bp of $500. 2x doubles all three.
+
+A typical round trip is about 4 bps for a $50-200 stock, 6 for $200-400 and 11 above $400.
+
+**Aggressive version, judged alone:** the same with the 2 worst names, half the account each. Also reported: worst day, deepest fall, longest losing run, and the chance that $1,000 falls to $500 within a year (10,000 years
+drawn from blocks of 10 sessions; a crash the sample doesn't have can't show up).
+
+**Controls.** (a) The average of all ranked names over the same half hour, scaled to the share invested. (b) 500 draws of as many random ranked names each session; reported, not a rule.
+
+**A version passes if all hold:**
+0. *gate:* at least 5 bps a trade before costs. Below that the idea is finished: no other times, sizes or filters, whatever the other rows say;
+1. net return a day above zero with t >= 2;
+2. above zero at 2x;
+3. above zero at 1x in 2016-2020 and in 2021-2026;
+4. before costs, above the average ranked name with t >= 2;
+5. Sharpe above SPY's with a paired t >= 2.
+
+t values are Newey-West with 10 lags over all sessions (the paired one is the usual plain t). A session without a trade counts as zero.
+
+**What could be seen.** If a day's result varies by about 40 bps for ten names and 80 for two (assumed, not measured), t = 2 with 80% power needs a mean of about 2.3 and 4.5 bps a day after costs. Rule 5 is harder: SPY's Sharpe is 0.89
+in this period, so ten names need a Sharpe of about 1.5 at the least, or roughly 4 bps a day after costs.
+
+**Trials logged:** two. The registry held about 27,170 before today's later studies.
+
+**Expected: both falsified,** the ten most likely already at the gate: 3 to 5 bps before costs against 5 to 7 of costs. Two names may pass the gate, with a result too noisy to tell from luck.
+
+**Weaknesses known now.** The bar's open is the first trade of the minute, not a quote, and a trade at the bid flatters a purchase; the half-spread charge covers this only on average. The cost table is the
+75th percentile of all large stocks, and a day's worst losers may be dearer. Two versions are judged without a correction for two tries. A stock halted into the close is sold at its last price. Up to 385 daily closes that may be wrong
+were left uncorrected in all bands together, 79 of them in March 2020.
+**If one passes:** a candidate only. Next: real quotes at 15:30 for its trades.
+
+## Commands (main checkout as working directory)
+
+```
+S=docs/research_journal/scripts/2026-12-22-last-half-hour.py
+python $S check
+python $S fetch    # network, after the close; about 85 requests a call: repeat until "0 months left" (about 30 times)
+python $S build    # offline; prints coverage only
+python $S study
+```

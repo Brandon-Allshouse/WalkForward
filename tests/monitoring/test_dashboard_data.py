@@ -122,13 +122,16 @@ def test_spy_curve(wf_root: Path) -> None:
     p = paths(wf_root)
     spy = dd.spy_curve(p, SESSIONS, 100.0)
     assert spy.tolist() == pytest.approx([100.0, 101.0, 101.0 * 0.98])
-    gap = dd.spy_curve(p, [*SESSIONS, date(2027, 2, 3)], 100.0)  # no snapshot yet: left out
+    gap = dd.spy_curve(p, [*SESSIONS, date(2027, 2, 3)], 100.0)  # no snapshot yet: ends before it
     assert len(gap) == 3
     assert dd.spy_curve(p, [], 100.0).empty
     (p.snapshots_dir / "2027-02-01.parquet").write_bytes(
         pd.DataFrame({"ret_SPY": pd.Series([], dtype=float)}).to_parquet()
     )
-    assert dd.spy_curve(p, SESSIONS, 100.0).tolist() == pytest.approx([100.0, 98.0])  # an empty snapshot
+    assert dd.spy_curve(p, SESSIONS, 100.0).tolist() == [100.0]  # empty snapshot: the line ends there
+    assert dd.spy_return(p, SESSIONS[1]) is None
+    assert dd.spy_return(p, SESSIONS[2]) == pytest.approx(-0.02)
+    assert dd.spy_return(p, date(2027, 2, 3)) is None
 
 
 def test_alerts_and_reviews(wf_root: Path) -> None:
@@ -150,9 +153,18 @@ def test_alerts_and_reviews(wf_root: Path) -> None:
     plain.write_text("Status: info\n", encoding="utf-8")
     assert dd.review_status(plain) == "info"
     docs = dd.documents(p, p.state_dir / "journal.md")
-    assert list(docs) == ["Trading journal", "Ideas backlog", "Research: 2027-01-31-idea"]
-    assert next(iter(dd.documents(p, p.state_dir / "nope.md"))) == "Ideas backlog"
-    (p.docs_dir / "journal.md").write_text("# Research journal\n## Studies\n", encoding="utf-8")
+    assert list(docs) == [
+        "Trading journal",
+        "Research roadmap",
+        "Research journal index",
+        "Ideas backlog",
+        "Research: 2027-01-31-next-one",
+        "Research: 2027-01-31-idea",
+        "Research: 2027-01-30-odd-funds",
+        "Research: 2027-01-29-spreads",
+    ]
+    assert next(iter(dd.documents(p, p.state_dir / "nope.md"))) == "Research roadmap"
+    (p.docs_dir / "roadmap.md").unlink()
     assert list(dd.documents(p, p.state_dir / "journal.md"))[:2] == [
         "Trading journal",
         "Research journal index",
@@ -162,9 +174,9 @@ def test_alerts_and_reviews(wf_root: Path) -> None:
 def test_research(wf_root: Path) -> None:
     p = paths(wf_root)
     board = dd.leaderboard(p)
-    assert board["name"].tolist() == ["good", "model"]
-    assert board["sharpe"].tolist() == [1.2, -0.3]  # model runs read at 1x costs
-    assert len(dd.runs(p)) == 2
+    assert board["name"].tolist() == ["good", "odd_funds", "model"]
+    assert board["sharpe"].tolist() == [1.2, 0.4, -0.3]  # model runs read at 1x costs
+    assert len(dd.runs(p)) == 3
     assert dd.trial_count(p) == 0
     runs = dd.agent_runs(p)
     assert runs["mode"].tolist() == ["weekly", "triage"]
@@ -299,7 +311,7 @@ def test_read_only_registry(wf_root: Path) -> None:
     p = paths(wf_root)
     before = p.registry.read_bytes()
     reg = dd.registry(p)
-    assert len(reg.runs()) == 2
+    assert len(reg.runs()) == 3
     with pytest.raises(sqlite3.OperationalError, match="readonly"):
         reg.record_promotion("promote", "run-a")
     assert p.registry.read_bytes() == before
@@ -311,7 +323,7 @@ def test_model_shadows(wf_root: Path) -> None:
     df = dd.model_shadows(system, p)
     assert df["shadow"].tolist() == ["ridge_15m_lean_shadow", "ridge_30m_lean_shadow"]
     first, second = df.iloc[0], df.iloc[1]
-    assert first["version"] == "ridge_15m_lean-20270125-090000-dddddddd"  # `latest:` resolved
+    assert first["version"] == "ridge_15m_lean-20261221-010552-15cc7844"
     assert (first["sessions"], first["trades"], first["forward_ic"]) == (2, 7, 0.01)
     assert first["forward_return"] == pytest.approx(1.001 * 0.998 - 1)
     assert first["last_session"] == "2027-02-02"
@@ -323,7 +335,7 @@ def test_model_shadows(wf_root: Path) -> None:
     (p.state_dir / "models" / "ridge_15m_lean_shadow" / "summary.json").write_text("{bad", encoding="utf-8")
     shutil.rmtree(p.models_dir)
     gone = dd.model_shadows(system, p).iloc[0]
-    assert gone["version"] == "latest:ridge_15m_lean (not found)"
+    assert gone["version"] == "ridge_15m_lean-20261221-010552-15cc7844 (not found)"
     assert gone["sessions"] == 2  # from daily.csv when the summary can't be read
     none = system.model_copy(update={"paper": system.paper.model_copy(update={"model_shadows": []})})
     assert dd.model_shadows(none, p).empty
@@ -379,10 +391,21 @@ def test_pipelines(wf_root: Path) -> None:
         "2027-02-02 13:00 ET", "3.0 h", "version 2 · 1,234 rows · 5 symbols · to 2026-08-02",
     ]  # fmt: skip
     assert board["Research agent"][2] == "triage · ok · $0.05"
-    assert board["Research journal"] == ["2027-01-31-idea", dd.NA, "1 entries"]
+    assert board["Research journal"][0] != dd.NA  # when the newest entry was last changed
+    assert board["Research journal"][2].startswith("2027-01-31-")  # newest by date, not by name
+    assert board["Research journal"][2].endswith("4 entries")
     (p.research_dir / "SNAPSHOT.json").write_text("[1]", encoding="utf-8")
     (p.events_dir / "opening_15m.json").write_text("{bad", encoding="utf-8")
     again = _jobs(p)
     assert again["Research snapshot"][2] == "none yet"
     assert again["Opening-event dataset"][2] == "not built"
     assert dd.latest_day(p.collected_dir / "nope") is None
+
+
+def test_sleeve_label(wf_root: Path) -> None:
+    cfg = load_system_config(wf_root / "configs" / "system.yaml").paper.sleeves[0]
+    new = dd.SleeveStatus(cfg.name, "no state yet", None, None, None, None, None, {}, 0)
+    assert dd.sleeve_label(new, cfg, NOW) == "no state yet"  # due, but nothing written: worth a look
+    later = cfg.model_copy(update={"start": date(2027, 2, 3)})
+    assert dd.sleeve_label(new, later, NOW) == "not started"
+    assert dd.sleeve_label(new, cfg.model_copy(update={"enabled": False}), NOW) == "off"

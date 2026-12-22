@@ -320,7 +320,7 @@ class Registry:
                     "trades": m.get("trades"),
                     "spy_sharpe": m.get("benchmark_sharpe", m.get("spy_sharpe")),  # model runs: spy_sharpe
                     "spy_return": m.get("benchmark_total_return"),
-                    "deflated_sharpe": m.get("deflated_sharpe"),
+                    "deflated_sharpe": m.get("deflated_sharpe", m.get("deflated")),  # model runs: deflated
                     "checks_passed": sum(1 for c in checks if c.get("passed") is True),
                     "checks_failed": sum(1 for c in checks if c.get("passed") is False),
                     "report_path": r["report_path"],

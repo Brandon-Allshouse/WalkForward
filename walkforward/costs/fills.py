@@ -4,7 +4,9 @@ Slippage is measured per fill against a reference price, in basis points, **posi
 - marketable orders (limit/market): the last price when the order was decided, so it includes the
   spread, the decision-to-fill delay and any move in between (implementation shortfall);
 - stop orders: the stop price, so it is the gap past the trigger.
-Only marketable fills calibrate the cost model; stops and opening-auction orders are reported apart.
+Only marketable fills calibrate the cost model; stops and opening-auction orders are reported apart. So are
+`overnight` fills, decided on one day and filled on a later one (daily sleeves decide at the close and buy at
+the next open): their difference is mostly the market's overnight move, not a cost.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ NY = "America/New_York"
 COLUMNS = [
     "sleeve", "client_order_id", "symbol", "side", "quantity", "price", "reference", "kind", "tif",
     "reason", "decision_time", "at", "notional", "slippage_bps", "minute_of_session", "marketable",
+    "overnight",
 ]  # fmt: skip
 
 _QUERY = """
@@ -62,6 +65,8 @@ def load_fills(state_dir: Path, since: datetime | None = None) -> pd.DataFrame:
     df["notional"] = df["quantity"] * df["price"]
     local = df["at"].dt.tz_convert(NY)
     df["minute_of_session"] = (local.dt.hour * 60 + local.dt.minute) - (9 * 60 + 30)
+    decided = df["decision_time"].dt.tz_convert(NY)
+    df["overnight"] = (decided.dt.date != local.dt.date) & ~is_stop
     # Opening-auction orders (tif opg) and stops aren't the marketable intraday orders we model.
-    df["marketable"] = df["kind"].isin(["limit", "market"]) & (df["tif"] != "opg")
+    df["marketable"] = df["kind"].isin(["limit", "market"]) & (df["tif"] != "opg") & ~df["overnight"]
     return df[COLUMNS].sort_values("at", kind="stable").reset_index(drop=True)

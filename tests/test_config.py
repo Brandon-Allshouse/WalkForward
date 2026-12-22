@@ -233,7 +233,7 @@ def test_strategy_versions_unchanged() -> None:
     pinned = {
         "xs_reversal.yaml": "xs_reversal_long@ec08b5c455c0",
         "orb.yaml": "orb_core@72176c9a3d75",
-        "live_model_15m.yaml": "live_model_15m@9b9528dedf73",
+        "live_model_15m.yaml": "live_model_15m@463623331305",
         "gap_go.yaml": "gap_go@28e6fac878b3",
         "gap_reversal.yaml": "gap_reversal@93576a752d48",
     }
@@ -333,3 +333,60 @@ def test_only_a_research_run_may_hold_longer_than_five_days() -> None:
     assert plain.trading_portfolio(system.portfolio).max_holding_days == 5
     with pytest.raises(ValidationError):
         RunConfig.model_validate({**base, "portfolio": {"max_holding_days": 8}})
+
+
+def _exception_sleeve(**changes: object) -> dict[str, Any]:
+    return {
+        "name": "muni_new_year",
+        "strategy_config": "configs/strategies/muni_new_year.yaml",
+        "feed": "sip",
+        "start": "2026-12-23",
+        "keys": "ALPACA_WEEK",
+        "order_type": "marketable_limit",
+        "holding_exception": {"max_holding_days": 9, "approved": "2026-12-22"},
+        **changes,
+    }
+
+
+def test_the_holding_exception_is_for_one_paper_sleeve() -> None:
+    from walkforward.config import PaperConfig, ShadowConfig, SleeveConfig, load_run_config
+
+    system = SystemConfig.model_validate(_minimal())
+    sleeve = SleeveConfig.model_validate(_exception_sleeve())
+    run = load_run_config(REPO_ROOT / "configs" / "strategies" / "muni_new_year.yaml")
+    assert run.sleeve_portfolio(system.portfolio, sleeve).max_holding_days == 9
+    # Every other way to the same strategy keeps the limit: live, shadows, a sleeve without the exception.
+    assert run.trading_portfolio(system.portfolio).max_holding_days == 5
+    plain = SleeveConfig.model_validate(_exception_sleeve(holding_exception=None))
+    assert run.sleeve_portfolio(system.portfolio, plain).max_holding_days == 5
+    assert "holding_exception" not in plain.model_dump()
+    # Another sleeve, another account (live keys too), more sessions, a shadow, the champion.
+    for changes in ({"name": "other"}, {"keys": "ALPACA"}, {"keys": "ALPACA_LIVE"}):
+        with pytest.raises(ValidationError, match="only the paper sleeve"):
+            SleeveConfig.model_validate(_exception_sleeve(**changes))
+    for days in (5, 10):
+        with pytest.raises(ValidationError, match="max_holding_days"):
+            SleeveConfig.model_validate(
+                _exception_sleeve(holding_exception={"max_holding_days": days, "approved": "2026-12-22"})
+            )
+    with pytest.raises(ValidationError, match="holding_exception"):
+        ShadowConfig.model_validate({k: v for k, v in _exception_sleeve().items() if k != "keys"})
+    with pytest.raises(ValidationError, match="champion sleeve"):
+        PaperConfig.model_validate(
+            {"sleeves": [_exception_sleeve()], "promotion": {"champion_sleeve": "muni_new_year"}}
+        )
+    # Another strategy behind the sleeve's name, and a run config that asks for the days itself.
+    other = RunConfig.model_validate({"name": "x", "strategy": "buy_hold", "start": "2020-01-02"})
+    for wrong in (other, other.model_copy(update={"name": "muni_new_year"})):
+        with pytest.raises(ValueError, match="is for muni_new_year"):
+            wrong.sleeve_portfolio(system.portfolio, sleeve)
+    with pytest.raises(ValidationError):
+        RunConfig.model_validate({**run.model_dump(), "portfolio": {"max_holding_days": 9}})
+
+
+def test_only_the_municipal_sleeve_has_the_exception_in_the_repo() -> None:
+    cfg = load_system_config(REPO_ROOT / "configs" / "system.yaml")
+    assert [s.name for s in cfg.paper.sleeves if s.holding_exception is not None] == ["muni_new_year"]
+    assert cfg.portfolio.max_holding_days == 5
+    risk = cfg.paper.sleeves[-1].risk
+    assert (risk.max_order_value, risk.max_daily_loss, risk.max_gross_exposure) == (60, 0.03, 0.97)

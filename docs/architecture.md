@@ -12,7 +12,7 @@ Everything runs in Docker Compose on one host, from one image (`walkforward:prod
 |---|---|---|---|
 | `runner` | `wf paper` | Paper trading: every sleeve's decisions, orders, fills, reconciliation, end of day (challengers scored, promotion gates), daily review, weekly digest; on a month's last session the stock universe and the cost calibration | `data/live/`, `logs/`, `reports/review/`, `reports/costs/`, `data/research/context/`, `data/universe/`, `data/costs/` |
 | `collector` | `wf collect` | Live IEX bars and quotes over the websocket; end-of-day integrity check and market snapshot | `data/collected/`, `data/bars/` |
-| `retrainer` | `wf retrain --scheduled` | Monthly model retraining (first Saturday); nightly news and earnings refresh (21:30, weekdays); the agent's nightly research snapshot (02:00) | `experiments/`, `data/news/`, `data/earnings/`, `data/research/` |
+| `retrainer` | `wf retrain --scheduled` | Monthly model retraining (first Saturday; skipped while the training window is unchanged); nightly news and earnings refresh (21:30, weekdays); the agent's nightly research snapshot (02:00) | `experiments/`, `data/news/`, `data/earnings/`, `data/research/` |
 | `agent` + `agent-proxy` | `wf agent run --scheduled` | The research sessions, Wednesday and Sunday evenings (Claude Code, headless) behind an egress allowlist | a clone of the repo, branches and pull requests |
 | `dashboard` | `streamlit run …/dashboard.py` | The read-only UI | nothing |
 
@@ -28,13 +28,16 @@ Alpaca (REST, websocket) ──► data/bars, data/actions, data/universe   (Bar
                              they ended; a run reads a band with `symbols: us_broad:mid`)
 SEC EDGAR (submissions) ──► data/earnings (wf earnings fetch: 8-K Item 2.02 by acceptance time; EarningsStore.read(as_of))
                          └─► data/earnings_broad (wf earnings broad: the same for mid/small caps and delisted tickers, separate)
+historical SIP quotes, SEC Form 4, option quotes ──► data/quote_sample*, data/insiders, data/options and others
+                             (one-off study data, made by the scripts in docs/research_journal/scripts/)
 retrainer, 21:30 ET weekdays ──► nightly news (current month) + earnings refresh (configs/data_refresh.yaml)
 
 data/  ──► research (wf backtest / wf run / wf train)   ──► experiments/registry.db  (every run and trial counted)
                                                          └─► experiments/models/<version>/  (saved models)
 data/  ──► wf events scan ──► data/features/events/  (the opening scan; event runs read it)
 
-configs/ + experiments/ ──► runner ──► Alpaca paper accounts (one per sleeve: xs_reversal_long, orb_probe, model_sleeve)
+configs/ + experiments/ ──► runner ──► Alpaca paper accounts (one per sleeve: xs_reversal_long, orb_probe, model_sleeve;
+                                       muni_new_year once merged and deployed)
                                    └─► data/live/<sleeve>/  (oms.sqlite: orders, transitions, fills; equity.jsonl;
                                                              signals/; tracking/)
                                    └─► logs/alerts.log ──► Discord
@@ -56,7 +59,7 @@ data/research (cut at the research cutoff) ──► agent ──► pull reques
 | `walkforward/research` | Runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, holdout evaluator, intraday entries for daily signals (`intraday_entry`), phase averages (`phases`), day trades on a settled-cash account at costs by time of day (`intraday_costs`), spread measures from quotes (`spread_estimates`), the post-hoc trade-state diagnostic (`trade_state`) |
 | `walkforward/costs` | Fills, quoted spreads, cost calibration, break-even |
 | `walkforward/live` | Paper trading: order manager (a state machine in SQLite), risk checks, reconciliation, runner, scheduler, shadows, promotion |
-| `walkforward/monitoring` | Alerts, heartbeat, daily review, weekly digest, the dashboard (`dashboard_data` reads, `dashboard_charts` draws, `dashboard` lays out pages) |
+| `walkforward/monitoring` | Alerts, heartbeat, daily review, weekly digest, the dashboard (`dashboard_data` reads what the pipelines write, `dashboard_research` reads the journal, the roadmap and the registry, `dashboard_charts` draws, `dashboard` lays out pages) |
 | `walkforward/agent` | The research agent's snapshot, its own repo clone, launcher, settings and budget gate |
 | `walkforward/reports`, `tooling` | HTML run reports; protected paths and the tracked-files check |
 
@@ -69,7 +72,10 @@ data/research (cut at the research cutoff) ──► agent ──► pull reques
   Earnings filings are known at EDGAR's acceptance time (`EarningsStore.read(as_of=t)` returns
   `available_at <= t`) and trade from `tradable_session`, the first open after it; `data/earnings/` is not cut
   at the research cutoff either.
-- **Every backtest is counted.** Runs go through `research/runner.py` into the registry, so the deflated
+- **Models are pinned.** Sleeves and shadows name an exact model version in `configs/`; retraining changes nothing until a person writes the new version there.
+- **Sleeves fail alone.** An error in one sleeve is alerted and the others still run. A sleeve that couldn't start tries again before its next job.
+- **Unhealthy means shown, not restarted.** Compose restarts a crashed service; one with an old heartbeat is only marked unhealthy.
+- **Every variant tried is counted** (diagnostic reruns and benchmarks are logged, not counted). Runs go through `research/runner.py` into the registry, so the deflated
   Sharpe always knows the true trial count.
 - **The holdout is the human's.** Research ends at the cutoff (today minus six months); the agent's data
   is cut there physically (`data/research/`).

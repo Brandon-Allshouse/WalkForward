@@ -138,7 +138,7 @@ def paths(band: str) -> None:  # noqa: PLR0915
     uni = pd.read_parquet(service.universe_path(ctx))
     exclusion = system.universe.corporate_action_exclusion_days
     known = summed(purchases(ctx.calendar), raw.shift(1))
-    by_session = dict(known.groupby("session"))
+    by_session = {t: g for t, g in known.groupby("session")}  # noqa: C416  # dict() trips on .keys
     column = {s: i for i, s in enumerate(c.columns)}
     prices, rows, own, control = raw.to_numpy(), [], [], []
     held_from: dict[str, int] = {}

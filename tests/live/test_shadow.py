@@ -176,5 +176,7 @@ def test_tracking_empty() -> None:
     empty = Tracking(pd.DataFrame(), pd.DataFrame())
     assert empty.line() == "tracking: nothing to compare yet"
     assert empty.mean_fill_diff_bps is None
-    zero = Tracking(pd.DataFrame({"a": [1]}), pd.DataFrame({"paper_qty": [0.0], "diff_bps": [1.0]}))
+    zero = Tracking(
+        pd.DataFrame({"a": [1]}), pd.DataFrame({"paper_qty": [0.0], "paper_price": [9.0], "diff_bps": [1.0]})
+    )
     assert zero.mean_fill_diff_bps is None

@@ -25,7 +25,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from walkforward.config import RunConfig, SystemConfig
+from walkforward.config import RunConfig, SleeveConfig, SystemConfig
 from walkforward.data.bars import Feed
 from walkforward.data.service import DataContext
 from walkforward.engine.backtest import BacktestResult
@@ -45,14 +45,19 @@ def replay(
     end: date,
     *,
     starting_cash: float | None = None,
+    sleeve: SleeveConfig | None = None,
 ) -> BacktestResult:
-    """The strategy over `[start, end]` on `feed`, from the cache (offline), with research's runner."""
+    """The strategy over `[start, end]` on `feed`, from the cache (offline), with research's runner.
+    `sleeve`: the paper sleeve it is compared with, whose holding exception (if any) then applies."""
     run.trading_portfolio(system.portfolio)  # refuses research-only holds: a shadow can be promoted
     portfolio = dict(run.portfolio)
     if starting_cash is not None:
         portfolio["starting_cash"] = starting_cash
     r = run.model_copy(update={"start": start, "end": end, "feed": feed, "portfolio": portfolio})
     resolved = resolve(r, system, today=end, include_holdout=True)
+    if sleeve is not None and sleeve.holding_exception is not None:
+        portfolio_config = r.sleeve_portfolio(system.portfolio, sleeve)
+        resolved = resolved.model_copy(update={"portfolio": portfolio_config})
     return run_backtest(resolved, load_inputs(ctx, resolved))
 
 
@@ -108,7 +113,7 @@ class Tracking:
     def mean_fill_diff_bps(self) -> float | None:
         if self.fills.empty:
             return None
-        w = self.fills["paper_qty"].to_numpy()
+        w = (self.fills["paper_qty"] * self.fills["paper_price"]).to_numpy()  # dollars
         return float(np.average(self.fills["diff_bps"].to_numpy(), weights=w)) if w.sum() > 0 else None
 
     def line(self) -> str:

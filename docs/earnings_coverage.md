@@ -104,17 +104,17 @@ break after it.
 
 ## Large-cap tickers with the wrong or only one company (XOM and similar)
 EDGAR's search returns today's holder of a ticker. Exxon Mobil Corp (CIK 34088) became a subsidiary of ExxonMobil
-Holdings Corp (CIK 2115436) on 2026-07-01 (8-K12B), so the store has only the two filings since. The same check over
+Holdings Corp (CIK 2115436) on 2026-07-01 (8-K12B), so the store had only the two filings since. The same check over
 the whole large-cap store found the cases below. The fixes are in `configs/earnings.yaml`, which both
-stores read; `data/earnings` itself changes at the next `wf earnings fetch` after the merge. Filing counts:
+stores read; `data/earnings` has them since the fetch of 2026-12-22. Filing counts:
 
-| Ticker | Why | Filings now | With the fix | Since 2016: now | With the fix |
+| Ticker | Why | Filings before | With the fix | Since 2016: before | With the fix |
 |---|---|---|---|---|---|
 | XOM | New holding company 2026 | 2 | 136 | 2 | 49 |
 | MRVL | Moved to Delaware 2021 | 26 | 106 | 26 | 51 |
 | APO | New parent 2022 | 30 | 73 | 30 | 54 |
-| APC | Anadarko; the store has ARKO Petroleum | 6 | 71 | 6 | 21 |
-| SE | Spectra Energy; the store has Sea (6-K) | 0 | 42 | 0 | 5 |
+| APC | Anadarko; the store had ARKO Petroleum | 6 | 71 | 6 | 21 |
+| SE | Spectra Energy; the store had Sea (6-K) | 0 | 42 | 0 | 5 |
 | JCI | Tyco's filings before the 2016 merger | 102 | 111 (57 out, 66 in) | 48 | 49 |
 | MTCH | IAC's filings before 2020-07 | 93 | 46 (66 out, 19 in) | 45 | 46 |
 | AVGO | Avago before 2016-02 | 45 | 72 | 45 | 45 |

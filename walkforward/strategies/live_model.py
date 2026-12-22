@@ -12,7 +12,7 @@ and an entry needs `pred > (edge_cost_multiple - 1) x cost`, i.e. a gross edge a
 research's trade rules. `on_bar` trades it like the `model` strategy (`trade_predictions`): best first,
 at most `max_positions`, `weight` each, out after the label's horizon, flat by the close.
 
-Only intraday labels (15m, 60m, close) are supported. Warm-up: the run needs enough sessions of history
+Only intraday labels (15m, 30m, 60m, close) are supported. Warm-up: the run needs enough sessions of history
 for the set's longest lookback (20-day features: 25 sessions).
 """
 

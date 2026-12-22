@@ -24,8 +24,8 @@ def manager(state: Path, sleeve: str, broker: SimLiveBroker, at: datetime = T0) 
 
 
 def intent(symbol: str, side: Side, kind: LiveOrderKind, decision: float, **kw) -> OrderIntent:  # type: ignore[no-untyped-def]
-    tif = kw.pop("tif", LiveTif.DAY)
-    return OrderIntent(DAY, T0, symbol, side, 10, kind, tif, decision, **kw)
+    tif, decided = kw.pop("tif", LiveTif.DAY), kw.pop("decided", T0)
+    return OrderIntent(DAY, decided, symbol, side, 10, kind, tif, decision, **kw)
 
 
 def test_slippage_signs_references_and_kinds(tmp_path: Path) -> None:
@@ -70,3 +70,17 @@ def test_since_filters(tmp_path: Path) -> None:
     m.sync()
     assert len(load_fills(tmp_path, since=datetime(2027, 1, 1, tzinfo=UTC))) == 1
     assert load_fills(tmp_path, since=datetime(2027, 2, 1, tzinfo=UTC)).empty
+
+
+def test_an_overnight_move_is_not_a_trading_cost(tmp_path: Path) -> None:
+    """Decided at the close at 100, bought at the next open at 101: the market moved, nobody charged 100 bps."""
+    broker, opened = SimLiveBroker(), datetime(2027, 1, 5, 14, 30, tzinfo=UTC)
+    m = manager(tmp_path, "xs", broker, opened)
+    o = m.submit(intent("SPY", Side.BUY, LiveOrderKind.LIMIT, 100.0, limit_price=103.0))
+    broker.now = opened
+    broker.fill(o.client_order_id, 10, 101.0)
+    m.sync()
+    [fill] = load_fills(tmp_path).to_dict("records")
+    assert fill["slippage_bps"] == pytest.approx(100.0)
+    assert fill["overnight"]
+    assert not fill["marketable"]

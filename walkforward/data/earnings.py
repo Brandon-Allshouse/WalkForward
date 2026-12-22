@@ -119,7 +119,7 @@ class EarningsConfig(StrictModel):
     """`configs/earnings.yaml`: where earnings filings are cached and how EDGAR is called."""
 
     store_dir: Path = Path("data/earnings")
-    user_agent: str = "walkforward-research/0.1 (open-source trading research; automated EDGAR client)"
+    user_agent: str = "research-client/0.1 (automated EDGAR client)"
     contact_email: str | None = None  # appended to the User-Agent when set; enables company_tickers.json
     requests_per_second: float = Field(default=5.0, gt=0, le=MAX_REQUESTS_PER_SECOND)
     max_retries: int = Field(default=5, ge=0)
