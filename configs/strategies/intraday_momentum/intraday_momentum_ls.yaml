@@ -1,0 +1,21 @@
+# Intraday momentum on SPY and QQQ (long/short). Pre-registered (fixed parameters, no
+# sweep): docs/research_journal/2026-12-21-intraday-momentum.md. 50% of equity per ETF (cap lifted to 0.5,
+# gross <= 1); entry fills at the 15:30 bar's open, the engine's flatten at 1 minute exits at the 15:59 bar's open.
+name: intraday_momentum_ls
+description: "SPY and QQQ, long the last half hour after an up first half hour, short after a down one."
+strategy: intraday_momentum
+params:
+  signal_minutes: 30
+  entry_minutes_before_close: 30
+  weight: 0.5
+  threshold: 0.0
+  allow_short: true
+symbols: SPY,QQQ
+timeframe: 1Min
+feed: sip
+start: 2016-05-02
+end: 2026-06-18           # the last session before today's research cutoff (2026-06-21), pinned so runs after midnight match
+warmup_sessions: 1
+seed: 7
+portfolio: {max_position_fraction: 0.5, intraday_flatten_minutes_before_close: 1, shorting_enabled: true}
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

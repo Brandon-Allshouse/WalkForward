@@ -5,7 +5,7 @@ and `docs/journal.md` the results. Every item here runs under the same rules as 
 (SPEC §2): written hypothesis and falsification rule before any real-data run, walk-forward, 1x and
 2x costs, every run in the registry, no holdout, a journal entry even when it fails.
 
-Where we stand (2026-12-21): 35 studies in the journal, nothing beats SPY after costs and deflation.
+Where we stand (2026-12-21): 37 studies in the journal, nothing beats SPY after costs and deflation.
 The champion (5-day reversal; phase-averaged walk-forward Sharpe 0.68 at 1x, 0.52 at 2x costs, the stored
 single-phase run 0.67 / 0.71) is positive but below SPY (0.86) over 2018-2026. The
 15-minute model has a real ranking signal (IC t 15.5) that the assumed 8 bps round trip eats.
@@ -30,14 +30,14 @@ Why the search has been hard, and what the plan changes:
 | ~~Volume-conditioned reversal (skip losers that fell on heavy volume)~~ | Falsified (journal 2026-12-21-volume-reversal): Sharpe 0.36 / 0.27 (ratio > 2) and 0.46 / 0.41 (> 1.5) vs 0.65 / 0.41; skipped names did not do worse out of sample | Same, plus skipped names worse than kept out of sample (t <= -2) |
 | ~~Phase-averaged champion (measurement)~~ | Done (journal 2026-12-21-phase-averaged-champion, `wf phases`): 15 warm-ups, the equal-weight book of the phases scores **Sharpe 0.68 / 0.52 at 1x / 2x** (the new reference), single phases 0.27-0.88 / -0.01-0.74 | (an analysis tool, not a strategy) |
 | ~~Post-earnings drift on the SEC 8-K dataset~~ | Falsified (journal 2026-12-21-earnings-drift): buy after a +3% earnings-day reaction net of SPY, hold 5 (3): Sharpe 0.38 (0.45) vs SPY 0.86, +38 bps a trade net but no better than random entries into the same names (44th / 84th percentile) | Sharpe not above SPY with paired t >= 2, or not positive at 2x, or random entry not beaten |
+| ~~Calendar effects on SPY (turn of month, pre-holiday, pre-FOMC)~~ | Falsified (journal 2026-12-21-calendar-effects): in cash otherwise Sharpe 0.40 / 0.32 / 0.55 at 1x (0.27 / 0.00 / 0.23 at 2x) vs SPY 0.84, none beats random entry; the "SPY otherwise" overlays 0.81 / 0.86 / 0.88 (best paired t 1.21). FOMC dates from federalreserve.gov in `configs/calendar/fomc_statements.yaml` | Each effect separately: Sharpe not above SPY with paired t >= 2, or not positive at 2x, or random entry not beaten |
+| ~~Intraday momentum on SPY/QQQ (first half hour -> last half hour)~~ | Falsified (journal 2026-12-21-intraday-momentum): -0.6 / -0.4 bps a trade gross (long only / long-short), so -8.7 bps net at 8 bps: Sharpe -3.6 / -4.4; Pearson r +0.06 (t 3.9) is a tail effect (Newey-West t 1.2, rank IC < 0, sign right 49.5%) | Out-of-sample t < 2, Sharpe <= 0 at 2x, below SPY, or random entry not beaten |
 | ~~Point-in-time news dataset~~ | Built 2026-12-20 (`wf news fetch`, `data/news/`), but the account's news history starts 2026-04-29: about 7 weeks before the research cutoff, so it is forward data for now | (coverage and timestamp checks in docs/progress.md) |
 
 ## Next: cheap tests with a strong prior (hours each, existing data)
 | Item | Why it could work | Falsified if |
 |---|---|---|
-| Intraday momentum on SPY/QQQ: the first half hour predicts the last half hour | Documented on index ETFs (hedging and late-informed flows); one trade a day at ETF costs | Out-of-sample t < 2 on the last-half-hour return, or Sharpe <= 0 at 2x costs |
 | End-of-day momentum on big-move days in SPY/QQQ (leveraged-ETF rebalancing) | Leveraged ETFs must buy into the close on up days and sell on down days | Same as above, conditional on the day's move being large (threshold fixed in advance) |
-| Calendar effects on SPY: pre-FOMC drift, turn of month, pre-holiday | Documented, rare enough to be cheap; FOMC dates are published in advance | Each effect tested separately; t < 2 out of sample, or not positive at 2x costs |
 | Overnight-intraday tug of war: stocks with strong overnight returns revert intraday | Documented cross-sectional effect; we already run an overnight shadow | Sharpe <= 0 at 2x costs or IC t < 2 |
 | A portfolio of the weak leads (vol-gated reversal, market-relative gaps, 30m model, overnight) at fixed equal-risk weights | Weak, uncorrelated edges add up; each alone is below SPY | Combined Sharpe not above SPY with paired t >= 2; weights fixed before the run |
 
@@ -62,4 +62,5 @@ Why the search has been hard, and what the plan changes:
 ## Aggressive track (same rules, its own ~$1,000 paper account if anything passes)
 - News-catalyst gappers in small caps (after both builds), with a drawdown and worst-day limit
   reported alongside.
-- Intraday momentum on QQQ with concentrated sizing (after the cheap test, only if it passes).
+- ~~Intraday momentum on QQQ with concentrated sizing~~ (dropped: the cheap test failed, journal
+  2026-12-21-intraday-momentum; a big-move-day version is the "End-of-day momentum" row above).

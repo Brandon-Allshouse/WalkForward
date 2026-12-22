@@ -1,6 +1,6 @@
 # Progress
 
-## Current status (2026-12-20)
+## Current status (2026-12-21)
 
 - Milestones 0-7 merged; milestone 8 (dashboard) in its lean version (eight pages); 9 and 10 not started.
 - Paper sleeves: `xs_reversal_long` (champion, daily), `orb_probe` (intraday execution probe: collects real
@@ -28,6 +28,12 @@
   New `wf phases <run ids>` (`walkforward/research/phases.py`). Post-earnings drift on the SEC 8-K dataset
   (`earnings_drift`: buy after a +3% reaction net of SPY, hold 5 / 3) falsified: Sharpe 0.38 / 0.45 vs SPY
   0.86, no better than random entries into the same names. Registry trial count 22,031.
+  2026-12-21 (evening): calendar effects on SPY (`calendar_window`, SPY minute bars, cash otherwise: turn of
+  month -1..+3, pre-holiday from the market calendar, pre-FOMC from the official statement dates in
+  `configs/calendar/fomc_statements.yaml`) all falsified: Sharpe 0.40 / 0.32 / 0.55 vs SPY 0.84, none beats
+  random entry, 50/50 SPY overlays at most 0.88 (t 1.21). Intraday momentum on SPY/QQQ (`intraday_momentum`:
+  first half hour predicts the last) falsified: gross -0.6 bps a trade, Sharpe -3.6 at 8 bps; the positive
+  correlation (t 3.9) is a tail effect (robust t 1.2). Registry trial count 22,371.
 - Research agent: Wed and Sun 20:00 ET on Opus, 2-3 hypotheses a run ($8 and 100 turns a run, $80 a month,
   notional on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high).
 - Open question: real stock costs (`wf costs calibrate` at 200 marketable fills).
