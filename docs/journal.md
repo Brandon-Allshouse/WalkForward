@@ -8,6 +8,15 @@ Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one line each here, newest first. Every result is after
 costs, out of sample, at or before the research cutoff.
 
+- 2026-12-21 [overnight-intraday tug of war](research_journal/2026-12-21-tug-of-war.md): rank the universe on the
+  trailing 21-session overnight return, buy the 10 weakest at the open and sell at the close (variant: also short
+  the 10 strongest). Falsified: +3.9 / +2.0 bps a trade gross, Sharpe -0.37 / -1.03 at 1x and -1.06 / -2.42 at 2x vs
+  SPY 0.86, random entry not beaten, IC +0.008 (out-of-sample t 1.89). The overnight leg persists (IC t 4.2): an
+  untested lead. New `overnight_reversal`. Trial count 22,711.
+- 2026-12-21 [end-of-day momentum on big-move days](research_journal/2026-12-21-big-move-close.md): SPY and QQQ,
+  15:30 -> 15:59 in the day's direction when the move exceeds 1 trailing 20-session sigma, long only and
+  long/short. Falsified: +0.35 / -0.19 bps a trade gross (t 0.2 / -0.1), Sharpe -1.49 / -1.85 at 1x and -2.89 / -3.54
+  at 2x vs SPY 0.86, below random entry. New `big_move_momentum`.
 - 2026-12-21 [intraday momentum on SPY/QQQ](research_journal/2026-12-21-intraday-momentum.md): trade the last
   half hour (15:30 -> 15:59) in the direction of the first (previous close -> 10:00), long only and long/short,
   50% per ETF. Falsified: -0.6 / -0.4 bps a trade gross, -8.7 / -8.5 net at 8 bps, Sharpe -3.59 / -4.36 vs SPY
