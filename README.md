@@ -180,7 +180,10 @@ The champion's signal would reach only 0.89 with no trading costs at all, so it 
 Selling options earned the market's direction and no premium of its own. On 18 years of real index option quotes,
 seven strategies (put spreads, condors, straddles, calendars) all fell short of SPY; the premium before costs ended around 2013.
 
-Registry trial count: 27,113 at the last finished study (2026-12-22). Every study is in
+Stocks that company insiders buy jump at the next open and give nothing more over five sessions; a small rise between that
+open and the close (+27 bps over SPY before costs) is the next thing to test at real quotes.
+
+Registry trial count: 27,123 at the last finished study (2026-12-22). Every study is in
 [`docs/research_journal/`](docs/research_journal/),
 indexed in [`docs/journal.md`](docs/journal.md).
 
