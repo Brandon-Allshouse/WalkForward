@@ -71,7 +71,8 @@ CMD ["sh", "-c", "ruff check . && ruff format --check . && mypy && pytest"]
 # at /work/WalkForward, put first on PYTHONPATH for the agent's process only (walkforward/agent/runner.py).
 # Dev dependencies are installed so the agent can run the tests, ruff and mypy on its changes.
 FROM base AS agent
-ARG CLAUDE_CODE_VERSION=latest
+# Explicit, not "latest": Docker caches that layer and never updates it. It decides which model `opus` is.
+ARG CLAUDE_CODE_VERSION=2.1.354
 # gh from GitHub's official apt repository; Claude Code from Anthropic's npm package (Node 18+).
 RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates curl git gnupg nodejs npm \
