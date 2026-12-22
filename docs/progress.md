@@ -34,6 +34,11 @@
   random entry, 50/50 SPY overlays at most 0.88 (t 1.21). Intraday momentum on SPY/QQQ (`intraday_momentum`:
   first half hour predicts the last) falsified: gross -0.6 bps a trade, Sharpe -3.6 at 8 bps; the positive
   correlation (t 3.9) is a tail effect (robust t 1.2). Registry trial count 22,371.
+  2026-12-21 (late evening): end-of-day momentum on SPY/QQQ big-move days (`big_move_momentum`: beyond 1 trailing
+  sigma, 15:30 -> 15:59) falsified: gross +0.35 bps a trade, Sharpe -1.49 at 1x. Overnight-intraday tug of war
+  (`overnight_reversal`: the 10 weakest trailing-overnight names, open to close, on the `intraday_entry` harness with
+  daily bars only) falsified: IC +0.008 (t 1.89), gross +3.9 bps a trade, Sharpe -0.37 at 1x, -1.06 at 2x. Registry
+  trial count 22,711.
 - Research agent: Wed and Sun 20:00 ET on Opus, 2-3 hypotheses a run ($8 and 100 turns a run, $80 a month,
   notional on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high).
 - Open question: real stock costs (`wf costs calibrate` at 200 marketable fills).

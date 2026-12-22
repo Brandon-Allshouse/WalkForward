@@ -9,6 +9,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from walkforward.strategies.base import ParamStrategy, StrategyEnv
+from walkforward.strategies.big_move_momentum import BigMoveMomentum
 from walkforward.strategies.buy_hold import BuyAndHold
 from walkforward.strategies.calendar_window import CalendarWindow
 from walkforward.strategies.cash import Cash
@@ -19,6 +20,7 @@ from walkforward.strategies.model_strategy import ModelStrategy
 from walkforward.strategies.opening_gap import OpeningGap
 from walkforward.strategies.orb import OpeningRangeBreakout
 from walkforward.strategies.overnight import OvernightDrift
+from walkforward.strategies.overnight_reversal import OvernightReversal
 from walkforward.strategies.regime_gate import gated_class, inner_key, is_gated
 from walkforward.strategies.rsi2 import Rsi2Reversion
 from walkforward.strategies.vwap_reversion import VwapReversion
@@ -30,6 +32,7 @@ from walkforward.strategies.xs_reversal_staggered import XsReversalStaggered
 from walkforward.strategies.xs_reversal_volume import XsReversalVolume
 
 STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
+    "big_move_momentum": BigMoveMomentum,
     "buy_hold": BuyAndHold,
     "calendar_window": CalendarWindow,
     "cash": Cash,
@@ -41,6 +44,7 @@ STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
     "vwap_reversion": VwapReversion,
     "rsi2": Rsi2Reversion,
     "overnight": OvernightDrift,
+    "overnight_reversal": OvernightReversal,
     "xs_reversal": XsReversal,
     "xs_reversal_blend": XsReversalBlend,
     "xs_reversal_entry": XsReversalEntry,

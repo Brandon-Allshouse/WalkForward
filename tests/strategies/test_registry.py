@@ -39,6 +39,8 @@ def test_every_strategy_builds_with_defaults() -> None:
         "live_model",
         "calendar_window",
         "intraday_momentum",
+        "big_move_momentum",
+        "overnight_reversal",
     }
 
 

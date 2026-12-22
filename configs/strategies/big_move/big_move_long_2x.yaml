@@ -1,0 +1,22 @@
+# End-of-day momentum on big-move days, SPY and QQQ (long only, 2x costs). Pre-registered (fixed parameters, no sweep):
+# docs/research_journal/2026-12-21-big-move-close.md. Trades only when the day's move (previous close to 15:30)
+# exceeds 1 trailing 20-session standard deviation; 15:30 entry, the engine's flatten exits at the 15:59 open.
+name: big_move_long_2x
+description: "SPY and QQQ, long the last half hour when the day is up more than 1 trailing daily sigma."
+strategy: big_move_momentum
+params:
+  vol_sessions: 20
+  threshold: 1.0
+  entry_minutes_before_close: 30
+  weight: 0.5
+  allow_short: false
+symbols: SPY,QQQ
+timeframe: 1Min
+feed: sip
+start: 2016-05-02
+end: 2026-06-18           # the last session before the 2026-12-21 research cutoff, pinned
+warmup_sessions: 22       # 20 daily returns ending the previous session, with one to spare
+seed: 7
+portfolio: {max_position_fraction: 0.5, intraday_flatten_minutes_before_close: 1, shorting_enabled: false}
+costs: {multiplier: 2.0}
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

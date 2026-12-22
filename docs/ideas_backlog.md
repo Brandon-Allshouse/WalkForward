@@ -97,6 +97,14 @@ the entry's name.
   -41%, worst day -6 to -9%, negative at 2x costs: concentration amplifies gapped-through stops and
   participation costs without adding edge.
 
+## Time of day
+- ~~SPY/QQQ last half hour on big-move days~~ and ~~stock intraday reversal of trailing overnight returns~~: both
+  falsified 2026-12-21 (journals 2026-12-21-big-move-close, 2026-12-21-tug-of-war).
+- Overnight persistence: hold the names with the strongest trailing 21-session overnight return only overnight (close to
+  open). Seen while checking the tug of war (IC t 4.2 out of sample, +10.5 bps a night gross for the top 10 vs +3.7
+  for the bottom 10), so it is not a fresh hypothesis: it needs its own pre-registration, and 8 bps a round trip leaves
+  ~2.5 bps, 16 bps nothing. More promising where costs are lower or as an entry-timing overlay.
+
 ## Regime gates (`gated_<strategy>`; journal 2026-12-18-regime-filters)
 - ~~Fixed risk-on gates on the champion and ORB~~ (tested 2026-12-18, 16 gated walk-forwards at 1x and 2x):
   7 of 8 gates lower the reversal's Sharpe; none rescues ORB. Only SPY's volatility rank (< 80th percentile of
