@@ -8,6 +8,9 @@ Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one line each here, newest first. Every result is after
 costs, out of sample, at or before the research cutoff.
 
+- 2026-12-22 [company insiders buying their own stock](research_journal/2026-12-22-insider-purchases.md): 5,414 purchases of $100,000 or more in mid and
+  small caps, bought at the first close after the filing, held five sessions. Falsified: +3.7 bps over similar stocks before 17.7 bps of costs (net t -0.54).
+  The rise is in the next opening price (+112 bps). Lead: open to close +27 bps over SPY before costs (t 5.88), to be tested at real quotes.
 - 2026-12-22 [seven index option strategies](research_journal/2026-12-22-options-strategies.md): 18 years of real end-of-day quotes on SPY, QQQ and
   IWM. All falsified: the best, a put spread sold at 45 days and closed at 21, has Sharpe 0.49 vs SPY 0.56 and adds nothing beyond SPY (t -0.42).
   The premium before costs was real in 2008-2013 (t 3.6) and is zero since. Index options closed.

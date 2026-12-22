@@ -65,6 +65,8 @@
   on read. Registry trial count 27,092.
   2026-12-22 (morning): seven defined-risk option strategies on 18 years of real index option quotes, all falsified (best 0.49 vs
   SPY 0.56). Registry trial count 27,113.
+  2026-12-22 (midday): insider purchases (Form 4) held five sessions falsified; from the next open to the close they gain 27 bps over
+  SPY before costs (exploratory), to be tested at real quotes. Registry trial count 27,123.
 - Research agent: Wed and Sun 20:00 ET on Opus, 2-3 hypotheses a run ($8 and 100 turns a run, $80 a month,
   notional on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high).
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.354),

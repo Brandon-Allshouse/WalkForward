@@ -5,7 +5,7 @@ and `docs/journal.md` the results. Every item here runs under the same rules as 
 (SPEC §2): written hypothesis and falsification rule before any real-data run, walk-forward, 1x and
 2x costs, every run in the registry, no holdout, a journal entry even when it fails.
 
-Where we stand (2026-12-22): 34 finished studies in the journal (and 11 feature-family ablations), nothing beats SPY
+Where we stand (2026-12-22): 35 finished studies in the journal (and 11 feature-family ablations), nothing beats SPY
 after costs and deflation.
 The champion (5-day reversal; phase-averaged walk-forward Sharpe 0.43 at 1x costs on the corrected top-100 list,
 0.68 on the original one) is positive but below SPY (0.86) over 2018-2026. The
@@ -59,6 +59,7 @@ None left: every row was tested (tables above and below).
 | Orders that wait at the bid, 30-minute model | Falsified: the missed orders are the winners; line closed | 2026-12-22-passive-orders |
 | Selling short-dated options (index history, real SPY put spreads) | Falsified: market direction, not a premium; $1,000 is too small | 2026-12-22-options |
 | Seven index option strategies, SPY, QQQ and IWM, 2008-2025 | Falsified: none beats or adds to SPY after costs; no premium even before costs since 2014 | 2026-12-22-options-strategies |
+| Insider purchases (SEC Form 4), first close after the filing, five sessions | Falsified: the rise is over by then | 2026-12-22-insider-purchases |
 | What the opening auction costs | About 5.5 bps a side in the top tier. Even without costs the champion only equals SPY (0.89 vs 0.85) | 2026-12-22-opening-auction-cost |
 | Wrong daily closes in the vendor's bars | 779 corrected on read | 2026-12-22-daily-closes |
 
@@ -67,8 +68,9 @@ None left: every row was tested (tables above and below).
 |---|---|
 | An opening multiplier per tier in the cost table (1.0 for $100M a day and up, only for auction orders) | Proposed by 2026-12-22-opening-auction-cost; today's 4.5 is too harsh for auctions. Not urgent: strategies are studied at the close |
 | Costs of volatile large caps | The intraday table prices a random large cap (7.3 bps a round trip); the stocks the 30-minute model picked cost 9.8. The next intraday study needs a volatility column or real quotes at its own trades |
+| Insider purchases from the open to the close | +27 bps over SPY before costs, t 5.88, positive every year, found while looking. Needs real quotes at the open for these stocks and matched controls |
 | Options on single stocks around earnings | The index result says nothing about single stocks. We have the filing dates. DoltHub's free quotes look too thin (a first probe: missing days, no weekly expiries, most queries time out); Alpaca's option trades from 2024 are the other free source. Data check first |
-| New information instead of new uses of price bars | 34 studies of prices, volumes and filing dates found no edge that survives costs. Candidates: insider purchases (SEC Form 4), analyst estimates, short interest. Each needs its own data check first |
+| New information instead of new uses of price bars | 34 studies of prices, volumes and filing dates found no edge that survives costs. Insider purchases were the first try; next candidates: analyst estimates, short interest. Each needs its own data check first |
 
 ## Then: builds that open new edges (days each)
 | Item | What it needs | First test once built |
