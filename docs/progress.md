@@ -58,6 +58,11 @@
   only one that beats random picks; its 8.1 bps equal its costs) and an aggressive earnings-morning experiment. Built for
   them: the broad universe, its earnings filings, costs by liquidity and by time of day, and strategies that trade only at
   the close (last sections below). Registry trial count 26,971.
+  2026-12-22 (early morning): selling options falsified (weekly put index 0.26 vs SPY 0.55 since 2006; real SPY put spreads are
+  market direction). The opening auction costs about 5.5 bps a side, but the champion's signal reaches only 0.89 without any
+  costs, against SPY's 0.85: it stays on paper as a reference, not as a candidate. Orders that wait at the bid
+  don't save the 30-minute model (0.01 vs 0.80): the winners leave without them. 779 wrong vendor closes corrected
+  on read. Registry trial count 27,113.
 - Research agent: Wed and Sun 20:00 ET on Opus, 2-3 hypotheses a run ($8 and 100 turns a run, $80 a month,
   notional on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high).
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.354),
@@ -1476,3 +1481,13 @@ Data only, no study was run. Full report: `docs/earnings_coverage.md`.
   earnings mornings.
 - **Results:** four studies, all falsified (journals 2026-12-22-*).
 - **Paper accounts:** `.env.example` has places for three $1,000 accounts (day, aggressive, week). Nothing trades on them.
+
+## Data corrections and early-morning studies (2026-12-22)
+
+- **Wrong vendor closes:** `data/close_fixes.py` with `configs/daily_close_fixes.csv` (both protected). Applied by `BarCache` to daily SIP
+  bars; the files stay raw. A missing table stops the run.
+- **Test that failed on Linux:** the pinned hash of `system.yaml` was the Windows one (paths are hashed with the platform's separator). Both are
+  pinned now. The suite is run in the Linux image before every handover.
+- **Known, not corrected:** vendor dividends missing in the test years (SPY 2018-06-15, SBUX 2018-11-14).
+- **Accounts:** Alpaca says it has no cash accounts; under $2,000 it is a "limited margin" account. The settled-cash rule in the $1,000 studies is stricter than that.
+- **Data:** `data/options/`, `data/opening_auction/`, `data/official_closes/`, `data/passive_orders/` (git-ignored).

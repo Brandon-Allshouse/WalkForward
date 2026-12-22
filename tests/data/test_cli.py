@@ -7,7 +7,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
-from tests.data.conftest import set_cell
+from tests.data.conftest import empty_close_fixes, set_cell
 from tests.data.mock_api import MockApi, make_context
 from walkforward.cli import app
 from walkforward.data import cli as data_cli
@@ -22,6 +22,7 @@ def api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> MockApi:
     mock = MockApi()
     monkeypatch.setattr(data_cli, "_context", lambda offline: make_context(tmp_path, mock, offline=offline))
     monkeypatch.chdir(tmp_path)
+    empty_close_fixes(tmp_path)
     return mock
 
 

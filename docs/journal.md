@@ -8,6 +8,17 @@ Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one line each here, newest first. Every result is after
 costs, out of sample, at or before the research cutoff.
 
+- 2026-12-22 [orders that wait, for the 30-minute model](research_journal/2026-12-22-passive-orders.md): its 2,477 signals bought with a limit at the
+  real SIP bid. Falsified: +0.1 bps a signal (SE 4.0), Sharpe 0.01 vs SPY 0.80; market orders at real quotes -1.7 bps. 85% fill, but the filled ones move +0.8
+  bps and the missed ones +50.7. The real round trip was 9.8 bps, not the 7.3 charged. Even free fills at the midpoint give 0.75: line closed.
+- 2026-12-22 [selling short-dated options](research_journal/2026-12-22-options.md): Cboe's weekly put-selling index against SPY 2006-2026, and 524 real
+  SPY put spreads from 2024, five sessions. Falsified: Sharpe 0.26 vs 0.55 (paired t -2.47) and 0.35 / -0.12 at 1x / 2x vs 1.06; without market
+  exposure -$2.7 a trade before costs [-13.5, +8.1]. $1,000 is too small (one $5 spread risks half of it). Not pursued.
+- 2026-12-22 [what the opening auction costs](research_journal/2026-12-22-opening-auction-cost.md): a measurement. A $10,000 order in the auction of a
+  top-100 stock costs about 5.5 bps a side by rule, not the 27 charged; a day order filled at the first quotes, as the paper champion sends it, about 15.
+  The champion's signal at the open restates to 0.63 / 0.37 at 6 bps, 0.25 / -0.40 at 15, and 0.89 with no costs at all, vs SPY 0.85: no cost makes it a winner.
+- 2026-12-22 [wrong daily closes](research_journal/2026-12-22-daily-closes.md): 1,164 of 3.98 million cached closes are over 30 bps from the official price,
+  half of them on four days of March 2020. 779 confirmed by two sources are corrected on read. No verdict changes.
 - 2026-12-22 [short-term momentum in mid caps](research_journal/2026-12-22-short-term-momentum.md): last month's winners with unusually
   heavy trading, held six sessions, close to close (`short_term_momentum`). Falsified: Sharpe 0.05 / -0.14 at 1x / 2x vs SPY 0.86, paired
   t -2.84; the picks did worse than the average mid cap before costs (-14 bps a hold, t -1.13).

@@ -171,11 +171,15 @@ ranker on ETFs, held to the close or with a scaled exit; and the weak leads comb
 | First close above a one-year range, mid caps, six sessions | −0.17 / −0.44 |
 | 30-minute model, $1,000 cash account | 0.08 / −0.60 |
 | Aggressive: earnings-morning gap-ups, two positions | 0.10 / −0.13 |
+| Selling SPY put spreads, five sessions (2024 on; SPY 1.06) | 0.35 / −0.12 |
+| 30-minute model with orders that wait at the bid, at real quotes | 0.01 / −0.48 |
 
-The 30-minute model is the only new one whose picks beat random ones: it earns 8.1 bps a trade and pays 7.3. For the
-champion, everything depends on what the opening auction really costs, which isn't measured yet.
+The 30-minute model is the only new one whose picks beat random ones: it earns 8.1 bps a trade and pays 7.3.
+At real quotes that cost was 9.8, and orders that wait for a better price miss the winners, so this line is closed.
+The champion's signal would reach only 0.89 with no trading costs at all, so it stays on paper as a reference.
+Selling options earned the market's direction and no premium of its own.
 
-Registry trial count: 26,971 at the last finished study (2026-12-22). Every study is in
+Registry trial count: 27,113 at the last finished study (2026-12-22). Every study is in
 [`docs/research_journal/`](docs/research_journal/),
 indexed in [`docs/journal.md`](docs/journal.md).
 

@@ -9,6 +9,7 @@ import httpx
 import pytest
 from typer.testing import CliRunner
 
+from tests.data.conftest import empty_close_fixes
 from tests.data.mock_api import SECRETS, MockNewsApi, article
 from walkforward.cli import app
 from walkforward.data import news_cli
@@ -98,6 +99,7 @@ def test_resolve_symbols_uses_the_system_config(tmp_path: Path, monkeypatch: pyt
     (tmp_path / "configs").mkdir()
     shutil.copy(repo / "configs" / "system.yaml", tmp_path / "configs" / "system.yaml")
     monkeypatch.chdir(tmp_path)  # `core` needs no cached data
+    empty_close_fixes(tmp_path)
     symbols = news_cli._resolve_symbols("core")
     assert "SPY" in symbols
     assert news_cli._resolve_symbols("aapl, msft") == ["AAPL", "MSFT"]

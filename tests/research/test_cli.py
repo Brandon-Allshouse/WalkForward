@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 from datetime import date
 from pathlib import Path
 
@@ -123,9 +124,19 @@ def test_existing_configs_keep_their_hashes() -> None:
     for name, expected in known.items():
         assert config_hash(load_run_config(root / "strategies" / f"{name}.yaml")) == expected
     system = load_config(root / "system.yaml", SystemConfig)
-    assert config_hash(system) == "208e277f8fe76a67bfe5f6d1cee2abd08fed5733909372fc0ed24d33e37c708e"
+    # the system config holds paths, which are written with the platform's separator
+    windows = os.name == "nt"
+    assert config_hash(system) == (
+        "208e277f8fe76a67bfe5f6d1cee2abd08fed5733909372fc0ed24d33e37c708e"
+        if windows
+        else "42b13c54676d2c2ad1612d2ad74fe39bc423f1f892acad0f2d33010164e2de90"
+    )
     resolved = resolve(load_run_config(root / "strategies" / "xs_reversal.yaml"), system, date(2026, 12, 21))
-    assert resolved.hash == "c4265eb1765fb3fdbc2ddd151681e1cf7c6185f6b5a7c77fbb39ca6145de3f45"
+    assert resolved.hash == (
+        "c4265eb1765fb3fdbc2ddd151681e1cf7c6185f6b5a7c77fbb39ca6145de3f45"
+        if windows
+        else "a816c4ef91de940009e5ab03a5181d59d4a08ce09d7bdbed930ca8c8605b2cce"
+    )
 
 
 def test_walk_forward_command(env: SystemConfig, tmp_path: Path) -> None:
