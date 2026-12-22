@@ -177,7 +177,8 @@ ranker on ETFs, held to the close or with a scaled exit; and the weak leads comb
 The 30-minute model is the only new one whose picks beat random ones: it earns 8.1 bps a trade and pays 7.3.
 At real quotes that cost was 9.8, and orders that wait for a better price miss the winners, so this line is closed.
 The champion's signal would reach only 0.89 with no trading costs at all, so it stays on paper as a reference.
-Selling options earned the market's direction and no premium of its own.
+Selling options earned the market's direction and no premium of its own. On 18 years of real index option quotes,
+seven strategies (put spreads, condors, straddles, calendars) all fell short of SPY; the premium before costs ended around 2013.
 
 Registry trial count: 27,113 at the last finished study (2026-12-22). Every study is in
 [`docs/research_journal/`](docs/research_journal/),

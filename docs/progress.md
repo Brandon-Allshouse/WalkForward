@@ -62,7 +62,9 @@
   market direction). The opening auction costs about 5.5 bps a side, but the champion's signal reaches only 0.89 without any
   costs, against SPY's 0.85: it stays on paper as a reference, not as a candidate. Orders that wait at the bid
   don't save the 30-minute model (0.01 vs 0.80): the winners leave without them. 779 wrong vendor closes corrected
-  on read. Registry trial count 27,113.
+  on read. Registry trial count 27,092.
+  2026-12-22 (morning): seven defined-risk option strategies on 18 years of real index option quotes, all falsified (best 0.49 vs
+  SPY 0.56). Registry trial count 27,113.
 - Research agent: Wed and Sun 20:00 ET on Opus, 2-3 hypotheses a run ($8 and 100 turns a run, $80 a month,
   notional on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high).
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.354),
