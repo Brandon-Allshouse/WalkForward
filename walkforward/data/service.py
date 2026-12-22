@@ -8,8 +8,9 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 from collections.abc import Callable, Iterator, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -21,7 +22,7 @@ from walkforward.data.adjustments import action_dates
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.cache import BarCache, FetchReport, dataset_name
 from walkforward.data.calendar import MarketCalendar
-from walkforward.data.corporate_actions import ActionStore, CacheMissError
+from walkforward.data.corporate_actions import ActionStore, CacheMissError, InheritedActionStore
 from walkforward.data.manifest import Manifest
 from walkforward.data.quality import QualityReport, check_bars, load_allowlist
 from walkforward.data.ratelimit import RateLimiter
@@ -50,6 +51,7 @@ class DataContext:
     alpaca_http: alpaca.AlpacaHttp | None = None
     web: httpx.Client | None = None
     now: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
+    universe: str | None = None  # the broad-universe band in use, "us_broad:mid" (`bind_universe`)
 
     def close(self) -> None:
         if self.alpaca_http is not None:
@@ -114,14 +116,71 @@ def open_data(
 
 
 # ---------------------------------------------------------------- symbols
+BAND_SPEC = re.compile(r"^(?P<band>(?P<name>[a-z][a-z0-9_]*):(?P<key>[a-z][a-z0-9_]*))(?P<core>\+core)?$")
+
+
+def _bound(ctx: DataContext) -> str | None:
+    """The bound band. Callers also pass stand-ins with only a root: those read the top-100 universe."""
+    band: str | None = getattr(ctx, "universe", None)
+    return band
+
+
 def universe_path(ctx: DataContext) -> Path:
-    return ctx.root / "universe" / "universe.parquet"
+    """The membership file in use: the top-100 universe, or the broad band `ctx` is bound to."""
+    folder = ctx.root / "universe"
+    bound = _bound(ctx)
+    if bound is None:
+        return folder / "universe.parquet"
+    name, band = bound.split(":")
+    return folder / name / f"{band}.parquet"
+
+
+def load_endings(ctx: DataContext) -> pd.DataFrame | None:
+    """How the bound band's finished tickers ended (`data/endings.py`); None for the top-100 universe."""
+    if _bound(ctx) is None:
+        return None
+    path = universe_path(ctx).with_name("endings.parquet")
+    if not path.exists():
+        raise FileNotFoundError("no endings table: run `wf universe broad endings`")
+    return pd.read_parquet(path)
+
+
+def bind_universe(ctx: DataContext, spec: str) -> DataContext:
+    """`ctx` reading the membership file that a run's `symbols` name (`us_broad:mid`, `us_broad:mid+core`).
+
+    Other specs keep the top-100 universe. Symbols and membership must come from one universe, and callers
+    of `universe_path` don't see the spec: `resolve_symbols` refuses a context bound to another one.
+    A band's context also reads the actions filed under its members' earlier tickers.
+    """
+    m = BAND_SPEC.match(spec.strip().lower())
+    plain = ctx.actions.base if isinstance(ctx.actions, InheritedActionStore) else ctx.actions
+    out = replace(ctx, universe=m["band"] if m else None, actions=plain)
+    path = universe_path(out)
+    if m is None or not path.exists():
+        return out  # no band, or not built: `resolve_symbols` says so
+    inherited = pd.read_parquet(path.with_name("inherited_actions.parquet"))
+    fixes = pd.read_parquet(path.with_name("action_fixes.parquet"))
+    return replace(out, actions=InheritedActionStore(plain, inherited, fixes))
 
 
 def resolve_symbols(ctx: DataContext, spec: str) -> list[str]:
     """`core`, `universe` (every symbol ever a member), `universe+core`, `members+core` (the latest
-    month's members plus the core ETFs: for live sleeves only, it isn't point-in-time), or a list."""
+    month's members plus the core ETFs: for live sleeves only, it isn't point-in-time), a broad-universe
+    band (`us_broad:mid`, `us_broad:mid+core`: needs `bind_universe`), or a list."""
     key = spec.strip().lower()
+    band = BAND_SPEC.match(key)
+    if (band["band"] if band else None) != _bound(ctx):
+        raise ValueError(
+            f"symbols {spec!r} need the data context bound to that universe (it uses "
+            f"{_bound(ctx) or 'the top-100 universe'}): open it with service.bind_universe"
+        )
+    if band:
+        path = universe_path(ctx)
+        if not path.exists():
+            raise FileNotFoundError(f"no {band['band']} universe: run `wf universe broad build`")
+        return sorted(
+            set(pd.read_parquet(path)["symbol"]) | set(ctx.config.universe.core if band["core"] else ())
+        )
     if key == "core":
         return list(ctx.config.universe.core)
     if key == "members+core":

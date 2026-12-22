@@ -1,0 +1,24 @@
+# Pre-registered (fixed parameters, no sweep): docs/research_journal/2026-12-22-short-term-momentum.md
+name: short_term_momentum_mid
+description: "Last month's winners with the highest relative volume, mid caps (ranks 101-500), six closes. Costs 1x."
+strategy: short_term_momentum
+params:
+  formation_sessions: 21
+  volume_base_sessions: 252
+  winner_fraction: 0.2
+  hold_sessions: 6          # 7 would end in the engine's forced sale at the open
+  n_per_session: 5
+  gross: 1.0
+  min_price: 10.0
+  max_gap_sessions: 20      # as in configs/universe/us_broad.yaml
+symbols: us_broad:mid
+timeframe: 1Day
+feed: sip
+start: 2017-01-03           # the first session with a year of bars before it
+end: 2026-06-18             # the last session before the research cutoff, pinned
+warmup_sessions: 252
+seed: 7
+intraday_entry: {minutes: 2, feed: sip, clock_symbol: SPY}   # daily bars as open and close points
+portfolio: {shorting_enabled: false, net_pending_sells: true, max_holding_days: 7}   # over 5: research only
+costs: {tiers_file: configs/costs/us_stocks.yaml, multiplier: 1.0}
+walk_forward: {train_months: 16, test_months: 6, select_by: sharpe}   # nothing to train: tests start 2018-05-03

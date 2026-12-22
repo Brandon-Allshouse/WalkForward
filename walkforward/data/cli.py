@@ -16,6 +16,7 @@ from walkforward.config import load_system_config
 from walkforward.data import service
 from walkforward.data.adjustments import action_dates
 from walkforward.data.bars import Feed, Timeframe
+from walkforward.data.broad_cli import broad_app
 from walkforward.data.cache import BudgetExceededError
 from walkforward.data.corporate_actions import CacheMissError
 from walkforward.data.sources.base import SourceError
@@ -24,6 +25,7 @@ from walkforward.secrets import MissingSecretError, load_secrets
 
 data_app = typer.Typer(help="Cached market data: status and quality.", no_args_is_help=True)
 universe_app = typer.Typer(help="Point-in-time stock universe.", no_args_is_help=True)
+universe_app.add_typer(broad_app, name="broad")
 
 # Expected failures: print the message (never a traceback with secrets in scope) and exit 1.
 _USER_ERRORS = (
@@ -67,7 +69,9 @@ def _parse_date(value: str | None, default: Callable[[], date]) -> date:
     return default() if value is None else date.fromisoformat(value)
 
 
-UniverseOpt = Annotated[str, typer.Option("--universe", help="core, universe, or comma-separated symbols.")]
+UniverseOpt = Annotated[
+    str, typer.Option("--universe", help="core, universe, us_broad:<band>, or comma-separated symbols.")
+]
 TimeframeOpt = Annotated[Timeframe, typer.Option("--timeframe", help="Bar size.")]
 FeedOpt = Annotated[
     Feed, typer.Option("--feed", help="sip (full market), iex (live feed), yfinance (daily).")
@@ -87,7 +91,7 @@ def fetch(
 ) -> None:
     """Fetch historical bars (and corporate actions) into the local cache; re-runs fetch only gaps."""
     with _session(offline=False) as ctx:
-        symbols = service.resolve_symbols(ctx, universe)
+        symbols = service.resolve_symbols(service.bind_universe(ctx, universe), universe)
         first = _parse_date(start, lambda: ctx.cache.history_start.get(feed, date(2016, 1, 1)))
         last = _parse_date(end, _today)
         summary = service.fetch(ctx, symbols, first, last, timeframe, feed)
@@ -127,7 +131,7 @@ def quality(
 ) -> None:
     """Data-quality report over cached data (no network). Exits 1 if there are errors."""
     with _session(offline=True) as ctx:
-        symbols = service.resolve_symbols(ctx, universe)
+        symbols = service.resolve_symbols(service.bind_universe(ctx, universe), universe)
         first = _parse_date(start, lambda: ctx.cache.history_start.get(feed, date(2016, 1, 1)))
         last = _parse_date(end, _today)
         report = service.quality(ctx, symbols, first, last, timeframe, feed)

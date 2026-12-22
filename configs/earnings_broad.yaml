@@ -1,0 +1,36 @@
+# Earnings filings for the mid/small-cap universe, delisted companies included (`wf earnings broad
+# map|fetch|status`, walkforward/data/earnings_broad.py; validated by BroadConfig). A separate store: the
+# nightly refresh and data/earnings (configs/earnings.yaml) don't use this file.
+
+earnings_config: configs/earnings.yaml        # User-Agent, SEC request rate, retries, verified cik_overrides
+cik_fixes: configs/earnings_cik_fixes.yaml    # hand-checked CIK changes; replace a ticker's overrides here only
+store_dir: data/earnings_broad                # git-ignored
+bars_dir: data/bars/sip/1Day                  # cached daily bars, read only: whose bars a reused ticker shows
+archive_requests_per_second: 0.5              # web.archive.org (SEC's ticker file, one copy a month)
+archive_timeout_seconds: 120
+evidence_max_age_days: 7                      # a company index older than this is read again
+shards: 64                                    # companies are fetched in this many groups
+
+# How much evidence a ticker -> CIK mapping needs (walkforward/data/cik_map.py).
+mapping:
+  min_families: 2          # independent kinds of evidence: SEC ticker lists, full text, name, file names, Form 25
+  start_gap_days: 150      # first report may come this long after the first bar
+  end_gap_days: 200        # last report may come this long before the last bar
+  form25_before_days: 30   # a Form 25 this long before the last bar still counts ...
+  form25_after_days: 45    # ... or this long after it
+  recent_years: 3          # full text ("(NYSE: XYZ)" / "(NASDAQ: XYZ)") and file names: the listing's last N years
+  fulltext_forms: "8-K,6-K,10-K"
+  fulltext_min_count: 3
+  fulltext_min_share: 0.5  # the company must have this share of the matching documents
+  docs_min_count: 2        # filings whose file name starts with the ticker
+  succession_days: 200     # an 8-K12B this close to a change of company marks a holding-company reorganisation
+  alive_within_days: 30    # a last bar this recent is a live ticker
+  # Whose bars a reused ticker shows, when both companies were filing at the time.
+  archive_static_until: 2019-05-31  # SEC's ticker file barely changed before this ...
+  archive_static_days: 650          # ... so a change can be this much older than the file shows
+  archive_lag_days: 75              # the same for later files
+  twin_min_days: 20                 # days on which the new company's older ticker must have the same closes
+  twin_min_share: 0.95
+  break_gap_days: 10                # a longer hole in the bars separates two companies
+  break_min_volume: 1000            # bars with less volume are carried-forward prices, not trading
+  break_price_ratio: 1.6            # so does an overnight move this large

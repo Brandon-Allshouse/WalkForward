@@ -1,0 +1,23 @@
+# Pre-registered (fixed parameters, no sweep): docs/research_journal/2026-12-21-small-cap-earnings-drift.md
+name: earnings_drift_mid_close_2x
+description: "Post-earnings drift on mid caps (ranks 101-500), bought and sold at the close, hold 4 sessions. Costs 2x."
+strategy: earnings_drift_moc
+params:
+  min_excess_reaction: 0.03
+  hold_sessions: 4          # 5 would end in the engine's forced exit at the open
+  max_positions: 10
+  weight: 0.10
+  min_price: 10.0
+  market_symbol: SPY
+  earnings_config: configs/earnings_broad_store.yaml
+symbols: us_broad:mid
+timeframe: 1Day
+feed: sip
+start: 2016-05-02
+end: 2026-06-18           # the last session before the research cutoff, pinned
+warmup_sessions: 10
+seed: 7
+intraday_entry: {minutes: 2, feed: sip, clock_symbol: SPY}   # daily bars as open and close points
+portfolio: {shorting_enabled: false, net_pending_sells: true}
+costs: {tiers_file: configs/costs/us_stocks.yaml, multiplier: 2.0}
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

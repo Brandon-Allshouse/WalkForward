@@ -12,8 +12,9 @@ import pytest
 from tests.data.mock_api import NOW, MockApi, config_for, make_context
 from walkforward.data import service
 from walkforward.data.bars import Feed, Timeframe
-from walkforward.data.corporate_actions import CacheMissError
+from walkforward.data.corporate_actions import FIX_COLUMNS, CacheMissError
 from walkforward.data.sources.alpaca import AlpacaBarSource
+from walkforward.data.sources.base import ACTION_COLUMNS
 from walkforward.data.sources.yfinance import YFinanceBarSource
 from walkforward.secrets import MissingSecretError, Secrets
 
@@ -143,3 +144,54 @@ def test_universe_pipeline_online_then_offline(tmp_path: Path) -> None:
 
 def test_universe_summary_empty() -> None:
     assert "Empty" in service.universe_summary(pd.DataFrame(), 0)
+
+
+def test_broad_bands_need_a_bound_context(tmp_path: Path) -> None:
+    """Symbols and membership always come from the same universe, or nothing resolves."""
+    ctx = make_context(tmp_path, MockApi(), offline=True)
+    default = service.universe_path(ctx)
+    assert default == tmp_path / "universe" / "universe.parquet"
+    band = service.bind_universe(ctx, "us_broad:mid")
+    assert service.universe_path(band) == tmp_path / "universe" / "us_broad" / "mid.parquet"
+    assert service.universe_path(ctx) == default  # binding is a copy
+    with pytest.raises(FileNotFoundError, match="wf universe broad build"):
+        service.resolve_symbols(band, "us_broad:mid")
+    for path, symbol in ((default, "BIG"), (service.universe_path(band), "MID")):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        pd.DataFrame({"symbol": [symbol], "effective_date": [date(2016, 2, 1)]}).to_parquet(path)
+    moved = pd.DataFrame(
+        [("1", "MID", date(2016, 3, 1), "split", 2.0, 0.0, "")], columns=list(ACTION_COLUMNS)
+    )
+    moved.to_parquet(service.universe_path(band).with_name("inherited_actions.parquet"))
+    fixes = [("9", "MID", date(2016, 3, 2), "dividend", "drop")]
+    pd.DataFrame(fixes, columns=list(FIX_COLUMNS)).to_parquet(
+        service.universe_path(band).with_name("action_fixes.parquet")
+    )
+    band = service.bind_universe(ctx, "us_broad:mid")
+    assert list(band.actions.read(["MID"])["ratio"]) == [2.0]
+    assert service.bind_universe(band, "universe").actions is ctx.actions  # the top-100 universe is as before
+    assert service.resolve_symbols(band, "us_broad:mid") == ["MID"]
+    core = service.resolve_symbols(service.bind_universe(ctx, "US_Broad:mid+core"), "US_Broad:mid+core")
+    assert "MID" in core
+    assert "SPY" in core
+    for wrong_ctx, spec in (
+        (ctx, "us_broad:mid"),
+        (band, "us_broad:small"),
+        (band, "universe"),
+        (band, "SPY"),
+    ):
+        with pytest.raises(ValueError, match="bind_universe"):
+            service.resolve_symbols(wrong_ctx, spec)
+    for spec in ("core", "universe", "SPY,QQQ", "members+core"):
+        assert service.bind_universe(ctx, spec).universe is None
+    assert service.resolve_symbols(ctx, "universe") == ["BIG"]
+    assert service.load_endings(ctx) is None
+    with pytest.raises(FileNotFoundError, match="wf universe broad endings"):
+        service.load_endings(band)
+    ended = pd.DataFrame(
+        {"symbol": ["MID"], "last_session": [date(2016, 3, 1)], "cause": "calm", "loss": 0.0}
+    )
+    ended.to_parquet(service.universe_path(band).with_name("endings.parquet"))
+    loaded = service.load_endings(band)
+    assert loaded is not None
+    pd.testing.assert_frame_equal(loaded, ended)

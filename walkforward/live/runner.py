@@ -109,7 +109,7 @@ class SleeveRunner:
             self.dir / "oms.sqlite", broker, sleeve=cfg.name, strategy_version=self.version, now=now
         )
         self.risk = RiskManager(cfg.risk)
-        self.pcfg = run.resolved_portfolio(system.portfolio)
+        self.pcfg = run.trading_portfolio(system.portfolio)  # refuses research-only holds
         self.intraday = run.timeframe.is_intraday
         self.ready = False
         self._last_reconcile: datetime | None = None

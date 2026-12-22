@@ -11,10 +11,10 @@ from tests.engine.conftest import CAL, Scripted, bars_from, daily, minutes, once
 from walkforward.config import CostConfig, ExecutionConfig, PortfolioConfig
 from walkforward.data.bars import Timeframe
 from walkforward.data.sources.base import ACTION_COLUMNS
-from walkforward.engine.backtest import Backtest, BacktestResult
+from walkforward.engine.backtest import Backtest, BacktestResult, Ending
 from walkforward.engine.costs import DefaultCostModel
 from walkforward.engine.dataview import DataView, LookaheadError
-from walkforward.engine.orders import Order, OrderStatus, OrderType, Side, TimeInForce
+from walkforward.engine.orders import ExitReason, Order, OrderStatus, OrderType, Side, TimeInForce
 from walkforward.strategies.base import Context, Decision
 from walkforward.strategies.buy_hold import BuyAndHold
 
@@ -516,3 +516,168 @@ def test_net_pending_sells_ignored_by_benchmarks_and_needs_long_only() -> None:
     assert r.portfolio.quantity("SPY") > 0
     with pytest.raises(ValueError, match="long-only"):
         PortfolioConfig(net_pending_sells=True, shorting_enabled=True)
+
+
+# ---------------------------------------------------------------- tickers that stop trading
+def dying(reused: bool = False) -> pd.DataFrame:
+    """X stops after the 4th session at $20 (and maybe comes back at $80 as another company); SPY trades on."""
+    frames = [daily("SPY", DAYS[:8], [100.0] * 8), daily("X", DAYS[:4], [10.0, 10.0, 10.0, 20.0])]
+    if reused:
+        frames.append(daily("X", DAYS[6:8], [80.0, 80.0]))
+    return pd.concat(frames).sort_index()
+
+
+@pytest.mark.parametrize(("loss", "price"), [(0.0, 20.0), (0.3, 14.0), (1.0, 0.0)])
+def test_a_dead_ticker_is_settled_at_its_last_close_less_the_loss(loss: float, price: float) -> None:
+    strategy = Scripted(once(Order("X", Side.BUY, 100)))
+    r = Backtest(strategy, dying(), cost_model=FREE, endings={"X": [Ending(DAYS[3], loss)]}).run()
+    out = r.portfolio.fills[-1]
+    assert (out.reason, out.side, out.quantity) == (ExitReason.DELISTED, Side.SELL, 100)
+    assert out.price == pytest.approx(price)
+    assert out.timestamp == pd.Timestamp(DAYS[4].isoformat(), tz="America/New_York").tz_convert("UTC")
+    assert not r.portfolio.positions
+    # nothing is known on the last session itself: the loss is booked on the next one
+    equity = r.equity["equity"].tolist()
+    assert equity[3] == pytest.approx(101_000)
+    assert equity[4:] == pytest.approx([100_000 + 100 * (price - 10)] * 4)
+
+
+def test_a_short_gains_nothing_from_a_failure() -> None:
+    r = Backtest(
+        Scripted(once(Order("X", Side.SELL, 100))),
+        dying(),
+        portfolio=PortfolioConfig(shorting_enabled=True),
+        cost_model=DefaultCostModel(CostConfig(half_spread_bps=0.0, borrow_fee_annual=0.0)),
+        endings={"X": [Ending(DAYS[3], 1.0)]},
+    ).run()
+    assert r.portfolio.fills[-1].price == 20.0
+    assert r.final_equity == pytest.approx(99_000)
+
+
+def test_an_open_order_does_not_reach_the_next_company_with_the_ticker() -> None:
+    """The exit is sent on the last session and can't fill before the ticker is reused at $80."""
+
+    def trade(ctx: Context, data: DataView) -> Decision:
+        if ctx.session == DAYS[0]:
+            return [Order("X", Side.BUY, 100)]
+        if ctx.session == DAYS[3]:
+            return [Order("X", Side.SELL, 100, tif=TimeInForce.GTC)]
+        return None
+
+    def final(endings: dict[str, list[Ending]] | None) -> float:
+        return (
+            Backtest(Scripted(trade), dying(reused=True), cost_model=FREE, endings=endings).run().final_equity
+        )
+
+    assert final(None) == pytest.approx(107_000)  # the fault: "sold" at the new company's price
+    r = Backtest(
+        Scripted(trade), dying(reused=True), cost_model=FREE, endings={"X": [Ending(DAYS[3], 0.0)]}
+    ).run()
+    assert r.final_equity == pytest.approx(101_000)
+    assert [f.reason for f in r.portfolio.fills] == [ExitReason.STRATEGY, ExitReason.DELISTED]
+
+
+def test_an_old_ending_leaves_the_first_sessions_orders_alone() -> None:
+    """X died years ago and its ticker was reused: day-1 orders in the new X must live."""
+    r = Backtest(
+        Scripted(once(Order("X", Side.BUY, 100))),
+        dying(),
+        cost_model=FREE,
+        endings={"X": [Ending(date(2020, 1, 2), 1.0)]},
+    ).run()
+    assert [f.quantity for f in r.portfolio.fills] == [100]
+    assert r.portfolio.quantity("X") == 100
+
+
+def test_endings_before_the_run_or_without_a_position_change_nothing() -> None:
+    strategy = once(Order("SPY", Side.BUY, 10))
+    plain = Backtest(Scripted(strategy), dying()).run()
+    ended = Backtest(
+        Scripted(once(Order("SPY", Side.BUY, 10))),
+        dying(),
+        endings={"X": [Ending(date(2020, 1, 2), 1.0), Ending(DAYS[3], 1.0)], "OLD": [Ending(DAYS[2], 1.0)]},
+    ).run()
+    pd.testing.assert_frame_equal(plain.equity, ended.equity)
+    assert plain.portfolio.fills_frame().equals(ended.portfolio.fills_frame())
+
+
+# ---------------------------------------------------------------- holds of up to seven sessions (research only)
+def action(symbol: str, day: date, kind: str, ratio: float = 1.0, amount: float = 0.0) -> tuple[object, ...]:
+    return (f"{symbol}{day}{kind}", symbol, day, kind, ratio, amount, "")
+
+
+def test_a_research_run_may_hold_seven_sessions() -> None:
+    bars = daily("X", DAYS[:10], [10.0] * 10)
+    r = Backtest(
+        Scripted(once(Order("X", Side.BUY, 10))), bars, portfolio=PortfolioConfig(max_holding_days=7)
+    ).run()
+    buy, sell = r.portfolio.fills
+    assert [f.timestamp.tz_convert("America/New_York").date() for f in (buy, sell)] == [DAYS[1], DAYS[8]]
+    assert sell.reason is ExitReason.FORCED_HOLDING_LIMIT
+
+
+def test_the_holding_limit_counts_from_the_first_purchase() -> None:
+    """Adding to a position doesn't restart its clock, so a name wanted all the time is still sold."""
+    bars = daily("X", DAYS[:10], [10.0] * 10)
+
+    def add(ctx: Context, data: DataView) -> Decision:
+        return [Order("X", Side.BUY, 10)] if ctx.session in (DAYS[0], DAYS[4]) else None
+
+    r = Backtest(Scripted(add), bars, portfolio=PortfolioConfig(max_holding_days=7)).run()
+    out = r.portfolio.fills[-1]
+    assert (out.quantity, out.timestamp.tz_convert("America/New_York").date()) == (20, DAYS[8])
+
+
+def test_seven_session_hold_with_split_and_dividends_hand_computed() -> None:
+    """100 shares at $50: +$1 a share, a 2:1 split, +$0.60 on the new shares, sold by the limit at $30."""
+    prices = [50.0, 50.0, 52.0, 51.0, 26.0, 27.0, 28.0, 29.0, 30.0, 31.0]
+    actions = pd.DataFrame(
+        [
+            action("X", DAYS[1], "dividend", amount=9.0),  # bought at this open: not entitled
+            action("X", DAYS[3], "dividend", amount=1.0),
+            action("X", DAYS[4], "split", ratio=2.0),
+            action("X", DAYS[6], "dividend", amount=0.6),
+            action("X", DAYS[8], "dividend", amount=0.5),  # sold at this open: held overnight, entitled
+            action("X", DAYS[9], "dividend", amount=9.0),  # sold the day before
+        ],
+        columns=list(ACTION_COLUMNS),
+    )
+    r = Backtest(
+        Scripted(once(Order("X", Side.BUY, 100))),
+        daily("X", DAYS[:10], prices),
+        portfolio=PortfolioConfig(max_holding_days=7),
+        cost_model=FREE,
+        actions=actions,
+    ).run()
+    assert r.portfolio.dividends == pytest.approx(100 * 1.0 + 200 * 0.6 + 200 * 0.5)  # 320
+    # price gain on the holding plus the dividends so far
+    want = [0, 0, 200, 100 + 100, 200 + 100, 400 + 100, 600 + 220, 800 + 220, 1000 + 320, 1000 + 320]
+    assert r.equity["equity"].tolist() == pytest.approx([100_000 + x for x in want])
+
+
+def test_drift_is_left_alone_and_a_rebalance_trades_only_the_difference() -> None:
+    bars = daily("X", DAYS[:6], [100.0, 100.0, 120.0, 120.0, 120.0, 120.0])
+
+    def twice(ctx: Context, data: DataView) -> Decision:
+        return {"X": 0.1} if ctx.session in (DAYS[0], DAYS[3]) else None
+
+    r = Backtest(Scripted(twice), bars, cost_model=FREE).run()
+    # 100 shares; at $120 equity is 102,000 and 10% of it 85 shares: only 15 are sold.
+    assert [(f.side, f.quantity) for f in r.portfolio.fills] == [(Side.BUY, 100), (Side.SELL, 15)]
+    assert r.equity["gross"].tolist() == pytest.approx([0, 10_000, 12_000, 12_000, 10_200, 10_200])
+
+
+def test_the_benchmark_gets_the_same_dividends_as_a_strategy() -> None:
+    bars = daily("SPY", DAYS[:7], [100.0] * 7)
+    paid = pd.DataFrame([action("SPY", DAYS[3], "dividend", amount=2.0)], columns=list(ACTION_COLUMNS))
+    held = Backtest(
+        Scripted(once(Order("SPY", Side.BUY, 1000))),
+        bars,
+        portfolio=PortfolioConfig(max_position_fraction=1.0),
+        cost_model=FREE,
+        actions=paid,
+    ).run()
+    spy = Backtest(BuyAndHold("SPY"), bars, cost_model=FREE, actions=paid).run()
+    assert spy.equity["equity"].tolist() == held.equity["equity"].tolist()
+    assert spy.final_equity == pytest.approx(102_000)
+    assert spy.portfolio.quantity("SPY") == 1020  # reinvested at the next open

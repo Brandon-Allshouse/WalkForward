@@ -13,11 +13,16 @@ import pytest
 
 from tests.data.mock_api import MockApi, config_for, make_context
 from tests.engine.conftest import CAL, daily, sessions
-from walkforward.config import RunConfig, SystemConfig, load_system_config
+from walkforward.config import RunConfig, SystemConfig, load_run_config, load_system_config
 from walkforward.data import service
-from walkforward.data.bars import Feed, Timeframe
-from walkforward.data.sources.base import ACTION_COLUMNS
-from walkforward.research import runner
+from walkforward.data.bars import NY, Feed, Timeframe
+from walkforward.data.corporate_actions import FIX_COLUMNS
+from walkforward.data.earnings import TICKER_COLUMNS, EarningsStore, SessionMapper
+from walkforward.data.sources.base import ACTION_COLUMNS, empty_actions
+from walkforward.engine.backtest import Ending
+from walkforward.engine.costs import DollarVolume
+from walkforward.engine.orders import ExitReason
+from walkforward.research import robustness, runner
 from walkforward.research.registry import Registry
 from walkforward.research.splits import HoldoutError, walk_forward_windows
 from walkforward.strategies.base import ADJ_FACTOR, Context
@@ -637,3 +642,221 @@ def test_relative_event_bars_get_the_reference_after_the_window(tmp_path: Path) 
     raw = runner.resolve(event_config(), system, date(2027, 12, 31))
     plain, _, _ = runner._event_bars(ctx, raw, EVENT_DAYS[0], EVENT_DAYS[-1])  # type: ignore[arg-type]
     assert "ref_gap" not in plain.columns  # raw runs load the same bars as before
+
+
+# ---------------------------------------------------------------- earnings-morning event runs
+def earnings_store(tmp_path: Path, filings: list[tuple[str, str, str]]) -> Path:
+    """A store of (ticker, acceptance time ET, form) and the config that names it."""
+    mapper = SessionMapper(CAL)
+    rows = []
+    for i, (ticker, when, form) in enumerate(filings):
+        at = pd.Timestamp(when, tz=NY).tz_convert("UTC")
+        rows.append(
+            {"cik": f"{ord(ticker):010d}", "accession": f"{ticker}-{i}", "form": form,
+             "filing_date": at.tz_convert(NY).date(), "report_date": None, "acceptance_at": at,
+             "acceptance_time_known": True, "available_at": at, "items": "2.02", "item_basis": "items",
+             "tradable_session": mapper.tradable_session(at), "timing": mapper.timing(at),
+             "first_seen_at": at}
+        )  # fmt: skip
+    store = EarningsStore(tmp_path / "earnings")
+    store.write_filings(pd.DataFrame(rows))
+    names = {"valid_from": None, "valid_to": None, "source": "test", "resolved_at": "2027-01-01T00:00:00Z"}
+    tickers = sorted({t for t, _, _ in filings})
+    store.write_tickers(
+        pd.DataFrame(
+            [{"ticker": t, "cik": f"{ord(t):010d}", "name": t, **names} for t in tickers],
+            columns=list(TICKER_COLUMNS),
+        )
+    )
+    config = tmp_path / "earnings.yaml"
+    config.write_text(f"store_dir: {store.root.as_posix()}\n", encoding="utf-8")
+    return config
+
+
+def test_earnings_filter_keeps_the_first_session_after_the_filing(tmp_path: Path) -> None:
+    system = event_system(tmp_path)
+    write_scan(system)  # candidates on EVENT_DAYS[1] (A, B) and EVENT_DAYS[4] (C)
+    config = earnings_store(
+        tmp_path,
+        [
+            ("A", f"{EVENT_DAYS[0]} 16:30", "8-K"),  # the evening before: known at the open
+            ("B", f"{EVENT_DAYS[1]} 10:30", "8-K"),  # during the session: not known at the open
+            ("C", f"{EVENT_DAYS[4]} 07:00", "8-K/A"),  # an amendment
+        ],
+    )
+    today = date(2027, 12, 31)
+    plain = runner.resolve(event_config(), system, today)
+    only = runner.resolve(event_config(earnings_config=str(config)), system, today)
+    every = runner.event_candidates(plain, EVENT_DAYS[0], EVENT_DAYS[-1])
+    assert [s for s, _ in every.index] == ["A", "B", "C"]
+    kept = runner.event_candidates(only, EVENT_DAYS[0], EVENT_DAYS[-1])
+    assert list(kept.index) == [("A", EVENT_DAYS[1])]
+    assert "earnings_config" not in plain.model_dump()["run"]["events"]  # old event runs keep their hashes
+    assert only.hash != plain.hash
+
+
+def gap_up_morning(symbol: str) -> pd.DataFrame:
+    """One session: a flat opening range at 105, a breakout at 09:46, then flat at 106."""
+    starts = CAL.bar_starts(EVENT_DAYS[1], Timeframe.MIN1)
+    price = np.where(np.arange(len(starts)) < 16, 105.0, 106.0)
+    index = pd.MultiIndex.from_arrays([starts, [symbol] * len(starts)], names=["timestamp", "symbol"])
+    return pd.DataFrame(
+        {"open": price, "high": price, "low": price, "close": price, "volume": 1e5, "vwap": price,
+         "trade_count": 10.0, ADJ_FACTOR: 1.0, "prev_close": 100.0, "rvol_base": 5e5,
+         "market_volume": 4e6},
+        index=index,
+    )  # fmt: skip
+
+
+def test_aggressive_configs_spend_only_the_settled_cash(tmp_path: Path) -> None:
+    for name, multiplier in (("earnings_gap_go", 1.0), ("earnings_gap_go_2x", 2.0)):
+        cfg = load_run_config(REPO_ROOT / "configs/strategies/intraday_costs" / f"{name}.yaml")
+        table = str(REPO_ROOT / "configs/costs/us_stocks_intraday.yaml")
+        cfg = cfg.model_copy(
+            update={
+                "costs": {**cfg.costs, "tiers_file": table},
+                "start": EVENT_DAYS[0],
+                "end": EVENT_DAYS[-1],
+            }
+        )
+        resolved = runner.resolve(cfg, event_system(tmp_path), date(2030, 1, 1))
+        runner.check_event_bounds(resolved)
+        symbols = ["A", "B", "C"]
+        bars = pd.concat([gap_up_morning(s) for s in symbols]).sort_index()
+        known = np.array([EVENT_DAYS[0].toordinal()])
+        inp = inputs(EVENT_DAYS)
+        inp = runner.RunInputs(
+            bars=bars, actions=inp.actions, benchmark_bars=inp.benchmark_bars,
+            benchmark_actions=inp.benchmark_actions, benchmark_adjusted=inp.benchmark_adjusted,
+            calendar=CAL, data_hash="x", symbols=tuple(symbols),
+            dollar_volume=DollarVolume(dict.fromkeys(symbols, known), dict.fromkeys(symbols, np.array([1e9]))),
+        )  # fmt: skip
+        fills = runner.run_backtest(resolved, inp).fills
+        buys, sells = fills[fills["side"] == "buy"], fills[fills["side"] == "sell"]
+        assert len(buys) == 2  # the third name finds the day's cash spent
+        assert (buys["quantity"] % 1 != 0).all()  # fractional shares
+        assert float((buys["quantity"] * buys["price"]).sum()) <= 1000.0
+        assert buys["quantity"].sum() == pytest.approx(sells["quantity"].sum())  # flat by the close
+        assert resolved.costs.tiered is not None
+        early = resolved.costs.tiered.time_of_day
+        assert early is not None
+        column = resolved.costs.tiered.price_floors.index(50)
+        half = early[1].half_spread_bps[0][column] * multiplier  # 09:46, $100M+ a day, $50 and up
+        paid = float(buys["price"].iloc[0]) / 106.0 - 1
+        assert paid * 1e4 == pytest.approx(half, abs=0.1 * multiplier)  # the rest is impact
+
+
+# ---------------------------------------------------------------- costs by liquidity and price
+def tiers_file(tmp_path: Path, spreads: tuple[float, float] = (10.0, 10.0)) -> Path:
+    path = tmp_path / "tiers.yaml"
+    path.write_text(
+        json.dumps(  # JSON is YAML
+            {
+                "price_floors": [0],
+                "tiers": [
+                    {"min_dollar_volume": 1e6, "half_spread_bps": [spreads[0]], "impact_bps": 0},
+                    {"min_dollar_volume": 0, "half_spread_bps": [spreads[1]], "impact_bps": 0},
+                ],
+                "lookback_sessions": 3,
+                "open_spread_multiplier": 1.0,
+                "open_impact_multiplier": 1.0,
+            }
+        ),
+        encoding="utf-8",
+    )
+    return path
+
+
+def test_tiered_costs_load_volumes_price_fills_and_reproduce(tmp_path: Path) -> None:
+    ctx = cached_context(tmp_path)
+    sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+    dates = {"start": date(2016, 2, 1), "end": date(2016, 6, 30), "warmup_sessions": 5}
+    dates |= {"strategy": "buy_hold", "params": {"symbol": "AAPL"}}
+    flat = runner.resolve(run_config(symbols="AAPL,MSFT", **dates), sys_cfg, TODAY)
+    costs = {"tiers_file": str(tiers_file(tmp_path))}
+    resolved = runner.resolve(run_config(symbols="AAPL,MSFT", costs=costs, **dates), sys_cfg, TODAY)
+    assert resolved.costs.tiered is not None
+    assert resolved.hash != flat.hash
+    inp, plain = runner.load_inputs(ctx, resolved), runner.load_inputs(ctx, flat)
+    assert plain.dollar_volume is None
+    assert inp.data_hash != plain.data_hash
+    assert inp.dollar_volume is not None
+    assert set(inp.dollar_volume.days) == {"AAPL", "MSFT", "SPY"}  # the benchmark pays them too
+    first = pd.DatetimeIndex(inp.bars.index.get_level_values("timestamp")).tz_convert("America/New_York")[0]
+    assert inp.dollar_volume.before("AAPL", first.date()) > 0  # history before the first loaded bar
+    registry = Registry(sys_cfg.research.registry)
+    ev = runner.Experiment(resolved, inp, registry, commit="abc").backtest(report=False)
+    f = ev.fills
+    assert len(f) > 0
+    assert (abs(f["price"] / f["reference_price"] - 1) * 1e4).to_numpy() == pytest.approx(10.0)
+    # the table is stored with the run: a later change to its file doesn't change the reproduction
+    tiers_file(tmp_path, (99.0, 99.0))
+    rep = runner.reproduce(registry.get_run(ev.run_id), ctx, commit="abc")
+    assert rep.identical
+    assert rep.same_data
+
+
+def test_random_entries_pay_the_tiered_cost_of_the_real_trades(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    seen: list[float] = []
+    real = robustness.random_entry_benchmark
+
+    def spy(*a: object, round_trip_cost: float, **k: object) -> object:
+        seen.append(round_trip_cost)
+        return real(*a, round_trip_cost=round_trip_cost, **k)  # type: ignore[arg-type]
+
+    monkeypatch.setattr(runner, "random_entry_benchmark", spy)
+    inp = inputs()
+    inp.dollar_volume = DollarVolume({}, {})  # nothing known: every fill pays the last tier's 50 bps
+    cfg = run_config(costs={"tiers_file": str(tiers_file(tmp_path, (10.0, 50.0)))})
+    experiment(tmp_path, cfg, inp).backtest(report=False)
+    experiment(tmp_path).backtest(report=False)
+    assert seen[0] == pytest.approx(0.0100, rel=0.05)  # 2 x 50 bps, of the entry value
+    assert seen[1] == pytest.approx(0.0008)  # the flat model: unchanged
+
+
+def test_band_runs_settle_dead_tickers_and_reproduce(tmp_path: Path) -> None:
+    ctx = cached_context(tmp_path)
+    folder = tmp_path / "universe" / "us_broad"
+    folder.mkdir(parents=True)
+    members = {"effective_date": [date(2016, 2, 1)] * 2, "decision_date": [date(2016, 1, 29)] * 2}
+    pd.DataFrame(
+        {**members, "rank": [1, 2], "symbol": ["AAPL", "MSFT"], "dollar_volume": 1e9, "close": 50.0}
+    ).to_parquet(folder / "mid.parquet")
+    empty_actions().to_parquet(folder / "inherited_actions.parquet")
+    pd.DataFrame(columns=list(FIX_COLUMNS)).to_parquet(folder / "action_fixes.parquet")
+
+    def write(loss: float) -> None:
+        pd.DataFrame(
+            {
+                "symbol": ["AAPL", "MSFT", "OTHER"],
+                "last_session": [date(2016, 4, 29), date(2016, 7, 1), date(2016, 3, 1)],
+                "cause": "unexplained",
+                "loss": loss,
+            }
+        ).to_parquet(folder / "endings.parquet")
+
+    write(0.5)
+    band = service.bind_universe(ctx, "us_broad:mid")
+    sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+    cfg = run_config(
+        strategy="buy_hold",
+        params={"symbol": "AAPL"},
+        symbols="us_broad:mid",
+        start=date(2016, 2, 1),
+        end=date(2016, 6, 30),
+    )
+    resolved = runner.resolve(cfg, sys_cfg, TODAY)
+    inp = runner.load_inputs(band, resolved)
+    assert inp.endings == {"AAPL": [Ending(date(2016, 4, 29), 0.5)]}  # MSFT ends after the run
+    registry = Registry(sys_cfg.research.registry)
+    ev = runner.Experiment(resolved, inp, registry, commit="abc").backtest(robustness=False, report=False)
+    dead = ev.fills[ev.fills["reason"] == ExitReason.DELISTED.value]
+    assert len(dead) == 1
+    aapl = inp.bars["close"].xs("AAPL", level="symbol")
+    last = aapl[aapl.index < pd.Timestamp("2016-04-30", tz="America/New_York")].iloc[-1]
+    assert dead["price"].iloc[0] == pytest.approx(0.5 * last)
+    assert runner.reproduce(registry.get_run(ev.run_id), band, commit="abc").identical
+    write(0.0)
+    assert runner.load_inputs(band, resolved).data_hash != inp.data_hash

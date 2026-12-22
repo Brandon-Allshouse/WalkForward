@@ -1,0 +1,19 @@
+# Per-side costs of US stocks by daily dollar volume and price (docs/SPEC.md 3.3; TieredCosts in config.py).
+# Half-spreads: 75th percentile of quoted half-spreads on 1,359 stock-days of historical SIP quotes, 2016-2026,
+# rounded up and made monotone. Opening multiplier: measured 4.06, rounded up to the next 0.5. Impact: literature
+# and judgement, not measured. Rules fixed before any run used the table (journals 2026-12-21-small-cap-costs and
+# 2026-12-21-small-cap-reversal); don't edit it, make a new file.
+price_floors: [10.0, 5.0, 0.0]
+tiers:
+  - {min_dollar_volume: 100000000, half_spread_bps: [6.0, 9.0, 14.0], impact_bps: 10.0}
+  - {min_dollar_volume: 50000000, half_spread_bps: [9.0, 9.0, 18.0], impact_bps: 16.0}
+  - {min_dollar_volume: 25000000, half_spread_bps: [12.0, 12.0, 20.0], impact_bps: 16.0}
+  - {min_dollar_volume: 10000000, half_spread_bps: [18.0, 18.0, 22.0], impact_bps: 16.0}
+  - {min_dollar_volume: 5000000, half_spread_bps: [21.0, 21.0, 22.0], impact_bps: 25.0}
+  - {min_dollar_volume: 2000000, half_spread_bps: [41.0, 41.0, 41.0], impact_bps: 25.0}
+  - {min_dollar_volume: 1000000, half_spread_bps: [41.0, 41.0, 92.0], impact_bps: 45.0}
+  - {min_dollar_volume: 500000, half_spread_bps: [80.0, 80.0, 102.0], impact_bps: 45.0}
+  - {min_dollar_volume: 0, half_spread_bps: [143.0, 143.0, 219.0], impact_bps: 45.0}
+lookback_sessions: 60
+open_spread_multiplier: 4.5
+open_impact_multiplier: 2.0

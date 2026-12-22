@@ -42,4 +42,7 @@ class XsReversalStaggered(XsReversal):
         if not picks:
             return None
         self.tranches.append(picks)
-        return blend_tranches(list(self.tranches), p.gross, p.hold_sessions)
+        return self.blend()
+
+    def blend(self) -> dict[str, float]:
+        return blend_tranches(list(self.tranches), self.p.gross, self.p.hold_sessions)

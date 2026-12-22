@@ -5,18 +5,22 @@ from __future__ import annotations
 from datetime import date
 from pathlib import Path
 
+import pandas as pd
 import pytest
 import yaml
 from typer.testing import CliRunner
 
 from tests.data.mock_api import MockApi, config_for, make_context
 from walkforward.cli import app
-from walkforward.config import SystemConfig
+from walkforward.config import SystemConfig, config_hash, load_config, load_run_config
 from walkforward.data import service
 from walkforward.data.bars import Feed, Timeframe
+from walkforward.data.corporate_actions import FIX_COLUMNS
+from walkforward.data.sources.base import empty_actions
 from walkforward.research import cli
 from walkforward.research.evaluator import HoldoutResult
 from walkforward.research.registry import Registry
+from walkforward.research.runner import resolve
 
 runner = CliRunner()
 
@@ -86,6 +90,42 @@ def test_backtest_compare_reproduce(env: SystemConfig, tmp_path: Path) -> None:
     rep = runner.invoke(app, ["reproduce", run[:20]])
     assert rep.exit_code == 0, rep.output
     assert "result: identical" in rep.output
+
+
+def test_a_run_selects_a_broad_universe_band(env: SystemConfig, tmp_path: Path) -> None:
+    """`symbols: tb:mid`: the strategy trades that band's members, and the run reproduces."""
+    row = {"effective_date": date(2016, 2, 1), "decision_date": date(2016, 1, 29), "rank": 101}
+    folder = tmp_path / "universe" / "tb"
+    folder.mkdir(parents=True)
+    members = pd.DataFrame([{**row, "symbol": "MSFT", "dollar_volume": 1e9, "close": 50.0}])
+    members.to_parquet(folder / "mid.parquet")
+    empty_actions().to_parquet(folder / "inherited_actions.parquet")
+    pd.DataFrame(columns=list(FIX_COLUMNS)).to_parquet(folder / "action_fixes.parquet")
+    ended = {"symbol": ["MSFT"], "last_session": [date(2026, 1, 2)], "cause": ["calm"], "loss": [0.0]}
+    pd.DataFrame(ended).to_parquet(folder / "endings.parquet")
+    kw = {"strategy": "xs_reversal", "params": {"n_long": 1}, "symbols": "tb:mid", "sweep": {}}
+    out = runner.invoke(app, ["backtest", "-c", str(write_config(tmp_path, **kw)), "--fast", "--no-report"])
+    assert out.exit_code == 0, out.output
+    registry = Registry(env.research.registry)
+    (run,) = registry.runs()["run_id"]
+    fills = pd.read_parquet(next((env.research.runs_dir / run).glob("fills*")))
+    assert set(fills["symbol"]) == {"MSFT"}
+    assert "result: identical" in runner.invoke(app, ["reproduce", run]).output
+
+
+def test_existing_configs_keep_their_hashes() -> None:
+    """Selecting a broad universe added no config field: strategy versions and run IDs are unchanged."""
+    root = Path(__file__).resolve().parents[2] / "configs"
+    known = {
+        "xs_reversal": "ec08b5c455c0eec6c2a37b55b3a4f9c3210ea510335cf6eb74341378b26e00bb",
+        "orb": "72176c9a3d7521598b4111ce02444833e9f1e63d68deec7c3fb00e223a3cf519",
+    }
+    for name, expected in known.items():
+        assert config_hash(load_run_config(root / "strategies" / f"{name}.yaml")) == expected
+    system = load_config(root / "system.yaml", SystemConfig)
+    assert config_hash(system) == "208e277f8fe76a67bfe5f6d1cee2abd08fed5733909372fc0ed24d33e37c708e"
+    resolved = resolve(load_run_config(root / "strategies" / "xs_reversal.yaml"), system, date(2026, 12, 21))
+    assert resolved.hash == "c4265eb1765fb3fdbc2ddd151681e1cf7c6185f6b5a7c77fbb39ca6145de3f45"
 
 
 def test_walk_forward_command(env: SystemConfig, tmp_path: Path) -> None:

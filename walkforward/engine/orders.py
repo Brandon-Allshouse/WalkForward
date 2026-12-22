@@ -51,6 +51,7 @@ class ExitReason(StrEnum):
     STRATEGY = "strategy"
     FORCED_INTRADAY_CLOSE = "forced_intraday_close"  # flatten before the session close
     FORCED_HOLDING_LIMIT = "forced_holding_limit"  # position reached the max holding period
+    DELISTED = "delisted"  # the ticker stopped trading: settled at its last close less the ending's loss
 
 
 @dataclass

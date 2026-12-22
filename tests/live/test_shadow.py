@@ -56,6 +56,12 @@ def ctx(tmp_path: Path):  # type: ignore[no-untyped-def]
     context.close()
 
 
+def test_replay_refuses_a_research_only_hold(ctx) -> None:  # type: ignore[no-untyped-def]
+    run = buy_hold_run(portfolio={"max_holding_days": 7})
+    with pytest.raises(ValueError, match="research only"):
+        replay(ctx, ctx.config, run, Feed.SIP, date(2016, 6, 1), date(2016, 6, 30))
+
+
 def test_replay_and_summary(ctx, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
     result = replay(
         ctx, ctx.config, buy_hold_run(), Feed.SIP, date(2016, 6, 1), date(2016, 6, 30), starting_cash=50_000

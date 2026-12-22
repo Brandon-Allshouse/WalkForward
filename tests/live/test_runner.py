@@ -275,6 +275,16 @@ def test_holding_limit_forces_exit(daily, xs_run: RunConfig) -> None:  # type: i
     assert runner.opened_sessions() == {"AAA": SESSIONS[3], "CCC": SESSIONS[3]}
 
 
+def test_a_research_only_hold_is_refused(daily, xs_run: RunConfig, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, system = daily
+    longer = xs_run.model_copy(update={"portfolio": {**xs_run.portfolio, "max_holding_days": 6}})
+    with pytest.raises(ValueError, match="research only"):
+        SleeveRunner(
+            sleeve_cfg(system, "xs_reversal_long"), longer, system, broker, FakeData(pd.DataFrame(), StrategyEnv(), clock),
+            alerter_for(tmp_path, clock), CAL, now=clock,
+        )  # fmt: skip
+
+
 def test_reconcile_mismatch_halts(daily) -> None:  # type: ignore[no-untyped-def]
     make, clock, broker, _ = daily
     runner = make()

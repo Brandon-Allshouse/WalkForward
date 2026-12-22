@@ -29,6 +29,7 @@ def test_every_strategy_builds_with_defaults() -> None:
         "xs_reversal",
         "xs_reversal_blend",
         "xs_reversal_entry",
+        "xs_reversal_moc",
         "xs_reversal_residual",
         "xs_reversal_staggered",
         "xs_reversal_volume",
@@ -36,12 +37,15 @@ def test_every_strategy_builds_with_defaults() -> None:
         "opening_gap",
         "cash",
         "earnings_drift",
+        "earnings_drift_moc",
         "live_model",
         "calendar_window",
         "intraday_momentum",
         "big_move_momentum",
         "overnight_persistence",
         "overnight_reversal",
+        "range_breakout",
+        "short_term_momentum",
     }
 
 

@@ -9,7 +9,8 @@ supplies the delay wrapper and the statistics.
 - **Random entries:** each real trade is replaced by one in the same symbol with the same
   holding time (in bars) and size, entered at a random bar's open (inside one session if the
   real trade was intraday), paying a flat round-trip cost. The strategy must beat the chosen
-  percentile of the simulated totals.
+  percentile of the simulated totals. Holds across a split count the new shares, and with `endings`
+  a hold that reaches the end of a ticker's life is settled there with its loss, as real ones are.
 - **Delay:** the strategy's decisions are executed `bars` bars later. Edge that vanishes with a
   one-bar delay may be real but fragile; a collapse can also point to lookahead.
 - **Sub-periods:** monthly and quarterly P&L, the share of positive months, and how much of the
@@ -24,12 +25,14 @@ import math
 from collections import deque
 from collections.abc import Mapping, Sequence
 from dataclasses import asdict, dataclass
+from datetime import date
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
 from walkforward.data.bars import NY
+from walkforward.engine.backtest import Ending
 from walkforward.engine.dataview import DataView
 from walkforward.strategies.base import Context, Decision, Strategy
 
@@ -124,6 +127,72 @@ class RandomEntryResult:
     skipped: int  # trades with no valid random placement (e.g. holding longer than the data)
 
 
+@dataclass(frozen=True)
+class _Path:
+    """One symbol's traded bars: what a hold of `h` bars from bar `i` is worth."""
+
+    times: np.ndarray
+    opens: np.ndarray  # split-adjusted
+    sessions: np.ndarray  # 0, 1, 2... per session
+    end: np.ndarray  # per bar, the last bar of its life (the last bar of all without endings)
+    settled: np.ndarray  # per bar, the price a long gets if the life ends first (NaN: it doesn't end)
+    last: np.ndarray  # per bar, the life's last close, what a short pays
+
+    def valid(self, h: int, intraday: bool) -> np.ndarray:
+        i: np.ndarray = np.arange(len(self.opens))
+        inside = i + h <= self.end
+        if intraday:
+            i = i[inside]
+            same: np.ndarray = self.sessions[i] == self.sessions[i + h]
+            out: np.ndarray = i[same]
+            return out
+        keep: np.ndarray = inside | np.isfinite(self.settled)
+        found: np.ndarray = i[keep]
+        return found
+
+    def returns(self, i: np.ndarray, h: int, long: np.ndarray) -> np.ndarray:
+        inside = i + h <= self.end[i]
+        after = np.where(long, self.settled[i], self.last[i])
+        out: np.ndarray = np.where(inside, self.opens[np.minimum(i + h, len(self.opens) - 1)], after)
+        ret: np.ndarray = np.divide(out, self.opens[i]) - 1
+        return ret
+
+
+def _paths(
+    bars: pd.DataFrame, actions: pd.DataFrame | None, endings: Mapping[str, Sequence[Ending]] | None
+) -> dict[str, _Path]:
+    splits: dict[str, list[tuple[date, float]]] = {}
+    if actions is not None and len(actions):
+        sp = actions[(actions["kind"] == "split") & (actions["ratio"] > 0)]
+        for symbol, ex, ratio in zip(sp["symbol"], sp["ex_date"], sp["ratio"], strict=True):
+            splits.setdefault(str(symbol), []).append((pd.Timestamp(ex).date(), float(ratio)))
+    out: dict[str, _Path] = {}
+    traded = bars[bars["volume"].to_numpy() > 0]  # dead tickers can carry repeated prices without trades
+    for key, sub in traded[["open", "close"]].groupby(level="symbol"):
+        symbol = str(key)
+        ts = pd.DatetimeIndex(sub.index.get_level_values("timestamp")).as_unit("ns")  # compared with ns below
+        order = np.argsort(ts.asi8, kind="stable")
+        days = np.asarray(ts.tz_convert(NY).date, dtype=object)[order]
+        factor = np.ones(len(sub))
+        for ex, ratio in splits.get(symbol, []):
+            factor[days < ex] /= ratio
+        opens = sub["open"].to_numpy(dtype=float)[order] * factor
+        closes = sub["close"].to_numpy(dtype=float)[order] * factor
+        n = len(sub)
+        end, settled, last = np.full(n, n - 1), np.full(n, np.nan), np.full(n, np.nan)
+        start = 0
+        for ending in sorted((endings or {}).get(symbol, ())):
+            stop = int(np.searchsorted(days, ending.last_session, side="right"))
+            if stop > start:
+                end[start:stop] = stop - 1
+                last[start:stop] = closes[stop - 1]
+                settled[start:stop] = closes[stop - 1] * (1 - ending.loss)
+                start = stop
+        sessions = pd.Series(days).factorize()[0]
+        out[symbol] = _Path(ts.asi8[order], opens, sessions, end, settled, last)
+    return out
+
+
 def random_entry_benchmark(
     trades: pd.DataFrame,
     bars: pd.DataFrame,
@@ -132,44 +201,42 @@ def random_entry_benchmark(
     percentile: float = 95.0,
     round_trip_cost: float = 0.0008,
     seed: int = 0,
+    actions: pd.DataFrame | None = None,
+    endings: Mapping[str, Sequence[Ending]] | None = None,
 ) -> RandomEntryResult:
-    """Simulated P&L of random entries with the same symbols, sizes and holding times as `trades`."""
+    """Simulated P&L of random entries with the same symbols, sizes and holding times as `trades`.
+
+    `actions`: the run's corporate actions, for splits. Dividends are left out, as in the trades' own P&L.
+    """
     if trades.empty:
         return RandomEntryResult(0.0, math.nan, math.nan, math.nan, samples, 0, 0)
     rng = np.random.default_rng(seed)
-    opens: dict[str, tuple[np.ndarray, np.ndarray, np.ndarray]] = {}
-    for symbol, sub in bars["open"].groupby(level="symbol"):
-        ts = pd.DatetimeIndex(sub.index.get_level_values("timestamp")).as_unit("ns")  # compared with ns below
-        order = np.argsort(ts.asi8, kind="stable")
-        sessions = pd.Series(ts.tz_convert(NY).date).factorize()[0]
-        opens[str(symbol)] = (ts.asi8[order], sub.to_numpy(dtype=float)[order], sessions[order])
+    paths = _paths(bars[bars.index.isin(set(trades["symbol"]), level="symbol")], actions, endings)
     groups: dict[tuple[str, int, bool], list[int]] = {}
     skipped = 0
     entry = pd.DatetimeIndex(trades["entry_time"]).as_unit("ns").asi8
     exit_ = pd.DatetimeIndex(trades["exit_time"]).as_unit("ns").asi8
     same_session = trades["sessions_held"].to_numpy() == 0
     for k, symbol in enumerate(trades["symbol"].astype(str)):
-        data = opens.get(symbol)
-        if data is None:
+        path = paths.get(symbol)
+        if path is None:
             skipped += 1
             continue
-        i0 = int(np.searchsorted(data[0], entry[k]))
-        i1 = int(np.searchsorted(data[0], exit_[k]))
+        i0 = int(np.searchsorted(path.times, entry[k]))
+        i1 = int(np.searchsorted(path.times, exit_[k]))
         groups.setdefault((symbol, max(1, i1 - i0), bool(same_session[k])), []).append(k)
     totals = np.zeros(samples)
     used: list[int] = []
     notional = (trades["quantity"] * trades["entry_price"]).to_numpy(dtype=float)
     sign = np.where(trades["side"].to_numpy() == "short", -1.0, 1.0)
     for (symbol, h, intraday), members in sorted(groups.items()):
-        _, px, sess = opens[symbol]
-        valid = np.arange(max(0, len(px) - h))
-        if intraday:
-            valid = valid[sess[valid] == sess[valid + h]]
+        path = paths[symbol]
+        valid = path.valid(h, intraday)
         if len(valid) == 0:
             skipped += len(members)
             continue
         draws = rng.choice(valid, size=(samples, len(members)))
-        ret = px[draws + h] / px[draws] - 1
+        ret = path.returns(draws, h, sign[members] > 0)
         size = notional[members]
         totals += (sign[members] * size * ret).sum(axis=1) - size.sum() * round_trip_cost
         used.extend(members)

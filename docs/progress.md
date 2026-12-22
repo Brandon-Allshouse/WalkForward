@@ -1,6 +1,12 @@
 # Progress
 
-## Current status (2026-12-21)
+## Current status (2026-12-22)
+
+- **Champion reference restated (2026-12-22): phase-averaged Sharpe 0.43 at 1x, max drawdown -54%, on the corrected
+  top-100 list** (0.68 on the original one, SPY 0.86). Same signal; the walk-forward's parameter choice is mostly noise
+  (journal 2026-12-21-champion-clean-universe). The paper sleeve is unchanged.
+- **Second independent review (2026-12-22):** no lookahead found; eight faults fixed before any mid or small run (share mergers
+  settled too high, forced delistings read as deals, renames far from the end, checking scripts' exclusion and rule 5b).
 
 - Milestones 0-7 merged; milestone 8 (dashboard) in its lean version (eight pages); 9 and 10 not started.
 - Paper sleeves: `xs_reversal_long` (champion, daily), `orb_probe` (intraday execution probe: collects real
@@ -46,11 +52,18 @@
   (`overnight_persistence`: ranked at the open, bought at that day's close, on the `intraday_entry` harness; variant kept
   while in the top 20) falsified: +4.8 bps a night over the average eligible name (t 2.17) against 8 bps of costs, Sharpe
   0.32 at 1x, -0.47 at 2x (variant 0.61 / 0.47) vs SPY 0.86. Registry trial count 23,115.
+  2026-12-22: on the corrected top-100 list the champion's reference is **0.43** (was 0.68). Seven more studies at measured
+  costs, none beats SPY: the reversal and post-earnings drift in mid and small caps, the champion's signal at the close,
+  short-term momentum and range breakouts in mid caps held six sessions, the 30-minute model with costs by time of day (the
+  only one that beats random picks; its 8.1 bps equal its costs) and an aggressive earnings-morning experiment. Built for
+  them: the broad universe, its earnings filings, costs by liquidity and by time of day, and strategies that trade only at
+  the close (last sections below). Registry trial count 26,971.
 - Research agent: Wed and Sun 20:00 ET on Opus, 2-3 hypotheses a run ($8 and 100 turns a run, $80 a month,
   notional on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high).
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.354),
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
-- Open question: real stock costs (`wf costs calibrate` at 200 marketable fills).
+- Open question: real stock costs (`wf costs calibrate` at 200 marketable fills; a sample of historical SIP quotes for
+  the cost table by liquidity is being collected).
 - News dataset (2026-12-20): `wf news fetch|status`, `data/news/` (point-in-time by `created_at`,
   `NewsStore.read(as_of=...)`). Alpaca's news starts 2026-04-29 (nothing in 2016-2026-03), source fiscal.ai
   (not Benzinga as SPEC §3.1 assumed): 64,621 articles for the 490 universe+core symbols to 2026-12-21, 433
@@ -60,7 +73,7 @@
 - Earnings dataset (2026-12-20): `wf earnings fetch|status`, `data/earnings/` (SEC 8-K Item 2.02 by EDGAR
   acceptance time, `tradable_session` = first open after it, `EarningsStore.read(as_of=...)`): 31,583 filings,
   441 CIKs, all 475 universe tickers mapped (87 `cik_overrides` entries for 76 delisted or CIK-changed
-  tickers), 438 with filings (37 foreign 6-K filers and FRC have none; XOM files only 2). Daily-gap check 2016-2026: the
+  tickers), 438 with filings (37 foreign 6-K filers and FRC have none; XOM shows only 2, a mapping fault found and fixed 2026-12-21, last section). Daily-gap check 2016-2026: the
   largest open gap within +-3 sessions falls on `tradable_session` in 78% of big-gap filings; filings accepted
   intraday (8%) mostly lag a pre-market release (gap the session before). Nightly news + earnings refresh in
   the retrainer at 21:30 ET weekdays (`configs/data_refresh.yaml`; needs an image rebuild).
@@ -1387,3 +1400,79 @@ Study: `docs/research_journal/2026-12-19-delayed-reversal-entry.md`.
   acceptance day's open (the filing came later), but should flag them (the gap is not news to the filing)
   or take the release time from news.
 - Excess "gap before `tradable_session`" over the noise level: about 1.7 points of big-gap filings.
+
+## Broad universe: mid and small caps with delisted names (2026-12-21)
+
+`wf universe broad` and `configs/universe/us_broad.yaml`; data under `data/universe/us_broad/`, daily bars and
+actions added to the shared cache. 129 months, 4,268 distinct members, 0.02% of symbol-months of unknown type.
+No backtest or signal statistic was run on it. Runs select it with `symbols: us_broad:mid`; existing configs,
+hashes and the top-100 universe are unchanged. Details, limits and biases: `docs/broad_universe.md`.
+- **Dead tickers (protected engine, approved 2026-12-21):** the engine never closed a position whose ticker stopped
+  trading. Band runs now settle it on the next session (`Backtest(endings=...)`, exit reason `delisted`) from
+  `wf universe broad endings`: 1,521 finished lives (first count: 674 deals, 308 calm, 45 renames, 491 unexplained, 3 known
+  failures; now 672 deals, 308 calm, 42 renames, 138 deals and 112 bankruptcies from filings, 8 known losses, 241 unexplained). The 30% loss on unexplained endings is a judgement that errs against the strategy.
+- **Endings from the companies' own 8-Ks (2026-12-22):** 250 of the 491 unexplained endings are decided by a filing: 138
+  completed deals (last close) and 112 bankruptcies (everything lost), one accession number each in
+  `configs/universe/us_broad_filed_endings.csv` (rule in `docs/research_journal/scripts/2026-12-22-filed-endings.py`).
+  Eight more endings carry their own known loss (`known_losses`). The table was rebuilt with both the same night.
+- **Corporate-action faults found by an independent review, fixed:** Alpaca's stock-dividend rate is already the
+  multiplier, and we added 1: a 5% stock dividend doubled a holding (122 rows, none on a top-100 member; corrected on
+  read for every run, so runs whose symbols have one get a new data hash). A split filed twice counts once. In band
+  runs only: another company's actions under a reused ticker are dropped and spin-offs filed as splits flagged.
+- **`random_entry` check fixed (protected `research/robustness.py`, approved 2026-12-21):** it compared raw prices, so
+  random holds across a split were wrong, and ignored dead tickers. It now adjusts for splits, skips bars without
+  trades and settles a hold at the end of a ticker's life with its loss. On run 20261222-043755-760e64ef the bar fell
+  from $483k to $374k (still a fail). Stored verdicts are not rewritten; of 168 stored runs that failed the check, 5
+  had beaten SPY's Sharpe, all champion variants, all 5 also failing the deflated Sharpe. Re-judged with the fixed check
+  they still fail (80th to 91st percentile of the random runs; the champion 59th).
+- **Loading:** adjustment factors and dollar volumes in one pass: 1,747 symbols in 37 s instead of over 2 minutes.
+- **Costs by liquidity (protected engine, approved 2026-12-21):** optional `TieredCostModel` (SPEC §3.3). The table is
+  `configs/costs/us_stocks.yaml`, from the quote sample. All 130 config hashes are unchanged.
+- **Strategies traded only at the close:** `xs_reversal_moc` (the staggered reversal) and `earnings_drift_moc` send the
+  order at the next open and fill at that session's close, to avoid the opening auction. New reversal parameter
+  `action_exclusion`: 3 sessions in the new studies, because spin-offs are not price-adjusted.
+- **Studies run 2026-12-22:** configs in `configs/strategies/clean_top100/`, `small_cap_reversal/`,
+  `small_cap_earnings/` and `champion_close/` (all falsified, or no candidate); the last three use `configs/costs/us_stocks.yaml`.
+- Found in the existing top-100 universe (not changed): 33 duplicate symbol-months from renames (DD/DWDP 19,
+  DD/DOW 11, CCE/CCEP, DINO/HFC, DPS/KDP), and 30 actions inside member months filed under an old ticker and
+  so not applied (RTX 14, DD 10, ELV 5, KDP 1).
+
+## Earnings filings for mid and small caps (2026-12-21)
+Data only, no study was run. Full report: `docs/earnings_coverage.md`.
+- Built: `wf earnings broad map|fetch|status` (`data/cik_map.py`, `data/earnings_broad.py`,
+  `data/earnings_broad_cli.py`, `data/sources/sec_archive.py`; `configs/earnings_broad.yaml`). Maps ticker listings to
+  dated CIKs from at least two kinds of evidence and stores Item 2.02 filings in `data/earnings_broad/`.
+- Run on the real universe 2026-12-22 (every ticker ever in the mid or small band, 4,263 lives, 1,425 delisted):
+  213,120 filings. A company is known for 99.9% of live and 99.1% of delisted member months; 98.6% and 97.2% of the
+  domestic ones have an Item 2.02 filing in the 125 days before. 6-K filers (450 live, 146 delisted) have none.
+- `map --renames` maps bars that traded under an earlier ticker by that ticker (TDAY was GCI).
+- XOM: its 2026 holding company has a new CIK, so `data/earnings` has 2 filings instead of 136. Eleven more tickers
+  there are wrong or incomplete (APC, APO, AVGO, BBBY, FERG, JCI, LB, MRVL, MTCH, SE, XL). Fixed in
+  `configs/earnings.yaml`; `data/earnings` follows at the next `wf earnings fetch` after the merge.
+
+## Trading costs for mid and small caps (2026-12-21/22)
+
+- **Built:** `walkforward/research/spread_estimates.py` (time-weighted quoted half-spread; EDGE and Abdi-Ranaldo with signed
+  pooling) with `tests/research/test_spread_estimates.py`; scripts `2026-12-21-quote-sample.py` (plan, resumable collect,
+  report) and `2026-12-21-small-cap-costs.py` in `docs/research_journal/scripts/`. No strategy runs, no registry trials.
+- **Fact found:** Alpaca's free plan serves historical SIP quotes and trades. Only real-time SIP needs a paid plan.
+- **Data:** `data/quote_sample/` (git-ignored, 30 MB): 6,795 windows of quotes, trades for about 60% of them, tables as CSV.
+- **Measured:** the cost table by dollar volume and price, the round trip by time of day and the 09:31 multiplier (4.1x) are in
+  `docs/research_journal/2026-12-21-small-cap-costs.md`. The core ETF control reads 0.17-1.64 bps a side.
+- **Applied only where a run config names the table** (`costs.tiers_file`); `configs/system.yaml` is unchanged. Auction
+  fills and impact are not measured.
+
+## Holds of up to a week, and costs by time of day (2026-12-22)
+
+- **Holding limit:** research runs may hold up to 7 trading days (`RESEARCH_MAX_HOLDING_DAYS`); everything that trades, on paper or
+  as a shadow, stays at 5 (`TRADING_MAX_HOLDING_DAYS`), and the live runner and shadows refuse a longer config.
+- **Strategies:** `short_term_momentum` and `range_breakout` on a shared close-to-close book of overlapping tranches
+  (`strategies/close_book.py`); configs in `configs/strategies/week_hold/`.
+- **Costs by time of day (protected engine):** optional `time_of_day` in a cost table (SPEC §3.3), used by
+  `configs/costs/us_stocks_intraday.yaml`. Existing configs, hashes and results are unchanged.
+- **Intraday studies:** `research/intraday_costs.py` simulates day trades on a settled-cash account with costs by stock and
+  time; `opening_gap` can buy fractional shares and read a chosen earnings store; configs in `configs/strategies/intraday_costs/`.
+- **Data:** `data/quote_sample_intraday/` (git-ignored): 7,320 more quote windows, 60 days since 2021-07 in the top 100 at 11 times of day, and 120
+  earnings mornings.
+- **Results:** four studies, all falsified (journals 2026-12-22-*).
+- **Paper accounts:** `.env.example` has places for three $1,000 accounts (day, aggressive, week). Nothing trades on them.

@@ -84,16 +84,16 @@ def apply_factors(bars: pd.DataFrame, factors: Mapping[str, Factors]) -> pd.Data
         return bars.copy()
     out = bars.copy()
     days = session_dates(pd.DatetimeIndex(out.index.get_level_values("timestamp")))
-    symbols = out.index.get_level_values("symbol")
+    rows = pd.Series(np.arange(len(out))).groupby(out.index.get_level_values("symbol").to_numpy()).indices
     pf = np.ones(len(out))
     vf = np.ones(len(out))
     for symbol, f in factors.items():
-        mask = np.asarray(symbols == symbol)
-        if not mask.any():
+        at = rows.get(symbol)
+        if at is None:
             continue
-        sym_days = days[mask]
-        pf[mask] = f.price.reindex(sym_days).fillna(1.0).to_numpy()
-        vf[mask] = f.volume.reindex(sym_days).fillna(1.0).to_numpy()
+        sym_days = days[at]
+        pf[at] = f.price.reindex(sym_days).fillna(1.0).to_numpy()
+        vf[at] = f.volume.reindex(sym_days).fillna(1.0).to_numpy()
     for col in ("open", "high", "low", "close", "vwap"):
         out[col] = out[col].to_numpy() * pf
     out["volume"] = out["volume"].to_numpy() * vf

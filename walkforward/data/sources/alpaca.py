@@ -19,7 +19,13 @@ import pandas as pd
 
 from walkforward.data.bars import Feed, Timeframe, empty_bars, normalize_bars
 from walkforward.data.ratelimit import RateLimiter, RetryableError, with_retries
-from walkforward.data.sources.base import ACTION_COLUMNS, ActionKind, SourceError, empty_actions
+from walkforward.data.sources.base import (
+    ACTION_COLUMNS,
+    STOCK_DIVIDEND,
+    ActionKind,
+    SourceError,
+    empty_actions,
+)
 
 log = logging.getLogger(__name__)
 
@@ -180,12 +186,14 @@ def _action_rows(kind_key: str, item: dict[str, Any]) -> list[dict[str, Any]]:
         kind = ActionKind.OTHER if kind_key == "unit_splits" else ActionKind.SPLIT
         return [{**base, "symbol": symbol, "kind": kind.value, "ratio": ratio}]
     if kind_key == "stock_dividends":
+        rate = float(item["rate"])  # Alpaca's rate is the new share count per old share: 1.05 for 5%
         return [
             {
                 **base,
                 "symbol": item["symbol"],
                 "kind": ActionKind.SPLIT.value,
-                "ratio": 1.0 + float(item["rate"]),
+                "ratio": rate if rate >= 1 else 1.0 + rate,
+                "detail": STOCK_DIVIDEND,
             }
         ]
     if kind_key == "cash_dividends":

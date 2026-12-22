@@ -79,13 +79,17 @@ def simulate(
     sessions: Sequence[date],
     *,
     extra_cost: float = 0.0,
+    max_entries_per_session: int | None = None,
 ) -> Simulation:
     """Trades from `frame` (index [timestamp, symbol]; columns pred, label, label_end).
 
     With `rules.long_only` off, a symbol is also shorted when its predicted gross return is below
     -k x cost, i.e. `pred < -(k + 1) x cost` (labels are long returns net of one cost); the short's
     return is `-label - 2 x cost` (the gross move reversed, one cost). Longs and shorts share the
-    slots, the largest predicted edge first."""
+    slots, the largest predicted edge first.
+
+    `max_entries_per_session` is a cash account's limit: a sale's proceeds settle the next day, so a
+    session's buys can't exceed the cash it started with (first come, first served)."""
     k = rules.edge_cost_multiple
     df = frame.dropna(subset=["pred", "label"])
     edge = df["pred"] - (k - 1) * cost  # a long's predicted edge above its bar
@@ -98,14 +102,22 @@ def simulate(
     df = df[df["edge"] > 0].sort_index()
     trades = []
     open_until: dict[str, pd.Timestamp] = {}
+    session: date | None = None
+    entries = 0  # this session's
     for ts, group in df.groupby(level="timestamp", sort=True):
         stamp = pd.Timestamp(str(ts))
         open_until = {s: e for s, e in open_until.items() if e > stamp}
         slots = rules.max_positions - len(open_until)
+        if max_entries_per_session is not None:
+            today = stamp.tz_convert(NY).date()
+            if today != session:
+                session, entries = today, 0
+            slots = min(slots, max_entries_per_session - entries)
         if slots <= 0:
             continue
         g = group.droplevel("timestamp").sort_values("edge", ascending=False)
         g = g[~g.index.isin(list(open_until))].head(slots)
+        entries += len(g)
         for symbol, row in g.iterrows():
             open_until[str(symbol)] = pd.Timestamp(row["label_end"])
             label = float(row["label"])

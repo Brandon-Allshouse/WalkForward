@@ -47,6 +47,7 @@ def replay(
     starting_cash: float | None = None,
 ) -> BacktestResult:
     """The strategy over `[start, end]` on `feed`, from the cache (offline), with research's runner."""
+    run.trading_portfolio(system.portfolio)  # refuses research-only holds: a shadow can be promoted
     portfolio = dict(run.portfolio)
     if starting_cash is not None:
         portfolio["starting_cash"] = starting_cash

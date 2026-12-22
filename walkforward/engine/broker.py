@@ -24,7 +24,7 @@ import pandas as pd
 
 from walkforward.engine.costs import CostModel, fill_price
 from walkforward.engine.dataview import Bar
-from walkforward.engine.orders import Fill, Order, OrderStatus, OrderType, Side, TimeInForce
+from walkforward.engine.orders import ExitReason, Fill, Order, OrderStatus, OrderType, Side, TimeInForce
 
 
 class SimBroker:
@@ -94,6 +94,15 @@ class SimBroker:
                 n += 1
         return n
 
+    def settle(self, symbol: str, position: float, price: float, now: pd.Timestamp) -> Fill:
+        """Close `position` (signed) at `price` without a market: its ticker stopped trading."""
+        side = Side.SELL if position > 0 else Side.BUY
+        order = Order(symbol, side, abs(position), reason=ExitReason.DELISTED)
+        self.submit(order, now)
+        order.filled = order.quantity
+        self._finish(order, OrderStatus.FILLED)
+        return Fill(order.id, symbol, now, side, order.quantity, price, price, 0.0, ExitReason.DELISTED)
+
     # ---------------------------------------------------------------- simulation
     def _reference_price(self, order: Order, bar: Bar) -> float | None:
         if order.type is OrderType.MARKET:
@@ -154,7 +163,9 @@ class SimBroker:
             qty = min(qty, sellable)
         if qty <= 0:
             return None
-        slip = self.cost_model.slippage_bps(order.symbol, qty, ref, bar.liquidity)
+        slip = self.cost_model.slippage_bps(
+            order.symbol, qty, ref, bar.liquidity, bar.timestamp, at_bar_open=ref == bar.open
+        )
         price = fill_price(order.side, ref, slip)
         if order.type is OrderType.LIMIT:  # a limit order never fills worse than its limit
             limit = float(order.limit_price)  # type: ignore[arg-type]

@@ -21,6 +21,7 @@ from walkforward.data.earnings import (
     ticker_coverage,
     yearly_coverage,
 )
+from walkforward.data.earnings_broad_cli import broad_app
 from walkforward.data.sources.base import SourceError
 from walkforward.data.sources.sec import SecEdgarSource
 
@@ -28,6 +29,7 @@ earnings_app = typer.Typer(
     help="Point-in-time earnings dates (SEC 8-K Item 2.02 acceptance times): fetch and coverage.",
     no_args_is_help=True,
 )
+earnings_app.add_typer(broad_app, name="broad")
 
 _USER_ERRORS = (SourceError, FileNotFoundError, ValueError)
 

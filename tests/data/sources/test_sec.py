@@ -22,6 +22,7 @@ from walkforward.data.sources.sec import (
     parse_acceptance,
     resolve_ciks,
     sec_ticker,
+    strip_tickers,
 )
 
 AAPL = "0000320193"
@@ -228,3 +229,37 @@ def test_search_retries_backend_errors_then_gives_up() -> None:
     api.fail_with = [403]
     with pytest.raises(SourceError, match="contact_email"):
         resolve_ciks(src, ["AAPL"])
+
+
+def test_search_companies_and_full_text() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        q = request.url.params
+        if q.get("keysTyped") == "abacus":
+            hit = {"_id": "7", "_source": {"entity": "Abacus Co (ABC, ABC-WT) (CIK 0000000007)"}}
+            return httpx.Response(200, json={"hits": {"hits": [hit]}})
+        assert (q["forms"], q["startdt"], q["enddt"]) == ("8-K", "2016-01-01", "2016-12-31")
+        buckets = [
+            {"key": "Zeta Inc (CIK 0000000009)", "doc_count": 4},
+            {"key": "Abacus Co (ABC) (CIK 0000000007)", "doc_count": 3},
+            {"key": "ABACUS CO (CIK 0000000007)", "doc_count": 2},  # the same company, spelled differently
+            {"key": "no number", "doc_count": 99},
+        ]
+        return httpx.Response(
+            200, json={"hits": {"hits": []}, "aggregations": {"entity_filter": {"buckets": buckets}}}
+        )
+
+    source = SecEdgarSource(
+        SecHttp("agent", limiter=IntervalLimiter(1000), transport=httpx.MockTransport(handler)),
+        bulk_tickers=False,
+    )
+    assert source.search_companies("abacus") == [("0000000007", "Abacus Co")]
+    found = source.full_text('"NYSE: ABC"', forms="8-K", start=date(2016, 1, 1), end=date(2016, 12, 31))
+    assert [(e.cik, e.name, e.count) for e in found] == [
+        ("0000000007", "Abacus Co", 5),
+        ("0000000009", "Zeta Inc", 4),
+    ]
+
+
+def test_strip_tickers() -> None:
+    assert strip_tickers("Abacus Co (ABC, ABC-WT) (CIK 0000000007)") == "Abacus Co"
+    assert strip_tickers("Abacus Co /DE/") == "Abacus Co /DE/"

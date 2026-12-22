@@ -32,6 +32,11 @@ PROTECTED: tuple[str, ...] = (
     "walkforward/reports/",
     # What trading costs (milestone 6): results are judged at these costs.
     "walkforward/costs/",
+    "configs/costs/",
+    "walkforward/config.py",  # defaults and checks of the costs, the gates and the portfolio limits
+    # Which stocks a band run sees and what a holder loses when one disappears.
+    "walkforward/data/endings.py",
+    "configs/universe/",
     "walkforward/live/",
     # The agent's own launcher and guardrails, and these checks.
     "walkforward/agent/",
@@ -47,6 +52,8 @@ PROTECTED: tuple[str, ...] = (
     "tests/research/test_runner.py",
     "tests/reports/",
     "tests/costs/",
+    "tests/test_config.py",
+    "tests/data/test_endings.py",
     "tests/live/",
     "tests/agent/",
     "tests/tooling/",

@@ -2,7 +2,8 @@
 
 Per clock tick (bar timestamp):
 1. New session: apply that session's corporate actions to holdings (splits, dividends) and
-   charge borrow fees on shorts held overnight.
+   charge borrow fees on shorts held overnight. With `endings` (opt-in), first settle holdings
+   whose ticker stopped trading, and cancel its orders: without it they stay at the last price.
 2. Fill orders submitted on earlier ticks against this tick's bars (`SimBroker`).
 3. Mark the portfolio at this tick's closes.
 4. Show the strategy everything up to this bar and ask for a decision; apply its cancel requests.
@@ -28,8 +29,10 @@ from __future__ import annotations
 import math
 import time
 from collections import defaultdict
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from typing import NamedTuple
 
 import pandas as pd
 
@@ -45,6 +48,13 @@ from walkforward.engine.orders import ExitReason, Order, Rejection, Side, TimeIn
 from walkforward.engine.portfolio import QTY_EPSILON, Portfolio
 from walkforward.engine.sizing import clip_targets, rebalance_orders
 from walkforward.strategies.base import Context, Decision, Strategy
+
+
+class Ending(NamedTuple):
+    """A ticker's last session, and the share of its last close that holders lost."""
+
+    last_session: date
+    loss: float
 
 
 @dataclass
@@ -104,6 +114,7 @@ class Backtest:
         cost_model: CostModel | None = None,
         actions: pd.DataFrame | None = None,
         params: dict[str, object] | None = None,
+        endings: Mapping[str, Sequence[Ending]] | None = None,
     ) -> None:
         self.strategy = strategy
         self.calendar = calendar or MarketCalendar()
@@ -142,6 +153,12 @@ class Backtest:
             ):
                 self._actions[ex].append((str(sym), str(kind), float(ratio), float(amount)))
         sessions = self.clock.sessions
+        # Finished tickers still to settle, latest first (popped from the end). A life over before the run
+        # began has nothing of ours, and its ticker may be another company's by now.
+        pairs = [(e, s) for s, es in (endings or {}).items() for e in es]
+        self._endings = sorted(
+            (p for p in pairs if sessions and p[0].last_session >= sessions[0]), reverse=True
+        )
         if sessions:
             all_days = self.calendar.sessions(sessions[0], sessions[-1] + timedelta(days=10))
             self._session_index = {d: i for i, d in enumerate(all_days)}
@@ -157,7 +174,7 @@ class Backtest:
         for tick in self.clock:
             if tick.session != prev_session:
                 if prev_session is not None:
-                    self._new_session(tick.session)
+                    self._new_session(tick.session, tick.timestamp)
                 prev_session = tick.session
             bars = self.store.bars_at(tick.index, tick.timestamp)
             held = {s: p.quantity for s, p in self.portfolio.positions.items()}
@@ -215,7 +232,20 @@ class Backtest:
                 self.broker.cancel(order_id)
         self.ctx.cancel_requests.clear()
 
-    def _new_session(self, session: date) -> None:
+    def _settle_endings(self, session: date, now: pd.Timestamp) -> None:
+        """Close positions and cancel orders in tickers whose last session is before `session`."""
+        while self._endings and self._endings[-1][0].last_session < session:
+            ending, symbol = self._endings.pop()
+            self.broker.cancel_all(symbol)
+            held = self.portfolio.quantity(symbol)
+            if held:
+                # a short gains nothing from a failure it could not have covered
+                loss = ending.loss if held > 0 else 0.0
+                price = self.portfolio.last_price[symbol] * (1 - loss)
+                self.portfolio.apply_fill(self.broker.settle(symbol, held, price, now), session)
+
+    def _new_session(self, session: date, now: pd.Timestamp) -> None:
+        self._settle_endings(session, now)
         # Overnight borrow fee on shorts carried into this session.
         short = abs(self.portfolio.short_value())
         if short > 0:
