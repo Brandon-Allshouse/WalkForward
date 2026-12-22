@@ -22,6 +22,7 @@ from walkforward.data.adjustments import action_dates
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.cache import BarCache, FetchReport, dataset_name
 from walkforward.data.calendar import MarketCalendar
+from walkforward.data.close_fixes import load_close_fixes
 from walkforward.data.corporate_actions import ActionStore, CacheMissError, InheritedActionStore
 from walkforward.data.manifest import Manifest
 from walkforward.data.quality import QualityReport, check_bars, load_allowlist
@@ -108,6 +109,7 @@ def open_data(
         symbols_per_request=dc.symbols_per_request,
         final_delay=delay,
         now=now,
+        close_fixes=load_close_fixes(),
     )
     actions = ActionStore(
         root, manifest, action_source, symbols_per_request=dc.symbols_per_request, today=lambda: now().date()

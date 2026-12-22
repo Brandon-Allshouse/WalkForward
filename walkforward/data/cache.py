@@ -36,6 +36,7 @@ from walkforward.data.bars import (
     session_dates,
 )
 from walkforward.data.calendar import MarketCalendar
+from walkforward.data.close_fixes import fix_closes
 from walkforward.data.corporate_actions import ActionStore, CacheMissError
 from walkforward.data.manifest import Manifest, Partition, file_sha256, runs, uncovered
 from walkforward.data.sources.base import BarSource
@@ -95,6 +96,7 @@ class BarCache:
         symbols_per_request: int = 100,
         final_delay: timedelta = timedelta(minutes=16),
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
+        close_fixes: pd.DataFrame | None = None,
     ) -> None:
         self.root = root
         self.calendar = calendar
@@ -105,6 +107,7 @@ class BarCache:
         self.symbols_per_request = symbols_per_request
         self.final_delay = final_delay
         self._now = now
+        self._close_fixes = close_fixes
 
     # ---------------------------------------------------------------- paths and coverage
     def partition_path(self, feed: Feed, timeframe: Timeframe, symbol: str, period: str) -> Path:
@@ -229,7 +232,8 @@ class BarCache:
         *,
         extended_hours: bool = False,
     ) -> pd.DataFrame:
-        """Cached bars for sessions in `[start, end]` (no fetching, no coverage check)."""
+        """Cached bars for sessions in `[start, end]` (no fetching, no coverage check), known wrong daily
+        closes corrected."""
         if timeframe.is_intraday:
             months = pd.period_range(pd.Timestamp(start), pd.Timestamp(end), freq="M")
             periods = [f"{p.year:04d}-{p.month:02d}" for p in months]
@@ -249,6 +253,8 @@ class BarCache:
         mask = (days >= start) & (days <= end)
         if timeframe.is_intraday and not extended_hours:
             mask &= self.calendar.is_regular_hours(ts).to_numpy()
+        if self._close_fixes is not None and feed is Feed.SIP and timeframe is Timeframe.DAY1:
+            return fix_closes(df[mask], self._close_fixes)
         return df[mask]
 
     def get_bars(

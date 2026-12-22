@@ -11,6 +11,7 @@ import pytest
 
 from walkforward.data.bars import Feed, Timeframe, daily_timestamp, empty_bars, normalize_bars
 from walkforward.data.calendar import MarketCalendar
+from walkforward.data.close_fixes import CLOSE_FIXES, FIX_COLUMNS
 from walkforward.data.manifest import Manifest
 
 CAL = MarketCalendar()
@@ -104,3 +105,10 @@ def fixed_now(d: date, hour_utc: int = 23) -> datetime:
 
 
 ONE_MINUTE = timedelta(minutes=1)
+
+
+def empty_close_fixes(folder: Path) -> None:
+    """A run from another working directory still needs the table of wrong vendor closes."""
+    path = folder / CLOSE_FIXES
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(",".join(FIX_COLUMNS) + "\n", encoding="utf-8")

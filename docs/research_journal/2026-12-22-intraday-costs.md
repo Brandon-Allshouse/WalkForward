@@ -204,4 +204,6 @@ Counted again without returns at this table: primary 2,477 trades on 459 of 1,22
 - **Reading.** The same answer as before with real costs instead of assumed ones: a small, real signal that a market order can't harvest. The table charges the 75th
   percentile of quoted spreads; the median and the effective spreads are lower. Whether orders that wait inside the spread could
   keep part of the 8 bps is a question about fills, which only quotes and our own paper orders can answer, and would be a new study.
+  *Later the same day (journal 2026-12-22-passive-orders):* at real quotes these trades cost 9.8 bps, so the net was about -1.7, and waiting orders
+  do not help.
   Runs: 20261222-075334-efe487a6, 20261222-075406-6b78c207 (strict).
