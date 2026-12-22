@@ -8,6 +8,9 @@ Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one line each here, newest first. Every result is after
 costs, out of sample, at or before the research cutoff.
 
+- 2026-12-22 [seven index option strategies](research_journal/2026-12-22-options-strategies.md): 18 years of real end-of-day quotes on SPY, QQQ and
+  IWM. All falsified: the best, a put spread sold at 45 days and closed at 21, has Sharpe 0.49 vs SPY 0.56 and adds nothing beyond SPY (t -0.42).
+  The premium before costs was real in 2008-2013 (t 3.6) and is zero since. Index options closed.
 - 2026-12-22 [orders that wait, for the 30-minute model](research_journal/2026-12-22-passive-orders.md): its 2,477 signals bought with a limit at the
   real SIP bid. Falsified: +0.1 bps a signal (SE 4.0), Sharpe 0.01 vs SPY 0.80; market orders at real quotes -1.7 bps. 85% fill, but the filled ones move +0.8
   bps and the missed ones +50.7. The real round trip was 9.8 bps, not the 7.3 charged. Even free fills at the midpoint give 0.75: line closed.
