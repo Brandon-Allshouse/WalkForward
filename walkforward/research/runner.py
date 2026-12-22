@@ -20,7 +20,7 @@ import json
 import math
 import subprocess
 import tempfile
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -41,12 +41,13 @@ from walkforward.config import (
     SystemConfig,
 )
 from walkforward.data.adjustments import apply_factors
-from walkforward.data.bars import Feed, Timeframe, session_dates, session_ordinals
+from walkforward.data.bars import NY, Feed, Timeframe, session_dates, session_ordinals
 from walkforward.data.cache import BarCache
 from walkforward.data.calendar import MarketCalendar
-from walkforward.data.service import DataContext, resolve_symbols, universe_path
-from walkforward.engine.backtest import Backtest, BacktestResult
-from walkforward.engine.costs import DefaultCostModel
+from walkforward.data.earnings import EarningsStore, load_earnings_config
+from walkforward.data.service import DataContext, load_endings, resolve_symbols, universe_path
+from walkforward.engine.backtest import Backtest, BacktestResult, Ending
+from walkforward.engine.costs import DollarVolume, build_cost_model, trailing_dollar_volume
 from walkforward.engine.dataview import MARKET_VOLUME, DataView
 from walkforward.events.opening import context_columns
 from walkforward.events.relative import GAP_COLUMN, REFERENCE, RELATIVE_COLUMNS, after_known, reference_gap
@@ -78,9 +79,11 @@ from walkforward.research.splits import resolve_end, walk_forward_windows
 from walkforward.research.sweep import grid, label
 from walkforward.strategies.base import ADJ_FACTOR, Context, Decision, Strategy, StrategyEnv
 from walkforward.strategies.buy_hold import BuyAndHold
+from walkforward.strategies.earnings_drift import earnings_events
 from walkforward.strategies.overnight import decompose_returns
 from walkforward.strategies.registry import build_strategy, strategy_class
 
+VOLUME_CHUNK = 100  # symbols read at a time for tiered costs
 FEATURE_HASH_NONE = "none"  # rule-based baselines have no feature set (models from milestone 5)
 
 
@@ -173,6 +176,8 @@ class RunInputs:
     symbols: tuple[str, ...]
     universe: pd.DataFrame | None = None
     action_dates: dict[str, set[date]] = field(default_factory=dict)
+    dollar_volume: DollarVolume | None = None  # for tiered costs only
+    endings: dict[str, list[Ending]] | None = None  # broad-universe bands only
 
     def __post_init__(self) -> None:
         self._ordinals = session_ordinals(pd.DatetimeIndex(self.bars.index.get_level_values("timestamp")))
@@ -307,7 +312,17 @@ def event_candidates(resolved: ResolvedRun, start: date, end: date) -> pd.DataFr
     out.index = pd.MultiIndex.from_arrays(
         [out.index.get_level_values("symbol"), days[keep]], names=["symbol", "session"]
     )
+    if f.earnings_config is not None:
+        out = out[out.index.isin(earnings_sessions(f.earnings_config, end))]
     return out
+
+
+def earnings_sessions(config: Path, end: date) -> pd.MultiIndex:
+    """[symbol, session] of each earnings event up to `end`: the first session that opened after the filing
+    was accepted. Same events as `earnings_drift` (the quarter's first 8-K, none accepted intraday)."""
+    store = EarningsStore(load_earnings_config(config).store_dir)
+    events = earnings_events(store.read(pd.Timestamp(end, tz=NY) + pd.Timedelta(days=1)))
+    return pd.MultiIndex.from_arrays([events["ticker"].astype(str), events["tradable_session"]])
 
 
 def _event_bars(
@@ -399,6 +414,20 @@ def load_inputs(ctx: DataContext, resolved: ResolvedRun) -> RunInputs:
     ]
     if candidates is not None:
         parts.append(f"events:{frame_hash(candidates)}")
+    volume = None
+    if resolved.costs.tiered is not None:
+        lookback = resolved.costs.tiered.lookback_sessions
+        volume = load_dollar_volume(ctx, [*symbols, bench], start, end, lookback)
+        for s in sorted(volume.days):
+            parts.append(f"dollar_volume:{s}:{frame_hash(pd.Series(volume.means[s], volume.days[s]))}")
+    table = load_endings(ctx)
+    endings: dict[str, list[Ending]] | None = None
+    if table is not None:
+        table = table[table["symbol"].isin(symbols) & (table["last_session"] < end)].reset_index(drop=True)
+        parts.append(f"endings:{frame_hash(table)}")
+        endings = {}
+        for symbol, last, loss in zip(table["symbol"], table["last_session"], table["loss"], strict=True):
+            endings.setdefault(str(symbol), []).append(Ending(last, float(loss)))
     return RunInputs(
         bars=bars,
         actions=actions,
@@ -410,7 +439,34 @@ def load_inputs(ctx: DataContext, resolved: ResolvedRun) -> RunInputs:
         symbols=tuple(symbols),
         universe=universe,
         action_dates=action_dates,
+        dollar_volume=volume,
+        endings=endings,
     )
+
+
+def load_dollar_volume(
+    ctx: DataContext, symbols: Sequence[str], start: date, end: date, lookback: int
+) -> DollarVolume:
+    """Trailing dollar volume for tiered costs, from cached SIP daily bars with `lookback` sessions of
+    history before `start` where they are cached (else from `start`: the first fills then cost more)."""
+    early = ctx.calendar.offset_sessions(start, -lookback)
+    wanted = list(dict.fromkeys(symbols))
+    late = ctx.cache.missing(wanted, early, end, Timeframe.DAY1, Feed.SIP)
+    days: dict[str, np.ndarray] = {}
+    means: dict[str, np.ndarray] = {}
+    for first, group in (
+        (early, [s for s in wanted if s not in late]),
+        (start, [s for s in wanted if s in late]),
+    ):
+        sessions = ctx.calendar.sessions(first, end)
+        for i in range(0, len(group), VOLUME_CHUNK):  # a wide universe doesn't fit in memory twice
+            chunk = group[i : i + VOLUME_CHUNK]
+            bars = ctx.cache.get_bars(chunk, first, end, Timeframe.DAY1, feed=Feed.SIP, offline=True)
+            by_symbol = {str(k): b for k, b in bars.groupby(level="symbol")}
+            for symbol in chunk:
+                own = by_symbol.get(symbol, bars.iloc[:0])
+                days[symbol], means[symbol] = trailing_dollar_volume(own, sessions, lookback)
+    return DollarVolume(days, means)
 
 
 # ---------------------------------------------------------------- single runs
@@ -495,8 +551,9 @@ def run_backtest(
         calendar=inputs.calendar,
         portfolio=resolved.portfolio,
         execution=resolved.execution,
-        cost_model=DefaultCostModel(costs),
+        cost_model=build_cost_model(costs, inputs.dollar_volume, inputs.calendar),
         actions=inputs.actions,
+        endings=inputs.endings,
     ).run()
     return _trim(result, sessions[0])
 
@@ -509,7 +566,7 @@ def run_benchmark(resolved: ResolvedRun, inputs: RunInputs, start: date, end: da
         calendar=inputs.calendar,
         portfolio=resolved.portfolio,
         execution=resolved.execution,
-        cost_model=DefaultCostModel(resolved.costs),
+        cost_model=build_cost_model(resolved.costs, inputs.dollar_volume, inputs.calendar),
         actions=inputs.benchmark_actions,
     ).run()
 
@@ -685,6 +742,8 @@ class Experiment:
             periods=r.periods_per_year,
         )
         rt_cost = 2 * self.resolved.costs.half_spread_bps * self.resolved.costs.multiplier / 10_000
+        if self.resolved.costs.tiered is not None and len(trades):  # random trades pay what the real ones did
+            rt_cost = float(trades["costs"].sum() / (trades["quantity"] * trades["entry_price"]).sum())
         rnd = random_entry_benchmark(
             trades,
             bars,
@@ -692,6 +751,8 @@ class Experiment:
             percentile=r.random_entry_percentile,
             round_trip_cost=rt_cost,
             seed=self.cfg.seed,
+            actions=self.inputs.actions,
+            endings=self.inputs.endings,
         )
         sub = sub_period_consistency(daily, start_cash, top_days=r.top_days)
         lo = (1 - r.confidence) / 2 * 100

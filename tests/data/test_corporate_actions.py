@@ -9,9 +9,15 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from walkforward.data.corporate_actions import ActionStore, CacheMissError, normalize_actions
+from walkforward.data.corporate_actions import (
+    FIX_COLUMNS,
+    ActionStore,
+    CacheMissError,
+    InheritedActionStore,
+    normalize_actions,
+)
 from walkforward.data.manifest import Manifest
-from walkforward.data.sources.base import ACTION_COLUMNS, ActionKind, empty_actions
+from walkforward.data.sources.base import ACTION_COLUMNS, STOCK_DIVIDEND, ActionKind, empty_actions
 
 
 class FakeActions:
@@ -106,3 +112,52 @@ def test_cached_unit_splits_read_as_other(tmp_path: Path) -> None:
     assert normalize_actions(empty_actions()).empty
     no_detail = pd.DataFrame({"kind": [ActionKind.SPLIT.value]})
     assert normalize_actions(no_detail) is no_detail
+
+
+def test_inherited_actions_are_read_but_never_written_to_the_cache(tmp_path: Path) -> None:
+    plain = store(tmp_path, FakeActions([row("BALL", date(2024, 2, 1)), row("X", date(2024, 2, 1), i="2")]))
+    moved = pd.DataFrame([row("BALL", date(2017, 5, 17), "split", "3")], columns=list(ACTION_COLUMNS))
+    both = InheritedActionStore(plain, moved)
+    assert both.ensure(["BALL", "X"], date(2024, 1, 1), date(2024, 12, 31)) == 1
+    assert both.read(iter(["BALL"]))["ex_date"].tolist() == [date(2017, 5, 17), date(2024, 2, 1)]
+    assert both.read(["X"]).equals(plain.read(["X"]))
+    assert len(both.read()) == 3
+    assert len(plain.read()) == 2
+
+
+def test_stock_dividends_cached_one_too_high_are_corrected_once(tmp_path: Path) -> None:
+    """CBSH 2020-12-01: a 5% stock dividend was cached as 2.05. Merging writes the corrected row back."""
+    old = row("CBSH", date(2020, 12, 1), "split", "a") | {"ratio": 2.05, "detail": "stock_dividends"}
+    new = row("CBSH", date(2021, 12, 1), "split", "b") | {"ratio": 1.05, "detail": STOCK_DIVIDEND}
+    s = store(tmp_path, FakeActions([]))
+    s._merge(pd.DataFrame([old, new], columns=list(ACTION_COLUMNS)))
+    assert s.read()["ratio"].tolist() == [1.05, 1.05]
+    s._merge(pd.DataFrame([row("X", date(2021, 1, 4), i="c")], columns=list(ACTION_COLUMNS)))
+    assert s.read(["CBSH"])["ratio"].tolist() == [1.05, 1.05]
+
+
+def test_a_split_filed_twice_counts_once() -> None:
+    filed = [
+        row("CIG", date(2024, 5, 24), "split", "a") | {"ratio": 1.3, "detail": "forward_splits"},
+        row("CIG", date(2024, 5, 24), "split", "b") | {"ratio": 2.3, "detail": "stock_dividends"},
+        row("MDRR", date(2024, 7, 3), "split", "c") | {"ratio": 5.0, "detail": "forward_splits"},
+        row("MDRR", date(2024, 7, 3), "split", "d") | {"ratio": 0.1, "detail": "reverse_splits"},
+        row("X", date(2024, 7, 3), i="e") | {"amount": 0.1},
+        row("X", date(2024, 7, 3), i="f") | {"amount": 0.1},
+    ]
+    assert normalize_actions(pd.DataFrame(filed))["id"].tolist() == ["a", "c", "d", "e", "f"]
+
+
+def test_fixes_drop_foreign_rows_and_flag_misfiled_splits(tmp_path: Path) -> None:
+    rows = [row("COR", date(2020, 1, 2), i="1"), row("COR", date(2020, 1, 2), i="2")]
+    rows.append(row("NVS", date(2019, 4, 9), "split", "3") | {"ratio": 0.2, "detail": "reverse_splits"})
+    plain = store(tmp_path, FakeActions([]))
+    plain._merge(pd.DataFrame(rows, columns=list(ACTION_COLUMNS)))
+    kind = rows[0]["kind"]
+    fixes = pd.DataFrame(
+        [("1", "COR", date(2020, 1, 2), kind, "drop"), ("3", "NVS", date(2019, 4, 9), "split", "flag")],
+        columns=list(FIX_COLUMNS),
+    )
+    got = InheritedActionStore(plain, empty_actions(), fixes).read().set_index("id")["kind"].to_dict()
+    assert got == {"2": kind, "3": ActionKind.OTHER.value}
+    assert len(plain.read()) == 3

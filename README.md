@@ -55,12 +55,15 @@ flowchart LR
 1. **Data.** Daily and minute bars come from Alpaca: the full market (SIP) for history and IEX for
    what the live feed sees. Corporate actions are applied point in time, so a later split never
    rewrites earlier prices. There's a monthly point-in-time universe of the 100 most liquid stocks,
-   plus 15 core ETFs. A collector records live IEX bars and quotes every day, building our own dataset.
+   plus 15 core ETFs, and for research a wider one of mid and small caps that keeps delisted stocks
+   ([`docs/broad_universe.md`](docs/broad_universe.md)). A collector records live IEX
+   bars and quotes every day, building our own dataset.
 2. **Backtester.** It's event-driven and written from scratch. A strategy sees data only up to the
    current bar (asking for a later one raises an error), and orders fill at the next bar or later.
    Fills include spread costs, volume caps, partial fills and limit orders that trade through. It
    uses real splits and dividends and no leverage. Intraday positions are closed before the bell,
-   and nothing is held more than 5 days.
+   and nothing is held more than 5 days (a research run may test up to 7). A run can charge costs by liquidity and price (and time of day)
+   instead of one flat number, and broad-universe runs settle a position whose ticker stops trading.
 3. **Strategies and models.**
    - Six classic baselines: opening range breakout, VWAP reversion, RSI(2), overnight drift, and
      cross-sectional reversal in long-only and market-neutral forms.
@@ -68,7 +71,7 @@ flowchart LR
      market's and the sector's.
    - Regime gates that switch any of them off in chosen market states (trend, volatility, breadth,
      drawdown).
-   - Our own models, which predict 15-minute, 60-minute, to-the-close and 1–5 day returns **net of
+   - Our own models, which predict 15-, 30- and 60-minute, to-the-close and 1–5 day returns **net of
      costs**. They use 86 features across price action, trend, momentum, mean reversion, volatility,
      volume, relative strength, market regime and calendar.
 4. **Evaluation.** Parameters are chosen on past windows and tested on the next one (walk-forward).
@@ -122,8 +125,8 @@ All of these are after costs, on research data (2016 to mid-2026). Failures stay
   against an assumed 8 bps round trip, so it barely trades.
 - **What costs would make it work:** that model reaches Sharpe 0.72 at 2 bps round trip and 0.57 at
   4 bps.
-- **Measured costs so far:** spreads on liquid ETFs are 0.2–1.4 bps per side. Stock costs aren't
-  known yet. Measuring them is the most important open question.
+- **Measured costs so far:** spreads on liquid ETFs are 0.2–1.4 bps per side. For the 100 largest
+  stocks the median is about 5 bps per side at 09:35, 2 around midday and 1 just before the close.
 - **60-minute LightGBM:** +6.5 bps per trade before costs, just short of break-even.
 - **Daily models:** no signal beyond the market's own movement, with ridge or LightGBM.
 - **30-minute model:** keeps more of the edge than the 15-minute one at 6–8 bps round trip (Sharpe
@@ -147,7 +150,33 @@ open lifts its Sharpe (0.99 vs 0.54 over 2022–2026) but is not significant (t 
 exposure: at a rebalance the buys are checked before that rebalance's sells fill, so the open entry runs
 ~70% invested (paper trading does the same). Skipping the intraday models' bottom picks does not help.
 
-Registry trial count: 13,641. Every study is in [`docs/research_journal/`](docs/research_journal/),
+**The champion's reference** is the average over 15 start dates, because one run depends on the session its
+rebalance cycle starts on (`wf phases`). On the original top-100 list that was a Sharpe of 0.68 at 1x costs. On a
+corrected list, with the stocks that later collapsed or vanished and without duplicates, it is **0.43**, with a -54% drawdown,
+against 0.86 for SPY. The signal is the same on both; the half-yearly choice of parameters is mostly noise.
+
+**Also tested by 2026-12-21, all falsified:** staggered, residual, volume-conditioned and sells-first versions of
+the reversal, and blends of it with SPY; post-earnings drift in the top 100; calendar effects, first-half-hour and
+big-move-day momentum on SPY/QQQ; the overnight-intraday tug of war and overnight persistence; the 15-minute
+ranker on ETFs, held to the close or with a scaled exit; and the weak leads combined in one portfolio.
+
+**Tested 2026-12-22 at measured costs, none beats SPY** (Sharpe about 0.85 from 2018, 0.80 from 2021):
+
+| Study | Sharpe at 1x / 2x costs |
+|---|---|
+| Reversal, mid / small caps, at the close | −0.00 / −0.36 and −0.11 / −0.70 |
+| Post-earnings drift, mid / small caps | 0.16 / −0.05 and −0.02 / −0.43 |
+| The champion's signal, traded at the close / at the open | 0.48 / 0.05 and −0.30 / −1.49 |
+| Short-term momentum, mid caps, six sessions | 0.05 / −0.14 |
+| First close above a one-year range, mid caps, six sessions | −0.17 / −0.44 |
+| 30-minute model, $1,000 cash account | 0.08 / −0.60 |
+| Aggressive: earnings-morning gap-ups, two positions | 0.10 / −0.13 |
+
+The 30-minute model is the only new one whose picks beat random ones: it earns 8.1 bps a trade and pays 7.3. For the
+champion, everything depends on what the opening auction really costs, which isn't measured yet.
+
+Registry trial count: 26,971 at the last finished study (2026-12-22). Every study is in
+[`docs/research_journal/`](docs/research_journal/),
 indexed in [`docs/journal.md`](docs/journal.md).
 
 **Paper trading** started 2026-12-16. The cross-sectional reversal strategy (`xs_reversal_long`) is
@@ -184,6 +213,9 @@ cp .env.example .env
 | `ALPACA_API_KEY`, `ALPACA_SECRET_KEY` | data and the champion's paper account | yes |
 | `ALPACA_INTRADAY_API_KEY`, `ALPACA_INTRADAY_SECRET_KEY` | the intraday probe's own paper account | no (it runs as a shadow without them) |
 | `ALPACA_MODEL_API_KEY`, `ALPACA_MODEL_SECRET_KEY` | the model sleeve's own paper account | no (likewise) |
+| `ALPACA_AGGRO_API_KEY`, `ALPACA_AGGRO_SECRET_KEY` | $1,000 paper account for the aggressive intraday experiment | no (not used yet) |
+| `ALPACA_WEEK_API_KEY`, `ALPACA_WEEK_SECRET_KEY` | $1,000 paper account for a 5-7 day strategy | no (not used yet) |
+| `ALPACA_DAY_API_KEY`, `ALPACA_DAY_SECRET_KEY` | $1,000 paper account for the normal intraday strategy | no (not used yet) |
 | `DISCORD_WEBHOOK_URL` | alerts and the daily summary | no (alerts also go to `logs/alerts.log`) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | alerts on Telegram instead | no |
 | `FRED_API_KEY`, `SEC_USER_AGENT` | macro and filings data (later feature families) | not yet |
@@ -216,6 +248,9 @@ wf news status                                            # news coverage per mo
 wf earnings fetch                                         # earnings dates: SEC 8-K Item 2.02 acceptance times
 wf earnings status                                        # earnings filings per year and per ticker
 ```
+
+Research below the top 100 also needs the broad universe and its earnings filings, built in several resumable
+steps: [`docs/broad_universe.md`](docs/broad_universe.md), [`docs/earnings_coverage.md`](docs/earnings_coverage.md).
 
 Data lands in `data/` (git-ignored). Re-running a fetch only downloads what's missing. The full IEX
 minute history for the stock universe is about 4 GB and 2 hours (milestone 5 notes in
@@ -253,7 +288,7 @@ so both datasets keep growing with honest `first_seen_at` times. Rebuild the ima
 make runner-up      # the paper trading service
 make collect-up     # the live data collector (IEX bars + quotes)
 make retrain-up     # the monthly model retrainer and the agent's nightly data snapshot
-make agent-up       # the research agent's weekly service and its egress proxy (optional, see below)
+make agent-up       # the research agent's scheduled service and its egress proxy (optional, see below)
 make dashboard      # the read-only dashboard at http://127.0.0.1:8501
 ```
 
@@ -314,7 +349,7 @@ Where to look:
 | `logs/paper.log` | Every order state change, every fill with its slippage, every decision |
 | `data/live/<sleeve>/` | The sleeve's order database, daily equity, decision signals, paper-vs-simulation tracking |
 | `data/live/shadows/`, `data/live/models/` | Challenger results |
-| `data/live/champion.yaml`, `data/live/journal.md` | The current champion and the promotion history |
+| `data/live/champion.yaml`, `data/live/journal.md` | The current champion (written at the first promotion or demotion) and the promotion history |
 
 ### When something's wrong
 
@@ -341,12 +376,17 @@ wf backtest -c configs/strategies/rsi2.yaml   # backtest + SPY benchmark + robus
 wf run      -c configs/strategies/rsi2.yaml   # walk-forward: choose parameters per window, test on the next
 wf compare                                    # leaderboard: latest run per config, failures included
 wf reproduce <run_id>                         # re-run from the stored config; checks the result is identical
+wf phases <run_id> <run_id> ...               # average runs that differ only in their start session
 ```
 
 Every run is recorded in `experiments/registry.db` with its config, data snapshot hash, code commit
 and seed, and gets a report in `reports/runs/<run_id>.html`. Research runs stop at the **research
 cutoff**, 6 months before today. A new strategy is a class in `walkforward/strategies/` plus a YAML
 file in `configs/strategies/`.
+
+`symbols:` in a run config picks the stocks: `universe` (the top 100), `core`, a list, or a band of the broad
+universe (`us_broad:large`, `us_broad:mid`, `us_broad:small`, with `+core` for the ETFs). Band runs settle
+positions in tickers that stop trading; other runs are unchanged.
 
 ### Models
 
@@ -440,6 +480,10 @@ optional `skip_predictions` filter (a model version's stitched out-of-sample pre
 model ranks bottom `skip_fraction` at the entry bar). Exits stay at the open. Results:
 `docs/research_journal/2026-12-19-delayed-reversal-entry.md`.
 
+`xs_reversal_moc` and `earnings_drift_moc` use the same two points a session to trade only at the close: the
+order goes out at the next session's open and fills at that session's close, which avoids the opening
+auction. They load no minute bars for the names.
+
 ### Costs and the holdout
 
 ```bash
@@ -448,14 +492,19 @@ wf costs calibrate               # fit per-symbol costs (once 200 fills exist); 
 wf evaluate --candidate <run_id> # one look at the holdout: pass/fail + a few numbers
 ```
 
-`wf evaluate` is deliberately scarce: one look per candidate and four a month, all logged. Use it
-for a finished candidate, never to tune one.
+A run config can replace the flat cost with a table by dollar volume and price
+(`costs: {tiers_file: ...}`, SPEC §3.3), which stocks outside the top 100 need. The table itself waits for a
+sample of historical quotes; the configs that name `configs/costs/us_stocks.yaml` can't run before it exists.
+
+`wf evaluate` is deliberately scarce: one look per candidate and four a month, all logged. It does
+not take broad-universe runs yet. Use it for a finished candidate, never to tune one.
 
 ---
 
 ## The research agent
 
-Once a week a headless Claude Code session acts as the research team: it reads the weekly digest,
+Twice a week (Wednesday and Sunday evenings) a headless Claude Code session acts as the research team: it
+reads the weekly digest,
 picks 1–3 hypotheses, writes each down before testing it, implements it with tests on an
 `agent/<date>-<slug>` branch, runs experiments through `wf` (every trial lands in the registry), and
 opens one pull request per hypothesis with a journal entry, failures included. **It proposes; you
@@ -482,7 +531,7 @@ Setup, once:
    merge past the checks. `main` requires one approval, so the agent can't merge its own PRs.
 3. Its local, git-ignored instructions: `agent/AGENT.md`, `agent/prompts/weekly.md` and
    `triage.md`, and `wf agent settings` to generate `agent/settings.json`.
-4. `make retrain-up` (nightly snapshot), then `make agent-up` (weekly service) or `make agent-run`
+4. `make retrain-up` (nightly snapshot), then `make agent-up` (the scheduled service) or `make agent-run`
    (one run now).
 
 ```bash
@@ -503,10 +552,13 @@ Each run's raw output is in `logs/agent/`. Autonomy starts at `propose` (`agent.
 | `wf fetch` | Download bars and corporate actions into the cache (only what's missing) |
 | `wf data status` / `wf data quality` | What's cached / a quality report over it |
 | `wf universe build` / `wf universe show --date D` | Point-in-time stock universe |
+| `wf universe broad sweep`, `listings`, `fetch`, `build`, `endings`, `report` | Mid and small-cap universe with delisted names, in that order (`fetch --plan` only estimates); a run selects a band with `symbols: us_broad:mid` ([`docs/broad_universe.md`](docs/broad_universe.md)) |
 | `wf news fetch` / `wf news status` | Download point-in-time news (resumable) / its coverage per month and symbol |
 | `wf earnings fetch` / `wf earnings status` | Download SEC 8-K Item 2.02 earnings filings (resumable, incremental) / coverage per year and ticker |
+| `wf earnings broad map \| fetch \| status` | The same for mid and small caps, delisted ones included, in a separate store ([`docs/earnings_coverage.md`](docs/earnings_coverage.md)) |
 | `wf backtest` / `wf run` | Backtest / walk-forward a strategy config |
 | `wf compare` / `wf reproduce <run>` | Leaderboard / exact re-run |
+| `wf phases <runs>` | Phase average: each run, their spread, and the equal-weight book of their daily returns |
 | `wf features build \| labels \| list \| ablate` | Feature datasets, their contents, family ablation |
 | `wf events scan \| show` | The opening scan (gaps, opening range, volume; raw and relative) / how often gaps happen |
 | `wf train` / `wf retrain [--scheduled]` | Train a model walk-forward / retrain on newer data |
@@ -534,9 +586,12 @@ Nothing is hard-coded: every number lives in YAML under `configs/` and is valida
 | File | What it controls |
 |---|---|
 | `configs/system.yaml` | The universe, portfolio limits, costs, data, research thresholds, the holdout, paper trading (sleeves, shadows, model shadows, schedule, risk limits, promotion gates), the retrainer |
-| `configs/strategies/*.yaml` | One strategy each: parameters, symbols, timeframe, sweep grid, walk-forward windows (`regime/`: the same strategies behind regime gates; `entry/`: the reversal with intraday entries) |
+| `configs/strategies/*.yaml` | One strategy each: parameters, symbols, timeframe, sweep grid, walk-forward windows (`regime/`: the same strategies behind regime gates; `entry/`: the reversal with intraday entries; other subfolders hold one study each) |
+| `configs/universe/us_broad.yaml` | The broad universe: bands, membership rule, sweep, Alpaca call rate and size limit, how a dead ticker is settled (`us_broad_filed_endings.csv`: deals and bankruptcies shown by the companies' 8-Ks) |
 | `configs/news.yaml` | The news cache: directory, page size, symbols per request, rate limit |
 | `configs/earnings.yaml` | The earnings cache: directory, EDGAR User-Agent (and optional contact e-mail), request rate, ticker -> CIK overrides |
+| `configs/earnings_broad.yaml`, `configs/earnings_cik_fixes.yaml` | The mid and small-cap earnings store: how much evidence a ticker's company needs, hand-checked CIKs (`earnings_broad_store.yaml` is what a strategy config names to read it) |
+| `configs/calendar/fomc_statements.yaml` | FOMC statement dates for the calendar study |
 | `configs/data_refresh.yaml` | The nightly news/earnings refresh run by the retrainer: days, time, symbols |
 | `configs/events/*.yaml` | The opening scan's relative gaps: each stock's sector ETF |
 | `configs/features/*.yaml` | Feature sets: which families and features, feed, decision grid |
@@ -552,15 +607,16 @@ YAML file never changes an old result.
 
 ```
 walkforward/        the package (the `wf` command line is walkforward/cli.py)
-  data/             data sources, cache, calendar, corporate actions, universe, news, earnings, collector
+  data/             data sources, cache, calendar, corporate actions, universe (top 100 and broad), news, earnings, collector
   engine/           the backtester: clock, data view, broker, costs, portfolio, sizing
-  strategies/       baselines, opening gaps, regime gates, the model strategies, cash
+  strategies/       baselines, reversal variants, earnings drift, opening gaps, time-of-day and calendar rules,
+                    regime gates, the model strategies, cash
   events/           the opening scan: gaps, opening range, relative gaps
   features/         feature families, registry, feature store, ablation, market state, daily regime signals
   labels/           forward returns net of cost, triple barrier
   models/           ridge/logistic/LightGBM, training, forward (shadow) runs, retraining
   research/         runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, evaluator,
-                    trade-state diagnostic
+                    intraday entries, phase averages, trade-state diagnostic
   costs/            fills, quoted spreads, cost calibration, break-even
   live/             paper trading: orders, risk, reconciliation, runner, scheduler, shadows, promotion
   monitoring/       alerts, heartbeat, daily review, weekly digest, dashboard
@@ -569,7 +625,8 @@ walkforward/        the package (the `wf` command line is walkforward/cli.py)
   tooling/          protected paths, tracked-files check
 configs/            all settings (see above)
 tests/              mirrors walkforward/ one-to-one
-docs/               SPEC, architecture, progress, journal and research_journal/, ideas backlog
+docs/               SPEC, architecture, progress, roadmap, journal and research_journal/, ideas backlog,
+                    broad universe, earnings coverage
 data/ experiments/ reports/ logs/   generated, git-ignored, mounted into the containers
 ```
 

@@ -8,6 +8,39 @@ Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one line each here, newest first. Every result is after
 costs, out of sample, at or before the research cutoff.
 
+- 2026-12-22 [short-term momentum in mid caps](research_journal/2026-12-22-short-term-momentum.md): last month's winners with unusually
+  heavy trading, held six sessions, close to close (`short_term_momentum`). Falsified: Sharpe 0.05 / -0.14 at 1x / 2x vs SPY 0.86, paired
+  t -2.84; the picks did worse than the average mid cap before costs (-14 bps a hold, t -1.13).
+- 2026-12-22 [first close above a one-year range in mid caps](research_journal/2026-12-22-range-breakout.md): held six sessions
+  (`range_breakout`). Falsified: Sharpe -0.17 / -0.44 vs SPY 0.86, paired t -2.85, -15 bps a hold against the average mid cap (t -1.23).
+- 2026-12-22 [the lean 30-minute model at measured costs](research_journal/2026-12-22-intraday-costs.md): costs by stock and time of day
+  (`configs/costs/us_stocks_intraday.yaml`, 7,320 more quote windows), $1,000 cash account. Falsified: 8.1 bps gross against 7.3 charged, Sharpe 0.08 /
+  -0.60 vs SPY 0.80, paired t -1.20. The picks do beat random stocks and random times: a real signal the size of its costs.
+- 2026-12-22 [aggressive intraday experiment](research_journal/2026-12-22-intraday-aggressive.md): earnings-morning gap-ups, two 48% positions
+  on $1,000 (`earnings_gap_go`). Falsified: +2.6% / -8.8% in total over 2021-08 to 2026-06 at 1x / 2x (SPY +77.8%), max drawdown -21.3%, no better than random
+  entries on the same mornings.
+- 2026-12-22 [the champion's signal at the close](research_journal/2026-12-22-champion-at-the-close.md): the top 100,
+  filled at the next close (`xs_reversal_moc`) against the next opening auction, at measured costs. Not a
+  winner: close 0.48 / 0.05, open -0.30 / -1.49 at 1x / 2x vs SPY 0.85. The close is better by 10.9 bps a day (t 8.80) only because the open is charged
+  4.5 times the spread; at the same spread there is no difference (t -0.18). The real cost of the opening auction decides whether the
+  paper champion can work.
+- 2026-12-21 [post-earnings drift in mid and small caps](research_journal/2026-12-21-small-cap-earnings-drift.md): the
+  top-100 study's events, bought and sold at the close, hold 4 sessions (`earnings_drift_moc`; primary: mid caps).
+  Falsified: mid 0.16 / -0.05, small -0.02 / -0.43 at 1x / 2x vs SPY 0.85; excess over the average name -0.6 bps (t -0.06) and
+  +9.6 bps (t 1.42).
+- 2026-12-21 [reversal in mid and small caps](research_journal/2026-12-21-small-cap-reversal.md): the champion's signal,
+  staggered, on ranks 101-500 and 501-1500, at the close and at the open (primary: mid caps at the close).
+  Falsified: Sharpe -0.00 / -0.36 (mid) and -0.11 / -0.70 (small) at the close, worse at the open, vs SPY 0.85. Without costs the
+  picks beat the average name by only 3.0 bps (t 0.25) and 7.7 bps (t 0.68).
+- 2026-12-21 [trading costs for mid and small caps](research_journal/2026-12-21-small-cap-costs.md): a measurement, no
+  trials. 6,795 windows of historical SIP quotes (free plan), 1,027 symbols. Half-spread a side to charge at $10 and up (75th
+  percentile): 6 bps at $100M+ a day, 9 at $50-100M, 12 at $25-50M, 18 at $10-25M, 41 at $1-5M. Large-cap round trip, quoted
+  median: 11.7 bps at 09:31, 5.0 at 09:50, 2.0-2.9 from midday (assumed: 8). 09:31 costs 4.1x the rest of the day. Start
+  small caps at $25-100M a day. Daily-bar spread estimators (EDGE, Abdi-Ranaldo) are not usable.
+- 2026-12-21 [the champion on a cleaned top-100 universe](research_journal/2026-12-21-champion-clean-universe.md): its
+  rules on `us_broad:large` (no duplicate renamed tickers, dead tickers settled), a correction to the reference, not a
+  candidate. **Phase-averaged Sharpe 0.43 at 1x (0.68 on the old list), max drawdown -54%, SPY 0.86: the new
+  reference.** Same signal; nearly all of the gap is in windows where the parameter choice differed.
 - 2026-12-21 [portfolio of the weak leads](research_journal/2026-12-21-weak-lead-portfolio.md): vol-gated reversal,
   market-relative gaps, 30-minute model and index-ETF overnight at causal equal-risk weights, unlevered, from stored
   walk-forward returns (2021-11..2026-06). Falsified: Sharpe 0.16 / -0.85 at 1x / 2x vs SPY 0.76, paired t -1.57;
@@ -45,7 +78,8 @@ costs, out of sample, at or before the research cutoff.
   earnings filing whose reaction beat SPY by 3%+ (first 8-K per ticker per quarter, intraday filings excluded,
   point-in-time `EarningsStore` read), hold 5 (variant 3) sessions, `earnings_drift`. Falsified: Sharpe 0.38 /
   0.30 (hold 3: 0.45 / 0.34) at 1x / 2x vs SPY 0.86, paired t -1.24 (-1.00); +38 bps a trade net but no better
-  than random entries into the same names (44th / 84th percentile, 95th needed).
+  than random entries into the same names (44th / 84th percentile, 95th needed). Rerun
+  2026-12-22 with 12 tickers' filings corrected: still falsified (0.37 / 0.44 at 1x).
 - 2026-12-21 [volume-conditioned reversal](research_journal/2026-12-21-volume-reversal.md): the champion
   skipping losers whose lookback volume is above 2x (alternative 1.5x) their trailing 60-session median,
   refilled to 10 names (`xs_reversal_volume`). Falsified: Sharpe 0.36 / 0.27 and 0.46 / 0.41 at 1x / 2x vs the
@@ -66,6 +100,9 @@ costs, out of sample, at or before the research cutoff.
   15m / 30m lean on the 15 core ETFs at a pre-registered 4 bps round trip (measured spreads and fills).
   Falsified: IC +0.021 (t 9.9) but 9 trades, Sharpe -0.34 / -0.35 at 1x / 2x (30m: -0.48 / -0.70) vs SPY
   0.80; the top prediction decile earns < 1 bp gross. Trial count 15,095.
+- 2026-12-20 [staggered reversal](research_journal/2026-12-20-staggered-reversal.md): the champion's signal as
+  `hold_sessions` overlapping sub-portfolios, one re-picked each session (`xs_reversal_staggered`). Falsified:
+  Sharpe 0.45 / 0.30 at 1x / 2x vs SPY 0.86 and the champion's 0.67; the daily re-picks churn.
 - 2026-12-20 [hold-to-close ranking](research_journal/2026-12-20-close-horizon.md): the lean 15-minute
   families on the to-the-close label. Falsified: IC -0.002 (all families -0.001), Sharpe -0.41 / -0.93 at
   1x / 2x (all families -0.77 / -1.35); the 15-minute ranking is gone by the close.

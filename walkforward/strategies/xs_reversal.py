@@ -54,6 +54,9 @@ class XsReversalParams(StrategyParams):
     gross: float = Field(default=1.0, gt=0, le=1)
     min_price: float = Field(default=10.0, ge=0)  # raw close on the decision date
     hedge_symbols: list[str] = Field(default_factory=list)
+    # sessions a name is skipped from a corporate action on (None: the universe's own rule). Below
+    # `lookback_sessions`, a spin-off's price drop still counts as a loss on the last of them.
+    action_exclusion: int | None = Field(default=None, ge=0)
 
 
 class XsReversal(ParamStrategy[XsReversalParams]):
@@ -84,7 +87,8 @@ class XsReversal(ParamStrategy[XsReversalParams]):
             raise ValueError("xs_reversal needs the stock universe (run `wf universe build`)")
         calendar = self.env.calendar or MarketCalendar()
         env = self.env
-        return set(tradable_on(universe, ctx.session, calendar, env.action_dates, env.exclusion_days))
+        exclusion = env.exclusion_days if self.p.action_exclusion is None else self.p.action_exclusion
+        return set(tradable_on(universe, ctx.session, calendar, env.action_dates, exclusion))
 
     def on_bar(self, ctx: Context, data: DataView) -> Decision:
         p = self.p

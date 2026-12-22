@@ -16,7 +16,13 @@ from pathlib import Path
 import pandas as pd
 
 from walkforward.data.manifest import Manifest, Partition, file_sha256, gaps
-from walkforward.data.sources.base import ACTION_COLUMNS, ActionKind, ActionSource, empty_actions
+from walkforward.data.sources.base import (
+    ACTION_COLUMNS,
+    STOCK_DIVIDEND,
+    ActionKind,
+    ActionSource,
+    empty_actions,
+)
 
 DATASET = "actions"
 
@@ -29,18 +35,48 @@ class CacheMissError(LookupError):
 # symbol's shares (PANW 2026-02-11: ratio 2.2005 with no price change), so they're kept as `other`
 # (flagged, never price-adjusted). Older cached rows mapped them to `split`: corrected on read.
 NON_PRICE_SPLITS = ("unit_splits",)
+FIX_COLUMNS = ("id", "symbol", "ex_date", "kind", "fix")  # fix: drop | flag
 
 
 def normalize_actions(df: pd.DataFrame) -> pd.DataFrame:
-    """Actions with `unit_splits` rows as `other`, whatever the cache recorded."""
+    """Corrected on read, whatever the cache recorded: `unit_splits` rows as `other`, stock dividends with
+    their real ratio (they were stored one too high), and a split filed twice counted once."""
     if df.empty or "detail" not in df.columns:
         return df
-    wrong = (df["kind"] == ActionKind.SPLIT.value) & df["detail"].isin(NON_PRICE_SPLITS)
-    if not wrong.any():
-        return df
-    out = df.copy()
-    out.loc[wrong, "kind"] = ActionKind.OTHER.value
-    return out
+    split = df["kind"] == ActionKind.SPLIT.value
+    wrong = split & df["detail"].isin(NON_PRICE_SPLITS)
+    doubled = split & (df["detail"] == "stock_dividends")
+    if wrong.any() or doubled.any():
+        df = df.copy()
+        df.loc[wrong, "kind"] = ActionKind.OTHER.value
+        high = doubled & (df["ratio"] >= 2)
+        df.loc[high, "ratio"] = (df.loc[high, "ratio"] - 1).round(9)
+        df.loc[doubled, "detail"] = STOCK_DIVIDEND
+        split = split & ~wrong
+    again = split & df.assign(ratio=df["ratio"].round(6))[split].duplicated(
+        ["symbol", "ex_date", "ratio"]
+    ).reindex(df.index, fill_value=False)
+    return df[~again].reset_index(drop=True) if again.any() else df
+
+
+def with_inherited(actions: pd.DataFrame, inherited: pd.DataFrame) -> pd.DataFrame:
+    """`actions` plus those of `inherited` for the same symbols, in the store's order."""
+    if inherited.empty:
+        return actions
+    both = pd.concat([actions, inherited[list(ACTION_COLUMNS)]], ignore_index=True)
+    return both.sort_values(["symbol", "ex_date", "kind"], kind="stable").reset_index(drop=True)
+
+
+def with_fixes(actions: pd.DataFrame, fixes: pd.DataFrame) -> pd.DataFrame:
+    """`actions` after a universe's fixes (`FIX_COLUMNS`): `drop` rows removed, `flag` rows as `other`."""
+    if actions.empty or fixes.empty:
+        return actions
+    keys = [(*k,) for k in zip(*(actions[c] for c in FIX_COLUMNS[:-1]), strict=True)]
+    fix = dict(zip(zip(*(fixes[c] for c in FIX_COLUMNS[:-1]), strict=True), fixes["fix"], strict=True))
+    what = pd.Series([fix.get(k) for k in keys], index=actions.index, dtype=object)
+    out = actions[what != "drop"].copy()
+    out.loc[what[out.index] == "flag", "kind"] = ActionKind.OTHER.value
+    return out.reset_index(drop=True)
 
 
 class ActionStore:
@@ -116,3 +152,35 @@ class ActionStore:
         self.manifest.record_partition(
             Partition(DATASET, "*", "all", file_sha256(self.path), len(merged), self.path.stat().st_size)
         )
+
+
+class InheritedActionStore(ActionStore):
+    """A store that also reads actions filed under a company's earlier tickers (`inherited`).
+
+    Alpaca files bars under a company's latest ticker but leaves its actions under the ticker of the day:
+    BALL's bars halve on 2017-05-17 while the split is filed under BLL. Only `read` differs: fetching goes
+    to the plain store, so inherited rows are never written into the shared cache. `fixes` first removes what
+    another company filed under the ticker, and flags spin-offs filed as splits.
+    """
+
+    def __init__(self, base: ActionStore, inherited: pd.DataFrame, fixes: pd.DataFrame | None = None) -> None:
+        super().__init__(
+            base.path.parents[1],
+            base.manifest,
+            base.source,
+            symbols_per_request=base.symbols_per_request,
+            today=base._today,
+        )
+        self.base = base
+        self.inherited = inherited
+        self.fixes = fixes if fixes is not None else pd.DataFrame(columns=list(FIX_COLUMNS))
+
+    def ensure(self, symbols: Sequence[str], start: date, end: date) -> int:
+        return self.base.ensure(symbols, start, end)
+
+    def read(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:
+        extra = self.inherited
+        if symbols is not None:
+            symbols = set(symbols)
+            extra = extra[extra["symbol"].isin(symbols)]
+        return with_inherited(with_fixes(super().read(symbols), self.fixes), extra)

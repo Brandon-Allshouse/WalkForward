@@ -5,21 +5,23 @@ and `docs/journal.md` the results. Every item here runs under the same rules as 
 (SPEC §2): written hypothesis and falsification rule before any real-data run, walk-forward, 1x and
 2x costs, every run in the registry, no holdout, a journal entry even when it fails.
 
-Where we stand (2026-12-21): 41 studies in the journal, nothing beats SPY after costs and deflation.
-The champion (5-day reversal; phase-averaged walk-forward Sharpe 0.68 at 1x, 0.52 at 2x costs, the stored
-single-phase run 0.67 / 0.71) is positive but below SPY (0.86) over 2018-2026. The
-15-minute model has a real ranking signal (IC t 15.5) that the assumed 8 bps round trip eats.
+Where we stand (2026-12-22): 31 finished studies in the journal (and 11 feature-family ablations), nothing beats SPY
+after costs and deflation.
+The champion (5-day reversal; phase-averaged walk-forward Sharpe 0.43 at 1x costs on the corrected top-100 list,
+0.68 on the original one) is positive but below SPY (0.86) over 2018-2026. The
+15-minute model has a real ranking signal (IC t 15.5) that the assumed 8 bps round trip eats; at measured costs the 30-minute one breaks even.
 
 Why the search has been hard, and what the plan changes:
 - **The universe is the most efficient corner of the market** (115 large caps and ETFs). Edges are
-  larger where big funds can't trade: mid and small caps (a $1,000 account has no capacity limit).
+  larger where big funds can't trade: mid and small caps (a $1,000 account has no capacity limit). Four signals
+  tried there on 2026-12-22 showed none.
 - **Most tests reshuffle the same price and volume bars.** New edges usually need new information
   (news, earnings, calendar events) or a structural flow (rebalancing, auctions), not new transforms.
 - **Single strategies are judged alone against SPY in a strong bull market.** Several weak,
   uncorrelated leads combined, or a strategy as an overlay on SPY, are fairer tests of "beat the
   market with low risk".
-- **Costs are assumed, not measured, for stocks.** The free IEX quotes are unreliable for stocks;
-  ETFs measure at ~0.2-0.6 bps half-spread.
+- **Older backtests charge an assumed 8 bps a round trip.** Newer ones name a measured table. Measured on historical SIP quotes (2026-12-22), large caps cost
+  11.7 bps at 09:31, 5.0 at 09:50 and 2.0-2.9 from midday (quoted medians); core ETFs 1.0-1.7.
 
 ## Done this round (2026-12-21)
 | Item | Why it could work | Falsified if |
@@ -39,19 +41,41 @@ Why the search has been hard, and what the plan changes:
 | ~~Point-in-time news dataset~~ | Built 2026-12-20 (`wf news fetch`, `data/news/`), but the account's news history starts 2026-04-29: about 7 weeks before the research cutoff, so it is forward data for now | (coverage and timestamp checks in docs/progress.md) |
 
 ## Next: cheap tests with a strong prior (hours each, existing data)
-None left: every row was tested (table above). The next step is one of the builds below.
+None left: every row was tested (tables above and below).
+
+## Done 2026-12-22
+| Study | Result | Journal |
+|---|---|---|
+| Champion on a cleaned top-100 universe (a correction to its reference, not a candidate) | 0.43 at 1x (was 0.68); the parameter choice is noise | 2026-12-21-champion-clean-universe |
+| Post-earnings drift in the top 100, rerun with 12 tickers' filings corrected | Still falsified (0.37 / 0.44) | 2026-12-21-earnings-drift (correction) |
+| Costs of mid and small caps, and by time of day, from historical quotes | Measured: `configs/costs/us_stocks.yaml`, `us_stocks_intraday.yaml` | 2026-12-21-small-cap-costs, 2026-12-22-intraday-costs |
+| Reversal in mid and small caps | Falsified: no signal there even without costs (t 0.25 and 0.68) | 2026-12-21-small-cap-reversal |
+| Post-earnings drift in mid and small caps | Falsified (t -0.06 and 1.42 without costs) | 2026-12-21-small-cap-earnings-drift |
+| The champion's signal in the top 100, close against open | Below SPY at both (0.48 / -0.30 at 1x); equal if the open cost what the close does | 2026-12-22-champion-at-the-close |
+| Short-term momentum in mid caps, six sessions | Falsified: worse than the average mid cap | 2026-12-22-short-term-momentum |
+| First close above a one-year range in mid caps, six sessions | Falsified: same | 2026-12-22-range-breakout |
+| The lean 30-minute model at measured costs, $1,000 cash account | Falsified: 8.1 bps gross, 7.3 of costs; beats random picks | 2026-12-22-intraday-costs |
+| Aggressive intraday: earnings-morning gap-ups | Falsified: no better than random entries | 2026-12-22-intraday-aggressive |
+
+## Next (none registered yet)
+| Question | Why |
+|---|---|
+| What the paper champion's own opening-auction orders cost, against the quotes around them | The champion works or fails on this number (assumed 4 bps a side, 09:31 quotes say far more) |
+| Whether orders that wait inside the spread can keep part of the 30-minute model's 8 bps | The only intraday signal so far that beats random picks; it needs fills at real quotes, not bar prices |
 
 ## Then: builds that open new edges (days each)
 | Item | What it needs | First test once built |
 |---|---|---|
-| Mid and small-cap universe, survivorship-free | Daily and minute bars for a broader set, including delisted names (Alpaca's inactive assets), point-in-time membership by liquidity | The champion reversal and the residual reversal on mid caps, with costs scaled to their wider spreads |
-| ~~Earnings events from SEC 8-K filings~~ | Built 2026-12-20: `wf earnings fetch`, `data/earnings/` (Item 2.02 from 2004-08, Item 12 from 2003-07; acceptance time + `tradable_session`); nightly news + earnings refresh in the retrainer (21:30 ET weekdays). Coverage and gap check in docs/progress.md | ~~Post-earnings drift using the earnings-day return as the surprise~~ (falsified 2026-12-21, `earnings_drift`); next: earnings gaps vs unexplained gaps (news moves tend to continue, no-news moves revert), PEAD on mid and small caps. News-count features once a year of news has accumulated |
+| Mid and small-cap universe, survivorship-free | Daily bars and membership built 2026-12-21 (`us_broad:mid`, `us_broad:small`; `docs/broad_universe.md`). Positions in tickers that stop trading are settled by the engine. Costs measured (`configs/costs/us_stocks.yaml`). Minute bars not fetched | ~~The champion's reversal, earnings drift, momentum and range breakouts~~ (all falsified 2026-12-22) |
+| ~~Earnings events from SEC 8-K filings~~ | Built 2026-12-20: `wf earnings fetch`, `data/earnings/` (Item 2.02 from 2004-08, Item 12 from 2003-07; acceptance time + `tradable_session`); nightly news + earnings refresh in the retrainer (21:30 ET weekdays). Coverage and gap check in docs/progress.md | ~~Post-earnings drift using the earnings-day return as the surprise~~ (falsified 2026-12-21, `earnings_drift`); next: earnings gaps vs unexplained gaps (news moves tend to continue, no-news moves revert). News-count features once a year of news has accumulated |
+| Earnings filings for mid and small caps | Built and run on the real universe 2026-12-22 (`wf earnings broad`, `docs/earnings_coverage.md`): 98.6% of live and 97.2% of delisted domestic member months have a recent filing. The 12 wrong large-cap mappings (XOM and 11 more) are fixed in `configs/earnings.yaml`; `data/earnings` follows at the first `wf earnings fetch` after the merge | ~~Post-earnings drift on mid and small caps~~ (falsified 2026-12-22) |
 | Point-in-time sectors and XLC/XLRE bars | A dated sector source; two more ETF histories | Re-run the sector-relative studies without the static map's bias |
 | Microstructure features from the collector (family G) | Months of recorded quotes | Spread and quote-imbalance features in the 15-minute ranker |
 
 ## Later: needs a human decision
-- **Accurate stock costs.** SIP quotes (a paid Alpaca data plan) would measure stock spreads
-  properly; paper fills are simulated, so only real orders measure real costs.
+- **Accurate stock costs.** Only *real-time* SIP quotes need a paid Alpaca plan: the free plan serves historical ones
+  (probed 2026-12-21), and spreads are now measured from them (journal 2026-12-21-small-cap-costs). Paper fills are
+  simulated, so only real orders measure price improvement, auction fills and impact.
 - **More forward shadows.** The challenger cap is 3; shadows place no orders, so a higher cap would let
   more leads (e.g. `volrank80_half`) build forward evidence in parallel.
 - **Overfitting metrics.** Probability of backtest overfitting (combinatorially purged CV) alongside

@@ -1,0 +1,29 @@
+# Aggressive intraday experiment on a $1,000 cash account (journal 2026-12-22-intraday-aggressive),
+# costs at 1x: buy stocks that gap up on heavy volume the morning after earnings, flat by the close.
+# Fixed parameters (opening_gap's defaults, not chosen here), two positions of 48%: with both, a session's
+# buys stay under the cash it started with, which is all a cash account may spend.
+name: earnings_gap_go
+description: "Aggressive: earnings-morning gap-ups on heavy volume, two 48% positions, flat by the close (1x costs)."
+strategy: opening_gap
+params:
+  minutes: 15
+  direction: up
+  min_gap: 0.03
+  min_rvol: 2.0
+  gap_basis: raw
+  weight: 0.48
+  max_positions: 2
+  daily_budget: 1.0
+  fractional: true           # $480 buys less than one share of some members
+  stop: range_low
+  target: none
+symbols: universe
+timeframe: 1Min
+feed: iex
+start: 2020-08-24            # 20 sessions after IEX minute history begins, as in the earlier gap studies
+end: 2026-06-18              # the research cutoff on the day this was written
+seed: 7
+portfolio: {starting_cash: 1000.0, max_position_fraction: 0.48, fractional_shares: true}
+costs: {tiers_file: configs/costs/us_stocks_intraday.yaml, multiplier: 1.0}
+events: {minutes: 15, min_abs_gap: 0.03, min_rvol: 2.0, earnings_config: configs/earnings.yaml}
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}

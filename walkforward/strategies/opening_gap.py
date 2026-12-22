@@ -63,6 +63,7 @@ class OpeningGapParams(StrategyParams):
     weight: float = Field(default=0.10, gt=0, le=1)
     max_positions: int = Field(default=5, ge=1)
     daily_budget: float = Field(default=1.0, gt=0, le=1)  # buys per session <= this x starting equity
+    fractional: bool = False  # fractional shares (needs portfolio.fractional_shares, or fills round down)
     stop: Literal["range_low", "none"] = "range_low"
     target: Literal["none", "prev_close"] = "none"  # prev_close: sell when the gap fills (down only)
     last_entry_minutes_before_close: int = Field(default=60, ge=0)
@@ -162,7 +163,7 @@ class OpeningGap(ParamStrategy[OpeningGapParams]):
                 continue
             if pending or cs.values["og_signal"][i] != 1.0 or held >= p.max_positions:
                 continue
-            order = entry_order(ctx, symbol, p.weight, close)
+            order = entry_order(ctx, symbol, p.weight, close, fractional=p.fractional)
             if order is None or order.quantity * close > self._budget:
                 continue
             self._budget -= order.quantity * close

@@ -1,0 +1,3 @@
+# Where strategies read the mid and small caps' earnings filings (`earnings_config` in a run config). Built by
+# `wf earnings broad map|fetch` (configs/earnings_broad.yaml, docs/earnings_coverage.md).
+store_dir: data/earnings_broad

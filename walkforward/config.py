@@ -8,11 +8,12 @@ config file fails loudly instead of silently using a default.
 from __future__ import annotations
 
 import hashlib
+import itertools
 import json
 from datetime import date, time
 from enum import StrEnum
 from pathlib import Path
-from typing import Any, Literal, TypeVar
+from typing import Annotated, Any, Literal, TypeVar
 
 import yaml
 from pydantic import (
@@ -60,6 +61,11 @@ class LiveDataConfig(StrictModel):
     historical_feed: str = "sip"
 
 
+# Longest hold in trading days (§4): what is traded, and what a research run may test.
+TRADING_MAX_HOLDING_DAYS = 5
+RESEARCH_MAX_HOLDING_DAYS = 7
+
+
 class PortfolioConfig(StrictModel):
     """Portfolio limits shared by every mode (§4)."""
 
@@ -68,7 +74,8 @@ class PortfolioConfig(StrictModel):
     max_gross_exposure: float = Field(default=1.0, gt=0, le=1)
     shorting_enabled: bool = False
     fractional_shares: bool = False
-    max_holding_days: int = Field(default=5, ge=1, le=5)
+    # up to RESEARCH_MAX_HOLDING_DAYS in a run config; system.yaml, paper and live: TRADING_MAX_HOLDING_DAYS
+    max_holding_days: int = Field(default=5, ge=1, le=RESEARCH_MAX_HOLDING_DAYS)
     intraday_flatten_minutes_before_close: int = Field(default=5, ge=1)
     # Target weights: skip resizing a held position (same side) by less than this fraction of equity.
     min_rebalance_fraction: float = Field(default=0.0, ge=0, le=0.1)
@@ -92,6 +99,82 @@ class PortfolioConfig(StrictModel):
         return self
 
 
+class CostTier(StrictModel):
+    """Costs of stocks trading at least `min_dollar_volume` a day (up to the next tier)."""
+
+    min_dollar_volume: float = Field(ge=0)
+    half_spread_bps: list[Annotated[float, Field(ge=0)]] = Field(min_length=1)  # one per price floor
+    impact_bps: float = Field(ge=0)  # per side, for an order of 1% of the daily dollar volume
+
+
+class TimeOfDayCosts(StrictModel):
+    """Half-spreads of one part of the session: from `after_open` minutes after its open, or from
+    `before_close` minutes before its close (exactly one is set), until the next bucket starts."""
+
+    after_open: int | None = Field(default=None, ge=0)
+    before_close: int | None = Field(default=None, ge=1)
+    half_spread_bps: list[list[Annotated[float, Field(ge=0)]]]  # one row per tier, one value per price floor
+
+    @model_validator(mode="after")
+    def _one_start(self) -> TimeOfDayCosts:
+        if (self.after_open is None) == (self.before_close is None):
+            raise ValueError("a time-of-day bucket needs exactly one of after_open and before_close")
+        return self
+
+
+class TieredCosts(StrictModel):
+    """Per-side costs by liquidity and price (§3.3), for universes wider than the most liquid stocks.
+
+    A fill's tier comes from the stock's mean daily dollar volume over the `lookback_sessions` sessions
+    before the fill's, its column from the fill's raw reference price. No defaults: every number is a
+    measurement or a judgement that belongs in the table's file.
+    """
+
+    price_floors: list[Annotated[float, Field(ge=0)]] = Field(min_length=1)  # descending, the last 0
+    tiers: list[CostTier] = Field(min_length=1)  # descending `min_dollar_volume`, the last 0
+    lookback_sessions: int = Field(ge=1)
+    open_spread_multiplier: float = Field(ge=1)  # fills at the session's opening price
+    open_impact_multiplier: float = Field(ge=1)
+    # Opt-in: half-spreads by time of day instead of the tiers' own and `open_spread_multiplier`
+    time_of_day: list[TimeOfDayCosts] | None = Field(default=None, min_length=1)
+
+    @model_serializer(mode="wrap")
+    def _drop_unset_time_of_day(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Leave `time_of_day` out when unset, so runs on a table without it keep their hashes."""
+        data: dict[str, Any] = handler(self)
+        if data.get("time_of_day") is None:
+            data.pop("time_of_day", None)
+        return data
+
+    @model_validator(mode="after")
+    def _check_time_of_day(self) -> TieredCosts:
+        if self.time_of_day is None:
+            return self
+        opens = [b.after_open for b in self.time_of_day if b.after_open is not None]
+        closes = [b.before_close for b in self.time_of_day if b.before_close is not None]
+        in_order = [b.after_open for b in self.time_of_day[: len(opens)]] == opens
+        if not opens or opens[0] != 0 or not in_order:
+            raise ValueError("time_of_day must start with after_open: 0, before_close buckets last")
+        if any(a >= b for a, b in itertools.pairwise(opens)) or any(
+            a <= b for a, b in itertools.pairwise(closes)
+        ):
+            raise ValueError("time_of_day buckets must be in time order")
+        shape = [len(self.price_floors)] * len(self.tiers)
+        if any([len(row) for row in b.half_spread_bps] != shape for b in self.time_of_day):
+            raise ValueError("each time_of_day bucket needs one row per tier and one value per price floor")
+        return self
+
+    @model_validator(mode="after")
+    def _check(self) -> TieredCosts:
+        volumes = [t.min_dollar_volume for t in self.tiers]
+        for name, floors in (("price_floors", self.price_floors), ("min_dollar_volume", volumes)):
+            if floors[-1] != 0 or any(a <= b for a, b in itertools.pairwise(floors)):
+                raise ValueError(f"{name} must fall strictly and end at 0")
+        if any(len(t.half_spread_bps) != len(self.price_floors) for t in self.tiers):
+            raise ValueError("each tier needs one half_spread_bps per price floor")
+        return self
+
+
 class CostConfig(StrictModel):
     """Default cost model (§3.3) until enough paper fills exist to calibrate one (milestone 6)."""
 
@@ -105,6 +188,19 @@ class CostConfig(StrictModel):
     # Filled from `calibration_file` when the system config is loaded, so resolved run configs record it.
     half_spread_by_symbol: dict[str, float] = Field(default_factory=dict)
     calibration_file: Path | None = None
+    # Opt-in costs by liquidity and price instead of the flat half-spread (`half_spread_by_symbol` still
+    # wins). A run config names the table's file; `resolved_costs` reads it into `tiered`.
+    tiers_file: Path | None = None
+    tiered: TieredCosts | None = None
+
+    @model_serializer(mode="wrap")
+    def _drop_unset_tiers(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Leave the tier fields out when unset, so configs from before them keep their hashes."""
+        data: dict[str, Any] = handler(self)
+        for key in ("tiers_file", "tiered"):
+            if data.get(key) is None:
+                data.pop(key, None)
+        return data
 
     def half_spread_for(self, symbol: str) -> float:
         return self.half_spread_by_symbol.get(symbol, self.half_spread_bps)
@@ -493,6 +589,15 @@ class SystemConfig(StrictModel):
     events: EventsConfig = EventsConfig()
     paper: PaperConfig = PaperConfig()
 
+    @model_validator(mode="after")
+    def _trading_holding_limit(self) -> SystemConfig:
+        if self.portfolio.max_holding_days > TRADING_MAX_HOLDING_DAYS:
+            raise ValueError(
+                f"portfolio.max_holding_days is at most {TRADING_MAX_HOLDING_DAYS} here: "
+                "only a research run config may set more"
+            )
+        return self
+
 
 class WalkForwardConfig(StrictModel):
     """Rolling windows for `wf run`: choose parameters on `train_months`, trade the next `test_months`."""
@@ -523,13 +628,19 @@ class EventFilter(StrictModel):
     # which gap `min_abs_gap` applies to: the raw gap, or the gap net of the market's / sector ETF's
     # (`walkforward/events/relative.py`); must match the strategy's own `gap_basis`
     gap_basis: GapBasis = "raw"
+    # opt-in: only sessions that are the first to trade after an earnings filing (8-K Item 2.02 accepted
+    # before the open), from the store this earnings config names; known before the session starts
+    earnings_config: Path | None = None
 
     @model_serializer(mode="wrap")
-    def _drop_raw_basis(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
-        """Leave `gap_basis` out when raw, so event configs from before relative gaps keep their hashes."""
+    def _drop_unset(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Leave `gap_basis` out when raw and `earnings_config` when unset, so event configs from before
+        them keep their hashes."""
         data: dict[str, Any] = handler(self)
         if data.get("gap_basis") == "raw":
             data.pop("gap_basis", None)
+        if data.get("earnings_config") is None:
+            data.pop("earnings_config", None)
         return data
 
 
@@ -596,8 +707,22 @@ class RunConfig(StrictModel):
     def resolved_portfolio(self, base: PortfolioConfig) -> PortfolioConfig:
         return PortfolioConfig.model_validate({**base.model_dump(), **self.portfolio})
 
+    def trading_portfolio(self, base: PortfolioConfig) -> PortfolioConfig:
+        """`resolved_portfolio` for paper sleeves, live and shadows: refuses a hold only research may test."""
+        portfolio = self.resolved_portfolio(base)
+        if portfolio.max_holding_days > TRADING_MAX_HOLDING_DAYS:
+            raise ValueError(
+                f"{self.name}: max_holding_days {portfolio.max_holding_days} is research only "
+                f"(trading holds at most {TRADING_MAX_HOLDING_DAYS} sessions)"
+            )
+        return portfolio
+
     def resolved_costs(self, base: CostConfig) -> CostConfig:
-        return CostConfig.model_validate({**base.model_dump(), **self.costs})
+        costs = CostConfig.model_validate({**base.model_dump(), **self.costs})
+        if costs.tiers_file is None or costs.tiered is not None:
+            return costs
+        table = load_config(costs.tiers_file, TieredCosts)
+        return costs.model_copy(update={"tiered": table})
 
 
 M = TypeVar("M", bound=BaseModel)

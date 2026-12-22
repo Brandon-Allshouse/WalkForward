@@ -269,3 +269,67 @@ def test_net_pending_sells_is_opt_in_and_out_of_default_dumps() -> None:
                 "portfolio": {"net_pending_sells": True, "shorting_enabled": True},
             }
         )
+
+
+def _tiers(**changes: object) -> dict[str, Any]:
+    return {
+        "price_floors": [10, 0],
+        "tiers": [
+            {"min_dollar_volume": 1e6, "half_spread_bps": [5, 9], "impact_bps": 10},
+            {"min_dollar_volume": 0, "half_spread_bps": [20, 40], "impact_bps": 30},
+        ],
+        "lookback_sessions": 20,
+        "open_spread_multiplier": 1.5,
+        "open_impact_multiplier": 2.0,
+        **changes,
+    }
+
+
+def test_tiered_costs_are_opt_in_and_out_of_default_dumps(tmp_path: Path) -> None:
+    from walkforward.config import CostConfig
+
+    base = CostConfig()
+    assert not {"tiers_file", "tiered"} & set(base.model_dump())  # old resolved configs keep their hashes
+    path = tmp_path / "tiers.yaml"
+    path.write_text(yaml.safe_dump(_tiers()), encoding="utf-8")
+    run = RunConfig.model_validate(
+        {"name": "x", "strategy": "rsi2", "start": "2020-01-02", "costs": {"tiers_file": str(path)}}
+    )
+    resolved = run.resolved_costs(base)
+    assert resolved.tiered is not None
+    assert resolved.tiered.tiers[1].half_spread_bps == [20, 40]
+    stored = CostConfig.model_validate(resolved.model_dump(mode="json"))
+    assert stored == resolved
+    path.unlink()  # a stored config carries the table, so it no longer needs the file
+    assert RunConfig.model_validate({**run.model_dump(), "costs": {}}).resolved_costs(stored) == stored
+
+
+@pytest.mark.parametrize(
+    ("changes", "message"),
+    [
+        ({"price_floors": [10, 5]}, "end at 0"),
+        ({"price_floors": [0, 0]}, "fall strictly"),
+        ({"price_floors": [0]}, "one half_spread_bps per price floor"),
+        ({"tiers": [{"min_dollar_volume": 5, "half_spread_bps": [1, 2], "impact_bps": 1}]}, "end at 0"),
+        ({"open_spread_multiplier": 0.5}, "greater than or equal to 1"),
+    ],
+)
+def test_bad_cost_tables_are_rejected(changes: dict[str, Any], message: str) -> None:
+    from walkforward.config import TieredCosts
+
+    with pytest.raises(ValidationError, match=message):
+        TieredCosts.model_validate(_tiers(**changes))
+
+
+def test_only_a_research_run_may_hold_longer_than_five_days() -> None:
+    base = {"name": "x", "strategy": "buy_hold", "start": "2020-01-02"}
+    system = SystemConfig.model_validate(_minimal())
+    longer = RunConfig.model_validate({**base, "portfolio": {"max_holding_days": 7}})
+    assert longer.resolved_portfolio(system.portfolio).max_holding_days == 7
+    with pytest.raises(ValueError, match="research only"):
+        longer.trading_portfolio(system.portfolio)
+    plain = RunConfig.model_validate(base)
+    assert plain.trading_portfolio(system.portfolio) == plain.resolved_portfolio(system.portfolio)
+    assert plain.trading_portfolio(system.portfolio).max_holding_days == 5
+    with pytest.raises(ValidationError):
+        RunConfig.model_validate({**base, "portfolio": {"max_holding_days": 8}})

@@ -26,7 +26,6 @@ cik_overrides:
   - {ticker: ALXN, cik: 899866, note: "Alexion Pharmaceuticals"}
   - {ticker: ANDV, cik: 50104, note: "Andeavor (formerly Tesoro)"}
   - {ticker: ATVI, cik: 718877, note: "Activision Blizzard"}
-  - {ticker: BBBY, cik: 886158, note: "Bed Bath & Beyond (the original company, delisted 2023)"}
   - {ticker: BCR, cik: 9892, note: "C. R. Bard"}
   - {ticker: BXLT, cik: 1620546, note: "Baxalta"}
   - {ticker: CA, cik: 356028, note: "CA, Inc."}
@@ -79,7 +78,6 @@ cik_overrides:
   - {ticker: WFM, cik: 865436, note: "Whole Foods Market"}
   - {ticker: WORK, cik: 1764925, note: "Slack Technologies"}
   - {ticker: WP, cik: 1533932, note: "Worldpay (formerly Vantiv)"}
-  - {ticker: XL, cik: 875159, note: "XL Group"}
   - {ticker: XLNX, cik: 743988, note: "Xilinx"}
   # The company behind the ticker changed CIK (new holding company or a ticker that moved): Alpaca serves
   # the history under today's ticker, so the earlier years need the earlier CIK.
@@ -95,15 +93,37 @@ cik_overrides:
   - {ticker: DOW, cik: 1751788, valid_from: 2019-04-01, note: "Dow Inc. (spun off 2019-04-01)"}
   - {ticker: DINO, cik: 48039, valid_to: 2022-03-13, note: "HollyFrontier (HF Sinclair's predecessor)"}
   - {ticker: DINO, cik: 1915657, valid_from: 2022-03-14, note: "HF Sinclair"}
-  - {ticker: FERG, cik: 1139313, valid_to: 2024-07-31, note: "Ferguson plc (filed 6-K / 20-F: no 8-Ks)"}
-  - {ticker: FERG, cik: 2011641, valid_from: 2024-08-01, note: "Ferguson Enterprises"}
-  - {ticker: AVGO, cik: 1649338, valid_to: 2018-04-04, note: "Broadcom Ltd (Singapore, before the 2018 redomicile)"}
-  - {ticker: AVGO, cik: 1730168, valid_from: 2018-04-05, note: "Broadcom Inc."}
   - {ticker: DKNG, cik: 1772757, valid_to: 2022-05-04, note: "DraftKings (2020 SPAC-merged company)"}
   - {ticker: DKNG, cik: 1883685, valid_from: 2022-05-05, note: "DraftKings Inc. (holding company since the 2022 GNOG deal)"}
   - {ticker: BLK, cik: 1364742, valid_to: 2024-09-30, note: "BlackRock (now BlackRock Finance, before the 2024 holding company)"}
   - {ticker: BLK, cik: 2012383, valid_from: 2024-10-01, note: "BlackRock, Inc. (new holding company)"}
   - {ticker: APA, cik: 6769, valid_to: 2021-02-28, note: "Apache Corp (before the APA holding company)"}
   - {ticker: APA, cik: 1841666, valid_from: 2021-03-01, note: "APA Corp"}
-  - {ticker: LB, cik: 701985, valid_to: 2021-08-01, note: "L Brands (now Bath & Body Works); LB was reused by LandBridge in 2024"}
   - {ticker: CLS, cik: 1030894, note: "Celestica (EDGAR's search fails for this query; files 6-K until its 2025 switch to 10-K/8-K)"}
+  # Found 2026-12-21 by `wf earnings broad map`: the store had the wrong company or only one of several (XOM: 2
+  # filings instead of 49 since 2016). Each CIK checked against its filing index (docs/earnings_coverage.md).
+  - {ticker: XOM, cik: 34088, valid_to: 2026-06-30, note: "Exxon Mobil Corp (until the 2026 holding company)"}
+  - {ticker: XOM, cik: 2115436, valid_from: 2026-07-01, note: "ExxonMobil Holdings Corp (8-K12B 2026-07-01)"}
+  - {ticker: APO, cik: 1411494, valid_to: 2022-01-02, note: "Apollo Global Management (now Apollo Asset Management)"}
+  - {ticker: APO, cik: 1858681, valid_from: 2022-01-03, note: "Apollo Global Management (new, after the Athene merger)"}
+  - {ticker: AVGO, cik: 1441634, valid_to: 2016-02-01, note: "Avago Technologies"}
+  - {ticker: AVGO, cik: 1649338, valid_from: 2016-02-02, valid_to: 2018-04-04, note: "Broadcom Ltd (Singapore)"}
+  - {ticker: AVGO, cik: 1730168, valid_from: 2018-04-05, note: "Broadcom Inc."}
+  - {ticker: FERG, cik: 1832433, valid_to: 2024-07-31, note: "Ferguson plc (Jersey; 10-K and 8-K filer from 2022)"}
+  - {ticker: FERG, cik: 2011641, valid_from: 2024-08-01, note: "Ferguson Enterprises"}
+  - {ticker: JCI, cik: 53669, valid_to: 2016-09-06, note: "Johnson Controls Inc (before the Tyco merger)"}
+  - {ticker: JCI, cik: 833444, valid_from: 2016-09-07, note: "Johnson Controls International plc (formerly Tyco)"}
+  - {ticker: MRVL, cik: 1058057, valid_to: 2021-04-19, note: "Marvell Technology Group (Bermuda)"}
+  - {ticker: MRVL, cik: 1835632, valid_from: 2021-04-20, note: "Marvell Technology, Inc."}
+  - {ticker: MTCH, cik: 1575189, valid_to: 2020-06-30, note: "Match Group (IAC's subsidiary, before the separation)"}
+  - {ticker: MTCH, cik: 891103, valid_from: 2020-07-01, note: "Match Group (formerly IAC/InterActiveCorp)"}
+  - {ticker: APC, cik: 773910, valid_to: 2019-08-09, note: "Anadarko Petroleum"}
+  - {ticker: APC, cik: 2080921, valid_from: 2026-02-12, note: "ARKO Petroleum (IPO 2026-02)"}
+  - {ticker: BBBY, cik: 886158, valid_to: 2023-05-02, note: "Bed Bath & Beyond (the original company)"}
+  - {ticker: BBBY, cik: 1130713, valid_from: 2025-08-22, note: "Bed Bath & Beyond, Inc. (formerly Overstock / Beyond)"}
+  - {ticker: LB, cik: 701985, valid_to: 2021-08-02, note: "L Brands (now Bath & Body Works)"}
+  - {ticker: LB, cik: 1995807, valid_from: 2024-06-28, note: "LandBridge"}
+  - {ticker: SE, cik: 1373835, valid_to: 2017-02-27, note: "Spectra Energy"}
+  - {ticker: SE, cik: 1703399, valid_from: 2017-10-20, note: "Sea Ltd (files 6-K)"}
+  - {ticker: XL, cik: 875159, valid_to: 2018-09-12, note: "XL Group"}
+  - {ticker: XL, cik: 1772720, valid_from: 2020-12-22, valid_to: 2022-11-11, note: "XL Fleet (now Spruce Power)"}

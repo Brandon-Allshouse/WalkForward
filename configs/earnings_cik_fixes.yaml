@@ -1,0 +1,52 @@
+# Hand-checked tickers for the broad earnings store only (`cik_fixes` in configs/earnings_broad.yaml), found 2026-12-21
+# by `wf earnings broad map`: reorganised companies and reused tickers that aren't in the large-cap store, or that it
+# has right already. The 12 tickers the large-cap store had wrong (XOM, APC, ...) are fixed in configs/earnings.yaml,
+# which the broad store reads too. Each CIK was checked against its filing index (forms, dates, names).
+
+cik_overrides:
+  # Holding-company reorganisations and redomiciles: the same business under a new CIK.
+  - {ticker: SBET, cik: 1025561, valid_to: 2024-02-12, note: "SharpLink Gaming Ltd. (Israel)"}
+  - {ticker: SBET, cik: 1981535, valid_from: 2024-02-13, note: "Sharplink, Inc. (8-K12B 2024-02-13)"}
+  # The ticker passed to another company, and the cached bars switch company with it (a hole, dead volume or a jump).
+  - {ticker: LLL, cik: 1056239, valid_to: 2016-12-31, note: "L-3 Communications Holdings"}
+  - {ticker: LLL, cik: 1039101, valid_from: 2017-01-01, valid_to: 2019-07-01, note: "L3 Technologies (8-K12B 2017-01-03)"}
+  - {ticker: LLL, cik: 1546383, valid_from: 2021-10-13, valid_to: 2022-10-07, note: "JX Luxventure (files 6-K)"}
+  - {ticker: MBLY, cik: 1607310, valid_to: 2017-08-21, note: "Mobileye N.V. (bought by Intel)"}
+  - {ticker: MBLY, cik: 1910139, valid_from: 2022-10-26, note: "Mobileye Global"}
+  # Also reused, but the bars are the present company's own history from its older ticker, so the earlier holder
+  # (Barnes, bought at about 47 dollars when the bars say 16; Echo Global, at about 48 when they say 30) must
+  # not be credited. The large-cap store has these right already, as it has AXON (was AAXN) and COHR (was IIVI).
+  - {ticker: B, cik: 756894, note: "Barrick Mining (was ABX, GOLD; files 6-K)"}
+  - {ticker: ECHO, cik: 1415404, note: "EchoStar (was SATS)"}
+  # Mid and small caps the mapper left open (members of data/universe/us_broad), settled 2026-12-22 from filing dates
+  # and price levels: which company's price do the bars show before the ticker changed hands?
+  - {ticker: ASH, cik: 1305014, valid_to: 2016-09-19, note: "Ashland Inc. (now Ashland LLC)"}
+  - {ticker: ASH, cik: 1674862, valid_from: 2016-09-20, note: "Ashland Global Holdings (now Ashland Inc.)"}
+  - {ticker: CCEP, cik: 1491675, valid_to: 2016-05-27, note: "Coca-Cola Enterprises (as CCE)"}
+  - {ticker: CCEP, cik: 1650107, valid_from: 2016-05-28, note: "Coca-Cola Europacific Partners (files 6-K)"}
+  - {ticker: ETP, cik: 1012569, valid_to: 2017-04-28, note: "Energy Transfer Partners (Form 25 2017-04-28)"}
+  - {ticker: ETP, cik: 1161154, valid_from: 2017-04-29, valid_to: 2018-10-18, note: "Energy Transfer Partners (was Sunoco Logistics)"}
+  - {ticker: GCI, cik: 1635718, valid_to: 2019-11-19, note: "Gannett (now Gannett Media Corp.)"}
+  - {ticker: GCI, cik: 1579684, valid_from: 2019-11-20, valid_to: 2025-11-17, note: "Gannett (was New Media Investment; now USA TODAY Co.)"}
+  - {ticker: TDAY, cik: 1635718, valid_to: 2019-11-19, note: "Gannett (now Gannett Media Corp.), as GCI"}
+  - {ticker: TDAY, cik: 1579684, valid_from: 2019-11-20, note: "USA TODAY Co. (was Gannett, New Media Investment)"}
+  - {ticker: KNX, cik: 929452, valid_to: 2017-09-08, note: "Knight Transportation"}
+  - {ticker: KNX, cik: 1492691, valid_from: 2017-09-09, note: "Knight-Swift (was Swift Transportation)"}
+  - {ticker: PPLI, cik: 891103, valid_to: 2020-06-30, note: "IAC/InterActiveCorp (now Match Group), as IAC"}
+  - {ticker: PPLI, cik: 1800227, valid_from: 2020-07-01, note: "People Inc (was IAC Inc.)"}
+  - {ticker: PRMB, cik: 884713, valid_to: 2024-11-08, note: "Cott, then Primo Water (as COT, PRMW)"}
+  - {ticker: PRMB, cik: 2042694, valid_from: 2024-11-09, note: "Primo Brands"}
+  - {ticker: SBSW, cik: 1561694, valid_to: 2020-02-23, note: "Sibanye Gold (files 6-K)"}
+  - {ticker: SBSW, cik: 1786909, valid_from: 2020-02-24, note: "Sibanye Stillwater (files 6-K)"}
+  - {ticker: CLNS, cik: 1679688, valid_from: 2017-01-10, valid_to: 2018-06-22, note: "Colony NorthStar (now DigitalBridge)"}
+  - {ticker: AUDA, cik: 1067837, valid_to: 2023-05-16, note: "Audacy (was Entercom, ETM)"}
+  - {ticker: LMCK, cik: 1560385, valid_to: 2017-01-24, note: "Liberty Media Corp"}
+  - {ticker: MAA, cik: 912595, note: "Mid-America Apartment Communities (files jointly with its partnership, 1581776)"}
+  - {ticker: NMR, cik: 1163653, note: "Nomura Holdings (files 6-K)"}
+  - {ticker: PBR.A, cik: 1119639, note: "Petrobras (files 6-K)"}
+  - {ticker: VALE.P, cik: 917851, valid_to: 2017-11-24, note: "Vale (files 6-K)"}
+  - {ticker: CBD, cik: 1038572, note: "Companhia Brasileira de Distribuicao (files 6-K)"}
+  # The present company's own history again: the bars show Helix's price in 2016 (5, Hornbeck's was near 10) and
+  # after 2020, when Hornbeck wasn't listed; and CECO Environmental's (7), not Career Education's.
+  - {ticker: HOS, cik: 866829, note: "Hornbeck Offshore (was Helix Energy, HLX, until 2026)"}
+  - {ticker: CECO, cik: 3197, note: "CECO Environmental (was CECE)"}

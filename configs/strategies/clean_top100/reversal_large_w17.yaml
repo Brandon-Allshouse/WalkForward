@@ -1,0 +1,23 @@
+# A data correction, not a new idea (journal 2026-12-21-champion-clean-universe): the champion's rules on the
+# top 100 without duplicate renamed tickers, with actions filed under old tickers and dead tickers settled.
+name: reversal_large_w17
+description: "Champion rules on the cleaned top 100, 17 warm-up sessions (one phase)."
+strategy: xs_reversal
+params:
+  lookback_sessions: 3
+  n_long: 10
+  hold_sessions: 3
+  gross: 1.0
+  min_price: 10.0
+symbols: us_broad:large
+timeframe: 1Day
+feed: sip
+start: 2016-05-02
+end: 2026-06-18           # the last session before the research cutoff, pinned
+warmup_sessions: 17
+seed: 7
+costs: {multiplier: 1.0}
+sweep:
+  lookback_sessions: [1, 3, 5]
+  hold_sessions: [1, 3, 5]
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

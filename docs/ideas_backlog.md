@@ -66,7 +66,7 @@ the entry's name.
   25 min to ~3 h after the underlying release (safe against lookahead, too late for minute-level reactions;
   use the next session's open as the first tradable point), tags and text as of the fetch, about 1-2% repeated
   headlines (recurring notices, a few same-story duplicates under two ids). Re-run `wf news fetch` regularly so
-  `first_seen_at` measures real availability; a nightly job is the next step.
+  `first_seen_at` measures real availability; the retrainer does it nightly (21:30 ET, weekdays).
 
 ## Portfolio
 - ~~Market-neutral 15-minute model~~: tested 2026-12-17 (ridge_15m_lean_ls, ridge_30m_lean_ls).
@@ -83,8 +83,8 @@ the entry's name.
 ## Events (opening scan: `wf events scan`; journal 2026-12-18-opening-gaps)
 - ~~Gap-and-go~~ (falsified 2026-12-18: +9.6 bps a trade after costs, Sharpe 0.39 < SPY, loses to random
   entries on the same days) and ~~gap reversal~~ (loses before costs: gap-downs continue).
-- Gaps with a known cause: earnings dates (scheduled, known in advance: a calendar source needed) and
-  news, versus unexplained gaps. News now exists (`data/news/`, from 2026-04-29 only; see family K/L): too
+- Gaps with a known cause: earnings dates (past ones exist since 2026-12-20: `data/earnings/`, SEC 8-K filings;
+  dates known in advance would need a calendar source) and news, versus unexplained gaps. News now exists (`data/news/`, from 2026-04-29 only; see family K/L): too
   little before the research cutoff for a backtest yet, but enough to tag forward gaps by "had news".
 - ~~Gap-ups relative to the market and the stock's sector ETF~~ (tested 2026-12-18, journal
   2026-12-18-relative-gaps): sector-relative falsified (Sharpe 0.35 < raw 0.39); market-relative and
@@ -123,7 +123,8 @@ the entry's name.
   champion only at 1x. A shadow candidate if a challenger slot frees up: `volrank80_half` or `volrank80`.
 - Rebalance-phase noise: the reversal's result depends on which session its 1-5-session rebalance cycle
   starts (warm-up 10 vs 300: Sharpe 0.67 vs 0.58). ~~Staggered sub-portfolios~~: falsified 2026-12-20
-  (journal 2026-12-20-staggered-reversal): Sharpe 0.45, the daily re-picks churn. Open: averaging the
-  champion's results over several start dates (an analysis, no extra turnover).
+  (journal 2026-12-20-staggered-reversal): Sharpe 0.45, the daily re-picks churn. ~~Averaging the champion's
+  results over several start dates~~: done 2026-12-21 (journal 2026-12-21-phase-averaged-champion, `wf phases`):
+  Sharpe 0.68 / 0.52 at 1x / 2x, the reference since.
 - A market-neutral reversal at volatility peaks (the literature's actual claim) needs shorting, off in this
   account.

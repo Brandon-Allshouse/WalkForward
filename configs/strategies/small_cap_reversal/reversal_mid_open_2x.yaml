@@ -1,0 +1,21 @@
+# Pre-registered (fixed parameters, no sweep): docs/research_journal/2026-12-21-small-cap-reversal.md
+name: reversal_mid_open_2x
+description: "Champion's reversal signal on mid caps (ranks 101-500), staggered, filled at the next open. Costs 2x."
+strategy: xs_reversal_staggered
+params:
+  lookback_sessions: 3
+  n_long: 10
+  hold_sessions: 3
+  gross: 1.0
+  min_price: 10.0
+  action_exclusion: 3       # the whole lookback: spin-offs are not price-adjusted
+symbols: us_broad:mid
+timeframe: 1Day
+feed: sip
+start: 2016-05-02
+end: 2026-06-18           # the last session before the research cutoff, pinned
+warmup_sessions: 10
+seed: 7
+portfolio: {shorting_enabled: false, net_pending_sells: true}
+costs: {tiers_file: configs/costs/us_stocks.yaml, multiplier: 2.0}
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

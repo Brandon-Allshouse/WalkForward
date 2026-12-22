@@ -210,6 +210,7 @@ def filing(
     acceptance: str,
     items: str = "2.02,9.01",
     report_date: str = "",
+    doc: str = "",
 ) -> dict[str, str]:
     """One filing of a submissions index (a row of its parallel arrays)."""
     return {
@@ -219,13 +220,14 @@ def filing(
         "reportDate": report_date or filing_date,
         "acceptanceDateTime": acceptance,
         "items": items,
+        "primaryDocument": doc,
     }
 
 
 def _columns(rows: list[dict[str, str]]) -> dict[str, list[str]]:
     keys = ("accessionNumber", "form", "filingDate", "reportDate", "acceptanceDateTime", "items")
     out = {k: [r[k] for r in rows] for k in keys}
-    out["primaryDocument"] = [f"doc{i}.htm" for i in range(len(rows))]
+    out["primaryDocument"] = [r["primaryDocument"] or f"doc{i}.htm" for i, r in enumerate(rows)]
     return out
 
 
@@ -249,6 +251,8 @@ class MockSecApi:
         self.bulk_status = bulk_status
         self.requests: list[httpx.Request] = []
         self.fail_with: list[int] = []
+        self.full_text: dict[str, list[tuple[str, str, int]]] = {}  # ticker -> (cik, shown name, matches)
+        self.former_names: dict[str, list[str]] = {}
 
     def paths(self) -> list[str]:
         return [r.url.path for r in self.requests]
@@ -268,11 +272,21 @@ class MockSecApi:
             }
             return httpx.Response(200, json=body)
         if host == "efts.sec.gov" and path == "/LATEST/search-index":
+            if "q" in req.url.params:
+                found = [v for t, v in self.full_text.items() if f'"NYSE: {t}"' in req.url.params["q"]]
+                buckets = [
+                    {"key": f"{name}  (CIK {cik})", "doc_count": n} for v in found for cik, name, n in v
+                ]
+                body = {"hits": {"hits": []}, "aggregations": {"entity_filter": {"buckets": buckets}}}
+                return httpx.Response(200, json=body)
             q = req.url.params["keysTyped"].upper()
             hits = [
                 {
                     "_id": str(int(cik)),
-                    "_source": {"entity": f"{name} ({', '.join(tickers)})", "tickers": ", ".join(tickers)},
+                    "_source": {
+                        "entity": f"{name} ({', '.join(tickers)})" if tickers else name,
+                        "tickers": ", ".join(tickers),
+                    },
                 }
                 for cik, (name, tickers, _, _) in self.companies.items()
                 if q in name.upper() or any(q in t for t in tickers)
@@ -300,6 +314,7 @@ class MockSecApi:
                 "cik": cik,
                 "name": name,
                 "tickers": tickers,
+                "formerNames": [{"name": n} for n in self.former_names.get(cik, [])],
                 "filings": {"recent": _columns(recent), "files": files},
             }
             return httpx.Response(200, json=index)

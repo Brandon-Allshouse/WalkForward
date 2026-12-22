@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 
 from tests.engine.conftest import Scripted, daily, minutes, once, sessions
-from walkforward.engine.backtest import Backtest
+from walkforward.engine.backtest import Backtest, Ending
 from walkforward.engine.dataview import DataView
 from walkforward.engine.orders import Order, Side
 from walkforward.research import robustness
@@ -132,6 +132,45 @@ def test_random_entries_edge_cases() -> None:
     too_long = one_trade(bars, 0, len(bars) - 1, 1.0) | {"sessions_held": 0}
     r = robustness.random_entry_benchmark(trades_frame([too_long]), bars)
     assert r.skipped == 1
+
+
+def held(bars: pd.DataFrame, n_bars: int, side: str = "long") -> pd.DataFrame:
+    """A real trade over the first `n_bars` bars, $10,000, P&L 0."""
+    t = one_trade(bars, 0, n_bars, 0.0, side=side)
+    return trades_frame([t | {"sessions_held": n_bars}])
+
+
+def test_random_holds_across_a_split_count_the_new_shares() -> None:
+    """1:20 reverse split at an unchanged value: raw prices would show +1,900%."""
+    bars = daily("X", D[:6], [5.0, 5.0, 5.0, 100.0, 100.0, 100.0])
+    split = pd.DataFrame([{"symbol": "X", "ex_date": D[3], "kind": "split", "ratio": 0.05, "amount": 0.0}])
+    dividend = split.assign(kind="dividend", ratio=1.0, amount=1.0)
+    actions = pd.concat([split, dividend], ignore_index=True)
+    r = robustness.random_entry_benchmark(held(bars, 2), bars, round_trip_cost=0.0, actions=actions)
+    assert r.threshold == pytest.approx(0.0)
+    assert r.median == pytest.approx(0.0)
+    raw = robustness.random_entry_benchmark(held(bars, 2), bars, round_trip_cost=0.0)
+    assert raw.threshold == pytest.approx(190_000)
+
+
+def test_random_holds_end_with_the_ticker() -> None:
+    """X dies at $10 after D[2] with a 30% loss; its ticker comes back at $80 as another company."""
+    first = daily("X", D[:3], [10.0, 10.0, 10.0])
+    filler = daily("X", D[3:5], [10.0, 10.0], volume=0.0)
+    second = daily("X", D[5:6], [80.0])
+    bars = pd.concat([first, filler, second])
+    endings = {"X": [Ending(D[2], 0.3), Ending(date(2000, 1, 3), 1.0)]}
+    r = robustness.random_entry_benchmark(held(bars, 3), bars, round_trip_cost=0.0, endings=endings)
+    assert r.median == r.threshold == pytest.approx(-3_000)  # every 3-bar hold in the first life ends there
+    short = robustness.random_entry_benchmark(
+        held(bars, 3, "short"), bars, round_trip_cost=0.0, endings=endings
+    )
+    assert short.median == short.threshold == pytest.approx(0.0)
+    inside = robustness.random_entry_benchmark(
+        held(bars, 1), bars, samples=300, round_trip_cost=0.0, endings=endings
+    )
+    assert inside.threshold == pytest.approx(0.0)  # some holds end inside the life at $10
+    assert inside.median in (pytest.approx(0.0), pytest.approx(-3_000))
 
 
 # ---------------------------------------------------------------- delay

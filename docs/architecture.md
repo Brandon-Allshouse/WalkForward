@@ -12,8 +12,8 @@ Everything runs in Docker Compose on one host, from one image (`walkforward:prod
 |---|---|---|---|
 | `runner` | `wf paper` | Paper trading: every sleeve's decisions, orders, fills, reconciliation, end of day (challengers scored, promotion gates), daily review, weekly digest; on a month's last session the stock universe and the cost calibration | `data/live/`, `logs/`, `reports/review/`, `reports/costs/`, `data/research/context/`, `data/universe/`, `data/costs/` |
 | `collector` | `wf collect` | Live IEX bars and quotes over the websocket; end-of-day integrity check and market snapshot | `data/collected/`, `data/bars/` |
-| `retrainer` | `wf retrain --scheduled` | Monthly model retraining (first Saturday); the agent's nightly research snapshot (02:00) | `experiments/`, `data/research/` |
-| `agent` + `agent-proxy` | `wf agent run --scheduled` | The weekly research session (Claude Code, headless) behind an egress allowlist | a clone of the repo, branches and pull requests |
+| `retrainer` | `wf retrain --scheduled` | Monthly model retraining (first Saturday); nightly news and earnings refresh (21:30, weekdays); the agent's nightly research snapshot (02:00) | `experiments/`, `data/news/`, `data/earnings/`, `data/research/` |
+| `agent` + `agent-proxy` | `wf agent run --scheduled` | The research sessions, Wednesday and Sunday evenings (Claude Code, headless) behind an egress allowlist | a clone of the repo, branches and pull requests |
 | `dashboard` | `streamlit run …/dashboard.py` | The read-only UI | nothing |
 
 All times are US Eastern; the schedule is in the README.
@@ -24,7 +24,10 @@ All times are US Eastern; the schedule is in the README.
 Alpaca (REST, websocket) ──► data/bars, data/actions, data/universe   (BarCache: point-in-time, offline in research)
                          └─► data/collected (collector: live bars, quotes, snapshots)
                          └─► data/news (wf news fetch: monthly parquet by created_at; NewsStore.read(as_of) offline)
+                         └─► data/universe/us_broad (wf universe broad: mid and small-cap bands, dead tickers and how
+                             they ended; a run reads a band with `symbols: us_broad:mid`)
 SEC EDGAR (submissions) ──► data/earnings (wf earnings fetch: 8-K Item 2.02 by acceptance time; EarningsStore.read(as_of))
+                         └─► data/earnings_broad (wf earnings broad: the same for mid/small caps and delisted tickers, separate)
 retrainer, 21:30 ET weekdays ──► nightly news (current month) + earnings refresh (configs/data_refresh.yaml)
 
 data/  ──► research (wf backtest / wf run / wf train)   ──► experiments/registry.db  (every run and trial counted)
@@ -45,12 +48,12 @@ data/research (cut at the research cutoff) ──► agent ──► pull reques
 
 | Package | Role |
 |---|---|
-| `walkforward/data` | Data sources, the bar cache, calendar, corporate actions, universe, collector, the news cache (`news`, `news_cli`, `sources/news`), earnings filings (`earnings`, `earnings_cli`, `sources/sec`), the nightly refresh (`refresh`) |
-| `walkforward/engine` | The backtester: clock, `DataView` (raises on future access), broker, costs, portfolio |
-| `walkforward/strategies` | Baseline strategies, `opening_gap` (gap-and-go, gap reversal), `regime_gate` (`gated_<name>` wraps any strategy), the model strategies (`model_strategy` for research, `live_model` for the model sleeve), cash |
+| `walkforward/data` | Data sources, the bar cache, calendar, corporate actions, universe, the broad universe (`broad_universe` rules, `broad` pipeline, `endings` for tickers that stop trading, `broad_cli`, `sources/listings`), collector, the news cache (`news`, `news_cli`, `sources/news`), earnings filings (`earnings`, `earnings_cli`, `sources/sec`; for mid and small caps `cik_map`, `earnings_broad`, `earnings_broad_cli`, `sources/sec_archive`), the nightly refresh (`refresh`) |
+| `walkforward/engine` | The backtester: clock, `DataView` (raises on future access), broker, costs (flat, or `TieredCostModel` by liquidity and price), portfolio; settles positions in tickers that stopped trading |
+| `walkforward/strategies` | Baseline strategies, variants of the reversal (`xs_reversal_*`), `earnings_drift`, rules traded only at the close (`xs_reversal_moc`, `earnings_drift_moc`, and `short_term_momentum` and `range_breakout` on the shared `close_book`), overnight, calendar and time-of-day rules, `opening_gap` (gap-and-go, gap reversal), `regime_gate` (`gated_<name>` wraps any strategy), the model strategies (`model_strategy` for research, `live_model` for the model sleeve), cash |
 | `walkforward/events` | The opening scan (`opening`, `scan`, `store`) and gaps relative to the market and the sector (`relative`) |
 | `walkforward/features`, `labels`, `models` | Feature families and store, causal daily regime signals (`regime_daily`), labels net of cost, training, forward shadows, retraining |
-| `walkforward/research` | Runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, holdout evaluator, the post-hoc trade-state diagnostic (`trade_state`) |
+| `walkforward/research` | Runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, holdout evaluator, intraday entries for daily signals (`intraday_entry`), phase averages (`phases`), day trades on a settled-cash account at costs by time of day (`intraday_costs`), spread measures from quotes (`spread_estimates`), the post-hoc trade-state diagnostic (`trade_state`) |
 | `walkforward/costs` | Fills, quoted spreads, cost calibration, break-even |
 | `walkforward/live` | Paper trading: order manager (a state machine in SQLite), risk checks, reconciliation, runner, scheduler, shadows, promotion |
 | `walkforward/monitoring` | Alerts, heartbeat, daily review, weekly digest, the dashboard (`dashboard_data` reads, `dashboard_charts` draws, `dashboard` lays out pages) |
@@ -71,7 +74,8 @@ data/research (cut at the research cutoff) ──► agent ──► pull reques
 - **The holdout is the human's.** Research ends at the cutoff (today minus six months); the agent's data
   is cut there physically (`data/research/`).
 - **Train the way you trade.** Live features are computed by the training code; a nightly parity check compares them.
-- **Protected paths** (`walkforward/tooling/protected_paths.py`): engine, metrics, evaluator, `live/`,
-  promotion gates, CI and the agent's own guardrails. CI fails any agent pull request that touches them.
+- **Protected paths** (`walkforward/tooling/protected_paths.py`): engine, metrics, evaluator, how runs are
+  judged and counted, the cost calibration, `live/`, promotion gates, `configs/system.yaml`, CI and the agent's own
+  guardrails. CI fails any agent pull request that touches them.
 - **Live trading is a human action.** Nothing in code or UI can enable it, approve a version or change live limits.
 - **The UI only reads.** The dashboard gets no secrets and mounts every folder read-only. It opens the registry over a read-only SQLite connection, so it cannot change it.

@@ -1,0 +1,22 @@
+# Pre-registered (fixed parameters, no sweep): docs/research_journal/2026-12-22-champion-at-the-close.md
+name: reversal_large_close
+description: "Champion's reversal signal on the top 100, staggered, filled at the next close. Measured costs, 1x."
+strategy: xs_reversal_moc
+params:
+  lookback_sessions: 3
+  n_long: 10
+  hold_sessions: 3
+  gross: 1.0
+  min_price: 10.0
+  action_exclusion: 3       # the whole lookback: spin-offs are not price-adjusted
+symbols: us_broad:large
+timeframe: 1Day
+feed: sip
+start: 2016-05-02
+end: 2026-06-18           # the last session before the research cutoff, pinned
+warmup_sessions: 10
+seed: 7
+intraday_entry: {minutes: 2, feed: sip, clock_symbol: SPY}   # daily bars as open and close points
+portfolio: {shorting_enabled: false, net_pending_sells: true}
+costs: {tiers_file: configs/costs/us_stocks.yaml, multiplier: 1.0}
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

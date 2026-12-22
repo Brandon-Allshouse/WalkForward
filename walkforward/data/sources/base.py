@@ -25,6 +25,10 @@ class ActionKind(StrEnum):
     OTHER = "other"  # mergers, name changes, ...: flagged only
 
 
+# `detail` of a stock dividend with the right ratio. Rows cached before 2026-12-21 say "stock_dividends" and
+# are one too high (a 5% stock dividend as 2.05): `corporate_actions.normalize_actions` corrects them on read.
+STOCK_DIVIDEND = "stock_dividends total"
+
 # Columns of a corporate-actions frame.
 ACTION_COLUMNS: tuple[str, ...] = ("id", "symbol", "ex_date", "kind", "ratio", "amount", "detail")
 

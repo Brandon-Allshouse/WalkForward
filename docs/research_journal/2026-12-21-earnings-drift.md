@@ -130,3 +130,24 @@ obstacle: "mostly in the first days" (3 sessions better than 5) is the direction
   survive).
 - Not tried, and not to be tried on this data without a new pre-registration: other thresholds, a
   negative-reaction (short) leg, combining with the reversal.
+
+## Correction: 12 tickers had wrong filings (written 2026-12-21 23:53 ET, before the rerun)
+
+`data/earnings` mapped APC, APO, AVGO, BBBY, FERG, JCI, LB, MRVL, MTCH, SE, XL and XOM to the wrong company or to only one of
+several (docs/earnings_coverage.md; XOM had 2 filings since 2016 instead of 49). The runs above used it. The same four
+configs are rerun with only the filings corrected (`earnings_config` points at a corrected copy of the store,
+`data/earnings_fixed/`, because the nightly refresh keeps `data/earnings` on the merged config until this change is
+merged). Same rules 1-3, now with the corrected `random_entry` check (split-adjusted). Nothing else changes: no new
+threshold, hold or filter. The verdict of the rerun replaces the one above, whichever way it goes.
+
+**Results of the rerun (2026-12-22): still falsified, both holds.** The corrected filings add three trades. Out of sample to
+2026-06-22: the research cutoff moved with the date, two sessions more than above.
+
+| run | run id | trades | net bps / trade | Sharpe | before | SPY | paired t | random entry, P&L vs p95 |
+|---|---|---|---|---|---|---|---|---|
+| hold 5, 1x | 20261222-051929-8da59ade | 620 | +35.8 | 0.37 | 0.38 | 0.85 | -1.27 | $20.2k vs $54.7k: FAIL |
+| hold 5, 2x | 20261222-052009-8516f9db | 620 | +27.7 | 0.29 | 0.30 | 0.85 | -1.48 | $14.2k vs $48.1k: FAIL |
+| hold 3, 1x | 20261222-052050-bfdb8e0d | 653 | +38.4 | 0.44 | 0.45 | 0.85 | -1.01 | $25.3k vs $38.2k: FAIL |
+| hold 3, 2x | 20261222-052131-e5fbd3a6 | 653 | +30.4 | 0.33 | 0.34 | 0.85 | -1.27 | $19.1k vs $31.7k: FAIL |
+
+Rules 1 and 3 fail for both holds, rule 2 passes, as before.

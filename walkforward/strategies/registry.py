@@ -14,6 +14,7 @@ from walkforward.strategies.buy_hold import BuyAndHold
 from walkforward.strategies.calendar_window import CalendarWindow
 from walkforward.strategies.cash import Cash
 from walkforward.strategies.earnings_drift import EarningsDrift
+from walkforward.strategies.earnings_drift_moc import EarningsDriftMoc
 from walkforward.strategies.intraday_momentum import IntradayMomentum
 from walkforward.strategies.live_model import LiveModelStrategy
 from walkforward.strategies.model_strategy import ModelStrategy
@@ -22,12 +23,15 @@ from walkforward.strategies.orb import OpeningRangeBreakout
 from walkforward.strategies.overnight import OvernightDrift
 from walkforward.strategies.overnight_persistence import OvernightPersistence
 from walkforward.strategies.overnight_reversal import OvernightReversal
+from walkforward.strategies.range_breakout import RangeBreakout
 from walkforward.strategies.regime_gate import gated_class, inner_key, is_gated
 from walkforward.strategies.rsi2 import Rsi2Reversion
+from walkforward.strategies.short_term_momentum import ShortTermMomentum
 from walkforward.strategies.vwap_reversion import VwapReversion
 from walkforward.strategies.xs_reversal import XsReversal
 from walkforward.strategies.xs_reversal_blend import XsReversalBlend
 from walkforward.strategies.xs_reversal_entry import XsReversalEntry
+from walkforward.strategies.xs_reversal_moc import XsReversalMoc
 from walkforward.strategies.xs_reversal_residual import XsReversalResidual
 from walkforward.strategies.xs_reversal_staggered import XsReversalStaggered
 from walkforward.strategies.xs_reversal_volume import XsReversalVolume
@@ -38,6 +42,7 @@ STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
     "calendar_window": CalendarWindow,
     "cash": Cash,
     "earnings_drift": EarningsDrift,
+    "earnings_drift_moc": EarningsDriftMoc,
     "intraday_momentum": IntradayMomentum,
     "live_model": LiveModelStrategy,
     "orb": OpeningRangeBreakout,
@@ -47,9 +52,12 @@ STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
     "overnight": OvernightDrift,
     "overnight_persistence": OvernightPersistence,
     "overnight_reversal": OvernightReversal,
+    "range_breakout": RangeBreakout,
+    "short_term_momentum": ShortTermMomentum,
     "xs_reversal": XsReversal,
     "xs_reversal_blend": XsReversalBlend,
     "xs_reversal_entry": XsReversalEntry,
+    "xs_reversal_moc": XsReversalMoc,
     "xs_reversal_residual": XsReversalResidual,
     "xs_reversal_staggered": XsReversalStaggered,
     "xs_reversal_volume": XsReversalVolume,

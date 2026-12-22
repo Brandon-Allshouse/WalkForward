@@ -29,6 +29,7 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import date
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -220,6 +221,21 @@ class SecHttp:
         return with_retries(attempt, **kwargs)
 
 
+@dataclass(frozen=True)
+class SearchEntity:
+    """A company in a full-text search result, with the number of matching documents."""
+
+    cik: str
+    name: str
+    count: int
+
+
+def strip_tickers(name: str) -> str:
+    """EDGAR's display name without its trailing "(TICKER, ...)" and "(CIK ...)" groups."""
+    text = re.sub(r"\s*\(CIK \d+\)\s*$", "", name.strip())
+    return re.sub(r"\s*\((?:[A-Z0-9.\-]+(?:,\s*)?)+\)\s*$", "", text).strip()
+
+
 class SecEdgarSource:
     """Filing indexes and ticker lookups over `SecHttp`."""
 
@@ -266,6 +282,44 @@ class SecEdgarSource:
                 name = re.sub(r"\s*\([^)]*\)\s*$", "", str(src.get("entity") or "")).strip()
                 return cik10(hit["_id"]), name
         return None
+
+    def search_companies(self, text: str) -> list[tuple[str, str]]:
+        """(CIK, name) of the companies EDGAR's search box suggests for `text` (delisted ones included)."""
+        data = self._search({"keysTyped": text})
+        return [
+            (cik10(h["_id"]), strip_tickers(str((h.get("_source") or {}).get("entity") or "")))
+            for h in (data.get("hits") or {}).get("hits") or []
+        ]
+
+    def full_text(self, query: str, *, forms: str, start: date, end: date) -> list[SearchEntity]:
+        """Companies whose filings (documents and exhibits, 2001 on) match `query`, most matches first."""
+        data = self._search(
+            {
+                "q": query,
+                "forms": forms,
+                "dateRange": "custom",
+                "startdt": start.isoformat(),
+                "enddt": end.isoformat(),
+            }
+        )
+        buckets = ((data.get("aggregations") or {}).get("entity_filter") or {}).get("buckets") or []
+        total: dict[str, SearchEntity] = {}
+        for b in buckets:  # one company can appear under several spellings of its name
+            key = str(b.get("key") or "")
+            m = re.search(r"\(CIK (\d+)\)\s*$", key)
+            if not m:
+                continue
+            cik = cik10(m[1])
+            old = total.get(cik)
+            count = int(b.get("doc_count") or 0) + (old.count if old else 0)
+            total[cik] = SearchEntity(cik, old.name if old else strip_tickers(key), count)
+        return sorted(total.values(), key=lambda e: (-e.count, e.cik))
+
+    def _search(self, params: dict[str, Any]) -> dict[str, Any]:
+        try:
+            return self.http.get_json(SEARCH_URL, params, require="hits") or {}
+        except RetryableError as exc:
+            raise SearchUnavailableError(f"EDGAR search failed for {params}: {exc}") from exc
 
 
 def resolve_ciks(

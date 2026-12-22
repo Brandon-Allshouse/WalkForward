@@ -188,11 +188,20 @@ def session_of(bars: pd.DataFrame) -> pd.Series:
 
 
 def entry_order(
-    ctx: Context, symbol: str, weight: float, price: float, side: Side = Side.BUY
+    ctx: Context,
+    symbol: str,
+    weight: float,
+    price: float,
+    side: Side = Side.BUY,
+    *,
+    fractional: bool = False,
 ) -> Order | None:
-    """A market order for `weight` of equity in whole shares at about `price` (None if under 1 share)."""
+    """A market order for `weight` of equity in whole shares at about `price` (None if under 1 share).
+    `fractional` keeps the fraction: a small account can't round a $500 position to whole shares."""
     if not price > 0 or not weight > 0:
         return None
+    if fractional:
+        return Order(symbol, side, weight * ctx.equity / price)
     qty = math.floor(weight * ctx.equity / price)
     return Order(symbol, side, float(qty)) if qty >= 1 else None
 

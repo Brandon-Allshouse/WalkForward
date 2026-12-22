@@ -1,0 +1,52 @@
+# Broad point-in-time stock universe below the top 100 (SPEC §3.6; walkforward/data/broad_universe.py).
+# Built by `wf universe broad sweep|listings|fetch|build|endings|report` into data/universe/us_broad/.
+# A run selects a band with `symbols: us_broad:mid` (or `us_broad:mid+core` for the core ETFs too).
+# Every filter is about what can be traded, never about results.
+
+name: us_broad
+rate_limit_per_minute: 100      # Alpaca calls; the live services share the key's 200 a minute
+max_fetch_gb: 5.0               # the fetch refuses to add more than this
+directory_start: 2015-06-01     # archived symbol directories from here on (names, ETF flags)
+directory_requests_per_second: 0.3
+
+sweep:                          # yearly bars of every 1-4 letter ticker
+  start: 2016-01-01
+  end: 2026-12-01               # also the last month built; raise both together
+  symbols_per_request: 1200
+  max_letters: 4
+  window_share: 0.5
+  price_floor: 10.0
+
+membership:                     # the top-100 universe's rule, except the price floor
+  dollar_volume_days: 20
+  min_price: 5.0                # below $5 the one-cent tick alone is >= 20 bps and "penny stock" broker rules apply
+  min_history_sessions: 60
+  max_gap_sessions: 20          # no trading for longer: a new life (ticker reuse, relisting), history restarts
+  include_unresolved: true      # stocks whose type no listing shows are kept: dropping them would drop dead names
+  one_class_per_company: true
+
+bands:                          # ranks by 20-day average dollar volume
+  large: {first: 1, last: 100}  # for reference; the traded top-100 universe is data/universe/universe.parquet
+  mid: {first: 101, last: 500}  # the last mid name trades ~$100-300M a day
+  small: {first: 501, last: 1500}  # the last small name trades ~$9-55M a day: 1% of it is still > $90k
+
+endings:                        # what a holder gets when a ticker stops trading (walkforward/data/endings.py)
+  action_window_days: 15
+  calm_sessions: 20
+  calm_volatility: 0.01         # a target trading at its fixed deal price barely moves
+  unexplained_loss: 0.30        # cautious: for what no filing explains either
+  filed_endings: configs/universe/us_broad_filed_endings.csv  # deals and bankruptcies shown by the companies' 8-Ks
+  known_losses:                 # halted at a price no holder could sell at, or paid far less than the last close
+    SIVB: {last_session: 2023-03-09, loss: 1.0, note: "Silicon Valley Bank: halted 2023-03-10, receivership"}
+    SBNY: {last_session: 2023-03-10, loss: 1.0, note: "Signature Bank: closed by its regulator 2023-03-12"}
+    FRC: {last_session: 2023-04-28, loss: 1.0, note: "First Republic: receivership 2023-05-01"}
+    LFIN: {last_session: 2018-04-06, loss: 0.77, note: "Longfin: halted at 28.19, about 6.62 over the counter in May"}
+    LK: {last_session: 2020-04-06, loss: 0.43, note: "Luckin Coffee: halted at 4.39, reopened 2020-05-20 at 2.52"}
+    OZON: {last_session: 2022-02-25, loss: 1.0, note: "Halted 2022-02-28 and delisted: US holders could not sell"}
+    SPRT: {last_session: 2021-09-14, loss: 0.58, note: "0.115 GREE a share: 4.99 at GREE's first close, last 11.80"}
+    RDBX: {last_session: 2022-08-10, loss: 0.26, note: "0.087 CSSE a share: 1.23 at the next close, last 1.65"}
+
+quality:
+  returns_end: 2026-06-18       # nothing about prices after this is reported (holdout)
+  jump: 0.5
+  split_match: 0.12

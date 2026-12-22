@@ -102,7 +102,7 @@ def summary_text(ev: Evaluation) -> str:
 def _evaluate(config: Path, include_holdout: bool, author: str | None, walk: bool, **kw: bool) -> None:
     system = _system()
     resolved = resolve(load_run_config(config), system, _today(), include_holdout)
-    ctx = _data(system)
+    ctx = service.bind_universe(_data(system), resolved.run.symbols)
     try:
         inputs = load_inputs(ctx, resolved)
     finally:
@@ -186,7 +186,7 @@ def reproduce_cmd(run_id: Annotated[str, typer.Argument(help="Run ID (or a uniqu
     def action() -> None:
         system = _system()
         original = Registry(system.research.registry).get_run(run_id)
-        ctx = _data(system)
+        ctx = service.bind_universe(_data(system), original.config.get("run", {}).get("symbols", "core"))
         try:
             rep = reproduce(original, ctx)
         finally:
