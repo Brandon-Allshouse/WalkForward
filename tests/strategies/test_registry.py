@@ -10,7 +10,10 @@ from walkforward.strategies.rsi2 import Rsi2Reversion
 
 
 def test_every_strategy_builds_with_defaults() -> None:
-    needs = {"model": {"predictions": "preds.parquet"}}  # the model strategy needs a model's predictions
+    needs = {
+        "model": {"predictions": "preds.parquet"},  # the model strategy needs a model's predictions
+        "calendar_window": {"effect": "turn_of_month"},  # the effect has no default
+    }
     skip = {"live_model"}  # needs a saved model version (tested in test_live_model.py)
     for key in STRATEGIES:
         if key in skip:
@@ -34,6 +37,8 @@ def test_every_strategy_builds_with_defaults() -> None:
         "cash",
         "earnings_drift",
         "live_model",
+        "calendar_window",
+        "intraday_momentum",
     }
 
 

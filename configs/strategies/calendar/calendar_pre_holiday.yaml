@@ -1,0 +1,20 @@
+# Calendar effect on SPY (pre_holiday). Pre-registered (fixed parameters, no sweep):
+# docs/research_journal/2026-12-21-calendar-effects.md. One ETF at up to 100% of equity: the per-position cap
+# is lifted for this single-symbol run (gross stays <= 1, no leverage); a paper/live version would need a
+# human exemption from max_position_fraction. Starts mid-month so no test window opens inside a month turn.
+name: calendar_pre_holiday
+description: "Pre-holiday: hold SPY over the last session before each market holiday (previous close to its close), cash otherwise."
+strategy: calendar_window
+params:
+  effect: pre_holiday
+  symbol: SPY
+  weight: 1.0
+  fill_minutes_before_close: 1
+symbols: SPY
+timeframe: 1Min
+feed: sip
+start: 2016-05-16
+end: 2026-06-18           # the last session before today's research cutoff (2026-06-21), pinned so runs after midnight match
+seed: 7
+portfolio: {max_position_fraction: 1.0}
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

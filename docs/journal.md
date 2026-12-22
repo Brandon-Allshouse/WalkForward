@@ -8,6 +8,16 @@ Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one line each here, newest first. Every result is after
 costs, out of sample, at or before the research cutoff.
 
+- 2026-12-21 [intraday momentum on SPY/QQQ](research_journal/2026-12-21-intraday-momentum.md): trade the last
+  half hour (15:30 -> 15:59) in the direction of the first (previous close -> 10:00), long only and long/short,
+  50% per ETF. Falsified: -0.6 / -0.4 bps a trade gross, -8.7 / -8.5 net at 8 bps, Sharpe -3.59 / -4.36 vs SPY
+  0.86, below random entry. Pearson r +0.06 (t 3.9) out of sample but a tail effect (Newey-West t 1.2, rank IC
+  < 0, sign right 49.5%). New `intraday_momentum`. Trial count 22,371.
+- 2026-12-21 [calendar effects on SPY](research_journal/2026-12-21-calendar-effects.md): turn of month (-1..+3),
+  pre-holiday, pre-FOMC (close to 13:55; dates from federalreserve.gov), SPY minute bars, cash otherwise.
+  Falsified: Sharpe 0.40 / 0.32 / 0.55 at 1x (0.27 / 0.00 / 0.23 at 2x) vs SPY 0.84, none beats random entry;
+  the 50% SPY + 50% windows overlays 0.81 / 0.86 / 0.88 (best paired t 1.21). New `calendar_window`,
+  `configs/calendar/fomc_statements.yaml`.
 - 2026-12-21 [phase-averaged champion](research_journal/2026-12-21-phase-averaged-champion.md): the champion
   walk-forward at 15 pre-registered warm-ups (10-24 sessions: every rebalance phase of holds 3 and 5 once), 1x
   and 2x, combined with the new `wf phases` (equal-weight book of the phases' daily returns). **New reference:
