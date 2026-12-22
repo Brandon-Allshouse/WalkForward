@@ -73,6 +73,9 @@ the entry's name.
   Shorts earn as much as longs at a 2 bps bar (+3.6 vs +3.4 bps gross) but the high-conviction
   shorts lose (-2.2 bps gross at the 4 bps bar): long-short helps only if costs are ~2 bps.
 - Combine horizons: a 15m signal and a 5-day reversal signal in one book.
+- ~~The weak leads (vol-gated reversal, market-relative gaps, 30m model, index overnight) at equal-risk weights~~: falsified
+  2026-12-21 (journal 2026-12-21-weak-lead-portfolio): Sharpe 0.16 vs SPY 0.76; 0.84 without overnight, paired t 0.18.
+  The sleeves are weakly correlated, so revisit if one gains a real edge after costs.
 - ~~The reversal as a complement to SPY (50/50 blend, beta-hedged overlay, sector sleeve)~~: falsified
   2026-12-21 (journal 2026-12-21-reversal-overlay): beta 1.1, no blend's Sharpe above SPY's at 1x or 2x.
   A diversifier for SPY needs a return stream with low beta, which a long-only stock reversal isn't.
@@ -100,10 +103,10 @@ the entry's name.
 ## Time of day
 - ~~SPY/QQQ last half hour on big-move days~~ and ~~stock intraday reversal of trailing overnight returns~~: both
   falsified 2026-12-21 (journals 2026-12-21-big-move-close, 2026-12-21-tug-of-war).
-- Overnight persistence: hold the names with the strongest trailing 21-session overnight return only overnight (close to
-  open). Seen while checking the tug of war (IC t 4.2 out of sample, +10.5 bps a night gross for the top 10 vs +3.7
-  for the bottom 10), so it is not a fresh hypothesis: it needs its own pre-registration, and 8 bps a round trip leaves
-  ~2.5 bps, 16 bps nothing. More promising where costs are lower or as an entry-timing overlay.
+- ~~Overnight persistence: hold the names with the strongest trailing 21-session overnight return only overnight~~:
+  falsified 2026-12-21 (journal 2026-12-21-overnight-persistence): +4.8 bps a night over the average eligible name
+  (t 2.17), below one 8 bps round trip; Sharpe 0.32 / -0.47 at 1x / 2x, and keeping the names through the day loses the
+  selection. Revisit only at a measured round trip under ~4 bps or on mid and small caps.
 
 ## Regime gates (`gated_<strategy>`; journal 2026-12-18-regime-filters)
 - ~~Fixed risk-on gates on the champion and ORB~~ (tested 2026-12-18, 16 gated walk-forwards at 1x and 2x):

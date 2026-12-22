@@ -39,6 +39,13 @@
   (`overnight_reversal`: the 10 weakest trailing-overnight names, open to close, on the `intraday_entry` harness with
   daily bars only) falsified: IC +0.008 (t 1.89), gross +3.9 bps a trade, Sharpe -0.37 at 1x, -1.06 at 2x. Registry
   trial count 22,711.
+  2026-12-21 (night, last cheap test): the weak leads as an equal-risk portfolio (analysis of stored returns, script in
+  `docs/research_journal/scripts/`, 2x configs in `configs/strategies/portfolio/`) falsified: Sharpe 0.16 / -0.85 at
+  1x / 2x vs SPY 0.76; 0.84 / 0.60 without the overnight sleeve (t 0.18). Registry trial count 22,979.
+  2026-12-21 (night, overnight persistence): the 10 strongest trailing-overnight names, close to open
+  (`overnight_persistence`: ranked at the open, bought at that day's close, on the `intraday_entry` harness; variant kept
+  while in the top 20) falsified: +4.8 bps a night over the average eligible name (t 2.17) against 8 bps of costs, Sharpe
+  0.32 at 1x, -0.47 at 2x (variant 0.61 / 0.47) vs SPY 0.86. Registry trial count 23,115.
 - Research agent: Wed and Sun 20:00 ET on Opus, 2-3 hypotheses a run ($8 and 100 turns a run, $80 a month,
   notional on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high).
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.354),
