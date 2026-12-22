@@ -1,0 +1,24 @@
+# Overnight persistence (top10, 1x costs). Pre-registered (fixed parameters, no sweep):
+# docs/research_journal/2026-12-21-overnight-persistence.md. Ranked at the open on the trailing 21-session
+# overnight return (last night included), bought at that session's close. Flat all day.
+name: overnight_top10
+description: "Buy the 10 strongest trailing-overnight-return stocks at the close, sell at the next open."
+strategy: overnight_persistence
+params:
+  lookback_sessions: 21
+  n_long: 10
+  keep_rank: null
+  gross: 1.0
+  min_price: 10.0
+  min_names: 20
+symbols: universe
+timeframe: 1Day
+feed: sip
+start: 2016-05-02
+end: 2026-06-18           # the last session before the 2026-12-21 research cutoff, pinned
+warmup_sessions: 25       # 21 overnight returns need 22 sessions
+seed: 7
+intraday_entry: {minutes: 2, feed: sip, clock_symbol: SPY}   # daily bars as open and close points; only SPY minutes
+portfolio: {shorting_enabled: false}
+costs: {multiplier: 1.0}
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

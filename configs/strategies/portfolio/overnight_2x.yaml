@@ -1,0 +1,17 @@
+# overnight.yaml at 2x costs, for the weak-lead portfolio (journal 2026-12-21-weak-lead-portfolio).
+# Overnight drift (SPEC §5.5): buy 2 minutes before the close, sell at the next open. Index ETFs.
+name: overnight_index_2x
+description: Hold the index ETFs only overnight (close to next open), 10% each.
+strategy: overnight
+params:
+  entry_minutes_before_close: 2
+symbols: SPY,QQQ,IWM,DIA
+timeframe: 1Min
+feed: sip
+start: 2016-01-04
+end: 2026-06-15              # as the stored 1x run
+seed: 7
+costs: {multiplier: 2.0}
+sweep:
+  entry_minutes_before_close: [2, 5, 15]
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

@@ -8,6 +8,15 @@ Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one line each here, newest first. Every result is after
 costs, out of sample, at or before the research cutoff.
 
+- 2026-12-21 [portfolio of the weak leads](research_journal/2026-12-21-weak-lead-portfolio.md): vol-gated reversal,
+  market-relative gaps, 30-minute model and index-ETF overnight at causal equal-risk weights, unlevered, from stored
+  walk-forward returns (2021-11..2026-06). Falsified: Sharpe 0.16 / -0.85 at 1x / 2x vs SPY 0.76, paired t -1.57;
+  without the overnight sleeve 0.84 / 0.60 (t 0.18). Correlations at most 0.36. Trial count 22,979.
+- 2026-12-21 [overnight persistence](research_journal/2026-12-21-overnight-persistence.md): the tug of war's other leg,
+  buy the 10 strongest trailing-21-session overnight names at the close and sell at the next open (variant: keep them
+  while in the top 20). Falsified: +10.0 bps a night gross, of which only +4.8 (t 2.17) over the average eligible name, Sharpe
+  0.32 / -0.47 at 1x / 2x (variant 0.61 / 0.47, beta 1.09, excess t 0.65) vs SPY 0.86, random entry not beaten. New
+  `overnight_persistence`. Trial count 23,115.
 - 2026-12-21 [overnight-intraday tug of war](research_journal/2026-12-21-tug-of-war.md): rank the universe on the
   trailing 21-session overnight return, buy the 10 weakest at the open and sell at the close (variant: also short
   the 10 strongest). Falsified: +3.9 / +2.0 bps a trade gross, Sharpe -0.37 / -1.03 at 1x and -1.06 / -2.42 at 2x vs

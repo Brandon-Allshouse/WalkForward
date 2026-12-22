@@ -20,6 +20,7 @@ from walkforward.strategies.model_strategy import ModelStrategy
 from walkforward.strategies.opening_gap import OpeningGap
 from walkforward.strategies.orb import OpeningRangeBreakout
 from walkforward.strategies.overnight import OvernightDrift
+from walkforward.strategies.overnight_persistence import OvernightPersistence
 from walkforward.strategies.overnight_reversal import OvernightReversal
 from walkforward.strategies.regime_gate import gated_class, inner_key, is_gated
 from walkforward.strategies.rsi2 import Rsi2Reversion
@@ -44,6 +45,7 @@ STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
     "vwap_reversion": VwapReversion,
     "rsi2": Rsi2Reversion,
     "overnight": OvernightDrift,
+    "overnight_persistence": OvernightPersistence,
     "overnight_reversal": OvernightReversal,
     "xs_reversal": XsReversal,
     "xs_reversal_blend": XsReversalBlend,
