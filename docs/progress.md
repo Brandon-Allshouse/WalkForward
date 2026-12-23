@@ -1880,7 +1880,8 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
 ## Faster checks on GitHub (2026-12-23)
 
 - **What:** tests run on four workers, and the Docker job is split in two. "Docker build" stays a required check and is green only if both parts succeeded.
-- **Time:** the last four finished runs took 16 to 22 minutes. We expect 6 to 8; that is an estimate until the first run on GitHub.
+- **Time:** the last four finished runs took 16 to 22 minutes. The first run on four workers took about 7.5, but failed on one test (next point). One run proves little, as the old times varied by several minutes, and the corrected tests have not yet run on GitHub.
+- **Found by the first run:** one test failed in two of the three test jobs. It counted every pause of the process, also those Python makes while it waits for `git` on a busy computer. The test was at fault, not the code; it and one like it now count only their own module's pauses.
 - **Late errors:** a parallel worker loses errors that show up only after its last test. `tests/conftest.py` makes them fail the run. Known gap: a worker that crashes while it shuts down, after its last test, stays green (more cases in that file).
 
 ## A fixed second for the intraday polls (2026-12-23): merged with PR #50, not deployed yet

@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import shutil
+import time
 from datetime import UTC, date, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -418,7 +419,8 @@ def busy(monkeypatch: pytest.MonkeyPatch, times: int) -> list[float]:
         return real(self, target)
 
     monkeypatch.setattr(Path, "replace", replace)
-    monkeypatch.setattr("walkforward.models.forward.time.sleep", waits.append)
+    # only this module's own waits: `subprocess` (git) sleeps too when the computer is busy
+    monkeypatch.setattr(forward_mod, "time", SimpleNamespace(time=time.time, sleep=waits.append))
     return waits
 
 
