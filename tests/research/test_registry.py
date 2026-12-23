@@ -229,7 +229,7 @@ def finished(reg: Registry, r: pd.Series, *, study: str = "2027-01-05-gap", name
              **kw: object) -> StudyResult:  # fmt: skip
     record = run(run_id, name=name, **{"checks": BARS, "created_at": "2027-01-06T00:00:00+00:00", **kw})  # type: ignore[arg-type]
     return reg.record_main_run(
-        record, study, r, spy(r.index), events, config_hash=config_hash, bonds=tlt(r.index)
+        record, study, r, spy(r.index), events, config_hash=config_hash, bonds=tlt(r.index), held=spy(r.index)
     )
 
 
@@ -369,15 +369,17 @@ def test_nobody_can_forget_to_say_whether_gains_are_capped() -> None:
 
 def judged(
     reg: Registry, r: pd.Series, base: pd.Series, market: pd.Series | None = None,
-    bonds: pd.Series | None = None, **kw: object,
+    bonds: pd.Series | None = None, held: pd.Series | None = None, **kw: object,
 ) -> StudyResult:  # fmt: skip
     """Register and record one made-up study; `kw` goes into its declaration."""
     i = len(reg.studies())
     registered(reg, f"s{i}", f"m{i}", **kw)  # type: ignore[arg-type]
     record = run(f"r-{i:02d}", name=f"m{i}", checks=BARS, created_at="2027-01-06T00:00:00+00:00")
     return reg.record_main_run(
-        record, f"s{i}", r, base, 300, market=market, bonds=tlt(r.index) if bonds is None else bonds
-    )
+        record, f"s{i}", r, base, 300, market=market, bonds=tlt(r.index) if bonds is None else bonds,
+        held=base if held is None else held,
+        flat_overnight=held is None and kw.get("benchmark") == "cash",
+    )  # fmt: skip
 
 
 def test_a_rare_loss_is_added_and_must_cover_the_sample(tmp_path: Path) -> None:
@@ -470,8 +472,63 @@ def test_bond_exposure_is_no_gain(tmp_path: Path) -> None:
         (market + 0.5 * bonds, market, {}),
     ):
         assert judged(reg, own, base, market, **kw).verdict == RESEARCH_PASS  # type: ignore[arg-type]
-        got = judged(reg, own, base, market, bonds, **kw)
+        got = judged(reg, own, base, market, bonds, **kw)  # type: ignore[arg-type]
         assert (got.verdict, got.p_value) == (LEAD, 1.0)
+
+
+def test_always_holding_the_same_is_no_gain(tmp_path: Path) -> None:
+    """A credit fund in a strong year, against cash or on top of SPY: neither SPY nor TLT explains it, but it
+    is what holding it earns. A rule must beat that at the p-value it paid for; its t is stored."""
+    reg = Registry(tmp_path / "r.db")
+    rng = np.random.default_rng(14)
+    market = pd.Series(rng.normal(0.0005, 0.01, 300), index=DAYS)
+    fund = pd.Series(rng.normal(0.001, 0.003, 300), index=DAYS)
+    cash = pd.Series(0.0001, index=DAYS)
+    against_cash = {"benchmark": "cash", "risk_premium": "credit"}
+    for own, base, kw in ((fund, cash, against_cash), (market + fund, market, {})):
+        assert judged(reg, own, base, market, **kw).verdict == RESEARCH_PASS  # type: ignore[arg-type]
+        got = judged(reg, own, base, market, held=own, **kw)  # type: ignore[arg-type]
+        assert (got.verdict, got.p_value) == (LEAD, 1.0)
+        nearly = own + 0.04 * (own - own.mean()) + 0.0001  # differs by 4%: still just holding
+        assert judged(reg, nearly, base, market, held=own, **kw).p_value == 1.0  # type: ignore[arg-type]
+    timed = fund + pd.Series(rng.normal(0.0003, 0.003, 300), index=DAYS)
+    got = judged(reg, timed, cash, market, held=fund, **against_cash)  # type: ignore[arg-type]
+    by_hand = gain_test((timed - fund).to_numpy(), 300, lags=5, full_events=100, error_factor=1.1)
+    assert (got.verdict, got.t, got.p_value) == (LEAD, by_hand.t, by_hand.p_value)
+    assert reg.studies().set_index("study").loc[got.study, "p_value"] == by_hand.p_value
+
+
+@pytest.mark.parametrize("cash", [False, True])
+def test_nothing_held_overnight_must_be_said(tmp_path: Path, cash: bool) -> None:
+    """A study script that hands in zeros (against cash: the bills) may have forgotten to compute it."""
+    reg, r = Registry(tmp_path / "r.db"), returns(9.0)
+    bills = r * 0 + 0.0001
+    if cash:
+        registered(reg, benchmark="cash", risk_premium="none")
+    else:
+        registered(reg)
+    base, idle = (bills, bills) if cash else (spy(r.index), r * 0)
+    rest = (r, base, spy(r.index), tlt(r.index))
+    with pytest.raises(ValueError, match="earned nothing: say `flat_overnight`"):
+        reg.check_main_returns("2027-01-05-gap", *rest, idle)
+    reg.check_main_returns("2027-01-05-gap", *rest, idle, True)
+    with pytest.raises(ValueError, match="isn't what idle cash earned"):
+        reg.check_main_returns("2027-01-05-gap", *rest, r, True)
+    if cash:
+        with pytest.raises(ValueError, match="at least the bills"):
+            reg.check_main_returns("2027-01-05-gap", *rest, r * 0)
+
+
+def test_the_run_keeps_which_test_decided(tmp_path: Path) -> None:
+    reg = Registry(tmp_path / "r.db")
+    r = returns(9.0)
+    got = judged(reg, r, spy(r.index), held=r)
+    assert got.decided_by == "gain_over_holding"
+    assert "from gain_over_holding" in got.line()
+    metrics = reg.get_run(got.run_id).metrics
+    assert metrics["main_test_decided_by"] == "gain_over_holding"
+    assert metrics["main_test_p_gain_over_holding"] == got.p_value == 1.0
+    assert max(metrics["main_test_p_gain"], metrics["main_test_p_gain_without_exposure"]) < 0.001
 
 
 def test_returns_are_checked_before_anything_is_logged(tmp_path: Path) -> None:
@@ -483,10 +540,18 @@ def test_returns_are_checked_before_anything_is_logged(tmp_path: Path) -> None:
     assert reg.registration("2027-01-05-gap") == (main_test(benchmark="cash", risk_premium="none"), RULES)
     zero = r * 0
     bills = zero + 0.0001
-    reg.check_main_returns("2027-01-05-gap", r, bills, r, r)
+    reg.check_main_returns("2027-01-05-gap", r, bills, r, r, bills, True)
+    reg.check_main_returns("2027-01-05-gap", r, bills, r, r, r)
+    for same, message in (
+        (None, "always holding"),
+        (r.iloc[1:], "always holding"),
+        (r.where(r > 0), "missing"),
+    ):
+        with pytest.raises(ValueError, match=message):
+            reg.check_main_returns("2027-01-05-gap", r, bills, r, r, same)
     for bad, message in ((None, "needs TLT's"), (r.iloc[1:], "needs TLT's"), (zero, "TLT's returns never")):
         with pytest.raises(ValueError, match=message):
-            reg.check_main_returns("2027-01-05-gap", r, bills, r, bad)
+            reg.check_main_returns("2027-01-05-gap", r, bills, r, bad, r)
     for own, base, market, message in (
         (r, zero, None, "needs SPY's"),
         (r, zero, r.iloc[1:], "needs SPY's"),
@@ -500,7 +565,7 @@ def test_returns_are_checked_before_anything_is_logged(tmp_path: Path) -> None:
         (r.iloc[:0], zero.iloc[:0], r.iloc[:0], "no sessions"),
     ):
         with pytest.raises(ValueError, match=message):
-            reg.check_main_returns("2027-01-05-gap", own, base, market, own)
+            reg.check_main_returns("2027-01-05-gap", own, base, market, own, own)
 
 
 def test_a_sample_without_its_worst_days_is_refused(tmp_path: Path) -> None:

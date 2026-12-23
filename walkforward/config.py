@@ -433,6 +433,13 @@ class StudyBudgetConfig(StrictModel):
     market: str = Field(default="SPY", min_length=1)  # exposure to it never counts as gain
     bonds: str = Field(default="TLT", min_length=1)  # nor exposure to these long Treasury bonds
     bonds_start: date = date(2002, 7, 31)  # its first daily return in our prices: no main test before
+    # A strategy must also beat always holding its average positions (`research/holding.py`).
+    # If the difference varies less than this share of its own returns, it is just holding: no gain
+    min_active_share: float = Field(default=0.05, gt=0, lt=1)
+    # That average leaves out this many sessions after the day compared: a rise that made the rule buy isn't
+    # held against it. Not enough for rules whose look-back plus holding time is more than a year, or that
+    # wait for a price: too strict on winners, too kind on losers
+    holding_gap_sessions: int = Field(default=252, ge=0)
     # 3-month T-bill yields for main tests against cash: percent on a discount basis, by date, from the US
     # Treasury (`data/sources/treasury.py`; the nightly refresh keeps the file current)
     bill_yields: str = Field(default="data/reference/bill_rates.parquet", min_length=1)

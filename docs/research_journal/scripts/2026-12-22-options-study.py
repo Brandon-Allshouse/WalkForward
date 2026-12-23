@@ -135,13 +135,16 @@ def register(
     name: str, strategy: str, config: dict[str, Any], metrics: dict[str, Any], checks: dict[str, bool],
     daily: pd.DataFrame, others: dict[str, pd.Series], frames: dict[str, pd.DataFrame], data: pd.DataFrame,
     run_id: str = "", study: str = "", benchmark: pd.Series | None = None, events: int = 0,
-    market: pd.Series | None = None, bonds: pd.Series | None = None,
+    market: pd.Series | None = None, bonds: pd.Series | None = None, held: pd.Series | None = None,
+    flat_overnight: bool = False,
 ) -> str:  # fmt: skip
     """One run for the study, one counted trial for the primary and for every other rule looked at.
     With `study`, the primary is its registered main test: `benchmark` holds the daily returns of the
     benchmark named there, on the sessions of `daily`, and `events` counts the separate trades or dates.
     `market`: SPY's daily returns on those sessions, needed if the benchmark isn't SPY.
-    `bonds`: TLT's with distributions, always needed (first return 2002-07-31). With `cash` as benchmark,
+    `bonds`: TLT's with distributions, always needed (first return 2002-07-31). `held`: what
+    `holding.always_holding` gives for the rule's daily positions, always needed; `flat_overnight`
+    says that nothing is ever held at a session's close. With `cash` as benchmark,
     pass the T-bill returns (`bill_returns`; a series of zeros is refused) and let `daily` earn them on idle
     cash too. `daily` must be marked to market every day, never a trade's whole return on every day it is
     held, with a return for every session of the exchange calendar (0 without a position).
@@ -160,7 +163,7 @@ def register(
     if study and benchmark is None:
         raise SystemExit("a main test needs its benchmark's daily returns")
     if study and benchmark is not None:  # before the first trial: no result without its record
-        registry.check_main_returns(study, daily["1x"], benchmark, market, bonds)
+        registry.check_main_returns(study, daily["1x"], benchmark, market, bonds, held, flat_overnight)
     logged = set(registry.trials(run_id)["name"])
     for label, r in {name: daily["1x"], **others}.items():
         if label in logged:
@@ -193,7 +196,15 @@ def register(
     )  # fmt: skip
     if study and benchmark is not None:
         verdict = registry.record_main_run(
-            run, study, one, benchmark, events, market=market, bonds=bonds
+            run,
+            study,
+            one,
+            benchmark,
+            events,
+            market=market,
+            bonds=bonds,
+            held=held,
+            flat_overnight=flat_overnight,
         ).line()
     else:
         registry.record_run(run)

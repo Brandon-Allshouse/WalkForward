@@ -71,6 +71,7 @@ from walkforward.events.relative import GAP_COLUMN, REFERENCE, RELATIVE_COLUMNS,
 from walkforward.events.store import load_events, load_manifest
 from walkforward.reports.html_report import ReportData, write_report
 from walkforward.research.deflated_sharpe import DeflatedSharpe, deflated_sharpe
+from walkforward.research.holding import always_holding, positions
 from walkforward.research.intraday_entry import check_entry_bounds, entry_bars
 from walkforward.research.metrics import (
     TRADE_COLUMNS,
@@ -919,6 +920,8 @@ class Experiment:
         self.workers = research_workers(workers)
         self.bonds = bonds
         self.study = study
+        self.gap = 0  # the study's `holding_gap_sessions`
+        self.flat_overnight = False  # the study's run never held anything at a session's close
         self.against_cash = False  # the study's main test is against cash instead of SPY
         self.bills = pd.Series(dtype=float)  # then: the T-bill returns, by session
         self.resolved = resolved
@@ -1129,7 +1132,7 @@ class Experiment:
         checks: list[Check],
         dsr: DeflatedSharpe,
         report: bool,
-        main_returns: tuple[pd.Series, pd.Series, pd.Series, pd.Series] | None = None,
+        main_returns: tuple[pd.Series, ...] | None = None,
         **parts: Any,
     ) -> Evaluation:
         metrics = m.to_dict() | {
@@ -1179,8 +1182,10 @@ class Experiment:
             write_report(path, self._report_data(ev))
             record.report_path = str(path)
         if self.study and main_returns:
-            own, base, spy, bonds = main_returns
-            used = pd.DataFrame({"strategy": own, "benchmark": base, "market": spy, "bonds": bonds})
+            own, base, spy, bonds, held = main_returns
+            used = pd.DataFrame(
+                {"strategy": own, "benchmark": base, "market": spy, "bonds": bonds, "held": held}
+            )
             used = used.rename(index=str)
             used.to_parquet(folder / "main_test_returns.parquet")  # the verdict's exact input
             # not in data_hash, which `wf reproduce` compares without the study
@@ -1189,7 +1194,9 @@ class Experiment:
                 record.metrics["bill_returns_hash"] = frame_hash(base)
             events = trades["entry_session"].nunique() if len(trades) else 0  # one day's entries: one event
             ev.main_test = self.registry.record_main_run(
-                record, self.study, own, base, events, market=spy, bonds=bonds, **self._study_identity(),
+                record, self.study, own, base, events, market=spy, bonds=bonds, held=held,
+                flat_overnight=self.flat_overnight,
+                **self._study_identity(),
             )  # fmt: skip
         else:
             self.registry.record_run(record)
@@ -1203,11 +1210,11 @@ class Experiment:
         return equity / equity.shift(1).fillna(self.resolved.portfolio.starting_cash) - 1
 
     def _main_returns(
-        self, strategy: pd.Series, cash: pd.Series, bench: pd.Series
-    ) -> tuple[pd.Series, pd.Series, pd.Series, pd.Series]:
+        self, strategy: pd.Series, cash: pd.Series, bench: pd.Series, fills: pd.DataFrame
+    ) -> tuple[pd.Series, ...]:
         """The daily returns of the strategy, of the benchmark its main test declared, of SPY (all from their
-        daily equity) and of the bonds. A session on which none of the strategy's symbols traded keeps the
-        last equity.
+        daily equity), of the bonds and of always holding the strategy's average positions. A session on which
+        none of the strategy's symbols traded keeps the last equity.
 
         Against cash, the benchmark is the T-bill return, and the share of the account that was idle at the
         previous close (`cash` over equity, between 0 and 1) earns it too, which the engine doesn't pay. So
@@ -1217,11 +1224,20 @@ class Experiment:
         own, spy = self._returns(strategy.reindex(index).ffill()), self._returns(bench.reindex(index))
         assert self.bonds is not None
         bonds = self.bonds.reindex(index)
+        weights, moves = positions(
+            fills, self.inputs.bars, self.inputs.actions, strategy, cash, self.inputs.endings, index,
+            gap=self.gap,
+        )  # fmt: skip
         if not self.against_cash:
-            return own, spy, spy, bonds
+            held = pd.Series(always_holding(weights, moves, gap=self.gap), index)
+            # by the copy, not the positions: one held only at the last close earns nothing here either
+            self.flat_overnight = np.allclose(held, 0.0, rtol=0, atol=1e-12)
+            return own, spy, spy, bonds, held
         bills = self.bills.reindex(index)
+        held = pd.Series(always_holding(weights, moves, bills.to_numpy(), gap=self.gap), index)
+        self.flat_overnight = np.allclose(held, bills, rtol=0, atol=1e-12)
         idle = (cash / strategy).clip(0, 1).reindex(index).ffill().shift(1).fillna(1.0)
-        return own + idle * bills, bills, spy, bonds
+        return own + idle * bills, bills, spy, bonds, held
 
     def _check_study(self, robustness: bool = True) -> None:
         """Before anything runs: a registered main test runs once, as its study and with every check."""
@@ -1232,6 +1248,8 @@ class Experiment:
         self.registry.check_run(self.cfg.name, self.study, **(self._study_identity() if self.study else {}))
         if self.study and self.bonds is None:
             raise ValueError("a main test needs the bond fund's daily returns")
+        if registered is not None:
+            self.gap = registered[1].holding_gap_sessions
         if registered is not None and self.against_cash:
             self.bills = bill_returns(registered[1], self.inputs.calendar, self.cfg.start, self.resolved.end)
 
@@ -1303,8 +1321,10 @@ class Experiment:
         bench, bench_daily = self._benchmark(daily)
         main_returns = None
         if self.study:  # before anything is logged: a result must not be seen without being recorded
-            main_returns = self._main_returns(daily, session_equity(result.equity["cash"]), bench_daily)
-            self.registry.check_main_returns(self.study, *main_returns)
+            cash = session_equity(result.equity["cash"])
+            main_returns = self._main_returns(daily, cash, bench_daily, result.fills)
+            own, base, spy, bonds, held = main_returns
+            self.registry.check_main_returns(self.study, own, base, spy, bonds, held, self.flat_overnight)
         self._trial(run_id, "backtest", self.cfg.params, m, counted=not self.is_benchmark)
         champ, champ_daily = self._champion(daily)
         checks: list[Check] = []

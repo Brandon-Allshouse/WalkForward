@@ -43,6 +43,7 @@ from walkforward.engine.costs import DollarVolume
 from walkforward.engine.orders import ExitReason
 from walkforward.research import robustness, runner
 from walkforward.research.deflated_sharpe import gain_test, without_exposure
+from walkforward.research.holding import always_holding, positions
 from walkforward.research.registry import MainTest, Registry
 from walkforward.research.splits import HoldoutError, walk_forward_windows
 from walkforward.strategies.base import ADJ_FACTOR, Context
@@ -297,9 +298,14 @@ def test_a_registered_main_test_runs_once_as_its_study(tmp_path: Path) -> None:
     gain = np.array([first["strategy"] - first["benchmark"], *(daily["strategy"] - daily["benchmark"])])
     assert (got.sessions, got.events) == (len(ev.daily), ev.trades["entry_session"].nunique())
     spy = np.array([first["benchmark"], *daily["benchmark"]])
+    held = held_by_hand(exp)
+    used = pd.read_parquet(Path(ev.record.artifacts_path) / "main_test_returns.parquet")
+    assert used["held"].to_numpy() == pytest.approx(held)
+    assert held.any()
+    own = gain + spy
     tests = [
         gain_test(g, got.events, lags=5, full_events=100, error_factor=1.1)
-        for g in (gain, without_exposure(gain, spy, bonds.to_numpy()))
+        for g in (gain, without_exposure(gain, spy, bonds.to_numpy()), own - held)
     ]
     assert got.p_value == pytest.approx(max(g.p_value for g in tests))
     assert exp.registry.studies()["run_id"].tolist() == [ev.run_id]
@@ -332,6 +338,38 @@ class BondApi(MockApi):
                     bar = {"o": c, "h": c, "l": c, "c": c, "v": 1e6, "n": 1, "vw": c}
                     out["TLT"].append({"t": at.strftime("%Y-%m-%dT%H:%M:%SZ"), **bar})
         return out
+
+
+def held_by_hand(exp: runner.Experiment, bills: np.ndarray | None = None) -> np.ndarray:
+    """What always holding the run's average positions earned, from its fills."""
+    result = runner.run_backtest(exp.resolved, exp.inputs)
+    book = result.equity.set_index(pd.Index(D[30:]))
+    w, r = positions(result.fills, exp.inputs.bars, exp.inputs.actions, book["equity"], book["cash"], gap=252)
+    assert w.sum(axis=1) == pytest.approx((book["long_value"] / book["equity"]).to_numpy())
+    return always_holding(w, r, bills, gap=252)
+
+
+def test_positions_match_the_engines_books_through_a_split_and_an_ending(tmp_path: Path) -> None:
+    """Splits of both stocks and an ended ticker: the rebuilt positions equal the engine's invested share."""
+    inp = inputs()
+    split = {"kind": "split", "ratio": 2.0, "amount": 0.0}
+    paid = {"kind": "dividend", "ratio": 0.0, "amount": 0.5}
+    held = runner.run_backtest(experiment(tmp_path).resolved, inp).fills
+    first = held.index[0].tz_convert(NY).date()  # split on the evening after the first purchase
+    rows = [{"symbol": s, "ex_date": D[D.index(first) + 1], **split} for s in ("A", "B")]
+    rows += [{"symbol": "A", "ex_date": d, **paid} for d in D[60:200:20]]
+    actions = pd.DataFrame(rows).reindex(columns=list(ACTION_COLUMNS))
+    inp = dataclasses.replace(inp, actions=actions, endings={"B": [Ending(D[150], 0.3)]})
+    exp = experiment(tmp_path, inp=inp)
+    result = runner.run_backtest(exp.resolved, inp)
+    book = result.equity.set_index(pd.Index(D[30:]))
+    w, _ = positions(result.fills, inp.bars, actions, book["equity"], book["cash"], inp.endings, gap=252)
+    assert w.sum(axis=1) == pytest.approx((book["long_value"] / book["equity"]).to_numpy(), abs=1e-9)
+    assert w.max() > 0
+    with pytest.raises(ValueError, match="don't match the account"):
+        positions(
+            result.fills, inp.bars, actions.iloc[2:], book["equity"], book["cash"], inp.endings, gap=252
+        )
 
 
 def bond_series() -> pd.Series:
@@ -438,7 +476,11 @@ def test_a_main_test_against_cash(tmp_path: Path) -> None:
     gain = own - np.array([0.0, *invested[:-1]]) * bills
     tests = [
         gain_test(g, got.events, lags=5, full_events=100, error_factor=1.1)
-        for g in (gain, without_exposure(gain, spy - bills, bond_series().to_numpy() - bills))
+        for g in (
+            gain,
+            without_exposure(gain, spy - bills, bond_series().to_numpy() - bills),
+            gain + bills - held_by_hand(exp, bills),
+        )
     ]
     assert got.p_value == pytest.approx(max(g.p_value for g in tests))
     check = next(c for c in ev.checks if c.name == "beats_benchmark")
@@ -459,9 +501,12 @@ def exp_rules(exp: runner.Experiment) -> StudyBudgetConfig:
     return registered[1]
 
 
-def test_bill_interest_is_no_gain_and_idle_cash_costs_nothing(tmp_path: Path) -> None:
+def test_bill_interest_is_no_gain_and_idle_cash_costs_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A bill fund held with all, half or none of the account: no gain. A fund that earns more keeps the
     difference, times its share."""
+    monkeypatch.setattr(runner, "positions", lambda fills, *a, gap: (np.zeros((len(a[-1]), 0)),) * 2)
     exp = cash_study(tmp_path)
     exp._check_study()
     days = CAL.sessions(D[30], D[-1])
@@ -472,13 +517,32 @@ def test_bill_interest_is_no_gain_and_idle_cash_costs_nothing(tmp_path: Path) ->
         earned = share * (bills + extra)
         earned.iloc[0] = 0.0  # bought at the first close
         equity = start * (1 + earned).cumprod()
-        own, base, *_ = exp._main_returns(equity, (1 - share) * equity, spy)
+        own, base, *_ = exp._main_returns(equity, (1 - share) * equity, spy, pd.DataFrame())
         assert (own - base).iloc[1:].to_numpy() == pytest.approx(share * extra, abs=1e-12)
         assert (own - base).iloc[0] == pytest.approx(0.0, abs=1e-15)
     # sold short for half the account: cash is 1.5 times equity, but earns interest only once
     equity = pd.Series(start, index=days)
-    own, base, *_ = exp._main_returns(equity, 1.5 * equity, spy)
+    own, base, *_ = exp._main_returns(equity, 1.5 * equity, spy, pd.DataFrame())
     assert own.to_numpy() == pytest.approx(base.to_numpy())
+
+
+@pytest.mark.parametrize("against_cash", [True, False])
+def test_a_position_only_at_the_last_close_counts_as_flat(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, against_cash: bool
+) -> None:
+    """The last close earns nothing any more, so the copy earns what idle cash does: not refused later."""
+    exp = cash_study(tmp_path)
+    exp._check_study()
+    exp.against_cash = against_cash
+    days = CAL.sessions(D[30], D[-1])
+    moves = np.full((len(days), 1), 0.01)
+    equity = pd.Series(exp.resolved.portfolio.starting_cash, index=days)
+    for held_on, flat in ((-1, True), (-2, False)):
+        weights = np.zeros((len(days), 1))
+        weights[held_on] = 0.5
+        monkeypatch.setattr(runner, "positions", lambda *a, w=weights, gap: (w, moves))
+        exp._main_returns(equity, equity, equity, pd.DataFrame())
+        assert exp.flat_overnight == flat
 
 
 def test_missing_yields_stop_a_main_test_before_it_runs(tmp_path: Path) -> None:

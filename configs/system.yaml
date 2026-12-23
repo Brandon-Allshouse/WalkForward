@@ -173,6 +173,8 @@ study_budget:              # one named main test a study, paid before it runs (S
   market: SPY                       # exposure to it never counts as gain
   bonds: TLT                        # nor exposure to long Treasury bonds (this fund)
   bonds_start: 2002-07-31           # the first daily return in the prices we can get: no main test starts earlier
+  min_active_share: 0.05            # a run that differs less than this from always holding its average positions has no gain
+  holding_gap_sessions: 252         # that average leaves out the year after each day, as the day's move may have led to a trade
   bill_yields: data/reference/bill_rates.parquet   # 3-month T-bill yields for tests against cash (US Treasury) ...
   bill_column: bill_13w
   bill_max_age_days: 7              # ... never older than this many calendar days (since 2000 at most 3 were needed)

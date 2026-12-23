@@ -321,7 +321,8 @@ def study_register(study: StudyArg, author: AuthorOpt = None) -> None:
     the largest plausible loss (not the largest seen) with everything open at once, as a share of the account.
     The benchmark is SPY, or `cash` for a strategy without market exposure; then `risk_premium` is required:
     the premium its trades naturally earn, such as bonds or sold volatility. Bill interest is taken
-    off and exposure to SPY and TLT removed; other premiums, such as those of short bonds, are not."""
+    off and exposure to SPY and TLT removed, and the strategy must beat always holding its own average
+    positions: a rule that just holds a fund can't pass."""
 
     def action() -> None:
         system, who = _system(), _author(author)

@@ -17,9 +17,9 @@ the first trial was logged 3 to 107 seconds after the stated time, and no entry 
 ```yaml
 main_test:
   name: my_rule_2027            # the run's name, never used before; with a config, the config's name
-  rule: what is traded, in one line
+  rule: what is traded, in one line   # must also say so if the test's rate isn't assured for it (SPEC §7.2, "Not covered"): look-back plus holding time over a year, waits for a price, listings of hardly more than a year, a premium that changes over time
   test: daily gain over SPY after 1x costs, 2016 to 2026
-  benchmark: SPY                # or cash, for a rule independent of the market; then also risk_premium, the premium it may live on. Bill interest and exposure to SPY and TLT are never a gain: no T-bill or short-bond funds
+  benchmark: SPY                # or cash, for a rule independent of the market; then also risk_premium, the premium it may live on. Bill interest, exposure to SPY and TLT, and what always holding the same positions would earn are never a gain (timing one fund hardly passes: SPEC §7.2)
   points: 3                     # 1, 3 or 10; more points, a lower bar
   capped_gain: false            # true for many small gains and rare large losses, such as sold options
   # largest_loss: 0.05          # then required: the largest plausible loss (not the largest seen) with everything open at once, as a share of the account
@@ -31,7 +31,7 @@ main_test:
 ```
 
 1. Commit the entry (and the config). 2. A person runs `wf study register <entry's file name without .md>`: this spends the points for good. It needs git, so it runs on the Windows host, and only while no container writes the registry (as for host studies: not at minute 50,
-when the agent's trials are merged, not during the 16:30 job or a retrain). 3. Run it once: `wf backtest -c <config> --study <entry>`, or a study script that ends with `Registry.record_main_run`. Every trading day between start and end needs a return (zero without a position); a sample with missing days is refused. Walk-forward runs and models can't be main tests yet.
+when the agent's trials are merged, not during the 16:30 job or a retrain). 3. Run it once: `wf backtest -c <config> --study <entry>`, or a study script that ends with `Registry.record_main_run` (it passes `held`, from `holding.always_holding` with its daily positions and `gap=252`, or `flat_overnight` if nothing is ever held at a close). Every trading day between start and end needs a return (zero without a position); a sample with missing days is refused. Walk-forward runs and models can't be main tests yet.
 
 **Keep the format:** the dashboard's Research overview page reads this file (`monitoring/dashboard_research.py`). It needs the headings "Index by type and outcome"
 and "Every study", the table with outcomes as column titles, the line that starts with "Measurements", and studies written as `- date [title](file): text`, continued on lines
