@@ -13,7 +13,9 @@ the order is looked up by id at the broker before anything is resent, and a rese
 id is refused by the broker as a duplicate. A retry can never double-submit.
 
 Fills are recorded from increases in the broker's filled quantity (price from the change in the
-average fill price), each with the decision-time price, so slippage can be measured per fill.
+average fill price), each with the decision-time price, so slippage can be measured per fill. A fill's time
+is the broker's (`filled_at`, the latest execution in the increase); ours, when we noticed it, only if the
+broker gives none or an impossible one.
 The OMS is the only writer to its paper account, so the positions its fills imply are what the
 broker must show (checked by `reconcile.py`).
 """
@@ -479,7 +481,7 @@ class OrderManager:
                         new_filled,
                         price,
                         order.decision_price,
-                        self._ts(),
+                        self._fill_time(db, view),
                     ),
                 )
                 db.execute(
@@ -498,6 +500,17 @@ class OrderManager:
             elif target is not order.state:
                 self._transition(db, order, target, view.detail)
         return self._require(view.client_order_id)
+
+    def _fill_time(self, db: sqlite3.Connection, view: BrokerOrder) -> str:
+        """When the newly seen shares traded. A time before the order existed or in the future can't be
+        right (`updated_at` is no stand-in: a cancel moves it too), so then it is the time we noticed."""
+        now = self.now()
+        cid = (view.client_order_id,)
+        row = db.execute("SELECT created_at FROM orders WHERE client_order_id = ?", cid).fetchone()
+        at = view.filled_at
+        if at is None or not datetime.fromisoformat(row["created_at"]) <= at <= now:
+            at = now
+        return at.astimezone(UTC).isoformat()
 
     def cancel(self, cid: str) -> StoredOrder:
         order = self._require(cid)

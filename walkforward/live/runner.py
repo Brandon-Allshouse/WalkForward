@@ -19,11 +19,13 @@ order, veto and fill is logged with the price at decision time.
 from __future__ import annotations
 
 import json
+import math
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from statistics import mean, stdev
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -41,7 +43,7 @@ from walkforward.live.driver import (
     to_intent,
 )
 from walkforward.live.inputs import SleeveData, Window
-from walkforward.live.oms import OrderIntent, OrderManager, StoredOrder
+from walkforward.live.oms import FillRecord, OrderIntent, OrderManager, StoredOrder
 from walkforward.live.reconcile import ReconcileReport, clock_drift_seconds, is_stale, reconcile
 from walkforward.live.risk import RiskContext, RiskManager
 from walkforward.monitoring.alerts import Alerter
@@ -55,6 +57,56 @@ LAST_TICK_KEY = "last_tick"
 EQUITY_START_KEY = "equity_start"  # first equity on record: the sleeve's forward P&L baseline
 
 
+OpenPrices = Callable[[list[str], date], Mapping[str, float]]  # the session's official opening prices
+
+
+@dataclass(frozen=True)
+class OpenFills:
+    """A daily sleeve's orders decided at one close and filled the next session, split at that session's open
+    (bps, + = worse for us, each order counted once). Only the second part can be a cost: the first is the
+    market's move, which the backtest, filling at the open too, has as well."""
+
+    orders: int
+    overnight_bps: float  # last close to the open
+    open_bps: float  # the open to our fill
+    open_se: float | None  # its standard error, from two orders up
+    without_open: int = 0  # orders left out: no opening price
+
+    def line(self) -> str:
+        text = (
+            f"{self.orders} order{'s' if self.orders != 1 else ''}: "
+            f"overnight move {self.overnight_bps:+.1f} bps (the market, not a cost), "
+            f"filled {self.open_bps:+.1f} bps against the open"
+        )
+        if self.open_se is not None:
+            text += f" (standard error {self.open_se:.1f})"
+        if self.without_open:
+            text += f", {self.without_open} without an opening price"
+        return text
+
+
+def open_fills(fills: list[FillRecord], opens: Mapping[str, float]) -> OpenFills | None:
+    """Split one session's fills at the open, per order (partial fills averaged); None without any price."""
+    by_order: dict[str, list[FillRecord]] = {}
+    for f in fills:
+        by_order.setdefault(f.client_order_id, []).append(f)
+    overnight, against_open, missing = [], [], 0
+    for parts in by_order.values():
+        first = parts[0]
+        opened = opens.get(first.symbol, float("nan"))
+        if not opened > 0:
+            missing += 1
+            continue
+        price = sum(p.quantity * p.price for p in parts) / sum(p.quantity for p in parts)
+        overnight.append(first.side.sign * (opened / first.decision_price - 1) * 1e4)
+        against_open.append(first.side.sign * (price / opened - 1) * 1e4)
+    n = len(against_open)
+    if not n:
+        return None
+    se = stdev(against_open) / math.sqrt(n) if n > 1 else None
+    return OpenFills(n, mean(overnight), mean(against_open), se, missing)
+
+
 @dataclass
 class DayReport:
     """One sleeve's end of day, for the summary."""
@@ -66,6 +118,7 @@ class DayReport:
     fills: int = 0
     slippage_bps: float | None = None  # mean vs decision price, weighted by dollars
     overnight: bool = False  # decided at the close before, so `slippage_bps` includes the overnight move
+    at_open: OpenFills | None = None  # the overnight move and the fill against the open, apart
     open_positions: int = 0
     notes: list[str] = field(default_factory=list)
 
@@ -76,7 +129,9 @@ class DayReport:
         if self.day_pnl is not None:
             parts.append(f"day {self.day_pnl:+,.0f}")
         parts.append(f"{self.fills} fills")
-        if self.slippage_bps is not None:
+        if self.at_open is not None:
+            parts.append(self.at_open.line())
+        elif self.slippage_bps is not None:
             what = "{:+.1f} bps against the last close" if self.overnight else "slippage {:+.1f} bps"
             parts.append(what.format(self.slippage_bps))
         parts.append(f"{self.open_positions} positions")
@@ -581,7 +636,8 @@ class SleeveRunner:
         return True
 
     # ---------------------------------------------------------------- end of day
-    def end_of_day(self, session: date) -> DayReport:
+    def end_of_day(self, session: date, opens: OpenPrices | None = None) -> DayReport:
+        """`opens` gives the session's opening prices, to split a daily sleeve's fills (`open_fills`)."""
         report = DayReport(self.cfg.name, session)
         now = self.now()
         try:
@@ -600,6 +656,8 @@ class SleeveRunner:
         dollars = sum(f.quantity * f.price for f in fills)
         if dollars:
             report.slippage_bps = sum(f.slippage_bps * f.quantity * f.price for f in fills) / dollars
+        if report.overnight and fills and opens is not None:
+            report.at_open = open_fills(fills, opens(sorted({f.symbol for f in fills}), session))
         if self.intraday and rec.positions:
             report.notes.append(f"NOT FLAT at the close: {', '.join(sorted(rec.positions))}")
             self.alerter.critical(

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import shutil
+import subprocess
 from datetime import date
 from pathlib import Path
 
@@ -125,13 +127,13 @@ def test_existing_configs_keep_their_hashes() -> None:
         assert config_hash(load_run_config(root / "strategies" / f"{name}.yaml")) == expected
     system = load_config(root / "system.yaml", SystemConfig)
     # This one changes with every edit of system.yaml: update it then, after checking that the hashes above
-    # and the resolved one below stay the same (last: 2026-12-22, six challengers, agent schedule).
+    # and the resolved one below stay the same (last: 2026-12-22, study budget, its error factor and rare losses).
     # The system config holds paths, which are written with the platform's separator
     windows = os.name == "nt"
     assert config_hash(system) == (
-        "dcaa6f3faef5f33636caab23e12494fd89a45f874874f1bc63b25cdeaab1735d"
+        "7f42fd26bf6d294399da8d941f493e5ba34a0d7d01f834871d40138681e41a88"
         if windows
-        else "e8cc43269912a52baf07265bb3d115c7d0e6a756302787810d527b5cda89bfc8"
+        else "ed9642abe49a28044c79aa543a67faaa082ea318941ac57d87f696fe32900fdc"
     )
     resolved = resolve(load_run_config(root / "strategies" / "xs_reversal.yaml"), system, date(2026, 12, 21))
     assert resolved.hash == (
@@ -226,3 +228,118 @@ def test_phases_command(env: SystemConfig, tmp_path: Path) -> None:
     bad = runner.invoke(app, ["phases", ids[0], "nope"])
     assert bad.exit_code == 1
     assert "no stored daily equity" in bad.output
+
+
+# ---------------------------------------------------------------- wf study
+ENTRY = """# 2027-01-05: gaps
+
+Text, and another block:
+
+```yaml
+unrelated: 1
+```
+
+```yaml
+main_test:
+  name: cli_test
+  rule: buy after a dip
+  test: mean daily net return minus SPY's above zero
+  benchmark: SPY
+  points: 3
+  start: 2016-01-04
+  end: 2016-06-30
+  bars: [cost_stress]
+  data_seen: none
+  capped_gain: false
+  config: cfg.yaml
+```
+"""
+
+
+@pytest.fixture
+def repo(env: SystemConfig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """A git repository with a committed study and its strategy config."""
+    budget = env.study_budget.model_copy(update={"start": date(2020, 1, 1)})
+    monkeypatch.setattr(cli, "_system", lambda: env.model_copy(update={"study_budget": budget}))
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / cli.JOURNAL).mkdir(parents=True)
+    (tmp_path / cli.JOURNAL / "gaps.md").write_text(ENTRY, encoding="utf-8")
+    write_config(tmp_path)
+    (tmp_path / "configs").mkdir()
+    fixes = Path(__file__).resolve().parents[2] / "configs" / "daily_close_fixes.csv"
+    shutil.copy(fixes, tmp_path / "configs")
+    git("init", "-q")
+    commit()
+    return tmp_path
+
+
+def git(*args: str) -> None:
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], check=True)
+
+
+def commit() -> None:
+    git("add", "docs", "cfg.yaml")
+    git("commit", "-q", "-m", "a study")
+
+
+def register(study: str = "gaps", *args: str) -> str:
+    return runner.invoke(app, ["study", "register", study, *args]).output
+
+
+def test_register_and_run_a_main_test(repo: Path) -> None:
+    out = register()
+    assert "gaps: main test cli_test registered for 3 points; it needs p <= 0.0015 and cost_stress" in out
+    assert "197 points left this year" in out
+    assert "one a study" in register()
+    assert "run it as that study" in runner.invoke(app, ["backtest", "-c", "cfg.yaml"]).output
+    ran = runner.invoke(app, ["backtest", "-c", "cfg.yaml", "--no-report", "--study", "gaps"])
+    assert ran.exit_code == 0, ran.output
+    assert "main test gaps: " in ran.output
+    assert "RESEARCH PASS" not in ran.output  # half a year is too short
+    listed = runner.invoke(app, ["study", "list"]).output
+    assert "3 of 200 points spent" in listed
+    assert "gaps  cli_test vs SPY  3 points" in listed
+
+
+def test_a_main_test_against_cash(repo: Path) -> None:
+    entry = ENTRY.replace("benchmark: SPY", "benchmark: cash\n  risk_premium: none, long only for days")
+    (repo / cli.JOURNAL / "gaps.md").write_text(entry, encoding="utf-8")
+    commit()
+    assert "registered for 3 points" in register()
+    ran = runner.invoke(app, ["backtest", "-c", "cfg.yaml", "--no-report", "--study", "gaps"])
+    assert ran.exit_code == 0, ran.output
+    assert "main test gaps: " in ran.output
+    assert "cli_test vs cash" in runner.invoke(app, ["study", "list"]).output
+
+
+def test_exploration_says_so(env: SystemConfig, tmp_path: Path) -> None:
+    out = runner.invoke(app, ["backtest", "-c", str(write_config(tmp_path)), "--fast", "--no-report"]).output
+    assert "main test: none (exploration: never a pass)" in out
+    assert "deflated_sharpe=" not in out
+    assert "information only" in out
+
+
+def test_register_refuses_what_is_not_committed(repo: Path) -> None:
+    (repo / cli.JOURNAL / "new.md").write_text(ENTRY, encoding="utf-8")
+    assert "new.md isn't committed" in register("new")
+    write_config(repo, seed=8)
+    assert "cfg.yaml has changes that aren't committed" in register()
+    assert "only a person's study" in register("gaps", "--author", "agent")
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "message"),
+    [
+        ("main_test:", "main:", "declares 0 main tests"),
+        ("unrelated: 1", "main_test: {}", "declares 2 main tests"),
+        ("start: 2016-01-04", "start: 2016-02-04", "name, start and end must be"),
+        ("benchmark: SPY", "benchmark: QQQ", "tests against SPY or cash"),
+        ("benchmark: SPY", "benchmark: cash", "risk_premium: needed"),
+        ("end: 2016-06-30", "end: 2029-08-01", "after the research cutoff 2029-07-01"),
+        ("points: 3", "points: 4", "one of"),
+    ],
+)
+def test_register_refuses_a_wrong_declaration(repo: Path, old: str, new: str, message: str) -> None:
+    (repo / cli.JOURNAL / "gaps.md").write_text(ENTRY.replace(old, new), encoding="utf-8")
+    commit()
+    assert message in register()

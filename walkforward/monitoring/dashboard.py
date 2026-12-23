@@ -37,13 +37,19 @@ WIDE_TABLES = "<style>[data-testid=stMarkdownContainer] table {display: block; o
 LATEST_RUNS = 50
 DEFLATED_NOTE = (
     "Each deflated Sharpe was computed when its run was, with the trials counted until then: "
-    "older rows look too good."
+    "older rows look too good. It is information only, not a check."
 )
 ROADMAP_SECTIONS = ("What works", "Waiting", "Running", "Next", "Needs a human decision")
 # What a page's numbers are: (label, color, explanation)
 PAPER = ("Paper trading", "green", "Real orders in practice accounts: no real money.")
 FORWARD = ("Paper and forward data", "green", "Recorded live since the start, no real money.")
 BACKTEST = ("Backtests", "violet", "Computed on past data after costs, not traded.")
+CHALLENGER_STATUS = {
+    "not yet": "⏳ not yet",
+    "due": "⏳ judged tonight",
+    "passed": "✅ passed",
+    "failed": "❌ failed its look",
+}
 ALERT_LEVELS = {"critical": "🔴 critical", "warn": "🟠 warn", "info": "🔵 info"}
 
 
@@ -358,9 +364,11 @@ def leaderboard() -> None:
         "compare a Sharpe with SPY's in the same row, not with other rows. A high place is not a pass: the "
         "outcome column has the study's verdict; blank means the run isn't linked to a study."
     )
+    main_tests(p)
     if board.empty:
         st.info("No research runs in the registry yet.")
         return
+    st.subheader("Runs")
     extra = dr.runs(p, dr.studies(p)).set_index("run_id")
     board = board.assign(
         study=board["run_id"].map(extra["study"]),
@@ -399,6 +407,35 @@ def leaderboard() -> None:
         st.markdown(
             f"**{row['name']}** ({row['kind']}, {row['start']} to {row['end']})  \n" + run_source(row)
         )
+
+
+def main_tests(p: dd.Paths) -> None:
+    """The year's error budget and every study's registered main test."""
+    budget, year = system().study_budget, now().astimezone(UTC).year
+    spent = dd.points_spent(p, year)
+    st.subheader("Main tests")
+    st.caption(
+        f"{spent} of {budget.points_per_year} points spent in {year}; main tests start on {budget.start}. "
+        "Each study names and pays for one test before it runs. A point aims at a "
+        f"{budget.point_probability:.2%} chance of a false pass. A research pass needs its p-value "
+        "within what it paid and all its bars; "
+        "runs without a registration never pass."
+    )
+    tests = dd.main_tests(p)
+    if tests.empty:
+        st.info("No main test registered yet.")
+        return
+    cols = ["study", "main_test", "verdict", "p_value", "alpha", "t", "benchmark", "points", "sessions",
+            "events", "reasons", "run_id"]  # fmt: skip
+    table(
+        tests[cols],
+        "main-tests",
+        column_config={
+            "p_value": st.column_config.NumberColumn("p-value", format="%.5f"),
+            "alpha": st.column_config.NumberColumn("Paid for", format="%.4f"),
+            "t": st.column_config.NumberColumn("t", format="%.2f"),
+        },
+    )
 
 
 def run_source(row: pd.Series[Any]) -> str:
@@ -509,8 +546,8 @@ def journal() -> None:
 def champions() -> None:
     header(
         "Champion & challengers",
-        "Promotion gates (SPEC §8.3), judged by the same code as the 16:30 job: "
-        "what each challenger still needs.",
+        "Promotion rules (SPEC §8.3): the champion is judged every evening, a challenger once, after "
+        "its fixed number of sessions.",
         FORWARD,
     )
     sys_, p = system(), paths()
@@ -548,34 +585,32 @@ def champions() -> None:
                 {
                     "challenger": v.name,
                     "kind": standing.kinds[v.name],
-                    "status": "✅ PASS" if v.ok else "⏳ not yet",
-                    "weeks": min(m.get("sessions", 0.0) / 5 / m["weeks_needed"], 1.0),
-                    "trades": min(m.get("trades", 0.0) / cfg.min_trades, 1.0) if cfg.min_trades else 1.0,
-                    "forward_sharpe": m.get("forward_sharpe")
-                    if m.get("sessions", 0.0) > 1 and m.get("trades")
-                    else None,
-                    "beat_confidence": min(m.get("p_pnl", 0.0), m.get("p_sharpe", 0.0)),
-                    "backtest_range": f"[{dd.number(m.get('band_low'))}, {dd.number(m.get('band_high'))}]",
-                    "still_needs": "; ".join(v.reasons) or "nothing",
+                    "status": CHALLENGER_STATUS.get(v.label, v.label),
+                    "clock": min(m.get("counted", 0.0) / cfg.look_sessions, 1.0),
+                    "sessions": m.get("sessions", 0.0),
+                    "trades": m.get("trades", 0.0),
+                    "where_it_stands": "; ".join(v.reasons),
                 }
             )
         table(
             pd.DataFrame(rows),
             "challengers",
             column_config={
-                "weeks": st.column_config.ProgressColumn("Weeks", format="percent", min_value=0, max_value=1),
-                "trades": st.column_config.ProgressColumn(
-                    f"Trades (of {cfg.min_trades})", format="percent", min_value=0, max_value=1
+                "clock": st.column_config.ProgressColumn(
+                    f"Towards its look ({cfg.look_sessions} sessions)",
+                    format="percent",
+                    min_value=0,
+                    max_value=1,
                 ),
-                "forward_sharpe": st.column_config.NumberColumn("Forward Sharpe", format="%.2f"),
-                "beat_confidence": st.column_config.NumberColumn(
-                    f"Beats champion (needs {cfg.confidence:.0%})", format="percent"
-                ),
+                "sessions": st.column_config.NumberColumn("Forward sessions", format="%d"),
+                "trades": st.column_config.NumberColumn(f"Trades (needs {cfg.min_trades})", format="%d"),
             },
         )
         st.caption(
-            "A challenger passes when it has the weeks and trades, beats the champion with the required "
-            "bootstrap confidence, and its forward Sharpe sits inside its own backtest's range."
+            f"Only a strategy with a research pass can be promoted. From then on {cfg.look_sessions} new "
+            "sessions are counted, and the 16:30 job judges it once on exactly those: enough trades, better "
+            f"than the champion's account with {cfg.confidence:.0%} confidence, and a Sharpe inside its own "
+            "backtest's range. Until then nothing is compared here. A changed config starts again."
         )
 
     if len(standing.forward):

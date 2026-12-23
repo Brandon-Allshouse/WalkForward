@@ -20,7 +20,7 @@ A run config selects a band with `symbols: us_broad:mid` (also `large`, `small`;
 the core ETFs). The band name is part of the
 existing `symbols` string, so no config field was added and existing hashes can't change (golden hashes in
 `tests/research/test_cli.py`). `wf evaluate` does not accept a band yet: it stops with an error and uses no
-holdout budget. The research agent's nightly snapshot gets the band files, cut at the research cutoff, with the change of 2026-12-22 (built, waiting for merge and deployment).
+holdout budget. The research agent's nightly snapshot gets the band files, cut at the research cutoff, since 2026-12-22 (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found).
 
 ## Rules
 
@@ -109,7 +109,22 @@ things: ours include old tickers of renamed companies, the SEC's include notes, 
    restructuring, so the fall before it is missing: HTZ (from 2021-11-09), GTX (2021-05-03), NE (2021-06-09), SDRL
    (2022-10-14), RAD (2019-04-22), UPL (2017-04-13), SPN (2019-12-26, never a member). An audit found them among about
    100 hand-picked names on 2026-12-22, so this is not a rate. It flatters strategies that buy falling mid and small caps.
+   **The same after an exchange of the security:** when a company replaces its security under the same ticker, Alpaca drops the earlier history. Teva (TEVA) swapped its depositary shares for ordinary shares on 2026-09-14, so its
+   daily bars start that day (65 so far) and the 60-session rule keeps it out of every band. Also TRP (bars from 2019-05-09), MT and NGG (2017-05-22), FCFS (2016-08-31) and CRC (2016-06-01).
+   **Keep the cached bars:** downloading them again later can lose history in the same way.
 5. **Types from a later listing.** A company that changed business is typed by its last name in that life.
+6. **Common stocks left out by mistake** (found 2026-12-22, not fixed): about 430 member-months, nearly all in `small` (0.34% of its member-months, 0.36% of its turnover); under 0.02% in `mid` and `large`.
+   - Names read wrongly: BNS (123 months; the directory calls it "Pfd 3 Ordinary Shares") and AMX (106; "representing the right to receive" is read as a subscription right).
+   - A dotted ticker of four characters: BF.B (123).
+   - Companies whose tangible equity units look like a shell company's units: CHNG (29), BTSG (14), NOVT (7), VSEC (5), SGYP (3).
+   - SPCE (7 months in 2019-20, one of them in `large`), OAK (10) and a few others.
+   - *To be decided once:* business development companies are treated unevenly. ARCC, PSEC and GBDC are out; FSK, OBDC and MAIN are in.
+
+   The fix waits for the next planned rebuild, under a new table name: added members push others out near the edges of a band, so old runs would no longer reproduce.
+
+**The older top-100 list** (`universe.parquet`) lacks 104 of its 12,300 slots with effective dates from 2016-04 to 2026-06 (0.85%) that belong to tickers missing from its candidates, above all ROKU (50 months, 2018-2024), X, VIAC, NKLA and EMC. `us_broad:large` has them.
+
+**Effect on finished studies:** by judgement, not by running them again, no verdict is at risk from the faults in point 6, the exchanged securities or the older list.
 
 ## Minute bars (not fetched)
 

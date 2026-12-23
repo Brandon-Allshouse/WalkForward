@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Iterable
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -16,7 +17,7 @@ from walkforward.engine.orders import Side
 from walkforward.live.brokers.base import LiveOrderKind, LiveTif, OrderRequest, OrderState
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
 from walkforward.live.oms import OrderIntent
-from walkforward.live.runner import HALT_KEY, LAST_TICK_KEY, DayReport, SleeveRunner
+from walkforward.live.runner import HALT_KEY, LAST_TICK_KEY, DayReport, SleeveRunner, open_fills
 from walkforward.strategies.base import StrategyEnv
 
 SESSIONS = CAL.sessions(date(2027, 1, 4), date(2027, 1, 15))
@@ -239,6 +240,55 @@ def test_end_of_day_slippage_is_weighted_by_dollars(daily) -> None:  # type: ign
     report = runner.end_of_day(clock.now.date())
     assert report.slippage_bps == pytest.approx(1010 * 100 / 4010)
     assert "+25.2 bps against the last close" in report.line()  # a daily sleeve decides the evening before
+
+
+def test_daily_fills_are_split_at_the_open(daily) -> None:  # type: ignore[no-untyped-def]
+    """AAA decided 10.00, open 10.20 (+200), filled half at 10.20 and half at 10.302 (+50 against the open).
+    BBB sold: decided 300, open 297 (+100), filled 298.485 (-50). Means +150 and 0; standard error
+    sqrt((50^2 + 50^2) / 1) / sqrt(2) = 50. CCC has no opening price."""
+    make, clock, broker, _ = daily
+    runner = make()
+    runner.startup()
+    orders = {}
+    for symbol, side, decided in (("AAA", Side.BUY, 10.0), ("BBB", Side.BUY, 300.0), ("CCC", Side.BUY, 5.0)):
+        orders[symbol] = runner.oms.submit(
+            OrderIntent(
+                SESSIONS[2], clock.now, symbol, side, 10, LiveOrderKind.LIMIT, LiveTif.DAY, decided,
+                limit_price=decided * 1.1,
+            )
+        ).client_order_id  # fmt: skip
+    broker.fill(orders["AAA"], 5, 10.2)
+    runner.oms.sync()
+    broker.fill(orders["AAA"], 5, 10.302)
+    broker.fill(orders["CCC"], 10, 5.0)
+    runner.oms.sync()
+    fills = runner.oms.fills()
+    sale = replace(
+        fills[0], client_order_id="x", symbol="BBB", side=Side.SELL, price=298.485, decision_price=300.0
+    )
+    split = open_fills([*fills, sale], {"AAA": 10.2, "BBB": 297.0})
+    assert split is not None
+    assert (split.orders, split.without_open) == (2, 1)
+    assert split.overnight_bps == pytest.approx(150)
+    assert split.open_bps == pytest.approx(0, abs=1e-9)
+    assert split.open_se == pytest.approx(50)
+    assert "standard error 50.0" in split.line()
+    asked = []
+
+    def opens(symbols: list[str], session: date) -> dict[str, float]:
+        asked.append((symbols, session))
+        return {"AAA": 10.2}
+
+    day = clock.now.date()
+    line = runner.end_of_day(day, opens).line()
+    assert asked == [(["AAA", "CCC"], day)]
+    assert (
+        "1 order: overnight move +200.0 bps (the market, not a cost), filled +50.0 bps against the open, "
+        "1 without an opening price" in line
+    )
+    assert "slippage" not in line
+    # no opening price at all: the old figure, with its name
+    assert "bps against the last close" in runner.end_of_day(day, lambda s, d: {}).line()
 
 
 def test_kill_switch_blocks_and_cancels(daily) -> None:  # type: ignore[no-untyped-def]

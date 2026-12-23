@@ -49,7 +49,7 @@ from walkforward.config import (
 )
 from walkforward.costs.service import calibrate_now
 from walkforward.costs.service import end_of_day as costs_end_of_day
-from walkforward.data.bars import Feed
+from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.live_bars import LiveBars
 from walkforward.data.service import DataContext, build_universe_pipeline
 from walkforward.data.sources.alpaca import AlpacaBarSource
@@ -63,7 +63,16 @@ from walkforward.live.inputs import EXTRA_SESSIONS, CacheData
 from walkforward.live.jobs import GRACE_SECONDS, ServiceScheduler, grace_until
 from walkforward.live.promotion import ChampionState
 from walkforward.live.runner import EQUITY_START_KEY, LAST_TICK_KEY, SleeveRunner
-from walkforward.live.shadow import check_parity, compare, historical_features, replay, save_result, summarize
+from walkforward.live.shadow import (
+    check_parity,
+    compare,
+    historical_features,
+    order_changes,
+    replay,
+    save_result,
+    split_early,
+    summarize,
+)
 from walkforward.models.forward import ForwardModel
 from walkforward.monitoring.alerts import Alerter
 from walkforward.monitoring.digest import WeeklyDigest
@@ -371,7 +380,9 @@ class PaperService:
         return next((s for s in self.sleeves if s.cfg.name == name), None)
 
     def _promotion(self, session: date) -> str:
-        """§8.3 each evening: demote the champion, or promote a strategy challenger passing every gate."""
+        """§8.3 each evening: judge the champion, and a challenger whose one look is due. Its verdict is
+        recorded; the best that passes is promoted. On an evening with a demotion nobody is judged: the look
+        is taken at the next review, on the same fixed sessions."""
         runner = self._champion_runner()
         if runner is None:
             return "promotion: champion sleeve not running"
@@ -383,9 +394,10 @@ class PaperService:
         sold = [f.at.astimezone(self.tz).date() for f in runner.oms.fills() if f.side is Side.SELL]
         config = self.desk.champion_config(runner.cfg.strategy_config)
         champion = self.desk.champion_track(runner.cfg.name, config, equity, sold)
-        review = self.desk.review(champion)
+        clocks = self._safe(lambda: self._start_clocks(session), "challenger clocks")
+        review = self.desk.review(champion, judge=True)
         state = self.desk.state() or ChampionState(runner.run.name, config, runner.cfg.start)
-        lines = review.lines()
+        lines = [*review.lines(), *([clocks] if clocks else [])]
         if review.demote:
             new = state.demoted(session, self.paper.promotion.cash_config)
             reason = "; ".join(review.champion.reasons)
@@ -393,24 +405,31 @@ class PaperService:
             self.desk.registry.record_promotion("demote", champion.run_id, fallback, reason)
             self._change_champion(runner, new, f"demoted {state.name} -> {new.name}: {reason}")
             lines.append(f"DEMOTED {state.name} -> {new.name}")
-        elif review.winner is not None and (won := review.winner.strategy_config) is not None:
-            w = review.winner
-            new = state.promoted(w.name, won, session)
-            verdict = next(v for v in review.challengers if v.name == w.name)
+            return "\n".join(lines)
+        registry, w = self.desk.registry, review.winner
+        for track, verdict in review.looks:
+            if track is w:
+                continue  # after its promotion is recorded, so that a crash can't lose it
+            why = "; ".join(verdict.reasons) or f"passed every gate, but {w.name if w else ''} did better"
+            registry.record_look(track.name, track.clock_key, str(track.forward.index[-1]), verdict.ok, why)
+            self.alerter.info(f"{track.name}: judged", verdict.line())
+        if w is not None and w.strategy_config is not None:
+            new = state.promoted(w.name, w.strategy_config, session)
+            verdict = next(v for t, v in review.looks if t is w)
             reason = (
                 f"beats {state.name}: P&L {verdict.metrics['p_pnl']:.0%}, "
                 f"Sharpe {verdict.metrics['p_sharpe']:.0%} confidence "
                 f"over {int(verdict.metrics['sessions'])} sessions"
             )
-            self.desk.registry.record_promotion("promote", w.run_id, champion.run_id, reason)
+            registry.record_promotion("promote", w.run_id, champion.run_id, reason)
+            registry.record_look(w.name, w.clock_key, str(w.forward.index[-1]), True, reason)
             self._change_champion(runner, new, f"promoted {w.name} over {state.name}: {reason}")
             lines.append(f"PROMOTED {w.name}")
-        for name in review.eligible_models:
-            self.alerter.info(
-                f"{name}: passes every promotion gate",
-                "A model challenger can't trade the champion sleeve yet (needs a live model sleeve).",
-            )
         return "\n".join(lines)
+
+    def _start_clocks(self, session: date) -> str:
+        self.desk.start_clocks(max(session, self.today()))  # an old session rerun by hand can't backdate one
+        return ""
 
     def _change_champion(self, runner: SleeveRunner, state: ChampionState, why: str) -> None:
         """Swap the champion sleeve's strategy now (jobs run one at a time); positions carry over and the
@@ -433,24 +452,69 @@ class PaperService:
         cfg = s.cfg
         if cfg.start > session:
             return f"tracking: starts {cfg.start}"
-        start_equity = s.oms.get_value(EQUITY_START_KEY)
+        equity = self._equity(s)
+        # Both start with the account's equity at the last close before the start (a sleeve may have traded
+        # earlier); the first equity on record if there is no such close.
+        earlier = [d for d in equity if d < cfg.start]
+        first = s.oms.get_value(EQUITY_START_KEY)
+        start_equity = equity[max(earlier)] if earlier else float(first) if first else None
         self.data.refresh(s.run, cfg.feed, cfg.start, session)
         sim = replay(
             self.ctx, self.system, s.run, cfg.feed, cfg.start, session,
-            starting_cash=float(start_equity) if start_equity else None, sleeve=cfg,
+            starting_cash=start_equity, sleeve=cfg,
         )  # fmt: skip
-        equity: dict[date, float] = {}
-        path = s.dir / "equity.jsonl"
-        if path.exists():
-            for line in path.read_text(encoding="utf-8").splitlines():
-                rec = json.loads(line)
-                equity[date.fromisoformat(rec["session"])] = float(rec["equity"])
-        tracking = compare(sim, s.oms.fills(), equity)
+        fills, orders = s.oms.fills(), s.oms.orders()
+        kept, early = split_early(fills, orders, cfg.start)
+        tracking = compare(sim, kept, equity, early)
         folder = s.dir / "tracking"
         folder.mkdir(parents=True, exist_ok=True)
         tracking.sessions.to_csv(folder / "sessions.csv", index=False)
         tracking.fills.to_csv(folder / "fills.csv", index=False)
-        return tracking.line()
+        decided = self._decided_bars(s, session)
+        if not decided:
+            stop, halted = s.stop_file(), s.halted()
+            why = f"halted: {halted}" if halted else f"{stop} exists" if stop else "missed, or not made yet"
+            return (
+                f"{tracking.line()}\n  orders not compared with the replay: no decision on {session} ({why})"
+            )
+        lines = [tracking.line()]
+        result = order_changes(sim, orders, fills, session, decided, intraday=s.intraday)
+        if result.changed:
+            lines.append(f"orders differ from the replay on final bars: {', '.join(result.changed)}")
+            self.alerter.warn(f"{cfg.name}: order parity mismatch", lines[-1])
+        if result.skipped:
+            lines.append(
+                f"{result.skipped} purchases of the replay not compared: the sleeve made no decision in time "
+                "on their bars"
+            )
+        return "\n  ".join(lines)
+
+    def _decided_bars(self, s: SleeveRunner, session: date) -> set[pd.Timestamp]:
+        """The session's bars the sleeve has decided on by now. Not those it saw too late to buy (after an
+        outage); a daily decision made after this evening's job isn't there yet."""
+        bars = {pd.Timestamp(d["at"]) for _, _, d in s.oms.events("decision")}
+        late = {pd.Timestamp(d["bar"]) for _, _, d in s.oms.events("stale_bar")}
+        return {b for b in bars - late if b.tz_convert(self.tz).date() == session}
+
+    @staticmethod
+    def _equity(s: SleeveRunner) -> dict[date, float]:
+        """The paper account's equity at each session's end (the last record of a session counts)."""
+        path = s.dir / "equity.jsonl"
+        if not path.exists():
+            return {}
+        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+        return {date.fromisoformat(r["session"]): float(r["equity"]) for r in rows}
+
+    def _opens(self, symbols: list[str], session: date) -> dict[str, float]:
+        """The session's official opening prices (SIP daily bars), to tell the overnight move from the cost
+        of a fill. Without them the summary says so by falling back to the last close; it must not fail."""
+        try:
+            bars = self.ctx.cache.get_bars(symbols, session, session, Timeframe.DAY1, feed=Feed.SIP)
+        except Exception as exc:
+            log.warning("no opening prices for %s: %s: %s", session, type(exc).__name__, exc)
+            return {}
+        names = bars.index.get_level_values("symbol")
+        return {str(n): float(p) for n, p in zip(names, bars["open"], strict=True)}
 
     def _parity(self, s: SleeveRunner, session: date) -> str:
         path = s.dir / "signals" / f"{session.isoformat()}.parquet"
@@ -460,8 +524,14 @@ class PaperService:
         start = self.calendar.offset_sessions(session, -(s.run.warmup_sessions + EXTRA_SESSIONS))
         self.data.refresh(s.run, s.cfg.feed, start, session)  # the day's bars may not be cached yet
         hist = historical_features(self.ctx, self.system, s.run, s.cfg.feed, start, session)
-        result = check_parity(live, hist, self.paper.parity_tolerance)
-        if not result.ok:
+        result = check_parity(
+            live,
+            hist,
+            self.paper.parity_tolerance,
+            alert_bps=self.paper.parity_alert_bps,
+            alert_sd=self.paper.parity_alert_sd,
+        )
+        if result.alerts:
             self.alerter.warn(f"{s.cfg.name}: feature parity mismatch", result.line())
         return result.line()
 
@@ -472,7 +542,8 @@ class PaperService:
             return ""
         lines: list[str] = []
         for s in self.sleeves:
-            lines.append(self._safe(lambda s=s: s.end_of_day(session).line(), f"{s.cfg.name} end of day"))  # type: ignore[misc]
+            report = partial(s.end_of_day, session, self._opens)
+            lines.append(self._safe(lambda r=report: r().line(), f"{s.cfg.name} end of day"))  # type: ignore[misc]
             lines.append("  " + self._safe(partial(self._tracking, s, session), f"{s.cfg.name} tracking"))
             lines.append("  " + self._safe(partial(self._parity, s, session), f"{s.cfg.name} parity"))
         shadows: list[tuple[SleeveConfig | ShadowConfig, SleeveConfig | None]] = [

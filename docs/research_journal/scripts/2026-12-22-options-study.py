@@ -123,12 +123,27 @@ def bill_returns(bill: pd.Series, sessions: pd.DatetimeIndex) -> pd.Series:
     return y / 100 * days / 360
 
 
+def check_study(name: str, study: str) -> None:
+    """Call it before anything is computed: refuses unless `name` is the main test that `study` (its entry's
+    file name without .md) registered with `wf study register`, and it hasn't run."""
+    Registry(load_system_config().research.registry).check_run(name, study)
+
+
 def register(
     name: str, strategy: str, config: dict[str, Any], metrics: dict[str, Any], checks: dict[str, bool],
     daily: pd.DataFrame, others: dict[str, pd.Series], frames: dict[str, pd.DataFrame], data: pd.DataFrame,
-    run_id: str = "",
+    run_id: str = "", study: str = "", benchmark: pd.Series | None = None, events: int = 0,
+    market: pd.Series | None = None,
 ) -> str:  # fmt: skip
     """One run for the study, one counted trial for the primary and for every other rule looked at.
+    With `study`, the primary is its registered main test: `benchmark` holds the daily returns of the
+    benchmark named there, on the sessions of `daily`, and `events` counts the separate trades or dates.
+    `market`: SPY's daily returns on those sessions, needed if the benchmark isn't SPY. With `cash` as
+    benchmark, pass the T-bill returns (`bill_returns`). `daily` must be marked
+    to market every day, never a trade's whole return on every day it is held,
+    with a return for every session of the exchange calendar (0 without a position).
+    The registry computes the p-value from `daily["1x"]` and the verdict from that and `checks`, by name.
+    Without it the run is exploration and can't be a research pass.
     `run_id` completes a run whose trials were logged but whose record was not; they are not logged again."""
     system = load_system_config()
     registry = Registry(system.research.registry)
@@ -136,6 +151,13 @@ def register(
     run_id = run_id or new_run_id(digest)
     if not run_id.endswith(new_run_id(digest)[-8:]):
         raise SystemExit("this run id belongs to another configuration")
+    registry.check_run(name, study)
+    for label in others:
+        registry.check_run(label)
+    if study and benchmark is None:
+        raise SystemExit("a main test needs its benchmark's daily returns")
+    if study and benchmark is not None:  # before the first trial: no result without its record
+        registry.check_main_returns(study, daily["1x"], benchmark, market)
     logged = set(registry.trials(run_id)["name"])
     for label, r in {name: daily["1x"], **others}.items():
         if label in logged:
@@ -159,17 +181,20 @@ def register(
         frame.to_parquet(folder / f"{label}.parquet")
     summary = {"metrics": metrics, "checks": clean(checks), "config": config}
     (folder / "summary.json").write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
-    registry.record_run(
-        RunRecord(
-            run_id=run_id, kind="backtest", name=name, strategy=strategy, author="human", config=config,
-            config_hash=digest, git_commit=git_commit(), data_hash=frame_hash(data), feature_hash="none",
-            seed=0, start=str(daily.index[0])[:10], end=str(daily.index[-1])[:10],
-            metrics={**metrics, "sharpe": {k: sharpe_ratio(daily[f"{k[0]}x"], 252) for k in ("1.0", "2.0")}},
-            checks=[{"name": k, "passed": bool(v)} for k, v in checks.items()], artifacts_path=str(folder),
-        )
+    run = RunRecord(
+        run_id=run_id, kind="backtest", name=name, strategy=strategy, author="human", config=config,
+        config_hash=digest, git_commit=git_commit(), data_hash=frame_hash(data), feature_hash="none",
+        seed=0, start=str(daily.index[0])[:10], end=str(daily.index[-1])[:10],
+        metrics={**metrics, "sharpe": {k: sharpe_ratio(daily[f"{k[0]}x"], 252) for k in ("1.0", "2.0")}},
+        checks=[{"name": k, "passed": bool(v)} for k, v in checks.items()], artifacts_path=str(folder),
     )  # fmt: skip
+    if study and benchmark is not None:
+        verdict = registry.record_main_run(run, study, one, benchmark, events, market=market).line()
+    else:
+        registry.record_run(run)
+        verdict = f"{'its bars hold' if all(checks.values()) else 'falsified'} (exploration, never a pass)"
     print(json.dumps({"metrics": metrics, "checks": clean(checks)}, indent=2))
-    print(f"run {run_id}: {'passes' if all(checks.values()) else 'falsified'}")
+    print(f"run {run_id}: {verdict}")
     return run_id
 
 

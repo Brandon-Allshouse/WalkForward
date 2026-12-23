@@ -27,7 +27,7 @@ from walkforward.config import SleeveConfig, SystemConfig
 from walkforward.costs.fills import load_fills
 from walkforward.live.brokers.base import OrderState
 from walkforward.live.champion import ChampionDesk
-from walkforward.live.promotion import Verdict, judge_challenger, judge_champion
+from walkforward.live.promotion import Verdict, judge_champion
 from walkforward.models.registry import resolve_version
 from walkforward.monitoring.heartbeat import read_heartbeat
 from walkforward.monitoring.review import equity_series, session_of
@@ -401,6 +401,15 @@ def leaderboard(paths: Paths) -> pd.DataFrame:
     return registry(paths).leaderboard()
 
 
+def main_tests(paths: Paths) -> pd.DataFrame:
+    """Every registered main test with its verdict (SPEC §7.2), newest first."""
+    return registry(paths).studies()
+
+
+def points_spent(paths: Paths, year: int) -> int:
+    return registry(paths).points_spent(year)
+
+
 def runs(paths: Paths) -> pd.DataFrame:
     return registry(paths).runs()
 
@@ -477,7 +486,8 @@ def documents(paths: Paths, journal: Path) -> dict[str, Path]:
 # ---------------------------------------------------------------- champion and challengers
 @dataclass(frozen=True)
 class Standings:
-    """The §8.3 promotion picture, judged by the same functions the end-of-day job uses."""
+    """The §8.3 promotion picture: the champion judged as the end-of-day job does, and each challenger's
+    progress towards its one look (only that job takes it)."""
 
     champion: Verdict
     challengers: list[Verdict]
@@ -516,7 +526,7 @@ def standings(system: SystemConfig, paths: Paths) -> Standings | None:
     ]
     return Standings(
         judge_champion(champ, desk.cfg),
-        [judge_challenger(t, champ, desk.cfg) for t in tracks],
+        [desk.progress(t) for t in tracks],
         kinds,
         pd.DataFrame(rows, columns=["name", "session", "ret"]),
     )

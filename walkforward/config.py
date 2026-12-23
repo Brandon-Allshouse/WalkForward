@@ -366,6 +366,9 @@ class DataConfig(StrictModel):
         return int(self.budgets_gb.get(dataset, self.default_budget_gb) * 1024**3)
 
 
+MAX_YEARLY_FALSE_PASS = 0.10  # the owner's decision of 2026-12-22 (docs/multiple_testing_proposal.md)
+
+
 class ResearchConfig(StrictModel):
     """Evaluation, robustness thresholds and the experiment registry (§7, §10)."""
 
@@ -387,7 +390,41 @@ class ResearchConfig(StrictModel):
     top_days_max_share: float = Field(default=0.5, gt=0)  # flag: top days' share of total profit above this
     min_positive_month_share: float = Field(default=0.5, ge=0, le=1)
     plateau_min_ratio: float = Field(default=0.5, ge=0, le=1)  # neighbours' Sharpe / best Sharpe
+    # No longer read: the deflated Sharpe is information only (SPEC §7.2). Kept so that stored run configs
+    # still load for `wf reproduce` and configs keep their hashes.
     min_deflated_sharpe: float = Field(default=0.95, gt=0, lt=1)
+
+
+class StudyBudgetConfig(StrictModel):
+    """The yearly error budget for main tests (§7.2). Fixed for a calendar year: the registry refuses a
+    registration whose settings differ from those of the year's first one. Not part of a run's resolved
+    config, so it changes no run's hash."""
+
+    start: date = date(2027, 1, 1)  # no main test before this day (UTC)
+    points_per_year: int = Field(default=200, ge=1)
+    point_probability: float = Field(default=0.0005, gt=0, lt=1)  # false-pass chance one point buys
+    prices: tuple[int, ...] = Field(default=(1, 3, 10), min_length=1)  # what a main test may cost
+    min_sessions: int = Field(default=252, ge=30)  # smaller samples can't pass
+    min_events: int = Field(default=30, ge=2)  # separate trades or event dates
+    full_events: int = Field(default=100, ge=2)  # with fewer, t is judged with the number of events
+    lags: int = Field(default=5, ge=1)  # sessions of dependence the standard error allows for
+    error_factor: float = Field(default=1.10, ge=1)  # the standard error is multiplied by this
+    rare_loss_sessions: int = Field(
+        default=2, ge=1
+    )  # added with the declared largest loss, if gains are capped
+    # Above this autocorrelation at any of the lags, returns aren't marked to market daily: no pass
+    max_autocorrelation: float = Field(default=0.40, gt=0, lt=1)
+    market: str = Field(default="SPY", min_length=1)  # exposure to it never counts as gain
+    edge_days: int = Field(default=10, ge=0)  # the sample may start or end this far inside its declared dates
+    required_bars: tuple[str, ...] = ("cost_stress",)  # every study must hold these: profitable at 2x costs
+
+    @model_validator(mode="after")
+    def _within_the_approved_budget(self) -> StudyBudgetConfig:
+        if self.points_per_year * self.point_probability > MAX_YEARLY_FALSE_PASS * (1 + 1e-9):
+            raise ValueError(f"the yearly budget may not exceed {MAX_YEARLY_FALSE_PASS:.0%}")
+        if min(self.prices) < 1 or max(self.prices) > self.points_per_year:
+            raise ValueError("prices must lie between 1 and points_per_year")
+        return self
 
 
 class RiskLimits(StrictModel):
@@ -520,8 +557,10 @@ class PromotionConfig(StrictModel):
     champion_sleeve: str = "xs_reversal_long"  # the sleeve whose strategy is the champion
     state_file: Path = Path("data/live/champion.yaml")
     cash_config: Path = Path("configs/strategies/cash.yaml")  # after a demotion with no previous champion
-    min_weeks_intraday: int = Field(default=4, ge=1)
-    min_weeks_swing: int = Field(default=8, ge=1)
+    # A challenger is judged once, on exactly its first `look_sessions` sessions after its research pass;
+    # at least 40, the eight weeks a swing strategy needed before (2026-12-22)
+    look_sessions: int = Field(default=252, ge=40)
+    min_overlap: float = Field(default=0.95, gt=0, le=1)  # share of them the champion's account must have
     min_trades: int = Field(default=100, ge=0)
     confidence: float = Field(default=0.90, gt=0, lt=1)  # bootstrap confidence of beating the champion
     range_low: float = Field(default=0.05, ge=0, lt=1)  # forward Sharpe must sit inside the backtest's
@@ -570,7 +609,11 @@ class PaperConfig(StrictModel):
     # fallback dump (faulthandler, no GIL needed) this long after the limit if the Python watchdog could
     # not run; it reads frames unlocked, so it may only fire when nothing else can run Python
     stall_fallback_seconds: float = Field(default=30.0, gt=0)
-    parity_tolerance: float = Field(default=1e-9, ge=0)  # relative, live vs historical signal values
+    parity_tolerance: float = Field(default=1e-9, ge=0)  # relative, live vs historical: counted beyond this
+    # ... and alerted when a price differs by more than `parity_alert_bps`, or a signal also by more than
+    # `parity_alert_sd` of its own standard deviation during the session
+    parity_alert_bps: float = Field(default=5.0, ge=0)
+    parity_alert_sd: float = Field(default=0.25, ge=0)
     sleeves: list[SleeveConfig] = Field(default_factory=list)
     shadows: list[ShadowConfig] = Field(default_factory=list)
     model_shadows: list[ModelShadowConfig] = Field(default_factory=list)
@@ -626,6 +669,7 @@ class SystemConfig(StrictModel):
     evaluator: EvaluatorConfig = EvaluatorConfig()
     data: DataConfig = DataConfig()
     research: ResearchConfig = ResearchConfig()
+    study_budget: StudyBudgetConfig = StudyBudgetConfig()
     events: EventsConfig = EventsConfig()
     paper: PaperConfig = PaperConfig()
 

@@ -244,7 +244,11 @@ def _verdict(d: ReportData) -> str:
             fmt(m.get("max_drawdown"), "pct"),
             f"{d.benchmark} {fmt(b.get('max_drawdown'), 'pct')}",
         ),
-        ("Deflated Sharpe", fmt(d.dsr.get("probability"), "prob"), f"{d.dsr.get('trials')} trials logged"),
+        (
+            "Deflated Sharpe",
+            fmt(d.dsr.get("probability"), "prob"),
+            f"information, not a check; {d.dsr.get('trials')} trials logged",
+        ),
         ("Trades", fmt(m.get("trades"), "int"), f"{fmt(m.get('trades_per_day'), 'ratio')} per day"),
         ("Costs paid", fmt(m.get("total_costs"), "money"), f"net P&L {fmt(m.get('net_pnl'), 'money')}"),
     ]
@@ -378,7 +382,8 @@ def _robustness(d: ReportData) -> str:
         f"{fmt(dsr.get('sharpe'), 'prob')} over {fmt(dsr.get('observations'), 'int')} sessions vs a luck threshold of "
         f"{fmt(dsr.get('threshold'), 'prob')} for {fmt(dsr.get('trials'), 'int')} trials (variance of trial Sharpes "
         f"{fmt(dsr.get('trial_variance'), 'num')}): probability the true Sharpe beats luck = "
-        f"<b>{fmt(dsr.get('probability'), 'prob')}</b>.</p>"
+        f"<b>{fmt(dsr.get('probability'), 'prob')}</b>. Information only: a study passes or fails by its one "
+        "named main test (SPEC §7.2).</p>"
     )
     if d.bootstrap:
         b = d.bootstrap

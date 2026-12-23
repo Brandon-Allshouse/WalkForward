@@ -209,7 +209,8 @@ def wf_root(tmp_path: Path) -> Path:
     pd.DataFrame(
         {"session": [d.isoformat() for d in SESSIONS], "equity": [100_000.0, 100_200.0, 100_100.0]}
     ).to_csv(shadows / "equity.csv", index=False)
-    pd.DataFrame({"side": ["buy", "sell"]}).to_csv(shadows / "fills.csv", index=False)
+    fills = {"timestamp": ["2027-01-29T09:30:00-05:00", "2027-02-01T09:30:00-05:00"], "side": ["buy", "sell"]}
+    pd.DataFrame(fills).to_csv(shadows / "fills.csv", index=False)
     model_live = live / "models" / "ridge_15m_lean_shadow"
     model_live.mkdir(parents=True)
     pd.DataFrame({"session": [d.isoformat() for d in SESSIONS[1:]], "return": [0.001, -0.002]}).to_csv(

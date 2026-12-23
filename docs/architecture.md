@@ -12,8 +12,8 @@ Everything runs in Docker Compose on one host, from one image (`walkforward:prod
 |---|---|---|---|
 | `runner` | `wf paper` | Paper trading: every sleeve's decisions, orders, fills, reconciliation, end of day (up to 6 challengers scored, `paper.max_challengers`; promotion gates), daily review, weekly digest; on a month's last session the stock universe and the cost calibration | `data/live/`, `logs/`, `reports/review/`, `reports/costs/`, `data/research/context/`, `data/universe/`, `data/costs/` |
 | `collector` | `wf collect` | Live IEX bars and quotes over the websocket; end-of-day integrity check and market snapshot | `data/collected/`, `data/bars/` |
-| `retrainer` | `wf retrain --scheduled` | Monthly model retraining (first Saturday; skipped while the training window is unchanged); nightly news and earnings refresh (21:30, weekdays); the agent's nightly research snapshot (02:00) | `experiments/`, `data/news/`, `data/earnings/`, `data/research/` |
-| `agent` + `agent-proxy` | `wf agent run --scheduled` | The research sessions, Wednesday and Sunday evenings (Sunday, Monday, Wednesday and Thursday: built, waiting for merge and deployment) (Claude Code, headless) behind an egress allowlist | a clone of the repo, branches and pull requests |
+| `retrainer` | `wf retrain --scheduled` | Monthly model retraining (first Saturday; skipped while the training window is unchanged); nightly news and earnings refresh (21:30, weekdays); the agent's nightly research snapshot (02:00); built, waiting for merge and deployment: the merge of the agent's registry (at the start and every hour at minute 50, `agent/merge.py`) | `experiments/`, `data/news/`, `data/earnings/`, `data/research/` |
+| `agent` + `agent-proxy` | `wf agent run --scheduled` | The research sessions, Sunday, Monday, Wednesday and Thursday evenings (Claude Code, headless) behind an egress allowlist | a clone of the repo, branches and pull requests, its trials (`experiments/`; `experiments/agent/` once the isolation is deployed) |
 | `dashboard` | `streamlit run …/dashboard.py` | The read-only UI | nothing |
 
 All times are US Eastern; the schedule is in the README.
@@ -45,6 +45,8 @@ configs/ + experiments/ ──► runner ──► Alpaca paper accounts (one pe
 data/live, data/collected, data/research, data/features/events,
 logs, experiments, reports, docs ──► dashboard (read-only)
 data/research (cut at the research cutoff) ──► agent ──► pull requests (a human merges)
+experiments/agent (its own registry and runs) ◄──► agent                                   built, waiting for merge and deployment
+experiments/agent/registry.db ◄── retrainer, hourly ──► experiments/registry.db            (new trials in; what it may know out)
 ```
 
 ## Packages
@@ -74,19 +76,24 @@ data/research (cut at the research cutoff) ──► agent ──► pull reques
   at the research cutoff either.
 - **Models are pinned.** Sleeves and shadows name an exact model version in `configs/`; retraining changes nothing until a person writes the new version there.
 - **Sleeves fail alone.** An error in one sleeve is alerted and the others still run. A sleeve that couldn't start tries again before its next job.
-- **One side opens a database.** SQLite locks don't cross the mount between Windows and the containers. Built, waiting for merge and deployment (`data/container.py`): outside a container
+- **One side opens a database.** SQLite locks don't cross the mount between Windows and the containers. Enforced since 2026-12-22 (`data/container.py`): outside a container
   offline work reads a private copy of the manifest, downloads are refused while a service's heartbeat is fresh, and `wf paper` with its order databases is refused (`halt` and `health` work
   everywhere). Not covered yet: `docs/ideas_backlog.md`, "Data and engineering, open".
-- **Missed jobs are alerted, not caught up** (`live/jobs.py`; built, waiting for merge and deployment). Each job has a latest start, 09:27 ET for the orders and 20:00 for the evening jobs.
+- **Missed jobs are alerted, not caught up** (`live/jobs.py`). Each job has a latest start, 09:27 ET for the orders and 20:00 for the evening jobs.
   At startup the runner checks today's orders, fill check, decision and end of day. A missed decision can be made by hand until 20:00 (`wf paper decide`), never a second time.
 - **Unhealthy means shown, not restarted.** Compose restarts a crashed service; one with an old heartbeat is only marked unhealthy.
 - **Every variant tried is counted** (diagnostic reruns and benchmarks are logged, not counted). Runs go through `research/runner.py` into the registry, so the deflated
   Sharpe knows how much was tried. The count is a lower bound: at least one engine run was never logged.
-  The deflated Sharpe is a label: nothing is blocked by it. Its approved successor, a yearly error budget, is not built yet ([proposal](multiple_testing_proposal.md)).
+  The deflated Sharpe is a label: nothing is blocked by it.
+- **One main test a study** (built, waiting for merge and deployment; SPEC §7.2, [proposal](multiple_testing_proposal.md)). A person registers it before it runs and pays from a yearly error budget; everything else is exploration and never a pass. The test removes exposure to SPY and adds a declared largest loss for rules with capped gains; whether that declaration is right, only the audit before a merge can check. Only a fixed strategy config tested with
+  `wf backtest --study` can lead to a promotion, after one look at its first 252 forward sessions since the pass (SPEC §8.3). A config gets that look once, under any name or start date.
 - **The holdout is the human's.** Research ends at the cutoff (today minus six months); the agent's data
-  is cut there physically (`data/research/`). The running version still shows, through today's asset lists, which stocks disappeared later;
-  the fix is built, waiting for merge and deployment, and leaves small gaps (SPEC §9.4).
+  is cut there physically (`data/research/`). What exists there follows from what was known by the cutoff (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found). The running agent can still read
+  `experiments/` and `logs/`; its own folder instead is built, waiting for merge and deployment. Small gaps remain (SPEC §9.4).
 - **Train the way you trade.** Live features are computed by the training code; a nightly parity check compares them.
+  Built, waiting for merge and deployment: it counts every difference and alerts only on those that matter (SPEC §3.5).
+- **The simulated copy of a sleeve must pay what the market would charge** (built, waiting for merge and deployment; SPEC §8.2). On IEX minute bars it prices orders against the whole market's estimated volume, not the small share IEX sees.
+  For daily sleeves the overnight move is shown apart from the fill against the open: only the second can be a cost.
 - **Protected paths** (`walkforward/tooling/protected_paths.py`): engine, metrics, evaluator, how runs are
   judged and counted, the cost calibration, `live/`, promotion gates, `configs/system.yaml`, CI and the agent's own
   guardrails. CI fails any agent pull request that touches them.

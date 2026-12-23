@@ -11,6 +11,7 @@ from streamlit.testing.v1 import AppTest
 
 from tests.costs.test_fills import intent, manager
 from tests.monitoring.conftest import NOW
+from tests.research.test_registry import finished, registered, returns
 from walkforward.config import SystemConfig, load_system_config
 from walkforward.engine.orders import Side
 from walkforward.live.brokers.base import LiveOrderKind
@@ -179,6 +180,8 @@ def test_leaderboard(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert "Global trial count now: 0" in texts(at)
     assert "older rows look too good" in texts(at)
     assert "blank means the run isn't linked to a study" in texts(at)
+    assert "0 of 200 points spent" in texts(at)
+    assert [i.value for i in at.info] == ["No main test registered yet."]
     assert len(at.dataframe[0].value) == 3
     assert "wf reproduce run-a" in texts(at)
     assert at.dataframe[0].value["run_at"].str.endswith(" ET").all()
@@ -190,9 +193,21 @@ def test_leaderboard(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert "wf reproduce" not in texts(study)
     row = study.dataframe[0].value.set_index("name").loc["odd_funds"]
     assert (row["spy_sharpe"], row["outcome"]) == (0.5, "Lead (only lowers risk)")
+    registry = Registry(wf_root / "experiments" / "registry.db")
+    registered(registry, "2027-01-05-gap")
+    registered(registry, "2027-01-06-dip", "dip_rule")
+    finished(registry, returns(1.0))
+    tests = page("leaderboard", wf_root, monkeypatch)
+    assert "6 of 200 points spent in 2027" in texts(tests)
+    assert tests.dataframe[0].value.set_index("study")["verdict"].to_dict() == {
+        "2027-01-05-gap": "lead", "2027-01-06-dip": "not run yet",
+    }  # fmt: skip
     (wf_root / "experiments" / "registry.db").unlink()
     empty = page("leaderboard", wf_root, monkeypatch)
-    assert [i.value for i in empty.info] == ["No research runs in the registry yet."]
+    assert [i.value for i in empty.info] == [
+        "No main test registered yet.",
+        "No research runs in the registry yet.",
+    ]
 
 
 def test_research(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:

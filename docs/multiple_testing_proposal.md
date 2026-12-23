@@ -1,10 +1,17 @@
 # Proposal: a multiple-testing rule that can be passed, but not by luck
 
-Written 2026-12-22 for the owner to decide. Nothing in the code or the configs has been changed.
+Written 2026-12-22 for the owner to decide, before anything in the code or the configs was changed.
 
 **Decision, 2026-12-22 (evening):** the owner approved both parts: the yearly error budget with one named main test a study (10% a year), and
-promotion on fixed check dates only, for strategies that have passed a study. Not built yet: it will be a separate change.
-The check dates themselves (section 7) are still to be fixed in it, before any challenger is judged.
+promotion on fixed check dates only, for strategies that have passed a study.
+
+**As built, 2026-12-22 (night), waiting for merge and deployment.** The rules as built are in [SPEC](SPEC.md) §7.2 and §8.3; the rest of this file is the proposal as it was written.
+- Main tests start on 2027-01-01. Only a person registers them (`wf study register`), with the declaration described at the top of [`journal.md`](journal.md).
+- A challenger is judged once, on exactly its first 252 sessions after its research pass was seen by the evening review. A config gets one look ever, under any name or start date. The question of the check dates (section 7) is settled that way.
+- Only a fixed strategy config tested with `wf backtest --study` can lead to a promotion. Models and walk-forward runs can't be main tests yet. No current shadow has a research pass, so none can be promoted.
+- **The chance of any false research pass is about 10% a year at most in the ordinary cases simulated, not counting large losses nobody declared.** Measured: about 3 to 4% a year for independent days, 5 to 6% at an autocorrelation of 0.10, 8 to 9% at 0.20. It is no proven limit. An audit found the first version too lenient: up to 2.4 times the paid rate when days depend on each other, far more for rare large losses. Since then the standard error is multiplied by 1.10, rules with capped gains must declare their largest loss (two days with it are added), returns booked over several days can't pass, and market exposure doesn't count as gain. A long sample now needs a t of about 3.62, 3.26 or 2.83 for 1, 3 or 10 points.
+- **The 5% for a false *confirmed* result belongs to a step that was not built** (a separate confirmation after the forward year). No such figure holds for the system as built.
+- **Benchmark:** SPY, or `cash` for a market-neutral strategy, declared beforehand with the risk premium it earns; exposure to SPY of the same or the previous day never counts as gain.
 
 ## Summary
 
@@ -14,9 +21,9 @@ The check dates themselves (section 7) are still to be fixed in it, before any c
   challenger never read it.
 - **The larger risk is elsewhere.** The promotion gate is checked every evening. In the simulation a useless challenger passes its confidence rule at
   some point within a year 36% of the time. (Its other checks lower that, and a shadow without a registered backtest can't be promoted at all.)
-- **Recommendation.** Each study names one main test before it runs and pays for it from a yearly budget of 200 points. The budget caps the chance of
-  *any* false research pass at **10% a calendar year**. A pass must then survive a year of paper trading, which brings a false *confirmed* result to
-  about **5% a year**. All 27,335 old trials stay on record, and none can become a pass afterwards.
+- **Recommendation.** Each study names one main test before it runs and pays for it from a yearly budget of 200 points. The budget aims at a chance of
+  *any* false research pass of **about 10% a calendar year at most in the ordinary cases simulated, not counting large losses nobody declared**. A pass must then survive a year of paper trading, which would bring a false *confirmed* result to
+  about **5% a year** (a step that was not built). All 27,335 old trials stay on record, and none can become a pass afterwards.
 - **What it can't do.** Small gains stay unprovable. A true Sharpe gain of 0.5 needs about 25 years of data even for one single test at the usual 5%
   level, and 0.3 needs about 69. Most honest results will read "undecided".
 
@@ -96,11 +103,20 @@ rules and 4,230 correlated trials, with a spread of 1.83 (real: 1.74) and a hurd
 | 6b cheated: the best rule named afterwards | 21.9% | as 6b | as 6b | as 6b |
 
 If all 60 studies spent 10 points the false rate would be 21.2%, but that is 600 points and the budget has 200. With the 200 points fully spent the
-rate can't exceed 10%, however the points are divided and however the studies are correlated.
+rate is about 10% a year at most in the ordinary cases simulated, not counting large losses nobody declared, however the points are divided.
+
+**This table describes the test before its error factor of 1.10.** The test as built makes fewer false passes and also has less power. Calculated for
+normal returns, 5, 10 and 20 years at gains of 0.3 / 0.5 / 1.0:
+
+| As built | 5 years | 10 years | 20 years |
+|---|---|---|---|
+| 1 point | 0 / 1 / 8% | 0 / 2 / 32% | 1 / 8 / 80% |
+| 3 points | 0 / 2 / 15% | 1 / 5 / 46% | 3 / 15 / 89% |
+| 10 points | 2 / 4 / 28% | 3 / 11 / 63% | 7 / 28 / 95% |
 
 What this shows:
 
-- Methods 5 and 6b have the same power, but 6b makes a third of the false passes: naming one test is what saves the budget.
+- Methods 5 and 6b (before the factor) have the same power, but 6b makes a third of the false passes: naming one test is what saves the budget.
 - Methods 2 and 3b are strict twice over. They ask for 95% certainty of beating the *luckiest* useless trial.
 - Naming the test afterwards triples the false rate, so the record made before the run is the whole protection.
 - No method finds a gain of 0.3, and none finds 0.5 reliably, even with 20 years.
@@ -121,7 +137,7 @@ and larger losses, above all when selling options, and then every method here is
 
 ## 4. Recommendation: one named test, paid from a yearly budget
 
-**Target: at most a 10% chance of any false research pass per calendar year, and about 5% for a false confirmed result.** The second figure holds
+**Target: about a 10% chance at most of any false research pass per calendar year in the ordinary cases simulated, not counting large losses nobody declared, and about 5% for a false confirmed result (a step that was not built).** The second figure holds
 because a useless idea has about an even chance of a positive year on new data (more for strategies with many small gains and rare large losses, such as selling options). Over five years that adds up to 41% and 23% for at least one if the years are independent (never more than 50% and 25%), so
 even a confirmed result is not certain.
 
@@ -131,7 +147,7 @@ even a confirmed result is not certain.
 |---|---|---|
 | Yearly error budget | 10% | A pass only opens the door to paper trading; no money is at risk yet |
 | Points a year | 200, each worth 0.05% | Room for about 65 studies at 3 points; unused points expire on 31 December |
-| Price of a study | 1, 3 or 10 points, chosen before the run | 1 needs t of 3.29, 3 need 2.97, 10 need 2.58. Few and well-founded studies get a fair chance |
+| Price of a study | 1, 3 or 10 points, chosen before the run | 1 needs t of 3.62, 3 need 3.26, 10 need 2.83 (with the error factor of 1.10; 3.29, 2.97 and 2.58 before the audit). Few and well-founded studies get a fair chance |
 | Main tests per study | 1 | Several main rules must split the points; everything else in the study can only be a lead |
 | Test | One-sided, on the daily gain over the benchmark named beforehand, after 1x costs, with errors that allow for five-day dependence | SPEC's trading horizon is up to five days |
 | Smallest sample | 252 sessions and 30 separate trades or event dates; with fewer than 100, t is judged with that number as the sample size | t is unreliable for rare trades |
@@ -182,20 +198,20 @@ sees only the stitched test windows.
 
 ## 5. How much evidence it takes
 
-Years of data for an 80% chance to pass. It is the same for a backtest and for paper trading:
+Years of data for an 80% chance to pass, with the error factor of 1.10 for the three priced tests. It is the same for a backtest and for paper trading:
 
 | True gain (annual Sharpe) | One single test at 5% | 10 points | 3 points | 1 point |
 |---|---|---|---|---|
-| 0.3 | 69 | 130 | 161 | 190 |
-| 0.5 | 25 | 47 | 58 | 68 |
-| 1.0 | 6 | 12 | 15 | 17 |
-| 2.0 | 2 | 3 | 4 | 4 |
+| 0.3 | 69 | 150 | 187 | 221 |
+| 0.5 | 25 | 54 | 67 | 80 |
+| 1.0 | 6 | 14 | 17 | 20 |
+| 2.0 | 2 | 3.4 | 4.2 | 5.0 |
 
 - **Paper trading can't prove a gain of 0.3 or 0.5 in a useful time.** One year shows a positive gain 62% of the time for a true 0.3 and 69% for 0.5,
   against 50% for a useless idea. The forward year catches broken strategies and false backtests; it is not proof.
 - It also rejects good ideas: about 31% of those with a true gain of 0.5, and 16% with 1.0.
 - **What does help is staying close to the benchmark.** If a strategy with SPY's volatility has a correlation of 0.9 with SPY, raising the Sharpe by 0.5
-  is a gain of about 1.1 per unit of tracking risk. That takes about 9 years with 10 points instead of 47. With a correlation of 0.5 there is no such help.
+  is a gain of about 1.1 per unit of tracking risk. That takes about 11 years with 10 points instead of 54. With a correlation of 0.5 there is no such help.
 - Longer histories and other markets help. More trades help only if they raise the Sharpe itself.
 
 ## 6. Code changes, for later

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import threading
+from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -31,8 +32,9 @@ from walkforward.live.brokers.sim import SimLiveBroker
 from walkforward.live.champion import Review
 from walkforward.live.guards import ModeGuardError
 from walkforward.live.promotion import SWING, ChampionState, Track, Verdict
-from walkforward.live.runner import LAST_TICK_KEY
+from walkforward.live.runner import EQUITY_START_KEY, LAST_TICK_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler, guarded
+from walkforward.live.shadow import replay
 from walkforward.monitoring.alerts import Alerter, FileSink
 from walkforward.secrets import Secrets
 
@@ -360,26 +362,53 @@ def test_promotion_swaps_the_champion_and_demotion_falls_back(svc, monkeypatch, 
     )
     passed = Verdict("bh2_shadow", True, [], {"p_pnl": 0.95, "p_sharpe": 0.93, "sessions": 45.0})
     keep = Verdict("bh", True, [], {}, champion=True)
-    model_ok = Verdict("ms", True, [], {})
-    review = Review(keep, [passed, model_ok], track, ["ms"])
-    monkeypatch.setattr(service.desk, "review", lambda champion: review)
-    out = service._promotion(date(2016, 6, 29))
+    weak = Verdict("weak", False, ["3 of 100 trades"], {})
+    also = Verdict("also", True, [], {})
+    looks = [
+        (replace(track, name=v.name, clock_key=f"key {v.name}", forward=pd.Series({"2016-06-28": 0.01})), v)
+        for v in (weak, passed, also)
+    ]
+    review = Review(keep, [weak, passed, also], looks, looks[1][0])
+    monkeypatch.setattr(service.desk, "review", lambda champion, judge: review)
+    registry = service.desk.registry
+    started = []
+
+    def start_clocks(on: date) -> None:
+        started.append(on)
+        for name in ("weak", "bh2_shadow", "also"):
+            registry.start_clock(name, f"key {name}", "r", on)
+
+    monkeypatch.setattr(service.desk, "start_clocks", start_clocks)
+    out = service._promotion(date(2016, 6, 20))  # an old session, run by hand
+    assert started == [date(2016, 6, 29)]  # its clock starts today all the same
     assert "PROMOTED bh2_shadow" in out
+    clocks = {name: registry.clock(name) for name in ("weak", "bh2_shadow", "also")}
+    assert {n: (c.passed, c.look_session, bool(c.judged_at)) for n, c in clocks.items()} == {
+        "weak": (False, "2016-06-28", True),
+        "bh2_shadow": (True, "2016-06-28", True),
+        "also": (True, "2016-06-28", True),
+    }
+    assert clocks["also"].reason == "passed every gate, but bh2_shadow did better"
+    assert "weak: judged" in alerts(service)
     new = service.sleeves[0]
     assert new is not old
     assert new.run.name == "bh2"
     assert not (old.dir / "strategy_state.pkl").exists()  # set aside for the old strategy
     state = ChampionState.load(tmp_path / "live" / "champion.yaml")
     assert state is not None
-    assert (state.name, state.strategy_config) == ("bh2_shadow", challenger)
+    assert (state.name, state.strategy_config, state.since) == ("bh2_shadow", challenger, date(2016, 6, 20))
     assert "champion changed" in alerts(service)
-    assert "ms: passes every promotion gate" in alerts(service)
     assert "promoted bh2_shadow over bh" in (tmp_path / "live" / "journal.md").read_text(encoding="utf-8")
     assert service.desk.registry.champion() == "r-2"
 
     # a bad run: demoted back to the previous champion, then to cash
     demote = Review(Verdict("bh", False, ["drawdown -20% beyond -15%"], {}, champion=True))
-    monkeypatch.setattr(service.desk, "review", lambda champion: demote)
+    monkeypatch.setattr(service.desk, "review", lambda champion, judge: demote)
+
+    def locked(on: date) -> None:
+        raise OSError("database is locked")
+
+    monkeypatch.setattr(service.desk, "start_clocks", locked)  # must not stop a demotion
     out = service._promotion(date(2016, 6, 30))
     assert "DEMOTED bh2_shadow -> bh" in out
     assert service.sleeves[0].run.name == "bh"
@@ -421,7 +450,7 @@ def test_parity_refreshes_the_cache_first(svc, monkeypatch) -> None:  # type: ig
 
     monkeypatch.setattr(scheduler, "historical_features", hist)
     monkeypatch.setattr(
-        scheduler, "check_parity", lambda live, h, tol: SimpleNamespace(ok=True, line=lambda: "ok")
+        scheduler, "check_parity", lambda live, h, tol, **kw: SimpleNamespace(alerts=[], line=lambda: "ok")
     )
     assert service._parity(s, session) == "ok"
     assert calls == ["refresh", "historical"]
@@ -669,3 +698,115 @@ def test_a_decision_by_hand_during_the_scheduled_one_keeps_the_orders(svc, monke
     service.decide()
     assert meanwhile == [{"bh": True}]
     assert [(s, state) for _, s, state in _orders(service)] == [("SPY", "new")]
+
+
+# ---------------------------------------------------------------- tracking and the day's opening prices
+def test_tracking_starts_from_the_equity_before_the_start(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """The sleeve earned 500 before its start: the replay starts with 100,500, so that is no gap."""
+    service, *_ = svc
+    s = service.sleeves[0]
+    s.oms.set_value(EQUITY_START_KEY, "100000.0")
+    seen: list[float | None] = []
+
+    def recorded(*a, starting_cash=None, **kw):  # type: ignore[no-untyped-def]
+        seen.append(starting_cash)
+        return replay(*a, starting_cash=starting_cash, **kw)
+
+    monkeypatch.setattr(scheduler, "replay", recorded)
+    service._tracking(s, date(2016, 6, 2))
+    rows = [("2016-05-27", 100_200.0), ("2016-05-31", 100_500.0), ("2016-06-01", 100_490.0)]
+    s.dir.mkdir(parents=True, exist_ok=True)
+    (s.dir / "equity.jsonl").write_text(
+        "".join(json.dumps({"session": d, "equity": e, "cash": e}) + "\n" for d, e in rows), encoding="utf-8"
+    )
+    line = service._tracking(s, date(2016, 6, 1))
+    assert seen == [100_000.0, 100_500.0]
+    assert "(gap -10)" in line
+
+
+def _decision(service: PaperService, day: str, kind: str = "decision") -> None:
+    """A decision without orders (or, `stale_bar`, one made too late to buy) on a daily bar."""
+    bar = pd.Timestamp(day, tz="America/New_York")
+    service.sleeves[0].oms.log_event(kind, **({"at": bar} if kind == "decision" else {"bar": bar}))
+
+
+def test_an_order_only_on_final_bars_is_alerted(svc) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc  # the paper sleeve decided to buy nothing, its replay buys SPY on its first session
+    _decision(service, "2016-06-01")
+    line = service._tracking(service.sleeves[0], date(2016, 6, 1))
+    assert "buy SPY: only on final bars" in line
+    assert "bh: order parity mismatch" in alerts(service)
+
+
+@pytest.mark.parametrize("cause", ["halt", "stop", "missed"])
+def test_no_decision_is_no_order_mismatch(svc, cause: str) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc
+    service.startup()
+    s = service.sleeves[0]
+    _decision(service, "2016-05-31")  # another session's doesn't count
+    if cause == "halt":
+        s.halt("daily loss")
+    elif cause == "stop":
+        s.dir.mkdir(parents=True, exist_ok=True)
+        (s.dir / "STOP").touch()
+    line = service._tracking(s, date(2016, 6, 1))
+    assert "orders not compared with the replay: no decision on 2016-06-01" in line
+    assert {"halt": "halted: daily loss", "stop": "STOP exists", "missed": "missed, or not made yet"}[
+        cause
+    ] in line
+    assert "order parity mismatch" not in alerts(service)
+
+
+def test_a_decision_after_the_evening_job_is_no_order_mismatch(svc) -> None:  # type: ignore[no-untyped-def]
+    """As on 2026-12-22: the summary at 16:30, the decision at 16:42. The next evening compares its own
+    session only, when both sides hold SPY or have just ordered it."""
+    service, clock, broker = svc
+    service.startup()
+    s, day = service.sleeves[0], date(2016, 6, 1)
+    at(clock, broker, utc(day, 16, 30))
+    assert "no decision on 2016-06-01 (missed, or not made yet)" in service._tracking(s, day)
+    at(clock, broker, utc(day, 16, 42))
+    assert s.decide(day) == 1
+    assert "not compared" not in service._tracking(s, day)
+    assert "order parity mismatch" not in alerts(service)
+
+
+def test_a_bar_seen_too_late_to_buy_is_not_compared(svc) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc
+    service.startup()
+    for day in ("2016-05-31", "2016-06-01"):
+        _decision(service, day)
+    s = service.sleeves[0]
+    assert len(service._decided_bars(s, date(2016, 6, 1))) == 1
+    _decision(service, "2016-06-01", "stale_bar")
+    assert service._decided_bars(s, date(2016, 6, 1)) == set()
+
+
+def test_purchases_on_bars_without_a_decision_are_counted(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """An intraday sleeve halted at noon: its replay's later purchases are named in the summary, no alert."""
+    service, *_ = svc
+    service.startup()
+    monkeypatch.setattr(service, "_decided_bars", lambda s, d: {pd.Timestamp("2016-06-01 10:00", tz="UTC")})
+    line = service._tracking(service.sleeves[0], date(2016, 6, 1))
+    assert "1 purchases of the replay not compared: the sleeve made no decision in time" in line
+    assert "order parity mismatch" not in alerts(service)
+
+
+def test_opening_prices_in_the_summary(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    at(clock, broker, utc(date(2016, 6, 28), 16, 20))
+    service.decide()
+    at(clock, broker, utc(date(2016, 6, 29), 9, 20))
+    service.submit()
+    broker.process({"SPY": 200.1})  # decided and opened at 200: 5 bps against the open
+    at(clock, broker, utc(date(2016, 6, 29), 16, 30))
+    assert "1 order: overnight move +0.0 bps (the market, not a cost), filled +5.0 bps against the open" in (
+        service.end_of_day()
+    )
+
+    def broken(*a: object, **kw: object) -> None:
+        raise OSError("disk")
+
+    monkeypatch.setattr(service.ctx.cache, "get_bars", broken)
+    assert service._opens(["SPY"], date(2016, 6, 29)) == {}

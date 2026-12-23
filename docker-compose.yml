@@ -85,7 +85,10 @@ services:
     restart: unless-stopped
 
   # The research agent (SPEC §9.3, §9.4): weekly headless Claude Code runs in its own clone.
-  # Data: only data/research (cut at the research cutoff) and the registry. Network: an internal
+  # Data: only data/research (cut at the research cutoff) and experiments/agent, its own results. Launcher and
+  # agent are one user in one container, so what is mounted for one is readable by the other: never mount
+  # experiments/, logs/ or data/ here. The retrainer merges the trials into experiments/registry.db every
+  # hour and writes what the agent may know of it back (walkforward/agent/merge.py). Network: an internal
   # network with no route out; the agent-proxy allowlist (Anthropic, GitHub, Discord) is the only
   # way to the internet. Environment: only the variables below, never the whole .env (broker keys
   # and the rest stay out). `make agent-up`.
@@ -116,9 +119,9 @@ services:
     volumes:
       - agent-clone:/work/WalkForward
       - ./data/research:/work/WalkForward/data          # the agent's only data
-      - ./experiments:/work/WalkForward/experiments     # registry: every trial is counted
-      - ./experiments:/app/experiments                  # the launcher's budget gate and run log
-      - ./logs:/app/logs
+      - ./experiments/agent:/work/WalkForward/experiments   # its own registry and runs
+      - ./experiments/agent:/app/experiments            # the same: the launcher's budget gate and run log
+      - ./experiments/agent/logs:/app/logs              # the launcher's alerts and raw outputs
       - ./agent:/app/agent:ro                           # its instructions, settings and prompts
     command: ["wf", "agent", "run", "--scheduled", "--workdir", "/work/WalkForward", "--root", "/app/agent",
               "--clone-url", "https://github.com/Brandon-Allshouse/WalkForward.git"]

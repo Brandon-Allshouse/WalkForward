@@ -149,7 +149,23 @@ research:                  # evaluation and robustness thresholds (SPEC §7, §1
   top_days_max_share: 0.5           # flag if the best 5 days make over half the profit
   min_positive_month_share: 0.5
   plateau_min_ratio: 0.5            # neighbouring parameters keep at least half the best Sharpe
-  min_deflated_sharpe: 0.95
+  min_deflated_sharpe: 0.95         # not used any more: the deflated Sharpe is information only (SPEC §7.2)
+
+study_budget:              # one named main test a study, paid before it runs (SPEC §7.2; owner, 2026-12-22)
+  start: 2027-01-01                 # change the settings only on 1 January, with a written reason
+  points_per_year: 200              # 200 x 0.05% = about 10% a year at most for any false pass in the ordinary
+  point_probability: 0.0005         # cases simulated, not counting large losses nobody declared
+  prices: [1, 3, 10]                # needs a gain of about 3.62, 3.26 or 2.83 standard errors
+  min_sessions: 252
+  min_events: 30                    # separate trades or event dates
+  full_events: 100                  # with fewer, t is judged with that number as the sample size
+  lags: 5                           # the standard error allows for five sessions of dependence ...
+  error_factor: 1.10                # ... and is widened by 10%: it is too small when days depend on each other
+  rare_loss_sessions: 2             # capped gains: this many days with the declared largest loss are added
+  max_autocorrelation: 0.40         # above it, returns aren't marked to market daily: no pass
+  market: SPY                       # exposure to it never counts as gain
+  edge_days: 10                     # calendar days the sample may start late or end early
+  required_bars: [cost_stress]      # every study must also be profitable at 2x costs
 
 paper:                     # paper trading (SPEC §8, §12.2); times are America/New_York
   state_dir: data/live     # OMS databases, strategy state, decisions, shadow results (git-ignored)
@@ -166,7 +182,10 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
   stale_bar_seconds: 180   # intraday: no trading if the newest bar is older than this
   cancel_confirm_seconds: 5   # intraday: wait for cancels (e.g. a stop) before the next order in that symbol
   max_clock_drift_seconds: 5.0
-  parity_tolerance: 1.0e-9
+  parity_tolerance: 1.0e-9 # every difference beyond this is counted in the summary ...
+  parity_alert_bps: 5.0    # ... but alerts only if a price is off by more than this: trades reported late move
+                           # an ETF's minute bar by up to 3.5 bps (2026-12-17 to 22), about its default cost
+  parity_alert_sd: 0.25    # ... or a signal by more than this share of its own spread (late trades: up to 0.14)
   sleeves:
     - name: xs_reversal_long          # the champion: best baseline (milestone 3), main paper account
       strategy_config: configs/strategies/xs_reversal.yaml
@@ -257,8 +276,8 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
     champion_sleeve: xs_reversal_long
     state_file: data/live/champion.yaml   # the current champion's strategy (overrides the sleeve's config)
     cash_config: configs/strategies/cash.yaml  # demoted with no previous champion: close everything
-    min_weeks_intraday: 4
-    min_weeks_swing: 8
+    look_sessions: 252     # one look, on exactly the first 252 forward sessions after its research pass
+    min_overlap: 0.95      # share of those sessions the champion's account must have too
     min_trades: 100
     confidence: 0.90       # block-bootstrap confidence that the challenger beats the champion (P&L and Sharpe)
     range_low: 0.05        # forward Sharpe inside the 5th-95th percentile of its backtest's, same length

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -266,3 +266,44 @@ def test_orders_fills_and_events_are_logged(
         ("WARNING", 'reconcile: {"ok": false, "summary": "mismatch"}'),
     ]
     assert len(m.events("decision")) == 2
+
+
+# ---------------------------------------------------------------- the time of a fill
+def _view(m: OrderManager, cid: str, qty: float, price: float, **kw: object) -> BrokerOrder:
+    """The broker's answer for an order of 10 shares with `qty` filled at an average `price`."""
+    o = m.get(cid)
+    assert o is not None
+    state = OrderState.FILLED if qty >= o.quantity else OrderState.PARTIALLY_FILLED
+    fields: dict[str, object] = {"state": state, "filled_quantity": qty, "filled_avg_price": price, **kw}
+    return BrokerOrder(cid, "b", o.symbol, o.side, o.quantity, **fields)  # type: ignore[arg-type]
+
+
+def test_a_fill_has_the_brokers_time_and_parts_keep_their_own(tmp_path: Path, broker: SimLiveBroker) -> None:
+    """4 shares after 61 s, noticed after 5 minutes; the other 6 after 6:20, noticed after 15 minutes."""
+    clock = [T0]
+    m = OrderManager(tmp_path / "t.sqlite", broker, sleeve="s", strategy_version="v", now=lambda: clock[0])
+    cid = m.submit(intent()).client_order_id
+    first, second = T0 + timedelta(seconds=61), T0 + timedelta(minutes=6, seconds=20)
+    clock[0] = T0 + timedelta(minutes=5)
+    m.apply(_view(m, cid, 4, 100.0, filled_at=first))
+    m.apply(_view(m, cid, 4, 100.0, filled_at=first))  # seen again: no second fill
+    clock[0] = T0 + timedelta(minutes=15)
+    m.apply(_view(m, cid, 10, 100.6, filled_at=second))
+    assert [(f.quantity, f.at) for f in m.fills()] == [(4, first), (6, second)]
+    assert m.fills()[1].price == pytest.approx(101.0)  # (10 x 100.6 - 4 x 100) / 6
+    assert m.expected_positions() == {"A": 10}
+    m.close()
+
+
+@pytest.mark.parametrize("filled_at", [None, T0 - timedelta(days=1), T0 + timedelta(days=1)])
+def test_a_missing_or_impossible_fill_time_is_ours(
+    tmp_path: Path, broker: SimLiveBroker, filled_at: datetime | None
+) -> None:
+    clock = [T0]
+    m = OrderManager(tmp_path / "t.sqlite", broker, sleeve="s", strategy_version="v", now=lambda: clock[0])
+    cid = m.submit(intent()).client_order_id
+    clock[0] = T0 + timedelta(minutes=5)
+    # `updated_at` moves with cancels too, so it is never used
+    m.apply(_view(m, cid, 10, 100.0, filled_at=filled_at, updated_at=T0 + timedelta(minutes=1)))
+    assert [f.at for f in m.fills()] == [clock[0]]
+    m.close()

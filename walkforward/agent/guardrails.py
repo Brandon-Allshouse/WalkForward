@@ -41,19 +41,30 @@ def limits_for(cfg: AgentConfig, mode: Mode) -> AgentRunLimits:
     return cfg.weekly if mode == "weekly" else cfg.triage
 
 
+def _this_month(registry: Registry, now: datetime) -> pd.DataFrame:
+    """This month's runs. The agent's process can write this table: a date that is later or unreadable
+    counts as this month's, so that it can't hide a run."""
+    runs = registry.agent_runs()
+    at = pd.to_datetime(runs["started_at"], utc=True, format="ISO8601", errors="coerce")
+    first = pd.Timestamp(now).tz_convert("UTC").normalize().replace(day=1)
+    return runs[~(at < first)]
+
+
 def triage_runs(registry: Registry, now: datetime) -> int:
     """Event-triggered runs this month that actually ran."""
-    runs = registry.agent_runs()
-    if runs.empty:
-        return 0
-    at = pd.to_datetime(runs["started_at"], utc=True, format="ISO8601")
-    mine = (runs["mode"] == "triage") & (runs["outcome"] != "skipped")
-    return int((mine & (at.dt.year == now.year) & (at.dt.month == now.month)).sum())
+    runs = _this_month(registry, now)
+    return int(((runs["mode"] == "triage") & (runs["outcome"] != "skipped")).sum())
+
+
+def month_spend(registry: Registry, cfg: AgentConfig, now: datetime) -> float:
+    """This month's cost: a negative one is 0, an unreadable one uses up the budget."""
+    cost = pd.to_numeric(_this_month(registry, now)["cost_usd"], errors="coerce")
+    return float(cost.fillna(cfg.monthly_budget_usd).clip(lower=0).sum())
 
 
 def budget_gate(registry: Registry, cfg: AgentConfig, mode: Mode, now: datetime) -> Gate:
     cap = limits_for(cfg, mode).max_budget_usd
-    spend = registry.agent_spend(now.year, now.month)
+    spend = month_spend(registry, cfg, now)
 
     def gate(ok: bool, reason: str) -> Gate:
         return Gate(ok, reason, spend, cfg.monthly_budget_usd, cap)

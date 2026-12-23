@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -244,6 +245,12 @@ def test_parse_order_states() -> None:
     assert parse_order(order_json(status="expired")).state is OrderState.EXPIRED
     with pytest.raises(ValueError, match="unknown Alpaca order status"):
         parse_order(order_json(status="mystery"))
+
+
+def test_parse_order_fill_time() -> None:
+    filled = parse_order(order_json(status="filled", filled_at="2027-01-04T14:30:01.234567Z"))
+    assert filled.filled_at == datetime(2027, 1, 4, 14, 30, 1, 234567, tzinfo=UTC)
+    assert parse_order(order_json(filled_at=None)).filled_at is None
 
 
 def test_format_price() -> None:

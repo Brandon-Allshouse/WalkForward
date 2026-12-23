@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import ClassVar
 
 import pytest
+from apscheduler.events import EVENT_JOB_MISSED, JobExecutionEvent
 from typer.testing import CliRunner
 
 from walkforward.agent import cli
@@ -112,6 +113,24 @@ def test_run_that_cannot_start(service, tmp_path: Path) -> None:  # type: ignore
     )
 
 
+def test_no_session_is_lost_without_an_alert(service, tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    def broken(*_: object, **__: object) -> None:
+        raise OSError("disk gone")
+
+    alerts = tmp_path / "logs" / "alerts.log"
+    with monkeypatch.context() as m:
+        m.setattr(FakeRunner, "run", broken)
+        assert runner.invoke(app, ["agent", "run"]).exit_code == 1
+    text = alerts.read_text(encoding="utf-8")
+    assert "agent weekly run failed" in text
+    assert "OSError: disk gone" in text
+    sched = cli.build_agent_scheduler(service, lambda: None)
+    sched._dispatch_event(
+        JobExecutionEvent(EVENT_JOB_MISSED, "weekly", "default", datetime(2027, 1, 3, 20, tzinfo=UTC))
+    )
+    assert "agent weekly run missed" in alerts.read_text(encoding="utf-8")
+
+
 def test_scheduled_service(service, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
     FakeRunner.fail = True  # a failing run must not stop the service
 
@@ -153,6 +172,16 @@ def test_clone_url_resets_only_a_separate_workdir(service, tmp_path: Path, monke
     refused = runner.invoke(app, ["agent", "run", "--clone-url", url])  # --workdir . is this folder
     assert refused.exit_code == 2
     assert "not this folder" in refused.output
+    waits: list[float] = []
+    monkeypatch.setattr("walkforward.agent.cli.time.sleep", waits.append)
+    unseeded = runner.invoke(app, ["agent", "run", "--clone-url", url, "--workdir", "clone"])
+    assert unseeded.exit_code == 1  # without the main registry's history: no spend, too few trials
+    assert "the merge job has not run yet" in unseeded.output
+    assert not (tmp_path / "r.db").exists()
+    assert "could not start" in (tmp_path / "logs" / "alerts.log").read_text(encoding="utf-8")
+    assert waits == [cli.HISTORY_WAIT_SECONDS] * (cli.HISTORY_TRIES - 1)
+    answers = iter(["not yet", None, None, None])  # the retrainer finishes while the launcher waits
+    monkeypatch.setattr(cli, "history_problem", lambda path, now: next(answers))
     FakeRunner.prepared.clear()
     assert runner.invoke(app, ["agent", "run", "--clone-url", url, "--workdir", "clone"]).exit_code == 0
     assert runner.invoke(app, ["agent", "run"]).exit_code == 0
@@ -162,3 +191,19 @@ def test_clone_url_resets_only_a_separate_workdir(service, tmp_path: Path, monke
     monkeypatch.setattr(cli, "refresh_clone", lambda path, u: calls.append((path, u)))
     FakeRunner.prepared[0](Path("clone"))
     assert calls == [(Path("clone"), url)]
+
+
+def test_merge_by_hand(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    system = _service_system(tmp_path)
+    monkeypatch.setattr(cli, "_system", lambda: system)
+    monkeypatch.delenv("WF_IN_CONTAINER", raising=False)
+    refused = runner.invoke(app, ["agent", "merge"])
+    assert refused.exit_code == 2
+    assert "use a container" in refused.output
+    monkeypatch.setenv("WF_IN_CONTAINER", "1")
+    Registry(tmp_path / "r.db")
+    done = runner.invoke(app, ["agent", "merge"])
+    assert done.exit_code == 0, done.output
+    assert "agent registry merged: nothing new" in done.output
+    Registry(tmp_path / "agent" / "registry.db").record_promotion("promote", "mine")
+    assert runner.invoke(app, ["agent", "merge"]).exit_code == 1

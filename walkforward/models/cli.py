@@ -15,8 +15,11 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 import typer
+from apscheduler.triggers.combining import OrTrigger
 from apscheduler.triggers.cron import CronTrigger
+from apscheduler.triggers.date import DateTrigger
 
+from walkforward.agent.merge import merge_now
 from walkforward.agent.snapshot import snapshot_now
 from walkforward.config import SystemConfig, load_system_config
 from walkforward.data import service
@@ -40,6 +43,8 @@ from walkforward.secrets import load_secrets
 features_app = typer.Typer(help="Feature store and ablation.", no_args_is_help=True)
 
 JOB_GRACE_SECONDS = 3600  # the retrain and the snapshot may start this much late
+MERGE_MINUTE = 50  # of every hour: ten minutes before the agent's sessions, which start on the hour
+MERGE_GRACE_SECONDS = 86_400  # behind a long retrain it waits; only the last of the waiting ones runs
 
 _USER_ERRORS = (CacheMissError, FileNotFoundError, KeyError, ValueError)
 
@@ -240,6 +245,12 @@ def retrain_cmd(
     def snapshot_job() -> None:
         typer.echo(snapshot_now(system, _today()).line())
 
+    def merge_job() -> None:
+        report = merge_now(system, _local_today(system))
+        typer.echo(report.line())
+        if report.problems:  # raised here, the scheduler alerts them
+            raise RuntimeError("; ".join(report.problems))
+
     refresh = load_refresh_config()
 
     def refresh_job() -> None:
@@ -253,11 +264,12 @@ def retrain_cmd(
     logging.getLogger(jobs.__name__).setLevel(logging.INFO)  # one line per job with its duration
     alert = _alerter(system).warn
     sched = build_retrain_scheduler(
-        system, job, snapshot_job, refresh_job if refresh.enabled else None, refresh, alert
+        system, job, snapshot_job, refresh_job if refresh.enabled else None, refresh, alert, merge_job
     )
     typer.echo(
         f"retrainer running: {len(configs)} config(s), first {system.retrain.weekday} of each month; "
-        f"research snapshot nightly at {system.agent.snapshot_hour:02d}:00"
+        f"research snapshot nightly at {system.agent.snapshot_hour:02d}:00; "
+        "agent registry merged hourly"
         + (f"; news/earnings refresh {refresh.day_of_week} {refresh.time}" if refresh.enabled else "")
     )
     try:
@@ -273,11 +285,13 @@ def build_retrain_scheduler(
     refresh_job: Callable[[], object] | None = None,
     refresh: DataRefreshConfig | None = None,
     alert: jobs.Alert | None = None,
+    merge_job: Callable[[], object] | None = None,
 ) -> jobs.ServiceScheduler:
     """Monthly retraining; with `snapshot_job`, also the agent's nightly research snapshot (§9.4); with
-    `refresh_job`, the news/earnings refresh on `refresh`'s schedule (`configs/data_refresh.yaml`).
-    One worker: a retrain, a snapshot and a refresh never run at once. `alert` hears of failed and missed
-    jobs."""
+    `refresh_job`, the news/earnings refresh on `refresh`'s schedule (`configs/data_refresh.yaml`);
+    with `merge_job`, the merge at the start and every hour of the agent's registry (`agent/merge.py`).
+    One worker: a retrain, a snapshot, a refresh and a merge never run at once. `alert` hears of failed
+    and missed jobs."""
     r, tz = system.retrain, system.paper.timezone
     sched = jobs.ServiceScheduler("retrainer", tz, alert)
     trigger = CronTrigger(day="1-7", day_of_week=r.weekday, hour=r.hour, minute=0, timezone=tz)
@@ -289,4 +303,8 @@ def build_retrain_scheduler(
         rc = refresh or DataRefreshConfig()
         when = CronTrigger(day_of_week=rc.day_of_week, hour=rc.hour, minute=rc.minute, timezone=tz)
         sched.add("data_refresh", refresh_job, when, grace=rc.misfire_grace_minutes * 60)
+    if merge_job is not None:
+        start = DateTrigger(datetime.now(ZoneInfo(tz)))  # and once now: the agent waits for a recent merge
+        hourly = CronTrigger(minute=MERGE_MINUTE, timezone=tz)
+        sched.add("agent_merge", merge_job, OrTrigger([start, hourly]), grace=MERGE_GRACE_SECONDS)
     return sched

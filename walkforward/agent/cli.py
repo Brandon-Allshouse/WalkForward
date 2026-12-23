@@ -2,6 +2,7 @@
 
 wf agent budget        this month's spend against the hard budget, and the gate for the next run (§9.5)
 wf agent snapshot      refresh data/research: data cut at the research cutoff, the agent's only data (§9.4)
+wf agent merge         join the agent's own registry to the main one, and refresh what it may know (§9.4)
 wf agent run [--mode]  one budget-gated headless run now (weekly research or triage) (§9.3)
 wf agent run --scheduled   the agent container's service: research runs on agent.weekday/hour
 wf agent settings      write agent/settings.json: deny rules from the protected-path list (§9.4)
@@ -11,6 +12,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import time
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from pathlib import Path, PurePosixPath
@@ -19,19 +21,25 @@ from zoneinfo import ZoneInfo
 
 import pandas as pd
 import typer
+from apscheduler.events import EVENT_JOB_MISSED, JobExecutionEvent
 from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 from dotenv import dotenv_values
 
 from walkforward.agent.clone import refresh_clone
 from walkforward.agent.guardrails import budget_gate
+from walkforward.agent.merge import history_problem, merge_now
 from walkforward.agent.runner import AgentResult, AgentRunner, AgentSetupError
 from walkforward.agent.settings import write_settings
 from walkforward.agent.snapshot import snapshot_now
 from walkforward.config import SystemConfig, load_system_config
+from walkforward.data.container import in_container
 from walkforward.monitoring.alerts import build_alerter
 from walkforward.research.registry import Registry
 from walkforward.secrets import load_secrets
+
+HISTORY_TRIES = 10  # after a restart the retrainer may still be merging
+HISTORY_WAIT_SECONDS = 30.0
 
 agent_app = typer.Typer(help="Budget-gated research agent.", no_args_is_help=True)
 
@@ -53,6 +61,19 @@ def snapshot() -> None:
     """Refresh the agent's data folder: everything cut at the research cutoff (incremental)."""
     system = _system()
     typer.echo(snapshot_now(system, _today(system)).line())
+
+
+@agent_app.command("merge")
+def merge() -> None:
+    """Merge the agent's registry into the main one now (the retrainer does it every hour)."""
+    if not in_container():  # Windows and the containers don't share SQLite locks (data/container.py)
+        typer.echo("error: use a container: docker compose run --rm cli agent merge", err=True)
+        raise typer.Exit(2)
+    system = _system()
+    report = merge_now(system, _today(system))
+    typer.echo(report.line())
+    if report.problems:
+        raise typer.Exit(1)
 
 
 @agent_app.command("budget")
@@ -92,18 +113,34 @@ def _alert(system: SystemConfig, r: AgentResult) -> None:
         alerter.warn(f"agent {r.mode} run: {r.outcome}", r.line())
 
 
+def _wait_for_history(registry: Path) -> None:
+    """In its own clone the agent has its own registry: without the main one's history, the spend and the
+    trial count would be too low."""
+    for left in reversed(range(HISTORY_TRIES)):
+        problem = history_problem(registry, _now())
+        if problem is None:
+            return
+        if left:
+            time.sleep(HISTORY_WAIT_SECONDS)
+    raise AgentSetupError(problem)
+
+
 def _run_once(
     system: SystemConfig, mode: Literal["weekly", "triage"], workdir: Path, root: Path, clone_url: str | None
 ) -> None:
-    runner = AgentRunner(
-        system.agent, Registry(system.research.registry), root=root, environ=_environ(),
-        prepare=(lambda path: refresh_clone(path, clone_url)) if clone_url else None,
-    )  # fmt: skip
     try:
+        if clone_url:  # before the registry is opened: that would create a missing one, empty
+            _wait_for_history(system.research.registry)
+        runner = AgentRunner(
+            system.agent, Registry(system.research.registry), root=root, environ=_environ(),
+            prepare=(lambda path: refresh_clone(path, clone_url)) if clone_url else None,
+        )  # fmt: skip
         result = runner.run(mode, cwd=workdir)
-    except AgentSetupError as exc:
+    except Exception as exc:  # whatever it is, no session is lost without an alert
+        known = isinstance(exc, AgentSetupError)
         build_alerter(load_secrets(), system.paper.logs_dir).warn(
-            f"agent {mode} run could not start", str(exc)
+            f"agent {mode} run {'could not start' if known else 'failed'}",
+            str(exc) if known else f"{type(exc).__name__}: {exc}",
         )
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(1) from exc
@@ -112,10 +149,16 @@ def _run_once(
 
 
 def build_agent_scheduler(system: SystemConfig, job: Callable[[], object]) -> BlockingScheduler:
+    def missed(event: JobExecutionEvent) -> None:
+        build_alerter(load_secrets(), system.paper.logs_dir).warn(
+            "agent weekly run missed", f"due {event.scheduled_run_time}: the computer slept or was busy"
+        )
+
     a, tz = system.agent, system.paper.timezone
     sched = BlockingScheduler(timezone=tz)
     trigger = CronTrigger(day_of_week=a.days, hour=a.hour, minute=0, timezone=tz)
     sched.add_job(job, trigger, id="weekly", max_instances=1, coalesce=True, misfire_grace_time=3600)
+    sched.add_listener(missed, EVENT_JOB_MISSED)
     return sched
 
 

@@ -8,6 +8,10 @@ Tables:
   walk-forward windows (`counted = 1`). Diagnostic reruns (2x costs, delay test) are logged with
   `counted = 0`: they don't widen the search. The counted total is the deflated Sharpe's N.
 - `holdout_queries`, `model_versions`, `promotions`: written from milestones 5 and 6 on.
+- `studies`: each study's one main test, registered and paid for before it runs (SPEC §7.2), and
+  `study_results`: its one result, stored together with its run. Rows can't be changed or deleted. Runs
+  without a registration are exploration: counted as trials, never a research pass.
+- `challenger_clocks`: when each challenger's forward year started, and its one look (SPEC §8.3).
 """
 
 from __future__ import annotations
@@ -17,11 +21,24 @@ import sqlite3
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
+from itertools import pairwise
 from pathlib import Path
 from typing import Any
 
+import numpy as np
 import pandas as pd
+from pydantic import Field, model_validator
+
+from walkforward.config import StrictModel, StudyBudgetConfig
+from walkforward.data.calendar import MarketCalendar
+from walkforward.research.deflated_sharpe import (
+    GainTest,
+    gain_test,
+    largest_autocorrelation,
+    without_market,
+    without_rounding,
+)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
@@ -104,7 +121,68 @@ CREATE TABLE IF NOT EXISTS promotions (
     previous_run_id TEXT NOT NULL DEFAULT '',
     reason TEXT NOT NULL DEFAULT ''
 );
-"""
+CREATE TABLE IF NOT EXISTS studies (
+    study TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    author TEXT NOT NULL,
+    git_commit TEXT NOT NULL,
+    main_test TEXT NOT NULL UNIQUE,
+    benchmark TEXT NOT NULL,
+    points INTEGER NOT NULL,
+    alpha REAL NOT NULL,
+    config_hash TEXT NOT NULL DEFAULT '',
+    declaration_json TEXT NOT NULL,
+    rules_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS study_results (
+    study TEXT PRIMARY KEY,
+    created_at TEXT NOT NULL,
+    run_id TEXT NOT NULL,
+    t REAL NOT NULL,
+    p_value REAL NOT NULL,
+    sessions INTEGER NOT NULL,
+    events INTEGER NOT NULL,
+    verdict TEXT NOT NULL,
+    reasons_json TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS challenger_clocks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    clock_key TEXT NOT NULL,
+    run_id TEXT NOT NULL,
+    since TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    judged_at TEXT NOT NULL DEFAULT '',
+    look_session TEXT NOT NULL DEFAULT '',
+    passed INTEGER,
+    reason TEXT NOT NULL DEFAULT ''
+);
+""" + "".join(
+    # A changed trigger needs a new name (IF NOT EXISTS keeps the old one), and the agent's own registry must
+    # be deleted right after a merge: the merge refuses a file whose triggers differ from these.
+    f"CREATE TRIGGER IF NOT EXISTS {table}_no_{action.lower()} BEFORE {action} ON {table} {when}"
+    f"BEGIN SELECT RAISE(ABORT, '{table}: a record can''t be changed or deleted'); END;\n"
+    for table, action, when in (
+        ("studies", "UPDATE", ""),
+        ("studies", "DELETE", ""),
+        ("study_results", "UPDATE", ""),
+        ("study_results", "DELETE", ""),
+        # INSERT OR REPLACE deletes the old row without asking the triggers above
+        (
+            "studies",
+            "INSERT",
+            "WHEN EXISTS (SELECT 1 FROM studies WHERE study = NEW.study OR main_test = NEW.main_test) ",
+        ),
+        ("study_results", "INSERT", "WHEN EXISTS (SELECT 1 FROM study_results WHERE study = NEW.study) "),
+        ("challenger_clocks", "UPDATE", "WHEN OLD.judged_at != '' "),
+        ("challenger_clocks", "DELETE", ""),
+    )
+)
+
+RESEARCH_PASS, LEAD, UNDECIDED = "research pass", "lead", "undecided"
+OLD_CHECK = "deflated_sharpe"  # a pass/fail check until 2026-12-22; stored in older runs, no longer tallied
+CALENDAR = MarketCalendar()  # a main test has one return for each of its sessions
+CASH = "cash"  # the benchmark of a main test against T-bill returns, whose own Sharpe ratio says nothing
 
 RUN_KINDS = ("backtest", "walk_forward", "reproduce")
 TRIAL_KINDS = ("backtest", "sweep", "walk_forward_train", "walk_forward_test", "diagnostic")
@@ -190,6 +268,175 @@ class ModelVersionRecord:
     created_at: str = field(default_factory=_now)
 
 
+class MainTest(StrictModel):
+    """A study's one main test, as declared in its journal entry (the `main_test` block) before it runs.
+
+    Its returns must be marked to market every day: a trade held for k days books each day's change, never
+    its k-day return on every day (or on one)."""
+
+    name: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.\-]*$")  # the run's name; new to the registry
+    rule: str = Field(min_length=1)  # what is traded, in one line
+    test: str = Field(min_length=1)  # what the one-sided p-value is about: which gain, over which days
+    benchmark: str = Field(min_length=1)  # SPY, or `cash` for a strategy without market exposure
+    # Required with `cash`: the premium its trades naturally earn (bonds, sold volatility, ...), or why none.
+    # The code removes exposure to SPY only; the audit judges the rest
+    risk_premium: str | None = Field(default=None, min_length=1)
+    points: int
+    start: date  # first and last day of the sample; for walk-forward parameters the test windows only
+    end: date
+    bars: tuple[str, ...] = Field(min_length=1)  # checks that must hold as well, by name
+    data_seen: str = Field(min_length=1)  # what related work has already looked at
+    capped_gain: bool  # true: a trade can lose far more than it can gain (short options or volatility, carry)
+    # Then required: the largest plausible loss (not the largest seen) with everything open at once, as a
+    # share of the account
+    largest_loss: float | None = Field(default=None, gt=0, le=1)
+    config: Path | None = None  # a strategy config: the test is then `wf backtest --study`, and only such
+    # a study can lead to a promotion
+
+    @model_validator(mode="after")
+    def _consistent(self) -> MainTest:
+        if self.end <= self.start:
+            raise ValueError("the sample must end after it starts")
+        if len(set(self.bars)) < len(self.bars) or OLD_CHECK in self.bars:
+            raise ValueError(f"bars must be different checks, without {OLD_CHECK}")
+        if self.capped_gain != (self.largest_loss is not None):
+            raise ValueError("largest_loss: needed with capped_gain: true, and only then")
+        if self.benchmark != CASH and self.benchmark.strip().lower() == CASH:
+            raise ValueError(f"write the benchmark as `{CASH}`")
+        if (self.benchmark == CASH) != (self.risk_premium is not None):
+            raise ValueError(f"risk_premium: needed with benchmark: {CASH}, and only then")
+        return self
+
+
+@dataclass(frozen=True)
+class StudyResult:
+    """The verdict on a main test: a research pass needs its p-value within `alpha` and every bar."""
+
+    study: str
+    run_id: str
+    t: float
+    p_value: float
+    alpha: float
+    sessions: int
+    events: int
+    verdict: str
+    reasons: tuple[str, ...] = ()
+
+    def line(self) -> str:
+        text = (
+            f"main test {self.study}: {self.verdict.upper()} (t {self.t:.2f}, "
+            f"one-sided p {self.p_value:.5f}, paid for {self.alpha:.4f}; "
+            f"{self.sessions} sessions, {self.events} events)"
+        )
+        return text + (f": {'; '.join(self.reasons)}" if self.reasons else "")
+
+
+@dataclass(frozen=True)
+class Clock:
+    """A challenger's forward year: it counts the sessions after `since`; judged once."""
+
+    name: str
+    key: str
+    since: str
+    judged_at: str = ""
+    look_session: str = ""
+    passed: bool = False
+    reason: str = ""
+
+
+def _clock(r: Any) -> Clock:
+    return Clock(
+        r["name"],
+        r["clock_key"],
+        r["since"],
+        r["judged_at"],
+        r["look_session"],
+        bool(r["passed"]),
+        r["reason"],
+    )
+
+
+def clock_config(key: str) -> str:
+    """The strategy config's hash: a clock key's first part, before the feed, start and research run."""
+    return key.split("|", maxsplit=1)[0]
+
+
+def _sharpe(returns: np.ndarray) -> float:
+    """Mean over standard deviation, per day; without any variation, infinite in the mean's direction."""
+    mean, sd = float(returns.mean()), float(returns.std())
+    return mean / sd if sd > 0 else float(np.sign(mean)) * np.inf if mean else 0.0
+
+
+def _registered(row: sqlite3.Row) -> tuple[MainTest, StudyBudgetConfig]:
+    """A registration's declaration and the rules in force then."""
+    known = StudyBudgetConfig.model_fields
+    rules = {k: v for k, v in json.loads(row["rules_json"]).items() if k in known}
+    return MainTest.model_validate_json(row["declaration_json"]), StudyBudgetConfig.model_validate(rules)
+
+
+def _daily_returns(
+    main: MainTest, rules: StudyBudgetConfig, returns: pd.Series, benchmark: pd.Series,
+    market: pd.Series | None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray]:  # fmt: skip
+    """The strategy's, the benchmark's and SPY's daily returns; refused unless they cover the declared sample,
+    session by session. The messages say nothing about the result."""
+    if not returns.index.equals(benchmark.index):
+        raise ValueError("returns and benchmark must share their sessions")
+    if returns.empty:
+        raise ValueError("no sessions to test")
+    days = [date.fromisoformat(str(d)[:10]) for d in returns.index]
+    if any(a >= b for a, b in pairwise(days)):
+        raise ValueError("one return a session, in order")
+    late, early = (days[0] - main.start).days, (main.end - days[-1]).days
+    if not (0 <= late <= rules.edge_days and 0 <= early <= rules.edge_days):
+        raise ValueError(f"the sample {days[0]}..{days[-1]} isn't the declared {main.start}..{main.end}")
+    sessions = set(CALENDAR.sessions(days[0], days[-1]))
+    if off := sorted(sessions.symmetric_difference(days)):
+        raise ValueError(
+            f"{len(off)} sessions missing or not in the exchange calendar, the first {off[0]}: every session "
+            "needs its return, 0 without a position"
+        )
+    if main.benchmark == rules.market:
+        market = benchmark
+    if market is None or not market.index.equals(returns.index):
+        raise ValueError(f"needs {rules.market}'s daily returns on the same sessions as well")
+    own, base, spy = (s.to_numpy(dtype=float) for s in (returns, benchmark, market))
+    if not np.isfinite([own, base, spy]).all():
+        raise ValueError("the daily returns have missing values")
+    if np.ptp(spy) == 0:
+        raise ValueError(f"{rules.market}'s returns never change: not the real ones")
+    return own, base, spy
+
+
+def _judge_gain(
+    main: MainTest, rules: StudyBudgetConfig, returns: pd.Series, benchmark: pd.Series,
+    market: pd.Series | None, events: int,
+) -> tuple[GainTest, list[str]]:  # fmt: skip
+    """The worse test of the gain and of the gain without its market exposure, and what else rules a pass out:
+    a Sharpe ratio not above the benchmark's, returns booked over several days, a loss above the declared."""
+    own, base, spy = _daily_returns(main, rules, returns, benchmark, market)
+    gain, declared = without_rounding(own - base, own), main.largest_loss
+    if main.benchmark == CASH:
+        spy = spy - base  # what holding it earned beyond cash
+    losses = [declared] * rules.rare_loss_sessions if declared else []
+    tests = [
+        gain_test(
+            g, events, lags=rules.lags, full_events=rules.full_events, error_factor=rules.error_factor,
+            losses=losses,
+        )
+        for g in (gain, without_market(gain, spy))
+    ]  # fmt: skip
+    doubts = []
+    if main.benchmark != CASH and _sharpe(own) <= _sharpe(base):
+        doubts.append(f"Sharpe not above {main.benchmark}'s")
+    booked = max(largest_autocorrelation(x, rules.lags) for x in (own, gain))
+    if booked > rules.max_autocorrelation:
+        doubts.append(f"not marked to market daily (autocorrelation {booked:.2f})")
+    if declared and -own.min() > declared:
+        doubts.append(f"lost {-own.min():.2%} in a day, declared {declared:.2%}")
+    return max(tests, key=lambda g: g.p_value), doubts
+
+
 def new_run_id(content_hash: str, when: datetime | None = None) -> str:
     """`YYYYmmdd-HHMMSS-<8 hex>`: sortable by time, unique by content."""
     t = when or datetime.now(UTC)
@@ -220,35 +467,39 @@ class Registry:
         if run.kind not in RUN_KINDS:
             raise ValueError(f"unknown run kind {run.kind!r}")
         with self._connect() as con:
-            con.execute(
-                """INSERT INTO runs (run_id, created_at, kind, name, strategy, author, config_json,
-                config_hash, git_commit, data_hash, feature_hash, seed, start, end, holdout,
-                metrics_json, checks_json, fingerprint, report_path, artifacts_path, parent_run_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
-                (
-                    run.run_id,
-                    run.created_at,
-                    run.kind,
-                    run.name,
-                    run.strategy,
-                    run.author,
-                    _dumps(run.config),
-                    run.config_hash,
-                    run.git_commit,
-                    run.data_hash,
-                    run.feature_hash,
-                    run.seed,
-                    run.start,
-                    run.end,
-                    int(run.holdout),
-                    _dumps(run.metrics),
-                    _dumps(run.checks),
-                    run.fingerprint,
-                    run.report_path,
-                    run.artifacts_path,
-                    run.parent_run_id,
-                ),
-            )
+            self._insert_run(con, run)
+
+    @staticmethod
+    def _insert_run(con: sqlite3.Connection, run: RunRecord) -> None:
+        con.execute(
+            """INSERT INTO runs (run_id, created_at, kind, name, strategy, author, config_json,
+            config_hash, git_commit, data_hash, feature_hash, seed, start, end, holdout,
+            metrics_json, checks_json, fingerprint, report_path, artifacts_path, parent_run_id)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (
+                run.run_id,
+                run.created_at,
+                run.kind,
+                run.name,
+                run.strategy,
+                run.author,
+                _dumps(run.config),
+                run.config_hash,
+                run.git_commit,
+                run.data_hash,
+                run.feature_hash,
+                run.seed,
+                run.start,
+                run.end,
+                int(run.holdout),
+                _dumps(run.metrics),
+                _dumps(run.checks),
+                run.fingerprint,
+                run.report_path,
+                run.artifacts_path,
+                run.parent_run_id,
+            ),
+        )
 
     @staticmethod
     def _run_from_row(row: sqlite3.Row) -> RunRecord:
@@ -298,7 +549,7 @@ class Registry:
         out = []
         for r in rows:
             m = json.loads(r["metrics_json"])
-            checks = json.loads(r["checks_json"])
+            checks = [c for c in json.loads(r["checks_json"]) if c.get("name") != OLD_CHECK]
             out.append(
                 {
                     "run_id": r["run_id"],
@@ -395,6 +646,259 @@ class Registry:
         if len(values) < 2:
             return 0.0
         return float(pd.Series(values).var(ddof=1))
+
+    # ---------------------------------------------------------------- studies and their main tests (§7.2)
+    def register_study(
+        self, study: str, main: MainTest, rules: StudyBudgetConfig, *, commit: str, author: str = "human",
+        config_hash: str = "", at: datetime | None = None,
+    ) -> int:  # fmt: skip
+        """Register and pay for a study's main test; returns the points left this year. Refused if the
+        study or its main test exists or has been run, or if the year's budget can't pay."""
+        when = (at or datetime.now(UTC)).astimezone(UTC)
+        settings = rules.model_dump(mode="json")
+        if when.date() < rules.start:
+            raise ValueError(f"main tests start on {rules.start}; until then every run is exploration")
+        if not commit:
+            raise ValueError("a main test needs the commit that holds its declaration")
+        if main.points not in rules.prices:
+            raise ValueError(f"a main test costs one of {list(rules.prices)} points, not {main.points}")
+        missing = [b for b in rules.required_bars if b not in main.bars]
+        if missing:
+            raise ValueError(f"the bars must include {missing}")
+        CALENDAR.sessions(main.start, main.end)  # refused outside the calendar: it could never be checked
+        with self._connect() as con:
+            con.execute("BEGIN IMMEDIATE")  # two registrations at once can't both spend the last points
+            if con.execute("SELECT 1 FROM studies WHERE study = ?", (study,)).fetchone():
+                raise ValueError(f"{study} has its main test already: one a study")
+            if con.execute("SELECT 1 FROM studies WHERE main_test = ?", (main.name,)).fetchone():
+                raise ValueError(f"{main.name} is another study's main test")
+            ran = con.execute(
+                "SELECT run_id FROM runs WHERE name = :name "
+                "OR json_extract(config_json, '$.journal') = :study "
+                "UNION SELECT run_id FROM trials WHERE name = :name LIMIT 1",
+                {"name": main.name, "study": study},
+            ).fetchone()
+            if ran:
+                raise ValueError(
+                    f"{main.name} or its study has already run ({ran[0]}): register before running"
+                )
+            paid = con.execute(
+                "SELECT points, rules_json FROM studies WHERE substr(created_at, 1, 4) = ? "
+                "ORDER BY created_at",
+                (f"{when.year:04d}",),
+            ).fetchall()
+            if paid:
+                first = json.loads(paid[0]["rules_json"])
+                changed = [k for k, v in settings.items() if k in first and first[k] != v]
+                if changed:
+                    raise ValueError(f"study_budget {changed} changed during {when.year}: only on 1 January")
+            left = rules.points_per_year - sum(int(p["points"]) for p in paid)
+            if main.points > left:
+                raise ValueError(f"{main.points} points needed, {left} left in {when.year}")
+            con.execute(
+                "INSERT INTO studies VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    study, when.isoformat(timespec="seconds"), author, commit, main.name, main.benchmark,
+                    main.points, main.points * rules.point_probability, config_hash,
+                    _dumps(main.model_dump(mode="json")), _dumps(settings),
+                ),
+            )  # fmt: skip
+        return left - main.points
+
+    def check_run(
+        self, name: str, study: str = "", *, benchmark_name: str | None = None, config_hash: str = ""
+    ) -> None:
+        """Before a run: is it this study's main test, not run yet? Without a study: is `name` free, so
+        that nobody looks at a registered test's result without recording it?"""
+        with self._connect() as con:
+            self._check_run(con, name, study, benchmark_name, config_hash)
+
+    @staticmethod
+    def _check_run(
+        con: sqlite3.Connection, name: str, study: str, benchmark: str | None, config_hash: str
+    ) -> sqlite3.Row | None:
+        if not study:
+            waiting = con.execute(
+                "SELECT study FROM studies WHERE main_test = ? "
+                "AND study NOT IN (SELECT study FROM study_results)",
+                (name,),
+            ).fetchone()
+            if waiting:
+                raise ValueError(f"{name} is the main test of {waiting[0]}: run it as that study")
+            return None
+        row: sqlite3.Row | None = con.execute("SELECT * FROM studies WHERE study = ?", (study,)).fetchone()
+        if row is None:
+            raise ValueError(
+                f"{study} has no registered main test: `wf study register {study}` before it runs"
+            )
+        if con.execute("SELECT 1 FROM study_results WHERE study = ?", (study,)).fetchone():
+            raise ValueError(f"{study} has its result already: one a study")
+        if row["main_test"] != name:
+            raise ValueError(f"the main test of {study} is {row['main_test']}, not {name}")
+        if benchmark is not None and row["benchmark"] != benchmark:
+            raise ValueError(f"{study} is tested against {row['benchmark']}, not {benchmark}")
+        if row["config_hash"] != config_hash:
+            raise ValueError(
+                f"{study}: the strategy config isn't the registered one"
+                if config_hash
+                else f"{study} registered a strategy config: run it with `wf backtest --study`"
+            )
+        ran = con.execute("SELECT run_id FROM runs WHERE name = ? LIMIT 1", (name,)).fetchone()
+        if ran:
+            raise ValueError(
+                f"{name} has already run without its study ({ran[0]}): it can't be tested any more"
+            )
+        return row
+
+    def main_test(self, study: str) -> MainTest | None:
+        """The main test that this study registered, if any."""
+        rows = self._rows("SELECT declaration_json, rules_json FROM studies WHERE study = ?", (study,))
+        return _registered(rows[0])[0] if rows else None
+
+    def check_main_returns(
+        self, study: str, returns: pd.Series, benchmark: pd.Series, market: pd.Series | None = None
+    ) -> None:
+        """Before the first trial is logged or a result is shown: would `record_main_run` take these daily
+        returns? Otherwise a result could be seen without being recorded."""
+        rows = self._rows("SELECT declaration_json, rules_json FROM studies WHERE study = ?", (study,))
+        if not rows:
+            raise ValueError(f"{study} has no registered main test")
+        _daily_returns(*_registered(rows[0]), returns, benchmark, market)
+
+    def record_main_run(
+        self, run: RunRecord, study: str, returns: pd.Series, benchmark: pd.Series, events: int,
+        *, benchmark_name: str | None = None, config_hash: str = "", market: pd.Series | None = None,
+    ) -> StudyResult:  # fmt: skip
+        """Log the run of a study's main test together with its verdict. The p-value is computed here, from
+        the daily returns after 1x costs and the benchmark's on the same sessions, by the rules in force
+        when the study was registered: the worse one of the gain and of the gain without its market exposure.
+        `market`: SPY's daily returns on the same sessions, needed when the benchmark isn't SPY itself.
+
+        What the result shows about the returns (booked over several days, a larger loss than declared) is
+        recorded as a missed bar, not refused: the study has been looked at."""
+        events = int(events)  # numpy's integers would be stored as raw bytes
+        if run.kind != "backtest" or run.holdout:
+            raise ValueError("a main test is a backtest on research data")
+        names = [str(c.get("name")) for c in run.checks]
+        if len(set(names)) < len(names):
+            raise ValueError("two checks have the same name")
+        with self._connect() as con:
+            con.execute("BEGIN IMMEDIATE")
+            row = self._check_run(con, run.name, study, benchmark_name, config_hash)
+            if row is None:
+                raise ValueError("a main run needs its study")
+            if datetime.fromisoformat(run.created_at) < datetime.fromisoformat(row["created_at"]):
+                raise ValueError(f"the run started before {study} was registered")
+            main, rules = _registered(row)
+            test, doubts = _judge_gain(main, rules, returns, benchmark, market, events)
+            found = {str(c.get("name")): c.get("passed") for c in run.checks if c.get("name") != OLD_CHECK}
+            bars = [f"{b} not met" for b in main.bars if found.get(b) is not True]
+            bars += [f"{c} failed" for c, ok in found.items() if ok is False and c not in main.bars]
+            bars += doubts
+            sample = []
+            if test.sessions < rules.min_sessions:
+                sample.append(f"{test.sessions} of {rules.min_sessions} sessions")
+            if test.events < rules.min_events:
+                sample.append(f"{test.events} of {rules.min_events} events")
+            paid = float(row["alpha"])
+            if not test.p_value <= paid:
+                sample.append(f"p {test.p_value:.5f} above {paid:.4f}")
+            verdict = UNDECIDED if bars else LEAD if sample else RESEARCH_PASS
+            self._insert_run(con, run)
+            con.execute(
+                "INSERT INTO study_results VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    study, _now(), run.run_id, test.t, test.p_value, test.sessions, test.events, verdict,
+                    _dumps(bars + sample),
+                ),
+            )  # fmt: skip
+        return StudyResult(
+            study, run.run_id, test.t, test.p_value, paid, test.sessions, test.events, verdict,
+            tuple(bars + sample),
+        )  # fmt: skip
+
+    def _rows(self, sql: str, params: tuple[Any, ...] = ()) -> list[sqlite3.Row]:
+        """Rows of the newer tables; none if this file was last opened by older code (read-only users can't
+        add the tables)."""
+        with self._connect() as con:
+            try:
+                return con.execute(sql, params).fetchall()
+            except sqlite3.OperationalError as exc:
+                if "no such table" in str(exc):
+                    return []
+                raise
+
+    def studies(self) -> pd.DataFrame:
+        """Every registered main test with its result (`verdict` "not run yet" before), newest first."""
+        columns = [
+            "study", "created_at", "main_test", "benchmark", "points", "alpha", "run_id", "t", "p_value",
+            "sessions", "events", "verdict", "reasons",
+        ]  # fmt: skip
+        rows = self._rows(
+            "SELECT s.study, s.created_at, s.main_test, s.benchmark, s.points, s.alpha, r.run_id, r.t, "
+            "r.p_value, r.sessions, r.events, COALESCE(r.verdict, 'not run yet') AS verdict, "
+            "COALESCE(r.reasons_json, '[]') AS reasons "
+            "FROM studies s LEFT JOIN study_results r USING (study) ORDER BY s.created_at DESC, s.study"
+        )
+        df = pd.DataFrame([dict(r) for r in rows], columns=columns)
+        return df.assign(reasons=[("; ".join(json.loads(r))) for r in df["reasons"]])
+
+    def points_spent(self, year: int) -> int:
+        """Points paid in a calendar year (UTC), whatever came of the studies."""
+        rows = self._rows(
+            "SELECT COALESCE(SUM(points), 0) FROM studies WHERE substr(created_at, 1, 4) = ?",
+            (f"{year:04d}",),
+        )
+        return int(rows[0][0]) if rows else 0
+
+    def research_pass(self, config_hash: str) -> str | None:
+        """The run of the first research pass of exactly this strategy config, if any."""
+        rows = self._rows(
+            "SELECT r.run_id FROM study_results r JOIN studies s USING (study) WHERE r.verdict = ? "
+            "AND s.config_hash = ? AND s.config_hash != '' ORDER BY r.created_at, r.study LIMIT 1",
+            (RESEARCH_PASS, config_hash),
+        )
+        return str(rows[0][0]) if rows else None
+
+    # ---------------------------------------------------------------- challengers' one look (§8.3)
+    def clock(self, name: str) -> Clock | None:
+        """The challenger's latest clock."""
+        rows = self._rows("SELECT * FROM challenger_clocks WHERE name = ? ORDER BY id DESC LIMIT 1", (name,))
+        return _clock(rows[0]) if rows else None
+
+    def judged(self, key: str) -> Clock | None:
+        """The one look of the strategy config in `key` (its first part), under any name, feed or start."""
+        rows = self._rows("SELECT * FROM challenger_clocks WHERE judged_at != '' ORDER BY id", ())
+        return next((c for c in map(_clock, rows) if clock_config(c.key) == clock_config(key)), None)
+
+    def start_clock(self, name: str, key: str, run_id: str, since: date) -> bool:
+        """Start counting sessions after `since`; False if this clock (same `key`) is already the latest, or
+        if its strategy config had its one look (`judged`)."""
+        latest = self.clock(name)
+        if (latest is not None and latest.key == key) or self.judged(key) is not None:
+            return False
+        with self._connect() as con:
+            con.execute(
+                "INSERT INTO challenger_clocks (name, clock_key, run_id, since, created_at) "
+                "VALUES (?, ?, ?, ?, ?)",
+                (name, key, run_id, since.isoformat(), _now()),
+            )
+        return True
+
+    def record_look(self, name: str, key: str, session: str, passed: bool, reason: str) -> None:
+        """The challenger's one look, on its data up to `session`. A second one is refused, also for the
+        same strategy config under another name (two clocks can run at once)."""
+        if self.judged(key) is not None:
+            raise ValueError(f"{name} has no open look: a strategy config is judged once")
+        with self._connect() as con:
+            done = con.execute(
+                "UPDATE challenger_clocks SET judged_at = ?, look_session = ?, passed = ?, reason = ? "
+                "WHERE id = (SELECT MAX(id) FROM challenger_clocks WHERE name = ?) "
+                "AND clock_key = ? AND judged_at = ''",
+                (_now(), session, int(passed), reason, name, key),
+            ).rowcount
+            if done != 1:
+                raise ValueError(f"{name} has no open look: a challenger is judged once")
 
     # ---------------------------------------------------------------- model versions (§6.6)
     def record_model_version(self, mv: ModelVersionRecord) -> None:

@@ -11,7 +11,9 @@ from pydantic import ValidationError
 
 from walkforward.config import (
     AgentAutonomy,
+    PromotionConfig,
     RunConfig,
+    StudyBudgetConfig,
     SystemConfig,
     config_hash,
     load_system_config,
@@ -390,3 +392,36 @@ def test_only_the_municipal_sleeve_has_the_exception_in_the_repo() -> None:
     assert cfg.portfolio.max_holding_days == 5
     risk = cfg.paper.sleeves[-1].risk
     assert (risk.max_order_value, risk.max_daily_loss, risk.max_gross_exposure) == (60, 0.03, 0.97)
+
+
+def test_study_budget() -> None:
+    """The approved constants (docs/multiple_testing_proposal.md): 200 points of 0.05% each are 10%."""
+    budget = load_system_config(REPO_ROOT / "configs" / "system.yaml").study_budget
+    assert budget == StudyBudgetConfig()
+    assert (budget.points_per_year, budget.point_probability, budget.prices) == (200, 0.0005, (1, 3, 10))
+    assert budget.points_per_year * budget.point_probability == pytest.approx(0.10)
+
+
+@pytest.mark.parametrize(
+    ("change", "message"),
+    [
+        ({"points_per_year": 201}, "may not exceed 10%"),
+        ({"point_probability": 0.001}, "may not exceed 10%"),
+        ({"prices": [0, 3]}, "prices must lie"),
+        ({"points_per_year": 5}, "prices must lie"),
+        ({"prices": []}, "at least 1 item"),
+        ({"min_events": 1}, "greater than or equal to 2"),
+        ({"error_factor": 0.9}, "greater than or equal to 1"),
+        ({"rare_loss_sessions": 0}, "greater than or equal to 1"),
+        ({"max_autocorrelation": 1}, "less than 1"),
+        ({"free_points": 1}, "Extra inputs"),
+    ],
+)
+def test_study_budget_refuses(change: dict[str, object], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
+        StudyBudgetConfig.model_validate(change)
+
+
+def test_a_challenger_needs_at_least_the_old_eight_weeks() -> None:
+    with pytest.raises(ValueError, match="greater than or equal to 40"):
+        PromotionConfig(look_sessions=39)
