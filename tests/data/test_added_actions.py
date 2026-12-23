@@ -150,6 +150,8 @@ def test_the_agents_context_has_no_row_of_the_reserve(tmp_path: Path) -> None:
 
 
 def test_git_and_the_agents_container_never_get_the_reserve_folder() -> None:
+    if not (REPO_ROOT / ".gitignore").exists():
+        pytest.skip("not in the image")
     table = load_system_config(REPO_ROOT / "configs" / "system.yaml")
     assert (table.data.root / table.reserve.table).as_posix() == "data/reserve/assignment.parquet"
     assert "/data/" in (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
