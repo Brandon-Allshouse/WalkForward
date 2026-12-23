@@ -1161,3 +1161,17 @@ def test_a_marker_without_a_real_date_starts_over(split: Path) -> None:
     (dest / "SNAPSHOT.json").write_text(json.dumps(marker), encoding="utf-8")
     without_reserve(split)
     assert not own.exists()  # as on the first run
+
+
+def test_progress_is_reported_per_file(src: Path) -> None:
+    """The bars take most of the nightly 12 minutes, a changed feature set some of the rest."""
+    steps: list[int] = []
+    dest = src.parent / "research"
+    snap = ResearchSnapshot(src, dest, CUTOFF, progress=lambda: steps.append(1))
+    first = snap.run()
+    files = first.copied + first.truncated
+    assert files
+    assert len(steps) > files  # and the feature set's files
+    steps.clear()
+    again = ResearchSnapshot(src, dest, CUTOFF, progress=lambda: steps.append(1)).run()
+    assert len(steps) >= again.unchanged + again.truncated  # also for files that stay as they are

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -164,3 +165,29 @@ def test_news_source_needs_keys(monkeypatch: pytest.MonkeyPatch) -> None:
     src = refresh._news_source(NewsConfig())
     assert isinstance(src, AlpacaNewsSource)
     src.http.close()
+
+
+def test_the_refresh_reports_progress(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """After every answer of Alpaca and every company; the spreads alone take 52 requests of 5 seconds."""
+    system = system_for(tmp_path, 5)
+    monkeypatch.setattr(refresh, "load_system_config", lambda: system)
+    monkeypatch.setattr(refresh, "load_secrets", lambda: SECRETS)
+    api = MockApi()
+    http = nbbo.open_http(system, SECRETS, transport=httpx.MockTransport(api))
+    monkeypatch.setattr(refresh, "_alpaca", lambda system: http)
+    answers: list[int] = []
+    cfg = DataRefreshConfig(news=False, earnings=False, bills=False, spreads=False)
+    refresh_data(cfg, lambda s: [s], today=date(2016, 7, 1), progress=lambda: answers.append(http.calls))
+    assert answers == [1, 2, 2]  # active assets, inactive assets, the step
+
+    seen: list[object] = []
+
+    def run_fetch(config: object, symbols: list[str], *, progress: Callable[[str], None]) -> str:
+        progress("AAPL: 1 filing")
+        return "earnings ok"
+
+    monkeypatch.setattr(earnings_cli, "run_fetch", run_fetch)
+    monkeypatch.setattr(refresh, "load_earnings_config", lambda path: None)
+    only = DataRefreshConfig(news=False, **NOTHING_ELSE)
+    assert refresh_data(only, lambda s: [s], progress=lambda: seen.append(1)) == ["earnings ok"]
+    assert len(seen) == 2

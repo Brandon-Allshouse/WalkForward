@@ -61,6 +61,8 @@ class DataContext:
         """Call `report` after each request, stored or read file: long jobs show that they still work."""
         self.cache.progress = report
         self.actions.progress = report
+        if self.alpaca_http is not None:
+            self.alpaca_http.progress = report
 
     def close(self) -> None:
         if self.alpaca_http is not None:

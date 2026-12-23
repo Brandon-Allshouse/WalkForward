@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 from walkforward.backup.archive import STALE
@@ -21,6 +22,7 @@ from walkforward.backup.crypt import BackupError
 
 COMMAND = (sys.executable, "-c", "from walkforward.cli import main; main()", "backup", "run")
 KILL_WAIT_SECONDS = 15.0
+BEAT_SECONDS = 30.0
 STAGE_PREFIX = "walkforward-backup-"
 MESSAGE_CHARS = 1500  # what fits into an alert
 
@@ -35,9 +37,25 @@ def _remove_old_stages() -> None:
             shutil.rmtree(p, ignore_errors=True)
 
 
-def run_limited(minutes: float) -> str:
+def _wait(process: subprocess.Popen[str], seconds: float, progress: Callable[[], object]) -> tuple[str, str]:
+    """The process's output; `subprocess.TimeoutExpired` after `seconds`."""
+    end = time.monotonic() + seconds
+    while True:
+        left = end - time.monotonic()
+        try:
+            return process.communicate(timeout=max(0.0, min(left, BEAT_SECONDS)))
+        except subprocess.TimeoutExpired:  # nothing is lost: the next call goes on reading
+            if left <= BEAT_SECONDS:
+                raise
+            progress()
+
+
+def run_limited(minutes: float, progress: Callable[[], object] = lambda: None) -> str:
     """`wf backup run`; its output, or a `BackupError` with what went wrong. The password is only in the
-    environment that the process inherits, never in its arguments."""
+    environment that the process inherits, never in its arguments.
+
+    `progress` is called while the process runs: from here nobody sees whether it works or hangs, so for a
+    hanging one the time limit speaks, not the health check."""
     _remove_old_stages()
     with tempfile.TemporaryDirectory(prefix=STAGE_PREFIX, ignore_cleanup_errors=True) as stage:
         temp = {"TMPDIR": stage, "TEMP": stage, "TMP": stage}
@@ -46,7 +64,7 @@ def run_limited(minutes: float) -> str:
             stderr=subprocess.PIPE, text=True, encoding="utf-8", errors="replace",
         )  # fmt: skip
         try:
-            out, err = process.communicate(timeout=minutes * 60)
+            out, err = _wait(process, minutes * 60, progress)
         except subprocess.TimeoutExpired:
             process.kill()
             try:

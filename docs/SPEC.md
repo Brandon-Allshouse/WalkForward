@@ -705,7 +705,7 @@ Everything runs in containers; only Docker is needed on the host.
 | `collector` | Every evening the day's IEX minute bars and a market snapshot; records live bars/quotes only if switched on (§3.2) | writes raw data |
 | `runner` | Champion paper trading + challenger shadows. `restart: unless-stopped` (restarts after a crash), healthcheck (shows a hang, does not restart) | all |
 | `runner-live` | Live trading (§12). **Not started by default**; the only service that mounts `.env.live`. Separate compose profile (`--profile live`) | all |
-| `retrainer` | Scheduled deterministic retraining, nightly refresh, the daily backup (§12.6) | all, and the backup folder |
+| `retrainer` | Scheduled deterministic retraining, nightly refresh, the daily backup (§12.6). Healthcheck as for the runner (built 2026-12-23) | all, and the backup folder |
 | `agent` | Scheduled Claude Code research sessions | **research data only**; protected paths read-only |
 | `dashboard` | The UI (§11.1), Streamlit by default, on `localhost:8501` | read-only |
 

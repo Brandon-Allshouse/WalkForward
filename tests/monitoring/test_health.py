@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 T0 = datetime(2027, 1, 4, 15, 0, tzinfo=UTC)
 
 
-@pytest.mark.parametrize("name", ["runner", "collector"])
+@pytest.mark.parametrize("name", ["runner", "collector", "retrainer"])
 @pytest.mark.parametrize(
     ("beat", "max_age", "code", "line"),
     [
@@ -103,4 +103,9 @@ def test_compose_uses_it() -> None:
     services = yaml.safe_load(compose.read_text(encoding="utf-8"))["services"]
     start = ["CMD", "python", "-m", "walkforward.monitoring.health"]
     assert services["runner"]["healthcheck"]["test"] == [*start, "--max-age", "180"]
-    assert services["collector"]["healthcheck"]["test"] == [*start, "--name", "collector", "--max-age", "180"]
+    for name in ("collector", "retrainer"):
+        assert services[name]["healthcheck"]["test"] == [*start, "--name", name, "--max-age", "180"]
+    # Shown only: nothing here may restart or stop a service because it is unhealthy
+    for service in services.values():
+        assert service.get("restart", "unless-stopped") == "unless-stopped"  # only after a crash
+        assert "autoheal" not in str(service)

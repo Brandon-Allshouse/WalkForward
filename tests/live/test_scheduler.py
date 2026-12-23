@@ -39,6 +39,7 @@ from walkforward.live.scheduler import PaperService, build_scheduler, guarded
 from walkforward.live.shadow import replay
 from walkforward.monitoring import heartbeat
 from walkforward.monitoring.alerts import Alerter, FileSink
+from walkforward.monitoring.heartbeat import heartbeat_age_seconds, write_heartbeat
 from walkforward.secrets import Secrets
 
 KEYS = Secrets.model_validate({"alpaca_api_key": "k", "alpaca_secret_key": "s"})
@@ -900,3 +901,66 @@ def test_an_evening_report_beats_only_in_the_job_and_survives_a_failed_beat(svc,
     beats.clear()
     guarded(service, "eod", report)()
     assert beats == ["done"]
+
+
+def test_the_review_gives_the_retrainer_time_to_beat_after_a_sleep(svc, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    """The computer slept across 17:30: the review may start before the retrainer's first new beat."""
+    service, clock, broker = svc
+    review = service.system.review.model_copy(update={"reports_dir": tmp_path / "review"})
+    service.system = service.system.model_copy(update={"review": review})
+    service.startup()
+    evening = utc(date(2016, 6, 29), 18, 40)
+    folder = service.paper.logs_dir / "heartbeat"
+    slept: list[float] = []
+    back_after = 0.0
+
+    def sleep(seconds: float) -> None:
+        slept.append(seconds)
+        at(clock, broker, clock.now + timedelta(seconds=seconds))
+        if sum(slept) >= back_after:
+            write_heartbeat(folder / "retrainer.json", clock.now)
+
+    service.sleep = sleep
+
+    def run(beat: datetime) -> str:
+        slept.clear()
+        at(clock, broker, evening)
+        write_heartbeat(folder / "retrainer.json", beat)
+        return str(service.review())
+
+    assert run(evening - timedelta(minutes=10)).startswith("0 anomalies")
+    assert slept == []  # fresh enough: no wait
+    back_after = 55
+    assert run(evening - timedelta(hours=2)).startswith("0 anomalies")
+    assert 55 <= sum(slept) < 65  # no longer than needed
+    back_after = 1e9
+    assert "the retrainer has shown no progress for 2.0 hours" in run(evening - timedelta(hours=2))
+    assert sum(slept) == scheduler.RETRAINER_WAIT_SECONDS
+    # An earlier session's review doesn't look at the retrainer, so it doesn't wait either
+    slept.clear()
+    service.review(date(2016, 6, 28))
+    assert slept == []
+
+
+def test_the_runner_beats_while_it_waits_for_the_retrainer(svc) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    evening = utc(date(2016, 6, 29), 18, 40)
+    at(clock, broker, evening)
+    folder = service.paper.logs_dir / "heartbeat"
+    write_heartbeat(folder / "retrainer.json", evening - timedelta(hours=2))
+
+    def seconds_now() -> float:
+        return float(clock.now.timestamp())
+
+    service.progress = heartbeat.JobBeat(service.heartbeat, clock=seconds_now)
+    service.heartbeat()
+    ages: list[float] = []
+
+    def sleep(seconds: float) -> None:
+        at(clock, broker, clock.now + timedelta(seconds=seconds))
+        ages.append(heartbeat_age_seconds(folder / "runner.json", clock.now) or 0.0)
+
+    service.sleep = sleep
+    guarded(service, "review", service.wait_for_retrainer)()
+    assert clock.now - evening == timedelta(seconds=scheduler.RETRAINER_WAIT_SECONDS)
+    assert 0 < max(ages) <= 40

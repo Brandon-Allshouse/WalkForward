@@ -51,6 +51,7 @@ review:                    # deterministic daily review (`wf review daily`, a ru
   ic_min_sessions: 10
   ic_tstat: -2.0           # flagged when significantly negative
   tracking_gap: 0.01       # paper vs simulated equity apart by more than 1%
+  retrainer_silent_minutes: 15   # no heartbeat of the retrainer for longer at review time: it hangs or is down
   digest_path: data/research/context/weekly_digest.md   # the weekly digest the research agent reads first
   digest_weekday: sat      # built Saturday 06:00 ET (`wf review weekly` by hand)
   digest_hour: 6
@@ -63,6 +64,10 @@ retrain:                   # deterministic retrainer (`wf retrain`, the `retrain
     - configs/models/ridge_30m_lean.yaml
   weekday: sat             # the first Saturday of each month
   hour: 6
+  job_minutes:             # the heartbeat of a job stops after this long, far above what it takes (snapshot:
+    retrain: 720           # 13 minutes). Only shown, nothing stops the job; the backup has its own limit
+    snapshot: 120
+    data_refresh: 120
 
 events:                    # event-driven intraday research: the opening scan (`wf events scan`)
   minutes: 15              # a row is what's known 15 minutes after the open (gap, opening range, volume)

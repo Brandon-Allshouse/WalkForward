@@ -586,9 +586,18 @@ class ReviewConfig(StrictModel):
     ic_min_sessions: int = Field(default=10, ge=2)  # ...once there are at least this many...
     ic_tstat: float = -2.0  # ...flagged when its t-statistic is below this
     tracking_gap: float = Field(default=0.01, gt=0)  # |paper - simulated| equity as a fraction
+    retrainer_silent_minutes: float = Field(default=15.0, gt=0)  # no heartbeat of the retrainer for longer
     digest_path: Path = Path("data/research/context/weekly_digest.md")  # what the agent reads first
     digest_weekday: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] = "sat"
     digest_hour: int = Field(default=6, ge=0, le=23)
+
+
+class RetrainerJobMinutes(StrictModel):
+    """How long each of the retrainer's long jobs may beat (the merge takes seconds and doesn't)."""
+
+    retrain: float = Field(default=720, gt=0)
+    snapshot: float = Field(default=120, gt=0)
+    data_refresh: float = Field(default=120, gt=0)
 
 
 class RetrainConfig(StrictModel):
@@ -597,6 +606,9 @@ class RetrainConfig(StrictModel):
     configs: list[Path] = Field(default_factory=list)  # model configs to retrain on schedule
     weekday: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] = "sat"  # first such day of the month
     hour: int = Field(default=6, ge=0, le=23)  # local time (paper.timezone)
+    # The heartbeat of a job stops after this long, even if it still reports progress: far above what it
+    # takes. Only shown (Docker, dashboard, daily review); nothing stops a job. The backup has its own limit
+    job_minutes: RetrainerJobMinutes = Field(default_factory=RetrainerJobMinutes)
 
 
 class PromotionConfig(StrictModel):

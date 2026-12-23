@@ -9,8 +9,10 @@ from pathlib import Path
 
 import pytest
 import yaml
+from apscheduler.events import EVENT_JOB_MAX_INSTANCES
 from apscheduler.executors.base import run_job
 from apscheduler.triggers.date import DateTrigger
+from apscheduler.triggers.interval import IntervalTrigger
 
 from walkforward.live import jobs
 from walkforward.live.jobs import ServiceScheduler, grace_until
@@ -54,6 +56,31 @@ def test_late_jobs_run_within_their_grace_period_and_are_alerted_after_it(
     assert title == "paper job submit missed"
     assert body.endswith("Nothing was sent.")
     assert 'job "submit (trigger' in caplog.text  # APScheduler's own warning names it too
+
+
+def test_a_beat_due_during_a_long_job_is_not_logged(caplog: pytest.LogCaptureFixture) -> None:
+    """One line a minute for hours would push the last job out of `docker logs --tail 20`."""
+    release, twice = threading.Event(), threading.Event()
+    skipped: list[object] = []
+    sched = ServiceScheduler("retrainer", "America/New_York")
+
+    def on_skip(event: object) -> None:
+        skipped.append(event)
+        if len(skipped) == 2:
+            twice.set()
+
+    sched.add_listener(on_skip, EVENT_JOB_MAX_INSTANCES)
+    sched.add("long", lambda: release.wait(20), DateTrigger())
+    sched.add("heartbeat", lambda: None, IntervalTrigger(seconds=0.05), frequent=True)
+    thread = threading.Thread(target=sched.start)
+    thread.start()
+    try:
+        assert twice.wait(20)  # it does come due and is skipped
+    finally:
+        release.set()
+        sched.shutdown()
+        thread.join(20)
+    assert "maximum number of running instances" not in caplog.text
 
 
 def test_failed_jobs_are_alerted_and_every_run_is_timed(caplog: pytest.LogCaptureFixture) -> None:

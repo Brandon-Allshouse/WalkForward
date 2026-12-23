@@ -79,7 +79,7 @@ from walkforward.models.forward import ForwardModel
 from walkforward.monitoring.alerts import Alerter
 from walkforward.monitoring.digest import WeeklyDigest
 from walkforward.monitoring.heartbeat import JobBeat, write_heartbeat
-from walkforward.monitoring.review import DailyReview
+from walkforward.monitoring.review import DailyReview, retrainer_silent
 from walkforward.research.registry import Registry
 from walkforward.secrets import Secrets
 
@@ -90,6 +90,8 @@ BrokerFactory = Callable[[str, str], Broker]
 # When a delayed job may still start (New York time, same day). Orders: before Alpaca's 09:28 cutoff for the
 # opening auction. The evening jobs work on "today", so they must be done well before midnight.
 LAST_START = {"submit": time(9, 27), "decide": time(20, 0), "eod": time(20, 0), "review": time(20, 0)}
+RETRAINER_WAIT_SECONDS = 90.0  # it beats every 60 s; after a sleep the review may start before its first beat
+RETRAINER_POLL_SECONDS = 5.0
 DIGEST_GRACE_SECONDS = 3600  # Saturday morning, nothing depends on the minute
 BACKUP_CHECK_GRACE_SECONDS = 10_800  # the evening, and still the same day
 MISSED = {
@@ -131,6 +133,7 @@ class PaperService:
         self.now = now
         self.progress = JobBeat(self.heartbeat)  # during a job, when the scheduled beat can't run
         ctx.on_progress(self.progress)
+        self.sleep: Callable[[float], object] = clock.sleep
         self.calendar = ctx.calendar
         self.tz = ZoneInfo(self.paper.timezone)
         if data is None:
@@ -615,7 +618,9 @@ class PaperService:
         session = session or self.today()
         if not self.calendar.is_session(session):
             return ""
-        daily = DailyReview(self.system, registry=self.desk.registry)
+        if session == self.today():
+            self.wait_for_retrainer()
+        daily = DailyReview(self.system, registry=self.desk.registry, now=self.now)
         result = daily.run(session)
         daily.write(result)
         journal(result.journal_line(), self.paper.state_dir / "journal.md", self.now())
@@ -624,6 +629,14 @@ class PaperService:
         )
         send(f"Daily review {session}", result.summary())
         return result.summary()
+
+    def wait_for_retrainer(self) -> None:
+        """After the computer slept, its last beat is old until it beats again: give it the time to."""
+        waited, limit = 0.0, self.system.review.retrainer_silent_minutes
+        while waited < RETRAINER_WAIT_SECONDS and retrainer_silent(self.paper.logs_dir, self.now(), limit):
+            self.sleep(RETRAINER_POLL_SECONDS)
+            waited += RETRAINER_POLL_SECONDS
+            self.progress()  # the wait has an end, so the runner may beat
 
     def digest(self) -> str:
         """The weekly digest for the research agent (§9.2), up to the latest session."""

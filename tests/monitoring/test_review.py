@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +22,7 @@ from walkforward.engine.orders import Side
 from walkforward.live.brokers.base import LiveOrderKind
 from walkforward.live.brokers.sim import SimLiveBroker
 from walkforward.monitoring import review as rv
+from walkforward.monitoring.heartbeat import write_heartbeat
 from walkforward.monitoring.review import CRITICAL, WARN, Anomaly, DailyReview
 
 REPO = Path(__file__).resolve().parents[2]
@@ -278,3 +279,24 @@ def test_live_model_sleeve_drift_on_label_basis(day_on_disk) -> None:  # type: i
     (live + 0.001).to_parquet(signals / "2027-01-04.parquet")  # a real 10 bps shift still shows
     again = DailyReview(system, models_dir=tmp_path / "models").run(DAY)
     assert any(a.area == "drift" and a.message.startswith("lm predictions moved") for a in again.anomalies)
+
+
+def test_a_silent_retrainer_is_reported(day_on_disk) -> None:  # type: ignore[no-untyped-def]
+    """Its jobs change data, models and backups, and nobody notices when one hangs."""
+    system, tmp_path = day_on_disk
+    evening = datetime(2027, 1, 4, 22, 30, tzinfo=UTC)  # 17:30 New York
+
+    def found(now: datetime, session: date = DAY) -> list[str]:
+        review = DailyReview(system, models_dir=tmp_path / "models", now=lambda: now).run(session)
+        return [a.line() for a in review.anomalies if "retrainer" in a.message]
+
+    assert found(evening) == []  # it never ran
+    beat = system.paper.logs_dir / "heartbeat" / "retrainer.json"
+    write_heartbeat(beat, evening - timedelta(minutes=system.review.retrainer_silent_minutes))
+    assert found(evening) == []
+    write_heartbeat(beat, evening - timedelta(hours=5))
+    [line] = found(evening)
+    assert line == "[warn] operations: the retrainer has shown no progress for 5.0 hours: it hangs or is down"
+    assert found(evening + timedelta(days=1)) == []  # an old session's review says nothing about today
+    beat.write_text('{"at": "nonsense"}', encoding="utf-8")
+    assert len(found(evening)) == 1

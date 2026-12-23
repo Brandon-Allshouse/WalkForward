@@ -65,6 +65,7 @@ def test_overview(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert "Session 2027-02-02" in body
     assert "session vs SPY +1.75%" in body  # -0.25% against SPY's -2.00%
     assert "Latest daily review: 2027-02-02, status **warn**" in body
+    assert "retrainer: no heartbeat" in at.warning[0].value
     assert "collector: no heartbeat" in at.warning[0].value  # stale data is flagged, not silently shown
     assert len(at.dataframe) == 4  # reserved accounts, positions, alerts, pipelines
     assert len(at.dataframe[0].value) == 3

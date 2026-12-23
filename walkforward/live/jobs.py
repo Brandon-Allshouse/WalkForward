@@ -113,6 +113,9 @@ class ServiceScheduler(BlockingScheduler):  # type: ignore[misc]
     def start(self, *args: Any, **kwargs: Any) -> None:
         """Run until stopped; the interrupt is raised again once the running job is done or has had its
         time."""
+        # A heartbeat that comes due behind a long job would be logged as skipped every time, for hours. A
+        # job that was dropped or failed is still reported by `_report`
+        logging.getLogger("apscheduler.scheduler").setLevel(logging.ERROR)
         try:
             super().start(*args, **kwargs)
         except (KeyboardInterrupt, SystemExit):

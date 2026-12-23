@@ -62,6 +62,7 @@ class AlpacaHttp:
         self._retries = retries
         self._sleep = sleep
         self.calls = 0
+        self.progress: Callable[[], object] = lambda: None  # called after each answer
 
     def close(self) -> None:
         self._client.close()
@@ -91,7 +92,9 @@ class AlpacaHttp:
         kwargs: dict[str, Any] = {"retries": self._retries}
         if self._sleep is not None:
             kwargs["sleep"] = self._sleep
-        return with_retries(attempt, **kwargs)
+        answer = with_retries(attempt, **kwargs)
+        self.progress()
+        return answer
 
     def pages(self, url: str, params: dict[str, Any]) -> Iterator[Any]:
         """Follow `next_page_token` until exhausted."""

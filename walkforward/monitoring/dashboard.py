@@ -104,7 +104,7 @@ def header(title: str, caption: str, *sources: tuple[str, str, str]) -> None:
         st.badge(label, color=color, help=help_text)  # type: ignore[arg-type]
     p = paths()
     t = now()
-    beats = [dd.heartbeat(p, s, t, HEARTBEAT_MAX_AGE_S) for s in ("runner", "collector")]
+    beats = [dd.heartbeat(p, s, t, HEARTBEAT_MAX_AGE_S) for s in ("runner", "collector", "retrainer")]
     st.caption(f"{caption}  \nAs of {dd.et(t)} · " + " · ".join(b.line() for b in beats))
     if dd.kill_switch(p):
         st.error("Kill switch is ON: every sleeve is stopped (`data/live/STOP`).", icon="🛑")

@@ -1,4 +1,4 @@
-"""Docker's health check of the runner and the collector (SPEC §8.2): is the heartbeat file fresh?
+"""Docker's health check of runner, collector and retrainer (SPEC §8.2): is the heartbeat file fresh?
 
     python -m walkforward.monitoring.health [--name collector] [--max-age 180]
 
@@ -39,7 +39,7 @@ def check(logs_dir: Path, name: str, now: datetime, max_age_seconds: float) -> t
 def main(argv: Sequence[str] | None = None, now: datetime | None = None) -> int:
     parser = argparse.ArgumentParser(description="Exit 0 if a service's heartbeat is fresh, 1 otherwise.")
     parser.add_argument("--max-age", type=float, default=MAX_AGE_SECONDS, help="seconds (default: 180)")
-    parser.add_argument("--name", default="runner", help="runner (default) or collector")
+    parser.add_argument("--name", default="runner", help="runner (default), collector or retrainer")
     parser.add_argument("--logs-dir", type=Path, default=LOGS_DIR, help="default: logs")
     args = parser.parse_args(argv)
     healthy, line = check(args.logs_dir, args.name, now or datetime.now(UTC), args.max_age)
