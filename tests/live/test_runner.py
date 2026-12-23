@@ -784,6 +784,27 @@ def test_an_unanswered_entry_is_not_sent_again_under_the_ban(daily) -> None:  # 
     again.close()
 
 
+def test_an_entry_held_by_the_ban_does_not_halt_the_sleeve_after_the_close(daily) -> None:  # type: ignore[no-untyped-def]
+    make, clock, broker, _ = daily
+    runner = make()
+    runner.startup()
+    runner.decide(SESSIONS[2])
+    at(clock, broker, utc(SESSIONS[3], 9, 20))
+    broker.fail_next = [Failure.TIMEOUT_BEFORE, Failure.TIMEOUT_BEFORE]
+    runner.submit_pending()
+    calls = broker.submit_calls
+    runner.risk.no_entries = "the approved cost table is broken"
+    at(clock, broker, utc(SESSIONS[3], 16, 30))
+    runner.end_of_day(SESSIONS[3])
+    assert runner.can_trade()
+    at(clock, broker, utc(SESSIONS[4], 9, 20))
+    runner.oms.sync()
+    assert runner.can_trade()
+    assert broker.submit_calls == calls
+    assert not runner.oms.orders(open_only=True)  # a day order of yesterday
+    runner.close()
+
+
 @pytest.mark.parametrize(("side", "held"), [(Side.SELL, 5), (Side.BUY, -5)])
 def test_an_unanswered_exit_is_sent_again_under_the_ban(daily, side: Side, held: int) -> None:  # type: ignore[no-untyped-def]
     make, clock, broker, _ = daily

@@ -263,6 +263,11 @@ class SleeveRunner:
 
         An exit made by `flatten` protects: it is sent again despite a halt, and under a STOP file by
         `flatten` itself. But only while it does no more than close the position the broker shows now."""
+        # first: this reason doesn't halt the sleeve, also not after the close
+        if self.risk.no_entries is not None and order.side is Side.BUY:
+            position = self.broker.positions().get(order.symbol)
+            if position is None or position.quantity >= 0:  # else it covers a short
+                return HELD_ENTRY
         now = self.now()
         session = now.astimezone(ZoneInfo(self.paper.timezone)).date()
         if not self.calendar.is_session(session) or now >= self.calendar.open_close(session)[1]:
@@ -273,10 +278,6 @@ class SleeveRunner:
             return "not sent again while the sleeve is stopped or halted"
         if closing and not self._only_closes(order.symbol, order.side, order.quantity, order.client_order_id):
             return "not sent again: it would do more than close the position"
-        if self.risk.no_entries is not None and order.side is Side.BUY:
-            position = self.broker.positions().get(order.symbol)
-            if position is None or position.quantity >= 0:  # else it covers a short
-                return HELD_ENTRY
         return None
 
     def _flattened_at(self, order: StoredOrder) -> datetime | None:
