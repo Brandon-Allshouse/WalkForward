@@ -27,6 +27,7 @@ from walkforward.config import SleeveConfig, SystemConfig
 from walkforward.costs.fills import load_fills
 from walkforward.live.brokers.base import OrderState
 from walkforward.live.champion import ChampionDesk
+from walkforward.live.oms import corrected, positions_of, read_corrections, read_fills
 from walkforward.live.promotion import Verdict, judge_champion
 from walkforward.models.registry import resolve_version
 from walkforward.monitoring.heartbeat import read_heartbeat
@@ -236,13 +237,15 @@ def equity_curves(paths: Paths, sleeves: list[str]) -> pd.DataFrame:
 
 
 def positions(paths: Paths, sleeve: str) -> dict[str, float]:
-    """Signed positions implied by the sleeve's recorded fills (as the order manager computes them)."""
-    df = _query(paths.state_dir / sleeve / "oms.sqlite", "SELECT symbol, side, quantity FROM fills")
-    if df.empty:
+    """Signed positions implied by the sleeve's fills and corrections (as the order manager computes them)."""
+    db = paths.state_dir / sleeve / "oms.sqlite"
+    if not db.exists():
         return {}
-    signed = df["quantity"].where(df["side"] == "buy", -df["quantity"])
-    net = signed.groupby(df["symbol"]).sum()
-    return {str(s): float(q) for s, q in net.items() if abs(q) > 1e-9}
+    con = _read_only(db)
+    try:
+        return positions_of(corrected(read_fills(con), read_corrections(con)))
+    finally:
+        con.close()
 
 
 def orders(paths: Paths, sleeve: str, open_only: bool = False) -> pd.DataFrame:

@@ -284,6 +284,7 @@ class SleeveRunner:
         return self.oms.get_value(HALT_KEY) or None
 
     def halt(self, reason: str) -> None:
+        self.ready = False  # after `resume` the startup check comes first (`recover`); exits don't ask for it
         if self.halted():
             return
         self.oms.set_value(HALT_KEY, reason)
@@ -481,6 +482,8 @@ class SleeveRunner:
     def recover(self) -> bool:
         """Before each job: a sleeve that could not start (the broker was down, or it was halted and has been
         resumed since) tries again, instead of staying out until someone restarts the service."""
+        if self.halted():  # perhaps by another process, `paper eod` for example
+            self.ready = False
         if self.ready or self.halted() or self.stop_file() is not None:
             return self.ready
         if self.startup():
@@ -538,7 +541,7 @@ class SleeveRunner:
     def _leave(self) -> dict[str, str]:
         """Stocks that an exit nobody asked for must not touch, as their number of shares is in doubt."""
         self._ask_splits()
-        return {**self._split_stocks(), **(self._disagreements() if self.halted() else {})}
+        return {**self._split_stocks(), **(self._disagreements() if self.halted() or not self.ready else {})}
 
     def _disagreements(self) -> dict[str, str]:
         """Stocks whose shares differ between our book and the broker. Read twice: a fill between the two
@@ -1064,7 +1067,12 @@ class SleeveRunner:
         today, name = now.date(), self.cfg.name
         opened = self.opened_sessions()
         held = {s: p.quantity for s, p in self.broker.positions().items()}
-        since = {o.symbol: min(o.session, opened.get(o.symbol, o.session)) for o in orders}
+        counted = self.oms.counted_since()  # a split entered by hand (`correct.py`)
+        since = {
+            s: min(o.session, max(opened.get(s, o.session), counted.get(s, date.min)))
+            for o in orders
+            for s in [o.symbol]
+        }
         start = min(since.values()) + timedelta(days=1)
         if start > today:
             return orders, []  # decided and bought today
@@ -1150,7 +1158,7 @@ class SleeveRunner:
         if self._last_bars().get(order.symbol, "") < max(a["ex_date"] for a in reverse).isoformat():
             return "stopped"
         tz = ZoneInfo(self.paper.timezone)
-        fills = [f for f in self.oms.fills() if f.symbol == order.symbol]
+        fills = [f for f in self.oms.fills() if f.symbol == order.symbol and not f.by_hand]
         paid = min(f.price for f in fills if f.at.astimezone(tz).date() >= opened)
         moved = self._prices[order.symbol] / paid
         shown = any(moved > a["ratio"] ** -0.5 for a in reverse)  # nearer to it than to 1
@@ -1237,11 +1245,13 @@ class SleeveRunner:
 
     def _protected(self, now: datetime, session: date) -> bool:
         """The loss limit and the exit before the close, also while halted; under a STOP file nothing is
-        sent. Returns whether the strategy may go on."""
+        sent. Returns whether the strategy may go on.
+
+        Not started, for example as the broker's clock gave no answer after a `resume`: only the exit before
+        the close, without the stocks whose shares differ between our book and the broker."""
         trading, stopped = self.can_trade(), self.stop_file() is not None
-        if not (trading or stopped or self.halted()):
-            return False  # not started yet
-        go_on = self._check_loss() and trading
+        started = trading or stopped or self.halted() is not None
+        go_on = started and self._check_loss() and trading
         length = pd.Timedelta(minutes=self.run.timeframe.minutes)
         if not stopped and pd.Timestamp(now) >= self._flatten_time(session) - length:
             self.flatten("intraday close", ExitReason.FORCED_INTRADAY_CLOSE, self._leave())
@@ -1583,18 +1593,20 @@ class SleeveRunner:
         return f"daily loss limit: equity {equity:,.2f} below {floor:,.2f}" if equity < floor else None
 
     def _split_stocks(self) -> dict[str, str]:
-        """Held stocks with a split listed today whose old number of shares the broker still shows (our book
-        knows no splits, so it has the old one), with the reason to leave them alone."""
+        """Held stocks with a split listed today whose old number of shares the broker still shows (so
+        does our book, until a person enters the split: `correct.py`), with the reason to leave them alone."""
         if not self._splits:
             return {}
         today = self.now().astimezone(ZoneInfo(self.paper.timezone)).date()
         ours, opened = self.oms.expected_positions(), self.opened_sessions()
+        entered = self.oms.split_on(today)  # then an equal number is the new one
         return {
             s: f"a split is listed, {self._splits[s][1]:g} new shares for one old, and Alpaca still shows "
             "the old number: nothing sent; close it on Alpaca's website, with the number after the split"
             for s, p in self.broker.positions().items()
             if s in self._splits
             and self._splits[s][0] == today
+            and s not in entered
             and opened.get(s) != today  # sold and bought again since: the new number
             and abs(p.quantity - ours.get(s, 0.0)) <= QTY_TOLERANCE
         }
@@ -1689,7 +1701,7 @@ class SleeveRunner:
         report.day_pnl = acct.equity - acct.last_equity
         report.open_positions = len(rec.positions)
         tz = ZoneInfo(self.paper.timezone)
-        fills = [f for f in self.oms.fills() if f.at.astimezone(tz).date() == session]
+        fills = [f for f in self.oms.fills() if f.at.astimezone(tz).date() == session and not f.by_hand]
         report.fills = len(fills)
         report.overnight = not self.intraday
         dollars = sum(f.quantity * f.price for f in fills)

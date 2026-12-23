@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import sqlite3
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 
+import pandas as pd
 import pytest
 from typer.testing import CliRunner
 
@@ -16,7 +18,7 @@ from tests.live.test_scheduler import KEYS, system_with
 from walkforward.cli import app
 from walkforward.config import CostTableError
 from walkforward.engine.orders import Side
-from walkforward.live import cli
+from walkforward.live import cli, correct
 from walkforward.live.brokers.base import BrokerUnavailableError, LiveOrderKind, LiveTif, OrderRequest
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
 from walkforward.live.inputs import CacheData
@@ -574,3 +576,207 @@ def test_collector_grace_periods_and_missed_jobs(env) -> None:  # type: ignore[n
     assert sched.matters("eod", utc(date(2016, 6, 29), 16, 40))
     assert not sched.matters("eod", utc(date(2016, 7, 4), 16, 40))  # a holiday
     assert not sched.matters("minute", utc(date(2016, 6, 29), 16, 40))
+
+
+@pytest.fixture
+def wrong_count(env):  # type: ignore[no-untyped-def]
+    """bh holds 10 SPY bought on 06-28; Alpaca shows 5 after a reverse split on 06-29. The sleeve is halted."""
+    system, clock, broker, _ = env
+    svc = cli._service(system, KEYS)
+    [sleeve] = svc.sleeves
+    sleeve.startup()
+    now, clock.now = clock.now, utc(date(2016, 6, 28), 10, 0)
+    order = sleeve.oms.submit(
+        OrderIntent(
+            clock.now.date(), clock.now, "SPY", Side.BUY, 10, LiveOrderKind.LIMIT, LiveTif.DAY, 200.0, 201.0
+        )
+    )
+    broker.fill(order.client_order_id, 10, 200.0)
+    sleeve.oms.sync()
+    clock.now = now
+    broker.quantities["SPY"] = 5
+    sleeve.reconcile(now)
+    assert sleeve.halted()
+    return sleeve, broker
+
+
+def listed(monkeypatch, *ratios: float) -> None:  # type: ignore[no-untyped-def]
+    rows = [
+        {
+            "symbol": "SPY",
+            "ex_date": date(2016, 6, 29),
+            "kind": "split",
+            "ratio": r,
+            "detail": "reverse_splits",
+        }
+        for r in ratios
+    ]
+    frame = pd.DataFrame(rows, columns=["symbol", "ex_date", "kind", "ratio", "detail"])
+    monkeypatch.setattr(CacheData, "share_changes", lambda *a: frame)
+
+
+SPLIT = ["paper", "correct", "split", "bh", "SPY", "1:2", "--ex-date", "2016-06-29", "--reason", "listed"]
+
+
+def test_correct_split_shows_first_and_writes_only_with_the_flag(wrong_count, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    sleeve, _ = wrong_count
+    listed(monkeypatch, 0.5)
+    shown = runner.invoke(app, SPLIT)
+    assert shown.exit_code == 0, shown.output
+    assert "SPY: our book 10 -> 5 shares, Alpaca 5" in shown.output
+    assert "Nothing written" in shown.output
+    assert sleeve.oms.corrections() == []
+    done = runner.invoke(app, [*SPLIT, "--write"])
+    assert done.exit_code == 0, done.output
+    assert "correction 1 is written" in done.output
+    assert "paper resume bh" in done.output
+    assert sleeve.oms.expected_positions() == {"SPY": 5}
+    assert sleeve.halted()
+    assert "1  " in runner.invoke(app, ["paper", "correct", "list", "bh"]).output
+    undo = ["paper", "correct", "undo", "bh", "1", "--reason", "typo"]
+    assert "10 shares" in runner.invoke(app, undo).output
+    assert sleeve.oms.expected_positions() == {"SPY": 5}
+    assert runner.invoke(app, [*undo, "--write"]).exit_code == 0
+    assert sleeve.oms.expected_positions() == {"SPY": 10}
+    assert "undone" in runner.invoke(app, ["paper", "correct", "list", "bh"]).output
+
+
+def test_correct_notices_an_order_just_cancelled_on_the_website(wrong_count, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    sleeve, broker = wrong_count
+    listed(monkeypatch, 0.5)
+    at = utc(date(2016, 6, 29), 9, 50)
+    stop = sleeve.oms.submit(
+        OrderIntent(
+            at.date(), at, "SPY", Side.SELL, 10, LiveOrderKind.STOP, LiveTif.DAY, 200.0, stop_price=180.0
+        )
+    )
+    assert "has an open order" in runner.invoke(app, SPLIT).output
+    broker.cancel(stop.client_order_id)
+    assert runner.invoke(app, SPLIT).exit_code == 0
+
+
+def test_correct_split_refuses_what_alpaca_does_not_list(wrong_count, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    sleeve, _ = wrong_count
+    listed(monkeypatch, 0.1)
+    result = runner.invoke(app, [*SPLIT, "--write"])
+    assert result.exit_code == 1
+    assert "Alpaca lists" in result.output
+
+    def silent(*_: object) -> None:
+        raise TimeoutError("no answer")
+
+    monkeypatch.setattr(CacheData, "share_changes", silent)
+    result = runner.invoke(app, [*SPLIT, "--write"])
+    assert result.exit_code == 1
+    assert "no answer" in result.output
+    for wrong in ("2", "a:b", "1:2:3"):
+        assert runner.invoke(app, [wrong if a == "1:2" else a for a in SPLIT]).exit_code == 1
+    assert sleeve.oms.corrections() == []
+
+
+def test_correct_trade_and_symbol(wrong_count) -> None:  # type: ignore[no-untyped-def]
+    sleeve, broker = wrong_count
+    trade = ["paper", "correct", "trade", "bh", "sell", "5", "SPY", "--price", "201.5", "--reason", "website"]
+    result = runner.invoke(app, [*trade, "--at", "2016-06-28 15:45", "--write"])
+    assert result.exit_code == 0, result.output
+    fill = sleeve.oms.fills()[-1]
+    assert (fill.quantity, fill.price, fill.at) == (5, 201.5, utc(date(2016, 6, 28), 15, 45))
+    broker.quantities = {"NEW": 5}
+    symbol = ["paper", "correct", "symbol", "bh", "SPY", "NEW", "--date", "2016-06-29", "--reason", "renamed"]
+    result = runner.invoke(app, [*symbol, "--write"])
+    assert result.exit_code == 0, result.output
+    assert sleeve.oms.expected_positions() == {"NEW": 5}
+    assert runner.invoke(app, ["paper", "correct", "list", "nope"]).exit_code == 1
+
+
+def test_correct_runs_only_in_a_container(wrong_count, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setenv("WF_IN_CONTAINER", "")
+    result = runner.invoke(app, SPLIT)
+    assert result.exit_code == 1
+    assert "docker compose run --rm cli paper correct split" in result.output
+
+
+def test_correct_split_then_a_sale(wrong_count, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Alpaca shows 3: 10 became 5 by a split of 1:2, and 2 were sold on its website."""
+    sleeve, broker = wrong_count
+    broker.quantities["SPY"] = 3
+    listed(monkeypatch, 0.1)
+    more = [*SPLIT, "--more-to-come", "--write"]
+    assert "Alpaca lists" in runner.invoke(app, more).output  # day and ratio are checked all the same
+    listed(monkeypatch, 0.5)
+    assert runner.invoke(app, [*SPLIT, "--write"]).exit_code == 1
+    result = runner.invoke(app, more)
+    assert result.exit_code == 0, result.output
+    assert "not finished" in result.output
+    assert "paper resume" not in result.output
+    assert sleeve.halted()
+    trade = ["paper", "correct", "trade", "bh", "sell", "2", "SPY", "--price", "400", "--reason", "website"]
+    result = runner.invoke(app, [*trade, "--at", "2016-06-29 09:45", "--write"])
+    assert result.exit_code == 0, result.output
+    assert "paper resume bh" in result.output
+    assert sleeve.oms.expected_positions() == {"SPY": 3}
+
+
+def test_correct_symbol_then_a_sale_and_a_split_rounded_up(wrong_count, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    sleeve, broker = wrong_count
+    symbol = ["paper", "correct", "symbol", "bh", "SPY", "NEW", "--date", "2016-06-29", "--reason", "x"]
+    broker.quantities = {"NEW": 4}
+    assert runner.invoke(app, [*symbol, "--write"]).exit_code == 1
+    assert runner.invoke(app, [*symbol, "--more-to-come", "--write"]).exit_code == 0
+    assert sleeve.oms.expected_positions() == {"NEW": 10}
+    undo = ["paper", "correct", "undo", "bh", "1", "--reason", "x", "--write"]
+    assert runner.invoke(app, undo).exit_code == 0
+    broker.quantities = {"SPY": 4}
+    listed(monkeypatch, 1 / 3)
+    third = ["1:3" if a == "1:2" else a for a in SPLIT]
+    assert "--rounded-up" in runner.invoke(app, third).output
+    result = runner.invoke(app, [*third, "--rounded-up", "--write"])
+    assert result.exit_code == 0, result.output
+
+
+def test_correct_says_when_the_order_book_is_busy(wrong_count, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    listed(monkeypatch, 0.5)
+
+    def busy(*_: object) -> None:
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(correct, "refresh", busy)
+    result = runner.invoke(app, SPLIT)
+    assert result.exit_code == 1
+    assert "nothing written, try again" in result.output
+
+
+def test_correct_never_sends_an_unanswered_exit_again(wrong_count, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    sleeve, broker = wrong_count
+    listed(monkeypatch, 0.5)
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    sleeve.flatten("by hand")
+    calls = broker.submit_calls
+    for flags in ([], ["--write"]):
+        assert "has an open order" in runner.invoke(app, [*SPLIT, *flags]).output
+    assert broker.submit_calls == calls
+
+
+def test_correct_needs_a_word_if_the_old_number_is_shown(wrong_count, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    sleeve, broker = wrong_count
+    broker.quantities["SPY"] = 10
+    listed(monkeypatch, 0.5)
+    more = [*SPLIT, "--more-to-come", "--write"]
+    result = runner.invoke(app, more)
+    assert result.exit_code == 1
+    assert "--sold-meanwhile" in result.output
+    assert sleeve.oms.corrections() == []
+    assert runner.invoke(app, [*more, "--sold-meanwhile"]).exit_code == 0
+    assert len(sleeve.oms.corrections()) == 1
+
+
+def test_correct_says_so_too_if_the_order_book_is_busy_at_the_start(wrong_count, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Opening a book of an older version adds the table, which needs the lock."""
+
+    def busy(*_: object) -> None:
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(cli, "_service", busy)
+    result = runner.invoke(app, SPLIT)
+    assert result.exit_code == 1
+    assert "nothing written, try again" in result.output

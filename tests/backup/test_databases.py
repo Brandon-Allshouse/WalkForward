@@ -30,7 +30,7 @@ def test_a_copy_holds_what_is_only_in_the_wal(project: Path, tmp_path: Path) -> 
     with closing(sqlite3.connect(plain)) as con:
         assert con.execute("SELECT COUNT(*) FROM sqlite_master").fetchone() == (0,)
     counts = copy_database(source, tmp_path / "copy.sqlite", "orders", 5)
-    assert counts == {"orders": 2, "transitions": 0, "fills": 0, "events": 0, "kv": 0}
+    assert counts == {"orders": 2, "transitions": 0, "fills": 0, "corrections": 0, "events": 0, "kv": 0}
     assert [p.name for p in tmp_path.glob("copy.sqlite*")] == ["copy.sqlite"]
 
 
@@ -109,3 +109,9 @@ def test_falls() -> None:
         "o: orders fell from 1,234 to 0",
     ]
     assert falls({}, before) == []
+
+
+def test_corrections_of_an_order_book_never_fall() -> None:
+    assert falls({"xs": {"corrections": 2}}, {"xs": {"corrections": 1}}) == [
+        "xs: corrections fell from 2 to 1"
+    ]

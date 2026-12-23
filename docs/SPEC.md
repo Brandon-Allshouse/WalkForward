@@ -559,6 +559,7 @@ Real money fails on plumbing more often than on strategy. Build this for paper t
 - **Idempotent orders:** a deterministic `client_order_id` per decision, so a retry after a timeout can never double-submit. An unresolved order (no answer, unknown at the broker) is sent again only on the New York day it was first sent, before that session's close, and not while the sleeve is stopped or halted: then it stays `submitted`, and reconciliation reports it and halts the sleeve. Exception: an exit made by `flatten` (by hand or by the loss limit) is sent again despite a halt, and by a repeated `flatten` despite the `STOP` file, but always only while it and the other open orders on its side do no more than close the broker's current position. From an earlier day, a day order is closed in our book with an alert; a good-till-cancelled one stays open and halts the sleeve.
 - **Crash recovery:** on startup, load state, query the broker for open orders and positions, **reconcile**, and refuse to trade until they match. Mismatches alert and halt.
 - **Reconciliation** at start of day, every N minutes, and end of day: positions, cash, open orders.
+- **Corrections by a person** (`wf paper correct`, `live/correct.py`; built 2026-12-23, not deployed): what changed a position without an order of ours (a split that Alpaca lists, a new symbol, a trade on the website, cash for a fraction) goes into a table of its own, and no fill is changed. Only on a halted sleeve without open orders, only if our shares then equal the broker's (with two events in one stock, after the last entry), and only with `--write`. After any halt the sleeve trades again only once the startup check has passed. The sleeve stays halted, and a second entry can undo the first.
 - **Stale-data guard:** don't trade if the latest bar is older than a threshold, or if the data feed disconnected. Reconnect with backoff.
 - **Pre-trade risk checks** (independent module, can veto any order): max position size, max order size, max orders per minute, max gross exposure, **price collar** (reject limit prices more than X% from the last trade, to catch fat-finger and bad-data orders), no trading in halted or limit-up/limit-down symbols, buying power check.
 - **Order types:** prefer marketable limit orders over market orders for live (caps slippage); time-in-force set explicitly.
@@ -754,6 +755,7 @@ wf costs breakeven --model <version>     # what a model earns at other costs (di
 wf paper                                 # champion + shadows (scheduled service)
 wf paper check | status | halt | resume | flatten | eod | health   # only in a container, except halt and health
 wf paper resume <sleeve> | --all         # one sleeve's halt and STOP | only the STOP file for all
+wf paper correct split | symbol | trade | undo | list   # a halted sleeve's order book; shows first, writes with --write
 wf paper decide                          # today's missed decision, 16:30 to 20:00 ET, never a second one
 wf alerts test                           # test message to every alert channel
 wf backup run | list | verify | restore  # encrypted backups (§12.6); run only in a container

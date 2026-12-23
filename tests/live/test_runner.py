@@ -20,6 +20,7 @@ from tests.live.conftest import CAL, Clock, FakeData, alerter_for, daily_frame, 
 from walkforward.config import LiveOrderType, RunConfig, SystemConfig
 from walkforward.engine.dataview import DataView
 from walkforward.engine.orders import Order, OrderType, Side
+from walkforward.live import correct
 from walkforward.live.brokers.base import (
     BrokerOrder,
     BrokerUnavailableError,
@@ -2635,6 +2636,61 @@ def test_reconcile_mismatch_halts(daily) -> None:  # type: ignore[no-untyped-def
     assert (runner.oms.get_value(HALT_KEY) or "").startswith("reconciliation")
 
 
+def test_a_mismatch_halts_a_daily_sleeve_under_the_kill_switch_too(daily) -> None:  # type: ignore[no-untyped-def]
+    """Only a halted sleeve takes a correction (`paper correct`); a STOP file must not stand in the way."""
+    _, clock, broker, _ = daily
+    service, _ = two_runners(daily)
+    (service.dir / "STOP").touch()
+    service.check(clock.now)
+    assert service.halted() is None
+    broker.quantities["AAA"] = 112  # 100 sold on the website
+    service.check(clock.now)
+    assert "mismatch" in (service.halted() or "")
+
+
+def test_a_mismatch_halts_an_intraday_sleeve_under_the_kill_switch_too(intraday) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, closes = holding_with_a_stop(intraday)
+    (runner.dir / "STOP").touch()
+    broker.quantities["SPY"] = 50
+    run_minutes(runner, clock, broker, closes, range(60, 80))
+    assert "mismatch" in (runner.halted() or "")
+
+
+def resumed_without_an_answer(intraday: Any, monkeypatch: Any) -> tuple[Any, Any, Any, Any]:
+    """99 SPY and a stop; after `resume` the broker's clock doesn't answer, so the startup check can't pass."""
+    runner, clock, broker, closes = holding_with_a_stop(intraday)
+    runner.halt("a person looks")
+    runner.resume()
+
+    def down() -> datetime:
+        raise BrokerUnavailableError("down")
+
+    monkeypatch.setattr(broker, "clock", down)
+    assert not runner.recover()
+    run_minutes(runner, clock, broker, closes, [375])
+    assert not runner.can_trade()
+    assert runner.halted() is None
+    return runner, clock, broker, closes
+
+
+def test_a_sleeve_not_checked_since_resume_still_closes_in_time(intraday, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, closes = resumed_without_an_answer(intraday, monkeypatch)
+    assert broker.quantities == {"SPY": 99}
+    run_minutes(runner, clock, broker, closes, range(376, 389))
+    assert broker.quantities == {}
+    assert runner.halted() is None
+
+
+def test_a_sleeve_not_checked_since_resume_leaves_a_doubtful_stock_alone(intraday, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, closes = resumed_without_an_answer(intraday, monkeypatch)
+    calls = broker.submit_calls
+    broker.quantities["SPY"] = 50  # the next comparison of the books is due after the close
+    run_minutes(runner, clock, broker, closes, range(376, 389))
+    assert runner.halted() is None
+    assert broker.submit_calls == calls
+    assert "SPY: 50 shares have no working exit" in alerts(runner)
+
+
 def test_day_report_lines() -> None:
     assert DayReport("x", SESSIONS[0], notes=["broker unavailable"]).line() == "x: broker unavailable"
     assert DayReport("x", SESSIONS[0]).line() == "x: no data"
@@ -3525,3 +3581,126 @@ def test_an_intraday_sleeve_reports_a_block_within_a_minute(held_over, monkeypat
     assert exit_.side is Side.SELL
     poll(31)
     assert alerts(runner).count("Alpaca has blocked the account") == 1
+
+
+# ---------------------------------------------------------------- corrections of the order book
+def test_after_a_correction_age_split_check_and_exit_use_the_new_count(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """AAA splits 2:1 on session 5. Entered, the position keeps its age, and the listed split no longer
+    stops or marks its exit."""
+    sell: Decision = [Order("AAA", Side.SELL, 424)]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[5]: sell}, max_days=9)
+    runner.data.actions = [split("AAA", SESSIONS[5], 2.0)]
+    broker.quantities["AAA"] = 424
+    at(clock, broker, utc(SESSIONS[5], 12, 0))
+    runner.reconcile(clock.now)
+    assert runner.halted()
+    entry = correct.split(runner.oms, broker, "AAA", 2, 1, SESSIONS[5], "listed")
+    correct.write(runner.oms, broker, entry)
+    assert runner.halted()
+    runner.resume()
+    assert runner.recover()
+    assert runner.opened_sessions() == {"AAA": SESSIONS[3], "CCC": SESSIONS[3]}
+    assert evening(runner, clock, broker, 5) == 1
+    known = alerts(runner)
+    assert morning(runner, clock, broker, 6) == 1
+    assert "after a split" not in alerts(runner)[len(known) :]
+    assert broker.quantities == {"CCC": 495}
+
+
+def test_a_sale_by_hand_is_no_fill_of_the_strategy(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {})
+    del broker.quantities["AAA"]
+    broker.cash += 212 * 48.0
+    at(clock, broker, utc(SESSIONS[4], 12, 0))
+    runner.reconcile(clock.now)
+    entry = correct.by_hand("AAA", Side.SELL, 212, 48.0, clock.now, "website")
+    correct.write(runner.oms, broker, entry)
+    assert runner.opened_sessions() == {"CCC": SESSIONS[3]}
+    at(clock, broker, utc(SESSIONS[4], 16, 30))
+    report = runner.end_of_day(SESSIONS[4])
+    assert (report.fills, report.slippage_bps, report.open_positions) == (0, None, 1)
+
+
+def test_after_resume_nothing_is_sent_before_the_startup_check(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """A halt is over, the books still differ: the next job checks first and halts the sleeve again."""
+    runner, clock, broker, _ = holding(daily, monkeypatch, {})
+    broker.quantities["AAA"] = 424
+    at(clock, broker, utc(SESSIONS[4], 12, 0))
+    runner.reconcile(clock.now)
+    runner.resume()
+    assert not runner.can_trade()
+    assert not runner.recover()  # what every job does first
+    assert runner.halted()
+    broker.quantities["AAA"] = 212
+    runner.resume()
+    assert runner.recover()
+    assert runner.can_trade()
+
+
+def test_a_halt_by_another_process_counts_too(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """`paper eod` by hand may halt the sleeve, and a person resumes it."""
+    runner, *_ = holding(daily, monkeypatch, {})
+    assert runner.can_trade()
+    runner.oms.set_value(HALT_KEY, "found by `paper eod`")
+    assert not runner.recover()
+    runner.oms.set_value(HALT_KEY, "")
+    assert not runner.can_trade()
+    assert runner.recover()
+
+
+def test_a_split_entered_today_counts_once_and_its_exit_goes_out(daily) -> None:  # type: ignore[no-untyped-def]
+    """Our book and Alpaca agree again, on the new number: no longer a sign that Alpaca shows the old one."""
+    _, clock, broker, _ = daily
+    service, _ = after_a_change(daily, 23.5, split("AAA", SESSIONS[4], 2.0))
+    trip(service, clock)
+    assert not service.halted()
+    assert critical(service, "split listed")
+    broker.quantities["AAA"] = 424
+    service.reconcile(clock.now)
+    assert "mismatch" in (service.halted() or "")
+    correct.write(service.oms, broker, correct.split(service.oms, broker, "AAA", 2, 1, SESSIONS[4], "x"))
+    service.resume()
+    assert service.recover()
+    trip(service, clock)
+    assert not service.halted()
+    broker.last_equity = broker.account().equity / 0.94  # 5% too much if AAA counts twice
+    trip(service, clock)
+    assert "daily loss limit" in (service.halted() or "")
+    assert {o.symbol: o.quantity for o in broker.open_orders()}["AAA"] == 424
+    assert working(broker) == {"AAA", "CCC"}
+
+
+def test_a_new_symbol_entered_today_does_not_settle_a_split(daily) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, _ = daily
+    service, _ = after_a_change(daily, 23.5, split("NEW", SESSIONS[4], 2.0))
+    broker.quantities["NEW"] = broker.quantities.pop("AAA")
+    broker.prices["NEW"], broker.last_closes["NEW"] = 23.5, 47.0
+    service.reconcile(clock.now)
+    correct.write(service.oms, broker, correct.new_symbol("AAA", "NEW", SESSIONS[4], "x"))
+    service.resume()
+    assert service.recover()
+    broker.last_equity *= 1.2
+    trip(service, clock)
+    assert "daily loss limit" in (service.halted() or "")
+    assert working(broker) == {"CCC"}
+
+
+def test_after_a_split_and_a_sale_on_the_website_the_rest_is_protected(daily) -> None:  # type: ignore[no-untyped-def]
+    """The runbook's way: 424 after the split, 212 sold by hand. The 212 left are new shares."""
+    _, clock, broker, _ = daily
+    service, _ = after_a_change(daily, 23.5, split("AAA", SESSIONS[4], 2.0))
+    trip(service, clock)
+    service.halt("a person looks")
+    first = correct.split(service.oms, broker, "AAA", 2, 1, SESSIONS[4], "x", more=True)
+    for enter in (correct.show, correct.write):  # 212: the old number, or what the sale left?
+        with pytest.raises(correct.CorrectionError, match=r"from before the split.*--sold-meanwhile"):
+            enter(service.oms, broker, first, more=True)
+    assert service.oms.corrections() == []
+    correct.show(service.oms, broker, first, more=True, sold=True)
+    correct.write(service.oms, broker, first, more=True, sold=True)
+    correct.write(service.oms, broker, correct.by_hand("AAA", Side.SELL, 212, 23.5, clock.now, "x"))
+    service.resume()
+    assert service.recover()
+    broker.last_equity = broker.account().equity / 0.94
+    trip(service, clock)
+    assert working(broker) == {"AAA", "CCC"}

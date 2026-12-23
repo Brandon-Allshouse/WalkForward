@@ -5,14 +5,19 @@ from __future__ import annotations
 import json
 import shutil
 import sqlite3
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 
 import pandas as pd
 import pytest
 
 from tests.monitoring.conftest import NOW, SESSIONS
 from walkforward.config import load_system_config
+from walkforward.engine.orders import Side
+from walkforward.live.brokers.base import LiveOrderKind, LiveTif
+from walkforward.live.brokers.sim import SimLiveBroker
+from walkforward.live.oms import Correction, OrderIntent, OrderManager
 from walkforward.monitoring import dashboard_data as dd
 from walkforward.research.registry import Registry, TrialRecord
 
@@ -424,3 +429,23 @@ def test_sleeve_label(wf_root: Path) -> None:
     later = cfg.model_copy(update={"start": date(2027, 2, 3)})
     assert dd.sleeve_label(new, later, NOW) == "not started"
     assert dd.sleeve_label(new, cfg.model_copy(update={"enabled": False}), NOW) == "off"
+
+
+def test_positions_count_corrections_of_the_order_book(tmp_path: Path) -> None:
+    broker = SimLiveBroker()
+    (tmp_path / "s").mkdir()
+    oms = OrderManager(tmp_path / "s" / "oms.sqlite", broker, sleeve="s", strategy_version="v")
+    at = datetime.now(UTC)
+    order = oms.submit(
+        OrderIntent(at.date(), at, "A", Side.BUY, 10, LiveOrderKind.LIMIT, LiveTif.DAY, 100.0, 100.0)
+    )
+    broker.fill(order.client_order_id, 10, 100.0)
+    oms.sync()
+    paths = SimpleNamespace(state_dir=tmp_path)
+    assert dd.positions(paths, "s") == {"A": 10}  # type: ignore[arg-type]
+    later = datetime.now(UTC) + timedelta(seconds=1)
+    oms.add_correction(Correction("split", "A", later, "x", ratio=2.0), lambda: None)
+    assert dd.positions(paths, "s") == {"A": 20}  # type: ignore[arg-type]
+    oms._db.execute("DROP TABLE corrections")  # a database that no newer runner has opened yet
+    assert dd.positions(paths, "s") == {"A": 10}  # type: ignore[arg-type]
+    oms.close()

@@ -35,10 +35,11 @@ from walkforward.live.brokers.sim import SimLiveBroker
 from walkforward.live.champion import Review
 from walkforward.live.guards import ModeGuardError
 from walkforward.live.jobs import ServiceScheduler
+from walkforward.live.oms import FillRecord
 from walkforward.live.promotion import SWING, ChampionState, Track, Verdict
 from walkforward.live.runner import EQUITY_START_KEY, LAST_TICK_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler, guarded
-from walkforward.live.shadow import replay
+from walkforward.live.shadow import compare, replay
 from walkforward.monitoring import heartbeat
 from walkforward.monitoring.alerts import Alerter, FileSink
 from walkforward.monitoring.heartbeat import heartbeat_age_seconds, write_heartbeat
@@ -1268,3 +1269,35 @@ def test_the_runner_beats_while_it_waits_for_the_retrainer(svc) -> None:  # type
     guarded(service, "review", service.wait_for_retrainer)()
     assert clock.now - evening == timedelta(seconds=scheduler.RETRAINER_WAIT_SECONDS)
     assert 0 < max(ages) <= 40
+
+
+def test_tracking_compares_fills_as_they_were_traded(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """The replay has the shares and the price of the day; so must the paper fill, whatever has split since."""
+    service, *_ = svc
+    traded = FillRecord("c", "SPY", Side.BUY, 10, 200.0, 199.0, utc(date(2016, 6, 2), 9, 30))
+    now = replace(traded, quantity=20, price=100.0, decision_price=99.5, ratio=2.0, traded_as="SPY")
+    by_hand = replace(now, side=Side.SELL, by_hand=True)
+    seen = []
+    monkeypatch.setattr(service.sleeves[0].oms, "fills", lambda: [now])
+
+    def recorded(sim, fills, *a):  # type: ignore[no-untyped-def]
+        seen.append(fills)
+        return compare(sim, fills, *a)
+
+    monkeypatch.setattr(scheduler, "compare", recorded)
+    service._tracking(service.sleeves[0], date(2016, 6, 2))
+    assert seen == [[traded]]
+    # A sale made by hand is no trade of the champion's.
+    sold = []
+    monkeypatch.setattr(service, "_champion_runner", lambda: service.sleeves[0])
+    monkeypatch.setattr(service.sleeves[0].oms, "fills", lambda: [replace(now, side=Side.SELL), by_hand])
+
+    def track(name, config, equity, sales):  # type: ignore[no-untyped-def]
+        sold.extend(sales)
+        raise RuntimeError("enough")
+
+    monkeypatch.setattr(service.desk, "champion_config", lambda c: c)
+    monkeypatch.setattr(service.desk, "champion_track", track)
+    with pytest.raises(RuntimeError, match="enough"):
+        service._promotion(date(2016, 6, 2))
+    assert sold == [date(2016, 6, 2)]

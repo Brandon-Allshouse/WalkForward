@@ -542,7 +542,8 @@ class PaperService:
         if path.exists():
             rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
             equity = pd.Series({r["session"]: float(r["equity"]) for r in rows})
-        sold = [f.at.astimezone(self.tz).date() for f in runner.oms.fills() if f.side is Side.SELL]
+        sales = [f for f in runner.oms.fills() if f.side is Side.SELL and not f.by_hand]
+        sold = [f.at.astimezone(self.tz).date() for f in sales]
         config = self.desk.champion_config(runner.cfg.strategy_config)
         champion = self.desk.champion_track(runner.cfg.name, config, equity, sold)
         clocks = self._safe(lambda: self._start_clocks(session), "challenger clocks")
@@ -621,7 +622,7 @@ class PaperService:
         )  # fmt: skip
         fills, orders = s.oms.fills(), s.oms.orders()
         kept, early = split_early(fills, orders, cfg.start)
-        tracking = compare(sim, kept, broker, early, at_close)
+        tracking = compare(sim, [f.as_traded() for f in kept], broker, early, at_close)
         folder = s.dir / "tracking"
         folder.mkdir(parents=True, exist_ok=True)
         tracking.sessions.to_csv(folder / "sessions.csv", index=False)

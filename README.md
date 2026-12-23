@@ -455,6 +455,7 @@ wf paper halt                    # KILL SWITCH: no new orders, entries are cance
 wf paper halt --sleeve orb_probe # the same for one sleeve
 docker compose run --rm cli paper flatten <sleeve>   # close all of a sleeve's positions now
 docker compose run --rm cli paper resume <sleeve>    # clear one sleeve's halt and STOP after you've looked at why
+docker compose run --rm cli paper correct --help      # enter a split or a trade made by hand (built, not deployed yet; see the runbook)
 docker compose run --rm cli paper resume --all       # kill switch off for all sleeves; a sleeve's own halt stays
 ```
 
