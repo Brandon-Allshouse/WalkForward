@@ -66,7 +66,7 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
   prices, with matched controls and a second sample. **HOLD until 2027-01-01**; the events already seen have their own script (`insider-real-costs`).
 - 2026-12-22 [insider purchases at real quotes](research_journal/2026-12-22-insider-real-costs.md): the 3,100 events already seen, bought at the ask at 09:31 and sold at the bid
   five minutes before the close. It can only close the idea or allow a formal test of 1,692 events never measured from open to close in January, never pass. Needs the quotes before the close.
-- 2026-12-23 [insider purchases on later days](research_journal/2026-12-23-insider-forward.md): the whole rule on 2026-06-23 to 2028-06-30, one look in January 2029. Committed before `insider-real-costs` ran; closed unread
+- 2026-12-23 [insider purchases on later days](research_journal/2026-12-23-insider-forward.md): the whole rule on 2026-06-24 to 2028-06-30, one look in January 2029. Committed before `insider-real-costs` ran; closed unread
   if that study or January's main test says no.
 - 2026-12-22 [the day's losers in the last half hour](research_journal/2026-12-22-last-half-hour.md): the 10 worst of the top 100, bought at 15:30,
   sold in the closing auction. Needs market-wide minute bars.
