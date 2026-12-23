@@ -1,11 +1,11 @@
 """Today's bars so far, polled over REST for the live runner (SPEC §3.5, §8.2).
 
 The free plan allows one market-data websocket per account and the collector owns it, so the
-runner polls `/v2/stocks/bars` (IEX feed) once a minute: one batched call returns every bar of
-the session so far for up to `symbols_per_request` symbols. Only *complete* bars are returned (the
-bar's minute has ended, plus a small lag for the feed to publish it), inside regular hours, in the
-same normalized format as the historical cache, so live and historical features come from the
-same code (parity checked daily).
+runner polls `/v2/stocks/bars` (IEX feed) once a minute, at `paper.poll_second`: one batched call returns
+every bar of the session so far for up to `symbols_per_request` symbols. Only *complete* bars are
+returned (the bar's minute has ended, plus a small lag for the feed to publish it), inside regular
+hours, in the same normalized format as the historical cache, so live and historical features come
+from the same code (parity checked daily).
 """
 
 from __future__ import annotations
