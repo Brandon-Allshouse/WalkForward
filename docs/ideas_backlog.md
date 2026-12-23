@@ -162,7 +162,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   (journal 2026-12-22-options-to-expiry). A third batch of five failed as well (journal
   2026-12-22-options-third-batch); its weekend put spreads were followed up to expiry and failed (journal 2026-12-22-weekend-spread-to-expiry). The second batch of five, run last, failed too (journal
   2026-12-22-options-second-batch); its hedged skew is a weak lead before costs (+$1.20 a trade, t 1.93, without interest on the short sale, against $11.97 of costs), and
-  holding it to expiry failed (journal 2026-12-22-hedged-skew-longer). Options stay open as a category. New tests need new data: quotes at or after the open, or paid quotes of single-stock options (roadmap).
+  holding it to expiry failed (journal 2026-12-22-hedged-skew-longer). Options stay open as a category. New tests need new data: quotes at or after the open, or quotes of single-stock options (roadmap). All ideas in one table: "Options: what is left to try?" below. Written, not run: dealer gamma as a signal for SPY itself (journal 2026-12-23-dealer-gamma).
 - Overnight gaps with a non-earnings 8-K against gaps without any filing: written, **HOLD until 2027-01-01**, then possibly rule A as a main test, only if its cost-only check leaves it open (journal 2026-12-22-filing-gaps).
 - ~~One market moves first, a related one follows late (gold to miners, big funds to small, bitcoin to an inverse Nasdaq fund, a crypto stock)~~: falsified 2026-12-22 (journal 2026-12-22-lead-lag). Three of four lost even before costs; bitcoin to the inverse fund had a small, not significant gain that costs took.
 
@@ -283,6 +283,46 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - *Sources, read in part:* [McLean and Pontiff](https://econpapers.repec.org/RePEc:bla:jfinan:v:71:y:2016:i:1:p:5-32) (58%), [Keloharju, Linnainmaa, Nyberg](https://www.aqr.com/-/media/AQR/Documents/AQR-Insight-Award/2015/AllSeasons20141219pdf.pdf) (same month, long minus short: 0.73% a month in small stocks 1963-2011, but over 2003-2011 t only 1.75 for all kinds of stocks together), [Martineau](https://cfr.ivo-welch.org/published/papers/martineau2021rest.pdf) (earnings drift gone).
   *Only abstracts, blogs or search results seen:* [insiders](https://clsbluesky.law.columbia.edu/2026/09/22/when-are-insider-purchases-credible-signals-of-private-information/), [8-K reactions](https://academicnewsletter.sufe.edu.cn/info/410861) (good news is overbought, corrected up to the next earnings report), [reversal](https://alphaarchitect.com/2022/06/short-term-momentum/), [index changes](https://ideas.repec.org/a/bla/jfinan/v80y2025i2p657-698.html) (under 1% in the last decade), [dividends](https://alphaarchitect.com/2011/10/dividends-can-pay-without-paying), [lottery stocks](https://www.nber.org/papers/w14804), [overnight](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf), [spin-offs](https://aaltodoc.aalto.fi/items/2205e355-7665-4f76-94ff-034354473fd6).
   *Not found:* results after publication for US dividend months, for the same month after 2011, and for insider purchases by company size.
+
+## Options: what is left to try? (search of 2026-12-23)
+Reading, small queries and arithmetic, no return computed. "Chance" is our guess that the idea reaches t 2.5 after costs. The category stays open; these are single ideas.
+
+**Tested and closed**
+
+| Idea | Why it failed |
+|---|---|
+| Weekly put selling, put spreads over five sessions | -$2.7 a trade before costs without the market's part, against $10.28 of costs |
+| Seven 30- to 45-day rules | A premium until 2013, none since |
+| Four rules held to expiry | No premium before costs (t -0.20 to 0.25 for three of them); iron fly -$3.60 before $10.54 of costs |
+| Stormy put spreads, Fed straddles, trend call spreads, crash insurance | Only SPY's own rise, or less than the spread |
+| Hedged skew | Five sessions: +$6.93 before $11.97 of costs, only +$1.20 (t 1.93) without interest on the short sale. To expiry: -$0.66 before $12.47 |
+| Dear against cheap options, calls after a fall or after fear | Nothing before costs, or only SPY's rise |
+| Weekend put spreads | +$3.06 before $6.39 of costs, +$0.68 when held to expiry |
+| Calendars and diagonals | Shelved: $13 to $40 of costs a trade |
+
+**Weighed now**
+
+| Idea | Chance | Main obstacle |
+|---|---|---|
+| Dealer gamma and the last half hour of SPY | 2% | Our own half-hour studies found nothing. Cheap and decisive, so it is written: `2026-12-23-dealer-gamma` |
+| Volatility gap between calls and puts, or skew, to pick stocks | 1% | About two thirds of the published gain is the fee for borrowing the stock |
+| Implied less realised volatility to time SPY | 0.4% | Too few independent periods |
+| Call against put volume to time SPY | 0.4% | Same |
+| Put spreads of 1 to 7 days, weekly calendars, same-day iron flies | under 0.1% each | Costs. Calendars aren't allowed on index options, same-day trades need quotes within the day |
+| Straddles before earnings, iron flies over them | about 0 | +3.34% published before costs, against about 5% of the premium in costs |
+| Pinning at strikes, early exercise around dividends, fall in volatility traded with shares | about 0 | Too small or already gone |
+
+**A free source of stock option quotes, with doubts:** [DoltHub `post-no-preference/options`](https://www.dolthub.com/repositories/post-no-preference/options).
+- *Has:* bid, ask, implied volatility and delta since 2019-02-09, up to 2026-12-22 when we looked. 531 stocks in March 2019, about 1,540 in June 2024. Three days a week in the samples we saw from 2020 and 2024, weekly in March 2019.
+- *Lacks:* volume and open interest. It holds rows for the holiday 2024-06-19, so some quotes are stale.
+- *Doubt:* it is published under CC BY-SA 4.0, but **doesn't say where the quotes come from**. It could replace the paid quotes for the earnings idea. The owner decides first (roadmap, "Needs a human decision"). Until then nothing more is downloaded and nothing is built on it.
+
+**What our broker allows** (Alpaca's pages on [index options](https://docs.alpaca.markets/us/docs/index-options) and [options trading](https://docs.alpaca.markets/us/docs/options-trading-overview), read as summaries)
+- Spreads need level 3. The paper account has it; a live account must apply. No uncovered short options.
+- Index options (SPX, SPXW, XSP, VIX, DJX) are listed: settled in cash, exercised only at expiry. Allowed are puts sold against cash (level 1), calls and puts bought (level 2), and spreads with a limited loss and one expiry (level 3), so no calendars.
+- Options on shares and funds: on expiry day no new orders in expiring contracts from 15:30 on, and the broker may close positions. This limit doesn't hold for index options: expiring SPXW and XSP trade until 16:00.
+- *Unconfirmed:* whether our account can switch index options on; whether an account under $2,000 may trade spreads; whether Alpaca serves past option quotes. A summary of its
+  [data page](https://docs.alpaca.markets/us/docs/historical-option-data) lists them from February 2024, our notes say there are none. To be tested with one call.
 
 ## Looked at and dropped without a test (2026-12-22)
 These are single ideas, not categories: don't scout the same one again without a new reason. Where no reason is given, none was written down.

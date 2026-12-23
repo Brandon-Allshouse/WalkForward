@@ -52,7 +52,7 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 | Funds, daily or weekly | | `yesterdays-losers`, `losers-in-the-auction` | `frequent-etf-rules`, `weak-close-etfs` | | |
 | Stocks over days, events | | | `insider-purchases` (its lead was closed by `insider-real-costs`), `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | | |
 | Calendar, flows, timing | `month-end-abroad` (not confirmed since 2016), `forced-sellers` | `seven-flow-ideas`, `flow-follow-ups`, `weekly-market-timing` (only lowers risk) | `month-end-rebalancing`, `month-end-tradable`, `calendar-effects`, `ten-odd-ideas`, `combined-effects`, `diversified-core`, `crypto-trend`, `expiry-morning` | | |
-| Options | | `options-second-batch` (hedged skew, weak, before costs) | `options`, `options-strategies`, `options-to-expiry`, `options-third-batch`, `weekend-spread-to-expiry`, `hedged-skew-longer` | | `options-term-structure` |
+| Options | | `options-second-batch` (hedged skew, weak, before costs) | `options`, `options-strategies`, `options-to-expiry`, `options-third-batch`, `weekend-spread-to-expiry`, `hedged-skew-longer` | `dealer-gamma` | `options-term-structure` |
 | Combinations | | | `weak-lead-portfolio` | | |
 
 Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `small-cap-costs`, `opening-auction-cost`, `daily-closes`, `execution-rescue`.
@@ -60,6 +60,8 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 ### Every study
 
 **Waiting or running** (rules written, no result yet). **HOLD: `filing-gaps` must not run before 2027-01-01** (reason at the top of its entry; the script refuses). `model-shadows-reading` is a fixed reading of later days, in January 2028.
+- 2026-12-23 [the last half hour when option dealers are short](research_journal/2026-12-23-dealer-gamma.md): SPY from 15:30 to 15:59 in the day's direction, only on days
+  after negative dealer gamma, 2016 to 2025. Exploration, no points, about 2% chance to earn. Needs no download.
 - 2026-12-23 [do the two model shadows still rank stocks?](research_journal/2026-12-23-model-shadows-reading.md): one reading of the 15- and 30-minute shadows' ranking before costs, over the 252 sessions from
   2026-12-24, one look on 2028-01-10. Bar: t of at least 2.0 each, one value a day. No claim about money, no promotion; the daily figures on the dashboard are not evidence.
 - 2026-12-22 [overnight gaps with and without a filing](research_journal/2026-12-22-filing-gaps.md): gap-ups with a non-earnings 8-K, bought at 09:35 and held to the close or five

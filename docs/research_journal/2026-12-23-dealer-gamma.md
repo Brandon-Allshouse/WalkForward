@@ -1,0 +1,118 @@
+# 2026-12-23: does the last half hour follow the day when option dealers are short?
+
+**Exploration, no points. Chance to earn money: about 2%.** The days have been used by earlier studies, so this can't be a main test. The best outcome is a lead for a paper shadow.
+
+**Question.** Option dealers who are short options must buy after a rise and sell after a fall. On such days, does SPY go on in the day's direction from 15:30 to 15:59, by more than it costs to trade?
+
+**Why run it at 2%?** It is cheap and it decides something. All data are on this computer, and an effect of the published size would show before costs (t of at least 2.5) in about 97% of cases or more with 1,000 trades, and would pass as a lead in 67 to 87%. It also uses options only as a signal and trades the share, at 2 bps instead of the dollars an option trade costs.
+
+## Pre-registration (written 2026-12-23 04:00 ET, before any sign of dealer gamma or any return of this rule was looked at)
+
+**Known when written, so this is not blind**
+- *Published:* [Baltussen, Da, Lammers, Martens 2021](https://www3.nd.edu/~zda/intramom.pdf), "Hedging demand and market intraday momentum", read in part. S&P 500 futures, 1996 to May 2020, table 7: on days after negative dealer gamma the last half hour
+  gains 6.63% of the day's move so far (t 4.78), on the other days 0.82% (t 1.03). 48% of the days were negative. Their trading tables leave out costs; they say the S&P 500 future stays positive after a cost of one tick. Their half hour runs to the close, ours stops at 15:59. We found no result after 2020.
+- *Ours, against it:* `2026-12-21-big-move-close` measured the same half hour, 2018-05 to 2026-06, SPY and QQQ together. After moves of more than one sigma the trade earned **-0.19 bps** before costs (t -0.12, 1,292 trades), on quieter days +1.14 (t 1.61).
+  **Its signal check covered nearly this whole sample:** from 2016-02 to 2026-06 the same trade earned +0.46 bps before costs on 1,588 large-move cases (t 0.36) and +0.66 on the 3,630 others (t 1.17), SPY and QQQ together, so about +0.6 over all days. This study only splits those days another way.
+  If 40% of them earned the 4.8 bps a lead needs, the other 60% must have lost about 2 bps. The average over both groups is therefore known; only the split by dealer gamma is new.
+  `2026-12-21-intraday-momentum` found -0.4 bps before costs; it used the direction of the *first half hour*. Neither looked at dealer gamma. But days with large moves and days with negative gamma probably overlap, so the full published effect is unlikely here.
+- *Looked at while writing the script:* the number of chains and strikes a day, whether the minute bars are there, how our gamma compares with the file's for single contracts, and the open-interest check below. `build` was run twice on the real chains before the commit, for time and coverage (the second time after changes to the script's checks). It printed neither the signs nor which rule applies, and its files were deleted. The rules were not changed after it. An audit and a code review the same night corrected wording, power figures and the order of the steps, no rule.
+
+**Data,** all stored, nothing is fetched
+
+| What | Files | Size |
+|---|---|---|
+| End-of-day option chains (MIT licence, vendor unknown), read from 2014 | `data/options/eod_public/repo/{spy,qqq,iwm}/options_YYYY.parquet` | 1.5 GB |
+| SIP minute bars from 2016 | `data/bars/sip/1Min/symbol={SPY,QQQ,IWM}/` | 0.2 GB |
+| SIP daily bars and dividends, only for the dividend adjustment | `data/bars/sip/1Day/`, `data/actions/actions.parquet` | small |
+
+*Sample:* 2016-01-05 to 2025-12-31, because the chains end in December 2025. That is before the research cutoff (today minus 6 months; `study` checks it). 2,492 full sessions.
+SPY has a chain for all but 13 of them: three single days, and the last ten sessions of 2025. QQQ lacks 14, IWM 16.
+
+**Dealer gamma, known on day t**
+- *Sign (the paper's assumption, its equations 13 to 15):* customers sell calls and buy puts. So dealers own the calls and are short the puts. Dealer gamma = sum over calls of gamma x open interest x 100 x price, minus the same sum over puts. Nobody has checked this against real positions here.
+- *Which chain:* only the chain dated on the session before. An older one is never used instead. Without it there is no trade that day, and the day belongs to neither group.
+- *Which open interest:* the one in that chain. It describes the close of **two** sessions before t. We checked this for six years of SPY: where a contract's open interest changed, the change was larger than the volume of the row's own day in 37% to 47% of the cases, which can't be,
+  but larger than the volume of the day before in only 1% to 9%. So a row shows the number published on the morning of its own date. For day t it is at least a day old, and nothing published on day t is used. That is safe but a little stale; we don't know whether the paper's data has the same delay.
+- *Contracts:* 1 to 365 calendar days to expiry from the chain's date, so nothing that expired before t. The gamma comes from the option that is out of the money at each strike. It needs a bid above zero and an ask above the bid; otherwise the strike is left out.
+- *Gamma:* computed here with Black-76 from the middle price, without interest. The forward of each expiry comes from put-call parity at the strike where call and put cost the most alike. For contracts with some open interest the median ratio to the file's own gamma is 1.00 to 1.03 (2016, 2020, 2024).
+- *A usable chain* has at least 100 such strikes and three expiries. The smallest one in the sample has 617 strikes.
+
+**Which days count**
+- A day counts (dealers short) if dealer gamma is below zero. All other days with a chain form the second group.
+- *Reserve rule, fixed now:* if that is true on fewer than 15% or more than 85% of the sessions with a chain, the sign doesn't split the days. Then a day counts if dealer gamma, divided by the dollar value of all open interest, is below its median over the 252 usable values before.
+  `build` decides this for each fund from the counts alone, before any return. It replaces the sign and isn't tried as well.
+
+**Trade.** One version, no other times or limits tried
+- *Move:* from yesterday's close (last minute bar of the regular session, adjusted for dividends) to the close of the 15:29 bar.
+- *On days that count:* buy after a rise, sell short after a fall, at the open of the 15:30 bar. Out at the open of the 15:59 bar. Nothing is held overnight.
+- *Half-days* are left out. Their close still counts as yesterday's close for the next day.
+- *Shorting is off in our accounts.* So **the buying side is the part we could trade**, and it must hold alone.
+
+**Costs:** 1 bp a side, so 2 bps a round trip at 1x and 4 at 2x. The measured spread of these funds is 1.0 to 1.7 bps a round trip.
+
+**Test.** One number for each session, zero without a trade, so all trades of a day count once. Newey-West t of the mean with 5 lags.
+
+**Verdicts**
+1. **Lead,** if all of these hold for SPY:
+   - after 1x costs above zero with **t of at least 2.5**;
+   - above zero after 2x costs;
+   - above zero after 1x costs in 2016-2020 and in 2021-2025;
+   - QQQ and IWM, each with its own options, above zero before costs;
+   - purchases alone above zero after 1x costs. A lead passed mainly by the short sales would not be tradable for us; the t of the purchases is reported next to the verdict.
+2. **The effect is there, too small to trade:** t of at least 2.5 before costs, but point 1 fails.
+3. **Closed:** anything else. Then dealer gamma isn't tried again for the last half hour of index funds.
+
+**Reported, not judged:** the other days and the difference; sales alone; each year; the slope of the half hour on the day's move, against the published 6.63%; 15:30 to the last trade before 16:00; the share of counted days with a move above one sigma.
+
+**Trials logged: five.** SPY (the run), QQQ, IWM, SPY on the other days, SPY purchases alone.
+
+## Power (arithmetic, no data)
+
+- *Noise:* about 35 bps a trade. The t values of the earlier study imply about 26 bps on quiet days and 43 after large moves.
+- *Trades:* about 1,000 if 40% of the days count. The error of the mean is then about 1.1 bps, and a lead needs about 4.8 bps before costs.
+
+| True gain before costs | Expected t after costs | Chance of a lead |
+|---|---|---|
+| 6 bps (published: 6.63% of a typical move of 0.9%) | 3.6 | 87% |
+| 3 bps (half of it) | 0.9 | 6% |
+| 1 bp, give or take 1.5 (our guess, given our own results) | -0.9 | **2%** |
+
+With 43 bps of noise, as after large moves, 87% becomes 67%, 6% becomes 4% and 2% becomes 1 to 2%. The chances count only the t. The other bars lower them a little.
+
+**Expected: closed.** That would rule out an effect of the published size, not one of 1 or 2 bps, which costs would take anyway.
+
+## Weaknesses
+
+- The paper uses options on the S&P 500 index and trades futures. We use options on the funds. Their holders may differ, so the sign can be wrong on many days.
+- Who holds which side is assumed, not known.
+- Only maturities up to 365 days count, the paper takes all. And the sum isn't divided by the fund's market value; for the sign that makes no difference.
+- Options opened and closed on the same day never appear in open interest. In recent years they are a large part of the volume.
+- The open interest is two closes old when it is used.
+- SPY, QQQ and IWM move together, so the replication is weak evidence.
+- The engine doesn't run this. A lead would need a strategy first.
+
+## How to run
+
+In the main checkout, on the Windows host, in this order:
+1. Commit this entry and the script.
+2. `build`. It computes the signals and prints the coverage table; no return.
+3. Paste that table into this file, under "Coverage" below, and commit it.
+4. `study`, once.
+
+    uv run python docs/research_journal/scripts/2026-12-23-dealer-gamma.py check     # 5 seconds
+    uv run python docs/research_journal/scripts/2026-12-23-dealer-gamma.py build     # about 70 seconds
+    uv run python docs/research_journal/scripts/2026-12-23-dealer-gamma.py study     # about 15 seconds
+
+- *`study` refuses* if the entry or the script isn't committed as it is; if the signal files were built by another version of the script (`build` stores its SHA-256 in each); if any line of the coverage table, computed again from the signal files, isn't in this entry word for word; or if it has already run.
+- *A technical fault doesn't use up the run:* the dates, the signals and all prices are read before the run is marked as started. Nothing about returns is printed until everything is stored.
+- Three threads at most for reading, no network. It writes only to `data/dealer_gamma/`, and `study` also to the registry and its run folder.
+- The registry is opened only after everything is computed and stored. Don't run `study` while a container may write it: not at minute 50, not during the 16:30 job or a retrain, and not while a study runs in a container (`docker ps` shows it).
+  If the registry is locked it tries for five minutes. If that fails, `register` finishes the job without computing anything again.
+
+## Coverage
+
+*Not filled in yet: the table that `build` prints goes here, before `study` runs.*
+
+## Results
+
+Not run yet.

@@ -47,6 +47,7 @@ Weak leads, none significant enough to trade:
 | Study | Note |
 |---|---|
 | Overnight gaps with a non-earnings 8-K, and gaps without any filing (`2026-12-22-filing-gaps`) | **HOLD until 2027-01-01,** then possibly rule A as a main test (10 points, one attempt), only if its cost-only check leaves it open (the insider check said stop on 2026-12-23; the cost-only check reads no returns, so it may run before; amendment in the entry). Chance to pass about 2%. Real quotes at 09:35, sold at the close or after five sessions; one aggressive version. About 280 gap-ups a year with such a filing |
+| The last half hour when option dealers are short (`2026-12-23-dealer-gamma`) | No points, so it may run any time; about 2% chance to earn. SPY from 15:30 to 15:59 in the day's direction, only after negative dealer gamma. All data stored, runs in two minutes. Our own half-hour studies speak against it. A lead needs t 2.5 after costs, and purchases alone must hold (shorting is off) |
 | Do the two model shadows still rank stocks? (`2026-12-23-model-shadows-reading`) | One reading on 2028-01-10 of the 252 sessions from 2026-12-24, ranking before costs only. No claim about money, no promotion |
 
 Complete data is no reason to start the study on hold.
@@ -76,7 +77,7 @@ Complete data is no reason to start the study on hold.
 2. **Strategies that trade often, in stocks, funds and options** (the owner's wish, 2026-12-22). They stand or fall with costs, so start where trading is cheapest. The closest so far is
    the rebound of yesterday's weakest funds (leads above), which its costs still take; its shadow is built ("Running"). In options
    nothing is close: the hedged skew (leads above) is weak even before costs.
-3. **The studies under "Waiting":** `filing-gaps` is on **HOLD** until 2027-01-01, `model-shadows-reading` has its fixed day in January 2028.
+3. **The studies under "Waiting":** `dealer-gamma` any time. `filing-gaps` is on **HOLD** until 2027-01-01, `model-shadows-reading` has its fixed day in January 2028.
    **Plan for January's points:** the insider check said stop (2026-12-23), so insiders get no points. The cost-only check of the filing gaps is left; if it says stop too, spend nothing and keep the reserve.
    The cost-only check can't say go, only "stop" or "still open"; "still open" spends no points by itself: a new entry must first restate the chance at the measured cost and say why 10 points are worth it. On the costs and gains assumed there, no known effect has more than a 10% chance ([`ideas_backlog.md`](ideas_backlog.md), "Which known effect deserves a main test").
 4. **Costs of volatile large caps.** The intraday table prices a random large cap (7.3 bps a round trip); the stocks the 30-minute model picked cost 9.8.
@@ -114,9 +115,10 @@ Why it is hard, and what follows for new ideas:
 ## Needs a human decision
 
 - **Options on single stocks around earnings** (a short iron fly over the report, top 100). Costs money: paid quotes (Alpha Vantage, about $50 for one month,
-  daily bid and ask from 2008; not verified for delisted tickers), as Alpaca's option history has no quotes. Expected to fail or be marginal: published returns after
+  daily bid and ask from 2008; not verified for delisted tickers), as our notes say that Alpaca's option history has no quotes (a summary of its documentation says it has, from February 2024: to be tested with one call). Expected to fail or be marginal: published returns after
   the spread are about zero for buyers and sellers. About 3,400 events since 2016 can only detect an edge of about 3% of the straddle's price. One contract at 2%
   risk needs roughly $35,000.
+- **May we build on the free option quotes on DoltHub?** Bids and asks of up to about 1,540 stocks since 2019, under an open licence, but the source of the quotes isn't stated. They could replace the paid quotes above. Until the owner decides, nothing more is downloaded ([backlog](ideas_backlog.md), "Options: what is left to try?").
 - **May a live account send auction orders? Ask Alpaca, before any live step that needs them.** Alpaca's [plan page](https://alpaca.markets/elite) (read 2026-12-22) lists orders for the opening and closing auction, and IOC orders, as "Not included" in the
   commission-free plan. They are included in Smart Router: at least $30,000 net deposit and a commission, for example $0.0040 a share. The [order documentation](https://docs.alpaca.markets/docs/orders-at-alpaca) says "Yes*", contact the sales team, and "No" for
   fractional shares. Not confirmed with Alpaca. The paper account accepts such orders, so success on paper doesn't show that a live account may send them.

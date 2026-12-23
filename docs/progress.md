@@ -32,7 +32,7 @@
   The budget is notional, it runs on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high.
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.356 since 2026-12-22),
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
-- Written, not run yet: overnight gaps with and without a filing (`docs/journal.md`, "Waiting"). **HOLD: `filing-gaps` must not run before 2027-01-01,** and its script refuses: its sample could still earn a research pass,
+- Written, not run yet: the last half hour after negative dealer gamma (2026-12-23-dealer-gamma), and overnight gaps with and without a filing (`docs/journal.md`, "Waiting"). **HOLD: `filing-gaps` must not run before 2027-01-01,** and its script refuses: its sample could still earn a research pass,
   and running it earlier uses it up. Insider purchases are closed since 2026-12-23, with their second sample unused. Plan: `docs/roadmap.md`, "Waiting".
 - Open question: what our own orders cost (`wf costs calibrate` at 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
   `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
