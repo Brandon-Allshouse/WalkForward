@@ -7,6 +7,7 @@ import shutil
 import subprocess
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 import pytest
@@ -24,7 +25,7 @@ from walkforward.data.sources.base import empty_actions
 from walkforward.research import cli
 from walkforward.research.evaluator import HoldoutResult
 from walkforward.research.registry import Registry
-from walkforward.research.runner import resolve
+from walkforward.research.runner import Experiment, resolve
 
 runner = CliRunner()
 
@@ -148,6 +149,35 @@ def test_walk_forward_command(env: SystemConfig, tmp_path: Path) -> None:
     out = runner.invoke(app, ["run", "--config", str(write_config(tmp_path)), "--no-report"])
     assert out.exit_code == 0, out.output
     assert "walk_forward" in out.output
+    bad = runner.invoke(app, ["run", "--config", str(write_config(tmp_path)), "--workers", "0"])
+    assert bad.exit_code == 1
+    assert "at least 1" in bad.output
+
+
+def test_run_reads_the_number_of_workers(
+    env: SystemConfig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """`--workers`, else the environment variable, else 1; `wf backtest` uses neither."""
+    seen: list[int] = []
+
+    class Seen(Experiment):
+        def __init__(self, *args: Any, workers: int = 1, **kw: Any) -> None:
+            seen.append(workers)
+            super().__init__(*args, **kw)
+
+    monkeypatch.setattr(cli, "Experiment", Seen)
+    monkeypatch.delenv(cli.WORKERS_VARIABLE, raising=False)
+    command = ["run", "--config", str(write_config(tmp_path)), "--no-report"]
+    runner.invoke(app, command)
+    monkeypatch.setenv(cli.WORKERS_VARIABLE, "3")
+    runner.invoke(app, command)
+    runner.invoke(app, [*command, "--workers", "2"])
+    runner.invoke(app, ["backtest", *command[1:], "--fast"])
+    assert seen == [1, 3, 2, 1]
+    monkeypatch.setenv(cli.WORKERS_VARIABLE, "many")
+    wrong = runner.invoke(app, command)
+    assert (wrong.exit_code, len(seen)) == (1, 4)
+    assert "WF_RESEARCH_WORKERS" in wrong.output
 
 
 def test_reproduce_detects_a_different_result(env: SystemConfig, tmp_path: Path) -> None:

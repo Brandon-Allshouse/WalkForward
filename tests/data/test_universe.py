@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gc
 from datetime import date
 
 import pandas as pd
@@ -11,7 +12,9 @@ from tests.data.conftest import daily_bars
 from walkforward.config import UniverseConfig
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.universe import (
+    _INDEXED,
     build_universe,
+    index_members,
     members_on,
     rebalance_dates,
     symbol_stats,
@@ -105,6 +108,28 @@ def test_empty_inputs() -> None:
     assert universe({"X": series("X", 100.0, 1.0).iloc[:0]}).empty
     assert universe({"X": series("X", 100.0, 1.0)}, end=date(2024, 1, 1)).empty
     assert members_on(universe({}), date(2024, 3, 1)) == []
+
+
+def test_indexed_members_are_the_searched_ones() -> None:
+    """Same lists with and without the index, a fresh list each time; the index goes with its frame."""
+    days = [date(2024, 1, 2), date(2024, 2, 1), date(2024, 3, 1)]
+    rows = [(d, s, r) for i, d in enumerate(days) for r, s in enumerate("CABD"[i:], start=1)]
+    plain = pd.DataFrame(rows[::-1], columns=["effective_date", "symbol", "rank"])
+    indexed = plain.copy()
+    index_members(indexed)
+    index_members(indexed)  # once is enough
+    key = id(indexed)
+    assert key in _INDEXED
+    for day in (date(2023, 12, 29), *days, date(2024, 2, 29), date(2025, 1, 1)):
+        members_on(indexed, day).append("changed by the caller")
+        assert members_on(indexed, day) == members_on(plain, day)
+    assert members_on(indexed, days[1]) == ["A", "B", "D"]
+    del indexed
+    gc.collect()
+    assert key not in _INDEXED
+    stamped = plain.assign(effective_date=pd.to_datetime(plain["effective_date"]))
+    index_members(stamped)  # not dates: left to the search
+    assert id(stamped) not in _INDEXED
 
 
 def test_tradable_on_excludes_recent_corporate_actions() -> None:

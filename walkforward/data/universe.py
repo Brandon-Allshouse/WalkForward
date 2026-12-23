@@ -20,6 +20,8 @@ has 60 sessions of history until about April 2016; the universe starts then.
 
 from __future__ import annotations
 
+import weakref
+from bisect import bisect_right
 from collections.abc import Iterable, Mapping
 from datetime import date
 
@@ -118,8 +120,43 @@ def build_universe(
     return df[list(UNIVERSE_COLUMNS)].reset_index(drop=True)
 
 
+class _Memberships:
+    """One indexed universe: its effective dates, and the member lists found so far."""
+
+    def __init__(self, universe: pd.DataFrame) -> None:
+        self.frame = weakref.ref(universe)
+        self.dates = sorted(set(universe["effective_date"]))
+        self.lists: dict[date, list[str]] = {}
+
+
+_INDEXED: dict[int, _Memberships] = {}  # by id of the frame
+
+
+def index_members(universe: pd.DataFrame) -> None:
+    """Let `members_on` remember this frame's lists: searching it took half of a backtest's time. Its
+    answers stay the same; it is forgotten with the frame. The frame must not be changed in place afterwards:
+    `members_on` would go on giving the old members (make a changed copy instead)."""
+    dates = universe["effective_date"]
+    if id(universe) not in _INDEXED and all(type(d) is date for d in dates):
+        _INDEXED[id(universe)] = _Memberships(universe)
+        weakref.finalize(universe, _INDEXED.pop, id(universe), None)
+
+
 def members_on(universe: pd.DataFrame, day: date) -> list[str]:
     """Universe members in force on `day` (from the latest effective date on or before it)."""
+    known = _INDEXED.get(id(universe))
+    if known is None or known.frame() is not universe:
+        return _search_members(universe, day)
+    i = bisect_right(known.dates, day) - 1
+    if i < 0:
+        return []
+    found = known.lists.get(known.dates[i])
+    if found is None:
+        found = known.lists[known.dates[i]] = _search_members(universe, day)
+    return list(found)
+
+
+def _search_members(universe: pd.DataFrame, day: date) -> list[str]:
     dates = universe["effective_date"]
     eligible = dates[dates <= day]
     if eligible.empty:
@@ -143,7 +180,11 @@ def tradable_on(
     if exclusion_days <= 0:
         return members
     window_start = calendar.offset_sessions(day, -(exclusion_days - 1)) if exclusion_days > 1 else day
-    return [s for s in members if not any(window_start <= d <= day for d in action_dates.get(s, set()))]
+    return [
+        s
+        for s in members
+        if not ((dates := action_dates.get(s)) and any(window_start <= d <= day for d in dates))
+    ]
 
 
 def turnover(universe: pd.DataFrame) -> pd.Series:

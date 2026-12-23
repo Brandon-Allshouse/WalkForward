@@ -674,7 +674,7 @@ wf features ablate --family trend [--family ...]   # does this family help out-o
 wf market                                  # current market state report
 wf train --config configs/models/ridge_60m.yaml   # walk-forward train + OOS evaluation + registry
 wf backtest --config configs/strategies/orb.yaml
-wf run --config ...                      # walk-forward analysis
+wf run --config ... [--workers 4]        # walk-forward analysis; windows in parallel, same results (tested on made-up data)
 wf study register <entry>                # record and pay for the main test a committed journal entry declares
 wf study list                            # points left this year, every main test and its verdict
 wf backtest --config ... --study <entry> # run it, once
@@ -698,6 +698,8 @@ wf live status | halt | flatten
 wf tax export --year 2027
 wf compare                               # leaderboard
 ```
+`wf run --workers N` (or `WF_RESEARCH_WORKERS=N`, which only `wf run` reads; a script passes `Experiment(..., workers=N)` under `if __name__ == "__main__":`) runs N walk-forward windows at once in separate processes; the default is 1. Results are the same (tested on made-up data). Each process holds its own copy of its bars, so memory grows with the number. Only the main process writes the registry, in window order. After an error or Ctrl+C, waiting windows are cancelled, running ones stop after their current backtest, and every trial that ran is logged. What can't be recovered: when a worker is killed (out of memory, for example), the trials of all windows unfinished at that moment; when the main process is killed, every trial not logged yet. Nobody has seen those results, but the trial count is then too low by them. Two tiny cases remain: an interrupt between a trial's commit and its removal from the list counts it twice, and a second Ctrl+C during the shutdown skips the trials not logged yet. Workers never write to the registry, and end when the main process is gone.
+
 Reports: self-contained HTML (Plotly) per run: equity vs SPY and champion, drawdown, monthly/daily P&L heatmap, P&L by horizon and time of day, metrics, trades, feature importance, parameter sensitivity. Written to `reports/runs/<run_id>.html` (plotly.js inlined, ~5 MB, opens offline), with a verdict panel of the §7.2 checks, walk-forward windows, and for the overnight strategy the benchmark's overnight vs intraday split. `wf backtest --fast` skips the robustness reruns; `wf compare` shows the latest run per config with SPY over the same period, failures included.
 
 ---

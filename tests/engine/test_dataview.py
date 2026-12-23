@@ -127,6 +127,13 @@ def test_cross_section_and_bars_at() -> None:
     bars_now = store.bars_at(1, stamp)
     assert [(b.symbol, b.close, b.timestamp) for b in bars_now] == [("A", 2.0, stamp), ("B", 20.0, stamp)]
     assert bars_now[0] == store.bar(int(store.rows_at(1).start))
+    assert store.bars_at(1, stamp, {"B", "Z"}) == bars_now[1:]
+    assert store.bars_at(1, stamp, set()) == []
+    assert [store.closes_at(i) for i in range(3)] == [
+        {"A": 1.0},
+        {"A": 2.0, "B": 20.0},
+        {"A": 3.0, "B": 30.0},
+    ]
 
 
 def store_ts(d: date) -> pd.Timestamp:
@@ -143,5 +150,6 @@ def test_market_volume_reaches_the_bars() -> None:
     assert np.isnan(plain.bar(0).market_volume)
     scaled = BarStore(bars.assign(market_volume=bars["volume"] * 40))
     got = scaled.bars_at(0, first)
+    assert scaled.bars_at(0, first, {"A", "B"}) == got
     assert [b.market_volume for b in got] == [b.volume * 40 for b in got]
     assert scaled.bar(0).liquidity == scaled.bar(0).volume * 40

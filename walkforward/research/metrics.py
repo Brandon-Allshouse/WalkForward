@@ -221,7 +221,8 @@ def _session_counter(sessions: list[date], calendar: MarketCalendar | None) -> d
     days = (calendar or MarketCalendar()).sessions(lo, hi)
     index = {d: i for i, d in enumerate(days)}
     for d in sessions:  # a session the calendar doesn't know (synthetic data): business-day count
-        index.setdefault(d, int(np.busday_count(lo, d)))
+        if d not in index:
+            index[d] = int(np.busday_count(lo, d))
     return index
 
 
@@ -287,8 +288,8 @@ def round_trips(
                     "quantity": closed,
                     "entry_time": lot.time,
                     "exit_time": times[int(i)],
-                    "entry_session": lot.session,
-                    "exit_session": session,
+                    "entry_session": lot.session.toordinal(),  # numbers: grouping dates is slow
+                    "exit_session": session.toordinal(),
                     "entry_value": closed * lot.price,
                     "exit_value": closed * price,
                     "pnl": direction * closed * (price - lot.price)
@@ -322,6 +323,8 @@ def round_trips(
         exit_reason=("exit_reason", "last"),
     )
     t = grouped.reset_index()
+    for c in ("entry_session", "exit_session"):
+        t[c] = pd.Series([date.fromordinal(d) for d in t[c].tolist()], index=t.index, dtype=object)
     t["entry_price"] = t["entry_value"] / t["quantity"]
     t["exit_price"] = t["exit_value"] / t["quantity"]
     counter = _session_counter(list(t["entry_session"]) + list(t["exit_session"]), calendar)

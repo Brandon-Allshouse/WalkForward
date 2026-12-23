@@ -17,6 +17,7 @@ Tables:
 from __future__ import annotations
 
 import json
+import multiprocessing
 import sqlite3
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
@@ -452,6 +453,20 @@ def new_run_id(content_hash: str, when: datetime | None = None) -> str:
     return f"{t:%Y%m%d-%H%M%S}-{content_hash[:8]}"
 
 
+def importing_the_script() -> bool:
+    """Is this a new process that still imports its parent's script, so runs it again if it has no `__main__`
+    guard? (`parent_process()` says None until that is over.)"""
+    return bool(getattr(multiprocessing.current_process(), "_inheriting", False))
+
+
+def _refuse_in_a_worker() -> None:
+    if importing_the_script():
+        raise RuntimeError(
+            "a worker process never writes to the registry: put the script's work under "
+            'if __name__ == "__main__":'
+        )
+
+
 class Registry:
     """The experiment registry database."""
 
@@ -480,6 +495,7 @@ class Registry:
 
     @staticmethod
     def _insert_run(con: sqlite3.Connection, run: RunRecord) -> None:
+        _refuse_in_a_worker()
         con.execute(
             """INSERT INTO runs (run_id, created_at, kind, name, strategy, author, config_json,
             config_hash, git_commit, data_hash, feature_hash, seed, start, end, holdout,
@@ -607,6 +623,7 @@ class Registry:
     def record_trial(self, trial: TrialRecord) -> int:
         if trial.kind not in TRIAL_KINDS:
             raise ValueError(f"unknown trial kind {trial.kind!r}")
+        _refuse_in_a_worker()
         with self._connect() as con:
             cur = con.execute(
                 """INSERT INTO trials (run_id, created_at, kind, name, strategy, author, params_json,

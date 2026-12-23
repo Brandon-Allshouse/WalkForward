@@ -136,7 +136,8 @@ class Portfolio:
     def mark(self, timestamp: pd.Timestamp, prices: dict[str, float]) -> EquityPoint:
         """Update last prices and record an equity point."""
         self.last_price.update(prices)
-        point = EquityPoint(timestamp, self.equity(), self.cash, self.long_value(), self.short_value())
+        long, short = self.long_value(), self.short_value()
+        point = EquityPoint(timestamp, self.cash + long + short, self.cash, long, short)
         self.equity_curve.append(point)
         return point
 

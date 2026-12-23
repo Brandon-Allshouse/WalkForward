@@ -53,6 +53,17 @@ def test_trailing_rank_by_hand() -> None:
     assert out.iloc[4] == pytest.approx(2 / 3)  # [2, 5, 4]
 
 
+def test_trailing_rank_matches_pandas_exactly() -> None:
+    """The array version gives the same bits as a rolling apply, with gaps, ties and short series."""
+    rng = np.random.default_rng(4)
+    x = pd.Series(np.round(rng.normal(0, 1, 400), 1), name="v")
+    x[rng.choice(400, 5, replace=False)] = np.nan
+    x[250] = np.inf
+    for window in (2, 7, 60, 400, 401):
+        slow = x.rolling(window, min_periods=window).apply(lambda a: float(np.mean(a <= a[-1])), raw=True)
+        pd.testing.assert_series_equal(trailing_rank(x, window), slow, check_exact=True)
+
+
 def test_trailing_median_by_hand() -> None:
     out = trailing_median(series([3, 1, 2, 8, np.nan, 4]), 3)
     assert np.isnan(out.iloc[1])

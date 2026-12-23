@@ -13,7 +13,7 @@ dependencies = [
     "httpx",
     "lightgbm",
     "numpy",
-    "pandas",
+    "pandas>=3",  # `RunInputs.slice` hands out copy-on-write copies
     "pandas-market-calendars",
     "plotly",
     "pyarrow",

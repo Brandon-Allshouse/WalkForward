@@ -85,7 +85,9 @@ def normalize_bars(df: pd.DataFrame) -> pd.DataFrame:
 
 def session_dates(timestamps: pd.DatetimeIndex) -> pd.Index:
     """The New York calendar date (= session) of each bar timestamp."""
-    return pd.Index(timestamps.tz_convert(NY).date, dtype=object)
+    # many symbols share a timestamp, and making date objects is slow
+    codes, unique = pd.factorize(timestamps, use_na_sentinel=False)
+    return pd.Index(pd.DatetimeIndex(unique).tz_convert(NY).date[codes], dtype=object)
 
 
 _EPOCH_ORDINAL = date(1970, 1, 1).toordinal()

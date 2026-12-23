@@ -477,6 +477,7 @@ A sleeve halts itself in three cases, and stays halted until a human resumes it:
 ```bash
 wf backtest -c configs/strategies/rsi2.yaml   # backtest + SPY benchmark + robustness checks + HTML report
 wf run      -c configs/strategies/rsi2.yaml   # walk-forward: choose parameters per window, test on the next
+wf run      -c ... --workers 4                # the same result, windows in 4 processes (`wf run` also reads WF_RESEARCH_WORKERS)
 wf compare                                    # leaderboard: latest run per config, failures included
 wf reproduce <run_id>                         # re-run from the stored config; checks the result is identical
 wf phases <run_id> <run_id> ...               # average runs that differ only in their start session

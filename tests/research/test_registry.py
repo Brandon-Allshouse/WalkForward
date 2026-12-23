@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import multiprocessing
 import sqlite3
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -75,6 +76,18 @@ def trial(
         sessions=250,
         counted=counted,
     )
+
+
+def test_a_worker_that_imports_the_script_writes_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    reg = Registry(tmp_path / "registry.db")
+    monkeypatch.setattr(multiprocessing.current_process(), "_inheriting", True, raising=False)
+    with pytest.raises(RuntimeError, match="never writes to the registry"):
+        reg.record_trial(trial("r", 0.1))
+    with pytest.raises(RuntimeError, match="never writes to the registry"):
+        reg.record_run(run("20261215-000000-aaaa0001"))
+    assert (len(reg.trials()), len(reg.runs())) == (0, 0)
 
 
 def test_run_round_trip_and_prefix_lookup(tmp_path: Path) -> None:

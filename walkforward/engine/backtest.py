@@ -176,11 +176,13 @@ class Backtest:
                 if prev_session is not None:
                     self._new_session(tick.session, tick.timestamp)
                 prev_session = tick.session
-            bars = self.store.bars_at(tick.index, tick.timestamp)
-            held = {s: p.quantity for s, p in self.portfolio.positions.items()}
-            for fill in self.broker.process(bars, self._fill_cash(), held):
-                self.portfolio.apply_fill(fill, tick.session)
-            self.portfolio.mark(tick.timestamp, {b.symbol: b.close for b in bars})
+            wanted = {o.symbol for o in self.broker.open_orders()}  # the only bars the broker looks at
+            if wanted:
+                bars = self.store.bars_at(tick.index, tick.timestamp, wanted)
+                held = {s: p.quantity for s, p in self.portfolio.positions.items()}
+                for fill in self.broker.process(bars, self._fill_cash(), held):
+                    self.portfolio.apply_fill(fill, tick.session)
+            self.portfolio.mark(tick.timestamp, self.store.closes_at(tick.index))
             self.view._advance(tick.timestamp)
             self._refresh_context(tick)
             decision = self.strategy.on_bar(self.ctx, self.view)
@@ -260,8 +262,8 @@ class Backtest:
 
     # ---------------------------------------------------------------- decisions -> orders
     def _last_price(self, symbol: str) -> float | None:
-        bar = self.view.latest(symbol)
-        return bar.close if bar is not None else None
+        last = self.view.values(symbol, "close", 1)
+        return float(last[0]) if len(last) else None
 
     def _flatten_time(self, session: date) -> pd.Timestamp:
         """Flatten time for a session (cached: called on every intraday bar)."""
