@@ -22,16 +22,23 @@ The research figures cover 1,228 sessions ([scaled-exit-label](2026-12-20-scaled
 1. *Rows:* `data/live/models/<shadow>/predictions.parquet`, columns `pred` and `label`. A row without either is dropped, never filled in.
 2. *Stocks:* every row the job wrote: the month's 100 stocks plus the 15 core funds, about 115 a bar, as in research.
 3. *Bars:* every 15 minutes from 09:45 ET, as long as the 15 or 30 minutes end by the close: 25 bars a day for the first model, 24 for the second. On half-days 13 and 12.
-4. *Calculation:* `daily_ic` in `walkforward/models/train.py`: the rank correlation (Spearman) of prediction and result across stocks at each bar, then the mean of the day's bars. **The figure is the plain mean of these daily values.** A half-day counts like any other day. The label subtracts the same cost from every stock, so this is a ranking **before costs**.
+4. *Calculation, in exactly this order,* which the reading script must follow:
+   1. Keep the 252 sessions. Drop rows that lack `pred` or `label`.
+   2. Drop bars with fewer than 90 ranked names. (`daily_ic` alone would keep every bar with 3 or more.)
+   3. Drop invalid sessions whole, and list them with counts. **A session is valid** if at least 90% of the bars it should have (25, 24, 13 or 12) are left.
+   4. `daily_ic` in `walkforward/models/train.py` on what remains: the rank correlation (Spearman) of prediction and result across stocks at each bar, then the mean of the day's bars.
+   5. **The figure is the plain mean of these daily values.** A half-day counts like any other day.
+5. *Code:* `daily_ic` and `information_coefficient` (in `walkforward/research/walk_forward.py`, which it calls) as in commit 39be4ef. The script checks both files against that commit. If they have changed since, it uses the old ones.
 
-**A session is valid** if at least 90% of its bars have at least 90 ranked names. Thinner bars are left out. Invalid sessions are left out whole, and listed with counts.
+The label subtracts the same cost from every stock, so this is a ranking **before costs**.
 
 | Event | Rule |
 |---|---|
 | Missed evening | The job refills up to five earlier sessions by itself; those count. Nothing older is filled in by hand |
 | Retraining | The monthly retrainer may make new versions. They don't enter this reading. A new version needs its own shadow name and entry |
-| Code or data change | Before deploying, it must give the same predictions and labels on five recent sessions. Its date and commit are added here. If they differ, or the price feed changes, that model's reading is unusable |
-| Shadow removed or version swapped by choice | Recorded as "decayed", before any other rule here, so that nobody can escape a bad result by stopping early |
+| Code or data change | Before deploying, it must give the same predictions and labels on five recent sessions. Its date and commit are added here. If they differ, the reading is broken by choice |
+| **Broken by choice:** code, price feed or version changed, shadow removed, job left off | Counts as **decayed**, before any other rule here, so that nobody can escape a bad result. A repair of our own error is also a choice |
+| **Broken from outside:** an outage, a feed withdrawn, a change by the data vendor | Counts as **unusable**, but only if cause and date are written here when it happens. A cause first named at the look counts as a choice |
 
 ## The test
 
@@ -43,10 +50,10 @@ The research figures cover 1,228 sessions ([scaled-exit-label](2026-12-20-scaled
 |---|---|---|---|
 | **Alive before costs** | t 2.0 or more, mean at least half the research figure | The ranking outlived its discovery | Keep the version on file. A newer version may follow in a shadow, with a new entry |
 | **Alive, but weak** | t 2.0 or more, mean below half | Something is left, much is gone | Stop this version. Go on only with a different way of retraining, in a new entry |
-| **Decayed** | t below 2.0 | Not shown on later days | Stop the shadow and its monthly retraining |
-| **Unusable** | fewer than 240 valid sessions, or a changed calculation | Says nothing, for or against | No figure is quoted. A new entry with later days, or stop |
+| **Decayed** | t below 2.0, or broken by choice (then no figure is quoted) | Not shown on later days | Stop the shadow and its monthly retraining |
+| **Unusable** | fewer than 240 valid sessions or changed data, from a cause outside our control, written down in time | Says nothing, for or against | No figure is quoted. A new entry with later days, or stop |
 
-"Unusable" is decided from counts and dates, before any correlation is computed. For the 30-minute model "alive, but weak" can hardly occur: half its research figure lies below the bar. The account `model_sleeve`, which uses the 15-minute version, is decided separately.
+Fewer than 240 valid sessions for any other reason is "decayed". Which of the two applies is decided from counts, dates and the written causes, before any correlation is computed. For the 30-minute model "alive, but weak" can hardly occur: half its research figure lies below the bar. The account `model_sleeve`, which uses the 15-minute version, is decided separately.
 
 **What no outcome means.** No claim about money: `cost-edge` found an edge about as large as trading costs. No promotion, no research pass, no reason to lower a cost bar or to place orders. Part of the ranking may come from old prices: a stock without a new trade on IEX keeps its last one, and nobody could trade there.
 
@@ -61,7 +68,7 @@ The spread of the daily values follows from the published figures: mean / t x sq
 
 - So "decayed" is a strong statement for the 15-minute model. For the 30-minute model it is weaker: at half strength it would come out six times in ten.
 - These chances assume the same noise as in research and independent days. With errors 20% larger, 93% becomes 81%.
-- *Age:* research refitted every three months. By the window rule these versions learned from data up to 2026-04-26 and stay frozen, so they are 8 months old at the start and 20 at the end. "Decayed" can't tell an old model from a dead idea.
+- *Age:* research refitted every three months. Both versions learned from 2025-04-27 to 2026-04-26 (last window in each model's stored `summary.json`) and stay frozen, so they are 8 months old at the start and 20 at the end. "Decayed" can't tell an old model from a dead idea.
 
 **Expected.** The 15-minute model alive, below its research figure (it was the best of several variants). The 30-minute model open.
 
@@ -74,8 +81,8 @@ The spread of the daily values follows from the published figures: mean / t x sq
 
 - **The predictions file alone doesn't prove its origin.** A row holds only prediction, result and the result's end time.
 - **From the deployment of the nightly log on, each evening adds a line** to `predictions.log.jsonl` beside the file: time, sessions written, rows, model version, a hash of the feature set, a hash of the code, and the file's checksum before and after. **Sessions before that have no such line,** except those the first evenings write again. For them the proof is git's history of `configs/system.yaml` and the deployment notes in [progress](../progress.md).
-  - *A swapped version* no longer rewrites the earlier version's sessions, and sends one warning. A file changed between two evenings also sends a warning.
-  - *The git commit reads "unknown":* the image has no git. The code hash covers all of `features/`, `labels/` and `models/`, so a commit can be checked against it. The feature hash alone would miss the labels and the helper functions. A changed hash sends no warning: compare the lines at each deployment. Price adjustment and the bars themselves are in neither hash.
+  - *A swapped version* no longer rewrites the earlier version's sessions, and sends one warning. A session without a line is taken to be the work of the version logged just before it, or of the log's first version. A file changed between two evenings also sends a warning.
+  - *The git commit reads "unknown":* the image has no git. The code hash covers all of `features/`, `labels/` and `models/`, and `research/walk_forward.py`, so a commit can be checked against it. The feature hash alone would miss the labels and the helper functions. A changed hash sends no warning: compare the lines at each deployment. Price adjustment and the bars themselves are in neither hash.
   - *What it can't do:* the log is a plain file on the same disk. It shows accidents and forgotten changes, not a deliberate forgery.
 - *Before the look:* a short script with checks on made-up data, reviewed and committed. It reads a copy of the two files.
 - *Risk:* these files and their logs are the only record of what was predicted, so they belong in the backup.

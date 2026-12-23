@@ -26,7 +26,9 @@ import json
 import logging
 import os
 import shutil
+import time
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -53,23 +55,63 @@ NY = "America/New_York"
 LABEL_SESSIONS = 6  # labels up to 5 sessions ahead (daily models) settle within this many sessions
 COLUMNS = ["pred", "label", "label_end"]
 PACKAGE = Path(__file__).resolve().parents[1]
-CODE_FOLDERS = ("features", "labels", "models")  # what turns bars into predictions and labels
+# What turns bars into predictions and labels, and the rank correlation (`information_coefficient`).
+CODE = ("features/*.py", "labels/*.py", "models/*.py", "research/walk_forward.py")
+SWAP_WAITS = (0.2, 1.0, 3.0)  # seconds between tries to replace a file another program has open (Windows)
+STALE_SECONDS = 86_400  # a temporary file this old was left by an interrupted job
 
 
 def code_hash(package: Path = PACKAGE) -> str:
-    """SHA-256 of the Python files in `CODE_FOLDERS`: the image has no git, so this says which code ran.
+    """SHA-256 of the Python files in `CODE`: the image has no git, so this says which code ran.
     A feature set's hash covers the feature functions only, not their helpers or the labels. The same
     for Windows and Linux line ends, so a commit can be checked by hashing its files."""
     h = hashlib.sha256()
-    for folder in CODE_FOLDERS:
-        for path in sorted((package / folder).glob("*.py")):
+    for pattern in CODE:
+        for path in sorted(package.glob(pattern)):
             source = path.read_bytes().replace(b"\r\n", b"\n")
-            h.update(f"{folder}/{path.name}\0{len(source)}\0".encode() + source)
+            h.update(f"{path.relative_to(package).as_posix()}\0{len(source)}\0".encode() + source)
     return h.hexdigest()
 
 
 def file_hash(path: Path) -> str | None:
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else None
+
+
+def save_frame(frame: pd.DataFrame, path: Path) -> str | None:
+    """Replace `path` in one step and return its checksum. The old file stays if that fails."""
+    for left in path.parent.glob(f"{path.name}*.tmp"):
+        with suppress(OSError):
+            if time.time() - left.stat().st_mtime > STALE_SECONDS:
+                left.unlink()
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
+    try:
+        frame.to_parquet(tmp)
+        after = file_hash(tmp)
+        for wait in SWAP_WAITS:
+            try:
+                tmp.replace(path)
+                return after
+            except PermissionError:
+                time.sleep(wait)
+        tmp.replace(path)
+        return after
+    finally:
+        with suppress(OSError):
+            tmp.unlink(missing_ok=True)
+
+
+def writers(lines: list[dict[str, Any]], stored: set[date], running: str) -> dict[date, str]:
+    """The model version that wrote each stored session. Its last line says so. Without one (written before
+    the log existed, or the line was lost): the version of the last line up to that session, else of the
+    log's first line; `running`, the version at work now, only if the log is empty."""
+    named = {str(s): str(line["version"]) for line in lines for s in line["sessions"]}
+    by_session = sorted(lines, key=lambda line: str(line["session"]))
+    out = {}
+    for d in stored:
+        earlier = [line for line in by_session if str(line["session"]) <= d.isoformat()]
+        near = earlier[-1] if earlier else by_session[0] if by_session else {"version": running}
+        out[d] = named.get(d.isoformat(), str(near["version"]))
+    return out
 
 
 def label_cost(folder: Path, system: SystemConfig) -> float:
@@ -170,9 +212,8 @@ class ForwardModel:
         return panel[(days >= first) & (days <= session)]
 
     def update(self, session: date) -> int:
-        """Predict the recent sessions and upsert them; returns the rows written. Sessions the log assigns
-        to another model version stay as they are (without a line, a session's writer is unknown and it
-        is written again); stored sessions that got no new rows stay too."""
+        """Predict the recent sessions and upsert them; returns the rows written. Sessions another
+        model version wrote (`writers`) stay as they are; stored sessions that got no new rows stay too."""
         if session < self.cfg.start:
             return 0
         panel = self.features(session)
@@ -191,9 +232,7 @@ class ForwardModel:
         if lines is None:  # unreadable: any stored session may be another version's
             foreign = stored
         else:
-            # a session's last line names its writer
-            writer = {str(s): line["version"] for line in lines for s in line["sessions"]}
-            foreign = {d for d in stored if writer.get(d.isoformat(), self.version) != self.version}
+            foreign = {d for d, v in writers(lines, stored, self.version).items() if v != self.version}
         days = sessions_of(rows.index)
         kept = sorted(set(days) & foreign)
         rows = rows[~np.isin(days, kept)]
@@ -201,10 +240,7 @@ class ForwardModel:
         old = old[~np.isin(sessions_of(old.index), written)]
         out = pd.concat([old, rows]).sort_index() if len(old) else rows.sort_index()
         self.dir.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".parquet.tmp")
-        out.to_parquet(tmp)
-        after = file_hash(tmp)
-        tmp.replace(self.path)
+        after = save_frame(out, self.path)
         if lines:
             last = lines[-1]
             if last["version"] != self.version:
@@ -254,7 +290,7 @@ class ForwardModel:
             if (
                 isinstance(line, dict)
                 and isinstance(line.get("sessions"), list)
-                and {"version", "after"} <= set(line)
+                and {"session", "version", "after"} <= set(line)
             ):
                 out.append(line)
         return out
