@@ -772,7 +772,7 @@ class SleeveRunner:
         return bar_start + 2 * length > self._flatten_time(session)
 
     def cycle(self) -> None:
-        """One intraday iteration (call every `poll_seconds` during the session)."""
+        """One intraday iteration (call every minute, at `poll_second`, during the session)."""
         now = self.now()
         session = now.astimezone(ZoneInfo(self.paper.timezone)).date()
         if not self.calendar.is_session(session):

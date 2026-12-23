@@ -655,7 +655,9 @@ class PaperConfig(StrictModel):
     fill_check_time: time = time(9, 45)
     eod_time: time = time(16, 30)  # reconciliation, shadow comparison, daily summary
     reconcile_minutes: int = Field(default=15, ge=1)
-    poll_seconds: int = Field(default=60, ge=5)  # intraday loop
+    # Intraday loop: poll at this second of every minute. The bar that has just ended counts as complete 5 s
+    # after its end (`LiveBars`): any earlier, and it would wait for the next poll.
+    poll_second: int = Field(default=8, ge=6, le=30)
     stale_bar_seconds: int = Field(default=180, ge=30)  # intraday: newest bar older than this blocks trading
     # intraday: wait this long for the broker to confirm a cancel before sending a new order in that
     # symbol (shares held by an open stop make an exit sell fail); unconfirmed -> retried next bar

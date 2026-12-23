@@ -1871,3 +1871,27 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
   - *The rule that main tests must beat always holding the same positions stays* (SPEC §7.2).
 - **Shorting stays off.** One idea was looked at and closed without a run: a long-short reversal only in market panics. There are at most 86 separate holds, so even a gain of about 77 to 152 bps a hold after costs would reach t 2.5 only half the time, and about 3 to 40 can be expected. It is no cover against a falling market either (backlog).
 - **SPACs** are the only new idea still open. The study is written, audited and corrected (`2026-12-23-spac-trust-value`), on hold until 2027-01-01. No past quote has been fetched.
+
+- **SPACs** are the only new idea still open. The draft study is on the branch `research/spac-study`, not merged, on hold until 2027-01-01. No past quote has been fetched.
+
+## A fixed second for the intraday polls (2026-12-23): built, not merged, not deployed
+
+- **Why:** the minute polls counted from the start of the runner. So the second at which orders go out changed with every restart, while the simulation always fills at the open of the next minute.
+- **Measured** on copies of `orb_probe`'s order database (bar's end to decision; most orders follow within about a second, the closing exits one after another within up to 5 s, and on 2026-12-17 a minute late):
+
+  | Session | Usual delay | Values that differed from the later download |
+  |---|---|---|
+  | 2026-12-16 | 36 to 46 s | not checked |
+  | 2026-12-17 | 8 to 17 s (some up to 129 s) | 21 of 52,790 |
+  | 2026-12-18 | 36 s | 0 of 51,720 |
+  | 2026-12-21 | 12 s | 39 of 48,870 |
+  | 2026-12-22 | 17 s | 19 of 48,700 |
+  | 2026-12-23, to 11:49 ET | 35 s | open |
+
+  Not 95 s, as first thought: a decision carries the time its bar *starts*, a minute before it ends. No poll missed the newest bar, but on 12-16 and 12-17 seven polls came late and caught up on two or three bars at once.
+- **When a bar is there:** 30 calls over five minutes for SPY, QQQ, XLE and IWM. The bar was missing in every call up to second 1.3, there in every call from second 1.5 on, and didn't change after that (looked at up to second 30). The computer's clock ran about 1.3 s ahead, so this is within a second after the minute. A minute without a trade on IEX has no bar at all (XLE once).
+- **Now** the polls come at second 8 of every minute (`paper.poll_second`, allowed 6 to 30; it replaces `poll_seconds`). A bar counts as complete 5 s after its end, and the clock may be up to 5 s ahead before orders stop: 8 leaves 3 s even then.
+- **No second try** if the newest bar is missing: that never happened, the next poll makes up for it (entries on bars that ended up to 180 s ago), and a pause would hold up every other job.
+- **Unchanged:** the jobs at 09:20 and 09:45 take under a second and are done before second 8. The model's step of 10 to 23 s every 15 minutes ends before the next poll (both measured on 2026-12-23 only). The closing of positions starts at second 8 of the sixth minute before the close, on half days too. Heartbeat, stall alert and collector are as before.
+- **For the comparison of paper with simulation:** orders should go out about 9 s into the minute, the closing exits up to about 13 s. Before, it was usually 9 to 48 s, and up to 79 s on 2026-12-17, when polls were held up. What is left still counts against paper or for it. Polling early may mean that a few more values change afterwards: 19 to 39 of about 50,000 a day in the three sessions with short delays, none in the one at 36 s. Four sessions can't show that the delay is the reason.
+- **`orb_probe`'s series:** the day of the deployment is a break; note it here. The sessions before weren't alike either, so compare by delay, not just before and after.

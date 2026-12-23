@@ -389,6 +389,36 @@ These are single ideas, not categories: don't scout the same one again without a
   TLT minute prices from before 2016 would reopen it. The others: London currency and gold fixings, bond futures settlement, nights before and days
   of macro releases, payday money, Treasury settlement and coupon dates, month-end bond index pricing and currency hedging, VIX settlement,
   quarter-end window dressing, country funds while their home market is closed.
+- **Eight more flows with a known date** (2026-12-23; reading and arithmetic, no price data opened): **no new candidate for January.** Fixed before the search: a chance under 10% to pass a main test at 10 points closes an idea.
+  All eight are below it. The chances are judgements: published size, less 58% where it comes from a paper or a broker, spread over the holding time, less cost. Noise and costs are assumed, not measured. "Visible" is the gain after costs that passes half the time, with data since 2016.
+  With ten yearly events t must reach about 3.6, not 2.83. Most sources were seen only as abstracts or search summaries.
+
+  | Flow | New? | Found | Events a year | Noise / cost (bps) | Visible (bps) | Chance |
+  |---|---|---|---|---|---|---|
+  | Taxable closed-end funds at New Year | sibling of the municipal pass | discounts narrow about 2 points in January (a manager's remark, about 2015) | 1 | 200 / 20 | 226 | about 4%; 8% at a noise of 150 |
+  | Losers sold before stock funds' tax year ends on 31 October | sibling of the January losers | +2.7% in November since 1990 (broker, market not taken off) | 1 | 200 / 30 | 226 | about 1% |
+  | Shares sold for tax when staff stock vests, bought just after | yes | no measured effect | many, in clusters | - / 5 to 30 | 15 | 1 to 3% |
+  | Closed-end funds after a rights offering expires | yes | premium turns into a discount during the offer (120 offers, 1988-1998); no rebound measured | about 11 | 300 / 30 | 79 | under 4% |
+  | Companies buying back again after the earnings blackout | sibling of buyback announcements | no significant difference | 4 clusters | - / 5 | 15 | under 1% |
+  | Bonds cut to junk, through a fallen-angel fund after month end | yes | -9% in five weeks, later recovered (2011 study); other studies find no price pressure | 12 | 50 / 5 | 13 | under 5% |
+  | Countries moved between MSCI's indexes | sibling of index changes | +23% from announcement to the date, then -12% (17 cases, 2000-2015) | about 1 | 300 / 20 | 339 | about 1% |
+  | Municipal bonds in May to July, when much debt is repaid | sibling of the municipal trend and coupon dates | +0.83, +0.43 and +0.82% a month over ten years (broker, interest included) | 12 to 13 weeks | 50 / 2.5 | 12 | under 1%; 13% without the 58% |
+
+  - *Taxable closed-end funds:* the 4% assumes that the 2 points come evenly over January, so about 85 bps after costs in the days held, without the 58% because it is a manager's remark. From about 124 bps the chance would be above 10%. *To reopen:* a published measurement of the first January days that shows at least that much after costs.
+  - *Municipal bonds in summer:* above an ordinary month (0.25% assumed) about 10 bps a week, 4 after the usual loss, 2 after costs. The 13% isn't a fair figure: the three months were picked as good ones from the same ten years we would test on, and movements of all bonds are still in them.
+  - *Vesting is the only one with a new mechanism.* Assumed: stock pay of 1.5% of a company's value a year, 40% withheld, four dates. That is 0.15% of the company sold per date, or about 15 bps of pressure if 1% sold moves the price by 1%. Half of it coming back is 7 bps, against 5 of cost in large companies
+    and about 30 in small ones; companies that withhold the shares themselves sell nothing. If staff sell as much again of their own accord, 10 bps are left in large companies (17%), but nothing we found supports that. *To reopen:* a published rebound of at least 20 bps in large companies.
+    The volume on vesting dates was checked too, see the next point.
+  - *Vesting, volume check* (2026-12-23; the rule was written about a minute before the first output, by file times only: rule and script were not committed before the run, as the roadmap asks; volumes only, no price or return; `docs/research_journal/scripts/`, `2026-12-23-vesting-rule.md` and `2026-12-23-vesting-volume.py`):
+    **stays closed.** Predicted day: the date on which at least three insiders had shares vest a year earlier; large and mid companies, 2016 to June 2026; extra volume over that day and the next,
+    against the company's normal day and comparison stocks. Needed to reopen: 20% of a normal day; under 5% closes.
+    - Company kept shares for the tax (code F): **+1.2%** (standard error 1.0) on 4,442 days in 470 companies. 66% of the predictions fully came true (three insiders again), and the real days show no more (+1.4%).
+    - Shares sold on the market instead (codes M and S, no F): **+6.8%** (2.4) on 753 days in 159 companies; +11.5% to 2020, +2.6% since 2021. Between the lines, so "not shown". Placebo, 30 sessions later: -2.6% (F) and -2.1% (M and S); measured against that the extras are about 3.8 and 8.9%, which changes no verdict. On the real days it was +27.6%, but only 32% of the predictions came true in this sense, and insiders also choose such days themselves.
+    - Limit: insiders' dates stand in for the staff's. Staff who vest on other days aren't seen. Only a published rebound can still reopen it.
+  - *The rest* fail on the number of events or on the lack of any measured gain. More reading won't change the first.
+  - Sources: [2-point January rebound](https://www.investmentnews.com/equities/closed-end-funds-trading-at-steepest-discounts-in-eight-years-as-investors-sell-ahead-of-rate-increase/64953), [November](https://www.itiger.com/news/2578961713), [vesting](https://www.nber.org/papers/w20476.pdf) (about CEOs' news, not price pressure),
+    [rights offerings](https://ideas.repec.org/a/cup/jfinqa/v37y2002i02p177-200_00.html), [blackouts](https://alphaarchitect.com/buyback-blackout-periods-do-not-negatively-impact-market-performance/), [fallen angels](https://www.morningstar.com/funds/what-fallen-angels-have-offer) and
+    [the opposite finding](https://pure.psu.edu/en/publications/forced-selling-of-fallen-angels/), [MSCI](https://www.nber.org/papers/w23557), [summer months](https://www.advisorperspectives.com/commentaries/2026/06/25/summer-seasonal-municipal-bonds-reliable-tailwind).
 - **Eight option ideas** (2026-12-22): month-end switch through call spreads, settlement night through calls, selling calls over the monthly rollover, $1-wide put spreads held to expiry, deep calls instead of shares,
   calls on the weakest sector funds, box spreads, same-day condors. None has a plausible edge above its cost that our data could show. No return was looked at.
 - **Rejected in the idea search of 2026-12-22** (nothing was tested):
