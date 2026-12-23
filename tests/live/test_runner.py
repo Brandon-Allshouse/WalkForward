@@ -1605,6 +1605,145 @@ def test_intraday_not_flat_at_close_alerts(intraday) -> None:  # type: ignore[no
     assert any("NOT FLAT" in n for n in report.notes)
 
 
+@pytest.mark.parametrize("price", [95.0, 100.2, 105.0])
+def test_positions_left_over_a_close_are_sold_at_the_next_open(intraday, price: float) -> None:  # type: ignore[no-untyped-def]
+    """The computer slept over the close: the old day's bars must not price the exit (after a gap down it
+    would never fill), and the exit follows the price every minute."""
+    runner, clock, broker, closes = intraday
+    after = CAL.next_session(DAY)
+    runner.data.bars = pd.concat([runner.data.bars, minute_frame("SPY", after, [price] * 390)]).sort_index()
+    at(clock, broker, utc(DAY, 9, 29))
+    assert runner.startup()
+    run_minutes(runner, clock, broker, closes, range(0, 60))
+    assert broker.quantities == {"SPY": 99}
+    broker.expire_open()  # the protective stop was for the day
+    known = len(runner.oms.orders())
+    broker.prices["SPY"] = price
+    for minute in (30, 31):  # not filled at first: priced anew a minute later
+        at(clock, broker, utc(after, 9, minute, 8))
+        runner.cycle()
+        [exit_] = runner.oms.orders(open_only=True)
+        assert (exit_.side, exit_.quantity, exit_.reason) == (Side.SELL, 99, "forced_intraday_close")
+        assert exit_.limit_price == pytest.approx(price * 0.999, abs=0.01)
+    assert len(runner.oms.orders()) == known + 2
+    broker.process({"SPY": price})
+    assert broker.positions() == {}
+    assert alerts(runner).count("held over a close") == 1
+    at(clock, broker, utc(after, 9, 32, 8))
+    runner.cycle()  # the sleeve goes on as usual
+    assert runner._latest_bar() == pd.Timestamp(utc(after, 9, 31))
+    assert len(runner.oms.orders()) == known + 2
+
+
+@pytest.fixture
+def held_over(intraday):  # type: ignore[no-untyped-def]
+    """99 SPY bought on DAY and still held at 09:30 of the next session, with DAY's stop still working."""
+    runner, clock, broker, closes = intraday
+    after = CAL.next_session(DAY)
+    runner.data.bars = pd.concat([runner.data.bars, minute_frame("SPY", after, [100.2] * 390)]).sort_index()
+    at(clock, broker, utc(DAY, 9, 29))
+    assert runner.startup()
+    run_minutes(runner, clock, broker, closes, range(0, 60))
+    assert broker.quantities == {"SPY": 99}
+    broker.prices["SPY"] = 100.2
+
+    def poll(minute: int) -> list[StoredOrder]:
+        at(clock, broker, utc(after, 9, minute, 8))
+        runner.cycle()
+        working: list[StoredOrder] = runner.oms.orders(open_only=True)
+        return working
+
+    return runner, broker, poll
+
+
+def test_a_partly_filled_exit_of_a_held_over_position_is_finished(held_over) -> None:  # type: ignore[no-untyped-def]
+    runner, broker, poll = held_over
+    broker.expire_open()
+    [first] = poll(30)
+    broker.fill(first.client_order_id, 40, 100.2)
+    [rest] = poll(31)
+    assert (rest.side, rest.quantity) == (Side.SELL, 59)
+    broker.fill(rest.client_order_id, 59, 100.2)
+    assert poll(32) == []
+    assert broker.quantities == {}
+    assert runner.halted() is None
+    assert sum(f.quantity for f in runner.oms.fills() if f.side is Side.SELL) == 99
+
+
+def test_a_stop_still_working_is_cancelled_before_a_held_over_position_is_sold(held_over) -> None:  # type: ignore[no-untyped-def]
+    runner, broker, poll = held_over
+    broker.hold_for_orders = True  # the broker refuses to sell shares that the stop still holds
+    broker.cancel_delay_polls = 2
+    [stop] = [o for o in broker.open_orders() if o.side is Side.SELL]
+    [exit_] = poll(30)
+    assert runner.oms.get(stop.client_order_id).state is OrderState.CANCELLED
+    assert [o.client_order_id for o in broker.open_orders()] == [exit_.client_order_id]
+    assert (exit_.kind, exit_.quantity) == (LiveOrderKind.LIMIT, 99)
+    broker.process({"SPY": 100.2})
+    broker.process({"SPY": 50.0})  # far below the stop: nothing left to sell
+    assert poll(31) == []
+    assert broker.quantities == {}
+    assert runner.halted() is None
+
+
+def test_an_untradable_held_over_position_waits_without_a_halt(held_over) -> None:  # type: ignore[no-untyped-def]
+    runner, broker, poll = held_over
+    broker.expire_open()
+    broker.untradable.add("SPY")
+    for minute in (30, 31, 32):
+        assert poll(minute) == []
+    assert runner.halted() is None
+    text = alerts(runner)
+    assert text.count("not everything could be closed") == 1
+    assert text.count("held over a close") == 1
+    broker.untradable.clear()
+    [exit_] = poll(33)  # tradable again: sold by the next poll
+    broker.process({"SPY": 100.2})
+    assert exit_.quantity == 99
+    assert broker.quantities == {}
+
+
+def test_a_rest_within_the_reconciliation_tolerance_is_no_position(held_over, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Such a rest of yesterday's position must neither stop the sleeve nor date today's purchase back."""
+    runner, _, _ = held_over
+    [bought] = runner.oms.fills()
+    after = CAL.next_session(DAY)
+    sold = replace(bought, side=Side.SELL, quantity=99 - 5e-7)
+    monkeypatch.setattr(runner.oms, "fills", lambda: [bought, sold])
+    assert runner.opened_sessions() == {}
+    again = replace(bought, at=utc(after, 10, 1))
+    monkeypatch.setattr(runner.oms, "fills", lambda: [bought, sold, again])
+    assert runner.opened_sessions() == {"SPY": after}
+
+
+def test_a_large_gap_trips_the_loss_limit_and_one_exit_stays(held_over) -> None:  # type: ignore[no-untyped-def]
+    """The runbook's case for `paper flatten`: a halted sleeve doesn't price its exit anew."""
+    runner, broker, poll = held_over
+    broker.expire_open()
+    broker.prices["SPY"] = 60.0  # 4% of the account
+    [exit_] = poll(30)
+    assert "daily loss limit" in runner.halted()
+    broker.prices["SPY"] = 55.0
+    assert poll(31) == [exit_]
+    assert runner.flatten("flattened by hand") == 1
+    broker.process({"SPY": 55.0})
+    assert broker.quantities == {}
+
+
+def test_positions_left_over_a_close_stay_under_the_kill_switch(intraday) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, closes = intraday
+    at(clock, broker, utc(DAY, 9, 29))
+    assert runner.startup()
+    run_minutes(runner, clock, broker, closes, range(0, 60))
+    broker.expire_open()
+    runner.paper.state_dir.mkdir(parents=True, exist_ok=True)
+    (runner.paper.state_dir / "STOP").touch()
+    at(clock, broker, utc(CAL.next_session(DAY), 9, 30, 8))
+    runner.cycle()
+    assert broker.quantities == {"SPY": 99}
+    assert runner.oms.orders(open_only=True) == []
+
+
 def test_intraday_stale_bars_block_entries(intraday) -> None:  # type: ignore[no-untyped-def]
     runner, clock, broker, closes = intraday
     at(clock, broker, utc(DAY, 9, 29))

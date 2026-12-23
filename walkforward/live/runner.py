@@ -6,7 +6,8 @@ Daily sleeves (the champion, swing on daily bars):
   in every sleeve today; limit-on-open is supported);
   fill check (after the open) -> cancel what did not fill, sync fills, reconcile.
 Intraday sleeves: a minute loop during regular hours -> poll bars, decide on each new bar, risk-check
-and send marketable limits, flatten before the close (chasing the price if an exit doesn't fill).
+and send marketable limits, flatten before the close (chasing the price if an exit doesn't fill). What an
+outage left open over a close is sold the same way from the next session's first poll on.
 Both: reconcile at start, every few minutes and at the end of the day; end-of-day summary.
 
 Safety, checked before any order: startup reconciliation passed, no `STOP` file (kill switch:
@@ -57,12 +58,19 @@ from walkforward.live.driver import (
 )
 from walkforward.live.inputs import SleeveData, Window
 from walkforward.live.oms import EPS, HELD_ENTRY, FillRecord, OrderIntent, OrderManager, StoredOrder
-from walkforward.live.reconcile import ReconcileReport, clock_drift_seconds, is_stale, reconcile
+from walkforward.live.reconcile import (
+    QTY_TOLERANCE,
+    ReconcileReport,
+    clock_drift_seconds,
+    is_stale,
+    reconcile,
+)
 from walkforward.live.risk import NO_ENTRIES, RiskContext, RiskManager
 from walkforward.monitoring.alerts import Alerter
 from walkforward.strategies.registry import build_strategy
 
 PAPER_BROKERS = frozenset({"alpaca_paper", "sim"})  # where a sleeve with a holding exception may trade
+HELD_OVER_KEY = "held_over"  # the last session that began with positions left by an outage
 FLATTEN_KEY = "flatten:"  # + client order id: an exit that `flatten` made
 CANCEL_POLL_SECONDS = 0.25  # how often to re-read an order while waiting for its cancel
 
@@ -650,17 +658,18 @@ class SleeveRunner:
 
     # ---------------------------------------------------------------- holding period (daily sleeves)
     def opened_sessions(self) -> dict[str, date]:
-        """Session each current position was opened in (from the fill history)."""
+        """Session each current position was opened in (from the fill history). A rest that reconciliation
+        ignores is no position."""
         tz = ZoneInfo(self.paper.timezone)
         qty: dict[str, float] = {}
         opened: dict[str, date] = {}
         for f in self.oms.fills():
             before = qty.get(f.symbol, 0.0)
             after = before + f.signed_quantity
-            if abs(before) < 1e-9 and abs(after) > 1e-9:
+            if abs(before) <= QTY_TOLERANCE < abs(after):
                 opened[f.symbol] = f.at.astimezone(tz).date()
             qty[f.symbol] = after
-        return {s: d for s, d in opened.items() if abs(qty.get(s, 0.0)) > 1e-9}
+        return {s: d for s, d in opened.items() if abs(qty.get(s, 0.0)) > QTY_TOLERANCE}
 
     def _with_holding_exits(self, step: Step) -> list[Order]:
         """The step's orders and the exits at the holding limit; such an exit replaces the strategy's order
@@ -794,6 +803,8 @@ class SleeveRunner:
             ):
                 self.flatten("intraday close", ExitReason.FORCED_INTRADAY_CLOSE)
                 return
+            if self._close_held_over(session):
+                return
             if not self._poll_due(now, open_):
                 return
             self._steps(session, now)
@@ -809,6 +820,19 @@ class SleeveRunner:
                 )
         except BrokerError as exc:
             self.alerter.critical(f"{self.cfg.name}: broker error", str(exc))
+
+    def _close_held_over(self, session: date) -> bool:
+        """An outage over the close left positions open: sell them now, at today's price, before the strategy
+        sees a bar. Stepping through the old bars it would price its exits by them, and after a gap down
+        they don't fill all day. True while there are any; every poll prices the exits anew."""
+        held = sorted(s for s, opened in self.opened_sessions().items() if opened < session)
+        if not held:
+            return False
+        if self.oms.get_value(HELD_OVER_KEY) != session.isoformat():
+            self.oms.set_value(HELD_OVER_KEY, session.isoformat())
+            self.alerter.warn(f"{self.cfg.name}: positions held over a close", f"closing {', '.join(held)}")
+        self.flatten("held over a close", ExitReason.FORCED_INTRADAY_CLOSE)
+        return True
 
     def _poll_due(self, now: datetime, open_: pd.Timestamp) -> bool:
         """Step the strategy this minute? Every minute by default; with `poll_minutes` N, in the first two

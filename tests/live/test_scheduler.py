@@ -626,6 +626,8 @@ def test_which_missed_jobs_matter(svc) -> None:  # type: ignore[no-untyped-def]
     assert service.missed_matters("intraday", utc(day, 9, 30))
     assert not service.missed_matters("intraday", utc(day, 16, 0))  # polls behind the evening jobs
     assert not service.missed_matters("heartbeat", utc(day, 10, 0))
+    assert not service.missed_matters("decide", utc(day, 16, 20))  # `check_missed_sessions` tells it
+    assert not service.missed_matters("eod", utc(day, 16, 30))
     assert service.missed_matters("digest", utc(saturday, 6, 0))
 
 
@@ -737,6 +739,138 @@ def test_a_failing_check_does_not_stop_the_service(svc, monkeypatch) -> None:  #
     monkeypatch.setattr(service, "is_session", lambda: 1 / 0)
     service.check_missed_today()
     assert "check for missed jobs failed" in _titles(service)
+
+
+def _session_alerts(service) -> list[tuple[str, str]]:  # type: ignore[no-untyped-def]
+    rows = [json.loads(line) for line in alerts(service).splitlines()]
+    assert all(r["level"] == "critical" for r in rows if r["title"].startswith("missed session"))
+    return [(r["title"], r["body"]) for r in rows if r["title"].startswith("missed session")]
+
+
+def _restarted(service, clock, broker) -> PaperService:  # type: ignore[no-untyped-def]
+    return PaperService(
+        service.system, KEYS, service.ctx, service.alerter, now=clock,
+        broker_factory=lambda k, s: broker, environ={}, root=service.paper.state_dir,
+    )  # fmt: skip
+
+
+FRIDAY, TUESDAY = date(2016, 7, 1), date(2016, 7, 5)  # Monday 07-04 is a holiday
+
+
+def test_a_missed_session_is_alerted_once_over_a_long_weekend(svc) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    at(clock, broker, utc(FRIDAY, 19, 59))
+    service.beat()  # Thursday, never decided either
+    [(title, _)] = _session_alerts(service)
+    assert title == "missed session: 2016-06-30"
+    at(clock, broker, utc(TUESDAY, 8, 0))  # off since Friday evening
+    for _ in range(2):  # and not again after the next restart
+        again = _restarted(service, clock, broker)
+        again.check_missed_today()
+        again.beat()
+        again.close()
+    [_, (title, body)] = _session_alerts(service)
+    assert title == "missed session: 2016-07-01"
+    assert "No decision: bh. " in body
+    assert "2016-07-05 16:20" in body  # made up this evening
+    assert "No end of day: bh. " in body
+    assert "only before 2016-07-05 09:30 ET" in body
+    assert "paper eod --date 2016-07-01`" in body
+
+
+@pytest.mark.parametrize(("day", "offered"), [(date(2016, 7, 4), True), (TUESDAY, False)])
+def test_an_end_of_day_by_hand_is_offered_only_before_the_next_open(svc, day: date, offered: bool) -> None:  # type: ignore[no-untyped-def]
+    """Woken at 10:00, on the holiday or in the next session: from its open on it would record that day's
+    account under Friday's date."""
+    service, clock, broker = svc
+    service.startup()
+    at(clock, broker, utc(day, 10, 0))
+    service.beat()
+    [(title, body)] = _session_alerts(service)
+    assert title == "missed session: 2016-07-01"
+    assert ("only before 2016-07-05 09:30 ET" in body) is offered
+    assert ("paper eod" in body) is offered
+    assert ("Its summary stays missing" in body) is not offered
+
+
+def test_a_running_service_checks_the_session_when_its_jobs_can_no_longer_start(svc) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    wednesday, thursday = date(2016, 6, 29), date(2016, 6, 30)
+    at(clock, broker, utc(wednesday, 16, 20))
+    service.decide()
+    at(clock, broker, utc(wednesday, 16, 30))
+    service.end_of_day()
+    at(clock, broker, utc(wednesday, 20, 0))
+    service.beat()
+    assert _session_alerts(service) == []
+    at(clock, broker, utc(thursday, 16, 20))
+    service.decide()  # but no end of day
+    at(clock, broker, utc(thursday, 19, 59))
+    service.beat()
+    assert _session_alerts(service) == []  # it may still run
+    at(clock, broker, utc(thursday, 20, 0))
+    service.beat()
+    service.check_missed_today()  # a restart that evening: said once, by one check
+    [(title, body)] = _session_alerts(service)
+    assert title == "missed session: 2016-06-30"
+    assert "No decision" not in body
+    assert not any(t.startswith("no end of day") for t in _titles(service))
+
+
+def test_several_missed_sessions_make_one_alert(svc) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    day = date(2016, 6, 28)
+    at(clock, broker, utc(day, 16, 20))
+    service.decide()
+    service.end_of_day()
+    at(clock, broker, utc(day, 20, 0))
+    service.beat()
+    at(clock, broker, utc(date(2016, 7, 2), 10, 0))  # woken on Saturday
+    service.beat()
+    [(title, body)] = _session_alerts(service)
+    assert title == "missed sessions: 2016-06-29, 2016-06-30, 2016-07-01"
+    assert "2016-07-05 16:20" in body
+
+
+def test_new_and_halted_sleeves_missed_no_session(svc) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    sleeve = service.sleeves[0]
+    sleeve.cfg = sleeve.cfg.model_copy(update={"start": TUESDAY})
+    at(clock, broker, utc(TUESDAY, 8, 0))
+    service.beat()
+    assert _session_alerts(service) == []  # Friday was before its start
+    sleeve.cfg = sleeve.cfg.model_copy(update={"start": date(2016, 6, 1)})
+    sleeve.halt("test")
+    at(clock, broker, utc(TUESDAY, 20, 0))
+    service.beat()
+    [(_, body)] = _session_alerts(service)
+    assert "No decision" not in body  # a halted sleeve doesn't decide, but has an end of day
+
+
+def test_a_missed_session_names_what_an_intraday_sleeve_still_holds(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    sleeve = service.sleeves[0]
+    sleeve.intraday = True
+    opened = {"SPY": FRIDAY, "QQQ": TUESDAY}  # QQQ was bought today
+    monkeypatch.setattr(sleeve, "opened_sessions", lambda: opened)
+    at(clock, broker, utc(TUESDAY, 10, 0))
+    service.beat()
+    [(_, body)] = _session_alerts(service)
+    assert "Held over the close: bh (SPY). " in body
+
+
+def test_a_failing_session_check_is_alerted_once(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    at(clock, broker, utc(TUESDAY, 8, 0))
+    monkeypatch.setattr(service, "_eod_done", lambda _: 1 / 0)
+    service.beat()
+    service.beat()
+    assert _titles(service).count("check for missed jobs failed") == 1
 
 
 def _by_hand(service, clock, broker) -> dict[str, bool]:  # type: ignore[no-untyped-def]
