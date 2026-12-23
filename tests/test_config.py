@@ -11,6 +11,7 @@ from pydantic import ValidationError
 
 from walkforward.config import (
     AgentAutonomy,
+    BackupConfig,
     PromotionConfig,
     RunConfig,
     StudyBudgetConfig,
@@ -430,3 +431,32 @@ def test_study_budget_refuses(change: dict[str, object], message: str) -> None:
 def test_a_challenger_needs_at_least_the_old_eight_weeks() -> None:
     with pytest.raises(ValueError, match="greater than or equal to 40"):
         PromotionConfig(look_sessions=39)
+
+
+def test_backup_paths_stay_inside_the_repo() -> None:
+    assert BackupConfig(daily=["data/live"], required=["data/live"]).keep_daily == 7
+    for bad in ("../secrets", "/etc", "C:/Users", "data\\live", "."):
+        with pytest.raises(ValidationError, match="inside the repo"):
+            BackupConfig(weekly=[bad])
+    with pytest.raises(ValidationError, match=r"must also be in backup\.daily"):
+        BackupConfig(required=["data/live"])
+
+
+def test_the_backup_in_the_shipped_files() -> None:
+    """Off unless .env says so; only the retrainer and the command line get the folder, and never .env itself."""
+    root = Path(__file__).resolve().parents[1]
+    services = yaml.safe_load((root / "docker-compose.yml").read_text(encoding="utf-8"))["services"]
+    folder = "${BACKUP_DIR:-backup-off}:/backup"
+    has = {name for name, s in services.items() if folder in s.get("volumes", [])}
+    assert has == {"cli", "retrainer"}
+    everywhere = {
+        name for name, s in services.items() if "./experiments:/app/experiments" in s.get("volumes", [])
+    }
+    assert everywhere == {"cli", "collector", "retrainer", "runner", "runner-live"}
+    assert not any(
+        v.startswith((".:", "./:", "./.env")) for s in services.values() for v in s.get("volumes", [])
+    )
+    template = (root / ".env.example").read_text(encoding="utf-8")
+    for key in ("BACKUP_DIR", "BACKUP_PASSWORD"):
+        assert f"\n# {key}=\n" in template
+        assert f"\n{key}" not in template

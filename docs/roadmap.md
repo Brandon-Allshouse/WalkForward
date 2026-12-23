@@ -125,7 +125,7 @@ Why it is hard, and what follows for new ideas:
 - **Real stock costs.** The free plan serves historical SIP quotes, so spreads are measured; real-time SIP needs a paid plan. Paper fills are simulated:
   only real orders measure price improvement, auction fills and impact.
 - **Overfitting metrics.** Probability of backtest overfitting (combinatorially purged CV) next to the deflated Sharpe; the research metrics are protected.
-- **Backups (known gap).** Every copy of the trial registry, the paper order books and the notes is on one disk. The owner decided on 2026-12-22: an encrypted copy in a cloud folder, set up in a few days. The owner signs in and sets the password; the daily job, its alert and a monthly restore test are still to be built (about 75 MB a day; SPEC §12.6).
+- **Backups (known gap until set up).** Every copy of the trial registry, the paper order books and the notes is on one disk. The encrypted daily backup, its alerts and the restore are built and tested on small made-up projects (2026-12-23, SPEC §12.6), but off: the owner picks the synced folder and the password ([runbook](runbook.md), five steps). Then: one restore test with the real data, repeated every few months. Not in the backup: `data/collected/`.
 - **Shorting.** Market-neutral versions (the reversal at volatility peaks, pairs) need it; it is off in this account. Alpaca asks for at least $2,000 of equity and whole shares, so it can't start with $1,000. Shorting on bad news was rejected on 2026-12-22 (see the [backlog](ideas_backlog.md)).
 
 **Aggressive track** (same rules, its own $1,000 paper account if anything passes): open is news-catalyst gappers in small caps, with a drawdown and worst-day

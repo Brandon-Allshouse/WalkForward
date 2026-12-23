@@ -24,9 +24,24 @@ x-prod: &prod
   stop_signal: SIGINT
   stop_grace_period: 45s
 
+# Backups (docs/runbook.md) are off until BACKUP_DIR and BACKUP_PASSWORD are in .env. Without them the empty named
+# volume `backup-off` stands in for the folder, and nothing uses it. Only the retrainer, which makes the backups,
+# and `cli` get the folder: a drive that is gone can't keep the runner from starting.
+x-backup: &backup-volumes
+  - ./data:/app/data
+  - ./experiments:/app/experiments
+  - ./models:/app/models
+  - ./reports:/app/reports
+  - ./logs:/app/logs
+  - ./agent:/app/agent:ro
+  - ${BACKUP_DIR:-backup-off}:/backup
+  - ${BACKUP_NOTES_DIR:-backup-off}:/backup-notes:ro        # optional: a notes folder outside the repo
+  - ${BACKUP_RULES_FILE:-backup-off}:/app/CLAUDE.md:ro      # optional: that file, which is not in git
+
 services:
   cli:
     <<: *prod
+    volumes: *backup-volumes
     profiles: [tools]
     entrypoint: ["wf"]
     command: ["--help"]
@@ -80,6 +95,7 @@ services:
 
   retrainer:
     <<: *prod
+    volumes: *backup-volumes   # it makes the daily backup, 18:15 ET
     profiles: [services]   # milestone 6: `make retrain-up`; first `retrain.weekday` of each month
     command: ["wf", "retrain", "--scheduled"]
     restart: unless-stopped
@@ -147,6 +163,7 @@ services:
       - "127.0.0.1:8501:8501"
 
 volumes:
+  backup-off:    # stays empty: the backup folder's stand-in while backups are off
   agent-clone:   # the agent's own clone of the repo, reset to origin/main before every run
 
 networks:

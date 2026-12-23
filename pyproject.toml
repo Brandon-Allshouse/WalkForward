@@ -9,6 +9,7 @@ requires-python = ">=3.11"
 dependencies = [
     "alpaca-py",
     "apscheduler",
+    "cryptography",
     "httpx",
     "lightgbm",
     "numpy",

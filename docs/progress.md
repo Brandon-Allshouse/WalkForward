@@ -1794,6 +1794,18 @@ That recording is off was confirmed in the running collector. The first evening 
 
 **In work, not merged:** an encrypted backup; a safer kill switch; an always-holding condition for main tests; removal of the Yahoo and FRED sources; a light health check.
 
+## Encrypted backups (2026-12-23, night): built, off until the owner sets them up
+
+SPEC §12.6; set-up and restore: [`runbook.md`](runbook.md); code: `walkforward/backup/`.
+
+- **Off by default.** Without `BACKUP_DIR` and `BACKUP_PASSWORD` in `.env` there is no job, no alert and no file; an empty Docker volume stands in for the folder. With only one of them, or a weak password, the retrainer alerts when it starts.
+- **Where it runs:** in the retrainer, the only scheduled service besides the runner that sees every database. The backup folder isn't mounted into the runner, so a missing drive can't stop trading. The runner only reads the age of the last good backup.
+- **New dependency:** `cryptography` (AES-256-GCM). Python's standard library has no authenticated cipher, and none was in the lock file.
+- **Decisions:** a fall in the row counts stops the backup instead of only warning, so the good old ones are never rotated away. The agent's registry is read with the merge's guards; if it can't be, the backup is made without it and alerts. One backup on the weekend (Sunday), so Saturday doesn't count for the 26 hours.
+- **From the review, fixed:** with `data/backup/state.json` lost, the row counts were not compared, and later backups of an emptied registry would have pushed out every good one. The counts now come from the newest readable archive. The new archive is never deleted, dates in the future are reported and stop all deleting, and the backup has its own process with a limit of 90 minutes.
+- **On the host:** run `uv sync` after the merge.
+- **Not tested yet:** a run in the containers with the real data, how long the Sunday backup takes there, and how a sync program reacts to the finished file.
+
 ## The kill switch stays on until it is switched off (2026-12-23, night)
 
 - `wf paper resume <sleeve>` used to remove the `STOP` file for all sleeves too, so resuming one started every other one. Now it removes only that sleeve's file and halt, and says if everything is still stopped. `wf paper resume --all` removes only the file for all.

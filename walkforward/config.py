@@ -703,6 +703,38 @@ class EventsConfig(StrictModel):
     store_dir: Path = Path("data/features/events")
 
 
+class BackupConfig(StrictModel):
+    """Encrypted backups (`wf backup`, §12.6). Off until BACKUP_DIR and BACKUP_PASSWORD are set in `.env`."""
+
+    mount: str = "/backup"  # where docker-compose.yml mounts BACKUP_DIR
+    notes_mount: str = "/backup-notes"  # ... and the optional BACKUP_NOTES_DIR (read-only)
+    state_file: str = "data/backup/state.json"  # the last good backup and its row counts
+    run_at: time = time(18, 15)  # local (paper.timezone), on weekdays and once on the weekend
+    weekend_day: Literal["sat", "sun"] = "sun"  # this one also holds the weekly set
+    start_within_minutes: int = Field(default=180, ge=1)
+    time_limit_minutes: float = Field(default=90.0, gt=0)  # then it is stopped: one worker, other jobs wait
+    check_time: time = time(20, 30)  # the runner looks at the newest good backup's age, every day
+    max_age_hours: float = Field(default=26.0, gt=24)
+    daily: list[str] = Field(default_factory=list)  # files and folders, relative to the repo
+    weekly: list[str] = Field(default_factory=list)  # also in the weekly one, with the models in use
+    required: list[str] = Field(default_factory=list)  # no backup counts as good without these
+    keep_daily: int = Field(default=7, ge=1)  # days, weeks and months of which the newest is kept
+    keep_weekly: int = Field(default=4, ge=1)
+    keep_monthly: int = Field(default=12, ge=1)
+    min_free_gb: float = Field(default=5.0, ge=0)  # must stay free in the backup folder
+    database_timeout_seconds: float = Field(default=120.0, gt=0)
+    min_password_length: int = Field(default=16, ge=12)
+
+    @model_validator(mode="after")
+    def _plain_paths(self) -> BackupConfig:
+        for path in [*self.daily, *self.weekly, *self.required]:
+            if any(part in ("", ".", "..") for part in path.split("/")) or "\\" in path or ":" in path:
+                raise ValueError(f"backup: {path!r} must be a path inside the repo, with forward slashes")
+        if missing := sorted(set(self.required) - set(self.daily)):
+            raise ValueError(f"backup.required must also be in backup.daily: {missing}")
+        return self
+
+
 class SystemConfig(StrictModel):
     """Top-level `configs/system.yaml`."""
 
@@ -722,6 +754,7 @@ class SystemConfig(StrictModel):
     reserve: ReserveConfig = ReserveConfig()
     events: EventsConfig = EventsConfig()
     paper: PaperConfig = PaperConfig()
+    backup: BackupConfig = BackupConfig()
 
     @model_validator(mode="after")
     def _trading_holding_limit(self) -> SystemConfig:

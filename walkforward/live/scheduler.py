@@ -10,6 +10,7 @@ New York time, every job checking the trading calendar itself (holidays, half-da
     every poll     (60 s)   intraday sleeves trade; daily sleeves reconcile every few minutes
     eod_time       (16:30)  reconcile, shadows, paper-vs-simulated tracking, parity, daily summary;
                             on a month's last session also the stock universe for the next month
+    backup.check_time (20:30)  every day, if backups are switched on: is the newest good one recent?
     every 30 s              heartbeat file (Docker healthcheck)
 
 A job that raises is caught and alerted, one sleeve at a time: the other sleeves still get their turn, and the
@@ -39,6 +40,7 @@ import pandas as pd
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
+from walkforward.backup.state import switched_on, too_old
 from walkforward.config import (
     ModelShadowConfig,
     RunConfig,
@@ -89,6 +91,7 @@ BrokerFactory = Callable[[str, str], Broker]
 # opening auction. The evening jobs work on "today", so they must be done well before midnight.
 LAST_START = {"submit": time(9, 27), "decide": time(20, 0), "eod": time(20, 0), "review": time(20, 0)}
 DIGEST_GRACE_SECONDS = 3600  # Saturday morning, nothing depends on the minute
+BACKUP_CHECK_GRACE_SECONDS = 10_800  # the evening, and still the same day
 MISSED = {
     "decide": "No new orders for the next open. From 16:30 to 20:00 the same day it can be done by hand: "
     "`docker compose run --rm cli paper decide`.",
@@ -121,6 +124,7 @@ class PaperService:
     ) -> None:
         check_paper_environment(os.environ if environ is None else environ, root)
         self.system = system
+        self.backups = switched_on(secrets)
         self.paper = system.paper
         self.ctx = ctx
         self.alerter = alerter
@@ -290,13 +294,20 @@ class PaperService:
         (or, for the polls, outside its hours) the jobs do nothing anyway."""
         if job == "heartbeat":
             return False
-        if job == "digest":
+        if job in ("digest", "backup_check"):
             return True
         day = due.astimezone(self.tz).date()
         if not self.calendar.is_session(day):
             return False
         open_, close = self.calendar.open_close(day)
         return job != "intraday" or bool(open_ <= pd.Timestamp(due) < close)
+
+    def backup_check(self) -> None:
+        """Is the newest good backup recent? The retrainer makes them; a service that is down can't say so."""
+        if problem := too_old(self.system, self.now()):
+            self.alerter.critical(
+                "no recent backup", f'{problem}. See docs/runbook.md, "No recent backup, or a backup failed".'
+            )
 
     def decide(self) -> None:
         if self.is_session():
@@ -726,6 +737,11 @@ def build_scheduler(service: PaperService) -> ServiceScheduler:
         ("intraday", service.intraday, IntervalTrigger(seconds=p.poll_seconds, timezone=tz)),
         ("heartbeat", service.heartbeat, IntervalTrigger(seconds=30, timezone=tz)),
     ]
+    if service.backups:
+        check = service.system.backup.check_time
+        daily = CronTrigger(hour=check.hour, minute=check.minute, timezone=tz)
+        jobs.append(("backup_check", service.backup_check, daily))
+        grace["backup_check"] = BACKUP_CHECK_GRACE_SECONDS
     for name, fn, trigger in jobs:
         sched.add(
             name,

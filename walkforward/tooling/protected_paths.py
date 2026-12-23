@@ -48,6 +48,8 @@ PROTECTED: tuple[str, ...] = (
     "walkforward/data/close_fixes.py",
     "configs/daily_close_fixes.csv",
     "walkforward/live/",
+    # Backups: they read everything, hold the password and delete old archives.
+    "walkforward/backup/",
     # The agent's own launcher and guardrails, and these checks.
     "walkforward/agent/",
     "walkforward/tooling/",
@@ -71,6 +73,7 @@ PROTECTED: tuple[str, ...] = (
     "tests/data/test_reserve.py",
     "tests/data/test_close_fixes.py",
     "tests/live/",
+    "tests/backup/",
     "tests/agent/",
     "tests/tooling/",
     # Secrets, live approval and live configs/limits.

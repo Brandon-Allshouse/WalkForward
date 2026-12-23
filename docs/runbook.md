@@ -1,0 +1,149 @@
+# Runbook: backups, a lost disk, and alerts
+
+For the owner. Everything here is paper trading: no real money is at stake. All times are New York time.
+
+Type the commands in **PowerShell**, in the project folder (`cd C:\Repos\WalkForward`). Docker Desktop must be running.
+
+- [Set up the backup](#set-up-the-backup)
+- [Restore after a lost disk](#restore-after-a-lost-disk)
+- [What to do at a critical alert](#what-to-do-at-a-critical-alert)
+
+## Set up the backup
+
+Once, about 15 minutes. Do it when the market is closed: on a weekday after 17:45, or on the weekend. Until step 2 is done, backups are off.
+
+1. **Choose the folder.** Create an empty folder that your cloud program copies to the internet, for example `C:\Users\<you>\OneDrive\WalkForwardBackup`. It needs an estimated 15 GB in the end (most of it fills up over a year). A free OneDrive account has only 5 GB.
+2. **Set the password and switch it on.** Think of four or five random words with a number, joined by dashes. At least 16 characters; only letters, digits and dashes. **Write it on paper and keep it away from this computer: without it nobody can open a backup.** It also stands in `.env`, but that file is lost together with this computer, and it is in no backup.
+   Open `.env` in the project folder with Notepad and add two lines. Write the folder with forward slashes:
+
+   ```
+   BACKUP_DIR=C:/Users/<you>/OneDrive/WalkForwardBackup
+   BACKUP_PASSWORD=your-words-here
+   ```
+
+   Then restart the two services that need to know it:
+
+   ```
+   docker compose --profile services up -d --force-recreate retrainer runner
+   ```
+
+3. **Make the first backup.** It should take minutes (not measured yet with the real data) and ends with `read back ok`:
+
+   ```
+   docker compose run --rm cli backup run
+   ```
+
+   Then look into the folder: there is a file `walkforward-...-full.wfbackup`. Check on the cloud's website that it arrives there too.
+4. **Test the password on your paper.** Type it when asked; the answer must be `ok`:
+
+   ```
+   docker compose run --rm cli backup verify latest --ask
+   ```
+
+5. **Test a restore.** This unpacks the backup into a separate folder. It never touches the running system:
+
+   ```
+   docker compose run --rm -v "C:/WalkForwardRestore:/restore" cli backup restore latest --to /restore
+   ```
+
+   It must say `all checked`. Look into `C:\WalkForwardRestore`, then delete that folder: it is not encrypted. Repeat steps 4 and 5 every few months.
+
+**From then on** a backup runs by itself at 18:15 on weekdays and on Sunday. The computer must be on. Sunday's also holds the larger, slower data. It is stopped if it takes longer than 90 minutes. Kept are the last 7 days, 4 weeks and 12 months; older backups are deleted, other files in the folder are never touched. You get an alert if a backup fails, and at 20:30 if the newest good one is too old.
+`docker compose run --rm cli backup list` shows what is there.
+
+**Optional, two more lines in `.env`** (then repeat the restart in step 2): `BACKUP_RULES_FILE=./CLAUDE.md` for the project's rules file and `BACKUP_NOTES_DIR=C:/Users/<you>/.claude/projects/<project>/memory` for Claude Code's notes. Both are only read. Set `BACKUP_RULES_FILE` only while `CLAUDE.md` exists: otherwise Docker may create a folder of that name. Without them the backup says `not included: CLAUDE.md, notes`.
+
+**Never in a backup:** `.env` and any other key file. **Also not in it:** market prices (they can be downloaded again), `data/collected/`, `reports/`, the one-off study data under `data/`, models that paper trading doesn't use, and everything that is on GitHub.
+
+**To switch it off:** remove the lines from `.env` and repeat the restart in step 2.
+
+## Restore after a lost disk
+
+Take your time, and don't start the services early. The order matters: an old order book can send old orders.
+
+1. **Prepare the computer.** Install Docker Desktop, Git and the cloud program. Wait until the backup folder is there again, and choose "Always keep on this device" for the newest backup. Get the project: `git clone https://github.com/Brandon-Allshouse/WalkForward.git C:\Repos\WalkForward`.
+2. **Create `.env`** from `.env.example`. Make new keys on Alpaca's website, one pair for each paper account. Add `BACKUP_DIR` and `BACKUP_PASSWORD` as above, but not `BACKUP_RULES_FILE`: that one only after step 5, when `CLAUDE.md` is back. **Start no service yet.**
+3. **Unpack the newest backup** into a new, empty folder. If it says "damaged", use an older one: put its file name in place of `latest`. The larger data is only in the files that end in `-full`.
+
+   ```
+   docker compose --profile tools build cli
+   docker compose run --rm -v "C:/WalkForwardRestore:/restore" cli backup restore latest --to /restore
+   ```
+
+   **Keep what it prints:** the orders that were open at the time of the backup.
+4. **Make sure that all services are off:** `docker compose --profile services --profile agent down`.
+5. **Move everything** from `C:\WalkForwardRestore` into `C:\Repos\WalkForward`. If there are old folders of the same name, rename them first; never mix files of two dates. For the larger data, unpack the newest `-full` backup into another folder and copy only what is missing.
+   If you do keep files of another date: is a sleeve's `oms.sqlite` older than its `strategy_state.pkl`? Then rename the `.pkl` file to `strategy_state.old`.
+6. **Leave the file `data\live\STOP` alone.** The restore puts it there: while it exists, nothing is sent.
+7. **Compare the open orders from step 3 with Alpaca's website**, account by account:
+
+   | Marked | What it is | At Alpaca | What happens |
+   |---|---|---|---|
+   | `new` | Decided at 16:20, waiting for the next open. A backup from 18:15 normally holds some | Filled | The sleeve halts with "reconciliation mismatch". Normal after a restore: the order book is older than the account |
+   | `new` | | Unknown, it was never sent | The runner cancels it at the first 09:20 or 16:20 of a trading day while the STOP file is there. After a resume before that, it is sent at the next 09:20, **even days late** |
+   | `submitted` | Sent, the answer never came | Unknown | Sent on an earlier day, the usual case after a restore: the runner closes it in our book, never sends it again and alerts (`order never reached the broker`). Sent today: the sleeve halts (`held_order`), and **after step 9 it is sent again**, if the market hasn't closed yet |
+   | any other | Was working at Alpaca | Filled or cancelled | The runner takes over what Alpaca says |
+
+   **Is an open order from an earlier session than the last trading day, or marked `submitted` and unknown to Alpaca? Ask Claude before any `resume`.**
+8. **Start the runner:** `docker compose --profile services up -d --build runner`. Compare positions and cash of each account with Alpaca's website. `resume` can't repair a "reconciliation mismatch"; ask Claude.
+9. **Only when every account matches:** first remove the STOP file for all: `docker compose run --rm cli paper resume --all`. Sleeves that aren't halted trade again from now on; to keep one still, run `docker compose run --rm cli paper halt --sleeve <name>` before that. Then clear each halted sleeve: `docker compose run --rm cli paper resume <sleeve>`. In this order: while the STOP file is there, a sleeve can halt again at its next check.
+10. **Start the rest:** `docker compose --profile services up -d --build`. Then make a new backup (`docker compose run --rm cli backup run`). It reports once that `state.json` is missing and that it compared with the newest backup; that is right after a restore.
+11. Download the market prices again (README, "Download history"), and delete `C:\WalkForwardRestore`.
+
+## What to do at a critical alert
+
+**If in doubt, stop everything first.** This sends no new orders and cancels the open ones; positions stay:
+
+```
+docker compose run --rm cli paper halt
+```
+
+This works only while the runner is running. **If the runner is down, cancel the orders on Alpaca's website.** To start again: `docker compose run --rm cli paper resume --all`, then `paper resume <sleeve>` for each sleeve that it lists as halted.
+
+Closing positions: `docker compose run --rm cli paper flatten <sleeve>`. If it says `the fate of the order in <symbol> is unclear`, it left that symbol alone: see `not everything could be closed` below. If that doesn't work, use Alpaca's website: open the paper account, cancel all orders, then close all positions. The sleeve will then halt with a mismatch, which is expected.
+
+| The alert says | What it means | What to do |
+|---|---|---|
+| `<sleeve> halted`: reconciliation mismatch | Our order book and Alpaca disagree | Compare with Alpaca's website and ask Claude. Resume only when you know why |
+| `<sleeve> halted`: daily loss limit | The day's loss was too large; the sleeve has sent orders to close everything | Check on Alpaca's website that it is flat. Read the daily review. Resume the next day at the earliest |
+| `<sleeve> halted`: host clock is off | The computer's clock is wrong | Windows: Settings, Time, "Sync now". Restart Docker Desktop, then resume |
+| `<sleeve> halted`: `held_order` | Alpaca doesn't know an order that we sent, and it is not sent again: the sleeve is stopped or halted, the session is over, the order is from an earlier day, or it would sell more than we hold | Look for it on Alpaca's website and ask Claude. Sent today: before the close it is sent again after `paper resume --all` and then `paper resume <sleeve>`, in this order. A good-till-cancelled order of an earlier day halts the sleeve again after every resume (no strategy sends these today) |
+| `order never reached the broker` | An order got no answer and Alpaca still didn't know it on a later day. It is closed in our book and won't be sent again | Compare the position with Alpaca's website. If a sale is missing, the sleeve still holds the shares: ask Claude |
+| `not everything could be closed` | `flatten`, the end-of-day close or the daily loss limit found orders whose fate is unclear. The sleeve sends its own exits again by itself until the close, unless a STOP file is there | Run `paper flatten <sleeve>` again: it sends such an exit again, but never more than the position. Still named? Look on Alpaca's website: is the order there? If it isn't and the position is, first run `paper halt --sleeve <sleeve>`, so that the runner doesn't sell at the same moment, then close the position there. The old exit is then not sent again, also after a `resume`; the sleeve halts with a mismatch |
+| `kill switch` | A STOP file is there | Nothing, if you did it. `paper resume --all` removes the one for all sleeves, `paper resume <sleeve>` the one of a sleeve |
+| `broker error`, `broker unavailable at startup`, `cancel failed` | Alpaca or the internet is down | Look at Alpaca's status page. The sleeve tries again by itself. After `cancel failed`, cancel the orders on the website |
+| `no bars for <date>`, `no decision for <date>`, `paper job decide missed` | No orders were decided for the next open | The same day between 16:30 and 20:00: `docker compose run --rm cli paper decide`. Later: nothing. The next evening's job decides the missed day first, so its orders can go out one session late |
+| `orders not sent for <date>`, `paper job submit missed` | This morning's orders did not go out | Nothing today: don't send them by hand |
+| `no fill check for <date>`, `paper job fill_check missed` | Unfilled orders were not cancelled and may still fill | Cancel open orders of the daily sleeves on Alpaca's website |
+| `not flat after the close` | An intraday sleeve still holds shares | `paper flatten <sleeve>` once the market is open |
+| `paper job intraday missed` | The intraday sleeves skipped at least one poll | Nothing; the next one follows within a minute. If it repeats: `docker compose restart runner` |
+| `paper job warm_up missed` | The history wasn't loaded before the open | Nothing: it loads at the first poll, which blocks the other jobs for some minutes |
+| `paper job review missed` | The daily review is missing | `docker compose run --rm cli review daily --date <date>` |
+| `paper job digest missed` | The research agent's weekly digest is missing | `docker compose run --rm cli review weekly` |
+| `paper job backup_check missed` | The age of the backup wasn't checked | `docker compose run --rm cli backup list` |
+| `Daily review <date>` | The review found something serious | Read the text of the alert and the report in `reports/review/`; ask Claude if it isn't clear |
+| `no end of day for <date>`, `paper job eod missed` | The daily summary is missing | `docker compose run --rm cli paper eod --date <date>` |
+| `paper job ... stalled` | A job hangs and blocks the others | `docker compose restart runner`, then look for new alerts |
+| `paper job ... failed`, `startup failed`, `check for missed jobs failed` | A program error | Ask Claude with the text of the alert. During market hours: `paper halt` first if orders are involved |
+| `no recent backup`, `backups are set up wrongly` | See below | See below |
+
+### No recent backup, or a backup failed
+
+No old backup is deleted while something is wrong, so there is no hurry of hours, but fix it within days. Try `docker compose run --rm cli backup run` and read what it says:
+
+| It says | Do this |
+|---|---|
+| `the backup folder ... is not there` | Is the drive connected, and `BACKUP_DIR` in `.env` right? Then repeat the restart in "Set up the backup", step 2 |
+| `too little space`, `No space left` | Make room on the drive |
+| `BACKUP_PASSWORD ...` | Correct it in `.env`, then restart as in step 2 |
+| `stayed locked or busy` | Try again in ten minutes. If it stays: `docker compose restart retrainer` |
+| `rows are missing since the last good backup` | **Take this seriously:** data was lost, or an old file was put back. Ask Claude. Only if you did it on purpose: add `--accept-lower-counts` |
+| `is damaged (SQLite's integrity check failed)` | Stop the service that uses it and ask Claude. The older backups are your safety net |
+| `state.json is missing` or `damaged` | Once, right after a restore: normal. Otherwise somebody deleted it. The backup compared with the newest archive instead; nothing to do |
+| `none of the ... backups in the folder can be read` | Was the password changed? Then move the old backups to another folder of the cloud and run it with `--accept-lower-counts`. Only in the cloud? Choose "Always keep on this device". Else ask Claude |
+| `dated in the future` | Set the computer's clock right. Then move the backups with a future date to another folder; nothing old is deleted until then |
+| `took longer than 90 minutes` | The cloud folder doesn't answer: restart the cloud program and Docker Desktop, then try again |
+| `held none of the earlier backups` | The folder is new or was emptied. If you didn't do that, look at the cloud's recycle bin |
+| nothing wrong, it works | The computer was off or asleep at 18:15, or the retrainer was down: `docker compose --profile services up -d retrainer` |
+
+If the retrainer doesn't start at all, Docker can't find the backup folder's drive. Connect it, or switch backups off (above). The runner doesn't need the folder and keeps trading.

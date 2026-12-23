@@ -295,6 +295,7 @@ cp .env.example .env
 | `DISCORD_WEBHOOK_URL` | alerts and the daily summary | no (alerts also go to `logs/alerts.log`) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | alerts on Telegram instead | no |
 | `SEC_USER_AGENT` | filings data | not yet |
+| `BACKUP_DIR`, `BACKUP_PASSWORD` | the encrypted daily backup ([runbook](docs/runbook.md)); off without them. Optional: `BACKUP_NOTES_DIR`, `BACKUP_RULES_FILE` | no |
 
 `.env` is git-ignored and never baked into images. **Never put live-trading keys in it.**
 
@@ -400,6 +401,7 @@ Once the services are up there's nothing to do by hand. Times are US Eastern:
 | 16:30 | End of day: reconciliation, challengers scored, paper vs simulation compared, costs updated, promotion gates checked, **daily summary sent** |
 | 17:30 | Daily review: fixed rules over the day's alerts, fills, equity, tracking and model drift; `reports/review/<date>.md`, one alert at the worst level found |
 | Mon–Fri 21:30 | Data refresh: news, earnings filings, Alpaca's asset flags, Treasury bill rates, then the day's real spreads |
+| 18:15 | The encrypted backup, also on Sunday; at 20:30 its age is checked. Only once it is [set up](docs/runbook.md) |
 | Saturday 06:00 | Weekly digest for the research agent (`data/research/context/weekly_digest.md`) |
 | Sun, Mon, Wed and Thu 20:00 | The research agent's sessions (if `make agent-up`), Opus, budget-gated |
 | Monthly | Stock universe refreshed, cost model refitted (at the month's last session), models retrained (first Saturday; skipped while the training window is unchanged). A new version is used only once it is named in `configs/` |
@@ -445,6 +447,8 @@ Where to look:
 | `data/live/champion.yaml`, `data/live/journal.md` | The current champion (written at the first promotion or demotion) and the promotion history |
 
 ### When something's wrong
+
+Step by step for every critical alert: [`docs/runbook.md`](docs/runbook.md).
 
 ```bash
 wf paper halt                    # KILL SWITCH: no new orders, working orders cancelled; positions kept
@@ -695,6 +699,7 @@ the retrainer has merged the registries in the last 24 hours (when it starts and
 | `wf paper check \| status \| halt \| resume \| flatten \| decide \| eod \| health` | Inspect and control paper trading. Only in Docker, except `halt` and `health`. |
 | `wf collect` | Run the collector (what `make collect-up` starts). Recording live bars and quotes is off: `live_data.record_bars`, `record_quotes` in `configs/system.yaml` |
 | `wf data bills [--full]` | Update the US Treasury's 3-month bill rates (the nightly refresh does it too) |
+| `wf backup run \| list \| verify \| restore` | Encrypted backups: make one, list, check, unpack into an empty folder ([runbook](docs/runbook.md)). `run` only in Docker |
 | `wf alerts test` | Test message to every alert channel |
 | `wf config check` | Validate `configs/system.yaml` |
 
@@ -710,7 +715,7 @@ Nothing is hard-coded: every number lives in YAML under `configs/` and is valida
 
 | File | What it controls |
 |---|---|
-| `configs/system.yaml` | The universe, portfolio limits, costs, data, research thresholds, the holdout, paper trading (sleeves, shadows, model shadows, schedule, risk limits, promotion gates), the retrainer |
+| `configs/system.yaml` | The universe, portfolio limits, costs, data, research thresholds, the holdout, paper trading (sleeves, shadows, model shadows, schedule, risk limits, promotion gates), the retrainer, what a backup holds and how long it is kept |
 | `configs/strategies/*.yaml` | One strategy each: parameters, symbols, timeframe, sweep grid, walk-forward windows (`regime/`: the same strategies behind regime gates; `entry/`: the reversal with intraday entries; other subfolders hold one study each) |
 | `configs/universe/us_broad.yaml` | The broad universe: bands, membership rule, sweep, Alpaca call rate and size limit, how a dead ticker is settled (`us_broad_filed_endings.csv`: deals and bankruptcies shown by the companies' 8-Ks) |
 | `configs/costs/*.yaml` | Measured costs by dollar volume and price (`us_stocks.yaml`), and also by time of day (`us_stocks_intraday.yaml`); used only by run configs that name one |
@@ -750,11 +755,12 @@ walkforward/        the package (the `wf` command line is walkforward/cli.py)
   monitoring/       alerts, heartbeat, daily review, weekly digest, dashboard
   agent/            the research agent: data snapshot, launcher, settings, budget gate
   reports/          HTML run reports
+  backup/           encrypted backups: contents, database copies, archive, retention, restore
   tooling/          protected paths, tracked-files check
   docs_check.py     documents: every study indexed, links work, trial count current
 configs/            all settings (see above)
 tests/              mirrors walkforward/ one-to-one
-docs/               SPEC, architecture, progress, roadmap, journal and research_journal/, ideas backlog,
+docs/               SPEC, architecture, runbook, progress, roadmap, journal and research_journal/, ideas backlog,
                     broad universe, earnings coverage
 data/ experiments/ reports/ logs/   generated, git-ignored, mounted into the containers
 ```
@@ -822,8 +828,11 @@ Conventions:
   | `models/`, `experiments/models/`, `experiments/runs/` | Trained models and run results: can be made again, but it takes hours |
   | Claude Code's notes for this project (outside the repo) | Working notes |
 
-  **Known gap:** there is no automatic backup yet (SPEC §12.6). The owner chose a cloud folder on 2026-12-22 and sets it up soon; until then every copy is on the same disk and wouldn't survive its failure. Don't copy a database file while services write it: a plain copy can miss the newest entries. Stop the services first
-  or use SQLite's backup function inside the container that owns the file. After a restore, put the `STOP` file in `data/live/` before the runner starts and compare every account with Alpaca's website: an old, never sent decision would otherwise go out at the next 09:20.
+  **Backups:** an encrypted daily backup is built and tested on small made-up projects, not yet with the real data, and **off until the owner sets a folder and a password** ([`docs/runbook.md`](docs/runbook.md): set-up, restore, alerts). Until then every copy is on the same disk and wouldn't survive its failure.
+  Once on, the retrainer writes one file at 18:15 ET on weekdays and Sundays and reads it back. It holds the registries, order databases, `data/live/`, `logs/`, `agent/`, news, earnings, reference data, universe and reserve; on Sundays also `experiments/runs/`, the broad earnings store, insider data and the models in use.
+  `CLAUDE.md` and the notes need two optional settings. Never in it: `.env`. Not in it either: `data/collected/`, `reports/`, market prices and other models.
+  It needs the package `cryptography`: after the merge run `uv sync` once on the host, or `uv run wf` and the tests fail there. The Docker images get it when they are rebuilt.
+  Don't copy a database file by hand while services write it: a plain copy can miss the newest entries. After a restore, follow the runbook's order: an old, never sent decision could otherwise go out.
 
 ---
 

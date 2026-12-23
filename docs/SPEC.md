@@ -591,10 +591,15 @@ Not legal or tax advice; check current rules with the broker and a tax professio
 
 ### 12.6 Operations and security
 - **Hosting:** live runs on an always-on host (small cloud VM), not a laptop. Automatic restarts, disk space and memory monitoring, uptime heartbeat checked by an external ping service.
-- **Runbook** (`docs/runbook.md`): what to do on a data outage, a broker outage, a reconciliation mismatch, a runaway loss, and how to flatten everything manually from the broker's website/app.
+- **Runbook** ([`docs/runbook.md`](runbook.md); backups, restore and critical alerts written, live trading not yet): what to do on a data outage, a broker outage, a reconciliation mismatch, a runaway loss, and how to flatten everything manually from the broker's website/app.
 - **Remote kill switch:** a Telegram/Discord bot command (`/halt`, `/flatten`, `/status`), restricted to your user ID, so you can stop everything from your phone.
 - **Secrets:** API keys with the minimum permissions available; 2FA on broker, GitHub and Anthropic accounts; keys rotated periodically; live keys only ever on the live host.
-- **Backups:** nightly backup of the registry, order database, journal, models and collected data, with a tested restore.
+- **Backups** (`walkforward/backup/`; built, off until `BACKUP_DIR` and `BACKUP_PASSWORD` are in `.env`): one encrypted file a day in a folder that a cloud program syncs, with a restore tested on made-up data; the first real one is step 5 of the [runbook](runbook.md).
+  - *When:* the retrainer, 18:15 ET on weekdays and Sunday; it sees every database, and SQLite's locks work between containers. It runs in its own process and is stopped after 90 minutes, so a hanging cloud folder can't block the retrainer's other jobs. A failure alerts. The runner checks at 20:30 that the newest good backup is at most 26 hours old (Saturday, without a backup, doesn't count).
+  - *What:* the file lists are in `configs/system.yaml` (`backup`). Daily: registries, order databases, manifest, the rest of `data/live`, logs, agent files, news, earnings, reference, universe, reserve. Sunday (or after a missed one) also run artifacts, the broad earnings store, insider data and the models in use. The journal is in git. `data/collected`, `reports` and market prices are left out. Secrets never go in.
+  - *Databases* are copied with SQLite's backup function and pass its integrity check. If a table that only grows (trials, orders, fills and others) holds fewer rows than in the last backup, there is no new backup until a person accepts it. The last counts are in `data/backup/state.json`; if that file is lost, they come from the newest archive that can be read, and if there is none, the backup stops.
+  - *The file:* tar, gzip, AES-256-GCM in 1 MiB chunks, key from the password with scrypt and a new salt each time; SHA-256 of each file in a manifest inside. It gets its name only after it was read back completely. Kept: 7 days, 4 weeks, 12 months; nothing is deleted while a problem is open, such as a date in the future.
+  - *Restore* (`wf backup restore`) checks everything first, writes only into an empty folder outside the project, adds a `STOP` file and lists the orders that were open.
 - **Audit log:** append-only record of every live decision, order, fill, config change and approval.
 
 ### 12.7 Git hygiene: nothing Claude-related or secret gets committed
@@ -700,7 +705,7 @@ Everything runs in containers; only Docker is needed on the host.
 | `collector` | Every evening the day's IEX minute bars and a market snapshot; records live bars/quotes only if switched on (§3.2) | writes raw data |
 | `runner` | Champion paper trading + challenger shadows. `restart: unless-stopped` (restarts after a crash), healthcheck (shows a hang, does not restart) | all |
 | `runner-live` | Live trading (§12). **Not started by default**; the only service that mounts `.env.live`. Separate compose profile (`--profile live`) | all |
-| `retrainer` | Scheduled deterministic retraining | research + recent |
+| `retrainer` | Scheduled deterministic retraining, nightly refresh, the daily backup (§12.6) | all, and the backup folder |
 | `agent` | Scheduled Claude Code research sessions | **research data only**; protected paths read-only |
 | `dashboard` | The UI (§11.1), Streamlit by default, on `localhost:8501` | read-only |
 
@@ -748,6 +753,7 @@ wf paper check | status | halt | resume | flatten | eod | health   # only in a c
 wf paper resume <sleeve> | --all         # one sleeve's halt and STOP | only the STOP file for all
 wf paper decide                          # today's missed decision, 16:30 to 20:00 ET, never a second one
 wf alerts test                           # test message to every alert channel
+wf backup run | list | verify | restore  # encrypted backups (§12.6); run only in a container
 wf promote --status                      # gate status for each challenger
 wf review daily                          # deterministic, no LLM
 wf agent run --mode weekly|triage        # budget-gated LLM session
@@ -802,6 +808,7 @@ walkforward/
   monitoring/  alerts.py  bot.py (stub)  dashboard.py  dashboard_data.py  dashboard_research.py  dashboard_charts.py  heartbeat.py
                health.py  review.py  digest.py  cli.py
   reports/     html_report.py
+  backup/      crypt.py  databases.py  archive.py  state.py  job.py  limit.py  restore.py  cli.py
   config.py  secrets.py  cli.py  docs_check.py
   tooling/     tracked_files.py  protected_paths.py
 agent/         AGENT.md  settings.json  prompts/  runs/   (local only, git-ignored)
@@ -809,7 +816,7 @@ configs/       strategies/ (one subfolder per study)  events/  features/  models
                dashboard.yaml  daily_close_fixes.csv  news.yaml  earnings*.yaml  data_refresh.yaml  data_quality_allowlist.yaml
 tests/         mirrors walkforward/ one-to-one, plus fixtures/ and integration/
 docs/          SPEC.md  progress.md  roadmap.md  journal.md  research_journal/  ideas_backlog.md  architecture.md
-               broad_universe.md  earnings_coverage.md  deploy.md and runbook.md (milestone 9)
+               broad_universe.md  earnings_coverage.md  runbook.md  deploy.md (milestone 9)
 .github/workflows/  ci.yml  protected-paths.yml
 data/  experiments/  models/  reports/  logs/        (git-ignored, Docker volumes)
 Dockerfile  docker-compose.yml  docker/agent-proxy/  .dockerignore  Makefile

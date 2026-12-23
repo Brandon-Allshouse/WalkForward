@@ -319,3 +319,36 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
     - name: ridge_30m_lean_shadow   # best-calibrated intraday model; keeps the most edge at 6-8 bps (Sharpe 0.34 at 8)
       model_version: ridge_30m_lean-20261221-012334-2b7b429c   # journal 2026-12-17-cost-edge
       start: 2026-12-18
+
+backup:                    # encrypted backups (`wf backup`, the retrainer; SPEC §12.6, docs/runbook.md). Off until
+                           # BACKUP_DIR and BACKUP_PASSWORD are set in .env
+  run_at: "18:15"          # ET, on weekdays and on weekend_day: after the evening jobs, before the 21:30 refresh
+  weekend_day: sun         # this backup also holds the weekly set
+  start_within_minutes: 180
+  time_limit_minutes: 90   # then it is stopped, so that a hanging cloud folder can't block the other jobs
+  check_time: "20:30"      # every day the runner checks the age of the newest good backup ...
+  max_age_hours: 26        # ... and alerts beyond this (the day without a backup, Saturday, doesn't count)
+  required: [experiments/registry.db, data/manifest.sqlite, data/live]
+  daily:
+    - experiments/registry.db
+    - experiments/agent/registry.db
+    - data/manifest.sqlite
+    - data/live            # order databases, state, forward records
+    - logs
+    - agent
+    - CLAUDE.md            # only with BACKUP_RULES_FILE in .env
+    - data/news
+    - data/earnings
+    - data/reference
+    - data/universe
+    - data/reserve
+  weekly:                  # and the models that paper trading uses
+    - experiments/runs
+    - data/earnings_broad
+    - data/insiders
+  keep_daily: 7            # the newest backup of each of the last 7 days with one, ...
+  keep_weekly: 4           # ... the newest weekly one of 4 weeks and of 12 months; older ones are deleted
+  keep_monthly: 12
+  min_free_gb: 5
+  database_timeout_seconds: 120
+  min_password_length: 16

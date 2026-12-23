@@ -6,7 +6,7 @@ import json
 import threading
 from collections.abc import Callable
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -16,6 +16,7 @@ import yaml
 
 from tests.data.mock_api import MockApi, config_for, make_context
 from tests.live.conftest import Clock, utc
+from walkforward.backup.state import LastBackup, save_last
 from walkforward.config import (
     CostCalibrationConfig,
     LiveOrderType,
@@ -826,3 +827,25 @@ def test_opening_prices_in_the_summary(svc, monkeypatch) -> None:  # type: ignor
 
     monkeypatch.setattr(service.ctx.cache, "get_bars", broken)
     assert service._opens(["SPY"], date(2016, 6, 29)) == {}
+
+
+def test_the_runner_watches_the_backups_age(svc) -> None:  # type: ignore[no-untyped-def]
+    """Another service than the one that makes them; without backups there is no job at all."""
+    service, clock, _ = svc
+    assert build_scheduler(service).get_job("backup_check") is None
+    service.backups = True
+    backup = service.system.backup.model_copy(update={"state_file": str(tmp_path_of(service) / "state.json")})
+    service.system = service.system.model_copy(update={"backup": backup})
+    job = build_scheduler(service).get_job("backup_check")
+    assert "hour='20', minute='30'" in str(job.trigger)
+    assert job.misfire_grace_time == 3 * 3600
+    assert service.missed_matters("backup_check", clock.now)
+    save_last(backup, LastBackup("n", clock.now, "daily", 1))
+    log_file = service.paper.logs_dir / "alerts.log"
+    before = alerts(service) if log_file.exists() else ""
+    service.backup_check()
+    assert (alerts(service) if log_file.exists() else "") == before
+    clock.now += timedelta(days=5)
+    service.backup_check()
+    assert "no recent backup" in alerts(service)
+    assert "the newest good backup is 120 hours old (n)" in alerts(service)

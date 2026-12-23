@@ -12,7 +12,7 @@ Everything runs in Docker Compose on one host, from one image (`walkforward:prod
 |---|---|---|---|
 | `runner` | `wf paper` | Paper trading: every sleeve's decisions, orders, fills, reconciliation, end of day (up to 6 challengers scored, `paper.max_challengers`; promotion gates), daily review, weekly digest; on a month's last session the stock universe and the cost calibration | `data/live/`, `logs/`, `reports/review/`, `reports/costs/`, `data/research/context/`, `data/universe/`, `data/costs/` |
 | `collector` | `wf collect` | Every evening the day's IEX minute bars and the market snapshot; recording live IEX bars and quotes is switched off (`live_data`) | `data/collected/`, `data/bars/` |
-| `retrainer` | `wf retrain --scheduled` | Monthly model retraining (first Saturday; skipped while the training window is unchanged); nightly refresh of news, earnings, asset flags, Treasury bill rates and sampled spreads (21:30, weekdays); the agent's nightly research snapshot (02:00); the merge of the agent's registry (at the start and every hour at minute 50, `agent/merge.py`) | `experiments/`, `data/news/`, `data/earnings/`, `data/reference/`, `data/costs/spreads_sip/`, `data/research/` |
+| `retrainer` | `wf retrain --scheduled` | Monthly model retraining (first Saturday; skipped while the training window is unchanged); nightly refresh of news, earnings, asset flags, Treasury bill rates and sampled spreads (21:30, weekdays); the agent's nightly research snapshot (02:00); the merge of the agent's registry (at the start and every hour at minute 50, `agent/merge.py`); the encrypted backup (18:15, weekdays and Sunday; built, off until set up, [`runbook.md`](runbook.md)) | `experiments/`, `data/news/`, `data/earnings/`, `data/reference/`, `data/costs/spreads_sip/`, `data/research/` |
 | `agent` + `agent-proxy` | `wf agent run --scheduled` | The research sessions, Sunday, Monday, Wednesday and Thursday evenings (Claude Code, headless) behind an egress allowlist | a clone of the repo, branches and pull requests, its trials (`experiments/agent/`) |
 | `dashboard` | `streamlit run …/dashboard.py` | The read-only UI | nothing |
 
@@ -49,6 +49,8 @@ data/live, data/collected, data/research, data/features/events,
 logs, experiments, reports, docs ──► dashboard (read-only)
 data/research (cut at the research cutoff) ──► agent ──► pull requests (a human merges)
 experiments/agent (its own registry and runs) ◄──► agent
+registries, data/live, logs, agent/, small datasets ──► retrainer, 18:15 ET ──► one encrypted file in the backup folder
+                         └─► data/backup/state.json (row counts, age) ──► runner, 20:30: alert if too old   (off until set up)
 experiments/agent/registry.db ◄── retrainer, hourly ──► experiments/registry.db            (new trials in; what it may know out)
 ```
 
@@ -66,6 +68,7 @@ experiments/agent/registry.db ◄── retrainer, hourly ──► experiments/
 | `walkforward/live` | Paper trading: order manager (a state machine in SQLite), risk checks, reconciliation, runner, scheduler, shadows, promotion |
 | `walkforward/monitoring` | Alerts, heartbeat, daily review, weekly digest, the dashboard (`dashboard_data` reads what the pipelines write, `dashboard_research` reads the journal, the roadmap and the registry, `dashboard_charts` draws, `dashboard` lays out pages) |
 | `walkforward/agent` | The research agent's snapshot, its own repo clone, launcher, settings and budget gate |
+| `walkforward/backup` | Encrypted backups: `crypt` (password, sealed chunks), `databases` (SQLite copies, row counts), `archive` (file and manifest), `job` (contents, retention), `state` (age), `limit` (own process, time limit), `restore` |
 | `walkforward/reports`, `tooling` | HTML run reports; protected paths and the tracked-files check |
 
 ## Invariants
