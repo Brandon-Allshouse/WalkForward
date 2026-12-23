@@ -7,6 +7,7 @@ from datetime import date
 import pandas as pd
 
 from tests.data.conftest import CAL, FakeBarSource, minute_bars
+from walkforward.config import PaperConfig
 from walkforward.data.bars import Feed
 from walkforward.data.live_bars import LiveBars
 
@@ -26,6 +27,14 @@ def test_only_complete_bars_up_to_now() -> None:
     ts = pd.DatetimeIndex(bars.index.get_level_values("timestamp")).unique()
     assert len(ts) == 9
     assert ts[-1] == open_ + pd.Timedelta(minutes=8)
+
+
+def test_the_earliest_poll_second_allowed_finds_the_bar_that_just_ended() -> None:
+    open_, _ = CAL.open_close(DAY)
+    second = PaperConfig.model_json_schema()["properties"]["poll_second"]["minimum"]
+    now = (open_ + pd.Timedelta(minutes=10, seconds=second)).to_pydatetime()
+    bars = LiveBars(source(), CAL).session_bars(["SPY"], DAY, now)
+    assert bars.index.get_level_values("timestamp").max() == open_ + pd.Timedelta(minutes=9)
 
 
 def test_before_open_holidays_and_empty() -> None:

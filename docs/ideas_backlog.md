@@ -190,8 +190,16 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - Dividend pay date (reinvested dividends buy the stock that day): published +31 bps, 1996-2009. No pay dates in our data. Odds about 12%.
 - ~~Market-wide dividend days (many companies pay on one day, and part of it is reinvested in the market)~~: dropped 2026-12-22 without a test. Published (AER 2023) +4.8 bps on the top 50 days, against about 16 needed.
 - Small-cap losers at the turn of the year (**aggressive**): sold for tax in December, bought back in January. The data is here, but only ten events.
-- Small cash mergers (low priority): published alpha of 0.71% a month in small targets (1970-2010), about $2 a month on $300. Positions last months, against the five-session limit.
-  A test would start with about 60 randomly sampled deals, broken ones included.
+- ~~Small cash mergers~~ (buy the target below the offer price): not run, closed 2026-12-23 by reading, filing counts and today's quotes; no past return or price looked at. Chance to pass a main test about 2 to 5% (a judgement).
+  - *Published gain:* [Giglio and Shue](https://conference.nber.org/conf_papers/f64464/f64464.pdf) (read in part), 1970 to 2010, before trading costs: 0.71% a month in the smaller half of cash targets, -0.01% in the larger half. Since 2002 the gap to the offer price has shrunk by more than 4 points (Jetley and Ji, 2010, abstract only). I found no figure for small targets after 2010. A plausible rest is 0 to 0.2% a month (a judgement).
+  - *Market risk:* a beta of 0.50 in months when the market falls by 4% or more, 1963 to 1998 ([Mitchell and Pulvino](https://static1.squarespace.com/static/5e6033a4ea02d801f37e15bb/t/5f5a954f34549d73fe9e8048/1599771985733/mitchell+pulvino+characteristics+of+risk+and+return+JF.pdf)). So it isn't free of a view on the market.
+  - *Five sessions is too short.* The published gain is about 16 bps a week in small targets. After the shareholders' vote little is left: on 2026-12-23 Varonis (approved the day before) offered 2 bps to the asking price, Mistras (approved in November) 15. Treasury bills pay about 8 in five sessions. PTC, also approved, still offers 4.3%, but waits for its closing until 2027.
+  - *Costs aren't the problem:* 2 to 13 bps between bid and ask in ten live deals, mostly larger ones. A deal that closes pays out in cash, without a sale.
+  - *Enough deals:* about 110 merger proxies that mention cash and 45 tender offers a year (2017 to 2025, counted by text search, so an upper limit).
+  - *A break is rare but dear.* Of friendly deals 4.3% failed in 1994 to 2022 ([Lee and Yerramilli](https://www.bauer.uh.edu/yerramilli/Merger_Deal_Tightness.pdf)), of all cash deals 22% in 1970 to 2010. With the usual premium of 31%, the target can lose up to about 24%, as much as 12 to 24 deals earn at 1 to 2% each.
+  - *What a test could see:* ten years held for months show 0.6 to 0.9% a month in small targets (t 2.5; assumes the portfolio's return varies by about 2.5 to 3.9% a month), several times the plausible gain.
+  - *With $1,000:* at most about $24 a year. One break in a $100 position costs up to $24. Holding for months also breaks the five-session limit.
+  - *To reopen:* a published gain for small targets after 2010, net of costs, of at least 0.6% a month, and a higher limit on holding.
 - **SPACs below trust value** (2026-12-23; filings and quotes only, no past return looked at): **not stopped by the letter of its rule, but stopped (19 of 20) if the trusts grow as they did in the third quarter; not recommended for live money.** A SPAC holds its investors' cash in Treasury bills until a merger, and pays it back if none comes by a deadline.
   Whoever buys below that value earns a little more than bills. Rule fixed before the first quote: stop unless at least 20 names pay 2% a year more than bills, bought at the ask and held to the deadline, with a spread of at most 1%.
   - *Measured:* 247 SPACs quoted on 2026-12-22 (last quote before 15:55 ET), trust values from the newest 10-Q or 10-K. In 165 the two ways to read the trust value agree and the limits on spread and days are met. The condition that both readings agree was added after the data were seen; without it 96 / 33 names would count, many with misread values. Median discount at the ask about 1.6%.
@@ -205,7 +213,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   - *Money:* about $20 a year on $1,000. Quoted size is enough: at least $1,000 at the ask in every passing name. Positions last months, against the five-session limit.
   - *Weak points:* values and deadlines were read by script, and eight were checked by eye. Taxes and withdrawals from the trust aren't included. An early merger vote would raise the yield. Many deadlines can move without our consent: some extend by three to six months once a merger contract is signed, others by a shareholder vote. Whoever misses the redemption date before a merger holds shares of the new company, which can fall far below the trust value.
     Creditors' claims can reduce the trust. Some trusts also pay working capital from their interest (KFII up to $600,000 in all, LEGO up to $500,000 a year). After large redemptions few shares remain and trading dries up (KFII: 22.3 million shares redeemed in November). An exchange can delist a SPAC. The payout can come days or weeks after the deadline.
-  - *Next check:* past prices in the last sessions before the redemption right ends, against the trust value known then, ended SPACs included. Stop if the median sale is more than 0.3% below it. It also shows whether a trade of a few days exists. Being written down before any past price is read.
+  - *Next check:* past prices in the last sessions before the redemption right ends, against the trust value known then, ended SPACs included. Stop if the median sale is more than 0.3% below it. It also shows whether a trade of a few days exists. A draft study is written (`2026-12-23-spac-trust-value`), audited and corrected, on hold until 2027-01-01; no past quote has been fetched.
 - ~~Closed-end funds after a sudden widening of the discount, without municipal funds~~: dropped 2026-12-22 without a return test, because they cost too much. Published (Hughen, Mathew, Ragan 2005): about 96 bps over five sessions beyond the net asset value, 24 funds, data to 2003.
   *Measured* on 115 event days, 2016-2026: 34.0 bps a round trip (standard error 2.2, median 28); the limit fixed beforehand was 20. Ordinary days cost 32.6, so these funds are simply expensive near the open. Selling at the next open: 51.0.
   Quoted spreads; events found by comparing similar funds, not by net asset values. Read after the fact: buying at the following close cost 17.7, funds above $5M a day 18.5 (19 events). Either would need a new registration and is at best a coin-flip test.
@@ -240,8 +248,13 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   results over several start dates~~: done 2026-12-21 (journal 2026-12-21-phase-averaged-champion, `wf phases`):
   Sharpe 0.68 / 0.52 at 1x / 2x; 0.43 at 1x on the corrected top-100 list (journal
   2026-12-21-champion-clean-universe); outdated since 2026-12-23, about 0.59 on prices corrected since (journal 2026-12-22-volatility-gate-clean-list).
-- A market-neutral reversal at volatility peaks (the literature's actual claim) needs shorting, off in this
-  account.
+- ~~A market-neutral reversal at volatility peaks (the literature's actual claim)~~: not run, closed 2026-12-23 by reading and arithmetic, no new return looked at. Estimated chance to clear t 2.5 after costs: 2 to 5%, at best 12% (arithmetic on the assumptions below).
+  - *The long half was seen on the same days* (journal 2026-12-19-vol-scaled-reversal): with SPY's volatility in its top fifth, the losers net of the market made -2.7 bps a day after costs (95% range about -20 to +14, worked out from the table there). Always on, hedged with index funds: Sharpe 0.20. Unseen is only the short half, the winners sold short.
+  - *Too few cases.* 21% of 2,043 sessions is about 430, at most 86 separate five-session holds, fewer in truth because volatile days come in clusters. For $1 long and $1 short, with a spread of 2.8 to 5.6% a hold, a gain of about 77 to 152 bps after costs reaches t 2.5 half the time; for 80% it takes about 102 to 204.
+  - *What can be expected:* [Drechsler, Moreira, Savov](https://pages.stern.nyu.edu/~asavov/alexisavov/Alexi_Savov_files/DMS_Liquidity_and_Volatility.pdf) (read in part) find 20 bps per five days in the largest stocks, 2001 to 2020, and 9 bps more per point of VIX squared. That is perhaps 45 to 65 bps in such weeks (a judgement), and about 3 to 40 after spreads (16 to 32) and a high borrow fee (10, at 5% a year).
+  - *It is no cover against a falling market.* In the same paper the trade loses about 20 bps when VIX squared rises by a point, and volatility risk explains its whole gain in large stocks.
+  - *Not tradable here:* shorting is off and needs $2,000 of equity. There is no past borrow data, so a backtest could reject but not prove; squeezes, forced buy-ins and Rule 201 come on top.
+  - *To reopen:* daily data back to 2001 with dead tickers, or a source of borrow fees and at least 80 bps a hold before costs in a sample we haven't used.
 
 ## Data and engineering, open (audit and efficiency review of 2026-12-22)
 - **Late orders after a missed evening** (doubles fixed 2026-12-23). Left: a kept older order carries its own evening's limit and is refused (`price_collar`) once the price has moved about 2% in its favour (1% for the municipal funds); repricing it at the newer close is a design decision. Unsent orders have no age limit, except purchases of the municipal sleeve.
@@ -269,7 +282,9 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   - One year of fresh data decides little: even a true Sharpe of 2.0 passes only about 20% of the time.
 - **Yahoo's data:** its terms, as we read them, forbid automated collection and building a database, so the `yfinance` source and package were removed on 2026-12-23. Old study scripts stay as they were run.
   - `docs/research_journal/scripts/2026-12-22-options-data.py history` and `2026-12-22-daily-close-fixes.py build` therefore can't be repeated.
-  - Files already stored from Yahoo (`data/options/yahoo_*.json`, SPY in `data/options/history.parquet`, and the daily-close confirmations in `official_closes_flagged.parquet`) wait for the owner's decision.
+  - Part of the stored files was deleted on 2026-12-23: three `data/options/yahoo_*.json`, the column `SPY_TR` of `data/options/history.parquet`, and `yahoo` and `yahoo_bps` of `data/official_closes_flagged.parquet`. The corrected closing prices stay.
+  - So the closed option studies, `2026-12-22-weak-close-etfs.py` and the daily-close confirmation can't be run again from stored files. Their results stay as written.
+  - **Still stored:** 108 price files from Yahoo in `data/odd_ideas` (with `abroad`, `etf` and `muni_cef`). Several studies of 2026-12-22 rest on them, among them `forced-sellers` and `month-end-abroad`, the two passes. Without them these can't be recomputed. They stay until the `muni_new_year` trade has ended in January 2027 and are deleted then (decided 2026-12-23).
 - **Alpaca's call limit** is counted per process, so several processes together can exceed it.
 - **The model sleeve decides twice.** **CI** runs the whole test suite again in its Docker job.
 
@@ -328,13 +343,24 @@ Reading, small queries and arithmetic, no return computed. "Chance" is our guess
 | Pinning at strikes, early exercise around dividends, fall in volatility traded with shares | about 0 | Too small or already gone |
 
 **What remains open in options:** nothing that is ready to test. The ideas left in the table have a chance of 1% or less. Things that could change that:
-- quotes of single-stock options, for trades around earnings (paid, or the DoltHub source below, if the owner agrees);
+- quotes of single-stock options, for trades around earnings (paid; the DoltHub source below only for a rough check);
 - quotes within the day, for same-day trades. One call would show whether Alpaca serves past ones (below).
 
-**A free source of stock option quotes, with doubts:** [DoltHub `post-no-preference/options`](https://www.dolthub.com/repositories/post-no-preference/options).
-- *Has:* bid, ask, implied volatility and delta since 2019-02-09, up to 2026-12-22 when we looked. 531 stocks in March 2019, about 1,540 in June 2024. Three days a week in the samples we saw from 2020 and 2024, weekly in March 2019.
-- *Lacks:* volume and open interest. It holds rows for the holiday 2024-06-19, so some quotes are stale.
-- *Doubt:* it is published under CC BY-SA 4.0, but **doesn't say where the quotes come from**. It could replace the paid quotes for the earnings idea. The owner decides first (roadmap, "Needs a human decision"). Until then nothing more is downloaded and nothing is built on it.
+**DoltHub [`post-no-preference/options`](https://www.dolthub.com/repositories/post-no-preference/options): rough checks only, never proof** (checked 2026-12-23, 12 stocks fixed beforehand plus 3 small ones, 22 dates). CC BY-SA 4.0; origin not stated.
+- *Good:* prices are consistent (about 0.8% of call/put pairs break parity by more than 0.2% of the stock price), close to our other SPY source, and quoted around the close (SPY about 16:15). Delisted companies stay in up to their last days, but less often than survivors.
+- *Thin:* usually 3 expiries (about 2, 4 and 8 weeks), strikes within about 30% of the price, no volume or open interest. Mon/Wed/Fri until about September 2024, then daily; 2019 is weekly.
+- *Traps:*
+  1. Exchange holidays carry a copy of the day before, and 2019 rows are dated on the weekend after.
+  2. Only 12-66% of contracts reappear on the next date (six pairs of dates), so most trades have no exit price.
+  3. SIVB's quotes stop on 2023-03-08, before the collapse: short-option losses would be missing.
+  4. Implied volatility -1 means "not computed".
+  5. A timed-out query can return part of the rows: check the status.
+  6. Coverage is patchy (GPRO never appears).
+- *Spreads* at the money, 7 to 45 days, median in % of the mid price: SPY about 0.8, large companies 4.3, mid 8.4, small 12, without March 2020 (0.9, 4.5, 8.9 and 14 with it).
+- *Use for:* spread and premium levels, implied volatility levels, "can this pay its costs?".
+- *Not for:* backtests, short options, exits, expiry week, fills.
+- *A $1,000 account:* of the large and mid companies checked, one contract is only affordable on cheap stocks: WEN about $85, BAC about $105 over all dates and $156 to $187 in December 2026. That is 8 to 19% of the account.
+- *Terms:* small requests only, no bulk copying.
 
 **What our broker allows** (Alpaca's pages on [index options](https://docs.alpaca.markets/us/docs/index-options) and [options trading](https://docs.alpaca.markets/us/docs/options-trading-overview), read as summaries)
 - Spreads need level 3. The paper account has it; a live account must apply. No uncovered short options.
@@ -350,7 +376,7 @@ These are single ideas, not categories: don't scout the same one again without a
 - **First 13D filings, five sessions:** probably too few events (roughly 80 a year), and most of the rise comes before the filing.
 - **Closing-auction dislocations:** too small. **Trading halts:** obscure stocks. **Short interest:** 0.1-0.2% a quarter.
 - **Analyst upgrades:** the drift is gone, and there is no free history. **S&P additions:** mostly gone since 2010. **Splits.**
-- **Index changes and company events:** S&P and Russell deletions, spin-offs, reverse splits, lock-up expiries, secondary offerings. (Small cash mergers are open, see "Calendar, flows and funds".)
+- **Index changes and company events:** S&P and Russell deletions, spin-offs, reverse splits, lock-up expiries, secondary offerings. (Small cash mergers: closed 2026-12-23, see "Calendar, flows and funds".)
 - **Funds and flows:** leveraged-fund flows, commodity rolls, CFTC positions, bitcoin fund flows, volatility funds.
 - **Odd-lot tenders** (holders of under 100 shares are bought out in full): Alpaca charges $100 per voluntary election (fee schedule revised 2026-12-11). In 20 completed offers from March 2023
   to December 2026 (so partly after the research cutoff) the mean gain was +2.7%, about -0.1% without one outlier; after the fee one of the 20 made money.
@@ -374,6 +400,36 @@ These are single ideas, not categories: don't scout the same one again without a
   TLT minute prices from before 2016 would reopen it. The others: London currency and gold fixings, bond futures settlement, nights before and days
   of macro releases, payday money, Treasury settlement and coupon dates, month-end bond index pricing and currency hedging, VIX settlement,
   quarter-end window dressing, country funds while their home market is closed.
+- **Eight more flows with a known date** (2026-12-23; reading and arithmetic, no price data opened): **no new candidate for January.** Fixed before the search: a chance under 10% to pass a main test at 10 points closes an idea.
+  All eight are below it. The chances are judgements: published size, less 58% where it comes from a paper or a broker, spread over the holding time, less cost. Noise and costs are assumed, not measured. "Visible" is the gain after costs that passes half the time, with data since 2016.
+  With ten yearly events t must reach about 3.6, not 2.83. Most sources were seen only as abstracts or search summaries.
+
+  | Flow | New? | Found | Events a year | Noise / cost (bps) | Visible (bps) | Chance |
+  |---|---|---|---|---|---|---|
+  | Taxable closed-end funds at New Year | sibling of the municipal pass | discounts narrow about 2 points in January (a manager's remark, about 2015) | 1 | 200 / 20 | 226 | about 4%; 8% at a noise of 150 |
+  | Losers sold before stock funds' tax year ends on 31 October | sibling of the January losers | +2.7% in November since 1990 (broker, market not taken off) | 1 | 200 / 30 | 226 | about 1% |
+  | Shares sold for tax when staff stock vests, bought just after | yes | no measured effect | many, in clusters | - / 5 to 30 | 15 | 1 to 3% |
+  | Closed-end funds after a rights offering expires | yes | premium turns into a discount during the offer (120 offers, 1988-1998); no rebound measured | about 11 | 300 / 30 | 79 | under 4% |
+  | Companies buying back again after the earnings blackout | sibling of buyback announcements | no significant difference | 4 clusters | - / 5 | 15 | under 1% |
+  | Bonds cut to junk, through a fallen-angel fund after month end | yes | -9% in five weeks, later recovered (2011 study); other studies find no price pressure | 12 | 50 / 5 | 13 | under 5% |
+  | Countries moved between MSCI's indexes | sibling of index changes | +23% from announcement to the date, then -12% (17 cases, 2000-2015) | about 1 | 300 / 20 | 339 | about 1% |
+  | Municipal bonds in May to July, when much debt is repaid | sibling of the municipal trend and coupon dates | +0.83, +0.43 and +0.82% a month over ten years (broker, interest included) | 12 to 13 weeks | 50 / 2.5 | 12 | under 1%; 13% without the 58% |
+
+  - *Taxable closed-end funds:* the 4% assumes that the 2 points come evenly over January, so about 85 bps after costs in the days held, without the 58% because it is a manager's remark. From about 124 bps the chance would be above 10%. *To reopen:* a published measurement of the first January days that shows at least that much after costs.
+  - *Municipal bonds in summer:* above an ordinary month (0.25% assumed) about 10 bps a week, 4 after the usual loss, 2 after costs. The 13% isn't a fair figure: the three months were picked as good ones from the same ten years we would test on, and movements of all bonds are still in them.
+  - *Vesting is the only one with a new mechanism.* Assumed: stock pay of 1.5% of a company's value a year, 40% withheld, four dates. That is 0.15% of the company sold per date, or about 15 bps of pressure if 1% sold moves the price by 1%. Half of it coming back is 7 bps, against 5 of cost in large companies
+    and about 30 in small ones; companies that withhold the shares themselves sell nothing. If staff sell as much again of their own accord, 10 bps are left in large companies (17%), but nothing we found supports that. *To reopen:* a published rebound of at least 20 bps in large companies.
+    The volume on vesting dates was checked too, see the next point.
+  - *Vesting, volume check* (2026-12-23; the rule was written about a minute before the first output, by file times only: rule and script were not committed before the run, as the roadmap asks; volumes only, no price or return; `docs/research_journal/scripts/`, `2026-12-23-vesting-rule.md` and `2026-12-23-vesting-volume.py`):
+    **stays closed.** Predicted day: the date on which at least three insiders had shares vest a year earlier; large and mid companies, 2016 to June 2026; extra volume over that day and the next,
+    against the company's normal day and comparison stocks. Needed to reopen: 20% of a normal day; under 5% closes.
+    - Company kept shares for the tax (code F): **+1.2%** (standard error 1.0) on 4,442 days in 470 companies. 66% of the predictions fully came true (three insiders again), and the real days show no more (+1.4%).
+    - Shares sold on the market instead (codes M and S, no F): **+6.8%** (2.4) on 753 days in 159 companies; +11.5% to 2020, +2.6% since 2021. Between the lines, so "not shown". Placebo, 30 sessions later: -2.6% (F) and -2.1% (M and S); measured against that the extras are about 3.8 and 8.9%, which changes no verdict. On the real days it was +27.6%, but only 32% of the predictions came true in this sense, and insiders also choose such days themselves.
+    - Limit: insiders' dates stand in for the staff's. Staff who vest on other days aren't seen. Only a published rebound can still reopen it.
+  - *The rest* fail on the number of events or on the lack of any measured gain. More reading won't change the first.
+  - Sources: [2-point January rebound](https://www.investmentnews.com/equities/closed-end-funds-trading-at-steepest-discounts-in-eight-years-as-investors-sell-ahead-of-rate-increase/64953), [November](https://www.itiger.com/news/2578961713), [vesting](https://www.nber.org/papers/w20476.pdf) (about CEOs' news, not price pressure),
+    [rights offerings](https://ideas.repec.org/a/cup/jfinqa/v37y2002i02p177-200_00.html), [blackouts](https://alphaarchitect.com/buyback-blackout-periods-do-not-negatively-impact-market-performance/), [fallen angels](https://www.morningstar.com/funds/what-fallen-angels-have-offer) and
+    [the opposite finding](https://pure.psu.edu/en/publications/forced-selling-of-fallen-angels/), [MSCI](https://www.nber.org/papers/w23557), [summer months](https://www.advisorperspectives.com/commentaries/2026/06/25/summer-seasonal-municipal-bonds-reliable-tailwind).
 - **Eight option ideas** (2026-12-22): month-end switch through call spreads, settlement night through calls, selling calls over the monthly rollover, $1-wide put spreads held to expiry, deep calls instead of shares,
   calls on the weakest sector funds, box spreads, same-day condors. None has a plausible edge above its cost that our data could show. No return was looked at.
 - **Rejected in the idea search of 2026-12-22** (nothing was tested):

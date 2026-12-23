@@ -33,6 +33,7 @@ from walkforward.live import scheduler
 from walkforward.live.brokers.sim import SimLiveBroker
 from walkforward.live.champion import Review
 from walkforward.live.guards import ModeGuardError
+from walkforward.live.jobs import ServiceScheduler
 from walkforward.live.promotion import SWING, ChampionState, Track, Verdict
 from walkforward.live.runner import EQUITY_START_KEY, LAST_TICK_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler, guarded
@@ -257,6 +258,39 @@ def test_schedule_and_guarded_jobs(svc) -> None:  # type: ignore[no-untyped-def]
     job()  # never raises
     assert "paper job x failed" in alerts(service)
     assert job.__name__ == "job_x"
+
+
+def test_the_polls_come_at_a_fixed_second_whenever_the_runner_starts(svc) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc
+    service.paper = service.paper.model_copy(update={"poll_second": 9})
+    trigger = build_scheduler(service).get_job("intraday").trigger
+
+    def after(previous: datetime | None, now: datetime) -> datetime:
+        due: datetime = trigger.get_next_fire_time(previous, now)
+        return due.astimezone(UTC)
+
+    first = utc(date(2026, 12, 23), 9, 59, 9)
+    for second in (0, 8, 9):
+        assert after(None, first.replace(second=second)) == first
+    assert after(None, first.replace(second=34)) == first + timedelta(minutes=1)
+    # A poll of 18 s: the next one still comes a minute after it was due. One of 70 s: the scheduler drops
+    # the poll that came due meanwhile (`max_instances` 1); the next one is back on its second.
+    assert after(first, first + timedelta(seconds=18)) == first + timedelta(minutes=1)
+    assert after(first + timedelta(minutes=1), first + timedelta(seconds=70)) == first + timedelta(minutes=2)
+
+
+def test_polls_are_logged_only_when_slow(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc
+    quiet: dict[str, bool] = {}
+    add = ServiceScheduler.add
+
+    def watch(self, name, fn, trigger, **kw) -> None:  # type: ignore[no-untyped-def]
+        quiet[name] = kw["frequent"]
+        add(self, name, fn, trigger, **kw)
+
+    monkeypatch.setattr(ServiceScheduler, "add", watch)
+    build_scheduler(service)
+    assert {name for name, frequent in quiet.items() if frequent} == {"intraday", "heartbeat"}
 
 
 def test_a_stalled_job_is_reported_while_it_is_stuck(svc) -> None:  # type: ignore[no-untyped-def]

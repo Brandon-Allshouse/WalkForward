@@ -187,6 +187,10 @@ def test_paper_config_validates_sleeves() -> None:
     assert cfg.decision_time == time(16, 25)
     assert cfg.sleeves[0].order_type is LiveOrderType.LIMIT_ON_OPEN
     assert cfg.sleeves[0].risk.max_gross_exposure == 1.0
+    assert cfg.poll_second == 8
+    for second in (5, 31):  # 5: the newest bar would not count as complete yet and wait for the next poll
+        with pytest.raises(ValueError, match="poll_second"):
+            PaperConfig.model_validate({"poll_second": second})
     shadow = {"name": "a", "strategy_config": "x.yaml", "feed": "iex", "start": date(2026, 12, 17)}
     with pytest.raises(ValueError, match="unique"):
         PaperConfig.model_validate({"sleeves": [sleeve], "shadows": [shadow]})

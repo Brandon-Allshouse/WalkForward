@@ -7,7 +7,7 @@ New York time, every job checking the trading calendar itself (holidays, half-da
     decision_time  (16:20)  daily sleeves decide on today's final bars
     submit_time    (09:20)  daily sleeves send opening-auction orders
     fill_check     (09:45)  daily sleeves sync fills and reconcile
-    every poll     (60 s)   intraday sleeves trade; daily sleeves reconcile every few minutes
+    every minute   (:08)    intraday sleeves trade; daily sleeves reconcile every few minutes
     eod_time       (16:30)  reconcile, shadows, paper-vs-simulated tracking, parity, daily summary;
                             on a month's last session also the stock universe for the next month
     backup.check_time (20:30)  every day, if backups are switched on: is the newest good one recent?
@@ -785,7 +785,7 @@ def build_scheduler(service: PaperService) -> ServiceScheduler:
         ("eod", service.end_of_day, cron(p.eod_time)),
         ("review", service.review, cron(review.run_at)),
         ("digest", service.digest, digest),
-        ("intraday", service.intraday, IntervalTrigger(seconds=p.poll_seconds, timezone=tz)),
+        ("intraday", service.intraday, CronTrigger(second=p.poll_second, timezone=tz)),
         ("heartbeat", service.heartbeat, IntervalTrigger(seconds=30, timezone=tz)),
     ]
     if service.backups:
@@ -799,6 +799,6 @@ def build_scheduler(service: PaperService) -> ServiceScheduler:
             guarded(service, name, fn),
             trigger,
             grace=grace.get(name, GRACE_SECONDS),
-            frequent=isinstance(trigger, IntervalTrigger),
+            frequent=name in ("intraday", "heartbeat"),
         )
     return sched

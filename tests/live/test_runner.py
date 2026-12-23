@@ -1564,6 +1564,35 @@ def test_intraday_flatten_by_clock_and_chase(intraday) -> None:  # type: ignore[
     assert broker.positions() == {}
 
 
+@pytest.mark.parametrize(("session", "hour"), [(DAY, 15), (date(2026, 12, 24), 12)])  # 13:00: a half day
+def test_polls_at_their_second_flatten_before_the_close(intraday, session: date, hour: int) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = intraday
+    closes = [100.0] * 30 + [100.2] * 360
+    runner.data.bars = minute_frame("SPY", session, closes)
+    second = runner.paper.poll_second
+    at(clock, broker, utc(session, 9, 29))
+    assert runner.startup()
+    for minute in (0, 1, 2):  # the breakout bar of 10:00 is decided at 10:01
+        at(clock, broker, utc(session, 10, minute, second))
+        runner.cycle()
+        broker.process({"SPY": 100.2})
+    assert broker.positions()
+    at(clock, broker, utc(session, hour, 53, second))
+    runner.cycle()  # up to here the strategy decides, not the clock
+    assert runner.oms.events("flatten") == []
+    at(clock, broker, utc(session, hour, 54, second))
+    runner.cycle()
+    [first] = [o for o in runner.oms.orders(open_only=True) if o.side is Side.SELL]
+    assert first.reason == "forced_intraday_close"
+    # Not filled: the next poll replaces it, with a new order for the new minute.
+    at(clock, broker, utc(session, hour, 55, second))
+    runner.cycle()
+    [exit_] = runner.oms.orders(open_only=True)
+    assert exit_.client_order_id != first.client_order_id
+    broker.process({"SPY": 100.2})
+    assert broker.positions() == {}
+
+
 def test_intraday_not_flat_at_close_alerts(intraday) -> None:  # type: ignore[no-untyped-def]
     runner, clock, broker, closes = intraday
     at(clock, broker, utc(DAY, 9, 29))
