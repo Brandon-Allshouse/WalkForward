@@ -132,6 +132,8 @@ One item a batch of studies, with the registry's trial count after it (a lower b
 - Short trends in bitcoin and ether (aggressive): three rules falsified. The four-week rule came closest (t 2.17, 2.39 needed) but fell deeper than a constant mix of equal exposure, and since 2021 its Sharpe is below SPY's; undecided rather than disproved, not tracked. Registry trial count 27,335.
 - SPY over the night before the monthly option settlement: falsified. Nothing since 2022 (-3.4 bps net a night), and QQQ and IWM fail too; +14.6 in 2003-2021, the paper's years. The whole period's t (2.27, 2.5 needed) depends on the lag setting: 2.5 to 2.7 with 0 to 5 lags. Rules committed before the run. Registry trial count 27,338.
 - Can cheaper trading rescue an effect that costs destroyed? Desk study on published results, no returns computed and no trials: no, and no new test. Found on the way: Alpaca's plan page doesn't include auction orders in the commission-free plan.
+- 2026-12-23: a ranking model on 31 weak daily signals in mid and small caps: falsified, eight of nine conditions failed. 4.2% a year after costs against 9.4% for all eligible stocks; not clearly better than shuffled labels. Rules committed before the run.
+  Registry trial count 27,341, without the trials of the volatility-gate study still running.
 
 The sections below are the build log, oldest first.
 
@@ -1786,6 +1788,8 @@ That recording is off was confirmed in the running collector. The first evening 
 
 **Closed without a run:** opening-range breakouts in stocks in play (journal 2026-12-23-stocks-in-play). The published edge is 7.9 bps a trade before costs (derived), the quoted round trip 11.3 to 15.7 bps, measured on 44 random days without the reserved companies.
 
-**Written, result pending:** a ranking model on 31 weak daily signals in mid and small caps (2026-12-23-ml-small-caps). Committed in 1689f20 before its run, which started at 02:31 ET.
+**Run and closed:** a ranking model on 31 weak daily signals in mid and small caps (journal 2026-12-23-ml-small-caps). Committed in 1689f20, run once from 02:31 to 02:45 ET. Eight of nine conditions failed; three trials. The reserved companies were not used.
 
-**In work, not merged:** faster backtests; an encrypted backup; a safer kill switch; an always-holding condition for main tests; removal of the Yahoo and FRED sources; a light health check.
+**Faster backtests:** committed (ac23579) on the branch research/night-1223c, not merged. Two stored real runs were repeated in a container with exactly the same results, in about 160 to 180 seconds each on a busy computer instead of 5 to 6 minutes.
+
+**In work, not merged:** an encrypted backup; a safer kill switch; an always-holding condition for main tests; removal of the Yahoo and FRED sources; a light health check.

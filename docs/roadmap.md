@@ -8,9 +8,9 @@ Every idea runs under the same rules (SPEC §2): hypothesis and falsification ru
 costs, no holdout, every run in the registry, a journal entry even when it fails.
 
 **Not provable so far:** for 22 studies of 2026-12-22, both passes below included, the first trial was logged 3 to 107 seconds after the time stated for the written rules, and no entry was in git before its results.
-That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; the six studies under "Waiting" are (three in commit 70a1014, `2026-12-22-last-half-hour` with a dated amendment in b9b195e; `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` in b9b195e; `2026-12-23-ml-small-caps` in 1689f20), and `2026-12-22-expiry-morning` was (43114ff).
+That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; the five studies under "Waiting" are (three in commit 70a1014, `2026-12-22-last-half-hour` with a dated amendment in b9b195e; `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` in b9b195e), and so were `2026-12-22-expiry-morning` (43114ff) and `2026-12-23-ml-small-caps` (1689f20).
 
-**Count (2026-12-22): 70 finished studies**, 64 of them ideas put to a test and 6 measurements or corrections (marked "measured" below).
+**Count (2026-12-23): 71 finished studies**, 65 of them ideas put to a test and 6 measurements or corrections (marked "measured" below).
 *Definition:* one file in `docs/research_journal/` is one study, however many rules it holds, and it is finished once its results are
 written, so it is no longer under "Waiting" in the journal. Two more studies were shelved before any run (`2026-12-22-options-term-structure`, `2026-12-23-stocks-in-play`) and are not counted. The 11 feature-family ablations are not included.
 
@@ -51,7 +51,6 @@ Weak leads, none significant enough to trade:
 | Insider purchases at real quotes (`2026-12-22-insider-real-costs`) | The 3,100 events already seen: bought at the ask at 09:31, sold at the bid five minutes before the close. It can't pass. Closes the idea unless the mean is 17.1 bps or more after costs, both alone and less SPY, the account reaches t 3.49 and 2x costs still leave a gain. The quotes before the close are not downloaded yet. "Go" means a new entry in January with the second sample as a main test (10 points); an engine config first, because a pass from a script can't lead to a promotion |
 | Overnight gaps with a non-earnings 8-K, and gaps without any filing (`2026-12-22-filing-gaps`) | **HOLD until 2027-01-01,** then rule A as a main test (10 points, one attempt) in January. Real quotes at 09:35, sold at the close or after five sessions; one aggressive version. About 280 gap-ups a year with such a filing |
 | The champion's volatility gate on the cleaned list (`2026-12-22-volatility-gate-clean-list`) | No points and can't pass: the data has been seen. **Running since 2026-12-23, 00:23 ET, result pending.** 30 runs at 1x (5,100 trials), 30 more at 2x only if 1x holds. The shadow keeps its place only with a mean Sharpe gain of 0.15 or more over 15 start dates, in at least 12 of them, above zero without any single year, and above zero at 2x |
-| A ranking model on 31 weak daily signals in mid and small caps (`2026-12-23-ml-small-caps`) | Exploration on the open half of the companies, no points, can't pass. Nine conditions, all needed, else the idea is closed; a lead would be worth one main test on the reserved half in 2027. Expected to fail (about 5% chance of a lead, a judgement). Committed in 1689f20; **its one run started 2026-12-23, 02:31 ET, result pending** |
 | The day's losers in the last half hour (`2026-12-22-last-half-hour`) | No points, so it may run any time. Top 100, 15:30 to the close; needs market-wide minute bars. Stops for good if it earns under 5 bps before costs |
 
 The downloads are running or queued since the evening of 2026-12-22 (insider purchases first). Complete data is no reason to start one of the two studies on hold.
@@ -97,7 +96,7 @@ The downloads are running or queued since the evening of 2026-12-22 (insider pur
 
 Why it is hard, and what follows for new ideas:
 - **Large caps and ETFs are the most efficient corner of the market.** Mid and small caps should be easier, and a $1,000 account has no capacity limit, but
-  nothing tried there so far passed (reversal, earnings drift, momentum, breakouts, insider purchases, buybacks, sharp moves with and without a filing, lagging small caps).
+  nothing tried there so far passed (reversal, earnings drift, momentum, breakouts, insider purchases, buybacks, sharp moves with and without a filing, lagging small caps, a model on 31 weak signals).
   A screening of their untouched data found no idea worth testing, so that part stays closed ([`ideas_backlog.md`](ideas_backlog.md), last section).
 - **Most tests reshuffle the same prices and volumes.** New edges need new information (news, earnings, events) or someone who must trade at a known time.
 - **A strategy alone against SPY in a strong bull market is a hard test.** Weak uncorrelated leads combined, or an overlay on SPY, are fairer.
@@ -160,6 +159,7 @@ One line each; "measured" is not a test of an idea. Numbers are Sharpe at 1x cos
 - Sector-relative features: a tiny gain in ranking, none in trading (`2026-12-20-sector-relative`).
 - On ETFs: under 1 bp before costs (`2026-12-21-etf-intraday`).
 - 30-minute model at measured costs: earns 8.1 bps, pays 7.3 (`2026-12-22-intraday-costs`).
+- 31 weak daily signals combined, mid and small caps: 4.2% a year vs 9.4% for all eligible stocks; not clearly better than models on shuffled labels (`2026-12-23-ml-small-caps`).
 - 30-minute model with orders that wait at the bid: the missed orders are the winners (`2026-12-22-passive-orders`).
 
 **Within the day and overnight**

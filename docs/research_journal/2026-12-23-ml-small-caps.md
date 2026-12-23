@@ -1,6 +1,42 @@
 # 2026-12-23: a ranking model on many weak daily signals in mid and small caps
 
-**Not run yet.** Written on the night of 2026-12-23. The entry and its script must be committed first; then it runs once. The inputs and labels were built to check the data, but no relation between any input and any later return has been computed on real data.
+**Closed.** It ran once, on 2026-12-23 from 02:31 to 02:45 ET, from commit 1689f20, which holds this entry's rules and the script. Eight of the nine conditions failed. The rules below are as they were written before the run; only this paragraph and "Result" were added.
+
+## Result
+
+2,038 sessions, 2018-05-10 to 2026-06-18 (predictions start on 2018-05-02; the books are compared once all five are invested), average of five books, run `20261223-074538-4446ea8c`, three trials in the registry.
+
+| After costs, a year | Model (LightGBM) | Ridge | Five-session limit | All eligible stocks (basket) | SPY |
+|---|---|---|---|---|---|
+| Return | **4.2%** (6.2% before costs) | 5.6% | -0.2% | 9.4% | 15.2% |
+| Return at 2x costs | 2.2% | 4.0% | -6.2% | | |
+| Sharpe | 0.30 | 0.33 | 0.19 | 0.51 | 0.83 |
+| Deepest fall | -62% | -53% | -68% | | |
+| Daily gain over the basket (t) | +0.13 bps (0.04) | -0.23 (-0.08) | -1.58 (-0.44) | | |
+| Daily gain over SPY (t of the worse test) | -1.60 bps (-1.33) | -1.96 (-1.35) | -3.31 (-1.77) | | |
+
+The five books' own Sharpes range from 0.19 to 0.38 (ridge 0.28 to 0.40).
+
+*The model's yearly return is far below the basket's although its mean daily gain is about zero:* 20 names swing much more than 650, and that costs compound return.
+
+| | Rule | Found | |
+|---|---|---|---|
+| 1 | t of 2.58 over the basket | 0.04 | fails |
+| 2 | t of 2.58 over SPY, Sharpe above SPY's | -1.33; 0.30 against 0.83 | fails |
+| 3 | above both at 2x costs | -0.54 bps a day against the basket, -2.37 against SPY | fails |
+| 4 | above the basket in both halves | -2.6 bps a day, then +2.8 | fails |
+| 5 | with any one year left out | below zero without 2020, 2022, 2025 or 2026 | fails |
+| 6 | better than 95% of the random books | 4.73 bps a day against 4.69 | holds, barely |
+| 7 | before costs better than ten models on shuffled labels | +0.79 bps a day; four of the ten did better (+1.82, +1.71, +1.56, +0.96) | fails |
+| 8 | without the five best names | -27% in sum instead of +2.6% | fails |
+| 9 | harsher endings and no split-like jumps | -0.02 bps a day (endings alone +0.14, jumps alone -0.03) | fails |
+
+- **The ranking itself is close to nothing:** rank correlation with the next week's return 0.011 (t 1.5), ridge 0.014 (t 1.6).
+- *Rule 6 alone shows no skill,* as said before the run: the model avoids stocks that are dear to trade, the random books don't.
+- *Costs* were 1.9% a year, with 6.1 of the 20 names replaced at an average decision. They aren't the reason: before costs the gain is as weak as with shuffled labels.
+- *The breaks* set to zero would have cost the book 2.0% and the basket 1.3%, so leaving them out didn't hurt the model's case.
+
+**So, by the rules set before:** no second list of inputs, no other settings, label, number of names or holding time on these companies, and the reserve isn't used for it. As expected: these published effects, combined, didn't pick better stocks here.
 
 **Question.** No rule tried on the companies ranked 101 to 1,500 has passed; one lead is open (insider purchases, open to close). Does a model that combines 31 weak daily signals pick 20 of them that beat the average one, and SPY, after what a $1,000 account pays?
 

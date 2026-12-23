@@ -30,6 +30,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 **Which data are still unseen?** (2026-12-22, from reading and counts only)
 - *Practically used up:* large caps, funds, options on SPY, QQQ and IWM.
 - *Untouched, for these kinds of rules,* in mid and small caps (ranks 101 to 1500, 2016-04 to 2026-06, dead names included): insider **sales**, routine 10-K and 10-Q filings and notices of late filing, 13G filings, overnight against day, rankings by volatility or liquidity.
+  The last two are no longer unseen on the open half of the companies since 2026-12-23: a model used them as inputs, though no result by single input was made (journal 2026-12-23-ml-small-caps). On the reserved half they still are. Insider purchases, results and past returns were inputs too, but had been studied before.
   A screening found no idea worth using it for, so **it stays closed** ("Mid and small caps, screening" in the last section).
 - *Older US prices with the dead companies:* no free source found. Tiingo's list lacks Lehman and Bear Stearns; B3 (Brazil) forbids automated collection.
 - *The company reserve* (decided by the owner on 2026-12-22, in force since 2026-12-23): half of the companies ranked 101 to 1500 are kept for main tests, by a fixed hash of their SEC company number (SPEC §9.4; `docs/progress.md`, "The company reserve").
@@ -44,6 +45,9 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - ~~Guard for main tests against `cash`~~: deployed 2026-12-23, 00:22 ET. Bill interest and exposure to long Treasury bonds no longer count as gain (SPEC §7.2). Left to the audit: the premiums of short bonds and credit.
 - ~~Rescue a finished study by trading it more cheaply~~ (passive orders, auctions, fewer trades, longer holds): closed 2026-12-22 by a desk study (journal 2026-12-22-execution-rescue). Measured price improvement of our own small live orders, clearly
   better than 44% of the spread, could reopen only insider purchases and perhaps the 15-minute model. The 30-minute model and the strong nights fail even with free trading, and the weakest funds have faded since 2022. For new ideas: ask for an edge before costs of at least three times the round trip before running.
+- **Forward evidence** (2026-12-23; reading and arithmetic): no extra paper sleeve and no nightly recorder. Filing times and SIP quotes of past days can be fetched later, so a rule committed today and run once later gives the same evidence. No present lead can be shown to earn money after costs within 24 months; the insider rise before costs can (journal 2026-12-23-insider-forward).
+  - *Open:* fix one reading of the two model shadows' ranking after their first 252 sessions (about December 2027), before anyone uses their daily figures as evidence. For `filing-gaps`, name a sample of later days in its entry in January.
+  - *Paper fills* teach operations (rejections, halts, late jobs), not prices: Alpaca simulates them from the quote.
 - **Patient orders for closed leads, asked again** (2026-12-23; reading and arithmetic, no returns, no new quotes): still no. At the main test's bar (t 3.26) insider purchases from open to close could pay about 12 bps a round trip (about 10 by the "go" rule of `insider-real-costs`), against 15 to 25 expected; waiting at the bid kept only 13 to 40% of the entry's half-spread in our one measurement (+1.8 bps, SE 2.0).
   The 15-minute model could pay about 0.2 bps (1.0 at t 2.5; rough), at or below the one-cent fee on a $100 sale. The others need a cost near zero or fail even at zero. Never measured: orders at the midpoint or a step inside, and resting exits.
   A random sample of stocks would only show a best case, because the missed orders are the signal's winners.
@@ -88,6 +92,8 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   at 8 bps vs the 15-minute model's 0.10; below SPY. Running forward as `ridge_30m_lean_shadow`.
 - ~~Hold-to-close ranking (lean or all families, label `close`)~~: falsified 2026-12-20 (journal
   2026-12-20-close-horizon): IC ~0, Sharpe -0.41 / -0.77 at 1x; the 15-minute ranking is gone by the close.
+- ~~A ranking model on 31 weak daily signals in mid and small caps~~: falsified 2026-12-23 (journal 2026-12-23-ml-small-caps): gain over the average eligible stock +0.13 bps a day after costs (t 0.04), before costs not clearly better than shuffled labels (four of ten did better).
+  Closed on these companies: no other inputs, settings, label, number of names or holding time, and the reserve isn't used for it.
 - ~~LightGBM on the daily labels~~: falsified 2026-12-17 (journal 2026-12-17-lgbm-daily): out-of-sample IC
   negative for 3 and 5 days; its Sharpe is market beta.
 
