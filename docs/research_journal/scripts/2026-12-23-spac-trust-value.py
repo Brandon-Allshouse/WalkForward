@@ -8,7 +8,8 @@ Run with the main checkout as the working directory (it holds `data/` and `exper
     python <this script> sample     # 30 random events with the sentences they were read from
     python <this script> doubts     # refused and unusual trust values with their sentences, for the eye
     python <this script> coverage   # builds the event list and prints the table for the entry
-    python <this script> quotes     # after the commit: quotes of the events; stores them, prints only counts
+    python <this script> quotes     # after the commit: quotes of the events; stores them, prints only counts;
+                                    # resumable; stops at the clock time given and in quiet hours
     python <this script> study      # once: gaps, trades, verdict; three trials and one run in the registry
     python <this script> register   # only if the registry was locked during `study`
     python <this script> report     # prints the stored result
@@ -17,13 +18,16 @@ Order: commit, collect, sample, coverage, put the table into the entry, commit, 
 No orders. The rules are the constants below, part of the pre-registration.
 """
 
+import contextlib
 import gzip
 import hashlib
 import html
 import importlib.util
+import io
 import json
 import math
 import re
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -130,6 +134,8 @@ SANE = (0.5, 3.0)  # middle price over trust value: outside, the symbol belongs 
 WORST = -0.10  # return of a trade that can't be sold, or the worst one seen if that is lower
 MIN_T, MIN_TRADES = 2.5, 100
 CALLS_PER_MINUTE = 50
+OLD_QUOTE = 60  # minutes: older quotes count, but the result is also shown without them
+ATTEMPTS, PAUSE = 20, 15  # seconds between two tries if another job holds the registry
 MAIN = "spac_trust_value"
 
 Back = Callable[[date, int], date]  # the n-th session before a day
@@ -1141,27 +1147,83 @@ def wanted(e: pd.DataFrame, back: Back) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def fetch_quotes(e: pd.DataFrame) -> None:
-    """The last valid quote up to ten minutes before the close. Prints counts, never a price."""
-    keys, calendar = load_secrets(), MarketCalendar()
-    http = AlpacaHttp(
+def standing(got: list[dict[str, Any]], stop: pd.Timestamp) -> dict[str, Any]:
+    """The quote that stands at `stop`; `got` starts with the newest. A share whose bid or ask is gone has no
+    quote, even if an earlier one was complete. Only crossed quotes (bid above ask) are passed over."""
+    row: dict[str, Any] = {"bid": None, "ask": None, "time": None, "age_s": None, "skipped": 0, "why": "none"}
+    for n, q in enumerate(got):
+        bid, ask = q["bp"], q["ap"]
+        row |= {"time": q["t"], "age_s": (stop - pd.Timestamp(q["t"])).total_seconds(), "skipped": n}
+        if bid <= 0 or ask <= 0:
+            return row | {"why": "no bid" if bid <= 0 else "no ask"}
+        if bid <= ask:
+            return row | {"bid": bid, "ask": ask, "why": "quoted"}
+        row["why"] = "crossed"
+    return row
+
+
+def quiet(now: pd.Timestamp, calendar: MarketCalendar) -> bool:
+    """New York time: hours that belong to paper trading, the backups and the research agent."""
+    minute = now.hour * 60 + now.minute
+    if 105 <= minute < 150 or 1200 <= minute < 1320:  # 01:45 to 02:30, 20:00 to 22:00
+        return True
+    return 540 <= minute < 1065 and bool(calendar.sessions(now.date(), now.date()))  # 09:00 to 17:45
+
+
+def whole_lines(path: Path) -> tuple[list[dict[str, Any]], int]:
+    """The stored rows, and the length of the file without a last line that a stop cut off."""
+    data = path.read_bytes() if path.exists() else b""
+    size = data.rfind(b"\n") + 1
+    return [json.loads(line) for line in data[:size].splitlines()], size
+
+
+def alpaca() -> AlpacaHttp:
+    keys = load_secrets()
+    return AlpacaHttp(
         keys.require("alpaca_api_key"),
         keys.require("alpaca_secret_key"),
         limiter=IntervalLimiter(CALLS_PER_MINUTE / 60),  # type: ignore[arg-type]
         retries=6,
         timeout=60,
     )
+
+
+def new_york() -> pd.Timestamp:
+    return pd.Timestamp.now(tz=NY)
+
+
+def fetch_quotes(
+    e: pd.DataFrame,
+    until: str,
+    client: Callable[[], AlpacaHttp] = alpaca,
+    clock: Callable[[], pd.Timestamp] = new_york,
+) -> None:
+    """The quote that stands ten minutes before the close. Prints counts, never a price. Stops at the next
+    `until` and at the start of a quiet hour."""
+    calendar, now = MarketCalendar(), clock()
+    if quiet(now, calendar):
+        raise SystemExit(
+            "not now: 09:00 to 17:45 on trading days, 20:00 to 22:00 and 01:45 to 02:30 are taken"
+        )
+    end = pd.Timestamp(f"{now.date()} {until}", tz=NY)
+    if end <= now:
+        end = pd.Timestamp(f"{now.date() + timedelta(days=1)} {until}", tz=NY)
     path = OWN / "quotes.jsonl"
-    done = set()
-    if path.exists():
-        done = {
-            (r["symbol"], r["day"]) for r in map(json.loads, path.read_text(encoding="utf-8").splitlines())
-        }
+    rows, size = whole_lines(path)
+    if path.exists() and path.stat().st_size > size:  # the cut line is asked for again
+        with path.open("r+b") as f:
+            f.truncate(size)
+    done = {(r["symbol"], r["day"]) for r in rows}
     todo = wanted(e, sessions_back(calendar)).drop_duplicates(["symbol", "day"])
     todo = todo[[(s, str(d)) not in done for s, d in zip(todo["symbol"], todo["day"], strict=True)]]
     print(len(done), "stored,", len(todo), "to fetch", flush=True)
+    http = client()
     with path.open("a", encoding="utf-8") as f:
         for n, r in enumerate(todo.to_dict("records"), 1):
+            now = clock()
+            if now >= end or quiet(now, calendar):
+                print(f"stopped by the clock after {n - 1}; start it again to go on")
+                return
             start, stop = moments(calendar, r["day"])
             ask = {
                 "symbols": r["symbol"],
@@ -1178,17 +1240,10 @@ def fetch_quotes(e: pd.DataFrame) -> None:
                 if "invalid symbol" not in str(error).lower():
                     raise
                 got = []
-            q = next((q for q in got if 0 < q["bp"] <= q["ap"]), None)
-            row = {
-                "symbol": r["symbol"],
-                "day": str(r["day"]),
-                "bid": q["bp"] if q else None,
-                "ask": q["ap"] if q else None,
-            }
-            f.write(json.dumps(row) + "\n")
+            f.write(json.dumps({"symbol": r["symbol"], "day": str(r["day"]), **standing(got, stop)}) + "\n")
             f.flush()
             if n % 100 == 0:
-                print(f"{pd.Timestamp.now(tz=NY):%H:%M:%S} {n} of {len(todo)}", flush=True)
+                print(f"{now:%H:%M:%S} {n} of {len(todo)}", flush=True)
 
 
 # ---------------------------------------------------------------- study
@@ -1203,6 +1258,7 @@ def tables(e: pd.DataFrame, q: pd.DataFrame, bills: pd.Series, back: Back) -> pd
     """By event: trust value, gaps (positive: the price is below the trust value) and the trade."""
     q = q.dropna(subset=["bid", "ask"])
     quote = {(r["symbol"], r["day"]): (r["bid"], r["ask"]) for r in q.to_dict("records")}
+    old = {(r["symbol"], r["day"]) for r in q.to_dict("records") if r["age_s"] > 60 * OLD_QUOTE}
     rows = []
     for r in usable(e).to_dict("records"):
         added: list[float] = []  # interest of our own in the trust value, as a part of it
@@ -1229,6 +1285,8 @@ def tables(e: pd.DataFrame, q: pd.DataFrame, bills: pd.Series, back: Back) -> pd
         rate = float(bills[bills.index < str(r["sell"])].iloc[-1]) / 100
         days = (r["sell"] - r["buy"]).days if r["buy"] else 0
         extra = (ask0 - bid0) / 2 + (ask - bid) / 2
+        # quotes at the purchase and at the sale: how many there are, and how many are old
+        used = [(r["symbol"], str(d)) for d, b in ((r["buy"], bid0), (r["sell"], bid)) if not math.isnan(b)]
         rows.append(
             {
                 "cik": r["cik"],
@@ -1241,6 +1299,8 @@ def tables(e: pd.DataFrame, q: pd.DataFrame, bills: pd.Series, back: Back) -> pd
                 "unsure": bool(r["unsure"]),
                 "much_added": max(added) > MUCH_ADDED,
                 "tax_open": bool(r["tax_open"]),
+                "quotes": len(used),
+                "old_quotes": sum(k in old for k in used),
                 "never": all(math.isnan(b) for b in (bid, bid0, bid2)),
                 "spread": ask / bid - 1,
                 "1x": bid / ask0 - 1 - rate * days / 365,
@@ -1307,6 +1367,7 @@ def experiment(t: pd.DataFrame) -> tuple[dict[str, dict[str, float]], pd.DataFra
     for name in ("votes", "payouts"):
         daily[name] = parts[name].groupby("sell")["1x"].mean().reindex(days, fill_value=0.0)
     solid = bought[~bought["much_added"]]
+    fresh = bought[bought["old_quotes"] == 0]
     closed, settled = t[~t["tax_open"]], bought[~bought["tax_open"]]
     without = {
         **describe(settled),
@@ -1329,6 +1390,8 @@ def experiment(t: pd.DataFrame) -> tuple[dict[str, dict[str, float]], pd.DataFra
         "value_unsure": int(t["unsure"].sum()),
         "without_much_added_interest": {**describe(solid), "median_gap_pct": 100 * median_gap(solid["gap"])},
         "without_open_taxes": without_open_taxes,
+        "old_quotes_share": float(t["old_quotes"].sum() / max(t["quotes"].sum(), 1)),
+        "without_old_quotes": {**describe(fresh), "median_gap_pct": 100 * median_gap(fresh["gap"])},
         "median_gap_two_before_pct": 100 * median_gap(t["gap_two_before"]),
         "median_gap_at_purchase_pct": 100 * float(t["gap_buy"].median()),
         "share_sold_within_stop_line": float((bought["gap"] <= MAX_MEDIAN).mean()),
@@ -1419,10 +1482,10 @@ def checked_events() -> tuple[str, pd.DataFrame]:
 
 
 def read_quotes(e: pd.DataFrame, back: Back) -> pd.DataFrame:
-    path = OWN / "quotes.jsonl"
-    if not path.exists():
+    rows, _ = whole_lines(OWN / "quotes.jsonl")
+    if not rows:
         raise SystemExit("run quotes first")
-    q = pd.DataFrame([json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()])
+    q = pd.DataFrame(rows)
     have = set(zip(q["symbol"], q["day"], strict=True))
     w = wanted(e, back)
     if not all((s, str(d)) in have for s, d in zip(w["symbol"], w["day"], strict=True)):
@@ -1433,20 +1496,34 @@ def read_quotes(e: pd.DataFrame, back: Back) -> pd.DataFrame:
 def study() -> None:
     commit, e = checked_events()
     back = sessions_back(MarketCalendar())
-    t = tables(e, read_quotes(e, back), pd.read_parquet(BILLS)["bill_13w"].rename(index=str), back)
     gamma = load("dealer_gamma", "2026-12-23-dealer-gamma.py")
-    gamma.start_once(OWN, commit)  # a technical fault up to here doesn't use up the run
+    # everything is worked out first: a fault up to `start_once` prints no result and doesn't use up the run
+    t = tables(e, read_quotes(e, back), pd.read_parquet(BILLS)["bill_13w"].rename(index=str), back)
+    rows, daily, extra = experiment(t)
+    text = result(commit, rows, extra)
+    gamma.start_once(OWN, commit)
     t.to_parquet(OWN / "table.parquet")
-    save(OWN, commit, *experiment(t))
+    save(OWN, daily, text)
     try:
         finish(OWN)
     finally:
         report(OWN)
 
 
-def save(
-    folder: Path, commit: str, rows: dict[str, dict[str, float]], daily: pd.DataFrame, extra: dict[str, Any]
-) -> None:
+def write(path: Path, text: str) -> None:
+    """Whole or not at all."""
+    part = path.with_suffix(".tmp")
+    part.write_text(text, encoding="utf-8")
+    part.replace(path)
+
+
+def save(folder: Path, daily: pd.DataFrame, text: str) -> None:
+    daily.to_parquet(folder / "daily.parquet")
+    write(folder / "result.json", text)
+
+
+def result(commit: str, rows: dict[str, dict[str, float]], extra: dict[str, Any]) -> str:
+    """The content of result.json: everything the registration needs, with the run's id."""
     config = {
         "journal": ENTRY,
         "start": str(START),
@@ -1464,7 +1541,6 @@ def save(
     }
     checks = judge(rows, extra)
     digest = hashlib.sha256(json.dumps(config, sort_keys=True, default=str).encode()).hexdigest()
-    daily.to_parquet(folder / "daily.parquet")
     content = {
         "run_id": new_run_id(digest),
         "registered": False,
@@ -1475,7 +1551,7 @@ def save(
         "checks": checks,
         "extra": extra,
     }
-    (folder / "result.json").write_text(json.dumps(content, indent=1, default=float), encoding="utf-8")
+    return json.dumps(content, indent=1, default=float)
 
 
 def finish(folder: Path, made_up_registry: Path | None = None) -> None:
@@ -1490,27 +1566,37 @@ def finish(folder: Path, made_up_registry: Path | None = None) -> None:
         system = system.model_copy(update={"research": system.research.model_copy(update=paths)})
     options.load_system_config = lambda: system
     options.git_commit = lambda: r["commit"]
-    runs = Registry(system.research.registry).runs()
-    if runs.empty or r["run_id"] not in set(runs["run_id"]):
-        options.register(
-            MAIN,
-            "spac:trust_value",
-            r["config"],
-            {"rows": r["rows"], **r["extra"]},
-            r["checks"],
-            daily[["1x", "2x"]],
-            {f"{MAIN}_votes": daily["votes"], f"{MAIN}_payouts": daily["payouts"]},
-            {},
-            daily,
-            r["run_id"],
-        )
-    path.write_text(json.dumps({**r, "registered": True}, indent=1), encoding="utf-8")
+    names = {f"{MAIN}_votes": daily["votes"], f"{MAIN}_payouts": daily["payouts"]}
+    for attempt in range(1, ATTEMPTS + 1):
+        try:
+            runs = Registry(system.research.registry).runs()
+            if runs.empty or r["run_id"] not in set(runs["run_id"]):
+                options.register(
+                    MAIN,
+                    "spac:trust_value",
+                    r["config"],
+                    {"rows": r["rows"], **r["extra"]},
+                    r["checks"],
+                    daily[["1x", "2x"]],
+                    names,
+                    {},
+                    daily,
+                    r["run_id"],
+                )
+            break
+        except sqlite3.OperationalError as error:
+            print(f"registry: {error} (attempt {attempt} of {ATTEMPTS})", flush=True)
+            if attempt == ATTEMPTS:
+                raise
+            time.sleep(PAUSE)
+    write(path, json.dumps({**r, "registered": True}, indent=1))
 
 
 def report(folder: Path) -> None:
     path = folder / "result.json"
     if not path.exists():
-        raise SystemExit("no result yet")
+        started = (folder / "ran.txt").exists()
+        raise SystemExit("the run was started but has no result" if started else "no result yet")
     r = json.loads(path.read_text(encoding="utf-8"))
     print(pd.DataFrame(r["rows"]).T.round(3).to_string())
     print(json.dumps(r["extra"], indent=1))
@@ -1799,7 +1885,7 @@ def check_trades() -> None:
             ("EFGH", "2022-12-19", None, None),
         ],
         columns=["symbol", "day", "bid", "ask"],
-    )
+    ).assign(age_s=3600.0)
     t = tables(e, q, bills, back).set_index("cik")
     # by hand: 10.20 x (1 + 0.79 x 4% x 15 / 365) = 10.213246; the rate of March 16 comes too late
     assert np.isclose(t.loc[1, "gap"], 10.213246 / 10.18 - 1, atol=1e-7)
@@ -1817,6 +1903,12 @@ def check_trades() -> None:
     assert not t.loc[1, "much_added"]
     aged = e.assign(since=date(2023, 1, 10))  # 65 days up to the sale: 0.56%
     assert tables(aged, q, bills, back).set_index("cik").loc[1, "much_added"]
+    # an old quote counts like a new one, and is marked
+    assert (t["old_quotes"] == 0).all()
+    assert t["quotes"].to_dict() == {1: 2, 2: 1}  # nobody bids for the second at the sale
+    aging = tables(e, q.assign(age_s=np.where(q["day"] == "2023-03-16", 3601.0, 0.0)), bills, back)
+    assert aging.set_index("cik")["old_quotes"].to_dict() == {1: 1, 2: 0}
+    assert aging.drop(columns="old_quotes").equals(t.reset_index()[aging.columns.drop("old_quotes")])
     # interest not yet released for taxes: marked, but the value stays sure and is bought
     assert not t["tax_open"].any()
     marked = tables(e.assign(tax_open=True), q, bills, back).set_index("cik")
@@ -1861,6 +1953,8 @@ def made_up_table(gap: float, gain: float) -> pd.DataFrame:
             "gap": gap + rng.normal(0, 0.001, n),
             "gap_two_before": gap,
             "gap_buy": 0.006,
+            "quotes": 2,
+            "old_quotes": np.where(np.arange(n) % 8 == 0, 1, 0),
             "never": False,
             "unsure": False,
             "much_added": np.arange(n) % 5 == 0,
@@ -1898,6 +1992,12 @@ def check_verdicts() -> None:
     assert said(open_too.assign(gap=open_too["gap"].mask(lost))) == "CLOSED: THE GAP STAYS OPEN"
     # of 300 purchases every fifth carries much of our own interest
     assert experiment(good)[2]["without_much_added_interest"]["trades"] == 240
+    # every fourth purchase has an old quote: 1 of 2 in every eighth event. Information only
+    assert experiment(good)[2]["without_old_quotes"]["trades"] == 225
+    assert experiment(good)[2]["old_quotes_share"] == 75 / 1200
+    aged = good.assign(old_quotes=2)
+    assert experiment(aged)[2]["without_old_quotes"]["trades"] == 0
+    assert said(aged) == "LEAD"
     # every third purchase has open taxes. If they alone carry the trades, there is no lead
     assert experiment(good)[2]["without_open_taxes"]["trades"] == 200
     assert experiment(good)[2]["without_open_taxes"]["verdict"] == "LEAD"
@@ -1915,10 +2015,43 @@ def check_verdicts() -> None:
     few["1x"] = np.where(np.arange(600) % 100 == 0, 0.5, -0.0001)  # a few jumps carry everything
     assert said(few) == "THE GAP CLOSES, NO SHORT TRADE"
 
+
+def check_limits() -> None:
+    """Each limit alone is enough to stop a lead; and the registration."""
+    good = made_up_table(0.001, 0.004)
+
+    def fails(t: pd.DataFrame) -> list[str]:
+        rows, _, extra = experiment(t)
+        return [name for name, fine in judge(rows, extra).items() if not fine]
+
+    assert not fails(good)
+    dear = good.assign(**{"2x": good["1x"] - 0.006})
+    assert fails(dear) == ["cost_stress"]
+    late = good.assign(**{k: good[k] + np.where(np.arange(600) < 300, -0.006, 0.008) for k in ("1x", "2x")})
+    assert fails(late) == ["both_halves"]
+    for t in (dear, late):
+        rows, _, extra = experiment(t)
+        assert verdict(judge(rows, extra)) == "THE GAP CLOSES, NO SHORT TRADE"
+
     rows, daily, extra = experiment(good)
     with tempfile.TemporaryDirectory() as name:
         folder = Path(name)
-        save(folder, "abc", rows, daily, extra)
+        save(folder, daily, result("abc", rows, extra))
+        real, locked = Registry, [sqlite3.OperationalError("database is locked")] * 2
+
+        def busy(path: Path) -> Registry:
+            if locked:
+                raise locked.pop()
+            return real(path)
+
+        waited: list[float] = []
+        with (
+            patch.dict(globals(), {"Registry": busy}),
+            patch.object(time, "sleep", waited.append),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            finish(folder, folder)
+        assert waited == [PAUSE] * 2
         for _ in range(2):  # a repeated registration adds nothing
             finish(folder, folder)
             registry = Registry(folder / "registry.db")
@@ -1933,6 +2066,176 @@ def refusal(action: Callable[[], object]) -> str:
     except SystemExit as stop:
         return str(stop)
     return ""
+
+
+def check_moments() -> None:
+    """The hour asked for, the quote that stands, and the quiet hours."""
+    calendar = MarketCalendar()
+
+    def utc(words: str) -> pd.Timestamp:
+        return pd.Timestamp(words, tz="UTC")
+
+    # from 09:30 to ten to four in winter and in summer time, to ten to one on the day after Thanksgiving
+    assert moments(calendar, date(2023, 3, 9)) == (utc("2023-03-09 14:30"), utc("2023-03-09 20:50"))
+    assert moments(calendar, date(2023, 3, 16)) == (utc("2023-03-16 13:30"), utc("2023-03-16 19:50"))
+    assert moments(calendar, date(2023, 11, 24)) == (utc("2023-11-24 14:30"), utc("2023-11-24 17:50"))
+
+    stop = utc("2023-03-09 20:50")
+    good, no_bid, no_ask, crossed = (
+        {"t": "2023-03-09T20:20:00.5Z", "bp": bid, "ap": ask}
+        for bid, ask in ((10.0, 10.1), (0, 10.1), (10.0, 0), (10.2, 10.1))
+    )
+    first = standing([good, no_bid], stop)
+    assert (first["bid"], first["ask"], first["skipped"], first["age_s"]) == (10.0, 10.1, 0, 1799.5)
+    morning = {"t": "2023-03-09T14:30:00Z", "bp": 10.0, "ap": 10.1}
+    assert (standing([morning], stop)["bid"], standing([morning], stop)["age_s"]) == (10.0, 22800)
+    # the bid is gone: an earlier one doesn't count
+    assert (standing([no_bid, good], stop)["bid"], standing([no_bid, good], stop)["why"]) == (None, "no bid")
+    assert (standing([no_ask, good], stop)["ask"], standing([no_ask, good], stop)["why"]) == (None, "no ask")
+    assert (standing([crossed, good], stop)["bid"], standing([crossed, good], stop)["skipped"]) == (10.0, 1)
+    assert standing([crossed, no_bid, good], stop)["bid"] is None
+    assert standing([crossed] * 100, stop)["why"] == "crossed"
+    assert standing([], stop)["why"] == "none"
+
+    def ny(words: str) -> pd.Timestamp:
+        return pd.Timestamp(words, tz=NY)
+
+    for words, taken in (
+        ("2026-12-22 08:59", False),
+        ("2026-12-22 09:00", True),
+        ("2026-12-22 17:44", True),
+        ("2026-12-22 17:45", False),
+        ("2026-12-22 20:00", True),
+        ("2026-12-22 22:00", False),
+        ("2026-12-26 01:45", True),  # a Saturday
+        ("2026-12-26 02:30", False),
+        ("2026-12-26 12:00", False),
+        ("2026-12-25 12:00", False),  # no trading
+    ):
+        assert quiet(ny(words), calendar) == taken, words
+
+
+def check_quotes() -> None:
+    """The fetch against a made-up server: request, order, resume, unknown symbol, clock."""
+    calendar = MarketCalendar()
+
+    def ny(words: str) -> pd.Timestamp:
+        return pd.Timestamp(words, tz=NY)
+
+    e = pd.DataFrame(
+        {
+            "symbol": ["ABCD", "ZZZZ"],
+            "value": 10.2,
+            "sell": [date(2023, 11, 24), date(2023, 3, 16)],
+            "buy": [date(2023, 11, 16), None],
+        }
+    )
+    asked: list[dict[str, str]] = []
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        ask = dict(request.url.params)
+        asked.append(ask)
+        if ask["symbols"] == "ZZZZ":
+            return httpx.Response(400, json={"message": "invalid symbol: ZZZZ"})
+        quote = {"t": ask["end"], "bp": 10.0, "ap": 10.1}
+        return httpx.Response(200, json={"quotes": {"ABCD": [quote]}})
+
+    def client(reply: Callable[[httpx.Request], httpx.Response] = answer) -> AlpacaHttp:
+        limiter: Any = IntervalLimiter(1e6)
+        return AlpacaHttp("key", "secret", limiter=limiter, transport=httpx.MockTransport(reply))
+
+    saturday = ny("2026-12-26 11:00")
+    with tempfile.TemporaryDirectory() as name, patch.dict(globals(), {"OWN": Path(name)}):
+        path = Path(name) / "quotes.jsonl"
+
+        def fetch(times: list[pd.Timestamp], until: str = "12:00") -> str:
+            left, said = iter(times), io.StringIO()
+            with contextlib.redirect_stdout(said):
+                fetch_quotes(e, until, client, lambda: next(left, times[-1]))
+            assert "10.1" not in said.getvalue()  # counts only
+            return said.getvalue()
+
+        assert "not now" in refusal(lambda: fetch_quotes(e, "12:00", client, lambda: ny("2026-12-22 10:00")))
+        assert not path.exists()
+        # the clock strikes after two requests
+        assert "stopped by the clock after 2" in fetch([saturday] * 3 + [ny("2026-12-26 12:00")])
+        assert [(a["symbols"], a["asof"]) for a in asked] == [("ABCD", "2023-11-24"), ("ABCD", "2023-11-21")]
+        assert asked[0] == {
+            "symbols": "ABCD",
+            "start": "2023-11-24T14:30:00+00:00",
+            "end": "2023-11-24T17:50:00+00:00",
+            "feed": "sip",
+            "sort": "desc",
+            "limit": "100",
+            "asof": "2023-11-24",
+        }
+        # a kill cuts the second line: it is asked for again, the first isn't
+        path.write_bytes(path.read_bytes()[:-20])
+        assert "incomplete" in refusal(lambda: read_quotes(e, sessions_back(calendar)))
+        asked.clear()
+        assert "stopped" not in fetch([saturday])
+        assert [(a["symbols"], a["asof"]) for a in asked] == [
+            ("ABCD", "2023-11-21"),
+            ("ABCD", "2023-11-16"),
+            ("ZZZZ", "2023-03-16"),
+            ("ZZZZ", "2023-03-14"),
+        ]
+        q = read_quotes(e, sessions_back(calendar))
+        assert next(zip(q["symbol"], q["day"], strict=True)) == ("ABCD", "2023-11-24")
+        assert q["why"].tolist() == ["quoted"] * 3 + ["none"] * 2
+        asked.clear()
+        assert "0 to fetch" in fetch([saturday])
+        assert not asked
+        # a stop time earlier in the day means the next day; a quiet hour stops the run too
+        path.unlink()
+        night = [ny("2026-12-26 22:30"), ny("2026-12-26 23:59"), ny("2026-12-27 01:45")]
+        assert "stopped by the clock after 1" in fetch(night, "08:30")
+        # any other refusal by the server stops the run and stores nothing
+        path.unlink()
+
+        def closed() -> AlpacaHttp:
+            return client(lambda _: httpx.Response(403))
+
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                fetch_quotes(e, "12:00", closed, lambda: saturday)
+            raise AssertionError("a refused key must stop the run")
+        except SourceError:
+            assert not path.read_bytes()
+
+
+def check_one_run() -> None:
+    """A fault before the end of the arithmetic prints nothing and leaves the run unused."""
+    t, said = made_up_table(0.001, 0.004), io.StringIO()
+
+    def broken(_: pd.DataFrame) -> None:
+        raise ArithmeticError
+
+    with tempfile.TemporaryDirectory() as name:
+        folder = Path(name)
+        pd.DataFrame({"bill_13w": [4.0]}, index=["2022-01-03"]).to_parquet(folder / "bills.parquet")
+        world = {
+            "OWN": folder,
+            "BILLS": folder / "bills.parquet",
+            "checked_events": lambda: ("abc", pd.DataFrame()),
+            "read_quotes": lambda _e, _back: pd.DataFrame(),
+            "tables": lambda *_: t,
+            "finish": lambda _: None,
+        }
+        with patch.dict(globals(), world), contextlib.redirect_stdout(said):
+            with patch.dict(globals(), {"experiment": broken}):
+                try:
+                    study()
+                    raise AssertionError("the fault must come through")
+                except ArithmeticError:
+                    pass
+            assert not said.getvalue()
+            assert [f.name for f in folder.iterdir()] == ["bills.parquet"]
+            study()
+            assert (folder / "ran.txt").exists()
+            assert json.loads((folder / "result.json").read_text(encoding="utf-8"))["verdict"] == "LEAD"
+            (folder / "result.json").unlink()
+            assert "has no result" in refusal(lambda: report(folder))
 
 
 def check_order() -> None:
@@ -1971,6 +2274,10 @@ def check() -> None:
     check_events()
     check_trades()
     check_verdicts()
+    check_limits()
+    check_moments()
+    check_quotes()
+    check_one_run()
     check_order()
 
 
@@ -1991,7 +2298,7 @@ def main() -> None:
     elif command in ("quotes", "study") and date.today() < date(2027, 1, 1):
         raise SystemExit("on hold until 2027-01-01 (entry, HOLD)")
     elif command == "quotes":
-        fetch_quotes(checked_events()[1])
+        fetch_quotes(checked_events()[1], sys.argv[2] if len(sys.argv) > 2 else "08:30")
     elif command == "study":
         study()
     elif command == "register":

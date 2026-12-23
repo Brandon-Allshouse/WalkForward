@@ -346,10 +346,21 @@ Reading, small queries and arithmetic, no return computed. "Chance" is our guess
 - quotes of single-stock options, for trades around earnings (paid; the DoltHub source below only for a rough check);
 - quotes within the day, for same-day trades. One call would show whether Alpaca serves past ones (below).
 
-**A free source of stock option quotes, with doubts:** [DoltHub `post-no-preference/options`](https://www.dolthub.com/repositories/post-no-preference/options).
-- *Has:* bid, ask, implied volatility and delta since 2019-02-09, up to 2026-12-22 when we looked. 531 stocks in March 2019, about 1,540 in June 2024. Three days a week in the samples we saw from 2020 and 2024, weekly in March 2019.
-- *Lacks:* volume and open interest. It holds rows for the holiday 2024-06-19, so some quotes are stale.
-- *Doubt:* it is published under CC BY-SA 4.0, but **doesn't say where the quotes come from**. **Decided 2026-12-23: for rough checks only, never as the basis of a pass.** A rough check can stop an idea; to go further it needs quotes from a known source.
+**DoltHub [`post-no-preference/options`](https://www.dolthub.com/repositories/post-no-preference/options): rough checks only, never proof** (checked 2026-12-23, 12 stocks fixed beforehand plus 3 small ones, 22 dates). CC BY-SA 4.0; origin not stated.
+- *Good:* prices are consistent (about 0.8% of call/put pairs break parity by more than 0.2% of the stock price), close to our other SPY source, and quoted around the close (SPY about 16:15). Delisted companies stay in up to their last days, but less often than survivors.
+- *Thin:* usually 3 expiries (about 2, 4 and 8 weeks), strikes within about 30% of the price, no volume or open interest. Mon/Wed/Fri until about September 2024, then daily; 2019 is weekly.
+- *Traps:*
+  1. Exchange holidays carry a copy of the day before, and 2019 rows are dated on the weekend after.
+  2. Only 12-66% of contracts reappear on the next date (six pairs of dates), so most trades have no exit price.
+  3. SIVB's quotes stop on 2023-03-08, before the collapse: short-option losses would be missing.
+  4. Implied volatility -1 means "not computed".
+  5. A timed-out query can return part of the rows: check the status.
+  6. Coverage is patchy (GPRO never appears).
+- *Spreads* at the money, 7 to 45 days, median in % of the mid price: SPY about 0.8, large companies 4.3, mid 8.4, small 12, without March 2020 (0.9, 4.5, 8.9 and 14 with it).
+- *Use for:* spread and premium levels, implied volatility levels, "can this pay its costs?".
+- *Not for:* backtests, short options, exits, expiry week, fills.
+- *A $1,000 account:* of the large and mid companies checked, one contract is only affordable on cheap stocks: WEN about $85, BAC about $105 over all dates and $156 to $187 in December 2026. That is 8 to 19% of the account.
+- *Terms:* small requests only, no bulk copying.
 
 **What our broker allows** (Alpaca's pages on [index options](https://docs.alpaca.markets/us/docs/index-options) and [options trading](https://docs.alpaca.markets/us/docs/options-trading-overview), read as summaries)
 - Spreads need level 3. The paper account has it; a live account must apply. No uncovered short options.

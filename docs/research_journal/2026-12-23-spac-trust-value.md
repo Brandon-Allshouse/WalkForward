@@ -66,17 +66,24 @@ For a payout it is the last trading session; there the right doesn't end, the sh
 - *Quoted at the purchase, not at the sale:* the event counts with the largest gap there is. It isn't dropped.
 - *Beside it, not judged:* the median of all events with a value and a symbol.
 
+**Which quote counts (rule fixed on 2026-12-23, before any price)**
+- *The newest one up to ten minutes before the close,* on half days too. If its bid or its ask is missing, the share has no quote at that moment, even if an earlier quote was complete: it isn't bought, and at the sale it counts as one that can't be sold. The first draft would have taken the last complete quote, so a share whose bid had vanished could have been sold at a bid no longer there.
+- *Only crossed quotes* (bid above ask) are passed over. If the newest 100 quotes are all crossed, there is no quote; we don't look further back.
+- *Of the same regular session, whatever its age:* from 09:30 to ten minutes before the close. A national best quote stands until it is replaced or withdrawn, and a withdrawn side shows as a newer quote without bid or ask, which counts as none. An age limit would only drop quiet shares that could be traded.
+- *Old quotes are shown:* the report gives the share of quotes at purchase and sale that are older than 60 minutes, and the main measure and the trades without the events that use one. That is information only and has no effect on the verdict.
+- *Stored with each quote:* its time, its age, how many newer ones were passed over, and why there is none.
+
 **Trade.** One version
 - *Buy* at the ask, ten minutes before the close, five sessions before the sale. If the filing came later than that, on the first session after the filing's date. The sale is at least one session after the purchase.
 - *Only if* the known trust value is at least **0.5%** above the ask. Why 0.5%: if the stop line's 0.3% stays open, 0.2% is left for five sessions, about three times what bills pay in that time. A lower limit would buy names whose gain can't exceed bills by much, a higher one would leave too few trades. No other limit is tried.
 - *Sell* at the bid on the last covered session. We never redeem ($100 a request at Alpaca) and never hold beyond it.
-- *Costs:* 1x is the quoted bid and ask of that minute. 2x takes another half spread on each side.
+- *Costs:* 1x is the bid and ask of the quote that counts. 2x takes another half spread on each side.
 - *Judged:* the return beyond Treasury bills for the calendar days held.
-- *A share that can't be sold* (no bid on the day of the sale) counts as -10%, or as the worst trade of the sample if that is lower.
+- *A share that can't be sold* (no quote at the sale, by the rule above) counts as -10%, or as the worst trade of the sample if that is lower.
 
 **Special cases**
 - *Announced deal, price above trust value:* it isn't bought, as there is no discount, and so it isn't judged. It stays in the median of all events, with a negative gap.
-- *Halted or delisted before the sale:* no quote, so the worst case, as above.
+- *Halted or delisted before the session of the sale:* no quote, so the worst case, as above. *Halted during that session:* the last quote before the halt can still count, although nobody could sell. That would favour a pass a little; the report without old quotes shows it only in part, and a lead would need its halts checked.
 - *Left the exchange before the filing:* names whose symbols show it (five letters ending in F) are left out beforehand, since we couldn't buy them. Others without any quote count toward the 20% below and as the worst case in the median of all events; they are never bought.
 - *Quote far off* (middle price under half or over three times the trust value): the symbol belongs to another company; treated as no quote.
 - *Extensions without the holders' consent* change the SPAC's own deadline, not the events here, which start from a filed vote or payout notice.
@@ -122,6 +129,7 @@ An audit read the draft, the script and 50 values, 20 of them drawn at random. A
 | Symbol | From filings before the sale | From filings before the purchase | 17 events used a later filing |
 | Added interest | Not shown | Result also without values that carry more than 0.5% of it (78 events) | The interest is our estimate |
 | Taxes open | Not marked | Marked; another verdict without these events makes the result undecided | 263 of 1,638 sure values may still hold tax money, and the filing doesn't say |
+| Which quote counts (code review) | The last complete one since the open | The newest one of that session, whatever its age; without bid or ask: none | A vanished bid could have counted as a sale |
 | Words for a price | "closing price" and similar | Also "quoted price", "last quoted", "in the public market" and others | Two prices were seen by accident (above) |
 
 ## Coverage
@@ -180,8 +188,8 @@ Sure values marked "taxes open": 263 of 1,638.
 In the main checkout, on the Windows host, in this order:
 1. `check`, then `collect` (SEC only, about 25 minutes, resumable), `sample`, `doubts` and `coverage`. No price. Done; it needs no repeat unless a reading rule changes.
 2. Commit this entry and the script. From 2027-01-01 on: decide whether the sample serves a main test.
-3. `quotes`: about 6,000 calls, two hours at 50 a minute. It stores them and prints counts, never a price.
-4. `study`, once.
-5. `register`, only if the registry was locked.
+3. `quotes 08:30`: about 6,000 calls, two hours at 50 a minute. It stores them and prints counts, never a price. It stops at the next 08:30 (or the time given) and can be started again; a line cut off by a stop is asked for again. It refuses, and stops, from 09:00 to 17:45 ET on trading days and every day from 20:00 to 22:00 and 01:45 to 02:30.
+4. `study`, once, **when no container writes the registry:** not from 16:15 to 17:45, 20:00 to 22:00 or 01:45 to 02:30 ET, and not in the minutes :45 to :55 of any hour, and not while the monthly retraining runs (from 06:00 on the first Saturday of the month, up to 12 hours; so not on 2027-01-02). A good time is another Saturday between 11:00 and 11:35. Everything is worked out before the run counts as used. If the registry is locked, it tries 20 times, 15 seconds apart.
+5. `register`, only if the registry stayed locked; at the same times.
 
 `quotes` and `study` refuse without the commit, with a table that doesn't fit, or after a first run.

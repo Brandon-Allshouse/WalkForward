@@ -1575,6 +1575,10 @@ Data only, no study was run. Full report: `docs/earnings_coverage.md`.
   - `wf backtest` on this config sells after five sessions, so it does not reproduce the study.
   - A fund delisted while held needs a person.
   - Spreads just after the open, where it trades, are not measured; near the close they are 7.7 bps a side.
+- **Rehearsed on 2026-12-23** for Thu 12-24 and Mon 12-28, with the running code (a564773) and with 678defc: passed. On copies, with a fake clock, a simulated broker and made-up prices, so it shows the steps, not the result.
+  - *Expected:* 25 purchases of about $944 in all are stored on Thu 12-24 at 16:20 ET and sent for the open of Mon 12-28. The exit is decided on Fri 2027-01-08 and sent on Mon 01-11. Not every limit order fills at once: in the rehearsal 22 of 25 purchases filled on 12-28 and the other 3 a session later; 19 of 25 sales filled on 01-11 and the other 6 on 01-12. With made-up prices these counts are only an example.
+  - *The computer must be awake* on Thu 12-24 from 12:45 to 13:00 (the market closes at 13:00) and from 16:15 to 17:35 ET.
+  - *If an alert says "no bars" or "decide missed":* `docker compose run --rm cli paper decide` the same day between 16:30 and 20:00 ET ([runbook](runbook.md)).
 
 ## Dashboard: research overview (2026-12-22): deployed 18:27 ET
 
@@ -1863,16 +1867,15 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
 
 ## The day of 2026-12-23
 
-- **PR #49 merged at 05:53 ET** (678defc), by the coordinating agent with the administrator override; all six checks green, no person reviewed it. It is not deployed: the services run a564773 since 05:28 ET. The permission to commit and merge for one night has ended.
+- **PR #49 merged at 05:53 ET** (678defc), by the coordinating agent with the administrator override; all six checks green, no person reviewed it. It is not deployed: the services run a564773 since 05:28 ET. The permission to commit and merge for one night has ended. The owner gave it again on 2026-12-23 at about 11:45 ET, until they say stop.
 - **Market open:** no alerts at 09:20 and 09:45 ET, all four sleeves ready.
 - **Decided at about 11:00 ET** by the coordinating agent, after the owner said "do what you think is best":
   - *Part of Yahoo's stored data is deleted; 108 files in `data/odd_ideas` stay until the `muni_new_year` trade has ended in January 2027.* The closed option studies, the script of the weak-close funds and the daily-close confirmation can't be run again from stored files; their results stay (list: backlog, "Yahoo's data").
-  - *Option quotes from DoltHub* may be used for rough checks only, never as the basis of a pass, because their source isn't stated.
+  - *Option quotes from DoltHub* may be used for rough checks only, never as the basis of a pass, because their source isn't stated. A quality check that day found consistent prices but thin coverage (backlog, "DoltHub").
   - *The rule that main tests must beat always holding the same positions stays* (SPEC §7.2).
 - **Shorting stays off.** One idea was looked at and closed without a run: a long-short reversal only in market panics. There are at most 86 separate holds, so even a gain of about 77 to 152 bps a hold after costs would reach t 2.5 only half the time, and about 3 to 40 can be expected. It is no cover against a falling market either (backlog).
+- **Also closed without a run:** small cash mergers, and eight flows with a known date (backlog). For one of the flows, the vesting of stock pay, the volume was checked too: 1.2% above a normal day where companies keep shares for the tax, 6.8% where shares are sold; 20% was needed to reopen it.
 - **SPACs** are the only new idea still open. The study is written, audited and corrected (`2026-12-23-spac-trust-value`), on hold until 2027-01-01. No past quote has been fetched.
-
-- **SPACs** are the only new idea still open. The draft study is on the branch `research/spac-study`, not merged, on hold until 2027-01-01. No past quote has been fetched.
 
 ## A fixed second for the intraday polls (2026-12-23): built, not merged, not deployed
 
