@@ -32,8 +32,7 @@
   The budget is notional, it runs on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high.
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.356 since 2026-12-22),
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
-- Written, not run yet: overnight gaps with and without a filing (`docs/journal.md`, "Waiting"). **HOLD: `filing-gaps` must not run before 2027-01-01,** and its script refuses: its sample could still earn a research pass,
-  and running it earlier uses it up. Insider purchases are closed since 2026-12-23, with their second sample unused. Plan: `docs/roadmap.md`, "Waiting".
+- Written, not run yet: only one reading of the two model shadows, on 2028-01-10 (`docs/journal.md`, "Waiting"). Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
 - Open question: what our own orders cost (paper fills can't tell, they are simulated and since 2026-12-23 never change a cost; `wf costs calibrate` only compares them, from 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
   `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
 - News dataset (2026-12-20): `wf news fetch|status`, `data/news/` (point-in-time by `created_at`,
@@ -138,6 +137,7 @@ One item a batch of studies, with the registry's trial count after it (a lower b
 - 2026-12-23, 04:00 ET: insider purchases at real quotes: stop, the idea is closed. 31.7 bps before costs, 28.3 of costs, 1.1 more than SPY after them (17.1 needed). No main test in January; `insider-same-day` and `insider-forward` are closed without a look. Rules committed before the run. Registry trial count 32,445.
 - 2026-12-23, 04:01 ET: the day's losers in the last half hour: both versions falsified. The ten worst +1.6 bps before 5.8 of costs, the two worst +0.7; the gate was 5. Rules committed before the run. Registry trial count 32,447.
 - 2026-12-23, 04:17 ET: SPY's last half hour after negative dealer gamma: closed. +0.80 bps before 2 of costs (t 0.80), purchases alone -2.37 after costs; the published effect (6.63% of the day's move) is ruled out for these funds, 95% range -1.6 to 5.2%. Rules committed before the run. Registry trial count 32,452.
+- 2026-12-23, 05:23 ET: filing gaps, costs only: stop, closed without running the study. Rule A's average round trip at real quotes is 29.9 bps (SE 0.53, 2,832 events, 18 without a quote), 15 were allowed; large companies 13.3, mid 18.6, small 37.8. No return computed. Rule committed before the run (57a128d). No trials: the count stays 32,452.
 
 The sections below are the build log, oldest first.
 
@@ -1807,9 +1807,9 @@ The services and the agent's image were rebuilt; `uv sync` and `uv run wf agent 
   In the runner the job that needs it is the universe refresh on a month's last session (next: Thu 2026-12-31): it asks for new daily bars of some 6,800 symbols, rewrites the file of each that still trades and then reads them all. At the 0.12 s a file seen on 2026-12-22 that is up to about 12 minutes of writing, until now without a beat.
 - **Record of the model shadows:** each evening adds a line to `predictions.log.jsonl` with version, code hash and checksums, and never rewrites another version's sessions.
 - **New rules written, not run** (the insider look was closed unread at 04:00 ET the same night): one reading of the two model shadows in January 2028 (2026-12-23-model-shadows-reading) and one look at insider purchases on later days in January 2029 (2026-12-23-insider-forward). The minute bars for the last half hour were complete at 03:02 ET, before any return was computed.
-- **Plan for January's 10 points** (roadmap, "Next", 3): eleven known effects were ranked by their chance to pass a main test; on the assumptions used, none is above 10% (backlog, "Which known effect deserves a main test in January 2027?"). The filing gaps get a check of their costs first, which stops them above 15 bps a round trip and reads no returns. It is committed (57a128d) and has not run yet.
+- **Plan for January's 10 points** (roadmap, "Next", 3): eleven known effects were ranked by their chance to pass a main test; on the assumptions used, none is above 10% (backlog, "Which known effect deserves a main test in January 2027?"). The filing gaps get a check of their costs first, which stops them above 15 bps a round trip and reads no returns. It was committed (57a128d) before its run, which said stop at 05:23 ET.
 
-**After PR #47** (built and studied later that night, not merged yet):
+**After PR #47** (built and studied later that night, merged as PR #48, a564773, 05:25 ET, again with the administrator override; all six checks green, no person reviewed it):
 - **The retrainer has a heartbeat too** (built 2026-12-23): before, a hung job there was seen by nobody. It beats every minute, and during a job after each request, file, company, symbol or training window. Docker's check and the dashboard show it. The daily review (17:30 ET) warns if the last beat is more than 15 minutes old, so a job that hangs in the evening or at night shows in Docker after about five minutes but is reported only at the next review.
   A job's beats stop after `retrain.job_minutes` (snapshot and refresh 2 hours, retraining 12). Nothing restarts or stops a job because of its heartbeat. The retrainer's fresh beat now also keeps programs on Windows from downloading into the shared data folder. After a sleep, the review waits up to 90 seconds for its first new beat.
 - **Four studies run and closed:** the volatility gate on the corrected list, insider purchases at real quotes, the day's losers in the last half hour, and dealer gamma. Numbers: "Research log" above. A fifth, `2026-12-23-insider-forward`, was closed unread because the insider check said stop.
@@ -1842,7 +1842,21 @@ SPEC §12.6; set-up and restore: [`runbook.md`](runbook.md); code: `walkforward/
 ## Paper fills against the simulation (2026-12-23, night): built, not deployed
 
 - **Costs can't be lowered by paper fills any more.** The broker simulates them. Checked on a copy of the order databases with the old code: at 200 marketable fills (81 on 2026-12-22) a month's last evening job, or `wf costs calibrate` at any time, would have written `data/costs/calibrated.yaml`. For the 14 ETFs of `orb_probe` the 81 fills so far give 0.7 to 1.9 bps a side instead of 4 (SPY 1.23), in every backtest, replay and strategy shadow: 170 of 172 strategy configs, those with cost tables by liquidity too. The labels of the models use the flat 4 bps and would not have changed. No such file exists.
-- **Now:** the fills are compared monthly, with an alert where they are worse than the model. A cost table counts only with `source: sip_quotes` or `live_fills` and `approved_by`; nothing in the code writes one (SPEC §3.3). A mistake in an approved table stops the commands that count with costs, but never the emergency commands; the runner then alerts and only closes positions, the retrainer trains nothing (SPEC §3.3). An ignored table is reported when the runner starts.
+- **Now:** the fills are compared monthly, with an alert where they are worse than the model. A cost table counts only with `source: sip_quotes` or `live_fills` and `approved_by`; nothing in the code writes one (SPEC §3.3). A mistake in an approved table stops the program (changed in the next section). An ignored table is reported when the runner starts.
 - **The research agent uses no cost table:** it could write one into its own `data/` folder. Its image and its launcher say `WF_AUTHOR=agent`, and `data/costs/` is a protected path. The agent's image and `agent/settings.json` (`wf agent settings`) must be renewed for this.
 - **Stops:** the daily summary measured `orb_probe`'s stop exits from the decision price, so the market's way to the stop counted as slippage. They count from the stop price now, as in the cost report.
 - **Equity:** the paper account was valued at 16:30 at after-hours prices, its replay at the close. The comparison now uses the official close and shows the broker's figure beside it (SPEC §8.2). Old rows are not rewritten, so the gap can jump once on the first new evening. The loss limit, risk checks and promotion gates still use the broker's figure.
+
+## A broken cost table and the emergency commands (2026-12-23, night): built, not merged, waiting for the owner
+
+Commits 069642b, 03d99f9 and 3b87cfe on `research/night-1223f`, not part of PR #48. They change protected live code. Rules: SPEC §3.3; what to do: [`runbook.md`](runbook.md), `cost table broken`.
+
+- **Why:** a mistake in an approved cost table stopped every command that loads the settings, `paper halt` and `paper flatten` too.
+- **Now** the emergency commands, `paper check`, `health`, the collector, the backups and the data refresh go on without the table. Commands that count with costs still stop.
+- **The runner opens no positions.** It starts with the default costs and a critical alert, and refuses every order that adds to a position or turns it around. Exits, stops and the kill switch work. The ban also holds after a change of champion and for an order sent again.
+- **Limits:**
+  - Entries that Alpaca has already accepted stay working. `paper halt` cancels them, but also every other open order, protective stops included, and no exits are sent until `paper resume --all`.
+  - An entry that got no answer isn't sent again. That is a warning and doesn't halt the sleeve, also not after the close.
+  - Sleeves that rotate sell without buying and drift into cash.
+  - No challenger is judged or promoted; the champion can still be demoted. The retrainer trains nothing.
+  - After the file is corrected or moved away, the runner and the retrainer must be restarted.

@@ -1,8 +1,8 @@
 # 2026-12-22: overnight gaps with a non-earnings 8-K, and gaps without any filing
 
-**HOLD (added 2026-12-22): don't run this before 2027-01-01.** Its sample has not been looked at, so it could still earn a research pass (SPEC §7.2); running it earlier uses it up. Rule A may become a main test for 10 points in January 2027, one attempt, under the conditions of the amendment. The rules below are unchanged. Since 2026-12-23 a cost-only check comes first (amendment at the end).
+**Status (2026-12-23): closed on its costs, the study was not run.** The cost-only check of rule A found an average round trip of 29.9 bps; above 15 meant stop. This study has computed no return of these events. The result is at the end; the rules before it are as they were committed.
 
-**Not run yet.** No return of these events has been computed.
+*Outdated by this:* the HOLD of 2026-12-22 ("don't run this before 2027-01-01"). There is nothing left to wait for: the study isn't run at all, in January or later, without a new entry.
 
 **Question.** A stock opens far from its last close. If the company told the SEC something overnight, does the move go on? If nobody filed anything, does it come back? By enough to pay for the trade?
 
@@ -94,7 +94,7 @@ Script: `scripts/2026-12-22-filing-gaps.py`, from the main checkout: `check`, `c
 
 ## Amendment 2026-12-23, 03:28 ET: a cost-only check of rule A first
 
-**Not run yet.** No cost at real quotes was seen when this was written. Rules A to D above are unchanged.
+No cost at real quotes was seen when this was written. Rules A to D above are unchanged.
 
 **January's plan is now:** the insider check, then the cost-only check; if both say stop, spend nothing and keep the reserve. (`insider-real-costs` is the insider check. If it says go, insiders get the points first. **It said stop on 2026-12-23,** so only this cost-only check is left.)
 
@@ -130,3 +130,35 @@ It therefore covers **both halves of the companies**, reserved ones too, and use
 - *Calls:* none if this study's own `fetch` has finished; its stored quotes at 09:35 are reused. Otherwise 1,444 (one a morning) plus one for each stock without a quote in the first five seconds and some second pages: about 1,700 to 2,000 (a guess), 19 to 22 minutes at 90 a minute.
 - `fetch` stops itself at 08:40 ET on weekdays (until 16:30) and during the nightly snapshot (01:40 to 02:30). It keeps finished months and goes on from there. It writes only to `data/filing_gaps_costs`.
 - Before 2027 this doesn't break the hold, which protects returns.
+
+## Result of the cost-only check (run once, 2026-12-23, 05:23 ET)
+
+**Stop: too expensive.** The average round trip is 29.9 bps, twice the line of 15. So rule A gets no main test in January.
+
+| 2,832 events, 1,444 mornings, 122 months | bps |
+|---|---|
+| **Average round trip** (decides; line: 15) | **29.9** (standard error 0.53) |
+| - buying at the ask, measured | 21.6 |
+| - selling in the closing auction, from the table | 8.2 |
+| Median | 22.7 |
+| Average by morning | 28.8 |
+| At 2x costs | 59.7 |
+| Large / mid / small companies | 13.3 / 18.6 / 37.8 |
+| Lowest and highest year | 22.0 (2016) / 35.2 (2025) |
+| With the missing ones at the worst price | 31.3 |
+
+- *Missing:* 18 events (0.6%) had no valid quote within a minute; more than 10% would have made the check unusable. 2020 lacks most, 2.2%.
+- *Not close:* 20 bps had been guessed. No year is under 15, and neither is the median.
+- *With the assumptions of the table above* the expected t is about -2.2 at a gain of 12 bps and -1.2 at 20. To stay above zero at 2x costs, a trade would have to gain about 60 bps.
+
+**Large companies alone cost 13.3 bps, under the line. That doesn't save the rule.** The line was set for all events. Choosing the cheap group now is choosing after the fact. It also has only 257 events in ten years: at 3.5% of noise a trade they would have to gain about 75 bps to reach t 2.83 (worked out afterwards). It needs a new entry with its own sample.
+
+**What was looked at, exactly**
+- The study's own download had finished that night. For all groups, reserved companies included, it stored the quote at 09:35 and the minute bars of 09:30 to 09:33. The check took rule A's quotes from there, kept only the half-spread, and didn't open the bars.
+- 1,370 of the 2,832 events are of reserved companies (SPEC §9.4). Their prices were fetched, and their costs are part of the figures above. **This study computed no return for any event, reserved or not.** So the returns of the reserved half are unread in this study, but its costs are known now.
+- No trial was logged.
+
+**What follows**
+- Rule A stays unread. It reopens with trading at about 15 bps a round trip or less, or with a published gain, for a trade like this one, above about 60 bps.
+- The check covers rule A only. C buys the same events and pays the same to enter. The costs of B and D were not measured. They are closed with A as a decision, not as a result: 3% was their chance when written, and B started with evidence against it.
+- The study's script refuses only until 2027-01-01. After that date nothing but this entry stops it.

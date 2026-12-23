@@ -10,7 +10,7 @@ what works, waits and failed. Results are after costs unless marked gross, and e
 `python -m walkforward.docs_check` finds studies missing here.
 
 **Commit before running** (since 2026-12-22): a study's entry, with its rules, and its script are committed before the study runs, so git can show that the rules came first. Earlier entries mostly can't show it: for 22 studies of 2026-12-22
-the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. The waiting studies meet the rule: `model-shadows-reading` was committed in 39be4ef (made stricter in c866a58, its chances corrected in 41882a8), before its first counted day; `filing-gaps` in 70a1014, with its cost-only check in 57a128d. Already run, and committed before their runs: `expiry-morning` (43114ff), `ml-small-caps` (1689f20), `dealer-gamma` (a94f17c, its coverage before any return in 34c526b), `insider-real-costs` and `volatility-gate-clean-list` (b9b195e) and `last-half-hour` (70a1014, with a dated amendment in b9b195e and its data coverage, before any return, in 0585e5e). `insider-forward` was committed in 210cee8 (tightened in b428393) before the check that closed it.
+the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. The one waiting study meets the rule: `model-shadows-reading` was committed in 39be4ef (made stricter in c866a58, its chances corrected in 41882a8), before its first counted day. `filing-gaps` was committed in 70a1014 and the cost-only check that closed it in 57a128d. Already run, and committed before their runs: `expiry-morning` (43114ff), `ml-small-caps` (1689f20), `dealer-gamma` (a94f17c, its coverage before any return in 34c526b), `insider-real-costs` and `volatility-gate-clean-list` (b9b195e) and `last-half-hour` (70a1014, with a dated amendment in b9b195e and its data coverage, before any return, in 0585e5e). `insider-forward` was committed in 210cee8 (tightened in b428393) before the check that closed it.
 
 **Declare the main test** (SPEC §7.2; possible from 2027-01-01). A study that wants a *research pass* holds exactly one block like this in its entry. Everything else in a study is exploration and can at most be a lead.
 
@@ -47,7 +47,7 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 |---|---|---|---|---|---|
 | Reversal (champion) | | `vol-scaled-reversal` | `regime-filters` (its lead failed the re-test `volatility-gate-clean-list`), `delayed-reversal-entry`, `sells-first-rebalance`, `staggered-reversal`, `residual-reversal`, `volume-reversal`, `reversal-overlay`, `small-cap-reversal`, `champion-at-the-close`, `volatility-gate-clean-list` | | |
 | Our models | | `cost-edge` | `lgbm-daily`, `close-horizon`, `scaled-exit-label`, `sector-relative`, `etf-intraday`, `intraday-costs`, `passive-orders`, `ml-small-caps` | `model-shadows-reading` | |
-| Within the day | | `relative-gaps` | `opening-gaps`, `intraday-momentum`, `big-move-close`, `tug-of-war`, `intraday-aggressive`, `nasdaq-breakout`, `breakout-follow-up`, `six-intraday-ideas`, `first-half-hour`, `lead-lag`, `insider-real-costs`, `last-half-hour` | `filing-gaps` | `stocks-in-play`, `insider-same-day`, `insider-forward` |
+| Within the day | | `relative-gaps` | `opening-gaps`, `intraday-momentum`, `big-move-close`, `tug-of-war`, `intraday-aggressive`, `nasdaq-breakout`, `breakout-follow-up`, `six-intraday-ideas`, `first-half-hour`, `lead-lag`, `insider-real-costs`, `last-half-hour` | | `stocks-in-play`, `insider-same-day`, `insider-forward`, `filing-gaps` |
 | Overnight | | | `overnight-persistence`, `bitcoin-etf-nights` | | |
 | Funds, daily or weekly | | `yesterdays-losers`, `losers-in-the-auction` | `frequent-etf-rules`, `weak-close-etfs` | | |
 | Stocks over days, events | | | `insider-purchases` (its lead was closed by `insider-real-costs`), `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | | |
@@ -59,13 +59,13 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 ### Every study
 
-**Waiting or running** (rules written, no result yet). **HOLD: `filing-gaps` must not run before 2027-01-01** (reason at the top of its entry; the script refuses). `model-shadows-reading` is a fixed reading of later days, in January 2028.
+**Waiting or running** (rules written, no result yet). Only one is left, a fixed reading of later days in January 2028.
 - 2026-12-23 [do the two model shadows still rank stocks?](research_journal/2026-12-23-model-shadows-reading.md): one reading of the 15- and 30-minute shadows' ranking before costs, over the 252 sessions from
   2026-12-24, one look on 2028-01-10. Bar: t of at least 2.0 each, one value a day. No claim about money, no promotion; the daily figures on the dashboard are not evidence.
-- 2026-12-22 [overnight gaps with and without a filing](research_journal/2026-12-22-filing-gaps.md): gap-ups with a non-earnings 8-K, bought at 09:35 and held to the close or five
-  sessions, gap-downs without any filing, and an aggressive version with the two largest gap-ups. Real quotes at the purchase. **HOLD until 2027-01-01.** A cost-only check of its rule A comes first (amendment of 2026-12-23, reads no returns, may run before).
 
 **Shelved, not run** (ruled out by its costs, or closed by another study's result, before any return was looked at; neither waiting nor finished):
+- 2026-12-22 [overnight gaps with and without a filing](research_journal/2026-12-22-filing-gaps.md): closed on its costs, no return computed, no trials. Rule A (gap-ups with a non-earnings 8-K, bought at 09:35) costs 29.9 bps a round trip, measured on all 2,832 events; above 15 meant stop.
+  Large companies alone cost 13.3, but picking them now is choosing after the fact and needs a new entry with its own sample.
 - 2026-12-23 [insider purchases on later days](research_journal/2026-12-23-insider-forward.md): closed unread by its own first condition, because `insider-real-costs` said stop. There is no look in January 2029.
 - 2026-12-22 [insider purchases, open to close](research_journal/2026-12-22-insider-same-day.md): closed for the same reason. Its second sample of 1,692 events stays unmeasured and gets no main test in January.
 - 2026-12-23 [opening-range breakouts in "stocks in play"](research_journal/2026-12-23-stocks-in-play.md): a published day trade in the 20 stocks with the most unusual opening volume. Closed without a run on measured cost, no trials: published edge 7.9 bps a trade
