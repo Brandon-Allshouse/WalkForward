@@ -30,6 +30,7 @@ from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
+import pyarrow.parquet as pq  # type: ignore[import-untyped]
 from alpaca.data.enums import DataFeed
 from alpaca.data.live import StockDataStream
 
@@ -114,7 +115,7 @@ class Integrity:
     session: date
     coverage: dict[str, float] = field(default_factory=dict)  # recorded bars / historical bars
     missing: list[str] = field(default_factory=list)  # symbols with nothing recorded
-    quotes: int = 0
+    quotes: int = 0  # stored rows, repeated timestamps included
 
     def gaps(self, min_coverage: float) -> list[str]:
         return sorted(s for s, c in self.coverage.items() if c < min_coverage)
@@ -175,12 +176,20 @@ class Collector:
             self._quotes.append(quote)
 
     def poll(self) -> int:
-        """Fetch new complete bars for the polled symbols; returns how many were recorded."""
+        """Fetch new complete bars for the polled symbols; returns how many were recorded.
+
+        Per symbol only bars later than its last recorded one count. So asking from the earliest of
+        those last bars finds the same bars as asking for the whole session, however late one arrives.
+        With no bar of today yet for some symbol (first poll, restart) that is the whole session.
+        """
         if self.live is None or not self.plan.polled:
             return 0
         now = self.now()
         session = now.astimezone(NY).date()
-        bars = self.live.session_bars(list(self.plan.polled), session, now)
+        lasts = [self._last_polled.get(s) for s in self.plan.polled]
+        known = [t for t in lasts if t is not None]
+        since = min(known) if len(known) == len(lasts) else None
+        bars = self.live.session_bars(list(self.plan.polled), session, now, since=since)
         rows = []
         stamps = pd.DatetimeIndex(bars.index.get_level_values("timestamp"))
         symbols = bars.index.get_level_values("symbol").astype(str)
@@ -225,13 +234,22 @@ class Collector:
             ["symbol", "timestamp"]
         )
 
+    def recorded_quotes(self, session: date) -> int:
+        """Quotes stored for `session`, from the Parquet footers (the data itself is not read).
+
+        Counts every stored row: quotes of one symbol with the same timestamp all count, while
+        `read` keeps the first of them.
+        """
+        files = (self.root / "quotes" / f"date={session}").glob("symbol=*/*.parquet")
+        return sum(pq.read_metadata(f).num_rows for f in files)
+
     # ---------------------------------------------------------------- end of day
     def integrity(self, session: date) -> Integrity:
         """Fetch the session's historical IEX bars and compare what we recorded against them."""
         symbols = list(self.plan.streamed + self.plan.polled) or list(self.system.universe.core)
         hist = self.ctx.cache.get_bars(symbols, session, session, Timeframe.MIN1, feed=Feed.IEX)
         recorded = self.read("bars", session)
-        out = Integrity(session, quotes=len(self.read("quotes", session)))
+        out = Integrity(session, quotes=self.recorded_quotes(session))
         counts = recorded.groupby("symbol").size() if not recorded.empty else pd.Series(dtype=int)
         expected = hist.groupby(level="symbol").size() if not hist.empty else pd.Series(dtype=int)
         for symbol in symbols:

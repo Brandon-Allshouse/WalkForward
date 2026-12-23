@@ -31,6 +31,7 @@ from walkforward.live.brokers.sim import SimLiveBroker
 from walkforward.live.champion import Review
 from walkforward.live.guards import ModeGuardError
 from walkforward.live.promotion import SWING, ChampionState, Track, Verdict
+from walkforward.live.runner import LAST_TICK_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler, guarded
 from walkforward.monitoring.alerts import Alerter, FileSink
 from walkforward.secrets import Secrets
@@ -217,6 +218,15 @@ def test_schedule_and_guarded_jobs(svc) -> None:  # type: ignore[no-untyped-def]
     decide = sched.get_job("decide").trigger
     assert "hour='16'" in str(decide)
     assert "minute='20'" in str(decide)
+    grace = {j.id: j.misfire_grace_time for j in sched.get_jobs()}
+    assert grace == {
+        "submit": 7 * 60,  # 09:20 to 09:27, never later
+        "decide": 220 * 60,  # the evening jobs: to 20:00
+        "eod": 210 * 60,
+        "review": 150 * 60,
+        "digest": 3600,
+        **dict.fromkeys(("warm_up", "fill_check", "intraday", "heartbeat"), 120),
+    }
 
     def broken() -> None:
         raise ValueError("bad")
@@ -478,3 +488,184 @@ def test_one_sleeves_error_does_not_cost_the_others_their_turn(svc, monkeypatch)
         assert title in text
     assert "bad end of day: failed" in service.end_of_day()
     service.sleeves.remove(bad)
+
+
+def test_which_missed_jobs_matter(svc) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc
+    day, holiday, saturday = date(2016, 6, 29), date(2016, 7, 4), date(2016, 7, 2)
+    assert service.missed_matters("submit", utc(day, 9, 20))
+    assert not service.missed_matters("submit", utc(holiday, 9, 20))
+    assert service.missed_matters("intraday", utc(day, 9, 30))
+    assert not service.missed_matters("intraday", utc(day, 16, 0))  # polls behind the evening jobs
+    assert not service.missed_matters("heartbeat", utc(day, 10, 0))
+    assert service.missed_matters("digest", utc(saturday, 6, 0))
+
+
+def test_a_missed_decision_and_end_of_day_are_alerted_at_startup(svc) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    day = date(2016, 6, 29)
+
+    def titles() -> list[str]:
+        service.check_missed_today()
+        found = [json.loads(line)["title"] for line in alerts(service).splitlines()]
+        (service.paper.logs_dir / "alerts.log").write_text("", encoding="utf-8")
+        return [t for t in found if t.startswith("no ")]
+
+    at(clock, broker, utc(day, 16, 19))
+    assert titles() == []  # not due yet
+    at(clock, broker, utc(day, 16, 25))
+    assert titles() == ["no decision for 2016-06-29"]
+    at(clock, broker, utc(day, 18, 0))
+    assert titles() == ["no decision for 2016-06-29", "no end of day for 2016-06-29"]
+    sleeve = service.sleeves[0]
+    sleeve.cfg = sleeve.cfg.model_copy(update={"start": date(2016, 6, 30)})
+    assert titles() == []  # the only sleeve starts tomorrow and missed nothing
+    sleeve.cfg = sleeve.cfg.model_copy(update={"start": date(2016, 6, 1)})
+    service.decide()
+    assert titles() == ["no end of day for 2016-06-29"]
+    service.sleeves[0].end_of_day(day)  # no record file yet, as right after this change: the sleeve's log
+    assert titles() == []
+    service.end_of_day(date(2016, 6, 28))
+    assert titles() == ["no end of day for 2016-06-29"]
+    service.end_of_day()
+    service.end_of_day(date(2016, 6, 27))  # an older one run by hand doesn't undo that
+    assert titles() == []
+    at(clock, broker, utc(date(2016, 6, 30), 18, 0))
+    service.sleeves[0].halt("test")  # a halted sleeve doesn't decide; that was alerted already
+    assert titles() == ["no end of day for 2016-06-30"]
+    at(clock, broker, utc(date(2016, 7, 4), 18, 0))
+    assert titles() == []  # a holiday
+
+
+def test_end_of_day_steps_are_timed(svc, caplog) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    caplog.set_level("INFO", logger="walkforward.live.scheduler")
+    service.startup()
+    at(clock, broker, utc(date(2016, 6, 29), 16, 30))
+    service.end_of_day()
+    for step in ("bh end of day", "bh tracking", "bh parity", "bh_shadow", "promotion", "costs"):
+        assert f"end of day, {step}: " in caplog.text
+
+
+def _titles(service) -> list[str]:  # type: ignore[no-untyped-def]
+    return [json.loads(line)["title"] for line in alerts(service).splitlines()]
+
+
+def test_orders_left_by_an_outage_are_alerted_at_startup(svc) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    at(clock, broker, utc(date(2016, 6, 29), 16, 20))
+    service.decide()
+    day = date(2016, 6, 30)
+    at(clock, broker, utc(day, 9, 10))  # before the orders are due
+    service.check_missed_today()
+    assert f"orders not sent for {day}" not in _titles(service)
+    at(clock, broker, utc(day, 9, 40))
+    service.check_missed_today()
+    assert _titles(service).count(f"orders not sent for {day}") == 1
+    assert f"no fill check for {day}" not in _titles(service)  # nothing was sent, so nothing is working
+    sleeve = service.daily()[0]
+    order = next(o for o in sleeve.oms.orders(open_only=True))
+    with sleeve.oms._tx() as con:
+        con.execute("UPDATE orders SET state='submitted' WHERE client_order_id=?", (order.client_order_id,))
+    at(clock, broker, utc(day, 10, 0))
+    service.check_missed_today()
+    assert f"no fill check for {day}" in _titles(service)
+    before = len(_titles(service))
+    for s in service.daily():
+        s.stop_file = lambda: Path("STOP")
+    service.check_missed_today()
+    assert len(_titles(service)) == before  # stopped sleeves send nothing by design
+
+
+def test_a_sleeve_that_starts_later_misses_no_end_of_day(svc) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    day = date(2016, 6, 29)
+    for s in service.sleeves:
+        s.cfg = s.cfg.model_copy(update={"start": date(2016, 6, 30)})
+    at(clock, broker, utc(day, 19, 45))
+    service.check_missed_today()
+    assert f"no end of day for {day}" not in _titles(service)
+
+
+@pytest.mark.parametrize("content", ["", "\0" * 60, "{}", "[]"])
+def test_a_damaged_end_of_day_record_is_replaced(svc, content) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    day = date(2016, 6, 29)
+    at(clock, broker, utc(day, 18, 0))
+    path = service._eod_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    service.check_missed_today()
+    assert f"no end of day for {day}" in _titles(service)
+    service._record_eod(day)
+    assert json.loads(path.read_text(encoding="utf-8"))["session"] == day.isoformat()
+
+
+def test_a_failing_check_does_not_stop_the_service(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc
+    monkeypatch.setattr(service, "is_session", lambda: 1 / 0)
+    service.check_missed_today()
+    assert "check for missed jobs failed" in _titles(service)
+
+
+def _by_hand(service, clock, broker) -> dict[str, bool]:  # type: ignore[no-untyped-def]
+    """`wf paper decide`: its own service on the same order database."""
+    other = PaperService(
+        service.system, KEYS, service.ctx, service.alerter, now=clock,
+        broker_factory=lambda k, s: broker, environ={}, root=service.paper.state_dir,
+    )  # fmt: skip
+    try:
+        return other.decide_late()
+    finally:
+        other.close()
+
+
+def _orders(service) -> list[tuple[str, str, str]]:  # type: ignore[no-untyped-def]
+    return [(o.client_order_id, o.symbol, o.state.value) for o in service.sleeves[0].oms.orders()]
+
+
+def test_a_second_try_keeps_the_orders_of_a_decision_that_broke_off(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    day = date(2016, 6, 29)
+    at(clock, broker, utc(day, 16, 20))
+    oms = type(service.sleeves[0].oms)
+    set_value = oms.set_value
+
+    def broken(self, key: str, value: object) -> None:  # type: ignore[no-untyped-def]
+        if key == LAST_TICK_KEY:
+            raise OSError("disk I/O error")
+        set_value(self, key, value)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(oms, "set_value", broken)
+        service.decide()
+    before = _orders(service)
+    assert [(s, state) for _, s, state in before] == [("SPY", "new")]
+    assert service._undecided(day) == ["bh"]
+    at(clock, broker, utc(day, 17, 0))
+    assert _by_hand(service, clock, broker) == {"bh": True}
+    assert _orders(service) == before  # not cancelled, not doubled
+
+
+def test_a_decision_by_hand_during_the_scheduled_one_keeps_the_orders(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    day = date(2016, 6, 29)
+    at(clock, broker, utc(day, 16, 31))
+    sleeve = service.sleeves[0]
+    view = sleeve.account_view
+    meanwhile = []
+
+    def slow():  # type: ignore[no-untyped-def]
+        monkeypatch.setattr(sleeve, "account_view", view)
+        meanwhile.append(_by_hand(service, clock, broker))
+        return view()
+
+    monkeypatch.setattr(sleeve, "account_view", slow)
+    service.decide()
+    assert meanwhile == [{"bh": True}]
+    assert [(s, state) for _, s, state in _orders(service)] == [("SPY", "new")]

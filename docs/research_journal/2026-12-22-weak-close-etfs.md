@@ -4,6 +4,8 @@
 
 ## Pre-registration (written 2026-12-22 14:35:08 ET, run at 14:35:33, before any IBS value or return was computed)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 25 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **Known when written.** The pattern is widely published (from about 2010 on, mostly on data before that), so all of the main sample is after publication. A close relative, RSI(2) on the core ETFs,
 was one of the first baselines here: Sharpe 0.20 over 2016-2026 and 0.01 walk-forward, bought at the *next open* and with higher assumed costs. No IBS rule was ever run here.
 

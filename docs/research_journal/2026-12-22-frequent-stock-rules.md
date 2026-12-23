@@ -85,7 +85,7 @@ A better number in a contrast is a lead at most.
 ## Commands (main checkout as working directory)
 
 ```
-S=.claude/worktrees/sameday/docs/research_journal/scripts/2026-12-22-frequent-stock-rules.py
+S=docs/research_journal/scripts/2026-12-22-frequent-stock-rules.py
 uv run --no-sync python $S check           # made-up data, seconds
 uv run --no-sync python $S count           # 2 minutes, 2.2 GB; no returns
 uv run --no-sync python $S study [run id]  # registers nine trials; was run once

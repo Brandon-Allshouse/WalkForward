@@ -253,7 +253,7 @@ Definitions (shown in every report): returns are daily (equity at each session's
 
 ### 7.2 Robustness checks
 - **Cost stress:** 2× costs must still be profitable.
-- **Deflated Sharpe ratio:** uses the **global trial count** from the registry. Implement it.
+- **Deflated Sharpe ratio:** uses the **global trial count** from the registry. Implement it. *State on 2026-12-22: with 27,335 counted trials, whose annual Sharpes have a standard deviation of 1.74, luck alone would give a best Sharpe of about 7.1, and the check asks for 95% certainty of being above that. No realistic strategy can pass, so failing it says little; it errs on the strict side. It is only a label in reports and the dashboard: neither the holdout evaluator nor the promotion reads it.* **Approved by the owner on 2026-12-22, not built yet** ([proposal](multiple_testing_proposal.md)): each study names one main test before it runs and pays for it from a yearly error budget, at most a 10% chance of any false pass a year; the deflated Sharpe then stays as information only. Until that is built, the check above applies as described.
 - **Block bootstrap:** confidence intervals for Sharpe and drawdown.
 - **Random-entry benchmark:** must beat the 95th percentile of random entries with the same trade count and holding time.
 - **Delay test:** executing one bar later should degrade results gracefully. A collapse suggests lookahead.
@@ -268,12 +268,12 @@ Each check is a pass/fail/n.a. verdict against thresholds in `system.yaml` `rese
 
 ### 8.1 Setup
 - **Champion:** the current best strategy/model set, trading the **Alpaca paper account** (free, simulated $100k).
-- **Challengers (max 3):** run in **shadow mode**: the same live data goes through our simulated `Broker` with the calibrated cost model, producing forward P&L without placing orders. Implemented as a nightly replay of the forward period through the backtester on the strategy's live feed: the simulated broker is deterministic and causal, so this equals a bar-by-bar shadow, with research's own code.
+- **Challengers (max 6, `paper.max_challengers`; 3 until 2026-12-22):** run in **shadow mode**: the same live data goes through our simulated `Broker` with the calibrated cost model, producing forward P&L without placing orders. Implemented as a nightly replay of the forward period through the backtester on the strategy's live feed: the simulated broker is deterministic and causal, so this equals a bar-by-bar shadow, with research's own code.
 - **Sleeves:** each strategy that places paper orders is a *sleeve* with its **own Alpaca paper account** (keys `<PREFIX>_API_KEY/_SECRET_KEY`), its own order database and its own reconciliation, so sleeves never share positions. Besides the champion, an **intraday execution probe** (milestone 4: ORB on the core ETFs, second paper account) records real minute-level fills from the start, because costs decide short-horizon strategies; it is not a champion. A sleeve without keys runs as a shadow.
 - Same code path for both; only the broker differs.
 - **Model sleeve** (milestone 6 follow-up): a registered model traded live on its own paper account through the `live_model` strategy, which computes the model's features from the live window with the training code (`features/compute.py`, shared with the dataset builder; parity tested) and trades them with the model rules. Its first job is measuring stock execution costs, so its cost bar can be set below the research cost. Intraday warm-up history is adjusted for corporate actions as of the session being traded, as the training set is.
 - **Municipal New Year sleeve** (`muni_new_year`, 2026-12-22): 25 municipal closed-end funds on the $1,000 `ALPACA_WEEK` account, bought at the open with four sessions left in the year, sold at the open after January's fifth close, cash otherwise. It collects data once a year; it is not a champion or a challenger. It is the only sleeve with a holding exception (§4). A purchase left unsent by an outage is dropped at the open; the next close decides whether it is still in time.
-- **Model challengers** (`paper.model_shadows`, milestone 6): a registered model version on forward data. Each evening its features are computed for the recent sessions by the training dataset code (parity by construction, and tested), predicted with the saved model, and scored once labels are known: forward IC and the research trade simulation at 1x/1.5x/2x costs. They are not replayed through the event engine (it can't hold a 350-stock minute universe); the panel simulation is how research judged them. Shadows plus model shadows: at most `paper.max_challengers` (3). Model shadows and the model sleeve name an exact version in `configs/`; a retrained version is used only once it is written there. (`latest:<config name>` still resolves to the newest version, but no config uses it.)
+- **Model challengers** (`paper.model_shadows`, milestone 6): a registered model version on forward data. Each evening its features are computed for the recent sessions by the training dataset code (parity by construction, and tested), predicted with the saved model, and scored once labels are known: forward IC and the research trade simulation at 1x/1.5x/2x costs. They are not replayed through the event engine (it can't hold a 350-stock minute universe); the panel simulation is how research judged them. Shadows plus model shadows: at most `paper.max_challengers` (6). Model shadows and the model sleeve name an exact version in `configs/`; a retrained version is used only once it is written there. (`latest:<config name>` still resolves to the newest version, but no config uses it.)
 
 ### 8.2 Live runner
 - Market hours loop on minute bars for the intraday sleeves; daily sleeves act at configured times (`paper.decision_time` 16:20 ET, `paper.submit_time` 09:20 ET the next session).
@@ -295,6 +295,8 @@ The champion is **demoted** (to the previous champion, or to cash) if forward re
 
 Every promotion and demotion is logged, journaled and alerted.
 
+*Approved on 2026-12-22, not built yet* ([proposal](multiple_testing_proposal.md)): promotion only on fixed check dates, and only for strategies that have passed a study. Today's rule:
+
 *Implementation (milestone 6, `live/promotion.py`, `live/champion.py`, `paper.promotion`):* checked every evening after the shadows. Confidence is a paired block bootstrap of the sessions both have; "within the range its backtest predicted" is the 5th–95th percentile band of block-bootstrapped backtest Sharpe over the same number of sessions; the demotion floor is the 5th percentile of bootstrapped backtest return over the same number of sessions (judged after 10 sessions), or a 15% drawdown. A champion is judged only on equity and sales since it became champion, so it doesn't answer for its predecessor. A promoted strategy takes over the champion sleeve in place (positions carry over and are rebalanced by its first decision); a demotion falls back to the previous champion, else to the `cash` strategy (sells everything at the next open). The current champion persists in `data/live/champion.yaml`. Model challengers that pass are alerted as eligible; trading one needs a live model sleeve (a later milestone).
 
 ---
@@ -306,13 +308,13 @@ A scheduled Claude Code session that acts as the research team. It proposes; det
 ### 9.1 Cadence (configurable)
 The LLM is used only where it adds something code can't: forming hypotheses and writing new code. Everything routine is deterministic Python and costs nothing.
 - **Daily, after close: no LLM.** A Python job (`wf review daily`) checks logs and metrics, flags anomalies (data gaps, unusual slippage, model drift, P&L outside expected range) with fixed rules, sends the alert summary, and appends a templated entry to the journal.
-- **Weekly, at the weekend: the only scheduled LLM run** (the research session in 9.2). *As configured: twice a week, Wednesday and Sunday 20:00 ET (`agent.weekday`, `agent.hour`).*
+- **Weekly, at the weekend: the only scheduled LLM run** (the research session in 9.2). *As deployed: Wednesday and Sunday 20:00 ET. Built on 2026-12-22, waiting for merge and deployment: four evenings a week, Sunday, Monday, Wednesday and Thursday 20:00 ET (`agent.weekday`, `agent.hour`); Monday's session audits earlier results.*
 - **Event-triggered (rare):** an extra LLM session only if the champion is demoted or the daily review raises a critical anomaly. It counts against the monthly budget (9.5) and is skipped if the budget is used up. *Not automatic yet: nothing starts it; a person can (`wf agent run --mode triage`).*
 - **Deterministic retraining (no LLM):** monthly refit (`retrain.weekday`) of existing models on a rolling window with fixed hyperparameters, skipped while the newest version already has the newest training window (windows move every `test_months`). A new version is used only once a person writes it into `configs/`. Automatic sanity checks of new weights are not built; the daily review watches drift. This is the fast adaptation loop; the agent is the slow, creative one.
 
 ### 9.2 Weekly research session
 1. Read **one pre-built digest**, `data/research/context/weekly_digest.md` (`review.digest_path`), generated by Python before the session: leaderboard, champion/challenger forward results, the week's anomalies, the last few journal entries, the ideas backlog and a list of past hypotheses (to avoid repeats). Kept under ~5,000 words. The agent reads raw logs or code only when it needs a specific detail.
-2. Pick 1–3 hypotheses (new feature, new label, model change, new baseline strategy, risk/sizing change). Write each down **before** testing: the idea, why it might work, and what would falsify it.
+2. Pick a few hypotheses, counting events, costs and the detectable edge before any backtest (new feature, new label, model change, new baseline strategy, risk/sizing change). Write each down **before** testing: the idea, why it might work, and what would falsify it.
 3. Implement each on a new git branch, **with unit tests**, following the codebase rules.
 4. Run experiments **on research data only** (§9.4), within the session's trial budget. Experiments run through `wf` commands (sweeps, walk-forward, reports) that print compact summaries, so the agent doesn't spend tokens reading large outputs.
 5. Submit the best candidate (if any) to the **holdout evaluator**, at most one per hypothesis.
@@ -340,7 +342,7 @@ The LLM is used only where it adds something code can't: forming hypotheses and 
 - Optional: a GitHub Actions workflow using `anthropics/claude-code-action@v1` to review the agent's PRs.
 
 ### 9.4 Guardrails (enforced in code and infrastructure, not just in the prompt)
-- **Data separation:** the agent container mounts only `data/research/`, which holds data up to `RESEARCH_CUTOFF` (rolling: today minus 6 months). A nightly job materializes this snapshot, **including derived artifacts** (feature store, labels, caches), cut at the same date. The most recent 6 months and all forward data are available only outside the agent's container: to the `retrainer`, the `runner` and the `wf evaluate` command. The agent can't read trained model files from after the cutoff.
+- **Data separation:** the agent's only market data is `data/research/`, which holds data up to `RESEARCH_CUTOFF` (rolling: today minus 6 months). A nightly job materializes this snapshot, **including derived artifacts** (feature store, labels, caches), cut at the same date. **Open gap (found 2026-12-22):** the container also mounts `experiments/` (registry and run log) and `logs/` (the launcher's alerts); their run files hold later tickers and `logs/paper.log` holds current fill prices, and nothing stops the agent from reading them. By design, the most recent 6 months and all forward data are available only outside the agent's container: to the `retrainer`, the `runner` and the `wf evaluate` command. The agent can't read trained model files from after the cutoff. *State on 2026-12-22:* the deployed snapshot cuts dated rows, but its current asset lists (`alpaca_assets`, `symbol_directory`) show which stocks disappeared after the cutoff. Built, waiting for merge and deployment (`agent/snapshot.py`): which rows and files exist follows from what was known by the cutoff too. Only funds and members of the top 100 or a broad band by then are kept, later renames go back to the ticker of their day, and the asset lists are left out. *Still open after that:* a company whose ticker another one took over later can be missing, band membership was decided with listings seen later, and files in the agent's clone of the repo (some configs, `docs/earnings_coverage.md`, the journals, git history) tell of later events.
 - **Holdout evaluator:** deterministic code (`research/evaluator.py`, `wf evaluate --candidate <run>`; a command, not a service). Input: a recorded research run (its stored config fixes strategy, parameters and costs). It runs once over the holdout at 1x and 2x costs. Output: pass/fail plus a few summary metrics (Sharpe, return, drawdown, trades, SPY). Pass: Sharpe ≥ `evaluator.min_sharpe`, ≥ `min_research_sharpe_fraction` of its research Sharpe, positive at 2x costs, ≥ `min_trades`. Budget: one evaluation per candidate (keyed by strategy, parameters, symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look), max 4 per month globally (configurable). Every query is logged in `holdout_queries`.
 - **Protected paths** the agent may not change: `walkforward/engine/`, `walkforward/research/metrics.py`, `deflated_sharpe.py`, the evaluator, how experiments are judged and counted (`robustness.py`, `registry.py`, `splits.py` with the research cutoff, `runner.py`, and the report generator; added in milestone 3), what trading costs and the defaults and checks of every config (`walkforward/costs/`, `configs/costs/`, `walkforward/config.py`), which stocks a broad run sees and what a holder loses when one disappears (`configs/universe/`, `walkforward/data/endings.py`), `walkforward/live/` (risk checks, order management, broker adapters, mode guards), the promotion gates, their tests, `.env`, `.env.live`, `live_approval.yaml`, all live configs and limits, `configs/system.yaml`, CI, build and dependency config, `walkforward/agent/` and `walkforward/tooling/` (its launcher and these checks), and everything under `agent/` (its own instructions, settings and budget). The list is `walkforward/tooling/protected_paths.py`. Enforced three ways: mounted **read-only** in the agent container (as built only `agent/` is; the rest of its clone is writable, and changes to protected files can't be merged); deny rules in `agent/settings.json`; and a CI check that fails any agent PR touching protected source paths (only a human can merge those). The monthly budget in 9.5 is read from a file the agent can't write.
 - **Trial budget:** max experiments per session (e.g. 50), all logged to the registry, so the deflated Sharpe reflects the agent's search. *The logging is built; the limit (`agent.max_trials_per_session`) isn't enforced yet.*
@@ -357,7 +359,7 @@ Values in `configs/system.yaml`, all adjustable (the first design had 1 run a we
 | Model | `opus` for research (`sonnet` if usage runs high); `haiku` for event-triggered triage runs |
 | Max turns per run | 100 (triage: 15) |
 | Max cost per run (`--max-budget-usd`) | $8 (triage: $0.50) |
-| **Hard monthly budget** | **$80** (notional on the subscription) |
+| **Hard monthly budget** | **$150** (notional on the subscription) |
 | Event-triggered runs | max 2 per month, only if budget remains |
 
 - **Budget gate:** before any LLM run, `wf agent run` sums this month's logged costs. If the next run's cap would exceed the monthly budget, it doesn't start; it sends an alert instead.
@@ -377,7 +379,7 @@ Values in `configs/system.yaml`, all adjustable (the first design had 1 run a we
   - The stored config is the *resolved* one (run config plus every `system.yaml` value it depends on), so `wf reproduce` doesn't depend on later config edits. Its hash leaves out output folders. The data snapshot hash covers exactly what the run loaded (bars, actions, benchmark, universe). Each run also stores artifacts under `experiments/runs/<run_id>/` (resolved config, daily equity, fills, trades) and a fingerprint of its fills and equity curve; `wf reproduce` re-runs and compares fingerprints, and says whether the code or data changed.
   - Research runs end at the research cutoff (§9.4) by default; `--include-holdout` (human only) flags the run and keeps it off the leaderboard.
 - **Data snapshots:** a content hash of the cached data per run, built from per-partition hashes stored in a manifest (so large datasets aren't re-hashed every run); vendors sometimes revise history, and this catches it.
-- **Research journal:** `docs/journal.md`, written by humans and the agent in a fixed format (date, author, hypothesis, what was tried, results, decision). `docs/ideas_backlog.md` for untested ideas.
+- **Research journal:** `docs/journal.md`, written by humans and the agent in a fixed format (date, author, hypothesis, what was tried, results, decision). `docs/ideas_backlog.md` for untested ideas. Since 2026-12-22 a study's entry (hypothesis, rules, what falsifies it) and its script are committed before the study runs, so git can prove the order.
 
 ---
 
@@ -582,7 +584,7 @@ Everything runs in containers; only Docker is needed on the host.
 ### `docker-compose.yml` services
 | Service | Purpose | Data it can see |
 |---|---|---|
-| `cli` | One-off commands (`docker compose run --rm cli wf ...`) | all |
+| `cli` | One-off commands (`docker compose run --rm cli ...`) | all |
 | `test` | ruff, mypy, pytest + coverage (same as CI) | fixtures only |
 | `collector` | Records live bars/quotes during market hours | writes raw data |
 | `runner` | Champion paper trading + challenger shadows. `restart: unless-stopped` (restarts after a crash), healthcheck (shows a hang, does not restart) | all |
@@ -601,7 +603,8 @@ The collector, runner and agent only work while the host is on. Document deployi
 
 ## 15. CLI and reports
 
-Installed as a `wf` console script (`[project.scripts] wf = "walkforward.cli:main"`):
+Installed as a `wf` console script (`[project.scripts] wf = "walkforward.cli:main"`). Windows and the containers don't share SQLite locks: while the services run,
+everything that downloads or opens an order database runs in a container, `docker compose run --rm cli <command>`:
 ```
 wf fetch --universe core --timeframe 1Min --start 2018-01-01
 wf data status                           # what's cached: symbols, ranges, files, size
@@ -627,7 +630,8 @@ wf retrain [--config ...] [--scheduled]  # deterministic retrain on newer data (
 wf costs spreads|report|calibrate        # quoted spreads, fills and slippage, the calibrated cost table
 wf costs breakeven --model <version>     # what a model earns at other costs (diagnostic)
 wf paper                                 # champion + shadows (scheduled service)
-wf paper check | status | halt | resume | flatten | eod | health
+wf paper check | status | halt | resume | flatten | eod | health   # only in a container, except halt and health
+wf paper decide                          # today's missed decision, 16:30 to 20:00 ET, never a second one (built, waiting for merge and deployment)
 wf alerts test                           # test message to every alert channel
 wf promote --status                      # gate status for each challenger
 wf review daily                          # deterministic, no LLM
@@ -669,7 +673,7 @@ walkforward/
                earnings_drift_moc.py  overnight_persistence.py  overnight_reversal.py  calendar_window.py
                intraday_momentum.py  big_move_momentum.py  model_strategy.py  live_model.py  opening_gap.py
                regime_gate.py  cash.py  close_book.py  short_term_momentum.py  range_breakout.py
-               month_end_switch.py  muni_new_year.py
+               month_end_switch.py  muni_new_year.py  weakest_funds.py
   events/      opening.py  scan.py  relative.py  store.py  cli.py
   research/    splits.py  purged_cv.py  walk_forward.py  sweep.py  metrics.py  robustness.py  runner.py  cli.py
                deflated_sharpe.py  evaluator.py  registry.py  trade_state.py  intraday_entry.py  phases.py

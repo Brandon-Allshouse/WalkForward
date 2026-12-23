@@ -159,3 +159,59 @@ def test_empty_history_needs_no_adjustment(ctx, monkeypatch) -> None:  # type: i
     bars, env = data._history_as_of(run(timeframe="1Min", warmup_sessions=2), Feed.IEX, DAY, DAY)
     assert bars.empty
     assert env is marker
+
+
+class _OldCache:
+    """The cache as `refresh` used it before: `get_bars`, the bars thrown away."""
+
+    def __init__(self, cache) -> None:  # type: ignore[no-untyped-def]
+        self.cache = cache
+
+    def ensure(self, symbols, start, end, timeframe, feed) -> None:  # type: ignore[no-untyped-def]
+        self.cache.get_bars(symbols, start, end, timeframe, feed=feed)
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(self.cache, name)
+
+
+@pytest.mark.parametrize("kw", [{}, {"timeframe": "1Min", "warmup_sessions": 2}, {"symbols": "SPY,QQQ,SPY"}])
+def test_refresh_downloads_and_records_what_get_bars_did(tmp_path: Path, kw: dict[str, object]) -> None:
+    seen = []
+    for name in ("old", "new"):
+        api = MockApi()
+        context = make_context(tmp_path / name, api, now=lambda: LATE)
+        if name == "old":
+            context.cache = _OldCache(context.cache)  # type: ignore[assignment]
+        data = CacheData(context, context.config)
+        for _ in range(2):  # the second refresh finds everything there
+            data.refresh(run(**kw), Feed.SIP, date(2016, 6, 1), DAY)
+        files = {p.relative_to(tmp_path / name): p.read_bytes() for p in (tmp_path / name).rglob("*.parquet")}
+        assert files
+        seen.append(([str(r.url) for r in api.requests], context.manifest.summary(), files))
+        context.close()
+    assert seen[0] == seen[1]
+
+
+@pytest.mark.parametrize("old", [True, False])
+def test_refresh_raises_and_recovers_as_get_bars_did(tmp_path: Path, monkeypatch, old: bool) -> None:  # type: ignore[no-untyped-def]
+    context = make_context(tmp_path, MockApi(), now=lambda: LATE)
+    source = context.cache.sources[Feed.SIP]
+    fetch, failures = source.fetch_bars, [ConnectionError("lost")]
+
+    def flaky(*args):  # type: ignore[no-untyped-def]
+        if failures:
+            raise failures.pop()
+        return fetch(*args)
+
+    monkeypatch.setattr(source, "fetch_bars", flaky)
+    if old:
+        context.cache = _OldCache(context.cache)  # type: ignore[assignment]
+    data = CacheData(context, context.config)
+    with pytest.raises(ConnectionError, match="lost"):
+        data.window(run(), Feed.SIP, DAY, LATE)
+    assert context.manifest.summary() == []  # nothing was marked as fetched: the retry downloads it
+    assert len(data.window(run(), Feed.SIP, DAY, LATE).bars) == 11
+    context.cache.partition_path(Feed.SIP, run().timeframe, "SPY", "all").write_bytes(b"broken")
+    with pytest.raises(Exception, match=r"(?i)parquet"):  # an unreadable file still stops the decision
+        data.window(run(), Feed.SIP, DAY, LATE)
+    context.close()

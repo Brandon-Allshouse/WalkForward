@@ -5,6 +5,8 @@
 
 ## Pre-registration (written 2026-12-22 14:46:01 ET, before any of the numbers below was computed)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 13 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **Known when written.** The screen's results for 2002-2026. Published: Harvey, Mazzoleni and Melone (2025) find such an effect of rebalancing in recent decades. So 2002-2026 proves nothing new; only part A does.
 
 **A. Older years (the real test).** 1980-01 to 2002-07-29, before TLT existed. Stocks: Kenneth French's daily US market. Bonds: a 10-year Treasury at par, its daily return computed from the change of the 10-year yield (FRED DGS10,

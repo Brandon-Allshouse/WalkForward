@@ -28,6 +28,8 @@ The daily rebalancing costs little (under 3 shares a day), so a rule that hedges
 
 ## Pre-registration (written 2026-12-22 17:27 ET, before any return of this rule was computed)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 96 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **S1, one rule, no sweep.** O3's contracts and signal unchanged: every session, sell the 0.25-delta put and buy the 0.25-delta call of the expiry closest to 30 days (21-45), decided at session t's close, filled at t+1's. **Held until they expire**, 12 to 31 sessions, 20 in the median.
 
 **Why to expiry.** It is as long as one contract allows, it keeps O3's own contract (a longer one would be another premium), and it saves a spread.

@@ -13,6 +13,7 @@ from walkforward.agent import cli
 from walkforward.agent.runner import AgentResult, AgentSetupError
 from walkforward.cli import app
 from walkforward.config import load_system_config
+from walkforward.data.manifest import Manifest
 from walkforward.research.registry import Registry
 from walkforward.secrets import Secrets
 
@@ -35,7 +36,7 @@ def test_budget(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         "weekly", "sonnet", 2.25, 41, 600, "ok", "2 hypotheses", at=now
     )
     result = runner.invoke(app, ["agent", "budget"])
-    assert "spent $2.25 of $80.00" in result.output
+    assert "spent $2.25 of $150.00" in result.output
     assert "2027-03-15 12:00 weekly  sonnet   $ 2.25  41 turns  10.0 min  ok  2 hypotheses" in result.output
 
 
@@ -46,6 +47,9 @@ def test_snapshot(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     system = base.model_copy(update={"data": data, "agent": agent})
     monkeypatch.setattr(cli, "_system", lambda: system)
     monkeypatch.setattr(cli, "_now", lambda: datetime(2027, 1, 1, 3, tzinfo=UTC))  # 2026-12-31 in New York
+    refused = runner.invoke(app, ["agent", "snapshot"])
+    assert isinstance(refused.exception, FileNotFoundError)  # no main data folder: nothing is touched
+    Manifest(tmp_path / "data" / "manifest.sqlite")
     result = runner.invoke(app, ["agent", "snapshot"])
     assert result.exit_code == 0, result.output
     assert "research snapshot through 2026-06-30" in result.output  # six months before 12-31
@@ -123,10 +127,10 @@ def test_scheduled_service(service, monkeypatch: pytest.MonkeyPatch) -> None:  #
     monkeypatch.setattr(cli, "build_agent_scheduler", lambda system, job: Sched(job))
     result = runner.invoke(app, ["agent", "run", "--scheduled"])
     assert result.exit_code == 0, result.output
-    assert "research runs on wed,sun at 20:00" in result.output
+    assert "research runs on sun,mon,wed,thu at 20:00" in result.output
     assert "stopped" in result.output
     [job] = real(service, lambda: None).get_jobs()
-    assert "day_of_week='wed,sun'" in str(job.trigger)
+    assert "day_of_week='sun,mon,wed,thu'" in str(job.trigger)
     assert "hour='20'" in str(job.trigger)
     one_day = service.model_copy(update={"agent": service.agent.model_copy(update={"weekday": "sun"})})
     [single] = real(one_day, lambda: None).get_jobs()

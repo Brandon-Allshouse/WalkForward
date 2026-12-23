@@ -15,8 +15,6 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 import typer
-from apscheduler.executors.pool import ThreadPoolExecutor
-from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 
 from walkforward.agent.snapshot import snapshot_now
@@ -30,14 +28,18 @@ from walkforward.features.market import market_state
 from walkforward.features.registry import describe, load_feature_set
 from walkforward.features.store import DatasetBuilder, FeatureStore
 from walkforward.labels.forward_returns import INTRADAY_HORIZONS
+from walkforward.live import jobs
 from walkforward.models.registry import load_model_config
 from walkforward.models.retrain import retrain
 from walkforward.models.train import Trainer
+from walkforward.monitoring.alerts import Alerter, build_alerter
 from walkforward.research.registry import Registry
 from walkforward.research.splits import research_cutoff
 from walkforward.secrets import load_secrets
 
 features_app = typer.Typer(help="Feature store and ablation.", no_args_is_help=True)
+
+JOB_GRACE_SECONDS = 3600  # the retrain and the snapshot may start this much late
 
 _USER_ERRORS = (CacheMissError, FileNotFoundError, KeyError, ValueError)
 
@@ -56,6 +58,10 @@ def _local_today(system: SystemConfig) -> date:
 
 def _system() -> SystemConfig:
     return load_system_config()
+
+
+def _alerter(system: SystemConfig) -> Alerter:
+    return build_alerter(load_secrets(), system.paper.logs_dir)
 
 
 def _context(system: SystemConfig) -> service.DataContext:
@@ -237,11 +243,17 @@ def retrain_cmd(
     refresh = load_refresh_config()
 
     def refresh_job() -> None:
-        for line in refresh_data(refresh, _resolve_symbols, today=_local_today(system)):
+        lines = refresh_data(refresh, _resolve_symbols, today=_local_today(system))
+        for line in lines:
             typer.echo(line)
+        failed = [line for line in lines if " refresh failed: " in line]
+        if failed:  # `refresh_data` reports a failure as a line; raised here, the scheduler alerts it
+            raise RuntimeError("; ".join(failed))
 
+    logging.getLogger(jobs.__name__).setLevel(logging.INFO)  # one line per job with its duration
+    alert = _alerter(system).warn
     sched = build_retrain_scheduler(
-        system, job, snapshot_job, refresh_job if refresh.enabled else None, refresh
+        system, job, snapshot_job, refresh_job if refresh.enabled else None, refresh, alert
     )
     typer.echo(
         f"retrainer running: {len(configs)} config(s), first {system.retrain.weekday} of each month; "
@@ -260,28 +272,21 @@ def build_retrain_scheduler(
     snapshot_job: Callable[[], object] | None = None,
     refresh_job: Callable[[], object] | None = None,
     refresh: DataRefreshConfig | None = None,
-) -> BlockingScheduler:
+    alert: jobs.Alert | None = None,
+) -> jobs.ServiceScheduler:
     """Monthly retraining; with `snapshot_job`, also the agent's nightly research snapshot (§9.4); with
     `refresh_job`, the news/earnings refresh on `refresh`'s schedule (`configs/data_refresh.yaml`).
-    One worker: a retrain, a snapshot and a refresh never run at once."""
+    One worker: a retrain, a snapshot and a refresh never run at once. `alert` hears of failed and missed
+    jobs."""
     r, tz = system.retrain, system.paper.timezone
-    sched = BlockingScheduler(timezone=tz, executors={"default": ThreadPoolExecutor(max_workers=1)})
+    sched = jobs.ServiceScheduler("retrainer", tz, alert)
     trigger = CronTrigger(day="1-7", day_of_week=r.weekday, hour=r.hour, minute=0, timezone=tz)
-    sched.add_job(job, trigger, id="retrain", max_instances=1, coalesce=True, misfire_grace_time=3600)
+    sched.add("retrain", job, trigger, grace=JOB_GRACE_SECONDS)
     if snapshot_job is not None:
         nightly = CronTrigger(hour=system.agent.snapshot_hour, minute=0, timezone=tz)
-        sched.add_job(
-            snapshot_job, nightly, id="snapshot", max_instances=1, coalesce=True, misfire_grace_time=3600
-        )
+        sched.add("snapshot", snapshot_job, nightly, grace=JOB_GRACE_SECONDS)
     if refresh_job is not None:
         rc = refresh or DataRefreshConfig()
         when = CronTrigger(day_of_week=rc.day_of_week, hour=rc.hour, minute=rc.minute, timezone=tz)
-        sched.add_job(
-            refresh_job,
-            when,
-            id="data_refresh",
-            max_instances=1,
-            coalesce=True,
-            misfire_grace_time=rc.misfire_grace_minutes * 60,
-        )
+        sched.add("data_refresh", refresh_job, when, grace=rc.misfire_grace_minutes * 60)
     return sched

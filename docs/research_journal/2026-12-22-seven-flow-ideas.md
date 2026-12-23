@@ -4,6 +4,8 @@
 
 ## Pre-registration (written 2026-12-22 15:37:15 ET, before any of these rules was computed here)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 14 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **Same screen as 2026-12-22-ten-odd-ideas:** each rule must pass in two separate periods, up to 2015-12-31 and 2016-01-01 to 2026-06-18, with an intercept t >= 2 at 1x (Newey-West, 10 lags) against holding the assets it uses, and
 above zero at 2x. One version each. Daily opens and closes with dividends (Yahoo). A rule that uses closes trades at the *next open*; one that uses only the calendar may trade at a close.
 

@@ -51,17 +51,19 @@ class CacheData:
         self._prior: dict[tuple[str, Feed, date], tuple[pd.DataFrame, StrategyEnv]] = {}
 
     def refresh(self, run: RunConfig, feed: Feed, start: date, end: date) -> None:
-        """Fetch whatever the cache lacks for `run` on `feed` over `[start, end]` (plus its warm-up)."""
+        """Fetch whatever the cache lacks for `run` on `feed` over `[start, end]` (plus its warm-up).
+
+        `ensure` is the fetching half of `get_bars`; the bars themselves are read by `load_inputs`."""
         r = run.model_copy(update={"start": start, "end": end, "feed": feed})
         resolved = resolve(r, self.system, today=end, include_holdout=True)
         cal = self.ctx.calendar
         first = cal.offset_sessions(start, -run.warmup_sessions) if run.warmup_sessions else start
         symbols = run_symbols(self.ctx, resolved)
-        self.ctx.cache.get_bars(symbols, first, end, r.timeframe, feed=feed)
+        self.ctx.cache.ensure(symbols, first, end, r.timeframe, feed)
         if r.timeframe is not Timeframe.DAY1:  # adjustment factors come from the same feed's daily bars
-            self.ctx.cache.get_bars(symbols, first, end, Timeframe.DAY1, feed=feed)
+            self.ctx.cache.ensure(symbols, first, end, Timeframe.DAY1, feed)
         bench = self.system.research.benchmark
-        self.ctx.cache.get_bars([bench], first, end, Timeframe.DAY1, feed=Feed.SIP)
+        self.ctx.cache.ensure([bench], first, end, Timeframe.DAY1, Feed.SIP)
         self.ctx.actions.ensure([*symbols, bench], first, end)
 
     def _history_as_of(

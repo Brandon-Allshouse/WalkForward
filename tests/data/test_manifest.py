@@ -77,6 +77,20 @@ def test_coverage_roundtrip_and_merge(manifest: Manifest) -> None:
     assert manifest.coverage("iex/1Min", "SPY") == []
 
 
+def test_coverage_many_equals_one_by_one_for_any_number_of_symbols(manifest: Manifest) -> None:
+    names = [f"S{i}" for i in range(300)] + ["BRK.B", "O'X", 'Q"Z']
+    manifest.add_coverage("sip/1Day", names, D(2024, 1, 2), D(2024, 1, 5))
+    manifest.add_coverage("sip/1Day", names[::2], D(2023, 1, 2), D(2023, 1, 5))
+    manifest.add_coverage("iex/1Min", names, D(2020, 1, 2), D(2020, 1, 3))
+    asked = names[50:] + [f"NONE{i}" for i in range(40_000)]  # over SQLite's 32,766 variables
+    many = manifest.coverage_many("sip/1Day", iter([*asked, names[60]]))
+    assert set(many) == set(asked)
+    assert all(many[s] == manifest.coverage("sip/1Day", s) for s in names[50:])
+    assert many["S50"] == [(D(2023, 1, 2), D(2023, 1, 5)), (D(2024, 1, 2), D(2024, 1, 5))]
+    assert not any(many[s] for s in asked[len(names) - 50 :])
+    assert manifest.coverage_many("sip/1Day", []) == {}
+
+
 def test_partitions_bytes_and_snapshot_hash(manifest: Manifest) -> None:
     empty_hash = manifest.snapshot_hash("sip/1Min")
     manifest.record_partition(Partition("sip/1Min", "SPY", "2024-01", "a" * 64, 10, 1000))

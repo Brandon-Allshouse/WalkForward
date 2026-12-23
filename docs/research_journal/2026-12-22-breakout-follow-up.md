@@ -4,6 +4,8 @@
 
 ## Pre-registration (written 2026-12-22 15:32:38 ET, before any number below was computed)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 40 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **Known when written.** All results of the first study. The paper it comes from used SPY itself up to early 2024, so SPY is not new evidence; IWM and DIA are, though they move with QQQ.
 
 **A. Other funds.** The same rule, unchanged, long only, 1 bp a side, on IWM and DIA (SPY for information), 2016-05-02 to 2026-06-18. The average of IWM and DIA passes with an intercept against their own open-to-close returns above

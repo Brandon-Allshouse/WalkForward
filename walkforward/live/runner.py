@@ -317,10 +317,12 @@ class SleeveRunner:
     def _act(self, step: Step, now: datetime) -> list[StoredOrder]:
         """Store (daily) or send (intraday) one step's orders; apply its cancels."""
         self._record_step(step)
+        decided_at = step.timestamp.to_pydatetime()
         for cid in step.cancels:
+            if not self.intraday and self._decided_at(cid) == decided_at:
+                continue  # stored by an earlier try of this same decision: create() below finds it again
             self.oms.cancel(cid)
         unconfirmed = self._confirm_cancels(step.cancels) if self.intraday else set()
-        decided_at = step.timestamp.to_pydatetime()
         bar_end = (step.timestamp + pd.Timedelta(minutes=self.run.timeframe.minutes)).to_pydatetime()
         stale = self.intraday and is_stale(bar_end, now, self.paper.stale_bar_seconds)
         out = []
@@ -348,6 +350,10 @@ class SleeveRunner:
             else:
                 out.append(stored)
         return out
+
+    def _decided_at(self, cid: str) -> datetime | None:
+        order = self.oms.get(cid)
+        return None if order is None else order.decision_time
 
     def _confirm_cancels(self, cids: list[str]) -> set[str]:
         """Wait (up to `cancel_confirm_seconds`) until the broker has closed the cancelled orders.

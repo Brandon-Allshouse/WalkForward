@@ -4,6 +4,8 @@
 
 ## Pre-registration (written 2026-12-22 14:47:45 ET, before any return of these markets was computed)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 9 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **Data.** DAX, Nikkei 225, S&P/TSX and ASX 200 (Yahoo; all but the DAX without dividends, which hardly matters over three sessions). 10-year government yields: Bundesbank (from 1997), Japan's Ministry of Finance, Bank of
 Canada (from 2001), Reserve Bank of Australia (from 2013-05). Bond returns from yields as in part A of that study.
 
@@ -58,6 +60,8 @@ The paper test does not start on 2026-12-24: see 2026-12-22-month-end-tradable. 
 | Without Canada | +3.3%, t 2.52 | -0.2%, t -0.15 |
 | Canada | +4.8%, t 3.38 | +2.7%, t 2.58 |
 | Germany / Japan / Australia | t 2.03 / 2.14 / 0.80 | t -0.58 / 0.22 / -0.17 |
+
+Beyond the US rule (t 2.15 on the whole period), the average since 2016 is -0.2% a year, t -0.26; before, +2.5%, t 2.83.
 
 The written test was passed on the whole period and stays passed. But **since 2016 there is nothing significant outside Canada**, so this is no evidence that the effect still pays. This entry should have said so.
 The rules, the data and the run also lie within a minute of each other in the file times: that the rules came first rests on our word.

@@ -4,6 +4,8 @@
 
 ## Pre-registration (written 2026-12-22 14:44:05 ET, before any of these rules was computed here)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 16 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **Why a screen.** With ten ideas, one would reach t = 2 by luck about one time in five. So each rule must pass *twice*, in two periods that share no days: up to 2015-12-31, and 2016-01-01 to 2026-06-18. By luck alone about 0.5% of
 screens of ten would show a pass. Several rules are published and their early period includes the authors' sample; the later period is the real test.
 
@@ -57,3 +59,5 @@ Extra = intercept a year after costs, beyond what holding the same asset gives.
 **Interrupted run.** The first run logged its 20 trials and stopped while saving its summary (a missing column), before any result was printed. It was completed under the same id without logging again; no rule changed.
 
 Run: 20261222-194421-9294b64b. The registry counts 27,154.
+
+**Added later on 2026-12-22, rule 7:** the auction file doesn't mark inflation-linked bonds, so the auction days include those of inflation-linked 10- and 30-year bonds (days not counted). The 20-year auctions are left out. Whether the result would differ was not checked, and the rule is not run again.

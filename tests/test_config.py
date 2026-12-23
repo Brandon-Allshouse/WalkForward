@@ -46,10 +46,10 @@ def test_repo_system_config_matches_spec_defaults() -> None:
     assert cfg.portfolio.max_position_fraction == 0.10
     assert cfg.portfolio.max_gross_exposure == 1.0
     assert cfg.portfolio.shorting_enabled is False
-    assert cfg.agent.monthly_budget_usd == 80.0
+    assert cfg.agent.monthly_budget_usd == 150.0
     assert cfg.agent.weekly.max_budget_usd == 8.0
     assert cfg.agent.weekly.model == "opus"
-    assert cfg.agent.days == "wed,sun"
+    assert cfg.agent.days == "sun,mon,wed,thu"
     assert cfg.agent.hour == 20
     assert cfg.agent.triage.max_turns == 15
     assert (

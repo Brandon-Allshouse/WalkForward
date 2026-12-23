@@ -35,19 +35,29 @@ class LiveBars:
         self.symbols_per_request = symbols_per_request
 
     def session_bars(
-        self, symbols: Sequence[str], session: date, now: datetime, timeframe: Timeframe = Timeframe.MIN1
+        self,
+        symbols: Sequence[str],
+        session: date,
+        now: datetime,
+        timeframe: Timeframe = Timeframe.MIN1,
+        *,
+        since: pd.Timestamp | None = None,
     ) -> pd.DataFrame:
-        """Complete regular-hours bars of `session` up to `now`, indexed `[timestamp, symbol]`."""
+        """Complete regular-hours bars of `session` up to `now`, indexed `[timestamp, symbol]`.
+
+        `since` leaves out bars that start earlier (default: from the open).
+        """
         if not symbols or not self.calendar.is_session(session):
             return empty_bars()
         open_, close = self.calendar.open_close(session)
         end = min(pd.Timestamp(now), close)
         if end <= open_:
             return empty_bars()
+        start = open_ if since is None else max(open_, since)
         parts = []
         for i in range(0, len(symbols), self.symbols_per_request):
             chunk = list(symbols[i : i + self.symbols_per_request])
-            parts.append(self.source.fetch_bars(chunk, open_.to_pydatetime(), end.to_pydatetime(), timeframe))
+            parts.append(self.source.fetch_bars(chunk, start.to_pydatetime(), end.to_pydatetime(), timeframe))
         bars = pd.concat(parts) if len(parts) > 1 else parts[0]
         if bars.empty:
             return bars

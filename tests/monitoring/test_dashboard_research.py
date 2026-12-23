@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from walkforward.config import SystemConfig, load_system_config
@@ -38,6 +39,11 @@ def test_studies_take_their_verdict_from_the_journal(paths: Paths) -> None:
     assert list(counts) == ["Lead", "Waiting", dr.MEASURED, dr.UNSORTED, "Total"]
     assert list(counts.loc["Funds"]) == [1, 1, 0, 0, 2]
     assert list(counts.loc["All"]) == [1, 1, 1, 1, 4]
+
+
+def test_finished_leaves_out_studies_without_a_result() -> None:
+    outcomes = ["Failed", "Lead (weak)", dr.MEASURED, dr.WAITING, dr.SHELVED, dr.UNSORTED]
+    assert dr.finished(pd.Series(outcomes)) == 3
 
 
 def test_missing_documents_read_as_empty(tmp_path: Path, system: SystemConfig) -> None:

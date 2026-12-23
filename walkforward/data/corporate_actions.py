@@ -96,6 +96,7 @@ class ActionStore:
         self.source = source
         self.symbols_per_request = symbols_per_request
         self._today = today
+        self._loaded: tuple[tuple[int, int, int], pd.DataFrame] | None = None  # file stamp, its rows
 
     def missing(self, symbols: Iterable[str], start: date, end: date) -> dict[str, list[tuple[date, date]]]:
         """Uncovered calendar-day ranges per symbol (symbols with none are omitted)."""
@@ -132,11 +133,22 @@ class ActionStore:
         """Stored actions, optionally for some symbols only (`normalize_actions` applied)."""
         if not self.path.exists():
             return empty_actions()
-        df = pd.read_parquet(self.path)
-        df["ex_date"] = [d if isinstance(d, date) else pd.Timestamp(d).date() for d in df["ex_date"]]
+        df = self._stored()
         if symbols is not None:
             df = df[df["symbol"].isin(set(symbols))]
         return normalize_actions(df.reset_index(drop=True))
+
+    def _stored(self) -> pd.DataFrame:
+        """The file's rows, kept in memory until the file changes (every write replaces the file, also one
+        by another process). Callers must not change the frame."""
+        stat = self.path.stat()  # before reading: a file replaced in between is read again next time
+        stamp = (stat.st_ino, stat.st_size, stat.st_mtime_ns)
+        loaded = self._loaded
+        if loaded is None or loaded[0] != stamp:
+            df = pd.read_parquet(self.path)
+            df["ex_date"] = [d if isinstance(d, date) else pd.Timestamp(d).date() for d in df["ex_date"]]
+            loaded = self._loaded = (stamp, df)
+        return loaded[1]
 
     def _merge(self, new: pd.DataFrame) -> None:
         if new.empty:
@@ -149,6 +161,7 @@ class ActionStore:
         tmp = self.path.with_suffix(".tmp")
         merged.to_parquet(tmp, index=False)
         tmp.replace(self.path)
+        self._loaded = None
         self.manifest.record_partition(
             Partition(DATASET, "*", "all", file_sha256(self.path), len(merged), self.path.stat().st_size)
         )

@@ -1,7 +1,9 @@
 """Wiring and pipelines behind the data CLI: fetch, quality report, universe build.
 
 `open_data` builds the cache, action store and sources from `configs/system.yaml`
-and `.env`. Offline contexts have no sources at all, so nothing can reach the network.
+and `.env`. Offline contexts have no sources at all, so nothing can reach the network. Outside a container an
+offline context reads a private copy of the manifest, and an online one is refused while the services run
+(`data/container.py`).
 """
 
 from __future__ import annotations
@@ -23,6 +25,7 @@ from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.cache import BarCache, FetchReport, dataset_name
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.close_fixes import load_close_fixes
+from walkforward.data.container import in_container, private_manifest, refuse_shared_folder
 from walkforward.data.corporate_actions import ActionStore, CacheMissError, InheritedActionStore
 from walkforward.data.manifest import Manifest
 from walkforward.data.quality import QualityReport, check_bars, load_allowlist
@@ -53,12 +56,15 @@ class DataContext:
     web: httpx.Client | None = None
     now: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
     universe: str | None = None  # the broad-universe band in use, "us_broad:mid" (`bind_universe`)
+    drop_copy: Callable[[], object] | None = None  # deletes the private manifest copy, if there is one
 
     def close(self) -> None:
         if self.alpaca_http is not None:
             self.alpaca_http.close()
         if self.web is not None:
             self.web.close()
+        if self.drop_copy is not None:
+            self.drop_copy()
 
 
 def open_data(
@@ -74,7 +80,6 @@ def open_data(
     dc = config.data
     root = dc.root
     calendar = MarketCalendar()
-    manifest = Manifest(root / "manifest.sqlite")
     history = {Feed(k): v for k, v in dc.history_start.items()}
     http: alpaca.AlpacaHttp | None = None
     web: httpx.Client | None = None
@@ -84,6 +89,8 @@ def open_data(
     if not offline:
         if secrets is None:
             raise ValueError("online data access needs secrets")
+        if not in_container():
+            refuse_shared_folder(root)
         http = alpaca.AlpacaHttp(
             secrets.require("alpaca_api_key"),
             secrets.require("alpaca_secret_key"),
@@ -99,6 +106,11 @@ def open_data(
             Feed.YFINANCE: yfinance_source or YFinanceBarSource(),
         }
         action_source = alpaca.AlpacaActionSource(http)
+    drop_copy: Callable[[], object] | None = None
+    if offline and not in_container():
+        manifest, drop_copy = private_manifest(root / "manifest.sqlite")
+    else:
+        manifest = Manifest(root / "manifest.sqlite")
     cache = BarCache(
         root,
         calendar,
@@ -114,7 +126,7 @@ def open_data(
     actions = ActionStore(
         root, manifest, action_source, symbols_per_request=dc.symbols_per_request, today=lambda: now().date()
     )
-    return DataContext(config, root, calendar, manifest, cache, actions, http, web, now)
+    return DataContext(config, root, calendar, manifest, cache, actions, http, web, now, drop_copy=drop_copy)
 
 
 # ---------------------------------------------------------------- symbols

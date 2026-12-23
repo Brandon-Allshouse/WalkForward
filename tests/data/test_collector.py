@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
+from collections.abc import Sequence
 from datetime import UTC, date, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -14,7 +15,7 @@ import pytest
 
 from tests.data.conftest import CAL, FakeBarSource, minute_bars
 from tests.data.mock_api import MockApi, make_context
-from walkforward.data.bars import Feed
+from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.collector import (
     AlpacaStream,
     Collector,
@@ -23,7 +24,7 @@ from walkforward.data.collector import (
     plan_symbols,
 )
 from walkforward.data.live_bars import LiveBars
-from walkforward.data.service import universe_path
+from walkforward.data.service import DataContext, universe_path
 
 DAY = date(2016, 6, 29)
 OPEN, CLOSE = CAL.open_close(DAY)
@@ -134,6 +135,138 @@ def test_record_poll_flush_read(setup) -> None:  # type: ignore[no-untyped-def]
     assert collector.read("bars", date(2016, 6, 30)).empty
     collector.live = None
     assert collector.poll() == 0
+
+
+class LateSource(FakeBarSource):
+    """Bars appear `delay` seconds after their minute ends (default 2) and may change `fix` seconds later."""
+
+    def __init__(self, data: pd.DataFrame, clock: Clock, delays: dict[tuple[str, int], int]) -> None:
+        super().__init__(data, Feed.IEX)
+        self.clock = clock
+        stamps = pd.DatetimeIndex(data.index.get_level_values("timestamp"))
+        minutes = ((stamps - OPEN) / pd.Timedelta(minutes=1)).astype(int)
+        keys = zip(data.index.get_level_values("symbol"), minutes, strict=True)
+        late = pd.to_timedelta([delays.get(k, 2) for k in keys], unit="s")
+        self.arrives = pd.Series(stamps + pd.Timedelta(minutes=1) + late, index=data.index)
+        self.down = False
+        self.rows = 0
+
+    def fetch_bars(
+        self, symbols: Sequence[str], start: datetime, end: datetime, timeframe: Timeframe
+    ) -> pd.DataFrame:
+        if self.down:
+            raise ConnectionError("no network")
+        got = super().fetch_bars(symbols, start, end, timeframe)
+        age = pd.Timestamp(self.clock.now) - self.arrives[got.index]
+        got = got[(age >= pd.Timedelta(0)).to_numpy()].copy()
+        got.loc[(age[got.index] >= pd.Timedelta(seconds=90)).to_numpy(), "close"] += 1.0  # corrected
+        self.rows += len(got)
+        return got
+
+
+class WholeSession(LiveBars):
+    """Asks for the whole session at every poll."""
+
+    def session_bars(
+        self,
+        symbols: Sequence[str],
+        session: date,
+        now: datetime,
+        timeframe: Timeframe = Timeframe.MIN1,
+        *,
+        since: pd.Timestamp | None = None,
+    ) -> pd.DataFrame:
+        return super().session_bars(symbols, session, now, timeframe)
+
+
+def poll_a_day(live: type[LiveBars], ctx: DataContext, clock: Clock, root: Path) -> LateSource:
+    """60 minutes of polling with an outage (minutes 20-29) and a restart (minute 40)."""
+    rare = [i for i in range(390) if i not in (3, 4, 25, 44, 58)]
+    bars = pd.concat(
+        [minute_bars("AAPL", DAY), minute_bars("MSFT", DAY, skip=[7, 8]), minute_bars("RARE", DAY, skip=rare)]
+    )
+    delays = {("AAPL", 5): 600, ("MSFT", 6): 240, ("RARE", 4): 900, ("RARE", 44): 700}
+    source = LateSource(bars, clock, delays)
+    plan = plan_symbols([], ["AAPL", "MSFT", "RARE"], 0)
+
+    def start() -> Collector:
+        c = Collector(ctx.config, ctx, live=live(source, CAL), now=clock, root=root)
+        c.plan = plan
+        return c
+
+    collector = start()
+    for minute in range(1, 61):
+        clock.now = (OPEN + pd.Timedelta(minutes=minute, seconds=10)).to_pydatetime()
+        if minute == 40:
+            collector = start()
+        source.down = 20 <= minute < 30
+        if source.down:
+            with pytest.raises(ConnectionError):
+                collector.poll()
+        else:
+            collector.poll()
+        collector.flush()
+    return source
+
+
+def test_poll_stores_the_same_files_as_asking_for_the_whole_session(setup, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    collector, clock, ctx = setup
+    old = poll_a_day(WholeSession, ctx, clock, tmp_path / "old")
+    new = poll_a_day(LiveBars, ctx, clock, tmp_path / "new")
+    files = {
+        name: {p.relative_to(tmp_path / name): p.read_bytes() for p in (tmp_path / name).rglob("*.parquet")}
+        for name in ("old", "new")
+    }
+    assert files["new"] == files["old"]
+    assert new.calls == old.calls
+    assert new.rows < old.rows / 2
+    collector.root = tmp_path / "new"
+    stored = collector.read("bars", DAY).set_index("symbol")
+    minutes = (pd.DatetimeIndex(stored["timestamp"]) - OPEN) / pd.Timedelta(minutes=1)
+    # The late bars of a rare symbol arrive while they are still its newest, 12 to 15 minutes back.
+    assert list(minutes[stored.index == "RARE"]) == [3, 4, 25, 44, 58]
+    # Nothing is lost to the outage or the restart, and a bar keeps the first value seen. AAPL's minute 5
+    # came after minute 6 was recorded: only the restart's whole-session request picks it up.
+    assert list(minutes[stored.index == "AAPL"]) == list(range(60))
+    aapl = stored.loc["AAPL"].reset_index()
+    assert aapl["close"].iloc[[4, 5, 6]].tolist() == [100.0, 101.0, 100.0]
+
+
+def test_poll_asks_from_the_earliest_last_bar(setup) -> None:  # type: ignore[no-untyped-def]
+    collector, clock, _ = setup
+    source = collector.live.source
+    source.data = pd.concat([minute_bars("AAPL", DAY), minute_bars("MSFT", DAY, skip=[1, 2, 3])])
+    collector.plan = plan_symbols([], ["AAPL", "MSFT"], 0)
+    starts = []
+    for minute in (3, 4, 5, 6):
+        clock.now = (OPEN + pd.Timedelta(minutes=minute, seconds=10)).to_pydatetime()
+        collector.poll()
+        starts.append((pd.Timestamp(source.requests[-1][1]) - OPEN) / pd.Timedelta(minutes=1))
+    assert starts == [0, 0, 0, 4]  # MSFT: minute 0 until minute 4 is in
+    collector.plan = plan_symbols([], ["AAPL", "MSFT", "NEW"], 0)  # nothing of NEW yet: whole session
+    collector.poll()
+    assert pd.Timestamp(source.requests[-1][1]) == OPEN
+    collector.plan = plan_symbols([], ["AAPL", "MSFT"], 0)
+    collector._last_polled = dict.fromkeys(["AAPL", "MSFT"], OPEN - pd.Timedelta(days=1))  # yesterday's
+    collector.poll()
+    assert pd.Timestamp(source.requests[-1][1]) == OPEN
+
+
+def test_recorded_quotes_counts_stored_rows(setup) -> None:  # type: ignore[no-untyped-def]
+    collector, clock, _ = setup
+    assert collector.recorded_quotes(DAY) == 0
+    quote = {"bid_price": 1, "bid_size": 1, "ask_price": 1.01, "ask_size": 2}
+    for symbol, second in (("SPY", 0), ("SPY", 0), ("SPY", 1), ("QQQ", 0)):
+        collector.on_quote({"symbol": symbol, "timestamp": OPEN + pd.Timedelta(seconds=second), **quote})
+    collector.flush()
+    clock.now += pd.Timedelta(minutes=1).to_pytimedelta()
+    collector.on_quote({"symbol": "SPY", "timestamp": OPEN + pd.Timedelta(seconds=1), **quote})
+    collector.flush()
+    assert collector.recorded_quotes(DAY) == 5  # every row
+    assert len(collector.read("quotes", DAY)) == 3  # one per symbol and timestamp
+    collector.plan = plan_symbols(["SPY"], [], 1)
+    clock.now = datetime(2016, 7, 1, 12, tzinfo=UTC)
+    assert collector.integrity(DAY).quotes == 5
 
 
 def test_integrity_and_snapshot(setup, monkeypatch) -> None:  # type: ignore[no-untyped-def]

@@ -5,6 +5,8 @@ a Sharpe of 0.91 against SPY's 0.89 (measured today with walkforward/strategies/
 
 ## Pre-registration (written 2026-12-22 15:44:53 ET, before any number below was computed)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 16 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 Decision as before: at the close with four sessions left, the month's loser so far of SPY and TLT. 2002-07-30 to 2026-06-18, daily opens and closes with dividends, all trades at opens.
 
 - **V1. Loser only.** Buy the loser at the next open, sell at the first open of the next month (held over four nights). Cash otherwise, earning nothing. Inside every limit but the size cap.
@@ -40,3 +42,7 @@ Run: 20261222-204509-97d0ad85. Three trials; the registry counts 27,203.
 
 **Selling just before the close (measured later the same day).** At 122 month ends from 2016 to 2026, the open of the second-last minute was 0.1 bps a month better than the official close on average (SPY -1.5 bps in 39 months, TLT +0.8 in 83; spread
 14 to 23 bps, so single months differ). An ordinary order in the last two minutes therefore does the job, and no closing-auction order is needed. A plan for a shadow stage and then paper is ready; it needs changes in protected live files.
+
+**Correction, added 2026-12-22 (evening).** The engine's Sharpe of 0.91 against SPY's 0.89 for `month_end_switch` under the five-session holding limit comes from a check made while the strategy was built. That run is
+not in the registry, against our rule that every backtest is logged, so the trial count is too low by at least one. No verdict depends on it: the strategy was not accepted, and one trial in 27,318 does not change a deflated Sharpe noticeably.
+It was not run again just to log it: a registered plain backtest under that name would also give the promotion gates the reference they need to put its shadow on the paper account, and that should be decided on purpose.

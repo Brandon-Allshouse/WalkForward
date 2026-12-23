@@ -9,7 +9,9 @@ FROM ${UV_IMAGE} AS uv
 
 # ---------------------------------------------------------------- base
 FROM ${PYTHON_IMAGE} AS base
+# WF_IN_CONTAINER: databases shared with the services may be opened here (walkforward/data/container.py).
 ENV TZ=America/New_York \
+    WF_IN_CONTAINER=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     UV_COMPILE_BYTECODE=1 \

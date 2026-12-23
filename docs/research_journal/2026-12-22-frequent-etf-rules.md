@@ -4,6 +4,8 @@
 
 ## Pre-registration (written 2026-12-22 16:01:39 ET, before any of these rules was computed)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 6 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **Screen.** 2006-07-03 to 2015-12-31 and 2016-01-01 to 2026-06-18, separately: intercept against the equal-weight average of the funds a rule can choose from *and* SPY, t >= 2 at 1x in both (Newey-West, 10 lags), above zero at 2x in both.
 One version each. Daily opens and closes with distributions (Yahoo). Signals from closes, trades at the *next open*; "five sessions" means five equal parts, one renewed each day. Always invested unless stated.
 

@@ -17,6 +17,8 @@ Open-market purchases (code P), 2015 to 2026-06-22: 378,176 rows.
 
 ## Pre-registration, stage 1 (written 2026-12-22 ~11:15 ET, before any return was computed)
 
+*Added after the audit of 2026-12-22:* the time is wrong. The registry logged this run at 11:12:32 ET, before "~11:15", so the rules' time can't be proven and rests on our word. `purchases.parquet` was also written again at 11:14:32, after the run.
+
 **Known when written.** Published: about +2% in the five days starting with the filing (Kravet and Lee, 2003-2022; whether the filing day counts isn't said), and a claim that the
 market absorbs most of it before outsiders can act. So the gross effect is expected; what is left at a price we can get is not known.
 

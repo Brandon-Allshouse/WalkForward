@@ -4,6 +4,8 @@
 
 ## Pre-registration (written 2026-12-22 15:42:27 ET, before any return below was computed)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 50 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **Expected date, known in advance.** Last year's date plus 364 days, moved to the next session if closed. The real date is never used.
 
 - **A. Earnings.** Dates: the first tradable session after each SEC results filing (8-K item 2.02), a filing within 45 days of the company's previous one ignored. Buy at the close five sessions before the expected session E, sell at E's close.

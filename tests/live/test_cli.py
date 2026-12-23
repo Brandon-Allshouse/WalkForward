@@ -47,6 +47,7 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-unt
         made.append(svc)
         return svc
 
+    monkeypatch.setenv("WF_IN_CONTAINER", "1")
     monkeypatch.setattr(cli, "_system", lambda: system)
     monkeypatch.setattr(cli, "_secrets", lambda: KEYS)
     monkeypatch.setattr(cli, "_service", service)
@@ -126,14 +127,68 @@ def test_eod_runs(env) -> None:  # type: ignore[no-untyped-def]
     assert "bh_shadow (shadow)" in result.output
 
 
-def test_run_service_until_interrupted(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+def test_a_missed_decision_can_be_made_by_hand_once(env) -> None:  # type: ignore[no-untyped-def]
+    system, clock, broker, _ = env
+    day = date(2016, 6, 29)
+
+    def run(hour: int, minute: int, on: date = day):  # type: ignore[no-untyped-def]
+        clock.now = broker.now = utc(on, hour, minute)
+        return runner.invoke(app, ["paper", "decide"])
+
+    def orders() -> list[tuple[str, str, date]]:
+        svc = cli._service(system, KEYS)
+        try:
+            return [(o.symbol, str(o.state), o.session) for o in svc.sleeves[0].oms.orders()]
+        finally:
+            svc.close()
+
+    for result in (run(16, 25), run(20, 0), run(18, 0, date(2016, 7, 4))):  # too early, too late, a holiday
+        assert result.exit_code == 1
+        assert "from 16:30 to 20:00" in result.output
+    assert orders() == []
+    result = run(16, 30)
+    assert result.exit_code == 0, result.output
+    assert "bh: decided" in result.output
+    stored = orders()
+    assert stored
+    assert {(state, session) for _, state, session in stored} == {("new", day)}  # sent at the next open
+    assert "nothing to do" in run(17, 0).output
+    assert orders() == stored
+
+
+def test_a_late_decision_that_fails_is_reported(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, _ = env
+    clock.now = utc(date(2016, 6, 29), 18, 0)  # the broker's clock is hours off: the sleeve halts itself
+    result = runner.invoke(app, ["paper", "decide"])
+    assert result.exit_code == 1
+    assert "bh: NO decision" in result.output
+    assert runner.invoke(app, ["paper", "resume", "bh"]).exit_code == 0
+    broker.now = clock.now
+    monkeypatch.setattr("walkforward.live.runner.SleeveRunner.decide", lambda self, session: 1 / 0)
+    result = runner.invoke(app, ["paper", "decide"])
+    assert result.exit_code == 1
+    assert "bh: NO decision" in result.output
+
+
+@pytest.mark.parametrize("idle", [True, False])
+def test_run_service_until_interrupted(env, monkeypatch, idle: bool) -> None:  # type: ignore[no-untyped-def]
+    *_, made = env
+    closed: list[bool] = []
+    monkeypatch.setattr(PaperService, "close", lambda self: closed.append(True))
+
     class FakeScheduler:
+        def __init__(self) -> None:
+            self.idle = idle
+
         def start(self) -> None:
             raise KeyboardInterrupt
 
     monkeypatch.setattr(cli, "build_scheduler", lambda svc: FakeScheduler())
     result = runner.invoke(app, ["paper"])
     assert result.exit_code == 0, result.output
+    assert closed == ([True] if idle else [])  # a job still writing keeps its order database
+    for s in made[0].sleeves:
+        s.close()
     assert "paper service running: 1 sleeves" in result.output
     assert "stopped" in result.output
 
@@ -237,3 +292,43 @@ def test_service_logging_never_shows_request_urls(tmp_path: Path) -> None:
     text = (tmp_path / "svc.log").read_text(encoding="utf-8")
     assert "SECRET" not in text
     assert "kept" in text
+
+
+def test_order_databases_are_opened_only_in_a_container(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    system, *_, made = env
+    runner.invoke(app, ["paper", "halt", "--sleeve", "bh"])
+    stop = system.paper.state_dir / "bh" / "STOP"
+    monkeypatch.delenv("WF_IN_CONTAINER")
+    for args, instead in (
+        ([], "docker compose --profile services up -d runner"),
+        (["check"], "docker compose run --rm cli paper check"),
+        (["status"], "docker compose run --rm cli paper status"),
+        (["resume", "bh"], "docker compose run --rm cli paper resume bh"),
+        (["flatten", "bh"], "docker compose run --rm cli paper flatten bh"),
+        (["decide"], "docker compose run --rm cli paper decide"),
+        (["eod"], "docker compose run --rm cli paper eod"),
+        (["eod", "--date", "2016-06-29"], "docker compose run --rm cli paper eod --date 2016-06-29"),
+    ):
+        result = runner.invoke(app, ["paper", *args])
+        assert result.exit_code == 1, args
+        assert result.output.rstrip().endswith(instead)
+    assert made == []
+    assert stop.exists()  # a refused resume changes nothing
+    assert not (system.paper.state_dir / "bh" / "oms.sqlite").exists()
+    assert runner.invoke(app, ["paper", "halt"]).exit_code == 0  # the kill switch works everywhere
+    assert "missing" in runner.invoke(app, ["paper", "health"]).output
+
+
+def test_collector_grace_periods_and_missed_jobs(env) -> None:  # type: ignore[no-untyped-def]
+    from types import SimpleNamespace
+
+    from tests.live.conftest import CAL
+
+    system, *_ = env
+    svc = SimpleNamespace(in_session=lambda: False, collector=SimpleNamespace(calendar=CAL), alert=None)
+    sched = cli.build_collector_scheduler(svc, system)  # type: ignore[arg-type]
+    assert sched.get_job("eod").misfire_grace_time == 12_000  # 16:40 to 20:00; APScheduler's default is 1 s
+    assert sched.get_job("minute").misfire_grace_time == 60
+    assert sched.matters("eod", utc(date(2016, 6, 29), 16, 40))
+    assert not sched.matters("eod", utc(date(2016, 7, 4), 16, 40))  # a holiday
+    assert not sched.matters("minute", utc(date(2016, 6, 29), 16, 40))
