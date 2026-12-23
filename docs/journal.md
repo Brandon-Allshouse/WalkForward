@@ -10,7 +10,7 @@ what works, waits and failed. Results are after costs unless marked gross, and e
 `python -m walkforward.docs_check` finds studies missing here.
 
 **Commit before running** (since 2026-12-22): a study's entry, with its rules, and its script are committed before the study runs, so git can show that the rules came first. Earlier entries mostly can't show it: for 22 studies of 2026-12-22
-the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. The waiting studies meet the rule: `insider-forward` was committed in 210cee8 (tightened in b428393) before the check it depends on, `model-shadows-reading` before its first counted day; three were committed in 70a1014 (`last-half-hour` with a dated amendment in b9b195e), `insider-real-costs` and `volatility-gate-clean-list` in b9b195e. Already run, and committed before their runs: `expiry-morning` (43114ff) and `ml-small-caps` (1689f20).
+the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. The waiting studies meet the rule: `insider-forward` was committed in 210cee8 (tightened in b428393) before the check it depends on, `model-shadows-reading` in 39be4ef (made stricter in c866a58), before its first counted day; three were committed in 70a1014 (`last-half-hour` with a dated amendment in b9b195e and its data coverage, before any return, in 0585e5e), `insider-real-costs` and `volatility-gate-clean-list` in b9b195e. Already run, and committed before their runs: `expiry-morning` (43114ff) and `ml-small-caps` (1689f20).
 
 **Declare the main test** (SPEC §7.2; possible from 2027-01-01). A study that wants a *research pass* holds exactly one block like this in its entry. Everything else in a study is exploration and can at most be a lead.
 
@@ -68,10 +68,10 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
   five minutes before the close. It can only close the idea or allow a formal test of 1,692 events never measured from open to close in January, never pass. Needs the quotes before the close.
 - 2026-12-23 [insider purchases on later days](research_journal/2026-12-23-insider-forward.md): the whole rule on 2026-06-24 to 2028-06-30, one look in January 2029. Committed before `insider-real-costs` ran; closed unread
   if that study or January's main test says no.
-- 2026-12-23 [do the two model shadows still rank stocks?](research_journal/2026-12-23-model-shadows-reading.md): one reading of the 15- and 30-minute shadows' ranking before costs, over the 252 sessions after the
-  commit, one look on 2028-01-10. Bar: t of at least 2.0 each, one value a day. No claim about money, no promotion; the daily figures on the dashboard are not evidence.
+- 2026-12-23 [do the two model shadows still rank stocks?](research_journal/2026-12-23-model-shadows-reading.md): one reading of the 15- and 30-minute shadows' ranking before costs, over the 252 sessions from
+  2026-12-24, one look on 2028-01-10. Bar: t of at least 2.0 each, one value a day. No claim about money, no promotion; the daily figures on the dashboard are not evidence.
 - 2026-12-22 [the day's losers in the last half hour](research_journal/2026-12-22-last-half-hour.md): the 10 worst of the top 100, bought at 15:30,
-  sold in the closing auction. Needs market-wide minute bars.
+  sold in the closing auction. Its minute bars are complete since 2026-12-23.
 - 2026-12-22 [overnight gaps with and without a filing](research_journal/2026-12-22-filing-gaps.md): gap-ups with a non-earnings 8-K, bought at 09:35 and held to the close or five
   sessions, gap-downs without any filing, and an aggressive version with the two largest gap-ups. Real quotes at the purchase. **HOLD until 2027-01-01.**
 

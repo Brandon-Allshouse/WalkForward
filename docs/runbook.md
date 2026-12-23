@@ -125,7 +125,7 @@ Closing positions: `docker compose run --rm cli paper flatten <sleeve>`. If it s
 | `no end of day for <date>`, `paper job eod missed` | The daily summary is missing | `docker compose run --rm cli paper eod --date <date>` |
 | `paper job ... stalled` | A job hangs and blocks the others | `docker compose restart runner`, then look for new alerts |
 | `paper job ... failed`, `startup failed`, `check for missed jobs failed` | A program error | Ask Claude with the text of the alert. During market hours: `paper halt` first if orders are involved |
-| `no recent backup`, `backups are set up wrongly` | See below | See below |
+| `no recent backup`, `backups are set up wrongly`, `retrainer job backup failed` or `missed` | No good backup was made lately | See the next section |
 
 ### No recent backup, or a backup failed
 

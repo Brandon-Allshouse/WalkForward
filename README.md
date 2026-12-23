@@ -400,8 +400,8 @@ Once the services are up there's nothing to do by hand. Times are US Eastern:
 | 16:20 | The champion decides tomorrow's orders on the final daily bars (no downloads into `data/` 16:15–16:45 and 09:00–09:50) |
 | 16:30 | End of day: reconciliation, challengers scored, paper vs simulation compared, costs updated, promotion gates checked, **daily summary sent** |
 | 17:30 | Daily review: fixed rules over the day's alerts, fills, equity, tracking and model drift; `reports/review/<date>.md`, one alert at the worst level found |
+| Mon–Fri and Sun 18:15 | The encrypted backup; its age is checked every day at 20:30. **Off until it is [set up](docs/runbook.md)** |
 | Mon–Fri 21:30 | Data refresh: news, earnings filings, Alpaca's asset flags, Treasury bill rates, then the day's real spreads |
-| 18:15 | The encrypted backup, also on Sunday; at 20:30 its age is checked. Only once it is [set up](docs/runbook.md) |
 | Saturday 06:00 | Weekly digest for the research agent (`data/research/context/weekly_digest.md`) |
 | Sun, Mon, Wed and Thu 20:00 | The research agent's sessions (if `make agent-up`), Opus, budget-gated |
 | Monthly | Stock universe refreshed, cost model refitted (at the month's last session), models retrained (first Saturday; skipped while the training window is unchanged). A new version is used only once it is named in `configs/` |
@@ -642,7 +642,8 @@ Setup, once:
    token (scope `repo`) in `.env` as `AGENT_GITHUB_TOKEN`. Not your own token: an admin's token could
    merge past the checks. `main` requires one approval, so the agent can't merge its own PRs.
 3. Its local, git-ignored instructions: `agent/AGENT.md`, `agent/prompts/weekly.md` and
-   `triage.md`, and `wf agent settings` to generate `agent/settings.json`.
+   `triage.md`, and `wf agent settings` to generate `agent/settings.json`. Run it again whenever the list of
+   protected paths has changed, for example after the changes of 2026-12-23.
 4. `make retrain-up` (nightly snapshot), then `make agent-up` (the scheduled service) or `make agent-run`
    (one run now).
 
@@ -699,7 +700,7 @@ the retrainer has merged the registries in the last 24 hours (when it starts and
 | `wf paper check \| status \| halt \| resume \| flatten \| decide \| eod \| health` | Inspect and control paper trading. Only in Docker, except `halt` and `health`. |
 | `wf collect` | Run the collector (what `make collect-up` starts). Recording live bars and quotes is off: `live_data.record_bars`, `record_quotes` in `configs/system.yaml` |
 | `wf data bills [--full]` | Update the US Treasury's 3-month bill rates (the nightly refresh does it too) |
-| `wf backup run \| list \| verify \| restore` | Encrypted backups: make one, list, check, unpack into an empty folder ([runbook](docs/runbook.md)). `run` only in Docker |
+| `wf backup run \| list \| verify \| restore` | Encrypted backups: make one, list, check, unpack into an empty folder ([runbook](docs/runbook.md)). Off until set up. `run` only in Docker; on Windows the others need `--folder` |
 | `wf alerts test` | Test message to every alert channel |
 | `wf config check` | Validate `configs/system.yaml` |
 

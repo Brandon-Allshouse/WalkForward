@@ -1,6 +1,6 @@
 # Progress
 
-## Current status (2026-12-22)
+## Current status (2026-12-23)
 
 - **Champion reference restated (2026-12-22): phase-averaged Sharpe 0.43 at 1x, max drawdown -54%, on the corrected
   top-100 list** (0.68 on the original one, SPY 0.86). Same signal; the walk-forward's parameter choice is mostly noise
@@ -1723,7 +1723,7 @@ Approved by the owner that evening. Rules: SPEC §7.2 and §8.3; reasons: [propo
   - Returns that look booked over several days can't pass (autocorrelation above 0.40).
   - Exposure to SPY, today's and yesterday's, is removed and doesn't count as gain. The same for long Treasury bonds (TLT), deployed 2026-12-23, 00:22 ET.
   - Found by the second audit: plain SPY could pass against cash returns of zero through rounding, and exposure booked a day late escaped. Samples with missing trading days and two checks of the same name are now refused; bad inputs are refused before any trial is logged.
-- **`cash` as the benchmark** is allowed if the study declares it beforehand, with the risk premium its rule may live on. Since 2026-12-23, 00:22 ET, `wf backtest --study` takes T-bill interest off the invested share, and a cash series of zeros is refused. Premiums that neither SPY nor TLT shares, such as those of short bonds or credit, no longer pass by being held: the strategy must beat always holding its own average positions (`research/holding.py`, built 2026-12-23, not merged yet; table in SPEC §7.2). The average leaves out the year after each day and is topped up to the strategy's total. With a true Sharpe ratio of 1.0 and ten years of data, a rule that times one credit fund passes in 7.6 / 15.9% of samples (3 / 10 points) if it is in half the time, and in 0.9 / 2.8% if it is in 80% of the time; without this test in 41.3 / 58.8% and 42.4 / 60.2%. Stepping aside only to lower the risk doesn't count as a gain either. Rules whose look-back plus holding time is more than a year, or that wait for a price, aren't covered.
+- **`cash` as the benchmark** is allowed if the study declares it beforehand, with the risk premium its rule may live on. Since 2026-12-23, 00:22 ET, `wf backtest --study` takes T-bill interest off the invested share, and a cash series of zeros is refused. Premiums that neither SPY nor TLT shares, such as those of short bonds or credit, no longer pass by being held: the strategy must beat always holding its own average positions (`research/holding.py`, built 2026-12-23; table in SPEC §7.2). The average leaves out the year after each day and is topped up to the strategy's total. With a true Sharpe ratio of 1.0 and ten years of data, a rule that times one credit fund passes in 7.6 / 15.9% of samples (3 / 10 points) if it is in half the time, and in 0.9 / 2.8% if it is in 80% of the time; without this test in 41.3 / 58.8% and 42.4 / 60.2%. Stepping aside only to lower the risk doesn't count as a gain either. Rules whose look-back plus holding time is more than a year, or that wait for a price, aren't covered.
 - **Chance to pass, ten years of data, 3 points:** a true Sharpe of 1.0 passes a bit under half the time, 1.5 more than nine times in ten, 0.5 almost never; a market-neutral rule judged against SPY practically never (table in SPEC §7.2).
 - **Measured after the change, in made-up data (one year):** false passes at about 0.25 to 0.9 of the rate paid for, up to a day-to-day correlation of 0.20; about 1.0 to 1.1 times at 0.30.
 - **Known limit:** a large loss that nobody declared. With a one-day crash of 20 daily standard deviations once a year, false passes come at 4 to 5 times the rate paid for; with 30 trades, of which 5% lose 19 times the usual win, up to 393 times. The code can't detect a wrong declaration; the audit before each merge must.
@@ -1790,9 +1790,17 @@ That recording is off was confirmed in the running collector. The first evening 
 
 **Run and closed:** a ranking model on 31 weak daily signals in mid and small caps (journal 2026-12-23-ml-small-caps). Committed in 1689f20, run once from 02:31 to 02:45 ET. Eight of nine conditions failed; three trials. The reserved companies were not used.
 
-**Faster backtests:** committed (ac23579) on the branch research/night-1223c, not merged. Two stored real runs were repeated in a container with exactly the same results, in about 160 to 180 seconds each on a busy computer instead of 5 to 6 minutes.
+**Built 2026-12-23, after PR #46:**
+- **Faster backtests.** Universe lookups, signals, bars and metrics no longer repeat work, and `wf run --workers N` can run walk-forward windows in parallel (SPEC, `wf run`). Two stored real runs were repeated in a container with exactly the same results, in about 160 to 180 seconds each on a busy computer instead of 5 to 6 minutes.
+- **Main tests must also beat always holding the same positions** (`research/holding.py`; "Main tests and one promotion look" above, SPEC §7.2).
+- **The kill switch stays on** when a single sleeve is resumed (own section below).
+- **Encrypted backups,** off until the owner sets them up (own section below). Until then the missing backup outside this computer stays a known gap.
+- **Yahoo and FRED are gone** as data sources: their terms, as we read them, forbid our use. There is no daily fallback source any more. The files already stored wait for the owner's decision (roadmap, "Needs a human decision").
+- **Light health check:** Docker's check every minute reads one small file instead of starting the whole program, about 0.4 s instead of 8. A heartbeat more than 60 seconds in the future counts as unhealthy.
+- **Record of the model shadows:** each evening adds a line to `predictions.log.jsonl` with version, code hash and checksums, and never rewrites another version's sessions.
+- **New rules written, not run:** one reading of the two model shadows in January 2028 (2026-12-23-model-shadows-reading) and one look at insider purchases on later days in January 2029 (2026-12-23-insider-forward). The minute bars for the last half hour were complete at 03:02 ET, before any return was computed.
 
-**In work, not merged:** an encrypted backup; a safer kill switch; an always-holding condition for main tests; removal of the Yahoo and FRED sources; a light health check.
+**After the merge, once, on the host:** `uv sync` (new package `cryptography`; `yfinance` and `fredapi` leave) and `uv run wf agent settings` (new protected paths). Then rebuild the images.
 
 ## Encrypted backups (2026-12-23, night): built, off until the owner sets them up
 
@@ -1803,7 +1811,6 @@ SPEC §12.6; set-up and restore: [`runbook.md`](runbook.md); code: `walkforward/
 - **New dependency:** `cryptography` (AES-256-GCM). Python's standard library has no authenticated cipher, and none was in the lock file.
 - **Decisions:** a fall in the row counts stops the backup instead of only warning, so the good old ones are never rotated away. The agent's registry is read with the merge's guards; if it can't be, the backup is made without it and alerts. One backup on the weekend (Sunday), so Saturday doesn't count for the 26 hours.
 - **From the review, fixed:** with `data/backup/state.json` lost, the row counts were not compared, and later backups of an emptied registry would have pushed out every good one. The counts now come from the newest readable archive. The new archive is never deleted, dates in the future are reported and stop all deleting, and the backup has its own process with a limit of 90 minutes.
-- **On the host:** run `uv sync` after the merge.
 - **Not tested yet:** a run in the containers with the real data, how long the Sunday backup takes there, and how a sync program reacts to the finished file.
 
 ## The kill switch stays on until it is switched off (2026-12-23, night)
