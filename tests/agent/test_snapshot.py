@@ -110,6 +110,10 @@ def src(tmp_path: Path) -> Path:
             }
         ),
         "reference/alpaca_assets.parquet": pd.DataFrame({"symbol": ["AAA"], "tradable": [True]}),
+        # Not copied either: a listing per day, bill rates (only main tests need them), measured spreads
+        "reference/assets_daily/2026-06-16.parquet": pd.DataFrame({"symbol": ["AAA"], "shortable": [True]}),
+        "reference/bill_rates.parquet": pd.DataFrame({"bill_13w": [4.0]}),
+        "costs/spreads_sip/2026-06-16.parquet": pd.DataFrame({"symbol": ["AAA"]}),
     }
     for rel, frame in tables.items():
         (root / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -148,6 +152,7 @@ def test_snapshot_holds_nothing_after_the_cutoff(src: Path, tmp_path: Path) -> N
     assert pd.read_parquet(dest / "reference" / "sp500_changes.parquet")["added"].tolist() == ["AAA"]
     assert pd.read_parquet(dest / "reference" / "sp500_changes.parquet")["reason"].tolist() == [""]
     assert [p.name for p in (dest / "reference").iterdir()] == ["sp500_changes.parquet"]
+    assert not (dest / "costs").exists()
     assert report.tables == 3
     # feature stores: one cut, one built past the cutoff left out
     assert report.feature_sets == ["intraday_v1-aaa"]

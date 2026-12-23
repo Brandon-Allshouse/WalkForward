@@ -300,6 +300,7 @@ class OrderManager:
         return None if row is None else _row_to_order(row)
 
     def orders(self, *, open_only: bool = False, session: date | None = None) -> list[StoredOrder]:
+        """In the order they were stored (rowid: orders are never deleted), whatever the clock said."""
         q, args = "SELECT * FROM orders WHERE 1=1", []
         if open_only:
             q += f" AND state NOT IN ({','.join('?' * 4)})"
@@ -307,7 +308,7 @@ class OrderManager:
         if session is not None:
             q += " AND session = ?"
             args.append(session.isoformat())
-        rows = self._db.execute(q + " ORDER BY created_at, client_order_id", args).fetchall()
+        rows = self._db.execute(q + " ORDER BY rowid", args).fetchall()
         return [_row_to_order(r) for r in rows]
 
     def transitions(self, cid: str) -> list[tuple[OrderState | None, OrderState]]:

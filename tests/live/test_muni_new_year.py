@@ -248,6 +248,18 @@ def test_missed_sale_goes_out_at_the_next_open(world: World) -> None:
     assert world.week.quantities == {}
 
 
+def test_sale_decided_late_is_ordered_once(world: World) -> None:
+    """The evening of the 8th is made up on the 9th, which decides the same sale again (the forced exit at the
+    holding limit is due too): one order per fund goes out."""
+    world.down = {(J8, "decide")}
+    world.run()
+    sells = world.trades(Side.SELL)
+    assert list(sells) == [J12]
+    assert sells[J12] == world.trades(Side.BUY)[D26]
+    assert world.week.quantities == {}
+    assert not world.sleeve.oms.events("veto")
+
+
 def test_halted_fund_is_sold_when_it_trades_again(world: World) -> None:
     world.before = {J9: lambda: world.week.untradable.add("DSM"), J12: world.week.untradable.clear}
     world.run()

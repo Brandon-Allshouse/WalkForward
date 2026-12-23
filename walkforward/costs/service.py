@@ -16,7 +16,7 @@ NY = "America/New_York"
 
 
 def summarize_recent(system: SystemConfig, calendar: MarketCalendar, now: datetime, days: int) -> list[Path]:
-    """Summarize the quotes of closed sessions in the last `days` days (each summarized once, complete)."""
+    """Summarize the recorded IEX quotes of closed sessions in the last `days` days (each once, complete)."""
     cc = system.cost_calibration
     today = now.date()
     closed = [
@@ -27,10 +27,11 @@ def summarize_recent(system: SystemConfig, calendar: MarketCalendar, now: dateti
 
 
 def _inputs(system: SystemConfig, today: date) -> tuple[pd.DataFrame, pd.Series]:
+    """The fills, and the full-market quoted spreads (`nbbo.py`; never the IEX summaries)."""
     cc = system.cost_calibration
     fills = load_fills(system.paper.state_dir)
     spreads = quotes.symbol_spreads(
-        quotes.load_spreads(cc.spreads_dir, today - timedelta(days=cc.lookback_days))
+        quotes.load_spreads(cc.sip_spreads_dir, today - timedelta(days=cc.lookback_days))
     )
     return fills, spreads
 

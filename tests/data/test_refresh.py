@@ -9,15 +9,22 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from tests.data.mock_api import SECRETS, MockNewsApi, MockSecApi, article, filing
+from tests.costs.test_cli import system_for
+from tests.data.mock_api import SECRETS, MockApi, MockNewsApi, MockSecApi, article, filing
+from walkforward.config import SystemConfig
+from walkforward.costs import nbbo
 from walkforward.data import earnings_cli, refresh
 from walkforward.data.earnings import EarningsConfig, open_sec_source
 from walkforward.data.news import NewsConfig, NewsStore, open_news_source
 from walkforward.data.refresh import DataRefreshConfig, load_refresh_config, refresh_data
+from walkforward.data.sources import treasury
+from walkforward.data.sources.alpaca import DATA_URL, AlpacaHttp
 from walkforward.data.sources.news import AlpacaNewsSource
 from walkforward.data.sources.sec import SecEdgarSource
+from walkforward.secrets import Secrets
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+NOTHING_ELSE = {"assets": False, "bills": False, "spreads": False}
 
 
 def test_repo_config_runs_at_a_quiet_time() -> None:
@@ -25,6 +32,9 @@ def test_repo_config_runs_at_a_quiet_time() -> None:
     assert cfg.enabled
     assert cfg.news
     assert cfg.earnings
+    assert cfg.assets
+    assert cfg.bills
+    assert cfg.spreads
     assert cfg.day_of_week == "mon-fri"
     # Not during market hours (09:30-16:00 ET), not 01:45-02:30 ET (nightly snapshot and maintenance).
     minutes = cfg.hour * 60 + cfg.minute
@@ -52,20 +62,27 @@ def test_refresh_runs_both_and_survives_failures() -> None:
         seen.append(("earnings", symbols, None))
         return "earnings ok"
 
+    def stale(today: date) -> str:
+        raise ValueError(f"no rates on {today}")
+
     lines = refresh_data(
-        DataRefreshConfig(), lambda spec: [spec], today=date(2026, 12, 21), news=news, earnings=earnings
-    )
-    assert lines == ["news refresh failed: RuntimeError: alpaca down", "earnings ok"]
+        DataRefreshConfig(), lambda spec: [spec], today=date(2026, 12, 21), news=news, earnings=earnings,
+        assets=lambda today: f"assets {today}", bills=stale, spreads=lambda: "spreads ok",
+    )  # fmt: skip
+    assert lines == [
+        "news refresh failed: RuntimeError: alpaca down", "earnings ok", "assets 2026-12-21",
+        "bills refresh failed: ValueError: no rates on 2026-12-21", "spreads ok",  # last: the slowest
+    ]  # fmt: skip
     assert seen == [("news", ["universe+core"], date(2026, 12, 21)), ("earnings", ["universe"], None)]
 
     def broken(cfg: DataRefreshConfig, symbols: list[str]) -> str:
         raise ValueError("bad config")
 
-    off = DataRefreshConfig(news=False)
+    off = DataRefreshConfig(news=False, **NOTHING_ELSE)
     assert refresh_data(off, lambda s: [s], earnings=broken) == [
         "earnings refresh failed: ValueError: bad config"
     ]
-    assert refresh_data(DataRefreshConfig(news=False, earnings=False), lambda s: [s]) == []
+    assert refresh_data(DataRefreshConfig(news=False, earnings=False, **NOTHING_ELSE), lambda s: [s]) == []
 
 
 def test_default_news_and_earnings_jobs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -93,7 +110,9 @@ def test_default_news_and_earnings_jobs(tmp_path: Path, monkeypatch: pytest.Monk
 
     monkeypatch.setattr(refresh, "_news_source", news_source)
     monkeypatch.setattr(earnings_cli, "_source", sec_source)
-    cfg = DataRefreshConfig(news_config=Path("news.yaml"), earnings_config=Path("earnings.yaml"))
+    cfg = DataRefreshConfig(
+        news_config=Path("news.yaml"), earnings_config=Path("earnings.yaml"), **NOTHING_ELSE
+    )
     symbols = {"universe+core": ["SPY"], "universe": ["AAPL"]}
     lines = refresh_data(cfg, symbols.__getitem__, today=now.date())
     assert lines[0].startswith("news: 1 symbols,")
@@ -103,6 +122,41 @@ def test_default_news_and_earnings_jobs(tmp_path: Path, monkeypatch: pytest.Monk
     months = set(NewsStore(Path("news")).manifest())
     assert f"{now.year:04d}-{now.month:02d}" in months
     assert len(months) <= 2
+
+
+def test_default_asset_bill_and_spread_jobs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The steps as wired: which folders, which clock; and a failure of the last one is only a line."""
+    system = system_for(tmp_path, 5)
+    rules = system.study_budget.model_copy(update={"bill_yields": (tmp_path / "bills.parquet").as_posix()})
+    monkeypatch.setattr(
+        refresh, "load_system_config", lambda: system.model_copy(update={"study_budget": rules})
+    )
+    monkeypatch.setattr(refresh, "load_secrets", lambda: SECRETS)
+    monkeypatch.setattr(refresh, "_now", lambda: datetime(2016, 7, 2, 1, 30, tzinfo=UTC))
+    api = MockApi()
+    real = nbbo.open_http
+
+    def open_http(system: SystemConfig, secrets: Secrets) -> AlpacaHttp:
+        return real(system, secrets, transport=httpx.MockTransport(api))
+
+    monkeypatch.setattr(nbbo, "open_http", open_http)
+    seen: list[tuple[Path, date, int]] = []
+
+    def update(path: Path, client: httpx.Client, today: date, max_age_days: int) -> str:
+        seen.append((path, today, max_age_days))
+        return "bills ok"
+
+    monkeypatch.setattr(treasury, "update_bill_rates", update)
+    cfg = DataRefreshConfig(news=False, earnings=False)
+    day = date(2016, 7, 1)
+    lines = refresh_data(cfg, lambda s: [s], today=day)
+    assert lines == [
+        "assets: 2016-07-01 5 assets",
+        "bills ok",
+        f"spreads refresh failed: SourceError: Alpaca HTTP 404 for {DATA_URL}/v2/stocks/quotes: ",
+    ]
+    assert (tmp_path / "data" / "reference" / "assets_daily" / "2016-07-01.parquet").exists()
+    assert seen == [(tmp_path / "bills.parquet", day, 7)]
 
 
 def test_news_source_needs_keys(monkeypatch: pytest.MonkeyPatch) -> None:

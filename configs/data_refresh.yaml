@@ -1,4 +1,4 @@
-# Nightly incremental refresh of the point-in-time event datasets (walkforward/data/refresh.py; validated
+# Nightly refresh of the point-in-time event datasets, asset flags, bill rates and spreads (walkforward/data/refresh.py; validated
 # by DataRefreshConfig). Run by the retrainer service (`wf retrain --scheduled`) in paper.timezone (ET):
 # after the 17:30 review and the agent's 20:00 runs, before the 02:00 research snapshot, market closed.
 
@@ -11,4 +11,7 @@ news_config: configs/news.yaml
 earnings: true                # `wf earnings fetch`: companies whose index is older than refresh_after_hours
 earnings_symbols: universe
 earnings_config: configs/earnings.yaml
+assets: true                  # a dated copy of Alpaca's asset flags (data/reference/assets_daily)
+bills: true                   # the US Treasury's 3-month bill rates (study_budget.bill_yields in system.yaml)
+spreads: true                 # last: the day's spreads from full-market quotes (cost_calibration in system.yaml)
 misfire_grace_minutes: 60

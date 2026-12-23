@@ -121,7 +121,7 @@ class Paths:
     snapshots_dir: Path  # the collector's end-of-day market snapshots
     docs_dir: Path
     cost_reports_dir: Path  # `wf costs report` output
-    collected_dir: Path  # the collector's output (bars, quotes, snapshots), one `date=` folder per day
+    minute_bars_dir: Path  # the cached IEX minute bars, which the collector downloads every evening
     research_dir: Path  # the agent's research snapshot (refreshed nightly, SNAPSHOT.json)
     events_dir: Path  # the opening-event dataset (`wf events scan`)
 
@@ -136,7 +136,7 @@ class Paths:
             snapshots_dir=root / system.data.root / "collected" / "snapshots",
             docs_dir=root / "docs",
             cost_reports_dir=root / system.cost_calibration.reports_dir,
-            collected_dir=root / system.data.root / "collected",
+            minute_bars_dir=root / system.data.root / "bars" / "iex" / "1Min",
             research_dir=root / system.agent.research_dir,
             events_dir=root / system.events.store_dir,
         )
@@ -654,11 +654,11 @@ def _json(path: Path) -> dict[str, Any] | None:
 
 
 def latest_day(folder: Path) -> date | None:
-    """The newest `date=YYYY-MM-DD` partition (or `YYYY-MM-DD.parquet` file) in a collector folder."""
+    """The newest `YYYY-MM-DD.parquet` file in a folder."""
     days = []
     for p in folder.iterdir() if folder.exists() else []:
         try:
-            days.append(date.fromisoformat(p.name.removeprefix("date=").removesuffix(".parquet")))
+            days.append(date.fromisoformat(p.name.removesuffix(".parquet")))
         except ValueError:
             continue
     return max(days) if days else None
@@ -677,12 +677,26 @@ def _dated(name: str, day: date | None, detail: str, now: datetime) -> Row:
     return {"pipeline": name, "last": day.isoformat(), "age": when, "detail": detail}
 
 
+def last_minute_bars(folder: Path) -> tuple[date | None, int]:
+    """The last session in SPY's cached minute bars (SPY trades every minute), and how many symbols have
+    bars in that month."""
+    months = sorted((folder / "symbol=SPY").glob("????-??.parquet"))
+    if not months:
+        return None, 0
+    try:
+        stamps = pd.read_parquet(months[-1], columns=["close"]).index.get_level_values("timestamp")
+    except (OSError, ValueError):  # unreadable
+        return None, 0
+    if stamps.empty:
+        return None, 0
+    return stamps.max().tz_convert(NY).date(), sum(1 for _ in folder.glob(f"symbol=*/{months[-1].name}"))
+
+
 def _collector_rows(paths: Paths, now: datetime) -> list[Row]:
-    bars = latest_day(paths.collected_dir / "bars")
-    symbols = len(list((paths.collected_dir / "bars" / f"date={bars}").glob("symbol=*"))) if bars else 0
-    detail = f"{symbols:,} symbols on the last day" if bars else "no bars collected"
+    bars, symbols = last_minute_bars(paths.minute_bars_dir)
+    detail = f"IEX, {symbols:,} symbols this month" if bars else "no minute bars"
     return [
-        _dated("Collector: minute bars", bars, detail, now),
+        _dated("Collector: evening minute bars", bars, detail, now),
         _dated("Collector: market snapshot", latest_day(paths.snapshots_dir), "breadth and SPY return", now),
     ]
 

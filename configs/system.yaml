@@ -13,6 +13,8 @@ live_data:
   websocket_symbol_cap: 30
   live_feed: iex
   historical_feed: sip
+  record_bars: false       # true: the collector records IEX minute bars during the session
+  record_quotes: false     # true: it records IEX quotes over the websocket (~0.45 GB a day with the bars)
 
 portfolio:
   starting_cash: 100000.0
@@ -75,8 +77,13 @@ cost_calibration:          # fitting costs to our own quotes and fills (SPEC §3
   prior_fills: 20          # each symbol's mean is shrunk toward the pooled mean with this weight
   lookback_days: 90        # fills a fit uses
   bucket_minutes: 30       # time-of-day buckets in spread profiles
-  max_half_spread_bps: 50  # wider IEX quotes are thin-book artifacts, not costs
-  spreads_dir: data/costs/spreads
+  max_half_spread_bps: 50  # wider quotes are thin-book artifacts, not costs
+  spreads_dir: data/costs/spreads          # summaries of recorded IEX quotes (history; not in the report)
+  sip_spreads_dir: data/costs/spreads_sip  # nightly sample of full-market quotes: what the report uses
+  sip_moments_per_bucket: 4   # moments sampled per time-of-day bucket, one request each for all symbols
+  sip_moment_seconds: 1       # length of a moment; a symbol's last quote in it counts
+  sip_calls_per_minute: 60
+  sip_catch_up_days: 4        # sessions of the last 4 days without a sample are sampled too
   reports_dir: reports/costs
 
 execution:
@@ -166,8 +173,8 @@ study_budget:              # one named main test a study, paid before it runs (S
   market: SPY                       # exposure to it never counts as gain
   bonds: TLT                        # nor exposure to long Treasury bonds (this fund)
   bonds_start: 2002-07-31           # the first daily return in the prices we can get: no main test starts earlier
-  bill_yields: data/options/history.parquet   # 3-month T-bill yields for tests against cash (FRED DTB3) ...
-  bill_column: TBILL
+  bill_yields: data/reference/bill_rates.parquet   # 3-month T-bill yields for tests against cash (US Treasury) ...
+  bill_column: bill_13w
   bill_max_age_days: 7              # ... never older than this many calendar days (since 2000 at most 3 were needed)
   edge_days: 10                     # calendar days the sample may start late or end early
   required_bars: [cost_stress]      # every study must also be profitable at 2x costs

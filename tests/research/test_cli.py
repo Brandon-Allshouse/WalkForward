@@ -128,13 +128,13 @@ def test_existing_configs_keep_their_hashes() -> None:
         assert config_hash(load_run_config(root / "strategies" / f"{name}.yaml")) == expected
     system = load_config(root / "system.yaml", SystemConfig)
     # This one changes with every edit of system.yaml: update it then, after checking that the hashes above
-    # and the resolved one below stay the same (last: 2026-12-22, study budget, its error factor and rare losses).
+    # and the resolved one below stay the same (last: 2026-12-23, recording off, SIP spreads, Treasury bill rates).
     # The system config holds paths, which are written with the platform's separator
     windows = os.name == "nt"
     assert config_hash(system) == (
-        "e175f10eff490a2f330d4b5065f2131c3d170c49a737424e41122bb066088caa"
+        "d63f47f8aba45deeb4bc3ac757036cf6b508b3111d5da6e856776110789dfd5f"
         if windows
-        else "bb83631cc87640511896f134aa64a8a41b550a2d7ba067af459e95afb9b9d57e"
+        else "a1fb5c61b4c5462871a1c7cb875f755e1fb05a16fc6a552fff5e48938169ebf1"
     )
     resolved = resolve(load_run_config(root / "strategies" / "xs_reversal.yaml"), system, date(2026, 12, 21))
     assert resolved.hash == (
@@ -306,10 +306,10 @@ def test_a_main_test_against_cash(repo: Path) -> None:
     entry = ENTRY.replace("benchmark: SPY", "benchmark: cash\n  risk_premium: none, long only for days")
     (repo / cli.JOURNAL / "gaps.md").write_text(entry, encoding="utf-8")
     commit()
-    assert "needs the T-bill yields in data/options/history.parquet" in register()  # costs nothing
-    bills = pd.DataFrame({"TBILL": 0.3}, pd.bdate_range("2015-12-01", "2016-06-30"))
-    (repo / "data" / "options").mkdir(parents=True, exist_ok=True)
-    bills.to_parquet(repo / "data" / "options" / "history.parquet")
+    assert "needs the T-bill yields in data/reference/bill_rates.parquet" in register()  # costs nothing
+    bills = pd.DataFrame({"bill_13w": 0.3}, pd.bdate_range("2015-12-01", "2016-06-30"))
+    (repo / "data" / "reference").mkdir(parents=True, exist_ok=True)
+    bills.to_parquet(repo / "data" / "reference" / "bill_rates.parquet")
     assert "registered for 3 points" in register()
     assert "197 points left" not in register()  # already registered
     ran = runner.invoke(app, ["backtest", "-c", "cfg.yaml", "--no-report", "--study", "gaps"])

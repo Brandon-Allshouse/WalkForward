@@ -208,7 +208,7 @@ def test_retrain_command(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type:
     assert "retrainer running: 1 config(s), first sat of each month" in result.output
     assert "research snapshot nightly at 02:00" in result.output
     assert "snapshot ok" in result.output
-    assert "news/earnings refresh mon-fri 21:30" in result.output
+    assert "data refresh mon-fri 21:30" in result.output
     assert f"refreshed {cli._local_today(system)}" in result.output
     assert started == ["ran"]
     assert "stopped" in result.output

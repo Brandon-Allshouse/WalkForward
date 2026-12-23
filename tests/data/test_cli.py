@@ -12,6 +12,8 @@ from tests.data.mock_api import MockApi, make_context
 from walkforward.cli import app
 from walkforward.data import cli as data_cli
 from walkforward.data import service
+from walkforward.data.sources import treasury
+from walkforward.data.sources.base import SourceError
 from walkforward.secrets import MissingSecretError
 
 runner = CliRunner()
@@ -148,3 +150,24 @@ def test_default_context_builder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ctx = data_cli._context(offline=True)
     assert ctx.cache.sources == {}
     ctx.close()
+
+
+def test_bills(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    seen: list[tuple[Path, int, bool]] = []
+
+    def update(path: Path, client: object, today: object, max_age_days: int, *, full: bool) -> str:
+        seen.append((path, max_age_days, full))
+        if full:
+            raise SourceError("Treasury bill rates 2002: no rates")
+        return "bills: 1 new days"
+
+    monkeypatch.setattr(treasury, "update_bill_rates", update)
+    result = runner.invoke(app, ["data", "bills"])
+    assert result.exit_code == 0, result.output
+    assert "bills: 1 new days -> " in result.output
+    failed = runner.invoke(app, ["data", "bills", "--full", "--out", str(tmp_path / "x.parquet")])
+    assert failed.exit_code == 1
+    assert "error: Treasury bill rates 2002: no rates" in failed.output
+    assert seen == [
+        (Path("data/reference/bill_rates.parquet"), 7, False), (tmp_path / "x.parquet", 7, True),
+    ]  # fmt: skip

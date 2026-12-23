@@ -71,7 +71,10 @@ def system_with(tmp_path: Path, **paper_kw: object) -> SystemConfig:
         {"state_dir": tmp_path / "live", "logs_dir": tmp_path / "logs", "sleeves": [sleeve.model_dump()],
          "shadows": [shadow.model_dump()], **paper_kw}
     )  # fmt: skip
-    cc = CostCalibrationConfig(spreads_dir=tmp_path / "costs" / "spreads", reports_dir=tmp_path / "reports")
+    cc = CostCalibrationConfig(
+        spreads_dir=tmp_path / "costs" / "spreads", sip_spreads_dir=tmp_path / "costs" / "spreads_sip",
+        reports_dir=tmp_path / "reports",
+    )  # fmt: skip
     research = cfg.research.model_copy(
         update={"registry": tmp_path / "registry.db", "runs_dir": tmp_path / "runs"}  # never the real one
     )

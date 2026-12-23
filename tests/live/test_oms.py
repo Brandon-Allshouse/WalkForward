@@ -83,6 +83,18 @@ def test_same_decision_is_not_stored_twice(tmp_path: Path, broker: SimLiveBroker
     assert len(m.orders()) == 1
 
 
+def test_orders_come_in_storing_order(tmp_path: Path, broker: SimLiveBroker) -> None:
+    """Even when the clock stands still or is set back."""
+    m = oms(tmp_path, broker)
+    symbols = list("QCXAMB")
+    for i, s in enumerate(symbols):
+        m.now = lambda i=i: T0 - timedelta(seconds=i // 2)  # type: ignore[misc]
+        m.create(intent(s))
+    m.cancel(m.orders()[0].client_order_id)
+    assert [o.symbol for o in m.orders()] == symbols
+    assert [o.symbol for o in m.orders(open_only=True)] == symbols[1:]
+
+
 def test_timeout_after_accept_never_double_submits(tmp_path: Path, broker: SimLiveBroker) -> None:
     m = oms(tmp_path, broker)
     broker.fail_next = [Failure.TIMEOUT_AFTER]

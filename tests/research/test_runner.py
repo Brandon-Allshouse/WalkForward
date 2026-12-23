@@ -368,7 +368,7 @@ def bill_file(tmp_path: Path, yields: pd.Series | None = None) -> str:
         days = pd.bdate_range("2022-12-01", "2024-06-28")
         yields = pd.Series(5.0, index=days)
     path = tmp_path / "bills.parquet"
-    pd.DataFrame({"TBILL": yields, "OTHER": 1.0}).to_parquet(path)
+    pd.DataFrame({"bill_13w": yields, "OTHER": 1.0}).to_parquet(path)
     return path.as_posix()
 
 

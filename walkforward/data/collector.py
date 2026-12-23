@@ -1,17 +1,19 @@
-"""Live collector: our own record of IEX minute bars and quotes (SPEC §3.2, §3.5).
+"""Live collector: the day's IEX minute bars, a daily market snapshot and, if switched on, our own record
+of live IEX bars and quotes (SPEC §3.2, §3.5).
 
-Free historical bars are what everyone has; recording live data ourselves, from day one, builds
-what they don't have: top-of-book quote history (spreads, sizes) for the intraday models of
-milestone 5, and a check on the historical feed.
+Recording is off (`live_data.record_bars`, `record_quotes`): in the samples compared from the first week,
+Alpaca's history held everything we recorded and slightly more. With both off there is no polling and no
+websocket; the service still beats every minute and runs its end of day.
 
 - **Live universe**: the core ETFs plus this month's stock universe in rank order. The first
   `websocket_symbol_cap` (30 on the free plan) stream bars *and* quotes over the websocket; the rest
   get their bars by REST polling once a minute (one batched call). The cap is never exceeded.
-- **Storage**: Parquet under `data/collected/<kind>/date=YYYY-MM-DD/symbol=SYM/part-HHMMSS.parquet`
-  (kind = bars | quotes), flushed every few minutes so a crash loses little.
-- **End of day**: the day's IEX minute bars are fetched into the historical cache, the recorded
-  bars are checked against them (coverage per symbol; gaps alert), and a point-in-time daily
-  snapshot of the cross-section is stored (breadth, dispersion, sector ETF returns) from SIP bars.
+- **Recordings**: Parquet under `data/collected/<kind>/date=YYYY-MM-DD/symbol=SYM/part-HHMMSS.parquet`
+  (kind = bars | quotes), flushed every minute so a crash loses little.
+- **End of day**: the day's IEX minute bars are fetched into the historical cache (features, shadows and
+  event scans read it), recorded bars are checked against them (coverage per symbol; gaps alert), and a
+  point-in-time daily snapshot of the cross-section is stored (breadth, dispersion, sector ETF returns)
+  from SIP bars.
 
 The websocket is behind a small interface (`LiveStream`) so tests use a fake stream.
 """
@@ -50,13 +52,14 @@ QUOTE_FIELDS = ("bid_price", "bid_size", "ask_price", "ask_size")
 
 
 class LiveStream(Protocol):
-    """A market-data websocket: subscribe, then `run` blocks until `stop`."""
+    """A market-data websocket: subscribe (a kind without a handler is left out), then `run` blocks until
+    `stop`."""
 
     def subscribe(
         self,
         symbols: Sequence[str],
-        on_bar: Callable[[dict[str, Any]], None],
-        on_quote: Callable[[dict[str, Any]], None],
+        on_bar: Callable[[dict[str, Any]], None] | None,
+        on_quote: Callable[[dict[str, Any]], None] | None,
     ) -> None: ...
 
     def run(self) -> None: ...
@@ -73,21 +76,19 @@ class AlpacaStream:
     def subscribe(
         self,
         symbols: Sequence[str],
-        on_bar: Callable[[dict[str, Any]], None],
-        on_quote: Callable[[dict[str, Any]], None],
+        on_bar: Callable[[dict[str, Any]], None] | None,
+        on_quote: Callable[[dict[str, Any]], None] | None,
     ) -> None:
-        async def bar_handler(bar: Any) -> None:
-            on_bar(
-                {"symbol": bar.symbol, "timestamp": bar.timestamp, **{f: getattr(bar, f) for f in BAR_FIELDS}}
-            )
+        def handler(send: Callable[[dict[str, Any]], None], fields: tuple[str, ...]) -> Any:
+            async def handle(x: Any) -> None:
+                send({"symbol": x.symbol, "timestamp": x.timestamp, **{f: getattr(x, f) for f in fields}})
 
-        async def quote_handler(q: Any) -> None:
-            on_quote(
-                {"symbol": q.symbol, "timestamp": q.timestamp, **{f: getattr(q, f) for f in QUOTE_FIELDS}}
-            )
+            return handle
 
-        self._stream.subscribe_bars(bar_handler, *symbols)
-        self._stream.subscribe_quotes(quote_handler, *symbols)
+        if on_bar is not None:
+            self._stream.subscribe_bars(handler(on_bar, BAR_FIELDS), *symbols)
+        if on_quote is not None:
+            self._stream.subscribe_quotes(handler(on_quote, QUOTE_FIELDS), *symbols)
 
     def run(self) -> None:  # pragma: no cover - network
         self._stream.run()
@@ -116,11 +117,24 @@ class Integrity:
     coverage: dict[str, float] = field(default_factory=dict)  # recorded bars / historical bars
     missing: list[str] = field(default_factory=list)  # symbols with nothing recorded
     quotes: int = 0  # stored rows, repeated timestamps included
+    compared: bool = True  # False: bars aren't recorded, so `coverage` and `missing` stay empty
+    symbols: int = 0
+    downloaded: int = 0  # symbols with historical bars for the session
+
+    @property
+    def alarming(self) -> bool:
+        """Without a comparison one thing is still wrong: a session for which no bars came at all."""
+        return not self.compared and self.downloaded == 0
 
     def gaps(self, min_coverage: float) -> list[str]:
         return sorted(s for s, c in self.coverage.items() if c < min_coverage)
 
     def line(self, min_coverage: float) -> str:
+        if not self.compared:
+            text = (
+                f"collector {self.session}: IEX minute bars for {self.downloaded} of {self.symbols} symbols"
+            )
+            return text + (f", {self.quotes:,} quotes" if self.quotes else "")
         if not self.coverage:
             return f"collector {self.session}: no historical bars to check against"
         mean = float(np.mean(list(self.coverage.values())))
@@ -152,6 +166,8 @@ class Collector:
         self.now = now
         self.root = root or system.data.root / "collected"
         self.min_coverage = min_coverage
+        self.record_bars = system.live_data.record_bars
+        self.record_quotes = system.live_data.record_quotes
         self._lock = threading.Lock()
         self._bars: list[dict[str, Any]] = []
         self._quotes: list[dict[str, Any]] = []
@@ -182,7 +198,7 @@ class Collector:
         those last bars finds the same bars as asking for the whole session, however late one arrives.
         With no bar of today yet for some symbol (first poll, restart) that is the whole session.
         """
-        if self.live is None or not self.plan.polled:
+        if not self.record_bars or self.live is None or not self.plan.polled:
             return 0
         now = self.now()
         session = now.astimezone(NY).date()
@@ -245,13 +261,23 @@ class Collector:
 
     # ---------------------------------------------------------------- end of day
     def integrity(self, session: date) -> Integrity:
-        """Fetch the session's historical IEX bars and compare what we recorded against them."""
+        """Fetch the session's historical IEX bars and, if we record bars, compare ours against them."""
         symbols = list(self.plan.streamed + self.plan.polled) or list(self.system.universe.core)
         hist = self.ctx.cache.get_bars(symbols, session, session, Timeframe.MIN1, feed=Feed.IEX)
-        recorded = self.read("bars", session)
-        out = Integrity(session, quotes=self.recorded_quotes(session))
-        counts = recorded.groupby("symbol").size() if not recorded.empty else pd.Series(dtype=int)
         expected = hist.groupby(level="symbol").size() if not hist.empty else pd.Series(dtype=int)
+        # Counting means opening every file of the day (some 50,000; 20 minutes in the container).
+        quotes = self.recorded_quotes(session) if self.record_quotes else 0
+        out = Integrity(
+            session,
+            quotes=quotes,
+            compared=self.record_bars,
+            symbols=len(symbols),
+            downloaded=len(expected),
+        )
+        if not self.record_bars:
+            return out
+        recorded = self.read("bars", session)
+        counts = recorded.groupby("symbol").size() if not recorded.empty else pd.Series(dtype=int)
         for symbol in symbols:
             n_hist = int(expected.get(symbol, 0))
             n_rec = int(counts.get(symbol, 0))
@@ -314,7 +340,11 @@ class CollectorService:
         return bool(open_ - pd.Timedelta(minutes=5) <= pd.Timestamp(now) <= close + pd.Timedelta(minutes=5))
 
     def start_stream(self) -> bool:
-        """Subscribe the streamed symbols and run the websocket in a background thread."""
+        """Subscribe the streamed symbols and run the websocket in a background thread (nothing to record:
+        no websocket)."""
+        c = self.collector
+        if not (c.record_bars or c.record_quotes):
+            return False
         if self.thread is not None and self.thread.is_alive():
             return False
         if not self.in_session():
@@ -324,7 +354,9 @@ class CollectorService:
         if len(plan.streamed) > cap:  # never: plan_symbols slices to the cap
             raise RuntimeError(f"refusing to stream {len(plan.streamed)} symbols (cap {cap})")
         self.stream = self.stream_factory()
-        self.stream.subscribe(plan.streamed, self.collector.on_bar, self.collector.on_quote)
+        self.stream.subscribe(
+            plan.streamed, c.on_bar if c.record_bars else None, c.on_quote if c.record_quotes else None
+        )
 
         def run() -> None:
             assert self.stream is not None
@@ -346,7 +378,7 @@ class CollectorService:
         self.collector.flush()
 
     def minute(self) -> None:
-        """Every minute in the session: keep the stream up, poll the rest, flush."""
+        """Every minute in the session: keep the stream up, poll the rest, flush (what is recorded)."""
         if not self.in_session():
             if self.thread is not None:
                 self.stop_stream()
@@ -356,16 +388,24 @@ class CollectorService:
         self.collector.poll()
         self.collector.flush()
 
+    def stream_plan_missing(self) -> bool:
+        """The plan is made when the stream starts: without a stream, or after a restart in the evening, the
+        end of day makes its own (else it would keep an old month's universe, or only the core ETFs)."""
+        c = self.collector
+        return not (c.record_bars or c.record_quotes) or not c.plan.streamed
+
     def end_of_day(self, session: date | None = None) -> str:
         session = session or self.today()
         if not self.collector.calendar.is_session(session):
             return ""
         started = time.perf_counter()
         self.collector.flush()
+        if self.stream_plan_missing():
+            self.collector.make_plan(session)
         report = self.collector.integrity(session)
         line = report.line(self.collector.min_coverage)
         self.collector.snapshot(session)
-        if report.gaps(self.collector.min_coverage) or report.missing:
+        if report.gaps(self.collector.min_coverage) or report.missing or report.alarming:
             self.alert("collector gaps", line)
         log.info("end of day %s (%.0f s): %s", session, time.perf_counter() - started, line)
         return line

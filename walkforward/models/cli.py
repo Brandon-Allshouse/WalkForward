@@ -270,7 +270,7 @@ def retrain_cmd(
         f"retrainer running: {len(configs)} config(s), first {system.retrain.weekday} of each month; "
         f"research snapshot nightly at {system.agent.snapshot_hour:02d}:00; "
         "agent registry merged hourly"
-        + (f"; news/earnings refresh {refresh.day_of_week} {refresh.time}" if refresh.enabled else "")
+        + (f"; data refresh {refresh.day_of_week} {refresh.time}" if refresh.enabled else "")
     )
     try:
         sched.start()
@@ -288,7 +288,7 @@ def build_retrain_scheduler(
     merge_job: Callable[[], object] | None = None,
 ) -> jobs.ServiceScheduler:
     """Monthly retraining; with `snapshot_job`, also the agent's nightly research snapshot (§9.4); with
-    `refresh_job`, the news/earnings refresh on `refresh`'s schedule (`configs/data_refresh.yaml`);
+    `refresh_job`, the nightly data refresh on `refresh`'s schedule (`configs/data_refresh.yaml`);
     with `merge_job`, the merge at the start and every hour of the agent's registry (`agent/merge.py`).
     One worker: a retrain, a snapshot, a refresh and a merge never run at once. `alert` hears of failed
     and missed jobs."""
