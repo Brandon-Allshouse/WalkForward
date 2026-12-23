@@ -208,7 +208,7 @@ The sections below are the build log, oldest first.
   daily bars stamped at midnight New York.
 - **Sources** (`data/sources/`): Alpaca bars, corporate actions and asset lists over plain HTTP
   (httpx) with a 190/min rate limiter, retries with backoff (429, 5xx, network) and page-token
-  paging, every page counted; free-plan SIP 15-minute delay enforced. yfinance daily fallback
+  paging, every page counted; free-plan SIP 15-minute delay enforced. yfinance daily fallback (removed 2026-12-23)
   (separate dataset; its closes are split-adjusted). Wikipedia S&P 500 changes and NASDAQ Trader
   symbol directory parsers (stdlib HTML parsing, generic User-Agent).
 - **Cache** (`data/cache.py`, `data/manifest.py`): `get_bars(symbols, start, end, timeframe)` per
@@ -288,7 +288,7 @@ The sections below are the build log, oldest first.
 
 ### Next
 - Milestone 2 (engine) can read everything offline via `get_bars(..., offline=True)`.
-- No keys beyond Alpaca were needed; FRED/SEC keys come with feature family J/L (milestone 5).
+- No keys beyond Alpaca were needed; FRED/SEC keys come with feature family J/L (milestone 5; FRED removed 2026-12-23).
 
 ## Milestone 2: backtest engine (2026-12-15)
 
@@ -1820,4 +1820,4 @@ SPEC §12.6; set-up and restore: [`runbook.md`](runbook.md); code: `walkforward/
 - From an earlier day it is never sent again. Alpaca is asked once more; then a day order is closed in our book with an alert: had it arrived, Alpaca would know it, and it could no longer trade. In the first hour, and for good-till-cancelled orders always, it stays open and halts the sleeve.
 - **Exits that protect** (made by `flatten`, by hand or by the daily loss limit) are sent again despite a halt, and by a repeated `paper flatten` despite the `STOP` file: the same order with the same id, and only while it and the other open orders on its side do no more than close the position Alpaca shows now. Otherwise it is held and reported, for example after a sale by hand.
 - `paper flatten` leaves a symbol alone whose order's fate stays unclear, names it, alerts and ends with exit code 1.
-- **Not verified:** that Alpaca refuses a used order id also after that order was filled. The protection against a double sale relies on it if the first request arrives late.
+- **Not verified:** that Alpaca refuses a used order id also after that order was filled. The protection against a double sale relies on it if the first request arrives late. The new behaviour was tested only against simulated brokers, not at Alpaca.

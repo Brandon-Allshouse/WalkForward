@@ -451,7 +451,7 @@ Where to look:
 Step by step for every critical alert: [`docs/runbook.md`](docs/runbook.md).
 
 ```bash
-wf paper halt                    # KILL SWITCH: no new orders, working orders cancelled; positions kept
+wf paper halt                    # KILL SWITCH: no new orders, positions kept; working orders are cancelled while the runner runs
 wf paper halt --sleeve orb_probe # the same for one sleeve
 docker compose run --rm cli paper flatten <sleeve>   # close all of a sleeve's positions now
 docker compose run --rm cli paper resume <sleeve>    # clear one sleeve's halt and STOP after you've looked at why

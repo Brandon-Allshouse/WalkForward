@@ -9,7 +9,7 @@
 | `ridge_15m_lean_shadow` | `ridge_15m_lean-20261221-010552-15cc7844` | 15 minutes | +0.0192 (t 15.5) |
 | `ridge_30m_lean_shadow` | `ridge_30m_lean-20261221-012334-2b7b429c` | 30 minutes | +0.0118 (t 7.6) |
 
-The research figures cover 1,228 sessions ([scaled-exit-label](2026-12-20-scaled-exit-label.md), [cost-edge](2026-12-17-cost-edge.md)).
+The research figures cover 1,228 sessions, 1,227 with a value ([scaled-exit-label](2026-12-20-scaled-exit-label.md), [cost-edge](2026-12-17-cost-edge.md)).
 
 ## Which sessions count
 
@@ -59,15 +59,15 @@ Fewer than 240 valid sessions for any other reason is "decayed". Which of the tw
 
 ## What it can show
 
-The spread of the daily values follows from the published figures: mean / t x square root of 1,228. That is 0.043 for 15 minutes and 0.054 for 30.
+The spread of the daily values follows from the published figures: mean / t x square root of 1,227. That is 0.043 for 15 minutes and 0.054 for 30.
 
 | Model | Error over 252 days | Mean needed | Chance to reach t 2.0 at full strength | at three quarters | at half | at a quarter |
 |---|---|---|---|---|---|---|
-| 15 minutes | 0.0027 | 0.0055 | over 99% | over 99% | 94% | 40% |
-| 30 minutes | 0.0034 | 0.0069 | 93% | 72% | 39% | 13% |
+| 15 minutes | 0.0033 | 0.0067 | over 99% | 99% | 81% | 29% |
+| 30 minutes | 0.0040 | 0.0081 | 83% | 58% | 30% | 10% |
 
-- So "decayed" is a strong statement for the 15-minute model. For the 30-minute model it is weaker: at half strength it would come out six times in ten.
-- These chances assume the same noise as in research and independent days. With errors 20% larger, 93% becomes 81%.
+- "Decayed" is a fairly strong statement for the 15-minute model: at half strength it would come out one time in five. For the 30-minute model it is weak: at half strength seven times in ten, at full strength one time in six.
+- The errors are the Newey-West ones: in the research predictions they are 1.22 times (15 minutes) and 1.17 times (30 minutes) the simple error. With independent days the chances at full strength would be over 99% and 92%, at half 93% and 39%.
 - *Age:* research refitted every three months. Both versions learned from 2025-04-27 to 2026-04-26 (last window in each model's stored `summary.json`) and stay frozen, so they are 8 months old at the start and 20 at the end. "Decayed" can't tell an old model from a dead idea.
 
 **Expected.** The 15-minute model alive, below its research figure (it was the best of several variants). The 30-minute model open.
@@ -85,4 +85,4 @@ The spread of the daily values follows from the published figures: mean / t x sq
   - *The git commit reads "unknown":* the image has no git. The code hash covers all of `features/`, `labels/` and `models/`, and `research/walk_forward.py`, so a commit can be checked against it. The feature hash alone would miss the labels and the helper functions. A changed hash sends no warning: compare the lines at each deployment. Price adjustment and the bars themselves are in neither hash.
   - *What it can't do:* the log is a plain file on the same disk. It shows accidents and forgotten changes, not a deliberate forgery.
 - *Before the look:* a short script with checks on made-up data, reviewed and committed. It reads a copy of the two files.
-- *Risk:* these files and their logs are the only record of what was predicted, so they belong in the backup.
+- *Risk:* these files and their logs are the only record of what was predicted, so they are in the daily backup once it is switched on.
