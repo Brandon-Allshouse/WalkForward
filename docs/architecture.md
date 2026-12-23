@@ -102,7 +102,7 @@ experiments/agent/registry.db ◄── retrainer, hourly ──► experiments/
 - **The simulated copy of a sleeve must pay what the market would charge** (SPEC §8.2). On IEX minute bars it prices orders against the whole market's estimated volume, not the small share IEX sees.
   For daily sleeves the overnight move is shown apart from the fill against the open: only the second can be a cost.
 - **Protected paths** (`walkforward/tooling/protected_paths.py`): engine, metrics, evaluator, how runs are
-  judged and counted, the cost calibration, `live/`, promotion gates, `configs/system.yaml`, CI and the agent's own
+  judged and counted, the model shadows' record, the cost calibration, `live/`, promotion gates, `configs/system.yaml`, CI and the agent's own
   guardrails. CI fails any agent pull request that touches them.
 - **Live trading is a human action.** Nothing in code or UI can enable it, approve a version or change live limits.
 - **The UI only reads.** The dashboard gets no secrets and mounts every folder read-only. It opens the registry over a read-only SQLite connection, so it cannot change it.

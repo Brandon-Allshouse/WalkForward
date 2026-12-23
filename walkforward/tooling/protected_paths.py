@@ -31,6 +31,9 @@ PROTECTED: tuple[str, ...] = (
     "walkforward/research/runner.py",
     "walkforward/research/cli.py",  # who may register a main test, and that its entry is committed
     "walkforward/reports/",
+    # The model shadows' forward record and how its ranking is computed.
+    "walkforward/models/forward.py",
+    "walkforward/models/train.py",
     # What trading costs (milestone 6): results are judged at these costs.
     "walkforward/costs/",
     "configs/costs/",
@@ -58,6 +61,8 @@ PROTECTED: tuple[str, ...] = (
     "tests/research/test_runner.py",
     "tests/research/test_cli.py",
     "tests/reports/",
+    "tests/models/test_forward.py",
+    "tests/models/test_train.py",
     "tests/costs/",
     "tests/test_config.py",
     "tests/data/test_endings.py",

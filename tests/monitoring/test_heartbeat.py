@@ -22,6 +22,8 @@ def test_write_read_age(tmp_path: Path) -> None:
     assert heartbeat_age_seconds(path, T0 + timedelta(seconds=30)) == 30
     assert is_healthy(path, T0 + timedelta(seconds=30), 60)
     assert not is_healthy(path, T0 + timedelta(seconds=61), 60)
+    assert is_healthy(path, T0 - timedelta(seconds=60), 60)
+    assert not is_healthy(path, T0 - timedelta(seconds=61), 60)  # more than a minute in the future
 
 
 def test_missing_or_corrupt(tmp_path: Path) -> None:

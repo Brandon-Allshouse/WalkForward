@@ -45,8 +45,8 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - ~~Guard for main tests against `cash`~~: deployed 2026-12-23, 00:22 ET. Bill interest and exposure to long Treasury bonds no longer count as gain (SPEC §7.2). Left to the audit: the premiums of short bonds and credit.
 - ~~Rescue a finished study by trading it more cheaply~~ (passive orders, auctions, fewer trades, longer holds): closed 2026-12-22 by a desk study (journal 2026-12-22-execution-rescue). Measured price improvement of our own small live orders, clearly
   better than 44% of the spread, could reopen only insider purchases and perhaps the 15-minute model. The 30-minute model and the strong nights fail even with free trading, and the weakest funds have faded since 2022. For new ideas: ask for an edge before costs of at least three times the round trip before running.
-- **Forward evidence** (2026-12-23; reading and arithmetic): no extra paper sleeve and no nightly recorder. Filing times and SIP quotes of past days can be fetched later, so a rule committed today and run once later gives the same evidence. No present lead can be shown to earn money after costs within 24 months; the insider rise before costs can (journal 2026-12-23-insider-forward).
-  - *Open:* fix one reading of the two model shadows' ranking after their first 252 sessions (about December 2027), before anyone uses their daily figures as evidence. For `filing-gaps`, name a sample of later days in its entry in January.
+- **Forward evidence** (2026-12-23; reading and arithmetic): no extra paper sleeve and no nightly recorder. Filing times and SIP quotes of past days can be fetched later, so a rule committed today and run once later gives the same evidence. No present lead can be shown to earn money after costs within 24 months; the insider rise before costs can (journal 2026-12-23-insider-forward). The two model shadows have one fixed reading (2026-12-23-model-shadows-reading).
+  - *Open:* for `filing-gaps`, name a sample of later days in its entry in January.
   - *Paper fills* teach operations (rejections, halts, late jobs), not prices: Alpaca simulates them from the quote.
 - **Patient orders for closed leads, asked again** (2026-12-23; reading and arithmetic, no returns, no new quotes): still no. At the main test's bar (t 3.26) insider purchases from open to close could pay about 12 bps a round trip (about 10 by the "go" rule of `insider-real-costs`), against 15 to 25 expected; waiting at the bid kept only 13 to 40% of the entry's half-spread in our one measurement (+1.8 bps, SE 2.0).
   The 15-minute model could pay about 0.2 bps (1.0 at t 2.5; rough), at or below the one-cent fee on a $100 sale. The others need a cost near zero or fail even at zero. Never measured: orders at the midpoint or a step inside, and resting exits.
@@ -250,8 +250,11 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - **Speed:** ~~merge the collector's many small files, faster spread summary~~ (not needed once live recording is off); compute features shared by several jobs only once at the end of the day; `rel_dvol_tod`; the parity check's loop; the nightly snapshot (22 minutes).
 - ~~Recording: keep dated asset flags, stop recording live bars and quotes~~: deployed 2026-12-23, 01:16 ET (`docs/progress.md`, "The night of 2026-12-23"). Left over:
   - `data/options/history.parquet` and `data/odd_ideas/` (`vix.csv`, `vix3m.csv`, `DGS10.csv`) still hold data from FRED and Cboe, and `docs/research_journal/scripts/2026-12-22-options-data.py` still downloads the first. Their terms, as we read them, don't allow that.
-  - `fredapi` (`pyproject.toml`) and `FRED_API_KEY` are unused.
+  - ~~`fredapi` and `FRED_API_KEY` are unused~~: removed 2026-12-23. A `FRED_API_KEY` left in `.env` is ignored.
   - One year of fresh data decides little: even a true Sharpe of 2.0 passes only about 20% of the time.
+- **Yahoo's data:** its terms, as we read them, forbid automated collection and building a database, so the `yfinance` source and package were removed on 2026-12-23. Old study scripts stay as they were run.
+  - `docs/research_journal/scripts/2026-12-22-options-data.py history` and `2026-12-22-daily-close-fixes.py build` therefore can't be repeated.
+  - Files already stored from Yahoo (`data/options/yahoo_*.json`, SPY in `data/options/history.parquet`, and the daily-close confirmations in `official_closes_flagged.parquet`) wait for the owner's decision.
 - **Alpaca's call limit** is counted per process, so several processes together can exceed it.
 - **The model sleeve decides twice.** **CI** runs the whole test suite again in its Docker job.
 

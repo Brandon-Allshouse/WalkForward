@@ -8,7 +8,7 @@ wf paper resume SLEEVE    remove the STOP files and clear a halt (human decision
 wf paper flatten SLEEVE   cancel working orders and close every position with marketable limits
 wf paper decide           today's missed decision by hand (16:30 to 20:00; never a second one)
 wf paper eod [--date]     run the end-of-day job now (reconcile, shadows, tracking, parity, summary)
-wf paper health           exit 1 if the heartbeat is missing or stale
+wf paper health           exit 1 if the heartbeat is missing, stale or in the future
 wf alerts test            send a test alert to every configured channel
 
 Everything that opens a sleeve's order database runs only in a container (`docker compose run --rm cli paper

@@ -30,6 +30,8 @@ T0 = datetime(2027, 1, 4, 15, 0, tzinfo=UTC)
         (180, 180, 0, "healthy: heartbeat 180 s old"),  # exactly the limit still counts
         (181, 180, 1, "unhealthy: heartbeat 181 s old"),
         (181, 300, 0, "healthy: heartbeat 181 s old"),
+        (-60, 180, 0, "healthy: heartbeat -60 s old"),  # clocks may differ a little
+        (-61, 180, 1, "unhealthy: heartbeat 61 s in the future"),
         (None, 180, 1, "unhealthy: heartbeat missing"),
         ("not json", 180, 1, "unhealthy: heartbeat missing"),
         ("", 180, 1, "unhealthy: heartbeat missing"),

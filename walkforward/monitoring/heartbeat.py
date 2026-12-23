@@ -13,6 +13,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Any
 
+MAX_FUTURE_SECONDS = 60.0  # a beat further ahead of the clock would look fresh for that long: not trusted
+
 
 def write_heartbeat(path: Path, now: datetime, **status: Any) -> None:
     """Atomically replace the heartbeat file."""
@@ -40,4 +42,4 @@ def heartbeat_age_seconds(path: Path, now: datetime) -> float | None:
 
 def is_healthy(path: Path, now: datetime, max_age_seconds: float) -> bool:
     age = heartbeat_age_seconds(path, now)
-    return age is not None and age <= max_age_seconds
+    return age is not None and -MAX_FUTURE_SECONDS <= age <= max_age_seconds

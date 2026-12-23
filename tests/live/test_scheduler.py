@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import threading
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -307,14 +308,24 @@ def test_model_shadow_in_the_daily_summary(svc, monkeypatch, tmp_path: Path) -> 
     calls: list[str] = []
 
     class Forward:
-        def __init__(self, ctx: object, system: object, cfg: ModelShadowConfig) -> None:
+        def __init__(
+            self,
+            ctx: object,
+            system: object,
+            cfg: ModelShadowConfig,
+            *,
+            warn: Callable[[str], object],
+            now: Callable[[], datetime],
+        ) -> None:
             self.dir = tmp_path / "live" / "models" / cfg.name
+            self.warn, self.now = warn, now
 
         def refresh(self, session: date) -> None:
             calls.append("refresh")
 
         def update(self, session: date) -> int:
             calls.append("update")
+            self.warn(f"written by another version, {self.now():%H:%M}")
             return 3
 
         def summary(self) -> SimpleNamespace:
@@ -336,6 +347,8 @@ def test_model_shadow_in_the_daily_summary(svc, monkeypatch, tmp_path: Path) -> 
     assert calls == ["refresh", "update"]
     assert (tmp_path / "live" / "models" / "ms" / "daily.csv").exists()
     assert json.loads((tmp_path / "live" / "models" / "ms" / "summary.json").read_text())["trades"] == 2
+    assert "ms: record of the predictions" in alerts(service)
+    assert "written by another version, 20:30" in alerts(service)  # 16:30 ET
 
 
 def test_challenger_cap(tmp_path: Path) -> None:

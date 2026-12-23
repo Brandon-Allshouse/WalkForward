@@ -4,7 +4,7 @@
 
 It runs every minute in each service, so it imports only the standard library: no pandas, no config, no CLI
 (`wf paper health` gives the same verdict through `check`, but loads the whole program first).
-Exit code 0 if the heartbeat is fresh, 1 if it is missing, unreadable or too old.
+Exit code 0 if the heartbeat is fresh, 1 if it is missing, unreadable, too old or over 60 s in the future.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 
-from walkforward.monitoring.heartbeat import heartbeat_age_seconds
+from walkforward.monitoring.heartbeat import MAX_FUTURE_SECONDS, heartbeat_age_seconds
 
 MAX_AGE_SECONDS = 180.0
 LOGS_DIR = Path("logs")  # `paper.logs_dir` in configs/system.yaml, which a test compares
@@ -29,6 +29,8 @@ def check(logs_dir: Path, name: str, now: datetime, max_age_seconds: float) -> t
         return False, "unhealthy: heartbeat unreadable"
     if age is None:
         return False, "unhealthy: heartbeat missing"
+    if age < -MAX_FUTURE_SECONDS:
+        return False, f"unhealthy: heartbeat {-age:.0f} s in the future"
     if age > max_age_seconds:
         return False, f"unhealthy: heartbeat {age:.0f} s old"
     return True, f"healthy: heartbeat {age:.0f} s old"

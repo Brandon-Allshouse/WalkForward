@@ -20,6 +20,10 @@ PROTECTED = [
     "walkforward/research/runner.py",
     "walkforward/research/cli.py",
     "walkforward/reports/html_report.py",
+    "walkforward/models/forward.py",
+    "walkforward/models/train.py",
+    "tests/models/test_forward.py",
+    "tests/models/test_train.py",
     "tests/research/test_runner.py",
     "tests/research/test_cli.py",
     "tests/reports/test_html_report.py",
@@ -51,6 +55,8 @@ PROTECTED = [
 
 UNPROTECTED = [
     "walkforward/features/trend.py",
+    "walkforward/labels/forward_returns.py",
+    "walkforward/models/linear.py",
     "walkforward/strategies/orb.py",
     "walkforward/research/walk_forward.py",
     "walkforward/research/metrics_extra.py",

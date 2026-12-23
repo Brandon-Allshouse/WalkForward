@@ -8,7 +8,7 @@ Every idea runs under the same rules (SPEC §2): hypothesis and falsification ru
 costs, no holdout, every run in the registry, a journal entry even when it fails.
 
 **Not provable so far:** for 22 studies of 2026-12-22, both passes below included, the first trial was logged 3 to 107 seconds after the time stated for the written rules, and no entry was in git before its results.
-That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; the five studies under "Waiting" are (three in commit 70a1014, `2026-12-22-last-half-hour` with a dated amendment in b9b195e; `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` in b9b195e), and so were `2026-12-22-expiry-morning` (43114ff) and `2026-12-23-ml-small-caps` (1689f20).
+That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; the studies under "Waiting" are (`2026-12-23-insider-forward` in 210cee8 and b428393, `2026-12-23-model-shadows-reading` before its first counted day; three in commit 70a1014, `2026-12-22-last-half-hour` with a dated amendment in b9b195e; `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` in b9b195e), and so were `2026-12-22-expiry-morning` (43114ff) and `2026-12-23-ml-small-caps` (1689f20).
 
 **Count (2026-12-23): 71 finished studies**, 65 of them ideas put to a test and 6 measurements or corrections (marked "measured" below).
 *Definition:* one file in `docs/research_journal/` is one study, however many rules it holds, and it is finished once its results are

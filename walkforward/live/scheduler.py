@@ -364,7 +364,8 @@ class PaperService:
     def _model_shadow(self, cfg: ModelShadowConfig, session: date) -> str:
         if cfg.start > session:
             return f"{cfg.name} (model shadow): starts {cfg.start}"
-        forward = ForwardModel(self.ctx, self.system, cfg)
+        warn = partial(self.alerter.warn, f"{cfg.name}: record of the predictions")
+        forward = ForwardModel(self.ctx, self.system, cfg, warn=warn, now=self.now)
         forward.refresh(session)
         forward.update(session)
         summary = forward.summary()
