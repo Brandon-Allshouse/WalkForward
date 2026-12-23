@@ -34,12 +34,20 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - *Older US prices with the dead companies:* no free source found. Tiingo's list lacks Lehman and Bear Stearns; B3 (Brazil) forbids automated collection.
 - *The company reserve* (decided by the owner on 2026-12-22, in force since 2026-12-23): half of the companies ranked 101 to 1500 are kept for main tests, by a fixed hash of their SEC company number (SPEC §9.4; `docs/progress.md`, "The company reserve").
   It costs power (a true Sharpe of 1.0 passes 64% of the time on all companies, 29 to 50% on half) and protects nothing market-wide.
-- *To check:* whether the terms of the French data library allow our present use.
+- **Longer histories for short-horizon rules** (2026-12-23; reading and arithmetic, no returns looked at): no study, nothing bought. A main test can't start before 2002-07-31, so 60 years of data only help to explore; the real gain is 24 years instead of 10.5 (a true Sharpe of 0.5 passes 35% instead of 11% of the time at 10 points, 0.7 passes 72% instead of 29%; approximation).
+  - *Ideas (chance, a judgement):* index reversal over 1 to 5 days (1 to 3%; published Sharpe 0.67 before costs to 2016, Baltussen, van Bekkum and Da; nothing in our close relative since). SPY in even weeks after Fed meetings (under 1%; +11.5 bps a day in 1994-2016, -12.0 in 2017-2021 according to the Federal Reserve working paper FEDS 2026-023, table 5; the later audit couldn't confirm these two figures). Treasuries after a rising month (2 to 4%; about $10 to $15 a year on $1,000, holds a month). Industry momentum: about zero since 2000.
+  - *Terms, as we read them (extracts, not whole contracts):* French allows use "as academics would, to produce summary statistics, charts, and figures"; trading models aren't mentioned, so ask before any new download. Federal Reserve data are public domain, but the ready-made H.15 download packages end 2027-03-31 (XML files stay). AQR restricts copying. Yahoo forbids automated collection and building a database. global-q, Pinnacle, Stooq, Tiingo and Sharadar: unclear.
+  - *Paid, with dead tickers:* Norgate Platinum, from 1990, $346.50 for six months; allows own trading models, but content must be deleted at the end and AI through a personal account is forbidden. EODHD, $199 a year; private storage allowed, start of the dead tickers unknown.
+  - *To reopen:* published evidence from after 2010, after costs, of a Sharpe of at least 0.5 beyond stock and bond exposure, holds of at most 7 days, long only, in cheap funds or large stocks.
 
 ## Costs and execution (the open question for short-term models)
 - ~~Guard for main tests against `cash`~~: deployed 2026-12-23, 00:22 ET. Bill interest and exposure to long Treasury bonds no longer count as gain (SPEC §7.2). Left to the audit: the premiums of short bonds and credit.
 - ~~Rescue a finished study by trading it more cheaply~~ (passive orders, auctions, fewer trades, longer holds): closed 2026-12-22 by a desk study (journal 2026-12-22-execution-rescue). Measured price improvement of our own small live orders, clearly
   better than 44% of the spread, could reopen only insider purchases and perhaps the 15-minute model. The 30-minute model and the strong nights fail even with free trading, and the weakest funds have faded since 2022. For new ideas: ask for an edge before costs of at least three times the round trip before running.
+- **Patient orders for closed leads, asked again** (2026-12-23; reading and arithmetic, no returns, no new quotes): still no. At the main test's bar (t 3.26) insider purchases from open to close could pay about 12 bps a round trip (about 10 by the "go" rule of `insider-real-costs`), against 15 to 25 expected; waiting at the bid kept only 13 to 40% of the entry's half-spread in our one measurement (+1.8 bps, SE 2.0).
+  The 15-minute model could pay about 0.2 bps (1.0 at t 2.5; rough), at or below the one-cent fee on a $100 sale. The others need a cost near zero or fail even at zero. Never measured: orders at the midpoint or a step inside, and resting exits.
+  A random sample of stocks would only show a best case, because the missed orders are the signal's winners.
+  - *To reopen:* `insider-real-costs` missing its limit by less than about 5 bps (a judgement), or a new idea with an edge before costs that is significant on its own and whose price doesn't run away at once. Then measure at that idea's own trades.
 - **Orders for the opening or closing auction** may not be open to a commission-free live account, and never take fractional shares (roadmap, "Needs a human decision"). An idea that needs them must say so.
 - ~~The lean intraday ranker on the cheap-to-trade core ETFs~~: falsified 2026-12-21 (journal
   2026-12-21-etf-intraday): IC +0.021 (t 9.9) but ETF 15-30 minute moves are too small (top decile < 1 bp
@@ -234,7 +242,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - **Databases opened from Windows:** `wf costs report|calibrate`, `wf review daily`, a dashboard started on Windows, `wf agent snapshot` on the host and `experiments/registry.db` still have the lock problem
   (`walkforward/data/container.py`). Until that is fixed, run them in Docker, and run no study on the host while a service writes the registry.
 - **Speed:** ~~merge the collector's many small files, faster spread summary~~ (not needed once live recording is off); compute features shared by several jobs only once at the end of the day; `rel_dvol_tod`; the parity check's loop; the nightly snapshot (22 minutes).
-- ~~Recording: keep dated asset flags, stop recording live bars and quotes~~: built 2026-12-23 (`docs/progress.md`, last section). Left over:
+- ~~Recording: keep dated asset flags, stop recording live bars and quotes~~: deployed 2026-12-23, 01:16 ET (`docs/progress.md`, "The night of 2026-12-23"). Left over:
   - `data/options/history.parquet` and `data/odd_ideas/` (`vix.csv`, `vix3m.csv`, `DGS10.csv`) still hold data from FRED and Cboe, and `docs/research_journal/scripts/2026-12-22-options-data.py` still downloads the first. Their terms, as we read them, don't allow that.
   - `fredapi` (`pyproject.toml`) and `FRED_API_KEY` are unused.
   - One year of fresh data decides little: even a true Sharpe of 2.0 passes only about 20% of the time.
@@ -243,6 +251,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 
 ## Looked at and dropped without a test (2026-12-22)
 These are single ideas, not categories: don't scout the same one again without a new reason. Where no reason is given, none was written down.
+- ~~Opening-range breakouts in stocks in play (Zarattini, Barbon, Aziz 2024)~~: closed 2026-12-23 without a run (journal 2026-12-23-stocks-in-play): published edge 7.9 bps a trade (derived), quoted round trip 11.3 to 15.7 bps.
 - **Low share of short sales in daily volume (FINRA files):** FINRA's terms of use forbid bulk downloads, building a database and models that predict trades.
 - **First 13D filings, five sessions:** probably too few events (roughly 80 a year), and most of the rise comes before the filing.
 - **Closing-auction dislocations:** too small. **Trading halts:** obscure stocks. **Short interest:** 0.1-0.2% a quarter.

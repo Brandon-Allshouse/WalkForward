@@ -216,7 +216,7 @@ Hundreds of features make it much easier for a model to find patterns that are o
 #### Rollout in phases
 1. Families A–F, H, I, M: from bars only (milestone 5).
 2. J: cross-asset ETFs and macro data from its publishers (not FRED, §3.1).
-3. G: microstructure from historical quotes and trades (core ETFs first; storage-heavy) and the collector's live quotes.
+3. G: microstructure from historical quotes and trades (core ETFs first; storage-heavy).
 4. K and L: positioning, news and events.
 Each phase goes through ablation before the next starts.
 
@@ -636,7 +636,7 @@ Everything runs in containers; only Docker is needed on the host.
 |---|---|---|
 | `cli` | One-off commands (`docker compose run --rm cli ...`) | all |
 | `test` | ruff, mypy, pytest + coverage (same as CI) | fixtures only |
-| `collector` | Records live bars/quotes during market hours | writes raw data |
+| `collector` | Every evening the day's IEX minute bars and a market snapshot; records live bars/quotes only if switched on (§3.2) | writes raw data |
 | `runner` | Champion paper trading + challenger shadows. `restart: unless-stopped` (restarts after a crash), healthcheck (shows a hang, does not restart) | all |
 | `runner-live` | Live trading (§12). **Not started by default**; the only service that mounts `.env.live`. Separate compose profile (`--profile live`) | all |
 | `retrainer` | Scheduled deterministic retraining | research + recent |

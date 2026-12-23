@@ -1764,8 +1764,28 @@ The agent's data was rebuilt without the reserved companies (complete 2026-12-23
 **Merged and deployed at about 00:22 ET:** commit b9b195e (merged by the owner at 00:15). It holds the company reserve, the launcher's check, the main test's rules for bills and bonds, the paper fixes for late bars and partial baskets, and three committed studies or amendments.
 For this night only, the owner allows the coordinating agent to commit and merge.
 
-**Built and merged in the night of 2026-12-23** (branch research/night-1223):
+**Merged and deployed at 01:16 ET:** commit 798bca9 (PR #45, merge 367d7a6). The coordinating agent merged it on the owner's permission for this night, bypassing the one-review rule; no person reviewed it; all automatic checks were green.
+That recording is off was confirmed in the running collector. The first evening refresh with the new steps is that of Wed 2026-12-23, 21:30 ET. It has not been seen yet. What the merge holds:
 - **Orders after a missed evening** (`live/runner.py`, `live/driver.py`): for each stock only the newest decision's unsent orders are sent. An exit at the holding limit replaces the strategy's order in that stock, unless that already closes the whole position at the market. A repeated decision no longer sees the orders of its own first try. What is left: backlog, "Late orders after a missed evening".
 - **Recording live IEX bars and quotes is switched off** (`live_data.record_bars`, `record_quotes`). Alpaca's history held everything we had recorded in the samples compared: quotes of 3 symbols on 2 days, bars of 115 symbols on 2 days. A few bars had been corrected since they were recorded. The day's minute bars are still downloaded every evening.
 - **New in the nightly refresh** (21:30 ET): a dated copy of Alpaca's asset flags (`data/reference/assets_daily`), a sample of the day's full-market spreads (`costs/nbbo.py`, `data/costs/spreads_sip`), which the cost report now uses, and T-bill rates.
 - **T-bill rates come from the US Treasury,** not from FRED, whose terms, as we read them, forbid storing its data. On 6,121 common days the largest difference was 0.0. By hand: `wf data bills [--full]`.
+
+**PR #46** (merge c1d0ad9, 01:35 ET) brought in the study below. The coordinating agent merged it, bypassing the one-review rule; no person reviewed it; all automatic checks were green.
+
+**The nightly research snapshot (02:00 ET) ran with the new code** in 754 s. No reserved company is in the agent's mid and small lists (the reserve doesn't cover the large list).
+
+**Searches for new ideas:** none of these groups is worth a study. Reasons, numbers and what would reopen each: backlog, "Looked at and dropped without a test"; for the last two, "Costs and execution" and "How big must an edge be?".
+- attention and news data
+- the volatility curve and credit signals, to time SPY
+- spot crypto
+- trading outside regular hours (by measured cost)
+- quiet bond funds and near-identical pairs
+- patient orders for closed leads, asked again
+- longer histories for short-horizon rules
+
+**Closed without a run:** opening-range breakouts in stocks in play (journal 2026-12-23-stocks-in-play). The published edge is 7.9 bps a trade before costs (derived), the quoted round trip 11.3 to 15.7 bps, measured on 44 random days without the reserved companies.
+
+**Written, result pending:** a ranking model on 31 weak daily signals in mid and small caps (2026-12-23-ml-small-caps). Committed in 1689f20 before its run, which started at 02:31 ET.
+
+**In work, not merged:** faster backtests; an encrypted backup; a safer kill switch; an always-holding condition for main tests; removal of the Yahoo and FRED sources; a light health check.

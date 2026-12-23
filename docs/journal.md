@@ -10,7 +10,7 @@ what works, waits and failed. Results are after costs unless marked gross, and e
 `python -m walkforward.docs_check` finds studies missing here.
 
 **Commit before running** (since 2026-12-22): a study's entry, with its rules, and its script are committed before the study runs, so git can show that the rules came first. Earlier entries mostly can't show it: for 22 studies of 2026-12-22
-the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. The six waiting studies meet the rule: three were committed in 70a1014 (`last-half-hour` with a dated amendment in b9b195e), `insider-real-costs` and `volatility-gate-clean-list` in b9b195e, and `ml-small-caps` in the commit that adds it. `expiry-morning`, already run, was committed before its run (43114ff).
+the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. The six waiting studies meet the rule: three were committed in 70a1014 (`last-half-hour` with a dated amendment in b9b195e), `insider-real-costs` and `volatility-gate-clean-list` in b9b195e, and `ml-small-caps` in 1689f20. `expiry-morning`, already run, was committed before its run (43114ff).
 
 **Declare the main test** (SPEC §7.2; possible from 2027-01-01). A study that wants a *research pass* holds exactly one block like this in its entry. Everything else in a study is exploration and can at most be a lead.
 
@@ -47,7 +47,7 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 |---|---|---|---|---|---|
 | Reversal (champion) | | `regime-filters`, `vol-scaled-reversal` | `delayed-reversal-entry`, `sells-first-rebalance`, `staggered-reversal`, `residual-reversal`, `volume-reversal`, `reversal-overlay`, `small-cap-reversal`, `champion-at-the-close` | `volatility-gate-clean-list` | |
 | Our models | | `cost-edge` | `lgbm-daily`, `close-horizon`, `scaled-exit-label`, `sector-relative`, `etf-intraday`, `intraday-costs`, `passive-orders` | `ml-small-caps` | |
-| Within the day | | `relative-gaps` | `opening-gaps`, `intraday-momentum`, `big-move-close`, `tug-of-war`, `intraday-aggressive`, `nasdaq-breakout`, `breakout-follow-up`, `six-intraday-ideas`, `first-half-hour`, `lead-lag` | `insider-same-day`, `insider-real-costs`, `last-half-hour`, `filing-gaps` | |
+| Within the day | | `relative-gaps` | `opening-gaps`, `intraday-momentum`, `big-move-close`, `tug-of-war`, `intraday-aggressive`, `nasdaq-breakout`, `breakout-follow-up`, `six-intraday-ideas`, `first-half-hour`, `lead-lag` | `insider-same-day`, `insider-real-costs`, `last-half-hour`, `filing-gaps` | `stocks-in-play` |
 | Overnight | | | `overnight-persistence`, `bitcoin-etf-nights` | | |
 | Funds, daily or weekly | | `yesterdays-losers`, `losers-in-the-auction` | `frequent-etf-rules`, `weak-close-etfs` | | |
 | Stocks over days, events | | `insider-purchases` | `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | | |
@@ -59,9 +59,9 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 ### Every study
 
-**Waiting** (rules written, not run; their data is being downloaded or queued since the evening of 2026-12-22). **HOLD: `insider-same-day` and `filing-gaps` must not run before 2027-01-01** (reason at the top of both entries; the scripts refuse). The other four may run earlier; `volatility-gate-clean-list` has been running since 2026-12-23, 00:23 ET, result pending.
+**Waiting or running** (rules written, no result yet; their data is being downloaded or queued since the evening of 2026-12-22). **HOLD: `insider-same-day` and `filing-gaps` must not run before 2027-01-01** (reason at the top of both entries; the scripts refuse). The other four may run earlier; `volatility-gate-clean-list` has been running since 2026-12-23, 00:23 ET, result pending. `ml-small-caps` started at 02:31 ET.
 - 2026-12-23 [a ranking model in mid and small caps](research_journal/2026-12-23-ml-small-caps.md): 31 weak daily signals combined, 20 names held up to a week or longer if picked again, on the half of the companies that isn't reserved.
-  Nine conditions, all needed; a lead would be worth one main test on the reserved half in 2027. Runs once, after its commit.
+  Nine conditions, all needed; a lead would be worth one main test on the reserved half in 2027. Committed in 1689f20; its one run started 2026-12-23, 02:31 ET, result pending.
 - 2026-12-22 [the champion's volatility gate on the cleaned list](research_journal/2026-12-22-volatility-gate-clean-list.md): with and without the gate at 15 start dates, 30 runs at 1x
   costs (5,100 trials), and 30 more at 2x only if 1x holds. Exploration on data already seen, can't pass; decides only whether the shadow `reversal_volrank80_shadow` keeps its place.
 - 2026-12-22 [insider purchases, open to close](research_journal/2026-12-22-insider-same-day.md): the first study's lead, at real
@@ -74,6 +74,8 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
   sessions, gap-downs without any filing, and an aggressive version with the two largest gap-ups. Real quotes at the purchase. **HOLD until 2027-01-01.**
 
 **Shelved, not run** (ruled out by its costs before any return was looked at; neither waiting nor finished):
+- 2026-12-23 [opening-range breakouts in "stocks in play"](research_journal/2026-12-23-stocks-in-play.md): a published day trade in the 20 stocks with the most unusual opening volume. Closed without a run on measured cost, no trials: published edge 7.9 bps a trade
+  before costs (derived from the paper), quoted round trip 11.3 bps counted kindly and 15.7 with most trades stopped early. A spread filter doesn't rescue it. Reopened only if our own small orders there cost under 2 to 3 bps a round trip.
 - 2026-12-22 [trades between option expiries](research_journal/2026-12-22-options-term-structure.md): two calendar spreads and a diagonal (aggressive) on index funds. The mean costs of $13 to $40 a trade (SPY) exceed
   any plausible edge, and an earlier calendar (P5 in `options-strategies`) had already failed. Reopened only if whole calendars really trade at about a third of the quoted cost.
 
