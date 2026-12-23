@@ -465,7 +465,7 @@ An order that got no answer and that Alpaca doesn't know is sent again only on t
 
 A sleeve halts itself in three cases, and stays halted until a human resumes it:
 - its positions don't match the broker's;
-- it hits its daily loss limit;
+- it hits its daily loss limit (not checked while a `STOP` file is there: the kill switch keeps positions);
 - the clock drifts.
 
 **Alerts about missing bars** (since 2026-12-23):
