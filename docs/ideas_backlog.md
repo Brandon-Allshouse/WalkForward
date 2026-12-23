@@ -163,7 +163,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   2026-12-22-options-third-batch); its weekend put spreads were followed up to expiry and failed (journal 2026-12-22-weekend-spread-to-expiry). The second batch of five, run last, failed too (journal
   2026-12-22-options-second-batch); its hedged skew is a weak lead before costs (+$1.20 a trade, t 1.93, without interest on the short sale, against $11.97 of costs), and
   holding it to expiry failed (journal 2026-12-22-hedged-skew-longer). Options stay open as a category. New tests need new data: quotes at or after the open, or paid quotes of single-stock options (roadmap).
-- Overnight gaps with a non-earnings 8-K against gaps without any filing: written, **HOLD until 2027-01-01**, then rule A as a main test (journal 2026-12-22-filing-gaps).
+- Overnight gaps with a non-earnings 8-K against gaps without any filing: written, **HOLD until 2027-01-01**, then possibly rule A as a main test, only if its cost-only check leaves it open and the insider check didn't say go (journal 2026-12-22-filing-gaps).
 - ~~One market moves first, a related one follows late (gold to miners, big funds to small, bitcoin to an inverse Nasdaq fund, a crypto stock)~~: falsified 2026-12-22 (journal 2026-12-22-lead-lag). Three of four lost even before costs; bitcoin to the inverse fund had a small, not significant gain that costs took.
 
 ## Calendar, flows and funds
@@ -257,6 +257,32 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   - Files already stored from Yahoo (`data/options/yahoo_*.json`, SPY in `data/options/history.parquet`, and the daily-close confirmations in `official_closes_flagged.parquet`) wait for the owner's decision.
 - **Alpaca's call limit** is counted per process, so several processes together can exceed it.
 - **The model sleeve decides twice.** **CI** runs the whole test suite again in its Docker job.
+
+## Which known effect deserves a main test in January 2027? (2026-12-23)
+**On the assumptions below none is above 10%, and on the company reserve alone none is above about 4%.** Only a good result of a first check would change that: insiders after a "go" 6 to 16%, row 1 at a measured 15 bps 4 to 15% (reading and arithmetic; no returns looked at, no trials). Judged at 10 points, so t 2.83 is needed. In bps a trade, or a month where stated; *t* is the expected value after 1x costs.
+
+| | Idea | Gain before costs / round trip (assumed) | t | Chance | What would change it |
+|---|---|---|---|---|---|
+| 1 | **Filing gaps, rule A,** all 2,832 events | 12 / 20 | -1.0 | about 2% (1 to 4); reserve only 0.7% | a measured round trip of 15 or less: about 4% (journal 2026-12-22-filing-gaps, amendment) |
+| 2 | **Insider purchases,** second sample, 1,692 events | 12 to 18 / 19 | -1.2 to -0.2 | 1 to 4% without the first check | a "go" from `insider-real-costs`: then the best use of 10 points |
+| 3 | Sharp falls without news | 8 / 15 | -0.3 | 0.2% | a real news source; "no 8-K" is a weak stand-in |
+| 4 | Index additions | 20 / 18 | 0.0 | 0.4%, almost all luck | nothing: about 100 events |
+| 5 | Spin-offs | 0 / 25 | -0.3 | 0.2%, luck | nothing: about 80 events |
+| 6 | Buyback announcements | 0 / 18 | -0.8 | under 0.1% | - |
+| 7 | Earnings drift with filing times | 5 / 18 | -1.2 | under 0.1% | evidence after 2016 outside tiny companies |
+| 8 | Low volatility, no lottery stocks, long only | 10 / 6 a month | -1.9 | about 0 | - |
+| 9 | Same-month seasonality | 15 / 17 a month | -2.0 | about 0 | evidence after 2011; also needs holds of a month |
+| 10 | Run-up before dividends | 7 / 17 | -3.0 | about 0 | - |
+| 11 | Overnight against day | 3 / 13 a night | -18 | 0 | - |
+
+- *Assumptions, most of them guesses:* published gains lose 58% after publication; each true gain is uncertain by 2 to 40 bps; noise 2.5% (insiders), 3.5% (gaps) and 6 to 8% (rows 3 to 6) a trade, and in rows 7 to 11 1.2 to 2.5% a day per stock, correlation 0.02, plus 3 to 8% a year against SPY.
+  Rows 8 to 10 also lag SPY like the average mid and small cap (9.4 against 15.2% a year, measured on the open half; row 7 leaves this out and is flattered). With a gain of 20 instead of 12, row 1 has 9%.
+- *Always holding* (third test) hardly touches rows 1 and 2, which sell the same day. It hurts 8 and 10, and doesn't cover 9.
+- *Not the reserve:* rows 1 and 2 keep their promised samples on both halves. Studies saw both halves for 3, 6 and 7 as well.
+- **Plan for January: the insider check, then the cost-only check of the filing gaps; if both say stop, spend nothing and keep the reserve.**
+- *Sources, read in part:* [McLean and Pontiff](https://econpapers.repec.org/RePEc:bla:jfinan:v:71:y:2016:i:1:p:5-32) (58%), [Keloharju, Linnainmaa, Nyberg](https://www.aqr.com/-/media/AQR/Documents/AQR-Insight-Award/2015/AllSeasons20141219pdf.pdf) (same month, long minus short: 0.73% a month in small stocks 1963-2011, but over 2003-2011 t only 1.75 for all kinds of stocks together), [Martineau](https://cfr.ivo-welch.org/published/papers/martineau2021rest.pdf) (earnings drift gone).
+  *Only abstracts, blogs or search results seen:* [insiders](https://clsbluesky.law.columbia.edu/2026/09/22/when-are-insider-purchases-credible-signals-of-private-information/), [8-K reactions](https://academicnewsletter.sufe.edu.cn/info/410861) (good news is overbought, corrected up to the next earnings report), [reversal](https://alphaarchitect.com/2022/06/short-term-momentum/), [index changes](https://ideas.repec.org/a/bla/jfinan/v80y2025i2p657-698.html) (under 1% in the last decade), [dividends](https://alphaarchitect.com/2011/10/dividends-can-pay-without-paying), [lottery stocks](https://www.nber.org/papers/w14804), [overnight](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf), [spin-offs](https://aaltodoc.aalto.fi/items/2205e355-7665-4f76-94ff-034354473fd6).
+  *Not found:* results after publication for US dividend months, for the same month after 2011, and for insider purchases by company size.
 
 ## Looked at and dropped without a test (2026-12-22)
 These are single ideas, not categories: don't scout the same one again without a new reason. Where no reason is given, none was written down.

@@ -73,7 +73,7 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 - 2026-12-22 [the day's losers in the last half hour](research_journal/2026-12-22-last-half-hour.md): the 10 worst of the top 100, bought at 15:30,
   sold in the closing auction. Its minute bars are complete since 2026-12-23.
 - 2026-12-22 [overnight gaps with and without a filing](research_journal/2026-12-22-filing-gaps.md): gap-ups with a non-earnings 8-K, bought at 09:35 and held to the close or five
-  sessions, gap-downs without any filing, and an aggressive version with the two largest gap-ups. Real quotes at the purchase. **HOLD until 2027-01-01.**
+  sessions, gap-downs without any filing, and an aggressive version with the two largest gap-ups. Real quotes at the purchase. **HOLD until 2027-01-01.** A cost-only check of its rule A comes first (amendment of 2026-12-23, reads no returns, may run before).
 
 **Shelved, not run** (ruled out by its costs before any return was looked at; neither waiting nor finished):
 - 2026-12-23 [opening-range breakouts in "stocks in play"](research_journal/2026-12-23-stocks-in-play.md): a published day trade in the 20 stocks with the most unusual opening volume. Closed without a run on measured cost, no trials: published edge 7.9 bps a trade

@@ -1,6 +1,6 @@
 # 2026-12-22: overnight gaps with a non-earnings 8-K, and gaps without any filing
 
-**HOLD (added 2026-12-22): don't run this before 2027-01-01.** Its sample has not been looked at, so it could still earn a research pass (SPEC §7.2); running it earlier uses it up. Plan: rule A as a main test for 10 points in January 2027, one attempt. The rules below are unchanged.
+**HOLD (added 2026-12-22): don't run this before 2027-01-01.** Its sample has not been looked at, so it could still earn a research pass (SPEC §7.2); running it earlier uses it up. Rule A may become a main test for 10 points in January 2027, one attempt, under the conditions of the amendment. The rules below are unchanged. Since 2026-12-23 a cost-only check comes first (amendment at the end).
 
 **Not run yet.** No return of these events has been computed.
 
@@ -91,3 +91,42 @@ seconds: roughly 8,000 to 11,000 Alpaca calls, 1.5 to 2 hours at 100 a minute (t
 open changes no gap, close or volume used at it; matching of controls; hand-computed returns, costs, account and verdicts.
 
 Script: `scripts/2026-12-22-filing-gaps.py`, from the main checkout: `check`, `count`, `fetch`, `study [run id]`.
+
+## Amendment 2026-12-23, 03:28 ET: a cost-only check of rule A first
+
+**Not run yet.** No cost at real quotes was seen when this was written. Rules A to D above are unchanged.
+
+**January's plan is now:** the insider check, then the cost-only check; if both say stop, spend nothing and keep the reserve. (`insider-real-costs` is the insider check. If it says go, insiders get the points first.)
+
+**Why.** Rule A as a main test has a chance of about 2% (1 to 4%; `docs/ideas_backlog.md`, "Which known effect deserves a main test"). The 7% above was for an easier bar. Costs are the part that can be measured without using up the sample.
+
+**What it reads.** The stored list of events (`plan.parquet`), nothing else decides which exist: all **2,832** of rule A on 1,444 mornings. For each, the first valid quote from 09:35:00, at most 60 seconds later, found by this study's own code.
+**It reads no closing price and no bars, and computes no return.** The size of the gap, known before the purchase, only selects the events. The reserve's table only says on which side a company is. The check keeps the half-spread and drops bid and ask, so no price change can be computed from its files or its report; `check` proves that moving all prices leaves the report unchanged.
+It therefore covers **both halves of the companies**, reserved ones too, and uses nothing up. It logs no trial.
+
+**Cost,** the formula above: buying at the ask (ask over midpoint, less 1) plus the measured table's half-spread for the closing auction, which the list already holds. 2x doubles both. So only the buying half is measured here; the selling half stays an estimate.
+- *No valid quote:* left out of the average, because the rule itself doesn't buy such a stock ("Known weaknesses"), so the average is close to what the study would pay, not equal: the study averages by day and also drops stocks that opened late (last point below), which probably cost more, so this check leans towards "stop". Settled before this check read any quote.
+  They are counted, with their share by year and by side of the company reserve. Information only: the average with 250 bps for buying them, the most a valid quote can cost (spread of 5%).
+- *All events, no sample.* If costs vary by 20 bps between events, 400 would give a standard error of 1 bps, and all 2,832 about 0.4, more if costs of one morning move together. The error is added up by morning.
+- Included, though the study leaves them out: events whose first trade wasn't visible by 09:34. Telling them apart needs the bars.
+
+**The line, fixed now: stop if the average round trip of the events with a valid quote is above 15 bps.** More than 10% without a quote: unusable, as above, and no main test either. The average by event decides; every other figure is information.
+
+| Round trip | Expected t, gain 12 bps | Chance | t, gain 20 bps | Chance | Gain needed to pass |
+|---|---|---|---|---|---|
+| 10 bps | 0.25 | 8% | 1.25 | 23% | 33 bps |
+| **15 bps** | **-0.4** | **4%** | **0.6** | **15%** | **38 bps** |
+| 20 bps (guess above) | -1.0 | 2% | 0.0 | 9% | 43 bps |
+| 25 bps | -1.6 | 0.4% | -0.6 | 4% | 50 bps |
+
+*Assumed:* error of the mean 8 bps (implied by the 40 bps above; 3.5% a trade alone gives 6.6, the rest allows for the control and for events on the same morning); true gain 12 give or take 12, or 20 give or take 15; t 2.83 and a profit at 2x costs needed. 12 is a guess: no paper gives a figure for this trade, and two related rules of ours failed (rises on a filing -12.0 bps against control, filings by noon +0.9; 2026-12-22-frequent-stock-rules).
+15 bps is a judgement, not a calculation: the kinder guess falls from 15% there to 12% at 17 bps and 9% at 20.
+
+**What the answers mean**
+- *Stop:* rule A gets no main test in January and its returns stay unread. It can reopen with cheaper trading or a published figure above the gain needed.
+- *Still open:* **nothing is proven.** Costs say nothing about gains. Rule A only stays on the list until January, with a chance that is still small, behind the insiders. The main test then needs its own entry, which must first restate the chance at the measured cost and say why 10 points are worth it.
+
+**Commands,** from the main checkout: `scripts/2026-12-23-filing-gaps-costs.py` with `check`, `count`, `fetch`, `report`.
+- *Calls:* none if this study's own `fetch` has finished; its stored quotes at 09:35 are reused. Otherwise 1,444 (one a morning) plus one for each stock without a quote in the first five seconds and some second pages: about 1,700 to 2,000 (a guess), 19 to 22 minutes at 90 a minute.
+- `fetch` stops itself at 08:40 ET on weekdays (until 16:30) and during the backups (01:40 to 02:30). It keeps finished months and goes on from there. It writes only to `data/filing_gaps_costs`.
+- Before 2027 this doesn't break the hold, which protects returns.
