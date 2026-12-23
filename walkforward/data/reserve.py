@@ -40,7 +40,8 @@ backtest` on the host don't.
 
     python -m walkforward.data.reserve freeze     draw the halves once
     python -m walkforward.data.reserve extend     add new companies and numbers (after a rebuilt universe)
-    python -m walkforward.data.reserve check      verify the table and count
+    python -m walkforward.data.reserve check      verify the table and its `added_actions.yaml`, count, and
+                                                  look for reserved companies in the public table
 """
 
 from __future__ import annotations
@@ -60,6 +61,8 @@ import pyarrow as pa  # type: ignore[import-untyped]
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
 
 from walkforward.config import ReserveConfig, load_system_config
+from walkforward.data.added_actions import AddedActionsError, load_added_actions, read_rows
+from walkforward.data.calendar import MarketCalendar
 
 TICKER, CIK = "ticker", "cik"
 Name = tuple[str, str]  # (TICKER or CIK, value)
@@ -409,6 +412,15 @@ def inside(names: pd.Series, days: Sequence[pd.Series], windows: Mapping[str, Wi
     return keep
 
 
+# ---------------------------------------------------------------- the public table of added actions
+def shown(assignment: Assignment, symbols: Iterable[str], funds: Iterable[str]) -> int:
+    """How many of these tickers belong to the reserve: only the number, never which. One without a half
+    counts too, except the core `funds`."""
+    half = {value: closed for (kind, value), (_, closed) in assignment.names().items() if kind == TICKER}
+    known_open = {symbol for symbol, closed in half.items() if not closed} | (set(funds) - half.keys())
+    return len(set(symbols) - known_open)
+
+
 # ---------------------------------------------------------------- command
 def freeze(root: Path, config: ReserveConfig, today: date) -> Assignment:
     """Draw and store the first table. Refused if there is one, or if it isn't the one the config names."""
@@ -442,7 +454,16 @@ def main(argv: Sequence[str] | None = None) -> int:
         elif args.command == "extend":
             extend(root, system.reserve, today)
         half = OpenHalf.load(root, system.reserve)
-    except ReserveError as error:
+        if args.command != "freeze":
+            public = [row.symbol for row in read_rows()]
+            if named := shown(half.assignment, public, system.universe.core):
+                raise ReserveError(
+                    f"{named} tickers in configs/added_actions.yaml belong to the reserve: move them to "
+                    f"{(root / system.reserve.table).with_name('added_actions.yaml')} before any commit"
+                )
+        if args.command == "check":  # research stops without the second file
+            load_added_actions(MarketCalendar(), reserve_table=root / system.reserve.table)
+    except (ReserveError, AddedActionsError) as error:
         print(f"error: {error}")
         return 2
     n, batches = half.counts(), half.assignment.batches

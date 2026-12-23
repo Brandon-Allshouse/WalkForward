@@ -73,6 +73,8 @@ class MockApi:
     def __init__(self) -> None:
         self.requests: list[httpx.Request] = []
         self.fail_with: int | None = None
+        self.fail_actions: int | None = None
+        self.actions: dict[str, list[dict[str, Any]]] = {}
 
     def count(self, path: str) -> int:
         return sum(1 for r in self.requests if r.url.path == path)
@@ -85,7 +87,9 @@ class MockApi:
                 return httpx.Response(self.fail_with)
             return httpx.Response(200, json={"bars": self._bars(req), "next_page_token": None})
         if host == "data.alpaca.markets" and path == "/v1/corporate-actions":
-            return httpx.Response(200, json={"corporate_actions": {}, "next_page_token": None})
+            if self.fail_actions:
+                return httpx.Response(self.fail_actions)
+            return httpx.Response(200, json={"corporate_actions": self.actions, "next_page_token": None})
         if host == "paper-api.alpaca.markets" and path == "/v2/assets":
             return httpx.Response(200, json=ASSETS[req.url.params["status"]])
         if host == "en.wikipedia.org":

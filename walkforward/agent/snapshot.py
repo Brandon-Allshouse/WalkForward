@@ -20,7 +20,8 @@ from the main data folder, nightly. Three rules hold for every file it writes:
                                    fetched for current members too, so an old member's files would tell
                                    that it came back after the cutoff)
     manifest.sqlite                partitions (hashes of the copies) and coverage of what is kept
-    actions/actions.parquet        known symbols, ex_date <= cutoff
+    actions/actions.parquet        known symbols, ex_date <= cutoff; other companies' tickers in `detail` are
+                                   cut out (spin-offs, name changes)
     universe/universe.parquet      decision and effective date <= cutoff
     universe/us_broad/<band>       the same
     universe/us_broad/endings      lives that ended more than `gap_sessions` before the cutoff: a later one
@@ -750,7 +751,9 @@ class ResearchSnapshot:
             if table is not None:
                 table = _cut(table, ("ex_date",), self.cutoff)
                 if "detail" in table:  # a spin-off's row names the new company, which may be closed
-                    table["detail"] = table["detail"].astype(str).str.replace(r" new=\S*", "", regex=True)
+                    detail = table["detail"].astype(str).str.replace(r" new=\S*", "", regex=True)
+                    # ... and a name change both tickers, also if only one side has a row here
+                    table["detail"] = detail.str.replace(r"^(name_change\S*) .*", r"\1", regex=True)
                 table = self._open(table[table["symbol"].isin(known)], Path(rel).stem, "ex_date", report)
                 self._put_table(table, rel, report)
         self._endings(report)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import threading
+import time
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -13,6 +15,7 @@ from tests.data.mock_api import MockApi, make_context
 from walkforward.config import RunConfig
 from walkforward.data.bars import Feed
 from walkforward.data.live_bars import LiveBars
+from walkforward.data.sources.alpaca import AlpacaActionSource
 from walkforward.live.inputs import CacheData
 from walkforward.strategies.base import ADJ_FACTOR, StrategyEnv
 
@@ -214,4 +217,84 @@ def test_refresh_raises_and_recovers_as_get_bars_did(tmp_path: Path, monkeypatch
     context.cache.partition_path(Feed.SIP, run().timeframe, "SPY", "all").write_bytes(b"broken")
     with pytest.raises(Exception, match=r"(?i)parquet"):  # an unreadable file still stops the decision
         data.window(run(), Feed.SIP, DAY, LATE)
+    context.close()
+
+
+def test_share_changes_come_from_the_source_and_leave_the_cache_alone(tmp_path: Path) -> None:
+    """An evening's coverage says "nothing known": a split entered later would stay hidden behind it."""
+    api = MockApi()
+    item = {"id": "1", "symbol": "SPY", "ex_date": "2016-06-30", "old_rate": 10, "new_rate": 1}
+    renamed = {"id": "2", "old_symbol": "OLD", "new_symbol": "NEW", "process_date": "2016-06-30"}
+    same = {"id": "4", "old_symbol": "SPY", "new_symbol": "SPY", "process_date": "2016-06-30"}  # new CUSIP
+    paid = {"id": "3", "symbol": "SPY", "ex_date": "2016-06-30", "rate": 1.0}
+    context = make_context(tmp_path, api, now=lambda: LATE)
+    day = date(2016, 6, 30)
+    context.actions.ensure(["SPY", "OLD"], day, day)
+    api.actions = {"reverse_splits": [item], "name_changes": [renamed, same], "cash_dividends": [paid]}
+    before = api.count("/v1/corporate-actions")
+    found = CacheData(context, context.config).share_changes(["SPY", "OLD"], day, day, 5.0)
+    assert sorted(zip(found["symbol"], found["ratio"], strict=True)) == [("OLD", 1.0), ("SPY", 0.1)]
+    assert api.count("/v1/corporate-actions") == before + 1
+    assert context.actions.listed().empty
+    context.close()
+
+
+def test_share_changes_try_again_until_the_time_is_up(ctx) -> None:  # type: ignore[no-untyped-def]
+    api = MockApi()
+    api.fail_actions = 503
+    context = make_context(ctx.cache.root / "x", api, now=lambda: LATE)
+    pauses: list[float] = []
+
+    def pause(seconds: float) -> None:
+        pauses.append(seconds)
+        if len(pauses) == 4:
+            api.fail_actions = None
+
+    assert context.alpaca_http is not None
+    context.alpaca_http._sleep = pause
+    assert CacheData(context, context.config).share_changes(["SPY"], DAY, DAY, 5.0).empty
+    assert pauses == [1.0, 2.0, 4.0, 8.0]
+    context.close()
+
+
+def test_share_changes_end_with_the_time_and_leave_nothing_running(ctx) -> None:  # type: ignore[no-untyped-def]
+    api = MockApi()
+    api.fail_actions = 503
+    context = make_context(ctx.cache.root / "x", api, now=lambda: LATE)
+    before = set(threading.enumerate())
+    with pytest.raises(TimeoutError, match="no answer"):
+        CacheData(context, context.config).share_changes(["SPY"], DAY, DAY, 0.2)
+    for thread in set(threading.enumerate()) - before:
+        thread.join(5)
+        assert not thread.is_alive()
+    assert api.count("/v1/corporate-actions") == 1
+    context.close()
+
+
+def test_share_changes_do_not_wait_for_the_rate_limit(ctx) -> None:  # type: ignore[no-untyped-def]
+    """Right after a warm-up our own limit of 190 calls a minute can be used up. Alpaca allows 200."""
+    limiter = ctx.alpaca_http._limiter
+    for _ in range(limiter.per_minute):
+        limiter.acquire()
+    began = time.monotonic()
+    assert CacheData(ctx, ctx.config).share_changes(["SPY"], DAY, DAY, 5.0).empty
+    assert time.monotonic() - began < 4
+    assert len(limiter._calls) == limiter.per_minute + 1  # counted for those that come after
+
+
+def test_share_changes_stop_waiting(ctx, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """A name lookup or a slow answer can take longer than the HTTP timeouts."""
+    release = threading.Event()
+    monkeypatch.setattr(AlpacaActionSource, "fetch_actions", lambda *_: release.wait(20))
+    began = time.monotonic()
+    with pytest.raises(TimeoutError, match="no answer"):
+        CacheData(ctx, ctx.config).share_changes(["SPY"], DAY, DAY, 0.05)
+    assert time.monotonic() - began < 5
+    release.set()
+
+
+def test_share_changes_need_a_connection(tmp_path: Path) -> None:
+    context = make_context(tmp_path, MockApi(), offline=True)
+    with pytest.raises(ValueError, match="online"):
+        CacheData(context, context.config).share_changes(["SPY"], DAY, DAY, 5.0)
     context.close()

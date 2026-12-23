@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 
 from walkforward.engine.orders import Side
-from walkforward.live.brokers.base import BrokerOrder, LiveOrderKind, LiveTif, OrderState
+from walkforward.live.brokers.base import BrokerOrder, BrokerTimeoutError, LiveOrderKind, LiveTif, OrderState
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
 from walkforward.live.oms import (
     ALLOWED,
@@ -218,6 +218,22 @@ def test_the_broker_is_asked_once_more_before_closing(
     assert m.expected_positions() == {"A": 10}
 
 
+def test_only_an_unsent_order_gets_a_new_price(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    o = m.create(intent())
+    new = m.reprice(o.client_order_id, 95.95, 95.0)
+    assert new == replace(o, limit_price=95.95, decision_price=95.0)
+    (event,) = m.events("repriced")
+    assert (event[2]["old_limit"], event[2]["old_price"], event[2]["limit"]) == (101.0, 100.0, 95.95)
+    with pytest.raises(ValueError, match="limit"):
+        m.reprice(o.client_order_id, -1.0, 95.0)
+    sent = m.send(o.client_order_id)
+    view = broker.get_order(o.client_order_id)
+    assert view is not None
+    assert m.reprice(o.client_order_id, 90.9, 90.0) == sent  # at the broker: left as it is
+    assert len(m.events("repriced")) == 1
+
+
 def test_outage_defers_and_rejection_is_final(tmp_path: Path, broker: SimLiveBroker) -> None:
     m = oms(tmp_path, broker)
     broker.fail_next = [Failure.UNAVAILABLE]
@@ -268,6 +284,24 @@ def test_cancel_paths(tmp_path: Path, broker: SimLiveBroker) -> None:
     assert m.orders(open_only=True) == []
     with pytest.raises(KeyError):
         m.cancel("nope")
+
+
+def test_one_failed_cancel_does_not_keep_the_others_working(tmp_path: Path, monkeypatch: Any) -> None:
+    broker = SimLiveBroker()
+    m = oms(tmp_path, broker)
+    first = m.submit(intent("A"))
+    m.submit(intent("B"))
+    cancel = broker.cancel
+
+    def bad_for_a(cid: str) -> None:
+        if cid == first.client_order_id:
+            raise BrokerTimeoutError("no answer")
+        cancel(cid)
+
+    monkeypatch.setattr(broker, "cancel", bad_for_a)
+    with pytest.raises(BrokerTimeoutError, match="no answer"):
+        m.cancel_all()
+    assert [o.symbol for o in m.orders(open_only=True)] == ["A"]
 
 
 def test_expiry_and_partial_then_cancel(tmp_path: Path, broker: SimLiveBroker) -> None:

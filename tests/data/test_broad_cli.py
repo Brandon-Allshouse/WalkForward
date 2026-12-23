@@ -6,6 +6,7 @@ from datetime import date
 from pathlib import Path
 
 import httpx
+import pandas as pd
 import pytest
 from typer.testing import CliRunner
 
@@ -39,7 +40,7 @@ def invoke(command: str, config: str, *more: str) -> str:
     return out.output
 
 
-def test_all_steps(config: str, tmp_path: Path) -> None:
+def test_all_steps(config: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert "sweep complete: 1 chunks fetched, 4 tickers" in invoke("sweep", config)
     directories(tmp_path / "universe" / "tb" / "directories")
     assert "2 to fetch" in invoke("fetch", config, "--plan")
@@ -47,6 +48,14 @@ def test_all_steps(config: str, tmp_path: Path) -> None:
     assert "distinct members, bands top, rest" in invoke("build", config)
     assert "1 finished lives" in invoke("endings", config)
     assert "## Members" in invoke("report", config)
+    assert "0 breaks without an action" in invoke("missing", config)
+    halved = pd.DataFrame(
+        [("GONE", date(2016, 4, 15), 0.5, 0.5, 1.0)], columns=["symbol", "day", "opened", "held", "shares"]
+    )
+    monkeypatch.setattr(broad, "missing_actions", lambda *_a: halved)
+    out = invoke("missing", config)
+    assert "GONE" in out
+    assert "1 breaks without an action; real events belong in configs/added_actions.yaml" in out
     assert (tmp_path / "universe" / "tb" / "quality.md").exists()
 
 

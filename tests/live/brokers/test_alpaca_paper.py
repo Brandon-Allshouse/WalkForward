@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
 
@@ -109,6 +110,53 @@ def test_submit_errors(response: httpx.Response, error: type[Exception]) -> None
         broker(lambda _: response).submit(REQ)
 
 
+@pytest.mark.parametrize(
+    ("quantity", "text"), [(10, "10"), (212.0, "212"), (12.3456789, "12.3456789"), (0.00001, "0.00001")]
+)
+def test_quantity_is_sent_in_full(quantity: float, text: str) -> None:
+    seen: list[dict[str, Any]] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append(json.loads(req.content))
+        return httpx.Response(200, json=order_json())
+
+    broker(handler).submit(replace(REQ, quantity=quantity))
+    assert seen[0]["qty"] == text
+
+
+def test_a_quantity_of_nothing_is_not_sent() -> None:
+    b = broker(lambda _: httpx.Response(200, json=order_json()))
+    with pytest.raises(BrokerRejectedError, match="billionth"):
+        b.submit(replace(REQ, quantity=5e-10))
+    assert b.calls == 0
+
+
+def test_a_refusal_shows_alpacas_words_but_never_a_key() -> None:
+    def error(status: int, text: str) -> str:
+        b = AlpacaPaperBroker(
+            "PKTEST1", "s3cr3t", transport=httpx.MockTransport(lambda _: httpx.Response(status, text=text))
+        )
+        with pytest.raises(BrokerRejectedError) as caught:
+            b.submit(REQ)
+        return str(caught.value)
+
+    wash = error(403, '{"code":40310000,"message":"potential wash trade detected"}')
+    assert "potential wash trade detected" in wash
+    assert "keys" not in wash
+    assert "perhaps wrong paper keys" in error(403, '{"message":"forbidden."}')
+    assert "check the paper keys" in error(401, "")
+    for status in (400, 401, 403):
+        said = error(status, '{"code":1,"message":"account PA3X9KQ72LMN is PATTERN restricted, PAA"}')
+        if status != 401:
+            assert "account *** is PATTERN restricted, PAA" in said
+        assert "PA3X" not in said
+        said = error(status, "x" * 294 + " PA3X9KQ72LMN")
+        assert "PA3" not in said
+        said = error(status, "x" * 295 + " PKTEST1 and s3cr3t")  # the cut must not leave a part of a key
+        assert "PKT" not in said
+        assert "s3c" not in said
+
+
 def test_submit_network_errors() -> None:
     def timeout(req: httpx.Request) -> httpx.Response:
         raise httpx.ReadTimeout("slow", request=req)
@@ -212,8 +260,9 @@ def test_account_positions_clock_assets() -> None:
             )
         if path == "/v2/positions":
             return httpx.Response(
-                200, json=[{"symbol": "AAPL", "qty": "10", "avg_entry_price": "100", "market_value": "1010"}]
-            )
+                200, json=[{"symbol": "AAPL", "qty": "10", "avg_entry_price": "100", "market_value": "1010",
+                            "lastday_price": "100.5"}]
+            )  # fmt: skip
         if path == "/v2/clock":
             return httpx.Response(200, json={"timestamp": "2027-01-04T09:30:00.5-05:00", "is_open": True})
         if path == "/v2/assets/AAPL":
@@ -227,6 +276,7 @@ def test_account_positions_clock_assets() -> None:
     pos = b.positions()["AAPL"]
     assert pos.quantity == 10
     assert pos.market_value == 1010
+    assert pos.last_close == 100.5
     clock = b.clock()
     assert clock.is_open
     assert clock.timestamp.utcoffset() is not None

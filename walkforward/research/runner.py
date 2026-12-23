@@ -33,7 +33,7 @@ from collections import deque
 from collections.abc import Callable, Generator, Mapping, Sequence
 from concurrent import futures
 from concurrent.futures import Future, ProcessPoolExecutor
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
 from multiprocessing import connection
 from multiprocessing.synchronize import Event
@@ -56,6 +56,7 @@ from walkforward.config import (
     SystemConfig,
     config_hash,
 )
+from walkforward.data.added_actions import from_records, to_records
 from walkforward.data.adjustments import apply_factors
 from walkforward.data.bars import NY, Feed, Timeframe, session_dates, session_ordinals
 from walkforward.data.cache import BarCache
@@ -255,6 +256,7 @@ class RunInputs:
     action_dates: dict[str, set[date]] = field(default_factory=dict)
     dollar_volume: DollarVolume | None = None  # for tiered costs only
     endings: dict[str, list[Ending]] | None = None  # broad-universe bands only
+    added_actions: list[list[object]] = field(default_factory=list)  # hand-kept rows used (`added_actions`)
 
     def __post_init__(self) -> None:
         self._last_slice: tuple[date, date, pd.DataFrame] | None = None
@@ -491,6 +493,7 @@ def load_inputs(ctx: DataContext, resolved: ResolvedRun) -> RunInputs:
         )
         bars, added, _ = entry_bars(ctx, run, bars, env, start, end)
         symbols = [*symbols, *added]
+    added_rows = ctx.actions.added_in([*symbols, bench])
     parts = [
         f"bars:{run.feed}/{run.timeframe}:{frame_hash(bars)}",
         f"actions:{frame_hash(actions)}",
@@ -526,6 +529,7 @@ def load_inputs(ctx: DataContext, resolved: ResolvedRun) -> RunInputs:
         action_dates=action_dates,
         dollar_volume=volume,
         endings=endings,
+        added_actions=to_records(added_rows[added_rows["ex_date"] <= end]),
     )
 
 
@@ -1135,7 +1139,7 @@ class Experiment:
         main_returns: tuple[pd.Series, ...] | None = None,
         **parts: Any,
     ) -> Evaluation:
-        metrics = m.to_dict() | {
+        metrics: dict[str, Any] = m.to_dict() | {
             "benchmark_sharpe": bench.sharpe,
             "benchmark_total_return": bench.total_return,
             "benchmark_cagr": bench.cagr,
@@ -1143,6 +1147,8 @@ class Experiment:
             "deflated_sharpe": dsr.probability if math.isfinite(dsr.probability) else None,
             "trials": dsr.trials,
         }
+        if self.inputs.added_actions:  # what `reproduce` replays, whatever the table says by then
+            metrics["added_actions"] = self.inputs.added_actions
         record = RunRecord(
             run_id=run_id,
             kind=kind,
@@ -1555,8 +1561,11 @@ class Reproduction:
 def reproduce(original: RunRecord, ctx: DataContext, *, commit: str | None = None) -> Reproduction:
     """Re-run a recorded run from its stored resolved config and compare fingerprints.
 
-    Logs nothing to the registry: re-running isn't a new trial.
+    Logs nothing to the registry: re-running isn't a new trial. The hand-kept corporate actions are those the
+    run recorded: none for a run from before that table (2026-12-23), so it still gives its old result.
     """
+    used = from_records(original.metrics.get("added_actions", []))
+    ctx = replace(ctx, actions=ctx.actions.replace_added(used, ctx.calendar))
     resolved = ResolvedRun.model_validate(original.config)
     inputs = load_inputs(ctx, resolved)
     current = commit if commit is not None else git_commit()

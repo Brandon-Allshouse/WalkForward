@@ -14,6 +14,7 @@ wf universe broad fetch      # daily bars and actions of the screened tickers (-
 wf universe broad build      # membership, offline
 wf universe broad endings    # what holders got when each ticker stopped trading, offline
 wf universe broad report     # quality.md and jumps.parquet, offline
+wf universe broad missing    # members' price breaks that no action explains, offline; read it after each rebuild
 ```
 
 Because of the company reserve (SPEC §9.4) a person runs `python -m walkforward.data.reserve extend` after each rebuild (README, "The company reserve").
@@ -42,6 +43,11 @@ holdout budget. The research agent's nightly snapshot gets the band files, cut a
 - **Corrected actions** (`action_fixes.parquet`, band runs only): 427 rows filed under a kept ticker by the company
   that used it before are dropped (COR's dividends to 2021 were CoreSite's, its bars AmerisourceBergen's), and 39
   "splits" the bars contradict are only flagged (mostly spin-offs filed as reverse splits, NVS 2019-04-09).
+- **Added actions** (`configs/added_actions.yaml`, every run, top 100 too): events that Alpaca doesn't list, each
+  with a source that was read (splits, mergers, cash payments, and spin-offs, which are only flagged). Rows of
+  reserved companies are kept beside the reserve list, not in the repo (SPEC §9.4).
+- **Another company's history:** AQB's bars until 2017-01-06 are Intrexon's (XON). `own_history_from` in the config cuts
+  them off, so AQB starts on 2017-01-19 and XON is a member under its own ticker. It applies from the next `build` on.
 - **Share classes:** one per company and month, the most traded. The top-100 universe keeps both (GOOG/GOOGL).
 
 ## Quality
@@ -77,7 +83,7 @@ things: ours include old tickers of renamed companies, the SEC's include notes, 
 - **Unknown type:** 39 symbol-months, 8 tickers (SICP 27, MFS 4, BATS 3, IIVI, MPSX, PCPL, RICE, SNPR 1 each).
 - **Unexplained moves over 50%** (to 2026-06-18): 5,662 among tickers ever members, 680 of them while a member.
   Most sampled ones look like news on heavy volume. 112 of the 680 open at a round split ratio; a few are splits
-  or mergers Alpaca doesn't list (BTI and SLGN 2:1 in 2017, KDP's 2018 special dividend, TNL's 2018 spin-off).
+  or mergers Alpaca doesn't list. Most of these are in the added actions since 2026-12-23. The counts are from before that.
   Nothing was removed; all are in `jumps.parquet`.
 
 ## Biases, by how much they could flatter a backtest

@@ -15,6 +15,7 @@ from walkforward.data.corporate_actions import (
     CacheMissError,
     InheritedActionStore,
     normalize_actions,
+    share_changes,
 )
 from walkforward.data.manifest import Manifest
 from walkforward.data.sources.base import ACTION_COLUMNS, STOCK_DIVIDEND, ActionKind, empty_actions
@@ -204,3 +205,23 @@ def test_progress_is_reported_per_request(tmp_path: Path) -> None:
     s.progress = lambda: steps.append(src.calls)
     s.ensure(["A", "B"], date(2024, 1, 1), date(2024, 6, 1))
     assert steps == [1, 2]
+
+
+def test_share_changes_are_splits_and_new_symbols() -> None:
+    kinds = {
+        "a": ("split", "reverse_splits"),
+        "b": ("split", STOCK_DIVIDEND),
+        "c": ("other", "name_changes A -> B"),
+        "h": ("other", "name_changes A -> A"),  # a new CUSIP or company name
+        "i": ("other", "name_changes"),  # stored before the symbols were
+        "d": ("other", "unit_splits"),
+        "e": ("other", "cash_mergers"),
+        "f": ("dividend", "cash_dividends"),
+        "g": ("spinoff", "spin_offs new=X rate=1/4"),
+    }
+    day = date(2024, 2, 1)
+    rows = [row("A", day, i=i) | {"kind": kind, "detail": detail} for i, (kind, detail) in kinds.items()]
+    rows = [r | {"ratio": 0.1 if r["id"] == "a" else 1.05} for r in rows]
+    rows.append(row("A", day, i="j") | {"kind": "split", "detail": "forward_splits", "ratio": 1.0})
+    assert share_changes(pd.DataFrame(rows))["id"].tolist() == ["a", "b", "c", "i"]
+    assert share_changes(empty_actions()).empty

@@ -129,13 +129,13 @@ def test_existing_configs_keep_their_hashes() -> None:
         assert config_hash(load_run_config(root / "strategies" / f"{name}.yaml")) == expected
     system = load_config(root / "system.yaml", SystemConfig)
     # This one changes with every edit of system.yaml: update it then, after checking that the hashes above
-    # and the resolved one below stay the same (last: 2026-12-23, the polls' fixed second).
+    # and the resolved one below stay the same (last: 2026-12-23, split check and late orders).
     # The system config holds paths, which are written with the platform's separator
     windows = os.name == "nt"
     assert config_hash(system) == (
-        "f2710dabe538a793b056138850500aed45e6f28a9ced212cff54567246f90d61"
+        "456b21d01b828ce049526388a69813f6dc01ffac5db8a4f989db9ab5a925aefa"
         if windows
-        else "c40975902dc541fa021534fadf69a8051493151f6a98cd7e2380540e5b8abf8e"
+        else "2046dc247a2832f0d11bd90beb22dcdd36cdd73e120e325145fe607fb1fa4c1b"
     )
     resolved = resolve(load_run_config(root / "strategies" / "xs_reversal.yaml"), system, date(2026, 12, 21))
     assert resolved.hash == (
@@ -297,8 +297,9 @@ def repo(env: SystemConfig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     (tmp_path / cli.JOURNAL / "gaps.md").write_text(ENTRY, encoding="utf-8")
     write_config(tmp_path)
     (tmp_path / "configs").mkdir()
-    fixes = Path(__file__).resolve().parents[2] / "configs" / "daily_close_fixes.csv"
-    shutil.copy(fixes, tmp_path / "configs")
+    configs = Path(__file__).resolve().parents[2] / "configs"
+    for name in ("daily_close_fixes.csv", "added_actions.yaml"):
+        shutil.copy(configs / name, tmp_path / "configs")
     git("init", "-q")
     commit()
     return tmp_path

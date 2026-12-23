@@ -15,6 +15,7 @@ import typer
 
 from walkforward.config import load_system_config
 from walkforward.data import broad, service
+from walkforward.data.added_actions import ADDED_ACTIONS
 from walkforward.data.broad_universe import DEFAULT_BROAD_CONFIG, BroadConfig, load_broad_config
 from walkforward.data.sources.base import SourceError
 from walkforward.data.sources.listings import PoliteWeb, download_directories
@@ -107,6 +108,17 @@ def endings(config: ConfigOpt = DEFAULT_BROAD_CONFIG) -> None:
         table = broad.endings(ctx, where, cfg)
         counts = table.groupby("cause").size().to_dict()
         typer.echo(f"{len(table):,} finished lives: {counts}. Saved {where.table('endings')}")
+
+
+@broad_app.command("missing")
+def missing(config: ConfigOpt = DEFAULT_BROAD_CONFIG) -> None:
+    """Members' price breaks that look like a split, merger or spin-off nobody lists. Run after each build."""
+    with _session(config, offline=True) as (ctx, cfg, where):
+        members, inherited = (pd.read_parquet(where.table(n)) for n in ("members", "inherited_actions"))
+        found = broad.missing_actions(ctx, members, cfg, inherited)
+        if len(found):
+            typer.echo(found.round(3).to_string(index=False))
+        typer.echo(f"{len(found)} breaks without an action; real events belong in {ADDED_ACTIONS.as_posix()}")
 
 
 @broad_app.command("report")

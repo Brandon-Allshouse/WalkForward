@@ -9,6 +9,7 @@ The base URL is checked by the mode guard: this adapter cannot point at the live
 from __future__ import annotations
 
 import logging
+import re
 from collections.abc import Callable
 from datetime import datetime
 from typing import Any
@@ -31,6 +32,7 @@ from walkforward.live.brokers.base import (
     OrderRequest,
     OrderState,
 )
+from walkforward.live.fractions import quantity_text
 from walkforward.live.guards import Mode, check_endpoint
 
 log = logging.getLogger(__name__)
@@ -94,6 +96,10 @@ def parse_order(item: dict[str, Any]) -> BrokerOrder:
     )
 
 
+KEY_HEADERS = ("APCA-API-KEY-ID", "APCA-API-SECRET-KEY")
+ACCOUNT_NUMBER = re.compile(r"\bPA(?=[A-Z0-9]*\d)[A-Z0-9]+\b")  # of a paper account
+
+
 def format_price(price: float) -> str:
     """Alpaca's price precision: 2 decimals at $1 and above, 4 below."""
     return f"{price:.2f}" if price >= 1 else f"{price:.4f}"
@@ -117,7 +123,7 @@ class AlpacaPaperBroker:
         self.base_url = check_endpoint(Mode.PAPER, base_url).rstrip("/")
         self._client = httpx.Client(
             base_url=self.base_url,
-            headers={"APCA-API-KEY-ID": api_key, "APCA-API-SECRET-KEY": secret_key},
+            headers=dict(zip(KEY_HEADERS, (api_key, secret_key), strict=True)),
             timeout=timeout,
             transport=transport,
         )
@@ -158,20 +164,29 @@ class AlpacaPaperBroker:
         except RetryableError as exc:
             raise BrokerUnavailableError(f"Alpaca paper {path}: {exc}") from exc
 
-    @staticmethod
-    def _raise_for(resp: httpx.Response) -> None:
-        if resp.status_code in (401, 403) and "insufficient" not in resp.text.lower():
+    def _raise_for(self, resp: httpx.Response) -> None:
+        if resp.status_code == 401:
             raise BrokerRejectedError(
                 f"Alpaca paper rejected the request (HTTP {resp.status_code}): check the paper keys in .env"
             )
         if resp.status_code >= 400:
-            raise BrokerRejectedError(f"Alpaca paper HTTP {resp.status_code}: {resp.text[:300]}")
+            text = resp.text
+            for name in KEY_HEADERS:  # an answer that repeats our request must not put a key in an alert
+                text = text.replace(self._client.headers[name] or "\0", "***")
+            text = ACCOUNT_NUMBER.sub("***", text)
+            hint = ""
+            if resp.status_code == 403 and '"code"' not in text:  # an order's refusal has a code
+                hint = " (no reason given: perhaps wrong paper keys in .env)"
+            raise BrokerRejectedError(f"Alpaca paper HTTP {resp.status_code}: {text[:300]}{hint}")
 
     # ---------------------------------------------------------------- Broker interface
     def submit(self, request: OrderRequest) -> BrokerOrder:
+        quantity = quantity_text(request.quantity)
+        if quantity == "0":
+            raise BrokerRejectedError(f"{request.quantity:g} {request.symbol}: under a billionth of a share")
         body: dict[str, Any] = {
             "symbol": request.symbol,
-            "qty": f"{request.quantity:g}",
+            "qty": quantity,
             "side": request.side.value,
             "type": request.kind.value,
             "time_in_force": request.tif.value,
@@ -225,7 +240,11 @@ class AlpacaPaperBroker:
         for p in self._read("/v2/positions"):
             qty = float(p["qty"])
             out[str(p["symbol"])] = BrokerPosition(
-                str(p["symbol"]), qty, float(p["avg_entry_price"]), float(p.get("market_value") or 0.0)
+                str(p["symbol"]),
+                qty,
+                float(p["avg_entry_price"]),
+                float(p.get("market_value") or 0.0),
+                last_close=_float(p.get("lastday_price")),
             )
         return out
 

@@ -89,6 +89,7 @@ class SimLiveBroker:
         self.avg_price: dict[str, float] = {}
         self.prices: dict[str, float] = {}
         self.last_equity = cash
+        self.last_closes: dict[str, float] = {}
         self.untradable: set[str] = set()
         self.fail_next: list[Failure] = []
         self.submit_calls = 0
@@ -219,7 +220,11 @@ class SimLiveBroker:
     def positions(self) -> dict[str, BrokerPosition]:
         return {
             s: BrokerPosition(
-                s, q, self.avg_price.get(s, 0.0), q * self.prices.get(s, self.avg_price.get(s, 0.0))
+                s,
+                q,
+                self.avg_price.get(s, 0.0),
+                q * self.prices.get(s, self.avg_price.get(s, 0.0)),
+                self.last_closes.get(s),
             )
             for s, q in self.quantities.items()
         }

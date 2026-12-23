@@ -1,0 +1,139 @@
+# Corporate actions that Alpaca doesn't list (walkforward/data/added_actions.py). Protected.
+#
+# A row is active only if its source was opened and states the event and its terms (for a spin-off, which is only
+# flagged, the event is enough). Where the source gives the day
+# of the distribution, the ex-date is the first session after it; every date matches the break in the bars
+# (SPY's dividend is too small to show; its date is from the fund company's list).
+# If Alpaca later lists the same event (symbol and kind, within three sessions; for a dividend also the cash within 10%),
+# its row wins and a warning is logged.
+# kind: split (ratio: new shares for each old one), dividend (cash: dollars for each old share), or spinoff (only
+# flagged, never price-adjusted, like Alpaca's own). `wf universe broad missing` looks for more after a rebuild.
+#
+# This file is public and in the research agent's clone. A company of the reserve (SPEC 9.4) must not appear in it: its
+# rows belong in `added_actions.yaml` beside the reserve list. `python -m walkforward.data.reserve check` looks.
+actions:
+  - symbol: SLGN
+    ex_date: 2017-05-30
+    kind: split
+    ratio: 2
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/0000849869/000084986917000020/pr050417.htm
+    note: "two-for-one, distributed on 2017-05-26 after the close; first session after it"
+  - symbol: UA
+    ex_date: 2016-04-08
+    kind: split
+    ratio: 2
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/0001336917/000133691716000068/exhibit991march162016.htm
+    note: "one class C share for each share, distributed on or about 2016-04-07; the first session after it, where the price halves. The company calls it the same as a two-for-one split. The class C price differs a little (about 5% too much is credited)"
+  - symbol: AZN
+    ex_date: 2026-02-02
+    kind: split
+    ratio: 0.5
+    evidence: proven
+    source: https://www.astrazeneca.com/media-centre/press-releases/2026/astrazeneca-to-complete-direct-listing-on-NYSE.html
+    note: "two depositary shares became one ordinary share"
+  - symbol: EVHC
+    ex_date: 2016-12-02
+    kind: split
+    ratio: 0.334
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/1578318/000110465916157846/a16-20935_9ex99d1.htm
+    note: "merger with AmSurg, 0.334 new shares for each old one; trading from 2016-12-02 (a16-20935_12ex99d1.htm)"
+  - symbol: ETP
+    ex_date: 2017-05-01
+    kind: split
+    ratio: 1.5
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/1161154/000119312517148980/d375650d8k.htm
+    note: "merger into Sunoco Logistics, which took the ticker: 1.5 units"
+  - symbol: CADE
+    ex_date: 2021-10-29
+    kind: split
+    ratio: 0.7
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/1614184/000114036121035867/brhc10030203_8k.htm
+    note: "merger with BancorpSouth, which took the ticker: 0.70 shares"
+  - symbol: GCI
+    ex_date: 2019-11-20
+    kind: split
+    ratio: 0.5427
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/1635718/000119312519295996/d722337dex991.htm
+    note: "merger with New Media, which took the ticker: 0.5427 shares, and the cash below"
+  - symbol: GCI
+    ex_date: 2019-11-20
+    kind: dividend
+    cash: 6.25
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/1635718/000119312519295996/d722337dex991.htm
+    note: "cash for each old share"
+  - symbol: SPY
+    ex_date: 2018-06-15
+    kind: dividend
+    cash: 1.245568
+    evidence: proven
+    source: https://www.ssga.com/library-content/products/fund-data/etfs/us/spdr-etf-historical-distributions.xlsx
+    note: "the fund company's list of distributions"
+  - symbol: FOXA
+    ex_date: 2019-03-19
+    kind: spinoff
+    evidence: proven
+    source: https://investor.foxcorporation.com/establishment-of-fox
+    note: "the ticker went to the new Fox: a third of one of its shares for a part of each old share"
+  - symbol: CTXS
+    ex_date: 2017-02-01
+    kind: spinoff
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/877890/000119312517031807/0001193125-17-031807.txt
+    note: "GoTo, 0.171844291 LogMeIn shares; the filing names the ex-date"
+  - symbol: ALV
+    ex_date: 2018-07-02
+    kind: spinoff
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/0001034670/000119312518210536/d855919d8k.htm
+    note: "one Veoneer share"
+  - symbol: TMX
+    ex_date: 2018-10-01
+    kind: spinoff
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/0001428875/000110465918059549/a18-35089_1ex99d1.htm
+    note: "one Frontdoor share for two"
+  - symbol: NTGR
+    ex_date: 2019-01-02
+    kind: spinoff
+    evidence: proven
+    source: https://investor.netgear.com/releases/news-details/2018/NETGEAR-Completes-Spin-Off-of-Arlo/default.aspx
+    note: "1.980295 Arlo shares, distributed on 2018-12-31"
+  - symbol: OPLN
+    ex_date: 2019-06-28
+    kind: spinoff
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/1395942/000114036119011966/nc10002893x1_ex99-1.htm
+    note: "one IAA share"
+  - symbol: BAM
+    ex_date: 2022-12-12
+    kind: spinoff
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/1937926/000117184322007979/exh_991.htm
+    note: "the asset manager separated and took the ticker; the old company trades as BN"
+  - symbol: PPLI
+    ex_date: 2020-07-01
+    kind: spinoff
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/1800227/000110465920080610/tm2022502d7_ex99-1.htm
+    note: "IAC and Match Group separated"
+  - symbol: PNK
+    ex_date: 2016-04-29
+    kind: spinoff
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/1656239/000119312516563660/d188073d8k.htm
+    note: "the operating company separated and took the ticker; the old one, with the real estate, merged into GLPI"
+  - symbol: ITUB
+    ex_date: 2021-10-04
+    kind: spinoff
+    evidence: likely
+    source: https://www.prnewswire.com/news-releases/material-fact-xpart-merger-by-xp-inc-was-approved-on-october-1st-2021-301391222.html
+    note: "the stake in XP"
+    active: false
+    reason: "the source gives the ex-date of the shares in Brazil, not of the US depositary shares"

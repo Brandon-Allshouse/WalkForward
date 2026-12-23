@@ -7,6 +7,7 @@ wf paper halt [--sleeve]  kill switch: create the STOP file (all sleeves, or one
 wf paper resume SLEEVE    remove this sleeve's STOP file and clear its halt (human decision)
 wf paper resume --all     remove the STOP file for all sleeves; each sleeve's own halt stays
 wf paper flatten SLEEVE   cancel working orders and close every position with marketable limits
+wf paper correct ...      enter a split, new symbol or trade by hand in a halted sleeve's order book
 wf paper decide           today's missed decision by hand (16:30 to 20:00; never a second one)
 wf paper eod [--date]     run the end-of-day job now (reconcile, shadows, tracking, parity, summary)
 wf paper health           exit 1 if the heartbeat is missing, stale or in the future
@@ -20,7 +21,8 @@ status`): opened from Windows, the container's latest orders and fills can be lo
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
+import sqlite3
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime, time
 from pathlib import Path
@@ -32,16 +34,19 @@ from apscheduler.triggers.interval import IntervalTrigger
 
 from walkforward.config import SystemConfig, load_system_config, system_or_defaults
 from walkforward.data import service
-from walkforward.data.bars import Feed
+from walkforward.data.added_actions import ADDED_BROKEN
+from walkforward.data.bars import NY, Feed
 from walkforward.data.collector import AlpacaStream, Collector, CollectorService
 from walkforward.data.container import in_container
 from walkforward.data.live_bars import LiveBars
 from walkforward.data.sources.alpaca import AlpacaBarSource
+from walkforward.engine.orders import Side
+from walkforward.live import correct as corrections
 from walkforward.live.brokers.base import Broker, BrokerError
 from walkforward.live.guards import ModeGuardError
 from walkforward.live.jobs import ServiceScheduler, grace_until
-from walkforward.live.oms import OrderManager
-from walkforward.live.runner import HALT_KEY
+from walkforward.live.oms import Correction, OrderManager, in_force
+from walkforward.live.runner import HALT_KEY, LOSS_KEY, SleeveRunner
 from walkforward.live.scheduler import PaperService, build_scheduler
 from walkforward.monitoring.alerts import Alerter, build_alerter
 from walkforward.monitoring.health import MAX_AGE_SECONDS
@@ -52,6 +57,12 @@ from walkforward.secrets import MissingSecretError, Secrets, load_secrets
 paper_app = typer.Typer(
     help="Paper trading: champion and intraday sleeves, shadows.", invoke_without_command=True
 )
+correct_app = typer.Typer(
+    help="Enter in a halted sleeve's order book what happened without an order of ours. Shows the change; "
+    "writes only with --write.",
+    no_args_is_help=True,
+)
+paper_app.add_typer(correct_app, name="correct")
 alerts_app = typer.Typer(help="Alert channels.", no_args_is_help=True)
 
 _USER_ERRORS = (MissingSecretError, ModeGuardError, BrokerError, FileNotFoundError, ValueError)
@@ -84,7 +95,7 @@ def _alerter(system: SystemConfig, secrets: Secrets) -> Alerter:
 
 def _service(system: SystemConfig, secrets: Secrets) -> PaperService:
     """The online paper service (replaced in tests)."""
-    ctx = service.open_data(system, secrets)
+    ctx = service.open_data(system, secrets, whatever_added=True)
     return PaperService(system, secrets, ctx, _alerter(system, secrets))
 
 
@@ -221,7 +232,7 @@ SleeveOpt = Annotated[str | None, typer.Option("--sleeve", help="One sleeve (def
 
 @paper_app.command("halt")
 def halt(sleeve: SleeveOpt = None) -> None:
-    """Kill switch: no new orders, working orders cancelled at the next check. Positions are kept."""
+    """Kill switch: nothing new is sent, entries are cancelled. Positions, stops and working exits stay."""
     system, _ = _system_anyway()
     if sleeve is not None and sleeve not in _sleeve_names(system):
         typer.echo(f"error: unknown sleeve {sleeve!r}", err=True)
@@ -231,8 +242,8 @@ def halt(sleeve: SleeveOpt = None) -> None:
     path.write_text(f"halted by hand at {_now().isoformat()}\n", encoding="utf-8")
     typer.echo(f"kill switch on: {path}")
     typer.echo(
-        "working orders are cancelled at the runner's next check, except exits that `paper flatten` sent "
-        "in the last 30 seconds: run `paper halt` again later to cancel those too"
+        "entries are cancelled at the runner's next check. Stops and exits already at Alpaca keep working; "
+        "nothing new is sent. To cancel those too, use Alpaca's website"
     )
 
 
@@ -262,6 +273,7 @@ def resume(
     if db.exists():
         oms = OrderManager(db, cast(Broker, None), sleeve=sleeve, strategy_version="-")
         oms.set_value(HALT_KEY, "")
+        oms.set_value(LOSS_KEY, "")
         oms.log_event("resume", by="human")
         oms.close()
     typer.echo(f"{sleeve}: its halt and its STOP file are gone")
@@ -309,13 +321,185 @@ def flatten(sleeve: Annotated[str, typer.Argument(help="Sleeve to flatten.")]) -
         if runner is None:
             raise ValueError(f"no active sleeve {sleeve!r} (unknown, or no keys)")
         runner.oms.sync()
-        sent = runner.flatten("flattened by hand")
+        sent = runner.flatten("flattened by hand", by_hand=True)
         svc.close()
         typer.echo(f"{sleeve}: {sent} closing orders sent")
+        if runner.splits_unchecked():
+            text = "splits could not be checked, compare the shares on Alpaca's website"
+            typer.echo(f"{sleeve}: {text}: after a reverse split the exits can sell too many", err=True)
         for text in runner.not_closed:
             typer.echo(f"{sleeve}: {text}", err=True)
         if runner.not_closed:
             raise typer.Exit(1)
+
+
+SleeveArg = Annotated[str, typer.Argument(help="The halted sleeve.")]
+ReasonOpt = Annotated[str, typer.Option("--reason", help="Why; kept in the log.")]
+WriteOpt = Annotated[bool, typer.Option("--write", help="Write it; without this it is only shown.")]
+
+
+MoreOpt = Annotated[
+    bool, typer.Option("--more-to-come", help="Something else happened to this stock too; enter it next.")
+]
+
+
+@contextmanager
+def _order_book_free() -> Iterator[None]:
+    try:
+        yield
+    except sqlite3.OperationalError as exc:
+        raise ValueError(f"{corrections.BUSY} ({exc})") from exc
+
+
+def _correct(
+    command: str,
+    sleeve: str,
+    make: Callable[[SleeveRunner], Correction],
+    write: bool,
+    more: bool = False,
+    sold: bool = False,
+) -> None:
+    """Show a correction, and with `write` store it. Sends no order, and the sleeve stays halted."""
+    _containers_only(f"correct {command} {sleeve} ...")
+    system, _ = _system_anyway()
+    with _errors(), _order_book_free():
+        svc = _service(system, _secrets())  # adds a missing table, which needs the lock too
+        try:
+            runner = next((s for s in svc.sleeves if s.cfg.name == sleeve), None)
+            if runner is None:
+                raise ValueError(f"no active sleeve {sleeve!r} (unknown, or no keys)")
+            corrections.refresh(runner.oms, runner.broker)
+            entry = make(runner)
+            typer.echo(corrections.show(runner.oms, runner.broker, entry, more, sold))
+            if not write:
+                typer.echo("Nothing written. If this is right, repeat the command with --write")
+                return
+            number = corrections.write(runner.oms, runner.broker, entry, more, sold)
+            then = f"when everything agrees: `docker compose run --rm cli paper resume {sleeve}`"
+            typer.echo(
+                f"correction {number} is written. {sleeve} stays halted; "
+                + ("now enter the next one" if more else then)
+            )
+        finally:
+            svc.close()
+
+
+@correct_app.command("split")
+def correct_split(
+    sleeve: SleeveArg,
+    symbol: Annotated[str, typer.Argument(help="The symbol in our book.")],
+    ratio: Annotated[str, typer.Argument(help="NEW:OLD shares, 2:1 or for a reverse split 1:10.")],
+    ex_date: Annotated[str, typer.Option("--ex-date", help="First day at the new count, 2026-12-23.")],
+    reason: ReasonOpt,
+    to: Annotated[str, typer.Option("--to", help="The new symbol, if it changed on that day too.")] = "",
+    cash_paid: Annotated[
+        float | None, typer.Option("--cash-paid", help="Dollars paid for a fraction of a share.")
+    ] = None,
+    rounded_up: Annotated[
+        bool, typer.Option("--rounded-up", help="Alpaca made a whole share of the fraction.")
+    ] = False,
+    more: MoreOpt = False,
+    sold: Annotated[
+        bool,
+        typer.Option(
+            "--sold-meanwhile",
+            help="Alpaca has booked the split, and a sale since then left the number from before it.",
+        ),
+    ] = False,
+    write: WriteOpt = False,
+) -> None:
+    """A split or reverse split that Alpaca lists."""
+
+    def make(runner: SleeveRunner) -> Correction:
+        new, old = (float(part) for part in ratio.split(":"))
+        entry = corrections.split(
+            runner.oms, runner.broker, symbol, new, old, day := date.fromisoformat(ex_date), reason,
+            to=to, cash_paid=cash_paid, rounded_up=rounded_up, more=more,
+        )  # fmt: skip
+        try:
+            seconds = runner.paper.split_check_seconds
+            found = runner.data.share_changes([symbol, *([to] if to else [])], day, day, seconds)
+        except Exception as exc:
+            raise ValueError(f"Alpaca didn't say whether it lists the split: {exc}") from exc
+        corrections.listed_split(found, new, old, day)
+        return entry
+
+    _correct("split", sleeve, make, write, more, sold)
+
+
+@correct_app.command("symbol")
+def correct_symbol(
+    sleeve: SleeveArg,
+    old: Annotated[str, typer.Argument(help="The symbol in our book.")],
+    new: Annotated[str, typer.Argument(help="The symbol at Alpaca.")],
+    day: Annotated[str, typer.Option("--date", help="First day of the new symbol.")],
+    reason: ReasonOpt,
+    more: MoreOpt = False,
+    write: WriteOpt = False,
+) -> None:
+    """A new symbol for the same shares."""
+    _correct(
+        "symbol",
+        sleeve,
+        lambda _: corrections.new_symbol(old, new, date.fromisoformat(day), reason),
+        write,
+        more,
+    )
+
+
+@correct_app.command("trade")
+def correct_trade(
+    sleeve: SleeveArg,
+    side: Annotated[Side, typer.Argument(help="buy or sell")],
+    quantity: Annotated[float, typer.Argument(help="Shares.")],
+    symbol: Annotated[str, typer.Argument()],
+    price: Annotated[float, typer.Option("--price", help="The average price paid or got.")],
+    at: Annotated[str, typer.Option("--at", help='New York time, "2026-12-23 14:05".')],
+    reason: ReasonOpt,
+    write: WriteOpt = False,
+) -> None:
+    """A trade made by hand on Alpaca's website."""
+
+    def make(_: SleeveRunner) -> Correction:
+        when = datetime.fromisoformat(at)
+        when = when.replace(tzinfo=NY) if when.tzinfo is None else when
+        return corrections.by_hand(symbol, side, quantity, price, when, reason)
+
+    _correct("trade", sleeve, make, write)
+
+
+@correct_app.command("undo")
+def correct_undo(
+    sleeve: SleeveArg,
+    number: Annotated[int, typer.Argument(help="Its number in `paper correct list`.")],
+    reason: ReasonOpt,
+    write: WriteOpt = False,
+) -> None:
+    """Undo a correction with a second entry."""
+    _correct("undo", sleeve, lambda runner: corrections.undo(runner.oms, number, reason), write)
+
+
+@correct_app.command("list")
+def correct_list(sleeve: SleeveArg) -> None:
+    """Every correction of a sleeve, also those undone."""
+    _containers_only(f"correct list {sleeve}")
+    system, _ = _system_anyway()
+    db = system.paper.state_dir / sleeve / "oms.sqlite"
+    if sleeve not in _sleeve_names(system) or not db.exists():
+        typer.echo(f"error: no order book of {sleeve!r}", err=True)
+        raise typer.Exit(1)
+    oms = OrderManager(db, cast(Broker, None), sleeve=sleeve, strategy_version="-")
+    entries = oms.corrections()
+    oms.close()
+    counts = {c.id for c in in_force(entries)}
+    for c in entries:
+        what = f"{c.kind} {c.symbol}" + (f" -> {c.to_symbol}" if c.to_symbol else "")
+        what += f", {c.ratio:g} for 1" if c.ratio != 1 else ""
+        what += f", {c.quantity:+g} at {c.price:g}" if c.quantity else ""
+        what += f" of {c.undoes}" if c.undoes else "" if c.id in counts else " (undone)"
+        typer.echo(f"{c.id}  {c.effective.astimezone(NY):%Y-%m-%d %H:%M}  {what}: {c.reason}")
+    if not entries:
+        typer.echo(f"{sleeve}: no corrections")
 
 
 @paper_app.command("decide")
@@ -383,11 +567,13 @@ MINUTE_GRACE_SECONDS = 60  # the next minute makes a later one pointless
 
 def _collector_service(system: SystemConfig, secrets: Secrets) -> CollectorService:
     """The online collector (replaced in tests)."""
-    ctx = service.open_data(system, secrets)
+    ctx = service.open_data(system, secrets, whatever_added=True)
     assert ctx.alpaca_http is not None
     live = LiveBars(AlpacaBarSource(ctx.alpaca_http, Feed.IEX), ctx.calendar)
     key, secret = secrets.require("alpaca_api_key"), secrets.require("alpaca_secret_key")
     alerter = _alerter(system, secrets)
+    if ctx.added_problem:
+        alerter.warn(ADDED_BROKEN, ctx.added_problem)
     return CollectorService(
         Collector(system, ctx, live=live), lambda: AlpacaStream(key, secret), alerter.warn
     )

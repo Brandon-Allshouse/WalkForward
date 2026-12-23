@@ -9,6 +9,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from walkforward.data.added_actions import ADDED_ACTIONS
 from walkforward.data.bars import Feed, Timeframe, daily_timestamp, empty_bars, normalize_bars
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.close_fixes import CLOSE_FIXES, FIX_COLUMNS
@@ -108,7 +109,8 @@ ONE_MINUTE = timedelta(minutes=1)
 
 
 def empty_close_fixes(folder: Path) -> None:
-    """A run from another working directory still needs the table of wrong vendor closes."""
+    """A run from another working directory still needs the tables of wrong vendor closes and added actions."""
     path = folder / CLOSE_FIXES
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(",".join(FIX_COLUMNS) + "\n", encoding="utf-8")
+    (folder / ADDED_ACTIONS).write_text("actions: []\n", encoding="utf-8")

@@ -2,8 +2,8 @@
 
 Daily sleeves (the champion, swing on daily bars):
   decide (after the close, once SIP bars are final) -> orders stored as `new` for the next open;
-  submit (before the open) -> reconcile, risk-check and send the orders (`order_type`: marketable day limits
-  in every sleeve today; limit-on-open is supported);
+  submit (before the open) -> reconcile, ask Alpaca for splits and new symbols, risk-check and send the
+  orders (`order_type`: marketable day limits in every sleeve today; limit-on-open is supported);
   fill check (after the open) -> cancel what did not fill, sync fills, reconcile.
 Intraday sleeves: a minute loop during regular hours -> poll bars, decide on each new bar, risk-check
 and send marketable limits, flatten before the close (chasing the price if an exit doesn't fill). What an
@@ -22,13 +22,17 @@ order, veto and fill is logged with the price at decision time.
 from __future__ import annotations
 
 import json
+import logging
 import math
 import time
-from collections.abc import Callable, Mapping
+from collections import defaultdict
+from collections.abc import Callable, Hashable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
+from datetime import time as time_of_day
 from pathlib import Path
 from statistics import mean, stdev
+from typing import Any
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -36,6 +40,7 @@ import pandas as pd
 from walkforward.config import LiveOrderType, PaperConfig, RunConfig, SleeveConfig, SystemConfig
 from walkforward.data.bars import session_dates
 from walkforward.data.calendar import MarketCalendar
+from walkforward.data.sources.base import ActionKind
 from walkforward.data.universe import members_on
 from walkforward.engine.orders import ExitReason, Order, OrderType, Side, TimeInForce
 from walkforward.live.brokers.base import (
@@ -52,12 +57,21 @@ from walkforward.live.driver import (
     AccountView,
     Step,
     StrategyDriver,
-    round_price,
+    market_limit,
     strategy_version,
     to_intent,
 )
+from walkforward.live.fractions import check_order_type, in_fractions, refusal, under_minimum
 from walkforward.live.inputs import SleeveData, Window
-from walkforward.live.oms import EPS, HELD_ENTRY, FillRecord, OrderIntent, OrderManager, StoredOrder
+from walkforward.live.oms import (
+    EPS,
+    HELD_ENTRY,
+    FillRecord,
+    OrderIntent,
+    OrderManager,
+    StoredOrder,
+    client_order_id,
+)
 from walkforward.live.reconcile import (
     QTY_TOLERANCE,
     ReconcileReport,
@@ -66,8 +80,10 @@ from walkforward.live.reconcile import (
     reconcile,
 )
 from walkforward.live.risk import NO_ENTRIES, RiskContext, RiskManager
-from walkforward.monitoring.alerts import Alerter
+from walkforward.monitoring.alerts import Alerter, Level
 from walkforward.strategies.registry import build_strategy
+
+log = logging.getLogger(__name__)
 
 PAPER_BROKERS = frozenset({"alpaca_paper", "sim"})  # where a sleeve with a holding exception may trade
 HELD_OVER_KEY = "held_over"  # the last session that began with positions left by an outage
@@ -80,8 +96,27 @@ MISSING_BARS_SHARE = 0.05
 MISSING_BARS_LISTED = 10  # symbols named in that warning
 
 HALT_KEY = "halted"
+LOSS_KEY = "loss_limit"  # "<session> pending" from a loss trip until every position has its exit, then "done"
+LOSS_AGAIN_SECONDS = 5.0  # a loss beyond the limit is read a second time after this pause
+LOSS_SEEN_FOR = timedelta(minutes=3)  # a daily sleeve's first look needs no pause for the second this long
+SPLIT_AGAIN = timedelta(minutes=5)  # before an automatic exit, ask for splits this often at most: a question
+# without an answer holds up every sleeve for `paper.split_check_seconds`
+EXIT_AGAIN = timedelta(minutes=5)  # an unfinished loss exit leaves a working order in place this long
+UNSENT_EXIT_FOR = timedelta(minutes=2)  # a `flatten` exit stored but not sent: its risk check may still run
 LAST_TICK_KEY = "last_tick"
+LAST_SUBMIT = time_of_day(9, 27)  # New York: the daily sleeves' orders start going out by then at the latest
+EVENING_CLOSES_KEY = "evening_closes"  # a daily sleeve's newest closes of the stocks with unsent orders
+DUST_KEY = "dust"  # leftovers under $1 that have been reported
 EQUITY_START_KEY = "equity_start"  # first equity on record: the sleeve's forward P&L baseline
+
+
+def _shows_split(pos: BrokerPosition, ratio: float) -> bool:
+    """Is the price since the last close nearer to the split's than to none? Yes if that close is unknown."""
+    if not pos.last_close:
+        return True
+    moved = pos.market_value / pos.quantity / pos.last_close
+    between: float = ratio**-0.5
+    return moved < between if ratio > 1 else moved > between
 
 
 DayPrices = Callable[[list[str], date], Mapping[str, float]]  # a session's official opens, or closes
@@ -171,13 +206,16 @@ class DayReport:
 
 # At the broker, but without a chance to fill (Alpaca's words): such an exit closes nothing.
 NOT_WORKING = frozenset({"pending_cancel", "done_for_day"})
-# A STOP file written on Windows carries the host's time, an exit the container's. An exit up to this much
-# older than the file counts as made after it: one kept too many only closes a position.
-STOP_CLOCK_SLACK = timedelta(seconds=30)
 
 
 def listing(orders: list[StoredOrder]) -> str:
     return ", ".join(f"{o.side.value} {o.quantity:g} {o.symbol}" for o in orders)
+
+
+def _action_text(action: Mapping[Hashable, Any]) -> str:
+    split = action["kind"] == ActionKind.SPLIT.value
+    what = f"split, {action['ratio']:g} new shares for one old" if split else "new symbol"
+    return f"{what}, {action['ex_date']}"
 
 
 def unclear_text(order: StoredOrder) -> str:
@@ -220,6 +258,8 @@ class SleeveRunner:
         )  # fmt: skip
         self.risk = RiskManager(cfg.risk)
         self.pcfg = run.sleeve_portfolio(system.portfolio, cfg)  # refuses research-only holds
+        if in_fractions(run, self.pcfg):
+            check_order_type(cfg.name, cfg.order_type)
         if cfg.holding_exception is not None and broker.name not in PAPER_BROKERS:
             raise ValueError(f"{cfg.name}: a holding_exception is for paper only, not for {broker.name}")
         self.intraday = run.timeframe.is_intraday
@@ -228,15 +268,23 @@ class SleeveRunner:
         self.unclear: list[StoredOrder] = []  # after `flatten`: sent, but the broker doesn't know them
         self.not_closed: list[str] = []  # after `flatten`: what a person must look at
         self._named: set[str] = set()
-        self._flattening = False
-        self._stop_noted: datetime | None = None  # the time of the STOP file last acted on
+        self._by_hand = False  # a person's `flatten` is running: the only one to send under a STOP file
+        self._loss_seen: datetime | None = None  # a daily sleeve's first look at a loss beyond the limit
+        self._splits: dict[str, tuple[date, float]] = {}  # listed ones: (session, new shares for one old)
+        self._split_asked: datetime | None = None
+        self._split_unanswered: date | None = None  # the session of a question without an answer
+        self._stop_noted = False  # the kill switch has been alerted
+        self._loss_noted: date | None = None  # the last session with a loss alert under a STOP file
         self._prices: dict[str, float] = {}
+        self._blocked = False  # Alpaca has blocked the account (as last read)
+        self._block_noted = False
 
     # ---------------------------------------------------------------- guards
     def halted(self) -> str | None:
         return self.oms.get_value(HALT_KEY) or None
 
     def halt(self, reason: str) -> None:
+        self.ready = False  # after `resume` the startup check comes first (`recover`); exits don't ask for it
         if self.halted():
             return
         self.oms.set_value(HALT_KEY, reason)
@@ -244,10 +292,11 @@ class SleeveRunner:
         self.alerter.critical(
             f"{self.cfg.name} halted", f"{reason}\nResume with `wf paper resume {self.cfg.name}`."
         )
-        self._cancel_all("halt", keep=lambda o: self._flattened_at(o) is not None)
+        self._cancel_entries("halt")
 
     def resume(self) -> None:
         self.oms.set_value(HALT_KEY, "")
+        self.oms.set_value(LOSS_KEY, "")  # an unfinished loss exit ends here
         self.oms.log_event("resume")
 
     def stop_file(self) -> Path | None:
@@ -256,23 +305,13 @@ class SleeveRunner:
                 return path
         return None
 
-    def _stopped_at(self) -> datetime:
-        """When the newest STOP file was written (a second `paper halt` renews it)."""
-        times = [0.0]
-        for path in (self.paper.state_dir / "STOP", self.dir / "STOP"):
-            try:
-                times.append(path.stat().st_mtime)
-            except FileNotFoundError:
-                continue
-        return datetime.fromtimestamp(max(times), UTC)
-
     def _hold(self, order: StoredOrder) -> str | None:
         """Why an order that the broker doesn't know must not be sent again now.
 
         An exit made by `flatten` protects: it is sent again despite a halt, and under a STOP file by
         `flatten` itself. But only while it does no more than close the position the broker shows now."""
         # first: this reason doesn't halt the sleeve, also not after the close
-        if self.risk.no_entries is not None and order.side is Side.BUY:
+        if (self.risk.no_entries is not None or self._blocked) and order.side is Side.BUY:
             position = self.broker.positions().get(order.symbol)
             if position is None or position.quantity >= 0:  # else it covers a short
                 return HELD_ENTRY
@@ -281,11 +320,16 @@ class SleeveRunner:
         if not self.calendar.is_session(session) or now >= self.calendar.open_close(session)[1]:
             return "not sent again: the session is over"
         closing = self._flattened_at(order) is not None
-        stopped = self.stop_file() is not None and not (closing and self._flattening)
+        stopped = self.stop_file() is not None and not (closing and self._by_hand)
         if stopped or (self.halted() and not closing):
             return "not sent again while the sleeve is stopped or halted"
         if closing and not self._only_closes(order.symbol, order.side, order.quantity, order.client_order_id):
             return "not sent again: it would do more than close the position"
+        if closing and self.halted() and not self._by_hand:
+            there = self.broker.positions().get(order.symbol)
+            ours = self.oms.expected_positions().get(order.symbol, 0.0)
+            if abs((0.0 if there is None else there.quantity) - ours) > QTY_TOLERANCE:
+                return "not sent again: the number of shares is in doubt"
         return None
 
     def _flattened_at(self, order: StoredOrder) -> datetime | None:
@@ -321,16 +365,98 @@ class SleeveRunner:
             "book and not sent again",
         )
 
-    def _cancel_all(self, why: str, keep: Callable[[StoredOrder], bool]) -> None:
-        """Cancel the working orders, except those to `keep`: exits that a person (or the loss limit) has just
-        sent with `flatten`. An exit not sent yet (`new`) goes too; `flatten` then names its symbol."""
+    def _being_sent(self, order: StoredOrder) -> bool:
+        """Stored by `flatten` a moment ago, perhaps in another process, and not sent yet."""
+        made = self._flattened_at(order)
+        return order.state is OrderState.NEW and made is not None and self.now() - made <= UNSENT_EXIT_FOR
+
+    def _cancel_entries(self, why: str) -> list[StoredOrder]:
+        """Stopped or halted: cancel every working order except those that only close a position (protective
+        stops, exits), and return these. An order not sent yet (`new`) goes too, unless `_being_sent`.
+
+        The broker's position decides, not our book, and together the kept orders never exceed it: the newest
+        stay, orders placed on the website count first. Every check repeats this, so a stop whose shares were
+        sold elsewhere goes too, and a failed cancel is tried again."""
+        if not self.oms.orders(open_only=True):
+            return []
+        kept: list[StoredOrder] = []
+        drop: list[StoredOrder] = []
+        too_large: list[StoredOrder] = []
         try:
-            n = self.oms.cancel_all(lambda o: o.state is not OrderState.NEW and keep(o))
+            # Positions before orders: a fill in between makes an order look smaller, never too large.
+            room = {s: p.quantity for s, p in self.broker.positions().items()}
+            there = {o.client_order_id: o for o in self.broker.open_orders()}
         except BrokerError as exc:
-            self.alerter.critical(f"{self.cfg.name}: cancel failed", str(exc))
-            return
-        if n:
+            self._cancel_failed(exc)
+            return []
+        ours = self.oms.orders(open_only=True)
+        for cid in there.keys() - {o.client_order_id for o in ours}:
+            web = there[cid]
+            left = -web.side.sign * room.get(web.symbol, 0.0)
+            if left > 0:
+                room[web.symbol] = room.get(web.symbol, 0.0) + web.side.sign * min(
+                    left, web.quantity - web.filled_quantity
+                )
+        for o in reversed(ours):
+            if self._being_sent(o):
+                continue
+            seen = there.get(o.client_order_id)
+            size = o.remaining if seen is None else seen.quantity - seen.filled_quantity
+            left = -o.side.sign * room.get(o.symbol, 0.0)
+            if o.state is not OrderState.NEW and size <= left + EPS:
+                room[o.symbol] = room.get(o.symbol, 0.0) + o.side.sign * size
+                kept.append(o)
+                continue
+            drop.append(o)
+            if seen is not None and left > 0:
+                too_large.append(o)
+        gone = {o.client_order_id for o in drop}
+        try:
+            # One sent since then is another process's `flatten`: the next check looks at it.
+            self.oms.cancel_all(
+                lambda o: (
+                    self._being_sent(o) or (o.state is not OrderState.NEW and o.client_order_id not in gone)
+                )
+            )
+        except BrokerError as exc:
+            self._cancel_failed(exc)
+        if n := sum(o.state is OrderState.NEW or o.client_order_id in there for o in drop):
             self.oms.log_event("cancel_all", why=why, orders=n)
+        if too_large:
+            self.alerter.critical(
+                f"{self.cfg.name}: exit cancelled",
+                f"{listing(too_large)}: more than Alpaca's position, counted with the other open orders. "
+                "The shares may have no stop now: check Alpaca's website",
+            )
+        return kept[::-1]
+
+    def _cancel_failed(self, exc: BrokerError) -> None:
+        self.alerter.critical(f"{self.cfg.name}: cancel failed", f"{exc}. The next check tries again.")
+
+    def _name_unprotected(self, session: date) -> None:
+        """An intraday sleeve that is stopped or halted: name once a session each position that the working
+        stops and exits don't cover in full. Nothing else sells it before the close."""
+        cover: dict[tuple[str, Side], float] = {}
+        positions = self.broker.positions()
+        dust = self._dust(positions)
+        for o in self.broker.open_orders():
+            if o.detail not in NOT_WORKING:
+                size = o.quantity - o.filled_quantity
+                cover[o.symbol, o.side] = cover.get((o.symbol, o.side), 0.0) + size
+        texts = []
+        for symbol, pos in sorted(positions.items()):
+            covered = cover.get((symbol, Side.SELL if pos.quantity > 0 else Side.BUY), 0.0)
+            key = f"{session} unprotected {symbol}"
+            if symbol in dust or abs(pos.quantity) <= covered + QTY_TOLERANCE or key in self._named:
+                continue
+            self._named.add(key)
+            texts.append(f"{symbol}: {pos.quantity:g} shares, protected {covered:g}")
+        if texts:
+            self.alerter.critical(
+                f"{self.cfg.name}: not fully protected",
+                "; ".join(texts) + ". No working stop or exit covers the rest: `paper flatten` closes it, "
+                "or set a stop on Alpaca's website",
+            )
 
     def startup(self) -> bool:
         """Crash recovery: refuse to trade until the broker clock and account check out."""
@@ -356,6 +482,8 @@ class SleeveRunner:
     def recover(self) -> bool:
         """Before each job: a sleeve that could not start (the broker was down, or it was halted and has been
         resumed since) tries again, instead of staying out until someone restarts the service."""
+        if self.halted():  # perhaps by another process, `paper eod` for example
+            self.ready = False
         if self.ready or self.halted() or self.stop_file() is not None:
             return self.ready
         if self.startup():
@@ -373,44 +501,103 @@ class SleeveRunner:
         return report
 
     def can_trade(self) -> bool:
+        """No while a STOP file is there or the sleeve is halted; then its entries are cancelled.
+
+        Ends an unfinished loss exit under a STOP file (the limit is judged afresh when it is gone), and one
+        without a halt: the runner died between the two, and a later halt for another reason must not sell."""
         stop = self.stop_file()
-        if stop is not None:
-            at = self._stopped_at()
-            noted = self._stop_noted
-            # New, or `paper halt` once more; after a file time in the future any other time is a new one
-            if noted is None or at > noted or (at != noted and noted > self.now()):
-                self._stop_noted = at
-                since = at - STOP_CLOCK_SLACK
+        if (stop or not self.halted()) and (self.oms.get_value(LOSS_KEY) or "").endswith(" pending"):
+            self.oms.set_value(LOSS_KEY, "")
+        kept = (
+            self._cancel_entries("halt" if stop is None else "kill switch") if stop or self.halted() else []
+        )
+        if stop is None:
+            self._stop_noted = False
+            return self.ready and not self.halted()
+        if not self._stop_noted:
+            self._stop_noted = True
+            text = f"{stop} exists: no orders until it is removed. Positions stay, also over the close"
+            if kept:
+                text += f"\nstill working, as they only close positions: {listing(kept)}"
+            self.alerter.critical(f"{self.cfg.name}: kill switch", text)
+        return False
 
-                def later(o: StoredOrder) -> bool:
-                    made = self._flattened_at(o)
-                    return made is not None and made > since
+    def check(self, now: datetime) -> None:
+        """A daily sleeve's check during the session, every `reconcile_minutes` (an intraday one: `cycle`)."""
+        self.reconcile(now)
+        self.can_trade()  # a new STOP file: cancels the entries
+        self._check_loss()
+        self._alert_block()
 
-                exits = [
-                    o
-                    for o in self.oms.orders(open_only=True)
-                    if o.state is not OrderState.NEW and self._flattened_at(o) is not None
-                ]
-                kept, gone = [o for o in exits if later(o)], [o for o in exits if not later(o)]
-                self._cancel_all("kill switch", keep=later)
-                text = f"{stop} exists: no orders until it is removed"
-                if kept:
-                    text += f"\nexits sent by `flatten` since then, not cancelled: {listing(kept)}"
-                if gone:
-                    text += f"\nearlier exits of `flatten`, cancelled too: {listing(gone)}"
-                self.alerter.critical(f"{self.cfg.name}: kill switch", text)
-            return False
-        self._stop_noted = None
-        return self.ready and not self.halted()
+    def watch(self, now: datetime) -> None:
+        """A daily sleeve, every minute between two checks, from the time its orders go out: a new STOP file
+        cancels the entries; a loss seen by the last check is confirmed, an unfinished loss exit goes on."""
+        self.can_trade()
+        open_, close = self.calendar.open_close(now.astimezone(ZoneInfo(self.paper.timezone)).date())
+        if open_ <= pd.Timestamp(now) < close and (self._loss_seen is not None or self._loss_pending()):
+            self._check_loss()
+        self._alert_block()
+
+    def _leave(self) -> dict[str, str]:
+        """Stocks that an exit nobody asked for must not touch, as their number of shares is in doubt."""
+        self._ask_splits()
+        return {**self._split_stocks(), **(self._disagreements() if self.halted() or not self.ready else {})}
+
+    def _disagreements(self) -> dict[str, str]:
+        """Stocks whose shares differ between our book and the broker. Read twice: a fill between the two
+        readings of one comparison looks the same."""
+        found: dict[str, str] = {}
+        for attempt in range(2):
+            self.oms.sync()
+            ours = self.oms.expected_positions()
+            theirs = {s: p.quantity for s, p in self.broker.positions().items()}
+            now = {
+                s: f"our book has {ours.get(s, 0.0):g} shares, Alpaca {theirs.get(s, 0.0):g}: nothing sent"
+                for s in ours.keys() | theirs.keys()
+                if abs(theirs.get(s, 0.0) - ours.get(s, 0.0)) > QTY_TOLERANCE
+            }
+            found = {s: text for s, text in now.items() if not attempt or s in found}
+            if not found:
+                break
+        return found
 
     # ---------------------------------------------------------------- account and orders
     def account_view(self) -> AccountView:
         acct = self.broker.account()
-        positions = {s: p.quantity for s, p in self.broker.positions().items()}
+        there = self.broker.positions()
+        dust = self._dust(there)  # the strategy can't sell it, and must not take it for a position
+        positions = {s: p.quantity for s, p in there.items() if s not in dust}
         return AccountView(acct.cash, acct.equity, positions, self.oms.orders(open_only=True))
+
+    def _dust(self, positions: Mapping[str, BrokerPosition]) -> set[str]:
+        """Leftovers under $1, too small for Alpaca to sell; in a sleeve with whole shares after a stock
+        dividend, for example. Not while an order in the stock works: that is a position being built or
+        closed.
+
+        Under $1 now and at the last close (or the entry price): one false price must not hide a position."""
+        small = set()
+        for s, p in positions.items():
+            before = p.quantity * (p.last_close or p.avg_entry_price)
+            if under_minimum(p.quantity, before) and under_minimum(p.quantity, p.market_value or before):
+                small.add(s)
+        if not small:
+            return small
+        return small - {o.symbol for o in self.oms.orders(open_only=True) if o.state is not OrderState.NEW}
+
+    def _alert_block(self) -> None:
+        """Once per block, and after the orders: an alert can take half a minute."""
+        if self._blocked and not self._block_noted:
+            self.oms.log_event("account_blocked")
+            self.alerter.critical(
+                f"{self.cfg.name}: Alpaca has blocked the account",
+                "No new positions. Exits are still tried, but Alpaca may refuse them too: look at its "
+                "website and write to its support",
+            )
+        self._block_noted = self._blocked
 
     def _risk_ctx(self) -> RiskContext:
         acct = self.broker.account()
+        self._blocked = acct.trading_blocked
         positions = self.broker.positions()
         prices = dict(self._prices)
         for s, p in positions.items():
@@ -425,6 +612,7 @@ class SleeveRunner:
             open_orders=[o for o in self.oms.orders(open_only=True) if o.state is not OrderState.NEW],
             tradable=lambda s: (a := self.broker.asset(s)).tradable and a.active,
             shorting_enabled=self.pcfg.shorting_enabled,
+            blocked=acct.trading_blocked,
         )
 
     def _send(self, order: StoredOrder) -> StoredOrder | None:
@@ -434,6 +622,15 @@ class SleeveRunner:
             order.session, order.decision_time, order.symbol, order.side, order.quantity, order.kind,
             order.tif, order.decision_price, order.limit_price, order.stop_price, order.reason,
         )  # fmt: skip
+        price = self._prices.get(order.symbol, order.decision_price)
+        if why := refusal(order.quantity, price, order.tif):
+            self.oms.cancel(order.client_order_id)
+            self.oms.log_event(
+                "not_sent", client_order_id=order.client_order_id, symbol=order.symbol, why=why
+            )
+            if order.tif is not LiveTif.DAY:
+                self.alerter.warn(f"{self.cfg.name}: order not sent", f"{order.symbol}: {why}")
+            return None
         veto = self.risk.check(intent, self._risk_ctx(), now)
         if veto is not None:
             self.oms.cancel(order.client_order_id)
@@ -442,6 +639,10 @@ class SleeveRunner:
             )
             if veto.rule not in (NO_ENTRIES, *self.paper.quiet_veto_rules):  # the ban has its own alert
                 self.alerter.warn(f"{self.cfg.name}: order vetoed ({veto.rule})", veto.detail)
+            return None
+        if self.stop_file() is not None and not self._by_hand:  # written while the orders were going out
+            self.oms.cancel(order.client_order_id)
+            self.oms.log_event("stopped", client_order_id=order.client_order_id, symbol=order.symbol)
             return None
         self.risk.record_sent(now)
         sent = self.oms.send(order.client_order_id)
@@ -545,6 +746,8 @@ class SleeveRunner:
         steps = []
         for step in driver.steps(bars, after, self.account_view, hide_own=not self.intraday):
             self._prices.update(step.prices)
+            if not self.intraday:
+                self._save_closes(step, now)
             # Which comes first, state or orders, and why: see `StrategyDriver.steps`.
             if self.intraday:
                 driver.save_state(step.timestamp)
@@ -596,6 +799,7 @@ class SleeveRunner:
         if not self.intraday:
             self._drop_earlier_try(decided_at, {o.client_order_id for o in out}, resized)
             self._keep_newest()
+            self._renew_unsent(step, decided_at)
         return out
 
     def _drop_earlier_try(self, decided_at: datetime, issued: set[str], resized: list[str]) -> None:
@@ -628,6 +832,95 @@ class SleeveRunner:
                 self.oms.cancel(o.client_order_id)
                 self.oms.log_event("replaced", client_order_id=o.client_order_id, symbol=o.symbol)
 
+    def _save_closes(self, step: Step, now: datetime) -> None:
+        """For `_load_closes`. Before anything is repriced, so a stop in between can't lose them."""
+        unsent = {o.symbol for o in self.oms.orders(open_only=True) if o.state is OrderState.NEW}
+        closes = {s: step.prices[s] for s in sorted(unsent) if s in step.prices}
+        ours = unsent | set(self.oms.expected_positions())
+        bars = {s: day for s, day in self._last_bars().items() if s in ours}
+        bars |= {s: step.session.isoformat() for s in sorted(ours) if s in step.snapshot.index}
+        saved = {"at": now.isoformat(), "closes": closes, "bars": bars}
+        self.oms.set_value(EVENING_CLOSES_KEY, json.dumps(saved))
+
+    def _last_bars(self) -> dict[str, str]:
+        """Session of the last bar seen, for each stock held or with an unsent order."""
+        saved = self.oms.get_value(EVENING_CLOSES_KEY)
+        bars: dict[str, str] = json.loads(saved).get("bars", {}) if saved else {}
+        return bars
+
+    def _load_closes(self, orders: list[StoredOrder]) -> None:
+        """After a restart: the newest close known for each unsent order. The price collar then refuses an old
+        limit after a split, as without the restart; the order's own close would be compared with itself.
+        For an order stored after that evening, its own price is the newer one."""
+        saved = self.oms.get_value(EVENING_CLOSES_KEY)
+        evening = json.loads(saved) if saved else {"closes": {}}
+        for o in orders:
+            close = evening["closes"].get(o.symbol)
+            if close is None or o.decision_time > datetime.fromisoformat(evening["at"]):
+                close = o.decision_price
+            self._prices.setdefault(o.symbol, close)
+
+    def _doubtful(self, order: StoredOrder, step: Step) -> bool:
+        """No bar tonight (`step.prices` then holds an older close), or a close so far from the order's that a
+        split may have changed the number of shares."""
+        if order.symbol not in step.snapshot.index:
+            return True
+        low, high = self.paper.late_price_low, self.paper.late_price_high
+        return not low * order.decision_price <= step.prices[order.symbol] <= high * order.decision_price
+
+    def _renew_unsent(self, step: Step, decided_at: datetime) -> None:
+        """After an evening's decision: orders that a missed morning left unsent get a limit from tonight's
+        close, by the rule for new ones. At the old limit the price collar would refuse them once the price
+        has moved in their favour. Size and decision stay. A purchase more than one session late is
+        cancelled, one of the sleeve with a holding exception is left to `_too_late`; an exit always stays.
+        A limit that the strategy chose itself is not moved.
+
+        If the price is `_doubtful`, the size may be wrong: a purchase is cancelled, and an exit keeps its old
+        limit, which the price collar refuses after a split. A person is told."""
+        dropped: list[StoredOrder] = []
+        held: list[StoredOrder] = []
+        for o in self.oms.orders(open_only=True):
+            if o.state is not OrderState.NEW or o.decision_time == decided_at:
+                continue
+            if o.session < step.session and self._increases(o):
+                if self.cfg.holding_exception is not None:
+                    continue
+                if o.tif is not LiveTif.GTC and o.session < self.calendar.previous_session(step.session):
+                    dropped.append(o)
+                    continue
+            if self._doubtful(o, step):
+                (dropped if self._increases(o) else held).append(o)
+                continue
+            price = step.prices[o.symbol]
+            own_limit = o.limit_price != market_limit(o.decision_price, o.side, self.cfg)
+            if price != o.decision_price and not own_limit:
+                self.oms.reprice(o.client_order_id, market_limit(price, o.side, self.cfg), price)
+        self._drop_late(dropped)
+        self._name_held(held, step)
+
+    def _name_held(self, orders: list[StoredOrder], step: Step) -> None:
+        if not orders:
+            return
+        texts = []
+        for o in orders:
+            close = f"close {o.decision_price:g} -> {step.prices.get(o.symbol, math.nan):g}"
+            there = o.symbol in step.snapshot.index
+            texts.append(f"{o.side} {o.quantity:g} {o.symbol} ({close if there else 'no price tonight'})")
+            self.oms.log_event("late_exit_held", client_order_id=o.client_order_id, symbol=o.symbol)
+        self.alerter.critical(
+            f"{self.cfg.name}: late exit not repriced",
+            f"{'; '.join(texts)}. Possibly a split, or the price is missing. The order keeps its old limit "
+            "and number of shares. Before 09:20 ET: look for a split and compare the shares on Alpaca's "
+            "website. See the runbook, 'late exit not repriced'.",
+        )
+
+    def _drop_late(self, orders: list[StoredOrder]) -> None:
+        for o in orders:
+            self.oms.cancel(o.client_order_id)
+            self.oms.log_event("too_late", client_order_id=o.client_order_id, symbol=o.symbol)
+        if orders:
+            self.alerter.warn(f"{self.cfg.name}: late orders dropped", listing(orders))
+
     def _decided_at(self, cid: str) -> datetime | None:
         order = self.oms.get(cid)
         return None if order is None else order.decision_time
@@ -652,7 +945,7 @@ class SleeveRunner:
                 if found is not None:
                     self.oms.apply(found)
 
-    def _increases(self, order: Order) -> bool:
+    def _increases(self, order: Order | StoredOrder) -> bool:
         held = sum(p.quantity for s, p in self.broker.positions().items() if s == order.symbol)
         return abs(held + order.side.sign * order.quantity) > abs(held)
 
@@ -670,7 +963,8 @@ class SleeveRunner:
         for f in self.oms.fills():
             before = qty.get(f.symbol, 0.0)
             after = before + f.signed_quantity
-            if abs(before) <= QTY_TOLERANCE < abs(after):
+            rest = under_minimum(before, before * f.price) and abs(after) > abs(before)
+            if (abs(before) <= QTY_TOLERANCE or rest) and abs(after) > QTY_TOLERANCE:
                 day = f.at.astimezone(tz).date()
                 order = self.oms.get(f.client_order_id) if self.intraday else None
                 opened[f.symbol] = day if order is None else min(day, order.session)
@@ -688,7 +982,9 @@ class SleeveRunner:
         """Close positions that would exceed the max holding period at the next session (engine rule),
         unless the step closes them itself: a trim, a top-up or a limit that may not fill doesn't."""
         nxt = self.calendar.next_session(step.session)
-        positions = {s: p.quantity for s, p in self.broker.positions().items()}
+        there = self.broker.positions()
+        dust = self._dust(there)
+        positions = {s: p.quantity for s, p in there.items() if s not in dust}
         closing = {
             o.symbol
             for o in step.orders
@@ -728,34 +1024,159 @@ class SleeveRunner:
             self.alerter.info(f"{self.cfg.name}: {len(new)} orders for the next open", listing)
         return len(new)
 
-    def submit_pending(self) -> int:
-        """Before the open: reconcile, then risk-check and send the stored orders. Returns orders sent."""
+    def submit_pending(self, sleeves_after: int = 0) -> int:
+        """Before the open: reconcile, then risk-check and send the stored orders. Returns orders sent.
+        `sleeves_after`: how many more have to send theirs by `LAST_SUBMIT`."""
         if not self.can_trade():
             return 0
         now = self.now()
-        if not self._check_loss() or not self.reconcile(now).ok:
+        if not self._check_loss(at_once=True) or not self.reconcile(now).ok:
             return 0
         self._keep_newest()  # an evening stopped halfway may have left orders of two decisions
         sent = 0
-        for order in self.oms.orders(open_only=True):
-            if order.state is OrderState.NEW:
-                if self._too_late(order, now):
-                    self.oms.cancel(order.client_order_id)
-                    self.oms.log_event("too_late", client_order_id=order.client_order_id, symbol=order.symbol)
-                    continue
-                self._prices.setdefault(order.symbol, order.decision_price)
+        self._drop_late([o for o in self.oms.orders(open_only=True) if self._too_late(o, now)])
+        unsent = [o for o in self.oms.orders(open_only=True) if o.state is OrderState.NEW]
+        self._load_closes(unsent)
+        alarms: list[tuple[Level, str, str]] = []
+        if unsent:
+            unsent, alarms = self._without_splits(unsent, sleeves_after)
+        try:
+            for order in unsent:
                 result = self._send(order)
                 if result is not None and result.state is not OrderState.REJECTED:
                     sent += 1
+        finally:
+            for alarm in alarms:  # after the orders: without a network an alert can take half a minute
+                self.alerter.send(*alarm)
+            self._alert_block()
         return sent
 
+    def _without_splits(
+        self, orders: list[StoredOrder], sleeves_after: int
+    ) -> tuple[list[StoredOrder], list[tuple[Level, str, str]]]:
+        """The orders that may go out, and alerts to send after them (level, title, text). Cancelled are:
+        purchases of a stock that has split or got a new symbol since its shares were counted, and exits after
+        a reverse split or a new symbol (`_exit_after`). Without an answer from Alpaca every order goes out:
+        a purchase with an old number is too small (2:1) or doesn't fill at its limit (1:10); a top-up of a
+        held stock can reach twice the wanted position.
+
+        Counted: at the decision's close, or for a stock already held when the position was opened. That our
+        books agree with the broker since then proves nothing: until the broker enters the split, both show
+        the old number."""
+        now = self.now().astimezone(ZoneInfo(self.paper.timezone))
+        today, name = now.date(), self.cfg.name
+        opened = self.opened_sessions()
+        held = {s: p.quantity for s, p in self.broker.positions().items()}
+        counted = self.oms.counted_since()  # a split entered by hand (`correct.py`)
+        since = {
+            s: min(o.session, max(opened.get(s, o.session), counted.get(s, date.min)))
+            for o in orders
+            for s in [o.symbol]
+        }
+        start = min(since.values()) + timedelta(days=1)
+        if start > today:
+            return orders, []  # decided and bought today
+        left = (datetime.combine(today, LAST_SUBMIT, now.tzinfo) - now).total_seconds()
+        seconds = min(self.paper.split_check_seconds, left / (sleeves_after + 1))
+        try:
+            if seconds <= 0:
+                raise TimeoutError(f"no time left before {LAST_SUBMIT:%H:%M}")
+            found = self.data.share_changes(sorted(since), start, today, seconds).to_dict("records")
+        except Exception as exc:
+            text = f"{type(exc).__name__}: {exc}. All orders go out unchecked: {listing(orders)}."
+            self.oms.log_event("split_check_failed", why=text)
+            return orders, [(Level.CRITICAL, f"{name}: split check failed", text)]
+        go: list[StoredOrder] = []
+        stop: list[StoredOrder] = []
+        texts = defaultdict[str, list[str]](list)
+        for o in orders:
+            actions = [a for a in found if a["symbol"] == o.symbol and a["ex_date"] > since[o.symbol]]
+            if not actions:
+                go.append(o)
+                continue
+            what, have, failed = "stopped", held.get(o.symbol, 0.0), ""
+            if abs(have + o.side.sign * o.quantity) <= abs(have):  # an exit
+                try:
+                    what = self._exit_after(actions, o, opened.get(o.symbol, o.session), today)
+                except Exception as exc:  # the others must go out, and the alerts too
+                    failed = f"; could not be judged: {type(exc).__name__}"
+                    log.exception("%s: %s could not be judged after a split", name, o.symbol)
+            line = f"{o.side} {o.quantity:g} {o.symbol} ({'; '.join(map(_action_text, actions))}{failed})"
+            texts[what].append(line)
+            (stop if what == "stopped" else go).append(o)
+        for o in stop:
+            try:
+                self.oms.cancel(o.client_order_id)
+                self.oms.log_event("share_change", client_order_id=o.client_order_id, symbol=o.symbol)
+            except Exception:  # it stays unsent for today
+                log.exception("%s: the order for %s could not be cancelled", name, o.symbol)
+        alerts = {
+            "stopped": (
+                Level.CRITICAL,
+                "order not sent: split or new symbol",
+                "The number of shares or the symbol may be out of date, so it was not sent. If you "
+                "hold the stock, compare its shares on Alpaca's website before you use `flatten`. See the "
+                "runbook, 'order not sent'.",
+            ),
+            "in spite": (
+                Level.CRITICAL,
+                "exit sent in spite of a split or new symbol",
+                f"{self.paper.split_stop_sessions} sessions later Alpaca still shows our number of shares "
+                "and this symbol. Compare the position on its website after the open.",
+            ),
+            "more shares": (
+                Level.WARN,
+                "exit after a split",
+                "It goes out with the old number of shares. A rest may be left, or it may not fill.",
+            ),
+        }
+        return go, [
+            (level, f"{name}: {title}", f"{'; '.join(texts[what])}. {text}")
+            for what, (level, title, text) in alerts.items()
+            if what in texts
+        ]
+
+    def _exit_after(
+        self, actions: list[dict[Hashable, Any]], order: StoredOrder, opened: date, today: date
+    ) -> str:
+        """What happens to an exit. More shares than the order says: it can't sell too many. Fewer, or another
+        symbol: stopped for `split_stop_sessions`. After that the change did not touch the position, since the
+        broker still has our number and the symbol (`reconcile`), or every exit would be stopped for ever.
+
+        But not if the price shows the reverse split: then the broker is late and the exit would sell too
+        many. That ends when the broker enters it: the books differ, and the sleeve halts. Without a close
+        since a reverse split the price can't tell, so the exit stays stopped too."""
+        serious = [a for a in actions if a["kind"] != ActionKind.SPLIT.value or a["ratio"] < 1]
+        if not serious:
+            return "more shares"
+        newest = max(a["ex_date"] for a in serious)
+        if len(self.calendar.sessions(newest, today)) - 1 < self.paper.split_stop_sessions:
+            return "stopped"
+        reverse = [a for a in serious if a["ratio"] < 1]
+        if not reverse:
+            return "in spite"
+        if self._last_bars().get(order.symbol, "") < max(a["ex_date"] for a in reverse).isoformat():
+            return "stopped"
+        tz = ZoneInfo(self.paper.timezone)
+        fills = [f for f in self.oms.fills() if f.symbol == order.symbol and not f.by_hand]
+        paid = min(f.price for f in fills if f.at.astimezone(tz).date() >= opened)
+        moved = self._prices[order.symbol] / paid
+        shown = any(moved > a["ratio"] ** -0.5 for a in reverse)  # nearer to it than to 1
+        return "stopped" if shown else "in spite"
+
     def _too_late(self, order: StoredOrder, now: datetime) -> bool:
-        """The sleeve with a holding exception buys only at the open right after the decision: a purchase
-        left unsent by an outage is dropped, and the next close decides whether it is still in time."""
-        if self.cfg.holding_exception is None or order.side is not Side.BUY:
+        """An unsent purchase from before the last session goes out only if the last evening's decision ran:
+        then it has that close's price (`_renew_unsent`). Without it nobody knows a newer price. Exits always
+        go out. The sleeve with a holding exception buys only at the open right after the decision; its next
+        close decides whether a purchase is still in time."""
+        last = self.calendar.previous_session(now.astimezone(ZoneInfo(self.paper.timezone)).date())
+        if order.state is not OrderState.NEW or order.session >= last or order.tif is LiveTif.GTC:
             return False
-        today = now.astimezone(ZoneInfo(self.paper.timezone)).date()
-        return order.session != self.calendar.previous_session(today)
+        if self.cfg.holding_exception is None:
+            tick = self._latest_bar()
+            if tick is not None and tick.tz_convert(self.paper.timezone).date() >= last:
+                return False
+        return self._increases(order)
 
     def check_fills(self) -> None:
         """After the open: what didn't fill at the open is cancelled (the backtest fills at the next open
@@ -770,10 +1191,8 @@ class SleeveRunner:
                     self.oms.cancel(order.client_order_id)  # the order log records the cancel
             self.oms.sync()
         self.reconcile(self.now())
-        if (
-            self.stop_file() is None
-        ):  # the kill switch sends nothing, also not for the loss limit (as in `cycle`)
-            self._check_loss()
+        self._check_loss()
+        self._alert_block()
 
     # ---------------------------------------------------------------- intraday sleeves
     def _flatten_time(self, session: date) -> pd.Timestamp:
@@ -802,12 +1221,7 @@ class SleeveRunner:
             )
             if due:
                 self.reconcile(now)
-            if not self.can_trade() or not self._check_loss():
-                return
-            if pd.Timestamp(now) >= self._flatten_time(session) - pd.Timedelta(
-                minutes=self.run.timeframe.minutes
-            ):
-                self.flatten("intraday close", ExitReason.FORCED_INTRADAY_CLOSE)
+            if not self._protected(now, session):
                 return
             if self._close_held_over(session):
                 return
@@ -826,18 +1240,48 @@ class SleeveRunner:
                 )
         except BrokerError as exc:
             self.alerter.critical(f"{self.cfg.name}: broker error", str(exc))
+        finally:
+            self._alert_block()
+
+    def _protected(self, now: datetime, session: date) -> bool:
+        """The loss limit and the exit before the close, also while halted; under a STOP file nothing is
+        sent. Returns whether the strategy may go on.
+
+        Not started, for example as the broker's clock gave no answer after a `resume`: only the exit before
+        the close, without the stocks whose shares differ between our book and the broker."""
+        trading, stopped = self.can_trade(), self.stop_file() is not None
+        started = trading or stopped or self.halted() is not None
+        go_on = started and self._check_loss() and trading
+        length = pd.Timedelta(minutes=self.run.timeframe.minutes)
+        if not stopped and pd.Timestamp(now) >= self._flatten_time(session) - length:
+            self.flatten("intraday close", ExitReason.FORCED_INTRADAY_CLOSE, self._leave())
+            go_on = False
+        elif not stopped and self.halted():
+            self._close_held_over(session)
+        if stopped or self.halted():
+            self._name_unprotected(session)
+        return go_on
 
     def _close_held_over(self, session: date) -> bool:
         """An outage over the close left positions open: sell them now, at today's price, before the strategy
         sees a bar. Stepping through the old bars it would price its exits by them, and after a gap down
-        they don't fill all day. True while there are any; every poll prices the exits anew."""
+        they don't fill all day. True while there are any; every poll prices the exits anew. A sleeve that
+        halted itself does so too. Left out is what is in doubt; the strategy still waits, as it would sell
+        the same number."""
         held = sorted(s for s, opened in self.opened_sessions().items() if opened < session)
+        if held:
+            dust = self._dust(self.broker.positions())
+            held = [s for s in held if s not in dust]
         if not held:
             return False
+        leave = self._leave()
+        held = [s for s in held if s not in leave]
+        if not held:
+            return True
         if self.oms.get_value(HELD_OVER_KEY) != session.isoformat():
             self.oms.set_value(HELD_OVER_KEY, session.isoformat())
             self.alerter.warn(f"{self.cfg.name}: positions held over a close", f"closing {', '.join(held)}")
-        self.flatten("held over a close", ExitReason.FORCED_INTRADAY_CLOSE)
+        self.flatten("held over a close", ExitReason.FORCED_INTRADAY_CLOSE, leave)
         return True
 
     def _poll_due(self, now: datetime, open_: pd.Timestamp) -> bool:
@@ -854,22 +1298,67 @@ class SleeveRunner:
         saved = self.oms.get_value(LAST_TICK_KEY)
         return pd.Timestamp(saved) if saved else None
 
-    def flatten(self, why: str, reason: ExitReason = ExitReason.STRATEGY) -> int:
+    def flatten(
+        self,
+        why: str,
+        reason: ExitReason = ExitReason.STRATEGY,
+        leave: Mapping[str, str] | None = None,
+        *,
+        by_hand: bool = False,
+        patient: bool = False,
+    ) -> int:
         """Close every position with marketable limits (re-pricing unfilled exits); returns how many of the
         exits sent now are working or filled.
 
         An earlier call's exit that got no answer is first sent again, if `_hold` allows it.
         Any other order that the broker doesn't know may still arrive: a second sale could then make a short
         position. Its symbol is left alone. `not_closed` and an alert name it, and every position that ends
-        up without a working exit for its full size, for a person to check."""
+        up without a working exit for its full size, for a person to check.
+
+        `leave`: stocks not to touch, with the reason; their stops keep working. Exits that nobody asked for
+        leave out those whose number of shares is in doubt (`_leave`).
+        `by_hand`: a person asked for it, so it also sends under a STOP file, and leaves out only a stock with
+        a reverse split listed today whose old number of shares the broker still shows.
+        `patient`: exits that still work well stay in place (`_good_exits`)."""
+        if not by_hand and self.stop_file() is not None:  # written a moment ago: keep the stops, too
+            self.not_closed = ["a STOP file is there: nothing sent"]
+            return 0
+        if by_hand:
+            self._ask_splits()
+            leave = dict(leave or {}) | {
+                s: text for s, text in self._split_stocks().items() if self._splits[s][1] < 1
+            }
+        self._by_hand = by_hand
+        try:
+            sent = self._flatten(why, reason, leave or {}, patient)
+        finally:
+            self._by_hand = False
+        key = f"{self._split_unanswered} splits unchecked"
+        if not by_hand and self.splits_unchecked() and key not in self._named:  # after the exits
+            self._named.add(key)
+            self.alerter.warn(
+                f"{self.cfg.name}: splits could not be checked",
+                "Exits go out with the number of shares Alpaca shows; after a reverse split that can be too "
+                "many. Compare the shares on its website",
+            )
+        return sent
+
+    def splits_unchecked(self) -> bool:
+        """The last question about splits, asked today, got no answer."""
+        return self._split_unanswered == self.now().astimezone(ZoneInfo(self.paper.timezone)).date()
+
+    def _flatten(self, why: str, reason: ExitReason, leave: Mapping[str, str], patient: bool) -> int:
         now = self.now()
         minute = now.replace(second=0, microsecond=0)
         notes: dict[str, str] = {}  # symbol -> why it has no new exit
         self.not_closed = []
-        sent = self._resend_exits()
+        sent = self._resend_exits(leave)
+        good = self._good_exits(now) if patient else set()
         cancelled = []
         unsent: dict[str, StoredOrder] = {}  # an error came between storing and sending
         for o in self.oms.orders(open_only=True):
+            if o.symbol in leave or o.client_order_id in good:
+                continue
             if o.decision_time == minute and self._flattened_at(o) is not None:
                 # From this very minute: cancelled, it could not be made anew (same id).
                 self._mark_flattened(o)
@@ -882,8 +1371,13 @@ class SleeveRunner:
         self._confirm_cancels(cancelled)
         waiting = {o.client_order_id for o in unsent.values()}
         still = {o.symbol for o in self.oms.orders(open_only=True) if o.client_order_id not in waiting}
-        for symbol, pos in sorted(self.broker.positions().items()):
-            if not pos.quantity or symbol in still:
+        there = self.broker.positions()
+        dust = self._dust(there)
+        for symbol, pos in sorted(there.items()):
+            if symbol in leave:
+                notes[symbol] = leave[symbol]
+                continue
+            if not pos.quantity or symbol in still or symbol in dust:
                 continue
             stored = self._store_exit(pos, minute, reason, unsent.get(symbol))
             if stored is None:
@@ -903,18 +1397,39 @@ class SleeveRunner:
             self.oms.log_event("flatten", why=why, orders=count)
         return count
 
-    def _resend_exits(self) -> list[str]:
-        """Exits of an earlier `flatten` that got no answer: resolve them, also under a STOP file."""
+    def _good_exits(self, now: datetime) -> set[str]:
+        """Working exits of an earlier `flatten` that need no new price yet: for the whole position, not older
+        than `EXIT_AGAIN`, and the market has not moved beyond their limit. A new order would lose the place
+        in the queue, and costs about ten calls: too many for 25 funds every minute."""
+        there = {o.client_order_id: o for o in self.broker.open_orders()}
+        positions = self.broker.positions()
+        good = set()
+        for o in self.oms.orders(open_only=True):
+            seen, pos = there.get(o.client_order_id), positions.get(o.symbol)
+            if seen is None or pos is None or not pos.quantity or o.limit_price is None:
+                continue
+            if (
+                self._flattened_at(o) is not None
+                and now - o.decision_time <= EXIT_AGAIN
+                and seen.detail not in NOT_WORKING
+                and seen.quantity - seen.filled_quantity + EPS >= abs(pos.quantity)
+                and o.side.sign * (o.limit_price - pos.market_value / pos.quantity) >= 0
+            ):
+                good.add(o.client_order_id)
+        return good
+
+    def _resend_exits(self, leave: Mapping[str, str]) -> list[str]:
+        """Exits of an earlier `flatten` that got no answer: resolve them (`_hold`)."""
         sent = []
-        self._flattening = True
-        try:
-            for o in self.oms.orders(open_only=True):
-                if o.state is OrderState.SUBMITTED and self._flattened_at(o) is not None:
-                    self._mark_flattened(o)
-                    if self.oms.resolve(o).state is not OrderState.SUBMITTED:
-                        sent.append(o.client_order_id)
-        finally:
-            self._flattening = False
+        for o in self.oms.orders(open_only=True):
+            if (
+                o.state is OrderState.SUBMITTED
+                and o.symbol not in leave
+                and self._flattened_at(o) is not None
+            ):
+                self._mark_flattened(o)
+                if self.oms.resolve(o).state is not OrderState.SUBMITTED:
+                    sent.append(o.client_order_id)
         return sent
 
     def _store_exit(
@@ -939,9 +1454,12 @@ class SleeveRunner:
             LiveOrderKind.LIMIT,
             LiveTif.DAY,
             price,
-            round_price(price * (1 + side.sign * self.cfg.limit_offset_bps * 1e-4), side),
+            market_limit(price, side, self.cfg),
             reason=reason.value,
         )
+        # Marked before it is stored: another process that looks in between must know it as an exit.
+        cid = client_order_id(self.cfg.name, self.version, minute, pos.symbol, side)
+        self.oms.set_value(FLATTEN_KEY + cid, self.now().isoformat())
         return self.oms.create(intent)
 
     def _name_open_positions(self, cancelled: set[str], notes: dict[str, str]) -> set[str]:
@@ -964,9 +1482,15 @@ class SleeveRunner:
         unclear = {o.symbol for o in self.unclear}
         texts = {}
         session = self.now().astimezone(ZoneInfo(self.paper.timezone)).date()
-        for symbol, pos in sorted(self.broker.positions().items()):  # after the orders: a fill shows here
+        there = self.broker.positions()  # after the orders: a fill shows here
+        dust = self._dust(there)
+        for symbol, pos in sorted(there.items()):
             side = Side.SELL if pos.quantity > 0 else Side.BUY
-            if symbol in unclear or closing.get((symbol, side), 0.0) + EPS >= abs(pos.quantity):
+            if (
+                symbol in dust
+                or symbol in unclear
+                or closing.get((symbol, side), 0.0) + EPS >= abs(pos.quantity)
+            ):
                 continue
             note = notes.get(symbol, "no order, or it was refused or cancelled")
             texts[f"{session} {symbol}"] = (
@@ -984,15 +1508,174 @@ class SleeveRunner:
         if new:
             self.alerter.critical(f"{self.cfg.name}: not everything could be closed", "\n".join(new))
 
-    def _check_loss(self) -> bool:
-        """Max daily loss: flatten and halt. Returns False once tripped."""
-        acct = self.broker.account()
-        floor = acct.last_equity * (1 - self.cfg.risk.max_daily_loss)
-        if acct.equity < floor:
-            self.halt(f"daily loss limit: equity {acct.equity:,.2f} below {floor:,.2f}")
-            self.flatten("daily loss limit")
+    def _loss_pending(self) -> bool:
+        """The loss limit has tripped, and not every position has its exit yet."""
+        return self.halted() is not None and (self.oms.get_value(LOSS_KEY) or "").endswith(" pending")
+
+    def _check_loss(self, *, at_once: bool = False) -> bool:
+        """Max daily loss: flatten and halt. Returns False once tripped. A halted sleeve is checked too.
+
+        Before it trips, a second look: `at_once` (and for an intraday sleeve) after a short pause, else at
+        the next minute's `watch`; if that comes too late to count, after the pause too. Then
+        `_ask_splits`. Its exits go out once a session, but are repeated at every check, whatever the equity,
+        until each position has one: the first try may have cancelled the stops and then failed. Under a STOP
+        file nothing is sold, only alerted."""
+        session = self.now().astimezone(ZoneInfo(self.paper.timezone)).date()
+        stopped = self.stop_file() is not None
+        if self._loss_pending() and not stopped:
+            self._sell_out()
             return False
-        return True
+        if (stopped and self._loss_noted == session) or (
+            self.halted() and self.oms.get_value(LOSS_KEY) == f"{session} done"
+        ):
+            return False
+        loss = self._loss_beyond_limit()
+        seen = self._loss_seen
+        if loss is not None and seen is None and not (at_once or self.intraday):
+            self._loss_seen = self.now()
+            self.oms.log_event("loss_seen", loss=loss)
+            return True
+        if loss is not None and (seen is None or at_once or self.now() - seen > LOSS_SEEN_FOR):
+            self.sleep(LOSS_AGAIN_SECONDS)
+            loss = self._loss_beyond_limit()
+        self._loss_seen = None
+        if loss is not None and self._ask_splits():
+            loss = self._loss_beyond_limit()
+        if loss is None:
+            return True
+        if stopped:
+            self._loss_noted = session
+            self.alerter.critical(
+                f"{self.cfg.name}: loss limit reached under the kill switch",
+                f"{loss}. The STOP file holds everything back: `paper flatten` closes the positions",
+            )
+            return False
+        self.oms.set_value(LOSS_KEY, f"{session} pending")  # before the first cancel
+        if before := self.halted():
+            other = before.split("daily loss limit")[0].rstrip("; ")  # not the loss of an earlier day
+            self.oms.set_value(HALT_KEY, f"{other}; {loss}" if other else loss)
+            self.oms.log_event("halt", reason=loss)
+            self.alerter.critical(f"{self.cfg.name}: loss limit reached while halted", loss)
+        else:
+            self.halt(loss)
+        self._sell_out()
+        return False
+
+    def _sell_out(self) -> None:
+        session = self.now().astimezone(ZoneInfo(self.paper.timezone)).date()
+        earlier = not (self.oms.get_value(LOSS_KEY) or "").startswith(str(session))
+        self.oms.set_value(LOSS_KEY, f"{session} pending")
+        try:
+            self.flatten("daily loss limit", leave=self._leave(), patient=True)
+            if not self.not_closed:
+                self.oms.set_value(LOSS_KEY, f"{session} done")
+        finally:
+            if earlier:
+                self.alerter.critical(
+                    f"{self.cfg.name}: loss exit goes on",
+                    "On an earlier day the daily loss limit tripped, and not every position got its exit. "
+                    f"The sleeve goes on selling. `paper resume {self.cfg.name}` or a STOP file ends that",
+                )
+
+    def _loss_beyond_limit(self) -> str | None:
+        """Is the equity below the limit? In words, or None. The broker's figure, but stocks with a listed
+        split at the new number of shares, where the broker shows the new price and the old number."""
+        acct = self.broker.account()
+        self._blocked = acct.trading_blocked
+        equity = acct.equity
+        if self._splits:
+            positions = self.broker.positions()
+            for s in self._split_stocks():
+                ratio = self._splits[s][1]
+                if _shows_split(positions[s], ratio):
+                    equity += positions[s].market_value * (ratio - 1)
+        floor = acct.last_equity * (1 - self.cfg.risk.max_daily_loss)
+        return f"daily loss limit: equity {equity:,.2f} below {floor:,.2f}" if equity < floor else None
+
+    def _split_stocks(self) -> dict[str, str]:
+        """Held stocks with a split listed today whose old number of shares the broker still shows (so
+        does our book, until a person enters the split: `correct.py`), with the reason to leave them alone."""
+        if not self._splits:
+            return {}
+        today = self.now().astimezone(ZoneInfo(self.paper.timezone)).date()
+        ours, opened = self.oms.expected_positions(), self.opened_sessions()
+        entered = self.oms.split_on(today)  # then an equal number is the new one
+        return {
+            s: f"a split is listed, {self._splits[s][1]:g} new shares for one old, and Alpaca still shows "
+            "the old number: nothing sent; close it on Alpaca's website, with the number after the split"
+            for s, p in self.broker.positions().items()
+            if s in self._splits
+            and self._splits[s][0] == today
+            and s not in entered
+            and opened.get(s) != today  # sold and bought again since: the new number
+            and abs(p.quantity - ours.get(s, 0.0)) <= QTY_TOLERANCE
+        }
+
+    def _ask_splits(self) -> bool:
+        """Before an exit that sells the broker's number of shares: ask Alpaca which stocks held over the
+        night split today. True if it names a new one. Not again within `SPLIT_AGAIN`. Without an answer
+        everything goes on with the broker's figures."""
+        now = self.now()
+        if self._split_asked is not None and now - self._split_asked < SPLIT_AGAIN:
+            return False
+        session = now.astimezone(ZoneInfo(self.paper.timezone)).date()
+        opened = self.opened_sessions()
+        held = [
+            s
+            for s, p in sorted(self.broker.positions().items())
+            if p.quantity and opened.get(s) != session and self._splits.get(s, (None,))[0] != session
+        ]
+        if not held:
+            return False
+        self._split_asked = now
+        try:
+            start = self.calendar.previous_session(session) + timedelta(days=1)
+            seconds = self.paper.split_check_seconds
+            found = self.data.share_changes(held, start, session, seconds).to_dict("records")
+        except Exception as exc:
+            self._split_unanswered = session
+            self.oms.log_event("split_check_failed", why=f"{type(exc).__name__}: {exc}", symbols=held)
+            return False
+        self._split_unanswered = None
+        listed = {a["symbol"]: float(a["ratio"]) for a in found if a["kind"] == ActionKind.SPLIT.value}
+        self._splits.update({s: (session, ratio) for s, ratio in listed.items()})
+        if listed:
+            orders = self._cancel_too_large({s: ratio for s, ratio in listed.items() if ratio < 1})
+            names = ", ".join(f"{s} ({ratio:g} new shares for one old)" for s, ratio in listed.items())
+            self.alerter.critical(
+                f"{self.cfg.name}: split listed for a held stock",
+                f"{names}. While Alpaca shows the old number of shares, the loss limit counts the new one, "
+                f"and no automatic exit goes out for the stock. Compare the shares on Alpaca's website"
+                f"{orders}",
+            )
+        return bool(listed)
+
+    def _cancel_too_large(self, reverse: Mapping[str, float]) -> str:
+        """After a reverse split: cancel our orders for more shares than are left, stops too. Text for the
+        alert, which must go out also if the broker fails here."""
+        if not reverse:
+            return ""
+        try:
+            there, old = self.broker.positions(), self._split_stocks()
+        except BrokerError as exc:
+            return f". Its orders could not be checked ({exc}): cancel stops for the old number yourself"
+        gone: list[StoredOrder] = []
+        failed: list[StoredOrder] = []
+        for o in self.oms.orders(open_only=True):
+            if o.symbol not in reverse or o.symbol not in there:
+                continue
+            left = abs(there[o.symbol].quantity) * (reverse[o.symbol] if o.symbol in old else 1.0)
+            if o.remaining <= left + EPS:
+                continue
+            try:
+                self.oms.cancel(o.client_order_id)
+                gone.append(o)
+            except BrokerError:
+                failed.append(o)
+        text = f". Cancelled, as larger than the new number: {listing(gone)}" if gone else ""
+        if failed:
+            text += f". NOT cancelled, do it on Alpaca's website: {listing(failed)}"
+        return text
 
     # ---------------------------------------------------------------- end of day
     def end_of_day(
@@ -1005,14 +1688,20 @@ class SleeveRunner:
         try:
             rec = self.reconcile(now)
             acct = self.broker.account()
+            dust = self._dust(self.broker.positions())
         except BrokerError as exc:
             report.notes.append(f"broker unavailable: {exc}")
             return report
+        self._blocked = acct.trading_blocked
+        self._alert_block()
+        self._report_dust(dust, set(rec.positions))
+        if dust:
+            report.notes.append(f"leftovers under $1: {', '.join(sorted(dust))}")
         report.equity = acct.equity
         report.day_pnl = acct.equity - acct.last_equity
         report.open_positions = len(rec.positions)
         tz = ZoneInfo(self.paper.timezone)
-        fills = [f for f in self.oms.fills() if f.at.astimezone(tz).date() == session]
+        fills = [f for f in self.oms.fills() if f.at.astimezone(tz).date() == session and not f.by_hand]
         report.fills = len(fills)
         report.overnight = not self.intraday
         dollars = sum(f.quantity * f.price for f in fills)
@@ -1020,11 +1709,9 @@ class SleeveRunner:
             report.slippage_bps = sum(f.slippage_bps * f.quantity * f.price for f in fills) / dollars
         if report.overnight and fills and opens is not None:
             report.at_open = open_fills(fills, opens(sorted({f.symbol for f in fills}), session))
-        if self.intraday and rec.positions:
-            report.notes.append(f"NOT FLAT at the close: {', '.join(sorted(rec.positions))}")
-            self.alerter.critical(
-                f"{self.cfg.name}: not flat after the close", ", ".join(sorted(rec.positions))
-            )
+        if self.intraday and (left := sorted(set(rec.positions) - dust)):
+            report.notes.append(f"NOT FLAT at the close: {', '.join(left)}")
+            self.alerter.critical(f"{self.cfg.name}: not flat after the close", ", ".join(left))
         vetoes: dict[str, int] = {}
         for at, _, detail in self.oms.events("veto"):
             if at.astimezone(tz).date() == session:
@@ -1042,6 +1729,18 @@ class SleeveRunner:
         )
         self._write_equity(session, acct, self._at_close(session, acct.cash, rec.positions, closes))
         return report
+
+    def _report_dust(self, dust: set[str], held: set[str]) -> None:
+        """Each leftover once, until the position is gone."""
+        known = set(json.loads(self.oms.get_value(DUST_KEY) or "[]"))
+        if new := sorted(dust - known):
+            self.alerter.info(
+                f"{self.cfg.name}: leftover under $1",
+                f"{', '.join(new)}: too small for an order at Alpaca. It stays in the account and in the "
+                "reconciliation, but doesn't count as a position",
+            )
+        if (now := (known & held) | dust) != known:
+            self.oms.set_value(DUST_KEY, json.dumps(sorted(now)))
 
     def _at_close(
         self, session: date, cash: float, positions: Mapping[str, float], closes: DayPrices | None

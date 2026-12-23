@@ -34,6 +34,7 @@ from walkforward.config import (
     load_system_config,
 )
 from walkforward.data import service
+from walkforward.data.added_actions import from_records, to_records
 from walkforward.data.bars import NY, Feed, Timeframe, daily_timestamp
 from walkforward.data.corporate_actions import FIX_COLUMNS, CacheMissError
 from walkforward.data.earnings import TICKER_COLUMNS, EarningsStore, SessionMapper
@@ -1022,6 +1023,38 @@ def test_load_inputs_and_reproduce(tmp_path: Path) -> None:
     other = runner.reproduce(registry.get_run(ev.run_id), ctx, commit="def")
     assert not other.same_code
     assert other.identical
+
+
+def test_reproduce_uses_the_added_actions_of_the_run(tmp_path: Path) -> None:
+    """A run from before the table, or from another version of it, still gives its own result."""
+    ctx = cached_context(tmp_path)
+    sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+    held = {"strategy": "buy_hold", "params": {"symbol": "AAPL"}, "symbols": "AAPL,MSFT"}
+    cfg = run_config(**held, start=date(2016, 2, 1), end=date(2016, 6, 30), warmup_sessions=5)
+    resolved = runner.resolve(cfg, sys_cfg, TODAY)
+    registry = Registry(sys_cfg.research.registry)
+    paid = [("AAPL", date(2016, 4, 1), "dividend", 1.0, 5.0), ("SPY", date(2016, 4, 1), "dividend", 1.0, 1.0)]
+    later = ("AAPL", date(2016, 7, 1), "split", 2.0, 0.0)  # after the run's end
+    tables = {"none": [], "one": paid, "two": [("MSFT", date(2016, 5, 2), "dividend", 1.0, 3.0)]}
+
+    def under(name: str) -> service.DataContext:
+        added = from_records([*tables[name], later, ("ZZZ", date(2016, 4, 1), "spinoff", 1.0, 0.0)])
+        return dataclasses.replace(ctx, actions=ctx.actions.replace_added(added, ctx.calendar))
+
+    runs = {}
+    for name in tables:
+        inp = runner.load_inputs(under(name), resolved)
+        ev = runner.Experiment(resolved, inp, registry, commit="abc").backtest(robustness=False, report=False)
+        runs[name] = registry.get_run(ev.run_id)
+    assert "added_actions" not in runs["none"].metrics
+    assert runs["one"].metrics["added_actions"] == to_records(from_records(paid))
+    assert len({r.data_hash for r in runs.values()}) == 3
+    assert runs["none"].fingerprint != runs["one"].fingerprint
+    for run in runs.values():
+        for now in tables:
+            rep = runner.reproduce(run, under(now), commit="abc")
+            assert rep.identical
+            assert rep.same_data
 
 
 def test_load_inputs_with_universe_and_hedges(tmp_path: Path) -> None:

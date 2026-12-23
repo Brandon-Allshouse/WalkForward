@@ -48,6 +48,8 @@ PROTECTED: tuple[str, ...] = (
     # Corrections of wrong vendor prices.
     "walkforward/data/close_fixes.py",
     "configs/daily_close_fixes.csv",
+    "walkforward/data/added_actions.py",
+    "configs/added_actions.yaml",
     "walkforward/live/",
     # Backups: they read everything, hold the password and delete old archives.
     "walkforward/backup/",
@@ -73,6 +75,7 @@ PROTECTED: tuple[str, ...] = (
     "tests/data/test_endings.py",
     "tests/data/test_reserve.py",
     "tests/data/test_close_fixes.py",
+    "tests/data/test_added_actions.py",
     "tests/live/",
     "tests/backup/",
     "tests/agent/",

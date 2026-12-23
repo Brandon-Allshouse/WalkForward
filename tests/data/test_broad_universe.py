@@ -8,7 +8,7 @@ from datetime import date
 import pandas as pd
 import pytest
 
-from tests.data.conftest import CAL, daily_bars
+from tests.data.conftest import CAL, daily_bars, set_cell
 from walkforward.data.broad_universe import (
     Band,
     BroadConfig,
@@ -26,6 +26,7 @@ from walkforward.data.broad_universe import (
     twin_keys,
     unexplained_jumps,
     unit_issuer,
+    unlisted_events,
 )
 from walkforward.data.sources.base import empty_actions
 
@@ -350,6 +351,43 @@ def test_unexplained_jumps_flags_a_missing_split_and_respects_actions_and_the_ho
     assert unexplained_jumps("A", bars.iloc[:0], split, limits, 4) == []
 
 
+def broken(day: int, ratio: float, *, volume: float = 1e6, back: bool = False) -> pd.DataFrame:
+    """100 until session `day`, then 100 x ratio; `back`: the price returns the next session."""
+    after = {d: 100.0 if back and i > day else 100.0 * ratio for i, d in enumerate(SESSIONS) if i >= day}
+    bars = daily_bars("A", dict.fromkeys(SESSIONS[:day], 100.0) | after)
+    set_cell(bars, day, "volume", volume)
+    return bars
+
+
+def test_unlisted_events_are_calm_lasting_breaks_without_an_action() -> None:
+    limits = config().quality
+    got = unlisted_events("A", broken(30, 0.5), empty_actions(), limits)
+    assert [(e.day, e.opened, e.held, e.shares) for e in got] == [(SESSIONS[30], 0.5, 0.5, 1.0)]
+    assert unlisted_events("A", broken(30, 0.81), empty_actions(), limits) == []  # too small
+    assert unlisted_events("A", broken(30, 0.5, volume=5e6), empty_actions(), limits) == []  # news
+    assert unlisted_events("A", broken(30, 0.5, back=True), empty_actions(), limits) == []  # a wrong print
+    assert unlisted_events("A", broken(30, 0.5).iloc[:1], empty_actions(), limits) == []
+
+
+@pytest.mark.parametrize(
+    ("at", "kind", "cash", "detail", "explained"),
+    [
+        (30, "spinoff", 0.0, "", True),
+        (33, "other", 0.0, "reverse_splits", True),
+        (30, "other", 0.0, "name_changes OLD -> A", False),
+        (30, "other", 0.0, "stock_mergers", False),
+        (34, "split", 0.0, "", False),
+        (30, "dividend", 10.0, "", True),
+        (30, "dividend", 9.0, "", False),
+    ],
+)
+def test_an_action_nearby_explains_a_break(
+    at: int, kind: str, cash: float, detail: str, explained: bool
+) -> None:
+    listed = pd.DataFrame({"ex_date": [SESSIONS[at]], "kind": [kind], "amount": [cash], "detail": [detail]})
+    assert (unlisted_events("A", broken(30, 0.5), listed, config().quality) == []) is explained
+
+
 def test_jumps_across_lives_are_not_moves() -> None:
     bars = pd.concat(
         [flat("A", 1.0, 1.0, end=date(2016, 1, 8)), flat("A", 50.0, 1.0, start=date(2016, 3, 1))]
@@ -374,5 +412,6 @@ def test_config_file_and_validation() -> None:
     assert cfg.max_rank == 1500
     assert cfg.rate_limit_per_minute <= 100
     assert cfg.quality.returns_end <= date(2026, 6, 18)
+    assert cfg.own_history_from == {"AQB": date(2017, 1, 19)}
     with pytest.raises(ValueError, match="last is before first"):
         Band(first=5, last=2)

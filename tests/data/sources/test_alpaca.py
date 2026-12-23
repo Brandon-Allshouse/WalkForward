@@ -276,3 +276,24 @@ def test_close() -> None:
     http, _ = make_http(lambda r: httpx.Response(200, json={}))
     http.close()
     assert isinstance(pd.Timestamp(NOW), pd.Timestamp)
+
+
+def test_a_hurried_copy_has_its_own_patience() -> None:
+    timeouts: list[object] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        timeouts.append(req.extensions["timeout"]["read"])
+        return httpx.Response(503)
+
+    http, sleeps = make_http(handler)
+    steps: list[int] = []
+    http.progress = lambda: steps.append(1)
+    quick = http.hurried(timeout=4.0, going=lambda: len(timeouts) < 3)
+    with pytest.raises(TimeoutError):
+        quick.get("https://x.test/a", {})
+    assert (timeouts, quick.calls, http.calls) == ([4.0] * 3, 3, 0)
+    with pytest.raises(RetryableError):
+        http.get("https://x.test/a", {})
+    assert timeouts[3:] == [60.0] * 3  # unchanged
+    assert steps == []
+    assert len(sleeps) == 5

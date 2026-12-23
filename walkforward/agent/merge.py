@@ -8,9 +8,10 @@ land in `experiments/agent/registry.db`. `merge_now` runs outside that container
    as the row itself, so a crash or a second pass neither loses nor doubles one.
 2. **Out:** what the agent may know of the main registry is written into its own: all trials (their number and
    spread set the deflated Sharpe), the runs that end by the research cutoff, the registered main tests and
-   their verdicts (research data only), the launcher's spend. A trial that ends later keeps its place in the
-   count, but its name, parameters and result are blank. Holdout looks, promotions, challengers' clocks and
-   run files are never written.
+   their verdicts (research data only), the launcher's spend. The added corporate actions a run recorded are
+   left out: they can name reserved companies. A trial that ends later keeps its place in the count, but its
+   name, parameters and result are blank. Holdout looks, promotions, challengers' clocks and run files are
+   never written.
 
 Everything in the agent's folder is untrusted (`untrusted.py`). Each row is checked first: an unusable trial
 still counts, without its result; other unusable rows stay out. Both are reported. Only people register
@@ -26,6 +27,7 @@ recent pass (`history_problem`).
 
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import sqlite3
@@ -53,6 +55,7 @@ OFFSET = 10**12  # main id - OFFSET = its id in the agent's registry: negative, 
 MAX_AGE = timedelta(hours=24)  # of the last pass, for a run to start
 MAX_NEW_ROWS = 20_000  # of one table in one pass; the rest waits for the next
 LEDGER = "agent_merges"
+ADDED = "added_actions"  # a run's metric with the hand-kept actions it used (`research/runner.py`)
 STATE = "agent_history"
 CARRIED = {  # table -> its key and time stamp; in this order, `runs` last because it waits for files
     "trials": ("id", "created_at"),
@@ -351,10 +354,18 @@ def _history(con: sqlite3.Connection, table: str, own: set[int], cutoff: date) -
     return out
 
 
+def _public(metrics: str) -> str:
+    """A run's metrics without the added corporate actions it used; others unchanged."""
+    if ADDED not in metrics:
+        return metrics
+    return json.dumps({k: v for k, v in json.loads(metrics).items() if k != ADDED})
+
+
 def _refresh(db: Path, main: sqlite3.Connection, cutoff: date, now: datetime) -> None:
     """Bring the main registry's rows in the agent's up to date, in one transaction."""
     with open_untrusted(db) as con:
         con.executescript(SCHEMA)  # a new file, or a table the agent dropped
+        con.execute("PRAGMA secure_delete = ON")  # what is replaced doesn't stay in the file's free space
         with _transaction(con):
             for table in ("trials", "agent_runs"):
                 at, shared = CARRIED[table][1], set(_columns(con, table))
@@ -372,9 +383,16 @@ def _refresh(db: Path, main: sqlite3.Connection, cutoff: date, now: datetime) ->
                         _insert(con, table, row)
             shared, known = set(_columns(con, "runs")), {r[0] for r in con.execute("SELECT run_id FROM runs")}
             for row in _rows(main, "runs", "holdout = 0 AND substr(end, 1, 10) <= ?", cutoff.isoformat()):
+                public = _public(row["metrics_json"])
                 if row["run_id"] not in known:
-                    row |= {"artifacts_path": "", "report_path": ""}
+                    row |= {"artifacts_path": "", "report_path": "", "metrics_json": public}
                     _insert(con, "runs", {c: v for c, v in row.items() if c in shared})
+                elif public != row["metrics_json"]:  # from an older version; the agent's own have a path
+                    con.execute(
+                        "UPDATE runs SET metrics_json = ? "
+                        "WHERE run_id = ? AND artifacts_path = '' AND metrics_json != ?",
+                        (public, row["run_id"], public),
+                    )
             for table, also in zip(STUDIES, ("main_test", "study"), strict=True):  # what must be unique
                 for row in _rows(main, table):
                     if not con.execute(  # there already, or in the way of a made-up one

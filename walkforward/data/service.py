@@ -20,6 +20,7 @@ import httpx
 import pandas as pd
 
 from walkforward.config import SystemConfig
+from walkforward.data.added_actions import load_added_actions, load_what_is_there
 from walkforward.data.adjustments import action_dates
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.cache import BarCache, FetchReport, dataset_name
@@ -56,6 +57,7 @@ class DataContext:
     now: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
     universe: str | None = None  # the broad-universe band in use, "us_broad:mid" (`bind_universe`)
     drop_copy: Callable[[], object] | None = None  # deletes the private manifest copy, if there is one
+    added_problem: str | None = None  # what is wrong with the added actions; names no company
 
     def on_progress(self, report: Callable[[], object]) -> None:
         """Call `report` after each request, stored or read file: long jobs show that they still work."""
@@ -80,8 +82,10 @@ def open_data(
     offline: bool = False,
     transport: httpx.BaseTransport | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
+    whatever_added: bool = False,
 ) -> DataContext:
-    """Build a data context. Online contexts need Alpaca keys in `secrets`."""
+    """Build a data context. Online contexts need Alpaca keys in `secrets`. `whatever_added`, for
+    the services: broken tables of added actions stop nothing; `added_problem` then says what is wrong."""
     dc = config.data
     root = dc.root
     calendar = MarketCalendar()
@@ -110,6 +114,11 @@ def open_data(
             Feed.IEX: alpaca.AlpacaBarSource(http, Feed.IEX, sip_delay=delay, now=now),
         }
         action_source = alpaca.AlpacaActionSource(http)
+    reserve_table = root / config.reserve.table
+    if whatever_added:
+        added, added_problem = load_what_is_there(calendar, reserve_table)
+    else:
+        added, added_problem = load_added_actions(calendar, reserve_table=reserve_table), None
     drop_copy: Callable[[], object] | None = None
     if offline and not in_container():
         manifest, drop_copy = private_manifest(root / "manifest.sqlite")
@@ -128,9 +137,18 @@ def open_data(
         close_fixes=load_close_fixes(),
     )
     actions = ActionStore(
-        root, manifest, action_source, symbols_per_request=dc.symbols_per_request, today=lambda: now().date()
+        root,
+        manifest,
+        action_source,
+        symbols_per_request=dc.symbols_per_request,
+        today=lambda: now().date(),
+        added=added,
+        calendar=calendar,
     )
-    return DataContext(config, root, calendar, manifest, cache, actions, http, web, now, drop_copy=drop_copy)
+    return DataContext(
+        config, root, calendar, manifest, cache, actions, http, web, now,
+        drop_copy=drop_copy, added_problem=added_problem,
+    )  # fmt: skip
 
 
 # ---------------------------------------------------------------- symbols

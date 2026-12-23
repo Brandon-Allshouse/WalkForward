@@ -106,6 +106,14 @@ class QualityLimits(StrictModel):
     returns_end: date  # nothing about prices after this date is reported (the holdout)
     jump: float = Field(default=0.5, gt=0)  # close-to-close move with no split that is listed
     split_match: float = Field(default=0.12, gt=0)  # overnight ratio this near a round one: a split?
+    # `unlisted_events`: a break in price without the trading that news brings
+    event_move: float = Field(
+        default=0.2, gt=0
+    )  # opens at least this far below the last close, or above 1/(1-x)
+    event_held: float = Field(default=0.15, gt=0)  # the next week stays this near the new level (log)
+    event_range: float = Field(default=0.15, gt=0)  # the day's high over its low, less one
+    event_volume: float = Field(default=4.0, gt=0)  # the day's shares, times the next 20 sessions' median
+    event_sessions: int = Field(default=3, ge=0)  # an action this near explains it
 
 
 class BroadConfig(StrictModel):
@@ -120,6 +128,8 @@ class BroadConfig(StrictModel):
     membership: MembershipConfig = MembershipConfig()
     bands: dict[str, Band] = Field(min_length=1)
     quality: QualityLimits
+    # First session of a ticker's own history, where the vendor files another company's before it
+    own_history_from: dict[str, date] = Field(default_factory=dict)
     endings: EndingsConfig = EndingsConfig()
 
     @property
@@ -392,6 +402,68 @@ def unexplained_jumps(
         near = np.abs(over / _SPLIT_RATIOS - 1).min() <= limits.split_match and over > 1.5
         out.append(Jump(symbol, days[i], float(ratio), bool(near)))
     return out
+
+
+@dataclass(frozen=True)
+class UnlistedEvent:
+    symbol: str
+    day: date
+    opened: float  # open / previous close
+    held: float  # median close of the next 5 sessions / of the 5 before
+    shares: float  # median shares of the next 20 sessions / of the 20 before
+
+
+def unlisted_events(
+    symbol: str, daily: pd.DataFrame, actions: pd.DataFrame, limits: QualityLimits
+) -> list[UnlistedEvent]:
+    """Sessions that open far from the last close, stay there, and trade calmly: a split, merger or spin-off
+    that no action explains, rather than news. A cash dividend of a tenth of the price explains it too; a
+    new name or a merger doesn't: Alpaca lists only that for AZN 2026-02-02."""
+    daily = traded(daily)
+    daily = daily[(daily["open"] > 0) & (daily["close"] > 0)]
+    days = np.array(session_dates(pd.DatetimeIndex(daily.index.get_level_values("timestamp"))), dtype=object)
+    open_, close, high, low, shares = (
+        daily[c].to_numpy(dtype=float) for c in ("open", "close", "high", "low", "volume")
+    )
+    if len(days) < 2:
+        return []
+    opened = open_[1:] / close[:-1]
+    far = np.flatnonzero(np.abs(np.log(opened)) > -np.log(1 - limits.event_move)) + 1
+    known = [
+        int(np.searchsorted(days, d))
+        for d, kind, cash, detail in zip(
+            actions["ex_date"], actions["kind"], actions["amount"], actions["detail"], strict=True
+        )
+        if _explains(kind, detail) or (kind == ActionKind.DIVIDEND.value and _large(cash, d, days, close))
+    ]
+    out = []
+    for i in far:
+        if any(abs(i - k) <= limits.event_sessions for k in known) or i + 1 >= len(days):
+            continue
+        move = float(opened[i - 1])
+        held = float(np.median(close[i : i + 5]) / np.median(close[max(0, i - 5) : i]))
+        usual = float(np.median(shares[i + 1 : i + 21]))
+        if (
+            abs(np.log(held / move)) <= limits.event_held
+            and high[i] / low[i] - 1 <= limits.event_range
+            and shares[i] <= limits.event_volume * usual
+        ):
+            before = float(np.median(shares[max(0, i - 20) : i]))
+            out.append(UnlistedEvent(symbol, days[i], move, held, usual / before))
+    return out
+
+
+def _explains(kind: str, detail: str) -> bool:
+    """Is it an action that itself moves the price? `other` also holds spin-offs filed as splits."""
+    if kind == ActionKind.OTHER.value:
+        return not detail.startswith(("name_change", "stock_merger", "cash_merger", "stock_and_cash_merger"))
+    return kind != ActionKind.DIVIDEND.value
+
+
+def _large(cash: float, ex_date: date, days: np.ndarray, close: np.ndarray) -> bool:
+    """Is a dividend at least a tenth of the last close before its ex-date?"""
+    i = int(np.searchsorted(days, ex_date))
+    return bool(0 < i <= len(close) and cash >= 0.1 * close[i - 1])
 
 
 # ---------------------------------------------------------------- membership

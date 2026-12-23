@@ -9,7 +9,8 @@ Rules: tradable and active asset (halted/LULD-paused symbols show as not tradabl
 price exists, limit price inside the collar around the last trade, no market orders that add
 exposure, no shorts unless enabled, max order value, max position, max gross exposure (1x: no
 leverage), buying power, max orders per minute. `no_entries` refuses everything that adds exposure
-or turns a position around (while the approved cost table is broken).
+or turns a position around (while the approved cost table is broken); so does an account that the
+broker has blocked.
 
 Gross exposure counts every held share until its sell fills. With `net_pending_sells` (opt-in, off by
 default) a long's working sells for the same session count as filled, so a rebalance's buys fit once
@@ -29,6 +30,7 @@ from walkforward.live.oms import OrderIntent, StoredOrder
 
 EPS = 1e-9
 NO_ENTRIES = "no_entries"
+BLOCKED = "Alpaca has blocked the account: no new positions"
 
 
 @dataclass(frozen=True)
@@ -49,6 +51,7 @@ class RiskContext:
     open_orders: Sequence[StoredOrder]
     tradable: Callable[[str], bool]
     shorting_enabled: bool = False
+    blocked: bool = False  # the broker has blocked the account: like `no_entries`
 
 
 class RiskManager:
@@ -92,8 +95,9 @@ class RiskManager:
         if after < -EPS and not ctx.shorting_enabled:
             yield RiskVeto(sym, "short", f"{sym}: would go short ({after:g} shares) with shorting disabled")
         adds = abs(after) > abs(held + pending) + EPS
-        if self.no_entries is not None and (adds or after * (held + pending) < -EPS):  # or turns it around
-            yield RiskVeto(sym, NO_ENTRIES, self.no_entries)
+        why = self.no_entries or (BLOCKED if ctx.blocked else None)
+        if why is not None and (adds or after * (held + pending) < -EPS):  # or turns it around
+            yield RiskVeto(sym, NO_ENTRIES, why)
         if adds:  # the exposure limits apply
             yield from self._exposure(intent, ctx, last, after)
 

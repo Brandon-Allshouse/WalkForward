@@ -10,11 +10,14 @@ from __future__ import annotations
 
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Sequence
+from copy import copy
 from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pandas as pd
 
+from walkforward.data.added_actions import not_listed, with_added
+from walkforward.data.calendar import MarketCalendar
 from walkforward.data.manifest import Manifest, Partition, file_sha256, gaps
 from walkforward.data.sources.base import (
     ACTION_COLUMNS,
@@ -59,6 +62,23 @@ def normalize_actions(df: pd.DataFrame) -> pd.DataFrame:
     return df[~again].reset_index(drop=True) if again.any() else df
 
 
+def share_changes(actions: pd.DataFrame) -> pd.DataFrame:
+    """The actions after which an order's number of shares or its symbol is wrong: splits, reverse splits,
+    stock dividends and new symbols. Not a ratio of 1, nor a name change that keeps the symbol."""
+    if actions.empty:
+        return actions
+    split = (actions["kind"] == ActionKind.SPLIT.value) & ((actions["ratio"] - 1).abs() > 1e-9)
+    renamed = [_new_symbol(str(d)) for d in actions["detail"]]
+    return actions[split | pd.Series(renamed, index=actions.index)].reset_index(drop=True)
+
+
+def _new_symbol(detail: str) -> bool:
+    """`name_changes OLD -> NEW`; without the symbols (stored before 2026-12-23) it may be a new one."""
+    kind, _, symbols = detail.partition(" ")
+    old, _, new = symbols.partition(" -> ")
+    return kind.startswith("name_change") and (not symbols or old != new)
+
+
 def with_inherited(actions: pd.DataFrame, inherited: pd.DataFrame) -> pd.DataFrame:
     """`actions` plus those of `inherited` for the same symbols, in the store's order."""
     if inherited.empty:
@@ -90,12 +110,19 @@ class ActionStore:
         *,
         symbols_per_request: int = 100,
         today: Callable[[], date] = lambda: datetime.now(UTC).date(),
+        added: pd.DataFrame | None = None,
+        calendar: MarketCalendar | None = None,
     ) -> None:
+        """`added`: events the vendor doesn't list (`added_actions`); they need the `calendar`."""
+        if added is not None and len(added) and calendar is None:
+            raise ValueError("added actions need the calendar")
         self.path = root / DATASET / "actions.parquet"
         self.manifest = manifest
         self.source = source
         self.symbols_per_request = symbols_per_request
         self._today = today
+        self.added = added if added is not None else empty_actions()
+        self.calendar = calendar
         self._loaded: tuple[tuple[int, int, int], pd.DataFrame] | None = None  # file stamp, its rows
         self.progress: Callable[[], object] = lambda: None  # called after each request
 
@@ -132,7 +159,28 @@ class ActionStore:
         return self.source.calls - calls_before
 
     def read(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:
-        """Stored actions, optionally for some symbols only (`normalize_actions` applied)."""
+        """What prices are adjusted with: `listed` plus the added actions, optionally for some symbols."""
+        symbols = None if symbols is None else set(symbols)
+        listed = self.listed(symbols)
+        return with_added(listed, self._applied(listed, symbols))
+
+    def added_in(self, symbols: Iterable[str]) -> pd.DataFrame:
+        """The added actions that `read` joins for these symbols."""
+        symbols = set(symbols)
+        return self._applied(self.listed(symbols), symbols)
+
+    def _applied(self, listed: pd.DataFrame, symbols: set[str] | None) -> pd.DataFrame:
+        added = self.added if symbols is None else self.added[self.added["symbol"].isin(symbols)]
+        return added if self.calendar is None else not_listed(added, listed, self.calendar)
+
+    def replace_added(self, added: pd.DataFrame, calendar: MarketCalendar) -> ActionStore:
+        """The same store with other added actions (`wf reproduce`: those the run used)."""
+        out = copy(self)
+        out.added, out.calendar = added, calendar
+        return out
+
+    def listed(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:
+        """The vendor's actions as stored, optionally for some symbols only (`normalize_actions` applied)."""
         if not self.path.exists():
             return empty_actions()
         df = self._stored()
@@ -155,7 +203,7 @@ class ActionStore:
     def _merge(self, new: pd.DataFrame) -> None:
         if new.empty:
             return
-        old = self.read()
+        old = ActionStore.listed(self)  # never the added or inherited ones: this is written to the cache
         merged = pd.concat([old, new[list(ACTION_COLUMNS)]], ignore_index=True)
         merged = merged.drop_duplicates(subset=["id", "symbol", "kind", "ex_date"], keep="last")
         merged = merged.sort_values(["symbol", "ex_date", "kind"]).reset_index(drop=True)
@@ -173,7 +221,7 @@ class InheritedActionStore(ActionStore):
     """A store that also reads actions filed under a company's earlier tickers (`inherited`).
 
     Alpaca files bars under a company's latest ticker but leaves its actions under the ticker of the day:
-    BALL's bars halve on 2017-05-17 while the split is filed under BLL. Only `read` differs: fetching goes
+    BALL's bars halve on 2017-05-17 while the split is filed under BLL. Only reading differs: fetching goes
     to the plain store, so inherited rows are never written into the shared cache. `fixes` first removes what
     another company filed under the ticker, and flags spin-offs filed as splits.
     """
@@ -185,6 +233,8 @@ class InheritedActionStore(ActionStore):
             base.source,
             symbols_per_request=base.symbols_per_request,
             today=base._today,
+            added=base.added,
+            calendar=base.calendar,
         )
         self.base = base
         self.inherited = inherited
@@ -193,9 +243,13 @@ class InheritedActionStore(ActionStore):
     def ensure(self, symbols: Sequence[str], start: date, end: date) -> int:
         return self.base.ensure(symbols, start, end)
 
-    def read(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:
+    def replace_added(self, added: pd.DataFrame, calendar: MarketCalendar) -> InheritedActionStore:
+        base = self.base.replace_added(added, calendar)  # `bind_universe` starts from it again
+        return InheritedActionStore(base, self.inherited, self.fixes)
+
+    def listed(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:
         extra = self.inherited
         if symbols is not None:
             symbols = set(symbols)
             extra = extra[extra["symbol"].isin(symbols)]
-        return with_inherited(with_fixes(super().read(symbols), self.fixes), extra)
+        return with_inherited(with_fixes(super().listed(symbols), self.fixes), extra)

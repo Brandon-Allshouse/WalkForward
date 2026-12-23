@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -13,6 +15,8 @@ import pytest
 from walkforward.config import RunConfig, SystemConfig, load_run_config, load_system_config
 from walkforward.data.bars import Feed, daily_timestamp, normalize_bars
 from walkforward.data.calendar import MarketCalendar
+from walkforward.data.corporate_actions import share_changes
+from walkforward.data.sources.base import empty_actions
 from walkforward.live.inputs import Window
 from walkforward.monitoring.alerts import Alerter, FileSink
 from walkforward.strategies.base import ADJ_FACTOR, StrategyEnv
@@ -37,9 +41,19 @@ class FakeData:
     clock: Clock
     calls: list[date] = field(default_factory=list)
     warmed: list[tuple[str, date]] = field(default_factory=list)
+    actions: list[dict[str, Any]] = field(default_factory=list)  # corporate actions, for `share_changes`
+    asked: list[tuple[list[str], date, date, float]] = field(default_factory=list)
+    actions_fail: Exception | None = None
 
     def warm(self, run: RunConfig, feed: Feed, session: date) -> None:
         self.warmed.append((run.name, session))
+
+    def share_changes(self, symbols: Sequence[str], start: date, end: date, seconds: float) -> pd.DataFrame:
+        self.asked.append((list(symbols), start, end, seconds))
+        if self.actions_fail is not None:
+            raise self.actions_fail
+        rows = [a for a in self.actions if a["symbol"] in symbols and start <= a["ex_date"] <= end]
+        return share_changes(pd.DataFrame(rows)) if rows else empty_actions()
 
     def window(self, run: RunConfig, feed: Feed, session: date, now: datetime) -> Window:
         self.calls.append(session)

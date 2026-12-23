@@ -257,9 +257,14 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   - *To reopen:* daily data back to 2001 with dead tickers, or a source of borrow fees and at least 80 bps a hold before costs in a sample we haven't used.
 
 ## Data and engineering, open (audit and efficiency review of 2026-12-22)
-- **Late orders after a missed evening** (doubles fixed 2026-12-23). Left: a kept older order carries its own evening's limit and is refused (`price_collar`) once the price has moved about 2% in its favour (1% for the municipal funds); repricing it at the newer close is a design decision. Unsent orders have no age limit, except purchases of the municipal sleeve.
-- **Missing price adjustments:** UHAL 2022-11-10 (close 513 to 52), EVHC 2016-12-02 (23 to 70) and AQB in January 2017 (closes near zero on 01-09 and 01-10) have no action or fix, so they look like huge moves.
-- **SPY's dividend of 2018-06-15** is missing from the stored actions. Adding it raises SPY's Sharpe since May 2018 by about 0.003.
+- **Late orders after a missed evening:** solved 2026-12-23 in PR #54, not merged or deployed yet (`docs/progress.md`, "Late orders get the newest close"). Left: if a morning and the evening after it are both missed, an exit goes out at its old limit and may not fill after a fall of more than the sleeve's offset (3% for the champion, 1% for the municipal funds). The exit at the holding limit then closes the position. Splits that no close shows yet, and small ones such as 5:4, are now caught by the check at 09:20, if Alpaca lists them in time and answers: purchases are stopped, and so are sales after a reverse split. A sale after a 5:4 goes out with a warning and can leave a rest.
+- **A command that enters a split in the order book:** built 2026-12-23, not deployed yet (`wf paper correct`; `docs/progress.md`, "Correcting a sleeve's order book"). Left: mergers, spin-offs and units exchanged for other securities.
+- **Missing price adjustments:** built 2026-12-23, not merged (`docs/progress.md`, "Corporate actions that Alpaca doesn't list"): a table kept by hand, SPY's dividend of 2018-06-15 in it, and AQB's own history. Left:
+  - *After the merge:* rebuild the broad universe (`build`, `endings`, `report`), because AQB and XON change only then; then read `wf universe broad missing`.
+  - *ITUB 2021-10-04* (its stake in XP) is in the table but inactive: the source gives the ex-date in Brazil, not in New York.
+  - *Spin-offs are only flagged:* the price still falls by the value of the new company, for the added ones as for Alpaca's own. That needs the first prices of the new companies.
+  - *The same for wrong closes* (sketch): `configs/daily_close_fixes.csv` has 392 of 779 rows for reserved companies. They could move beside the reserve list in the same way: `load_close_fixes` joins a second file, `reserve check` counts what is left in the public one. Two costs: 62 of those rows lie on days the agent may see, and it would read the wrong closes there; and the names stay in the public git history.
+  - *Not looked for:* breaks under 20% (so no missing ordinary dividends), on busy days, or outside a ticker's months as a member.
 - **Special dividends before 2020:** those of US companies aren't marked as special in our corporate actions (Costco's of 2017-05-08 is stored as an ordinary one).
 - **Histories that start after a bankruptcy** (HTZ, GTX, NE, SDRL, RAD, UPL): look for more, and for a source of the missing years (`docs/broad_universe.md`, bias 4).
 - **The research agent's snapshot:** the leak of later listings is fixed (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found). Still open: reused tickers whose earlier company the vendor overwrote (SUPN, PARA, ECHO), files in the agent's clone of the repo that
@@ -286,7 +291,20 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   - So the closed option studies, `2026-12-22-weak-close-etfs.py` and the daily-close confirmation can't be run again from stored files. Their results stay as written.
   - **Still stored:** 108 price files from Yahoo in `data/odd_ideas` (with `abroad`, `etf` and `muni_cef`). Several studies of 2026-12-22 rest on them, among them `forced-sellers` and `month-end-abroad`, the two passes. Without them these can't be recomputed. They stay until the `muni_new_year` trade has ended in January 2027 and are deleted then (decided 2026-12-23).
 - **Alpaca's call limit** is counted per process, so several processes together can exceed it.
-- **The model sleeve decides twice.** **CI** runs the whole test suite again in its Docker job.
+- **The model sleeve decides twice.** **CI** runs the whole test suite three times: with Python 3.11, with 3.12 and in the Docker image. Since PR #51 they run side by side.
+
+## Before the first real $1,000 (review of 2026-12-23)
+
+The gaps with file, line and example: [`live_readiness.md`](live_readiness.md). The order is a judgement.
+
+- **Built, not deployed yet:** a halt keeps protective stops and still closes intraday positions; the daily loss limit is checked all day, also for daily sleeves; and `flatten`, the loss limit and shares held over a night ask about splits on their first day. Fractions of shares go out with 9 decimals, rounded down; orders under $1 are skipped, and tiny leftovers don't block a sleeve; order types that fractions don't allow are refused; Alpaca's own words are shown when it refuses an order, and a blocked account buys nothing.
+- **First, small:** invest about 95% of the account.
+- **Then, medium:** exits that didn't fill get a new price the same day. A command enters splits and sales by hand. The split check of `flatten`, the loss limit and shares held over a night (built 2026-12-23) also covers the days after a split's first, and new symbols. The approved amount of money, a weekly loss limit and a daily limit on orders are enforced. Fractions are used in backtest and paper alike.
+- **Last, large:** a computer that is always on, an outside check that it is alive, and a stop button on the phone.
+- **After that** the four weeks of rehearsal at $1,000 begin, with one sleeve and exactly the live settings. The gates of SPEC 12.3 stay: three months on paper, chaos tests, a written note.
+- **Can wait:** booking dividends, the tax export.
+- **For the owner:** the numbers for the live limits, among them one for the loss since the account's high.
+- **Ask Alpaca:** may this account send auction orders? When does a split show in the account? Does the equity of the last close change with deposits?
 
 ## Which known effect deserves a main test in January 2027? (2026-12-23)
 **On the assumptions below none is above 10%, and on the company reserve alone none is above about 4%.** The first checks could have changed that for rows 1 and 2; both said stop on 2026-12-23. **So no candidate is left for January** (reading and arithmetic; no returns looked at, no trials). Judged at 10 points, so t 2.83 is needed. In bps a trade, or a month where stated; *t* is the expected value after 1x costs.

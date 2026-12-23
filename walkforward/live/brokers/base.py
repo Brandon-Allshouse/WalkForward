@@ -127,6 +127,7 @@ class BrokerPosition:
     quantity: float  # signed
     avg_entry_price: float
     market_value: float
+    last_close: float | None = None  # the broker's price at the previous close
 
 
 @dataclass(frozen=True)

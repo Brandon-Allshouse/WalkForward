@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -14,7 +15,7 @@ from walkforward.data import service
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.corporate_actions import FIX_COLUMNS, CacheMissError
 from walkforward.data.sources.alpaca import AlpacaBarSource
-from walkforward.data.sources.base import ACTION_COLUMNS
+from walkforward.data.sources.base import ACTION_COLUMNS, empty_actions
 from walkforward.secrets import MissingSecretError, Secrets
 
 JAN_START, JAN_END = date(2016, 1, 1), date(2016, 1, 31)
@@ -159,6 +160,11 @@ def test_broad_bands_need_a_bound_context(tmp_path: Path) -> None:
     )
     band = service.bind_universe(ctx, "us_broad:mid")
     assert list(band.actions.read(["MID"])["ratio"]) == [2.0]
+    old = replace(band, actions=band.actions.replace_added(empty_actions(), ctx.calendar))
+    bound = service.bind_universe(old, "us_broad:mid").actions  # binding again keeps the replaced table
+    assert band.actions.added is ctx.actions.added
+    assert len(ctx.actions.added) > 0
+    assert bound.added.empty
     assert service.bind_universe(band, "universe").actions is ctx.actions  # the top-100 universe is as before
     assert service.resolve_symbols(band, "us_broad:mid") == ["MID"]
     core = service.resolve_symbols(service.bind_universe(ctx, "US_Broad:mid+core"), "US_Broad:mid+core")

@@ -103,6 +103,11 @@ def test_reducing_orders_skip_exposure_limits() -> None:
     assert rule(intent(side=Side.SELL, qty=10), ctx({"A": 10}, orders=[working("A", Side.BUY, 50)])) is None
 
 
+def test_a_blocked_account_gets_no_entries_but_exits() -> None:
+    assert rule(intent(), replace(ctx(), blocked=True)) == "no_entries"
+    assert rule(intent(side=Side.SELL, qty=10), replace(ctx({"A": 10}), blocked=True)) is None
+
+
 def test_no_entries_blocks_only_what_adds_exposure() -> None:
     rm = RiskManager(LIMITS)
     rm.no_entries = "the cost table is broken"

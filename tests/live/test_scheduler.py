@@ -29,15 +29,17 @@ from walkforward.config import (
 )
 from walkforward.costs.calibration import CostFit
 from walkforward.data.bars import Feed
+from walkforward.engine.orders import Side
 from walkforward.live import scheduler
 from walkforward.live.brokers.sim import SimLiveBroker
 from walkforward.live.champion import Review
 from walkforward.live.guards import ModeGuardError
 from walkforward.live.jobs import ServiceScheduler
+from walkforward.live.oms import FillRecord
 from walkforward.live.promotion import SWING, ChampionState, Track, Verdict
 from walkforward.live.runner import EQUITY_START_KEY, LAST_TICK_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler, guarded
-from walkforward.live.shadow import replay
+from walkforward.live.shadow import compare, replay
 from walkforward.monitoring import heartbeat
 from walkforward.monitoring.alerts import Alerter, FileSink
 from walkforward.monitoring.heartbeat import heartbeat_age_seconds, write_heartbeat
@@ -110,6 +112,17 @@ def alerts(svc: PaperService) -> str:
     return (svc.paper.logs_dir / "alerts.log").read_text(encoding="utf-8")
 
 
+def test_the_start_reports_incomplete_added_actions_once(svc) -> None:  # type: ignore[no-untyped-def]
+    service, _, _ = svc
+    service.startup()
+    assert "added corporate actions" not in alerts(service)
+    service.ctx.added_problem = "x.yaml is missing"
+    service.startup()
+    assert alerts(service).count("added corporate actions incomplete") == 1
+    assert "x.yaml is missing" in alerts(service)
+    assert all(s.ready and s.risk.no_entries is None for s in service.sleeves)
+
+
 def test_the_start_reports_an_ignored_cost_table(svc, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
     service, _, _ = svc
     file = tmp_path / "calibrated.yaml"
@@ -121,6 +134,52 @@ def test_the_start_reports_an_ignored_cost_table(svc, tmp_path: Path) -> None:  
     service.startup()
     assert alerts(service).count("cost table ignored") == 1
     assert "calibrated.yaml" in alerts(service)
+
+
+def test_a_daily_sleeve_meets_its_loss_limit_in_the_afternoon(svc) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    day1, day2 = date(2016, 6, 28), date(2016, 6, 29)
+    at(clock, broker, utc(day1, 16, 20))
+    service.decide()
+    at(clock, broker, utc(day2, 9, 20))
+    service.submit()
+    broker.process({"SPY": 200.0})
+    at(clock, broker, utc(day2, 14, 0))
+    service.intraday()
+    [sleeve] = service.sleeves
+    assert not sleeve.halted()
+    broker.last_equity = 200_000
+    at(clock, broker, utc(day2, 14, 14))
+    service.intraday()  # between two checks
+    assert not sleeve.halted()
+    at(clock, broker, utc(day2, 14, 15))
+    service.intraday()  # seen
+    assert not sleeve.halted()
+    at(clock, broker, utc(day2, 14, 16))
+    service.intraday()  # confirmed a minute later
+    assert "daily loss limit" in (sleeve.halted() or "")
+    [exit_] = broker.open_orders()
+    assert (exit_.symbol, exit_.side) == ("SPY", Side.SELL)
+
+
+@pytest.mark.parametrize("minute", [21, 31])
+def test_a_stop_file_is_noticed_within_a_minute_by_a_daily_sleeve(svc, minute: int) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    at(clock, broker, utc(date(2016, 6, 28), 16, 20))
+    service.decide()
+    at(clock, broker, utc(date(2016, 6, 29), 9, 20))
+    service.submit()
+    service.sleeves[0].reconcile(clock.now)
+    assert len(broker.open_orders()) == 1
+    (service.paper.state_dir / "STOP").touch()
+    at(clock, broker, utc(date(2016, 6, 29), 9, 19))
+    service.intraday()  # before the orders' time nobody looks
+    assert len(broker.open_orders()) == 1
+    at(clock, broker, utc(date(2016, 6, 29), 9, minute))
+    service.intraday()
+    assert broker.open_orders() == []
 
 
 def test_full_day(svc) -> None:  # type: ignore[no-untyped-def]
@@ -602,7 +661,7 @@ def test_one_sleeves_error_does_not_cost_the_others_their_turn(svc, monkeypatch)
         close=lambda: None, startup=broken, **dict.fromkeys(names, broken),
     )  # fmt: skip
     service.sleeves.insert(0, bad)
-    monkeypatch.setattr(type(good), "submit_pending", lambda s: turns.append("submit"))
+    monkeypatch.setattr(type(good), "submit_pending", lambda s, sleeves_after=0: turns.append("submit"))
     monkeypatch.setattr(type(good), "check_fills", lambda s: turns.append("fills"))
     monkeypatch.setattr(type(good), "decide", lambda s, day: turns.append("decide"))
     at(clock, broker, utc(date(2016, 6, 29), 10, 0))
@@ -833,6 +892,17 @@ def test_a_running_service_checks_the_session_when_its_jobs_can_no_longer_start(
     assert title == "missed session: 2016-06-30"
     assert "No decision" not in body
     assert not any(t.startswith("no end of day") for t in _titles(service))
+
+
+def test_the_check_for_splits_shares_the_time_among_the_sleeves(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    one = service.sleeves[0]
+    monkeypatch.setattr(service, "daily", lambda: [one, one, one])
+    after: list[int] = []
+    monkeypatch.setattr(type(one), "submit_pending", lambda s, sleeves_after=0: after.append(sleeves_after))
+    at(clock, broker, utc(date(2016, 6, 29), 9, 20))
+    service.submit()
+    assert after == [2, 1, 0]
 
 
 def test_several_missed_sessions_make_one_alert(svc) -> None:  # type: ignore[no-untyped-def]
@@ -1210,3 +1280,35 @@ def test_the_runner_beats_while_it_waits_for_the_retrainer(svc) -> None:  # type
     guarded(service, "review", service.wait_for_retrainer)()
     assert clock.now - evening == timedelta(seconds=scheduler.RETRAINER_WAIT_SECONDS)
     assert 0 < max(ages) <= 40
+
+
+def test_tracking_compares_fills_as_they_were_traded(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """The replay has the shares and the price of the day; so must the paper fill, whatever has split since."""
+    service, *_ = svc
+    traded = FillRecord("c", "SPY", Side.BUY, 10, 200.0, 199.0, utc(date(2016, 6, 2), 9, 30))
+    now = replace(traded, quantity=20, price=100.0, decision_price=99.5, ratio=2.0, traded_as="SPY")
+    by_hand = replace(now, side=Side.SELL, by_hand=True)
+    seen = []
+    monkeypatch.setattr(service.sleeves[0].oms, "fills", lambda: [now])
+
+    def recorded(sim, fills, *a):  # type: ignore[no-untyped-def]
+        seen.append(fills)
+        return compare(sim, fills, *a)
+
+    monkeypatch.setattr(scheduler, "compare", recorded)
+    service._tracking(service.sleeves[0], date(2016, 6, 2))
+    assert seen == [[traded]]
+    # A sale made by hand is no trade of the champion's.
+    sold = []
+    monkeypatch.setattr(service, "_champion_runner", lambda: service.sleeves[0])
+    monkeypatch.setattr(service.sleeves[0].oms, "fills", lambda: [replace(now, side=Side.SELL), by_hand])
+
+    def track(name, config, equity, sales):  # type: ignore[no-untyped-def]
+        sold.extend(sales)
+        raise RuntimeError("enough")
+
+    monkeypatch.setattr(service.desk, "champion_config", lambda c: c)
+    monkeypatch.setattr(service.desk, "champion_track", track)
+    with pytest.raises(RuntimeError, match="enough"):
+        service._promotion(date(2016, 6, 2))
+    assert sold == [date(2016, 6, 2)]

@@ -32,6 +32,7 @@ NEVER_FALL = frozenset(
     {
         "runs", "trials", "holdout_queries", "model_versions", "agent_runs", "promotions", "studies",
         "study_results", "challenger_clocks", "orders", "transitions", "fills", "events",
+        "corrections",
     }
 )  # fmt: skip
 

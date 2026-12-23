@@ -980,6 +980,22 @@ def test_a_closed_companys_end_is_not_told(split: Path) -> None:
     assert after.coverage("gone/1Day", "FREEM") == [(date(2025, 7, 1), winter)]
 
 
+def test_a_name_change_does_not_tell_the_other_ticker(split: Path) -> None:
+    """Often only one side of a change has a row in the snapshot; the other company may be closed."""
+    path = split / "actions" / "actions.parquet"
+    actions = pd.read_parquet(path)
+    actions["kind"] = "other"
+    actions["detail"] = [f"name_changes {s} -> SHUTM" for s in actions["symbol"]]
+    actions.to_parquet(path)
+    folder = split / "universe" / "us_broad"
+    actions.to_parquet(folder / "inherited_actions.parquet")
+    dest, _ = without_reserve(split)
+    for table in (dest / "actions" / "actions.parquet", dest / "universe/us_broad/inherited_actions.parquet"):
+        out = pd.read_parquet(table)
+        assert len(out)
+        assert set(out["detail"]) == {"name_changes"}
+
+
 def test_a_purchase_under_a_second_number_goes_by_its_ticker(split: Path) -> None:
     """FREE[1] is a number no table knows, in the open half."""
     opened, eve = date(2026, 4, 1), date(2026, 3, 31)

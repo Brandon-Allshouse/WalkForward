@@ -56,6 +56,7 @@ from walkforward.config import (
 from walkforward.costs.calibration import worse_than_model
 from walkforward.costs.service import compare_now
 from walkforward.costs.service import end_of_day as costs_end_of_day
+from walkforward.data.added_actions import ADDED_BROKEN
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.live_bars import LiveBars
 from walkforward.data.service import DataContext, build_universe_pipeline
@@ -69,7 +70,7 @@ from walkforward.live.guards import check_paper_environment
 from walkforward.live.inputs import EXTRA_SESSIONS, CacheData
 from walkforward.live.jobs import GRACE_SECONDS, ServiceScheduler, grace_until
 from walkforward.live.promotion import ChampionState
-from walkforward.live.runner import EQUITY_START_KEY, LAST_TICK_KEY, SleeveRunner
+from walkforward.live.runner import EQUITY_START_KEY, LAST_SUBMIT, LAST_TICK_KEY, SleeveRunner
 from walkforward.live.shadow import (
     check_parity,
     compare,
@@ -94,7 +95,7 @@ BrokerFactory = Callable[[str, str], Broker]
 
 # When a delayed job may still start (New York time, same day). Orders: before Alpaca's 09:28 cutoff for the
 # opening auction. The evening jobs work on "today", so they must be done well before midnight.
-LAST_START = {"submit": time(9, 27), "decide": time(20, 0), "eod": time(20, 0), "review": time(20, 0)}
+LAST_START = {"submit": LAST_SUBMIT, "decide": time(20, 0), "eod": time(20, 0), "review": time(20, 0)}
 RETRAINER_WAIT_SECONDS = 90.0  # it beats every 60 s; after a sleep the review may start before its first beat
 RETRAINER_POLL_SECONDS = 5.0
 DIGEST_GRACE_SECONDS = 3600  # Saturday morning, nothing depends on the minute
@@ -216,7 +217,7 @@ class PaperService:
             self.alerter.critical(
                 "cost table broken: no new positions",
                 f"{problem}\nExits, stops and the kill switch work. Entries that Alpaca has already accepted "
-                "stay working: `paper halt` cancels them, with every other open order. Sleeves that rotate "
+                "stay working: `paper halt` cancels them. Sleeves that rotate "
                 "drift into cash. No challenger is "
                 "judged; shadows and replays use the default costs. Correct or remove the file, then restart "
                 "the runner.",
@@ -241,6 +242,8 @@ class PaperService:
         self.alerter.info("paper runner started", "\n".join(lines))
         if self.cost_problem is None and (ignored := ignored_cost_table(self.system.costs)):
             self.alerter.warn("cost table ignored", f"{self.system.costs.calibration_file}: {ignored}")
+        if self.ctx.added_problem:
+            self.alerter.warn(ADDED_BROKEN, self.ctx.added_problem)
         self.heartbeat()
 
     def _eod_file(self) -> Path:
@@ -470,7 +473,9 @@ class PaperService:
 
     def submit(self) -> None:
         if self.is_session():
-            self._each("submit", self.daily(), SleeveRunner.submit_pending)
+            daily = self.daily()
+            after = iter(range(len(daily) - 1, -1, -1))  # how many sleeves still wait for their turn
+            self._each("submit", daily, lambda s: s.submit_pending(sleeves_after=next(after)))
 
     def fill_check(self) -> None:
         if self.is_session():
@@ -482,10 +487,16 @@ class PaperService:
         self._each("intraday", self.intraday_sleeves(), SleeveRunner.cycle)
         now = self.now()
         open_, close = self.calendar.open_close(self.today())
-        if open_ <= now < close:
-            every = timedelta(minutes=self.paper.reconcile_minutes)
-            due = [s for s in self.daily() if (last := s._last_reconcile) is None or now - last >= every]
-            self._each("reconcile", due, lambda s: s.reconcile(now))
+        if now >= close or now.astimezone(self.tz).time() < self.paper.submit_time:
+            return
+        every = timedelta(minutes=self.paper.reconcile_minutes)
+        due = [
+            s
+            for s in self.daily()
+            if now >= open_ and ((last := s._last_reconcile) is None or now - last >= every)
+        ]
+        self._each("reconcile", due, lambda s: s.check(now))
+        self._each("watch", [s for s in self.daily() if s not in due], lambda s: s.watch(now))
 
     def _shadow(
         self,
@@ -534,7 +545,8 @@ class PaperService:
         if path.exists():
             rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
             equity = pd.Series({r["session"]: float(r["equity"]) for r in rows})
-        sold = [f.at.astimezone(self.tz).date() for f in runner.oms.fills() if f.side is Side.SELL]
+        sales = [f for f in runner.oms.fills() if f.side is Side.SELL and not f.by_hand]
+        sold = [f.at.astimezone(self.tz).date() for f in sales]
         config = self.desk.champion_config(runner.cfg.strategy_config)
         champion = self.desk.champion_track(runner.cfg.name, config, equity, sold)
         clocks = self._safe(lambda: self._start_clocks(session), "challenger clocks")
@@ -613,7 +625,7 @@ class PaperService:
         )  # fmt: skip
         fills, orders = s.oms.fills(), s.oms.orders()
         kept, early = split_early(fills, orders, cfg.start)
-        tracking = compare(sim, kept, broker, early, at_close)
+        tracking = compare(sim, [f.as_traded() for f in kept], broker, early, at_close)
         folder = s.dir / "tracking"
         folder.mkdir(parents=True, exist_ok=True)
         tracking.sessions.to_csv(folder / "sessions.csv", index=False)

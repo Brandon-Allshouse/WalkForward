@@ -22,7 +22,9 @@ Fills are recorded from increases in the broker's filled quantity (price from th
 average fill price), each with the decision-time price, so slippage can be measured per fill. A fill's time
 is the broker's (`filled_at`, the latest execution in the increase); ours, when we noticed it, only if the
 broker gives none or an impossible one.
-The OMS is the only writer to its paper account, so the positions its fills imply are what the
+A `corrections` row says what happened to a position without an order of ours: a split, a new symbol, a
+trade made on the broker's website (`live/correct.py`). It changes no fill: `fills` applies them on reading.
+Otherwise the OMS is the only writer to its paper account, so the positions its fills imply are what the
 broker must show (checked by `reconcile.py`).
 """
 
@@ -34,7 +36,7 @@ import logging
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -43,6 +45,7 @@ from walkforward.data.bars import NY
 from walkforward.engine.orders import Side
 from walkforward.live.brokers.base import (
     Broker,
+    BrokerError,
     BrokerOrder,
     BrokerRejectedError,
     BrokerTimeoutError,
@@ -114,6 +117,19 @@ CREATE TABLE IF NOT EXISTS fills (
     decision_price REAL NOT NULL,
     at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS corrections (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    at TEXT NOT NULL,
+    kind TEXT NOT NULL,
+    symbol TEXT NOT NULL,
+    effective TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    to_symbol TEXT NOT NULL,
+    ratio REAL NOT NULL,
+    quantity REAL NOT NULL,
+    price REAL NOT NULL,
+    undoes INTEGER
+);
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     at TEXT NOT NULL,
@@ -150,7 +166,7 @@ class OrderIntent:
     quantity: float
     kind: LiveOrderKind
     tif: LiveTif
-    decision_price: float  # last price seen when the decision was made
+    decision_price: float  # last price seen when the decision was made (or `OrderManager.reprice` ran)
     limit_price: float | None = None
     stop_price: float | None = None
     reason: str = "strategy"
@@ -205,6 +221,28 @@ class FillRecord:
     decision_price: float
     at: datetime
     stop_price: float | None = None  # a stop order's trigger
+    ratio: float = 1.0  # shares now for one share traded: later splits (`corrected`)
+    traded_as: str | None = None  # the symbol then, if a later correction concerns this fill
+    by_hand: bool = False  # not an order of ours: a trade on the website, or cash for a fraction
+
+    def as_traded(self) -> FillRecord:
+        """The shares, prices and symbol of the day it traded."""
+        if self.traded_as is None:
+            return self
+        return replace(self._scaled(1 / self.ratio, self.traded_as), ratio=1.0, traded_as=None)
+
+    def _scaled(self, ratio: float, symbol: str) -> FillRecord:
+        """`ratio` new shares for one old: the dollars stay the same."""
+        return replace(
+            self,
+            symbol=symbol,
+            quantity=self.quantity * ratio,
+            price=self.price / ratio,
+            decision_price=self.decision_price / ratio,
+            stop_price=None if self.stop_price is None else self.stop_price / ratio,
+            ratio=self.ratio * ratio,
+            traded_as=self.traded_as or self.symbol,
+        )
 
     @property
     def signed_quantity(self) -> float:
@@ -214,8 +252,94 @@ class FillRecord:
     def slippage_bps(self) -> float:
         """Cost in bps (positive = worse) versus the decision price, for a stop order versus its stop price:
         the way from the decision to the stop is the market's move, not a cost (as in `costs/fills.py`)."""
+        if self.by_hand:
+            return 0.0
         reference = self.decision_price if self.stop_price is None else self.stop_price
         return self.side.sign * (self.price / reference - 1) * 1e4
+
+
+@dataclass(frozen=True)
+class Correction:
+    """A position changed without an order of ours, from `effective` on. What was traded before it counts
+    `ratio` times and as `to_symbol`; `quantity` (signed) more shares were traded then at `price`."""
+
+    kind: str
+    symbol: str
+    effective: datetime
+    reason: str
+    to_symbol: str = ""  # "": the same
+    ratio: float = 1.0
+    quantity: float = 0.0
+    price: float = 0.0
+    undoes: int | None = None  # the id of an entry that no longer counts
+    id: int = 0
+    at: datetime | None = None  # when it was entered
+
+    @property
+    def symbol_now(self) -> str:
+        return self.to_symbol or self.symbol
+
+
+def in_force(corrections: list[Correction]) -> list[Correction]:
+    """Those not undone, in the order they happened."""
+    undone = {c.undoes for c in corrections}
+    kept = [c for c in corrections if c.undoes is None and c.id not in undone]
+    return sorted(kept, key=lambda c: c.effective)
+
+
+def corrected(fills: list[FillRecord], corrections: list[Correction]) -> list[FillRecord]:
+    """The fills in today's shares and symbols, with the trades made by hand; oldest first."""
+    entries = in_force(corrections)
+    if not entries:
+        return fills
+    out = list(fills)
+    for c in entries:
+        if c.ratio != 1 or c.symbol_now != c.symbol:
+            out = [
+                f._scaled(c.ratio, c.symbol_now)
+                if f.symbol == c.symbol and (f.at < c.effective or (f.by_hand and f.at == c.effective))
+                else f
+                for f in out
+            ]
+        if c.quantity:
+            side = Side.BUY if c.quantity > 0 else Side.SELL
+            cid, size = f"correction-{c.id}", abs(c.quantity)
+            out.append(FillRecord(cid, c.symbol_now, side, size, c.price, c.price, c.effective, by_hand=True))
+    return sorted(out, key=lambda f: f.at)
+
+
+def positions_of(fills: list[FillRecord]) -> dict[str, float]:
+    out: dict[str, float] = {}
+    for f in fills:
+        out[f.symbol] = out.get(f.symbol, 0.0) + f.signed_quantity
+    return {s: q for s, q in out.items() if abs(q) > EPS}
+
+
+def read_fills(db: sqlite3.Connection) -> list[FillRecord]:
+    """As recorded, before any correction."""
+    rows = db.execute(
+        "SELECT f.*, o.stop_price FROM fills f JOIN orders o USING (client_order_id) ORDER BY f.id"
+    )
+    return [
+        FillRecord(
+            r["client_order_id"], r["symbol"], Side(r["side"]), r["quantity"], r["price"],
+            r["decision_price"], datetime.fromisoformat(r["at"]), r["stop_price"],
+        )
+        for r in rows
+    ]  # fmt: skip
+
+
+def read_corrections(db: sqlite3.Connection) -> list[Correction]:
+    """Every entry, also those undone. A reader may come before the table: `OrderManager` creates it."""
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name = 'corrections'").fetchone():
+        return []
+    return [
+        Correction(
+            r["kind"], r["symbol"], datetime.fromisoformat(r["effective"]), r["reason"], r["to_symbol"],
+            r["ratio"], r["quantity"], r["price"], r["undoes"], r["id"], datetime.fromisoformat(r["at"]),
+        )
+        for r in db.execute("SELECT * FROM corrections ORDER BY id")
+    ]  # fmt: skip
 
 
 def _row_to_order(r: sqlite3.Row) -> StoredOrder:
@@ -243,7 +367,7 @@ def _row_to_order(r: sqlite3.Row) -> StoredOrder:
 
 
 # `held_back` for this reason is only a warning when reconciling: the sleeve must go on closing positions.
-HELD_ENTRY = "not sent again: no new positions while the cost table is broken"
+HELD_ENTRY = "not sent again: no new positions while the cost table is broken or the account blocked"
 
 
 class OrderManager:
@@ -341,32 +465,57 @@ class OrderManager:
         ).fetchall()
         return [(OrderState(r[0]) if r[0] else None, OrderState(r[1])) for r in rows]
 
-    def fills(self, since: datetime | None = None) -> list[FillRecord]:
-        q, args = "SELECT f.*, o.stop_price FROM fills f JOIN orders o USING (client_order_id)", []
-        if since is not None:
-            q += " WHERE f.at >= ?"
-            args.append(since.astimezone(UTC).isoformat())
-        rows = self._db.execute(q + " ORDER BY f.id", args).fetchall()
-        return [
-            FillRecord(
-                r["client_order_id"],
-                r["symbol"],
-                Side(r["side"]),
-                r["quantity"],
-                r["price"],
-                r["decision_price"],
-                datetime.fromisoformat(r["at"]),
-                r["stop_price"],
-            )
-            for r in rows
-        ]
+    def fills(self, since: datetime | None = None, *, adding: Correction | None = None) -> list[FillRecord]:
+        """With the corrections: in today's shares and symbols (`FillRecord.as_traded`: in the day's).
+        `adding`: as if this one were stored too."""
+        entries = self.corrections() + ([] if adding is None else [adding])
+        fills = corrected(read_fills(self._db), entries)
+        return fills if since is None else [f for f in fills if f.at >= since]
+
+    def corrections(self) -> list[Correction]:
+        return read_corrections(self._db)
+
+    def counted_since(self) -> dict[str, date]:
+        """The New York day of the last split or new symbol entered, by today's symbol: the position's number
+        of shares is right from then on."""
+        out: dict[str, date] = {}
+        for c in in_force(self.corrections()):
+            if c.ratio != 1 or c.symbol_now != c.symbol:
+                out.pop(c.symbol, None)
+                out[c.symbol_now] = c.effective.astimezone(NY).date()
+        return out
+
+    def split_on(self, day: date) -> set[str]:
+        """Today's symbols of the stocks with a split entered for `day`; a new symbol alone is none."""
+        out: set[str] = set()
+        for c in in_force(self.corrections()):
+            if c.symbol in out:
+                out = out - {c.symbol} | {c.symbol_now}
+            if c.ratio != 1 and c.effective.astimezone(NY).date() == day:
+                out.add(c.symbol_now)
+        return out
+
+    def add_correction(self, c: Correction, check: Callable[[], object]) -> int:
+        """Store a correction; returns its id. `check` runs inside the transaction, so nothing that another
+        process writes can come in between; it raises if the correction doesn't fit (any more)."""
+        with self._tx() as db:
+            check()
+            row = db.execute(
+                """INSERT INTO corrections(at, kind, symbol, effective, reason, to_symbol, ratio, quantity,
+                   price, undoes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                (
+                    self._ts(), c.kind, c.symbol, c.effective.astimezone(UTC).isoformat(), c.reason,
+                    c.to_symbol, c.ratio, c.quantity, c.price, c.undoes,
+                ),
+            )  # fmt: skip
+            new = int(row.lastrowid or 0)
+            entry = {k: v for k, v in vars(c).items() if k not in ("at", "id", "kind")}
+            self.log_event("correction", id=new, what=c.kind, **entry)
+        return new
 
     def expected_positions(self) -> dict[str, float]:
-        """Signed positions implied by every fill this OMS has recorded."""
-        out: dict[str, float] = {}
-        for f in self.fills():
-            out[f.symbol] = out.get(f.symbol, 0.0) + f.signed_quantity
-        return {s: q for s, q in out.items() if abs(q) > EPS}
+        """Signed positions implied by every fill this OMS has recorded, and by the corrections."""
+        return positions_of(self.fills())
 
     # ---------------------------------------------------------------- state machine
     def _transition(
@@ -443,6 +592,25 @@ class OrderManager:
         order = self.get(cid)
         assert order is not None
         return order
+
+    def reprice(self, cid: str, limit_price: float, price: float) -> StoredOrder:
+        """A new limit for an order that has not been sent, and the last price it comes from (from now on its
+        `decision_price`, which collar and slippage refer to). An order already sent stays as it is."""
+        with self._tx() as db:  # read inside the transaction: another process may be sending
+            order = self._require(cid)
+            if order.state is not S.NEW:
+                return order
+            replace(order.request(), limit_price=limit_price)  # validates
+            db.execute(
+                "UPDATE orders SET limit_price = ?, decision_price = ?, updated_at = ? "
+                "WHERE client_order_id = ?",
+                (limit_price, price, self._ts(), cid),
+            )
+        self.log_event(
+            "repriced", client_order_id=cid, symbol=order.symbol, limit=limit_price, price=price,
+            old_limit=order.limit_price, old_price=order.decision_price,
+        )  # fmt: skip
+        return self._require(cid)
 
     def send(self, cid: str) -> StoredOrder:
         """Send a `new` (or unresolved `submitted`) order. Never double-submits."""
@@ -551,12 +719,20 @@ class OrderManager:
         return self._require(cid)
 
     def cancel_all(self, keep: Callable[[StoredOrder], bool] = lambda order: False) -> int:
+        """Cancel the open orders that `keep` doesn't want. One that fails doesn't stop the others; its error
+        is raised in the end."""
         n = 0
+        failed: BrokerError | None = None
         for o in self.orders(open_only=True):
             if keep(self._require(o.client_order_id)):  # as it is now: another process may be sending
                 continue
-            self.cancel(o.client_order_id)
-            n += 1
+            try:
+                self.cancel(o.client_order_id)
+                n += 1
+            except BrokerError as exc:
+                failed = failed or exc
+        if failed is not None:
+            raise failed
         return n
 
     def sync(self) -> list[StoredOrder]:

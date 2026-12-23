@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import threading
+from collections import deque
+
 import pytest
 
 from walkforward.data.ratelimit import IntervalLimiter, RateLimiter, RetryableError, with_retries
@@ -117,3 +120,55 @@ def test_interval_limiter_spaces_calls_evenly() -> None:
 def test_interval_limiter_rejects_non_positive_rate() -> None:
     with pytest.raises(ValueError, match="per_second"):
         IntervalLimiter(0)
+
+
+def test_rate_limiter_counts_a_call_that_does_not_wait() -> None:
+    clock = FakeClock()
+    lim = RateLimiter(2, clock=clock.now, sleep=clock.sleep)
+    for _ in range(3):
+        lim.count()
+    assert clock.t == 0.0
+    lim.acquire()  # waits until fewer than two are left in the window
+    assert clock.t == pytest.approx(60.0)
+
+
+def test_rate_limiter_is_safe_for_threads() -> None:
+    """The first thread stops between looking and recording; the second must not get the last free call too."""
+    looked, done = threading.Event(), threading.Event()
+
+    class Slow(deque[float]):
+        asked = 0
+
+        def __len__(self) -> int:
+            n = super().__len__()
+            self.asked += 1
+            if self.asked == 2:  # the first thread's comparison with the limit
+                looked.set()
+                done.wait(0.3)  # time for the other thread: without a lock it takes the call now
+            return n
+
+    class FullError(Exception):
+        pass
+
+    def full(_: float) -> None:
+        raise FullError
+
+    lim = RateLimiter(1, clock=lambda: 0.0, sleep=full)
+    lim._calls = Slow()
+    got: list[bool] = []
+
+    def one() -> None:
+        try:
+            lim.acquire()
+            got.append(True)
+        except FullError:
+            got.append(False)
+        done.set()
+
+    a, b = threading.Thread(target=one), threading.Thread(target=one)
+    a.start()
+    assert looked.wait(5)
+    b.start()
+    a.join(5)
+    b.join(5)
+    assert sorted(got) == [False, True]
