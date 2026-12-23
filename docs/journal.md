@@ -10,7 +10,7 @@ what works, waits and failed. Results are after costs unless marked gross, and e
 `python -m walkforward.docs_check` finds studies missing here.
 
 **Commit before running** (since 2026-12-22): a study's entry, with its rules, and its script are committed before the study runs, so git can show that the rules came first. Earlier entries mostly can't show it: for 22 studies of 2026-12-22
-the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. The waiting studies meet the rule: `model-shadows-reading` was committed in 39be4ef (made stricter in c866a58, its chances corrected in 41882a8), before its first counted day; `filing-gaps` in 70a1014, with its cost-only check in 57a128d. Already run, and committed before their runs: `expiry-morning` (43114ff), `ml-small-caps` (1689f20), `insider-real-costs` and `volatility-gate-clean-list` (b9b195e) and `last-half-hour` (70a1014, with a dated amendment in b9b195e and its data coverage, before any return, in 0585e5e). `insider-forward` was committed in 210cee8 (tightened in b428393) before the check that closed it.
+the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. The waiting studies meet the rule: `model-shadows-reading` was committed in 39be4ef (made stricter in c866a58, its chances corrected in 41882a8), before its first counted day; `filing-gaps` in 70a1014, with its cost-only check in 57a128d. Already run, and committed before their runs: `expiry-morning` (43114ff), `ml-small-caps` (1689f20), `dealer-gamma` (a94f17c, its coverage before any return in 34c526b), `insider-real-costs` and `volatility-gate-clean-list` (b9b195e) and `last-half-hour` (70a1014, with a dated amendment in b9b195e and its data coverage, before any return, in 0585e5e). `insider-forward` was committed in 210cee8 (tightened in b428393) before the check that closed it.
 
 **Declare the main test** (SPEC §7.2; possible from 2027-01-01). A study that wants a *research pass* holds exactly one block like this in its entry. Everything else in a study is exploration and can at most be a lead.
 
@@ -52,7 +52,7 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 | Funds, daily or weekly | | `yesterdays-losers`, `losers-in-the-auction` | `frequent-etf-rules`, `weak-close-etfs` | | |
 | Stocks over days, events | | | `insider-purchases` (its lead was closed by `insider-real-costs`), `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | | |
 | Calendar, flows, timing | `month-end-abroad` (not confirmed since 2016), `forced-sellers` | `seven-flow-ideas`, `flow-follow-ups`, `weekly-market-timing` (only lowers risk) | `month-end-rebalancing`, `month-end-tradable`, `calendar-effects`, `ten-odd-ideas`, `combined-effects`, `diversified-core`, `crypto-trend`, `expiry-morning` | | |
-| Options | | `options-second-batch` (hedged skew, weak, before costs) | `options`, `options-strategies`, `options-to-expiry`, `options-third-batch`, `weekend-spread-to-expiry`, `hedged-skew-longer` | `dealer-gamma` | `options-term-structure` |
+| Options | | `options-second-batch` (hedged skew, weak, before costs) | `options`, `options-strategies`, `options-to-expiry`, `options-third-batch`, `weekend-spread-to-expiry`, `hedged-skew-longer`, `dealer-gamma` | | `options-term-structure` |
 | Combinations | | | `weak-lead-portfolio` | | |
 
 Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `small-cap-costs`, `opening-auction-cost`, `daily-closes`, `execution-rescue`.
@@ -60,8 +60,6 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 ### Every study
 
 **Waiting or running** (rules written, no result yet). **HOLD: `filing-gaps` must not run before 2027-01-01** (reason at the top of its entry; the script refuses). `model-shadows-reading` is a fixed reading of later days, in January 2028.
-- 2026-12-23 [the last half hour when option dealers are short](research_journal/2026-12-23-dealer-gamma.md): SPY from 15:30 to 15:59 in the day's direction, only on days
-  after negative dealer gamma, 2016 to 2025. Exploration, no points, about 2% chance to earn. Needs no download.
 - 2026-12-23 [do the two model shadows still rank stocks?](research_journal/2026-12-23-model-shadows-reading.md): one reading of the 15- and 30-minute shadows' ranking before costs, over the 252 sessions from
   2026-12-24, one look on 2028-01-10. Bar: t of at least 2.0 each, one value a day. No claim about money, no promotion; the daily figures on the dashboard are not evidence.
 - 2026-12-22 [overnight gaps with and without a filing](research_journal/2026-12-22-filing-gaps.md): gap-ups with a non-earnings 8-K, bought at 09:35 and held to the close or five
@@ -77,6 +75,8 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 **Finished:**
 
+- 2026-12-23 [the last half hour when option dealers are short](research_journal/2026-12-23-dealer-gamma.md): closed. SPY from 15:30 to 15:59 in the day's direction, after negative dealer gamma: +0.80 bps before costs (t 0.80), -1.20 after; purchases alone -2.37.
+  The slope on the day's move is 1.8% (95% range -1.6 to 5.2), so the published 6.63% is ruled out for these funds and years. QQQ +1.90 and IWM +0.91 before 2 bps of costs.
 - 2026-12-22 [the champion's volatility gate on the cleaned list](research_journal/2026-12-22-volatility-gate-clean-list.md): fails at 1x over 15 start dates. The Sharpe gain is +0.09 (0.15 needed), at 10 of 15 starts (12 needed), and gone without 2021. With the gate 0.69, without 0.59, SPY 0.85.
   The shadow is the first to go when its place is needed. Found on the way: **the champion's reference of 0.43 is outdated, on corrected data it is about 0.59.** Never compare 0.69 with 0.43.
 - 2026-12-22 [the day's losers in the last half hour](research_journal/2026-12-22-last-half-hour.md): both versions falsified, finished for good. The ten worst of the top 100 rose 1.6 bps from 15:30 to the close (5 needed) and cost 5.8; after costs -4.2 bps a day (t -4.43).

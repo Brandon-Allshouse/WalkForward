@@ -8,9 +8,9 @@ Every idea runs under the same rules (SPEC §2): hypothesis and falsification ru
 costs, no holdout, every run in the registry, a journal entry even when it fails.
 
 **Not provable so far:** for 22 studies of 2026-12-22, both passes below included, the first trial was logged 3 to 107 seconds after the time stated for the written rules, and no entry was in git before its results.
-That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; the studies under "Waiting" are (`2026-12-23-model-shadows-reading` in 39be4ef, c866a58 and 41882a8, before its first counted day; `2026-12-22-filing-gaps` in 70a1014), and so were `2026-12-22-expiry-morning` (43114ff), `2026-12-23-ml-small-caps` (1689f20), `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` (b9b195e) and `2026-12-22-last-half-hour` (70a1014, dated amendment in b9b195e).
+That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; the studies under "Waiting" are (`2026-12-23-model-shadows-reading` in 39be4ef, c866a58 and 41882a8, before its first counted day; `2026-12-22-filing-gaps` in 70a1014), and so were `2026-12-22-expiry-morning` (43114ff), `2026-12-23-ml-small-caps` (1689f20), `2026-12-23-dealer-gamma` (a94f17c), `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` (b9b195e) and `2026-12-22-last-half-hour` (70a1014, dated amendment in b9b195e).
 
-**Count (2026-12-23): 74 finished studies**, 68 of them ideas put to a test and 6 measurements or corrections (marked "measured" below).
+**Count (2026-12-23): 75 finished studies**, 69 of them ideas put to a test and 6 measurements or corrections (marked "measured" below).
 *Definition:* one file in `docs/research_journal/` is one study, however many rules it holds, and it is finished once its results are
 written, so it is no longer under "Waiting" in the journal. Two more studies were shelved before any run (`2026-12-22-options-term-structure`, `2026-12-23-stocks-in-play`) and are not counted, nor are two that another study closed before any run (`2026-12-22-insider-same-day`, `2026-12-23-insider-forward`). The 11 feature-family ablations are not included.
 
@@ -47,7 +47,6 @@ Weak leads, none significant enough to trade:
 | Study | Note |
 |---|---|
 | Overnight gaps with a non-earnings 8-K, and gaps without any filing (`2026-12-22-filing-gaps`) | **HOLD until 2027-01-01,** then possibly rule A as a main test (10 points, one attempt), only if its cost-only check leaves it open (the insider check said stop on 2026-12-23; the cost-only check reads no returns, so it may run before; amendment in the entry). Chance to pass about 2%. Real quotes at 09:35, sold at the close or after five sessions; one aggressive version. About 280 gap-ups a year with such a filing |
-| The last half hour when option dealers are short (`2026-12-23-dealer-gamma`) | No points, so it may run any time; about 2% chance to earn. SPY from 15:30 to 15:59 in the day's direction, only after negative dealer gamma. All data stored, runs in two minutes. Our own half-hour studies speak against it. A lead needs t 2.5 after costs, and purchases alone must hold (shorting is off) |
 | Do the two model shadows still rank stocks? (`2026-12-23-model-shadows-reading`) | One reading on 2028-01-10 of the 252 sessions from 2026-12-24, ranking before costs only. No claim about money, no promotion |
 
 Complete data is no reason to start the study on hold.
@@ -77,7 +76,7 @@ Complete data is no reason to start the study on hold.
 2. **Strategies that trade often, in stocks, funds and options** (the owner's wish, 2026-12-22). They stand or fall with costs, so start where trading is cheapest. The closest so far is
    the rebound of yesterday's weakest funds (leads above), which its costs still take; its shadow is built ("Running"). In options
    nothing is close: the hedged skew (leads above) is weak even before costs.
-3. **The studies under "Waiting":** `dealer-gamma` any time. `filing-gaps` is on **HOLD** until 2027-01-01, `model-shadows-reading` has its fixed day in January 2028.
+3. **The studies under "Waiting":** `filing-gaps` is on **HOLD** until 2027-01-01, `model-shadows-reading` has its fixed day in January 2028.
    **Plan for January's points:** the insider check said stop (2026-12-23), so insiders get no points. The cost-only check of the filing gaps is left; if it says stop too, spend nothing and keep the reserve.
    The cost-only check can't say go, only "stop" or "still open"; "still open" spends no points by itself: a new entry must first restate the chance at the measured cost and say why 10 points are worth it. On the costs and gains assumed there, no known effect has more than a 10% chance ([`ideas_backlog.md`](ideas_backlog.md), "Which known effect deserves a main test").
 4. **Costs of volatile large caps.** The intraday table prices a random large cap (7.3 bps a round trip); the stocks the 30-minute model picked cost 9.8.
@@ -167,7 +166,7 @@ One line each; "measured" is not a test of an idea. Numbers are Sharpe at 1x cos
 
 **Within the day and overnight**
 - Opening gaps, both directions: no better than random entries (`2026-12-18-opening-gaps`); net of market or sector: one weak lead (`2026-12-18-relative-gaps`).
-- First half hour predicts the last, SPY and QQQ: nothing before costs (`2026-12-21-intraday-momentum`); only on big-move days: the same (`2026-12-21-big-move-close`).
+- First half hour predicts the last, SPY and QQQ: nothing before costs (`2026-12-21-intraday-momentum`); only on big-move days: the same (`2026-12-21-big-move-close`); only when option dealers are short, in the day's direction: +0.8 bps before 2 of costs, the published size is ruled out (`2026-12-23-dealer-gamma`).
 - Weak nights bought for the day: +3.9 bps before 8 of costs (`2026-12-21-tug-of-war`); strong nights held overnight: +4.8 beyond the average stock (`2026-12-21-overnight-persistence`).
 - Aggressive: earnings-morning gap-ups, no better than random (`2026-12-22-intraday-aggressive`).
 - Nasdaq breakouts, also at three times: level with SPY at best (`2026-12-22-nasdaq-breakout`); they lose on IWM and DIA (`2026-12-22-breakout-follow-up`).

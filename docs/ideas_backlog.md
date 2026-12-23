@@ -162,7 +162,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   (journal 2026-12-22-options-to-expiry). A third batch of five failed as well (journal
   2026-12-22-options-third-batch); its weekend put spreads were followed up to expiry and failed (journal 2026-12-22-weekend-spread-to-expiry). The second batch of five, run last, failed too (journal
   2026-12-22-options-second-batch); its hedged skew is a weak lead before costs (+$1.20 a trade, t 1.93, without interest on the short sale, against $11.97 of costs), and
-  holding it to expiry failed (journal 2026-12-22-hedged-skew-longer). Options stay open as a category. New tests need new data: quotes at or after the open, or quotes of single-stock options (roadmap). All ideas in one table: "Options: what is left to try?" below. Written, not run: dealer gamma as a signal for SPY itself (journal 2026-12-23-dealer-gamma).
+  holding it to expiry failed (journal 2026-12-22-hedged-skew-longer). Options stay open as a category. New tests need new data: quotes at or after the open, or quotes of single-stock options (roadmap). All ideas in one table: "Options: what is left to try?" below. ~~Dealer gamma as a signal for SPY's last half hour~~: closed 2026-12-23, +0.8 bps before 2 of costs (journal 2026-12-23-dealer-gamma).
 - Overnight gaps with a non-earnings 8-K against gaps without any filing: written, **HOLD until 2027-01-01**, then possibly rule A as a main test, only if its cost-only check leaves it open (journal 2026-12-22-filing-gaps).
 - ~~One market moves first, a related one follows late (gold to miners, big funds to small, bitcoin to an inverse Nasdaq fund, a crypto stock)~~: falsified 2026-12-22 (journal 2026-12-22-lead-lag). Three of four lost even before costs; bitcoin to the inverse fund had a small, not significant gain that costs took.
 
@@ -304,13 +304,17 @@ Reading, small queries and arithmetic, no return computed. "Chance" is our guess
 
 | Idea | Chance | Main obstacle |
 |---|---|---|
-| Dealer gamma and the last half hour of SPY | 2% | Our own half-hour studies found nothing. Cheap and decisive, so it is written: `2026-12-23-dealer-gamma` |
+| ~~Dealer gamma and the last half hour of SPY~~ | was 2%, **closed 2026-12-23** | +0.80 bps before 2 of costs (t 0.80), purchases alone negative. The published size is ruled out (`2026-12-23-dealer-gamma`) |
 | Volatility gap between calls and puts, or skew, to pick stocks | 1% | About two thirds of the published gain is the fee for borrowing the stock |
 | Implied less realised volatility to time SPY | 0.4% | Too few independent periods |
 | Call against put volume to time SPY | 0.4% | Same |
 | Put spreads of 1 to 7 days, weekly calendars, same-day iron flies | under 0.1% each | Costs. Calendars aren't allowed on index options, same-day trades need quotes within the day |
 | Straddles before earnings, iron flies over them | about 0 | +3.34% published before costs, against about 5% of the premium in costs |
 | Pinning at strikes, early exercise around dividends, fall in volatility traded with shares | about 0 | Too small or already gone |
+
+**What remains open in options:** nothing that is ready to test. The ideas left in the table have a chance of 1% or less. Things that could change that:
+- quotes of single-stock options, for trades around earnings (paid, or the DoltHub source below, if the owner agrees);
+- quotes within the day, for same-day trades. One call would show whether Alpaca serves past ones (below).
 
 **A free source of stock option quotes, with doubts:** [DoltHub `post-no-preference/options`](https://www.dolthub.com/repositories/post-no-preference/options).
 - *Has:* bid, ask, implied volatility and delta since 2019-02-09, up to 2026-12-22 when we looked. 531 stocks in March 2019, about 1,540 in June 2024. Three days a week in the samples we saw from 2020 and 2024, weekly in March 2019.

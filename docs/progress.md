@@ -32,7 +32,7 @@
   The budget is notional, it runs on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high.
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.356 since 2026-12-22),
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
-- Written, not run yet: the last half hour after negative dealer gamma (2026-12-23-dealer-gamma), and overnight gaps with and without a filing (`docs/journal.md`, "Waiting"). **HOLD: `filing-gaps` must not run before 2027-01-01,** and its script refuses: its sample could still earn a research pass,
+- Written, not run yet: overnight gaps with and without a filing (`docs/journal.md`, "Waiting"). **HOLD: `filing-gaps` must not run before 2027-01-01,** and its script refuses: its sample could still earn a research pass,
   and running it earlier uses it up. Insider purchases are closed since 2026-12-23, with their second sample unused. Plan: `docs/roadmap.md`, "Waiting".
 - Open question: what our own orders cost (`wf costs calibrate` at 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
   `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
@@ -137,6 +137,7 @@ One item a batch of studies, with the registry's trial count after it (a lower b
   Registry trial count 32,441 (30 runs of 170 trials).
 - 2026-12-23, 04:00 ET: insider purchases at real quotes: stop, the idea is closed. 31.7 bps before costs, 28.3 of costs, 1.1 more than SPY after them (17.1 needed). No main test in January; `insider-same-day` and `insider-forward` are closed without a look. Rules committed before the run. Registry trial count 32,445.
 - 2026-12-23, 04:01 ET: the day's losers in the last half hour: both versions falsified. The ten worst +1.6 bps before 5.8 of costs, the two worst +0.7; the gate was 5. Rules committed before the run. Registry trial count 32,447.
+- 2026-12-23, 04:17 ET: SPY's last half hour after negative dealer gamma: closed. +0.80 bps before 2 of costs (t 0.80), purchases alone -2.37 after costs; the published effect (6.63% of the day's move) is ruled out for these funds, 95% range -1.6 to 5.2%. Rules committed before the run. Registry trial count 32,452.
 
 The sections below are the build log, oldest first.
 

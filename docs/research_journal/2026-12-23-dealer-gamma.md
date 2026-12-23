@@ -1,5 +1,7 @@
 # 2026-12-23: does the last half hour follow the day when option dealers are short?
 
+**Result (2026-12-23): closed.** Run once at 04:17 ET; the result is at the end, the text before it is as it was committed.
+
 **Exploration, no points. Chance to earn money: about 2%.** The days have been used by earlier studies, so this can't be a main test. The best outcome is a lead for a paper shadow.
 
 **Question.** Option dealers who are short options must buy after a rise and sell after a fall. On such days, does SPY go on in the day's direction from 15:30 to 15:59, by more than it costs to trade?
@@ -129,6 +131,59 @@ Rule that decides which days count: SPY sign, QQQ sign, IWM sign. In each cell: 
 | 2025 | 247 | 237 / 150 / 150 | 238 / 106 / 106 | 238 / 192 / 192 |
 | All | 2,492 | 2,479 / 1,296 / 1,296 | 2,478 / 1,499 / 1,499 | 2,476 / 2,071 / 2,071 |
 
-## Results
+## Results (run once, 2026-12-23, 04:17 ET, commit 34c526b, run `20261223-091800-9d9a81cb`)
 
-Not run yet.
+**Closed.** On days after negative dealer gamma SPY went on in the day's direction by 0.8 bps from 15:30 to 15:59. That can't be told from zero (t 0.80), and trading it costs 2. The part we could trade, the purchases, lost even before costs.
+
+| 2016-01-05 to 2025-12-31 | Trades | Before costs, bps (t) | After 1x (t) | After 2x | After 1x, 2016-20 / 2021-25 |
+|---|---|---|---|---|---|
+| **SPY, dealers short** (decides) | 1,295 | **+0.80 (0.80)** | **-1.20 (-1.21)** | -3.20 | +0.19 / -2.23 |
+| - purchases alone | 718 | -0.37 (-0.29) | -2.37 (-1.83) | -4.37 | -0.98 / -3.48 |
+| - short sales alone | 577 | +2.25 (1.49) | +0.25 (0.16) | -1.75 | +1.78 / -0.79 |
+| - sold at the close instead | 1,295 | +1.41 (1.27) | -0.59 (-0.53) | -2.59 | +0.79 / -1.61 |
+| SPY, all other days | 1,181 | -0.21 (-0.46) | -2.21 (-4.72) | -4.21 | -1.95 / -2.58 |
+| QQQ, dealers short | 1,499 | +1.90 (1.91) | -0.10 (-0.10) | -2.10 | +1.05 / -1.35 |
+| IWM, dealers short | 2,069 | +0.91 (1.18) | -1.09 (-1.42) | -3.09 | +0.18 / -2.42 |
+
+| Bar for a lead | |
+|---|---|
+| After 1x costs, t of at least 2.5 | fails |
+| Above zero after 2x costs | fails |
+| Both halves above zero after 1x | fails |
+| QQQ and IWM above zero before costs | holds |
+| Purchases alone above zero after 1x | fails |
+
+The second verdict ("there, too small to trade") needs t 2.5 before costs; it was 0.80. So the third holds: closed.
+
+- *Rule used:* the sign, in all three funds. Dealers were short on 52% of SPY's days with a chain, 60% of QQQ's and 84% of IWM's. IWM's 84% is just inside the limit of 85%, so there the sign hardly splits the days.
+- *Counted against other days:* 1.0 bps more (t 0.89). The sign is as published, the size isn't.
+- *Slope:* the half hour added 1.8% of the day's move (t 1.03); 6.63% was published.
+
+| SPY by year, before costs | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Bps a trade | 0.8 | -0.2 | 1.5 | 0.3 | 8.6 | -1.7 | 1.6 | 1.1 | -2.9 | -1.5 |
+
+2020 stands out, but with a noise of 90 bps a trade its t is only 1.09.
+
+### What this could show, and what not
+
+The noise was 37 bps a trade (35 assumed, 43 as the bad case), with 1,295 trades instead of 1,000. So the test was about as sharp as planned: the error of the mean is 1.0 bps.
+
+| 95% range (worked out afterwards from the stored signals and prices, Newey-West errors) | Found | Range | Published |
+|---|---|---|---|
+| SPY: gain before costs, bps | 0.80 | **-1.2 to 2.8** | about 6.2 (6.63% of our mean move of 0.93%) |
+| SPY: gain after 1x costs, bps | -1.20 | -3.2 to 0.8 | about 4.2 |
+| SPY: slope, % of the day's move | 1.8 | **-1.6 to 5.2** | 6.63 |
+| QQQ: slope | 2.7 | 0.1 to 5.3 | - |
+| IWM: slope | 0.6 | -1.8 to 3.1 | - |
+
+Drawing blocks of five sessions 4,000 times gives the same for SPY: -1.1 to 2.9 bps and -1.5 to 5.2%.
+
+- **Excluded:** the published size, for these funds, their own options and these years. Also the 4.8 bps that a lead needed.
+- **Not excluded:** a gain of up to about 2.8 bps before costs, so at most about 0.8 after them. Even that could not be proven here.
+- *Not shown:* that the paper is wrong. It used index options and futures, mostly older years (1996 to May 2020), and a half hour that runs to the close.
+- *Fragile (afterwards):* without the ten largest moves, SPY's slope falls from 1.8% to 0.4%.
+
+**Trials logged:** five, as planned. The registry stood at 32,452 afterwards.
+
+**What stays closed:** "Then dealer gamma isn't tried again for the last half hour of index funds." No other half hours, limits or maturities are picked from these tables, nor the short side from its +2.2 bps.
