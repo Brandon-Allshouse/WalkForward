@@ -18,6 +18,11 @@ x-prod: &prod
     - path: .env
       required: false
   volumes: *data-volumes
+  # Python handles SIGINT like Ctrl+C and closes its databases. SIGTERM, the default, does nothing to a
+  # container's first process: docker would wait and then kill it. The grace period covers the 20 s a running
+  # job gets to finish (walkforward/live/jobs.py) and the collector's last flush.
+  stop_signal: SIGINT
+  stop_grace_period: 45s
 
 services:
   cli:
@@ -117,6 +122,7 @@ services:
       - ./agent:/app/agent:ro                           # its instructions, settings and prompts
     command: ["wf", "agent", "run", "--scheduled", "--workdir", "/work/WalkForward", "--root", "/app/agent",
               "--clone-url", "https://github.com/Brandon-Allshouse/WalkForward.git"]
+    stop_signal: SIGINT   # as for the other services (x-prod)
     restart: unless-stopped
 
   dashboard:

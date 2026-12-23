@@ -5,6 +5,8 @@ Built 2026-12-21. Research data only: no signal was looked at to build it. Code:
 
 ## Use
 
+While the services run, `sweep`, `listings` and `fetch` go through Docker: `docker compose run --rm cli universe broad fetch` (README, "Check that everything works").
+
 ```bash
 wf universe broad sweep      # yearly bars of every 1-4 letter ticker (397 calls; resumes)
 wf universe broad listings   # archived NASDAQ Trader symbol directories (names, ETF flags)
@@ -18,7 +20,7 @@ A run config selects a band with `symbols: us_broad:mid` (also `large`, `small`;
 the core ETFs). The band name is part of the
 existing `symbols` string, so no config field was added and existing hashes can't change (golden hashes in
 `tests/research/test_cli.py`). `wf evaluate` does not accept a band yet: it stops with an error and uses no
-holdout budget. The research agent's nightly snapshot does not contain the band files.
+holdout budget. The research agent's nightly snapshot gets the band files, cut at the research cutoff, with the change of 2026-12-22 (built, waiting for merge and deployment).
 
 ## Rules
 
@@ -102,8 +104,11 @@ things: ours include old tickers of renamed companies, the SEC's include notes, 
 3. **Costs.** The default 4 bps a side is an assumption for far more liquid names, so band runs should use a cost table
    (`costs: {tiers_file: ...}`, SPEC §3.3): `configs/costs/us_stocks.yaml`, or `us_stocks_intraday.yaml` for
    intraday trades. The last `small` name trades at least $13M (2016) to $38M (2026) a day.
-4. **Missing dead names**, mostly 2016-2018 (above), and companies whose history Alpaca lost (old SanDisk, old
-   DuPont, whose 2016-17 bars are old Dow's).
+4. **Missing dead names**, not only in 2016-2018 (above), and companies whose history Alpaca lost (old SanDisk, old
+   DuPont, whose 2016-17 bars are old Dow's). For some companies the stored history starts only after a bankruptcy or
+   restructuring, so the fall before it is missing: HTZ (from 2021-11-09), GTX (2021-05-03), NE (2021-06-09), SDRL
+   (2022-10-14), RAD (2019-04-22), UPL (2017-04-13), SPN (2019-12-26, never a member). An audit found them among about
+   100 hand-picked names on 2026-12-22, so this is not a rate. It flatters strategies that buy falling mid and small caps.
 5. **Types from a later listing.** A company that changed business is typed by its last name in that life.
 
 ## Minute bars (not fetched)

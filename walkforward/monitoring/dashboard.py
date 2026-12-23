@@ -657,7 +657,7 @@ def research() -> None:
     base = known["outcome"].map(dr.base_outcome)
     changed = dd.changed_at(p.docs_dir / "journal.md")
     c1, c2, c3, c4 = st.columns(4)
-    c1.metric("Finished studies", int((~base.isin([dr.WAITING, dr.UNSORTED])).sum()))
+    c1.metric("Finished studies", dr.finished(known["outcome"]))
     c2.metric("Passed their own test", int((base == "Passed its test").sum()), help="Not proof of an edge.")
     c3.metric("Waiting", int((base == dr.WAITING).sum()))
     c4.metric("Counted trials", f"{dd.trial_count(p):,}", help=f"From the registry. {DEFLATED_NOTE}")

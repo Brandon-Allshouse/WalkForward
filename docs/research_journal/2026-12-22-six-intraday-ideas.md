@@ -4,6 +4,8 @@
 
 ## Pre-registration (written 2026-12-22 15:46:20 ET, before any of these rules was computed here)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 107 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **Screen.** 2016-05-02 to 2020-12-31 and 2021-01-01 to 2026-06-18, separately. Net return of the trading days at 1x: mean t >= 2 in both, above zero at 2x in both, and beyond the traded fund's (rule 4, 5: the nine sectors' average)
 own return over *the same minutes on all days*, difference t >= 2 over the whole span. One version each. SIP minute bars; a signal uses closed minutes, the trade fills at the next minute's open; out at the last minute's close. Flat every night.
 
@@ -40,3 +42,5 @@ Net bps a trading day at 1x (t).
 **Before the run:** two stops, a style fix and the auction file's format; no result had been computed.
 
 Run: 20261222-204807-585dc41b. 12 trials; the registry counts 27,215.
+
+**Added later on 2026-12-22, rule 1:** the auction file doesn't mark inflation-linked bonds, so about 84 of the 330 days are auctions of those, not of ordinary bonds (a helper's count). The 20-year auctions held since 2020 are left out. Whether the result would differ was not checked, and the rule is not run again.

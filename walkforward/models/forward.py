@@ -118,8 +118,8 @@ class ForwardModel:
         symbols = builder.symbols()
         feed = fset.config.feed
         if builder.timeframe is not Timeframe.DAY1:
-            self.ctx.cache.get_bars(symbols, start, session, Timeframe.MIN1, feed=feed)
-        self.ctx.cache.get_bars(symbols, start, session, Timeframe.DAY1, feed=feed)
+            self.ctx.cache.ensure(symbols, start, session, Timeframe.MIN1, feed)
+        self.ctx.cache.ensure(symbols, start, session, Timeframe.DAY1, feed)
         self.ctx.actions.ensure(symbols, start, session)
 
     def features(self, session: date) -> pd.DataFrame:

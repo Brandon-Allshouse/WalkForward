@@ -95,6 +95,40 @@ def test_duplicate_rows_are_merged(tmp_path: Path) -> None:
     assert len(s.read()) == 1
 
 
+def test_actions_are_read_from_disk_once_until_the_file_changes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    loads: list[Path] = []
+    real = pd.read_parquet
+
+    def read_parquet(path: Path) -> pd.DataFrame:
+        loads.append(path)
+        return real(path)
+
+    monkeypatch.setattr(pd, "read_parquet", read_parquet)
+    s, other = store(tmp_path, None), store(tmp_path, None)  # `other`: as if another process
+    inherited = InheritedActionStore(s, empty_actions())
+    columns = list(ACTION_COLUMNS)
+    s._merge(pd.DataFrame([row("A", date(2024, 2, 1)), row("B", date(2024, 2, 1), i="2")], columns=columns))
+    for symbol in ("A", "B", "A"):
+        assert s.read([symbol])["symbol"].tolist() == [symbol]
+    assert len(loads) == 1
+    for mine in (s.read(), s.read(["A"])):
+        mine.loc[:, "symbol"] = "changed"  # a caller's changes stay its own
+        mine["amount"] = 9.0
+    assert s.read()["symbol"].tolist() == ["A", "B"]
+    assert s.read(["A"])["amount"].tolist() == [0.5]
+    assert len(loads) == 1
+    assert len(inherited.read()) == 2
+    s._merge(pd.DataFrame([row("A", date(2024, 3, 1), i="3")], columns=columns))  # its own refresh
+    assert len(s.read(["A"])) == 2
+    other._merge(pd.DataFrame([row("A", date(2024, 4, 1), i="4")], columns=columns))  # and another's
+    assert len(s.read(["A"])) == 3
+    assert len(inherited.read(["A"])) == 3
+    s.path.unlink()
+    assert s.read().empty
+
+
 def test_cached_unit_splits_read_as_other(tmp_path: Path) -> None:
     """Rows cached before unit splits were mapped to `other` are corrected on read (PANW 2026-02-11)."""
     legacy = row("PANW", date(2024, 2, 11), ActionKind.SPLIT.value, "u") | {

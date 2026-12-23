@@ -45,7 +45,10 @@ def ctx(data: dict[str, pd.DataFrame]) -> SimpleNamespace:
             parts.append(df.set_index("symbol", append=True))
         return pd.concat(parts)
 
-    cache = SimpleNamespace(get_bars=get_bars, snapshot_hash=lambda *a: "d" * 64)
+    def ensure(syms: list[str], start: date, end: date, timeframe: Timeframe, feed: Any) -> None:
+        calls.append(("ensure", timeframe))
+
+    cache = SimpleNamespace(get_bars=get_bars, ensure=ensure, snapshot_hash=lambda *a: "d" * 64)
     actions = SimpleNamespace(
         read=lambda syms: pd.DataFrame(), ensure=lambda *a: calls.append(("actions", None))
     )
@@ -128,10 +131,9 @@ def test_upsert_and_summary(setup) -> None:  # type: ignore[no-untyped-def]
 
 def test_refresh_fetches_minutes_daily_and_actions(setup) -> None:  # type: ignore[no-untyped-def]
     fm, _, _, context = setup
-    fm.refresh(DAYS[25])
-    assert ("bars", Timeframe.MIN1) in context.calls
-    assert ("bars", Timeframe.DAY1) in context.calls
-    assert ("actions", None) in context.calls
+    context.calls.clear()
+    fm.refresh(DAYS[25])  # fetches only: no bars are read back
+    assert context.calls == [("ensure", Timeframe.MIN1), ("ensure", Timeframe.DAY1), ("actions", None)]
 
 
 def test_missing_version_and_label_cost_fallback(  # type: ignore[no-untyped-def]

@@ -9,6 +9,9 @@ Each study (pre-registration, trials, results, decision) is a file in
 what works, waits and failed. Results are after costs unless marked gross, and end at or before the research cutoff.
 `python -m walkforward.docs_check` finds studies missing here.
 
+**Commit before running** (since 2026-12-22): a study's entry, with its rules, and its script are committed before the study runs, so git can show that the rules came first. Earlier entries mostly can't show it: for 22 studies of 2026-12-22
+the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. Three of the four waiting studies already meet the rule (commit 70a1014); the fourth, `expiry-morning`, runs only after its commit.
+
 **Keep the format:** the dashboard's Research overview page reads this file (`monitoring/dashboard_research.py`). It needs the headings "Index by type and outcome"
 and "Every study", the table with outcomes as column titles, the line that starts with "Measurements", and studies written as `- date [title](file): text`, continued on lines
 indented by two spaces. From the roadmap it shows the sections What works, Waiting, Running, Next and Needs a human decision.
@@ -19,34 +22,46 @@ Search this page for a name to find its line; the file is the date plus the name
 "Failed" (or "closed" in a line below) rules out the version tested, not the category: every type stays open for new ideas.
 The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, and `forced-sellers` isn't significant net of the funds' leverage.
 
-| Type | Passed its test | Lead | Failed | Waiting |
-|---|---|---|---|---|
-| Reversal (champion) | | `regime-filters`, `vol-scaled-reversal` | `delayed-reversal-entry`, `sells-first-rebalance`, `staggered-reversal`, `residual-reversal`, `volume-reversal`, `reversal-overlay`, `small-cap-reversal`, `champion-at-the-close` | |
-| Our models | | `cost-edge` | `lgbm-daily`, `close-horizon`, `scaled-exit-label`, `sector-relative`, `etf-intraday`, `intraday-costs`, `passive-orders` | |
-| Within the day | | `relative-gaps` | `opening-gaps`, `intraday-momentum`, `big-move-close`, `tug-of-war`, `intraday-aggressive`, `nasdaq-breakout`, `breakout-follow-up`, `six-intraday-ideas`, `first-half-hour` | `insider-same-day`, `last-half-hour`, `filing-gaps`, `lead-lag` |
-| Overnight | | | `overnight-persistence`, `bitcoin-etf-nights` | |
-| Funds, daily or weekly | | `yesterdays-losers`, `losers-in-the-auction` | `frequent-etf-rules`, `weak-close-etfs` | |
-| Stocks over days, events | | `insider-purchases` | `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | |
-| Calendar, flows, timing | `month-end-abroad` (not confirmed since 2016), `forced-sellers` | `seven-flow-ideas`, `flow-follow-ups`, `weekly-market-timing` (only lowers risk) | `month-end-rebalancing`, `month-end-tradable`, `calendar-effects`, `ten-odd-ideas`, `combined-effects` | |
-| Options | | `options-second-batch` (hedged skew, weak, before costs) | `options`, `options-strategies`, `options-to-expiry`, `options-third-batch`, `weekend-spread-to-expiry`, `hedged-skew-longer` | |
-| Combinations | | | `weak-lead-portfolio` | |
+| Type | Passed its test | Lead | Failed | Waiting | Shelved, not run |
+|---|---|---|---|---|---|
+| Reversal (champion) | | `regime-filters`, `vol-scaled-reversal` | `delayed-reversal-entry`, `sells-first-rebalance`, `staggered-reversal`, `residual-reversal`, `volume-reversal`, `reversal-overlay`, `small-cap-reversal`, `champion-at-the-close` | | |
+| Our models | | `cost-edge` | `lgbm-daily`, `close-horizon`, `scaled-exit-label`, `sector-relative`, `etf-intraday`, `intraday-costs`, `passive-orders` | | |
+| Within the day | | `relative-gaps` | `opening-gaps`, `intraday-momentum`, `big-move-close`, `tug-of-war`, `intraday-aggressive`, `nasdaq-breakout`, `breakout-follow-up`, `six-intraday-ideas`, `first-half-hour`, `lead-lag` | `insider-same-day`, `last-half-hour`, `filing-gaps` | |
+| Overnight | | | `overnight-persistence`, `bitcoin-etf-nights` | | |
+| Funds, daily or weekly | | `yesterdays-losers`, `losers-in-the-auction` | `frequent-etf-rules`, `weak-close-etfs` | | |
+| Stocks over days, events | | `insider-purchases` | `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | | |
+| Calendar, flows, timing | `month-end-abroad` (not confirmed since 2016), `forced-sellers` | `seven-flow-ideas`, `flow-follow-ups`, `weekly-market-timing` (only lowers risk) | `month-end-rebalancing`, `month-end-tradable`, `calendar-effects`, `ten-odd-ideas`, `combined-effects`, `diversified-core`, `crypto-trend` | `expiry-morning` | |
+| Options | | `options-second-batch` (hedged skew, weak, before costs) | `options`, `options-strategies`, `options-to-expiry`, `options-third-batch`, `weekend-spread-to-expiry`, `hedged-skew-longer` | | `options-term-structure` |
+| Combinations | | | `weak-lead-portfolio` | | |
 
 Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `small-cap-costs`, `opening-auction-cost`, `daily-closes`.
 
 ### Every study
 
-**Waiting** (rules written, not run):
+**Waiting** (rules written, not run; the first waits for its commit, the data of the others is being downloaded or queued since the evening of 2026-12-22):
+- 2026-12-22 [the night before the monthly option settlement](research_journal/2026-12-22-expiry-morning.md): SPY bought at the last close before the third Friday and sold in that morning's
+  opening auction, 12 nights a year; QQQ and IWM as replication. The effect is published for 2003-2021, so the years from 2022 are the hurdle. A pass would be a lead, not a winner.
 - 2026-12-22 [insider purchases, open to close](research_journal/2026-12-22-insider-same-day.md): the first study's lead, at real
   prices, with matched controls and a second sample.
 - 2026-12-22 [the day's losers in the last half hour](research_journal/2026-12-22-last-half-hour.md): the 10 worst of the top 100, bought at 15:30,
-  sold in the closing auction. Market-wide minute bars have to be fetched first.
+  sold in the closing auction. Needs market-wide minute bars.
 - 2026-12-22 [overnight gaps with and without a filing](research_journal/2026-12-22-filing-gaps.md): gap-ups with a non-earnings 8-K, bought at 09:35 and held to the close or five
   sessions, gap-downs without any filing, and an aggressive version with the two largest gap-ups. Real quotes at the purchase.
-- 2026-12-22 [one market moves first, a related one follows late](research_journal/2026-12-22-lead-lag.md): gold to miners and similar pairs, funds of giants to funds of smaller
-  companies, bitcoin's fall to an inverse Nasdaq fund, and one crypto stock (aggressive). Bought in the morning, sold before the close.
+
+**Shelved, not run** (ruled out by its costs before any return was looked at; neither waiting nor finished):
+- 2026-12-22 [trades between option expiries](research_journal/2026-12-22-options-term-structure.md): two calendar spreads and a diagonal (aggressive) on index funds. The mean costs of $13 to $40 a trade (SPY) exceed
+  any plausible edge, and an earlier calendar (P5 in `options-strategies`) had already failed. Reopened only if whole calendars really trade at about a third of the quoted cost.
 
 **Finished:**
 
+- 2026-12-22 [following the short trend in bitcoin and ether](research_journal/2026-12-22-crypto-trend.md): aggressive; all three rules falsified. Owning bitcoin only while above its price of four weeks earlier earned 21.8% a year more than a constant
+  mix with the same average exposure (t 2.17, 2.39 needed), with the right sign in both periods and both coins. But it fell deeper than that mix (-70% against -61%), and since 2021 its gain is not significant (t 1.05) and its Sharpe
+  is below SPY's (0.65 vs 0.72). The 20-day average (t 2.22) misses more conditions, one week earns nothing. Mostly years before a bitcoin fund existed. Undecided rather than disproved; not a lead, not tracked.
+- 2026-12-22 [one market moves first, a related one follows late](research_journal/2026-12-22-lead-lag.md): all four rules falsified. Gold, chips or bonds to a related fund (-2.7 bps a trade before costs), funds of giants to
+  funds of smaller companies (-6.6) and a lagging crypto stock (aggressive, -13.5) lost even before costs. Bitcoin falls, then an inverse Nasdaq fund: +2.2 before costs, not significant, -2.8 after (t -0.52).
+- 2026-12-22 [a weekly mix of stocks, Treasuries, property and gold](research_journal/2026-12-22-diversified-core.md): all four rules falsified, no lead. Sharpe in excess of T-bills 0.55 (equal), 0.67 (inverse volatility)
+  and 0.58 (trend) against SPY's 0.55 since 2005, paired t at most 0.80 (2.5 needed); trend with 3x funds (aggressive) 0.73 against 0.83 since 2009. Since 2016 every rule is below SPY. Inverse volatility and trend rest on gold (0.46 and 0.39 without its gain). The falls were smaller
+  (trend -13%, SPY and cash at equal risk -24%), for less return. Too weak a test to prove that diversifying doesn't help.
 - 2026-12-22 [five stock rules that trade often](research_journal/2026-12-22-frequent-stock-rules.md): all five falsified. Sharp falls without a filing (+14.8 bps a trade beyond the control
   before costs, t 1.39) and lagging small caps (+17.8, t 1.06) stay positive after costs but can't be told from chance and don't beat their SPY exposure: weak hints, not leads. Rises on filings,
   filings by noon and the leveraged-fund close (aggressive) earn nothing.

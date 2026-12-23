@@ -6,9 +6,14 @@ wf paper status           halts, kill switch, heartbeat, open orders and positio
 wf paper halt [--sleeve]  kill switch: create the STOP file (all sleeves, or one)
 wf paper resume SLEEVE    remove the STOP files and clear a halt (human decision)
 wf paper flatten SLEEVE   cancel working orders and close every position with marketable limits
+wf paper decide           today's missed decision by hand (16:30 to 20:00; never a second one)
 wf paper eod [--date]     run the end-of-day job now (reconcile, shadows, tracking, parity, summary)
 wf paper health           exit 1 if the heartbeat is missing or stale (Docker healthcheck)
 wf alerts test            send a test alert to every configured channel
+
+Everything that opens a sleeve's order database runs only in a container (`docker compose run --rm cli paper
+status`): opened from Windows, the container's latest orders and fills can be lost (`data/container.py`).
+`halt`, the kill switch, and `health` only touch plain files and work everywhere.
 """
 
 from __future__ import annotations
@@ -16,13 +21,11 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, time
 from pathlib import Path
 from typing import Annotated, cast
 
 import typer
-from apscheduler.executors.pool import ThreadPoolExecutor
-from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
@@ -30,10 +33,12 @@ from walkforward.config import SystemConfig, load_system_config
 from walkforward.data import service
 from walkforward.data.bars import Feed
 from walkforward.data.collector import AlpacaStream, Collector, CollectorService
+from walkforward.data.container import in_container
 from walkforward.data.live_bars import LiveBars
 from walkforward.data.sources.alpaca import AlpacaBarSource
 from walkforward.live.brokers.base import Broker, BrokerError
 from walkforward.live.guards import ModeGuardError
+from walkforward.live.jobs import ServiceScheduler, grace_until
 from walkforward.live.oms import OrderManager
 from walkforward.live.runner import HALT_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler
@@ -80,6 +85,23 @@ def _errors() -> Iterator[None]:
         raise typer.Exit(1) from exc
 
 
+def _containers_only(command: str) -> None:
+    """Refuse a command that opens order databases outside a container."""
+    if in_container():
+        return
+    instead = (
+        f"docker compose run --rm cli paper {command}"
+        if command
+        else "docker compose --profile services up -d runner"
+    )
+    typer.echo(
+        f"error: `{f'wf paper {command}'.strip()}` opens the order databases, which from outside the "
+        f"containers can lose orders and fills. Run it in one:\n  {instead}",
+        err=True,
+    )
+    raise typer.Exit(1)
+
+
 def _sleeve_names(system: SystemConfig) -> list[str]:
     return [s.name for s in system.paper.sleeves]
 
@@ -111,23 +133,28 @@ def paper(ctx: typer.Context) -> None:
     """Run the paper service (with no subcommand): blocks, trading on the market-hours schedule."""
     if ctx.invoked_subcommand is not None:
         return
+    _containers_only("")
     system = _system()
     with _file_logging(system.paper.logs_dir / "paper.log"):
         with _errors():
             svc = _service(system, _secrets())
-        svc.startup()
-        typer.echo(f"paper service running: {len(svc.sleeves)} sleeves, Ctrl+C to stop")
+        sched = build_scheduler(svc)
         try:
-            build_scheduler(svc).start()
+            svc.startup()
+            typer.echo(f"paper service running: {len(svc.sleeves)} sleeves, Ctrl+C to stop")
+            svc.check_missed_today()
+            sched.start()
         except (KeyboardInterrupt, SystemExit):
             typer.echo("stopped")
         finally:
-            svc.close()
+            if sched.idle:  # never close an order database under a job that still writes to it
+                svc.close()
 
 
 @paper_app.command("check")
 def check() -> None:
     """Read-only check of each sleeve's paper account: keys, clock, equity, positions, open orders."""
+    _containers_only("check")
     system = _system()
     with _errors():
         svc = _service(system, _secrets())
@@ -150,6 +177,7 @@ def check() -> None:
 @paper_app.command("status")
 def status() -> None:
     """Halts, kill switch, heartbeat, open orders and positions per sleeve (from local state)."""
+    _containers_only("status")
     system = _system()
     p = system.paper
     age = heartbeat_age_seconds(p.logs_dir / "heartbeat" / "runner.json", _now())
@@ -192,6 +220,7 @@ def halt(sleeve: SleeveOpt = None) -> None:
 @paper_app.command("resume")
 def resume(sleeve: Annotated[str, typer.Argument(help="Sleeve to resume.")]) -> None:
     """Remove the STOP files and clear the sleeve's halt; it trades again after its startup check."""
+    _containers_only(f"resume {sleeve}")
     system = _system()
     if sleeve not in _sleeve_names(system):
         typer.echo(f"error: unknown sleeve {sleeve!r}", err=True)
@@ -211,6 +240,7 @@ def resume(sleeve: Annotated[str, typer.Argument(help="Sleeve to resume.")]) -> 
 @paper_app.command("flatten")
 def flatten(sleeve: Annotated[str, typer.Argument(help="Sleeve to flatten.")]) -> None:
     """Cancel the sleeve's working orders and close every position now (marketable limits)."""
+    _containers_only(f"flatten {sleeve}")
     system = _system()
     with _errors():
         svc = _service(system, _secrets())
@@ -223,9 +253,29 @@ def flatten(sleeve: Annotated[str, typer.Argument(help="Sleeve to flatten.")]) -
         svc.close()
 
 
+@paper_app.command("decide")
+def decide() -> None:
+    """Make today's decision for the daily sleeves that missed it; the orders go out at the next open."""
+    _containers_only("decide")
+    system = _system()
+    with _errors():
+        svc = _service(system, _secrets())
+        try:
+            missed = svc.decide_late()
+        finally:
+            svc.close()
+    if not missed:
+        typer.echo("nothing to do: every daily sleeve has decided today, is halted or has not started")
+    for name, decided in missed.items():
+        typer.echo(f"{name}: {'decided' if decided else 'NO decision, see the alerts'}")
+    if not all(missed.values()):
+        raise typer.Exit(1)
+
+
 @paper_app.command("eod")
 def eod(on: Annotated[str | None, typer.Option("--date", help="Session (default: today).")] = None) -> None:
     """Run the end-of-day job now and print the summary (also sent as an alert)."""
+    _containers_only(f"eod --date {on}" if on else "eod")
     system = _system()
     with _errors():
         svc = _service(system, _secrets())
@@ -260,6 +310,8 @@ def alerts_test() -> None:
 
 # ---------------------------------------------------------------- collector
 COLLECTOR_EOD = (16, 40)  # after the paper end-of-day job, once IEX history for the day is complete
+COLLECTOR_LAST_START = time(20, 0)  # a delayed end of day collects "today": done well before midnight
+MINUTE_GRACE_SECONDS = 60  # the next minute makes a later one pointless
 
 
 def _collector_service(system: SystemConfig, secrets: Secrets) -> CollectorService:
@@ -274,9 +326,15 @@ def _collector_service(system: SystemConfig, secrets: Secrets) -> CollectorServi
     )
 
 
-def build_collector_scheduler(svc: CollectorService, system: SystemConfig) -> BlockingScheduler:
+def build_collector_scheduler(svc: CollectorService, system: SystemConfig) -> ServiceScheduler:
     tz = system.paper.timezone
-    sched = BlockingScheduler(timezone=tz, executors={"default": ThreadPoolExecutor(max_workers=1)})
+
+    def matters(job: str, due: datetime) -> bool:
+        if job == "minute":
+            return svc.in_session()
+        return svc.collector.calendar.is_session(due.date())
+
+    sched = ServiceScheduler("collector", tz, svc.alert, matters=matters)
     beat = system.paper.logs_dir / "heartbeat" / "collector.json"
 
     def minute() -> None:
@@ -292,13 +350,11 @@ def build_collector_scheduler(svc: CollectorService, system: SystemConfig) -> Bl
         except Exception as exc:  # reported, retried tomorrow
             svc.alert("collector end of day failed", f"{type(exc).__name__}: {exc}")
 
-    sched.add_job(
-        minute, IntervalTrigger(seconds=60, timezone=tz), id="minute", max_instances=1, coalesce=True
-    )
+    every = IntervalTrigger(seconds=60, timezone=tz)
+    sched.add("minute", minute, every, grace=MINUTE_GRACE_SECONDS, frequent=True)
     hour, minute_of_hour = COLLECTOR_EOD
-    sched.add_job(
-        eod, CronTrigger(day_of_week="mon-fri", hour=hour, minute=minute_of_hour, timezone=tz), id="eod"
-    )
+    daily = CronTrigger(day_of_week="mon-fri", hour=hour, minute=minute_of_hour, timezone=tz)
+    sched.add("eod", eod, daily, grace=grace_until("eod", time(*COLLECTOR_EOD), COLLECTOR_LAST_START))
     return sched
 
 

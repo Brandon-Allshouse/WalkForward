@@ -4,6 +4,8 @@
 
 ## Pre-registration (written 2026-12-22 15:31:12 ET, before any return of these funds was computed here)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 26 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **Known when written.** Press reports: IBIT about +200% overnight against +40% held since January 2024, before costs; bitcoin 2018-2023 +9.3 bps a night and -2.9 in US hours. A 2026 paper finds no significant session rule.
 A fund selling exactly this started in April 2026. So the idea was chosen because it worked in these very years: only a wide margin would mean something. The owner allowed bitcoin ETFs for tests and paper on 2026-12-22.
 

@@ -39,6 +39,21 @@ def test_before_open_holidays_and_empty() -> None:
     assert len(after) == 390
 
 
+def test_since_leaves_out_earlier_bars_only() -> None:
+    open_, _ = CAL.open_close(DAY)
+    src = source()
+    live = LiveBars(src, CAL)
+    now = (open_ + pd.Timedelta(minutes=30, seconds=10)).to_pydatetime()
+    whole = live.session_bars(["SPY", "QQQ"], DAY, now)
+    assert src.requests[-1][1] == open_.to_pydatetime()  # default: the whole session, as the runner asks
+    since = open_ + pd.Timedelta(minutes=25)
+    part = live.session_bars(["SPY", "QQQ"], DAY, now, since=since)
+    assert len(part) == 10  # minutes 25-29 of both
+    pd.testing.assert_frame_equal(part, whole[whole.index.get_level_values("timestamp") >= since])
+    early = live.session_bars(["SPY", "QQQ"], DAY, now, since=open_ - pd.Timedelta(days=1))
+    pd.testing.assert_frame_equal(early, whole)
+
+
 def test_batches_symbols() -> None:
     src = source()
     _, close = CAL.open_close(DAY)

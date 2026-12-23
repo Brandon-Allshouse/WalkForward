@@ -5,6 +5,8 @@ Is something left if the option settles on the first session after the break, so
 
 ## Pre-registration (written 2026-12-22 17:11 ET, before any return of these rules was computed)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 105 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **Same signal, data and conventions as W3:** decide at the close before the last session ahead of a break of 3 or more calendar days, fill at that last session's close (usually Friday), end at the first close after the break.
 Sell at the bid, buy at the ask, $0.07 a contract a leg, 1 bp a side on shares; 2x doubles all of them.
 

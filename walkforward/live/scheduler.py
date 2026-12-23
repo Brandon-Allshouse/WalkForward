@@ -13,7 +13,10 @@ New York time, every job checking the trading calendar itself (holidays, half-da
     every 30 s              heartbeat file (Docker healthcheck)
 
 A job that raises is caught and alerted, one sleeve at a time: the other sleeves still get their turn, and the
-scheduler keeps running.
+scheduler keeps running. One worker runs every job, so a job can come up late: until when it may still start
+is `LAST_START`, and a job dropped because of that is alerted (`live/jobs.py`). So is, at startup, what
+today's session should have had by now: decision, orders, fill check, end of day (`check_missed_today`).
+Nothing is caught up automatically.
 """
 
 from __future__ import annotations
@@ -24,6 +27,7 @@ import logging
 import os
 import sys
 import threading
+import time as clock
 import traceback
 from collections.abc import Callable, Mapping
 from datetime import UTC, date, datetime, time, timedelta
@@ -32,8 +36,6 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
-from apscheduler.executors.pool import ThreadPoolExecutor
-from apscheduler.schedulers.blocking import BlockingScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
@@ -54,12 +56,13 @@ from walkforward.data.sources.alpaca import AlpacaBarSource
 from walkforward.engine.orders import Side
 from walkforward.features.ablation import journal
 from walkforward.live.brokers.alpaca_paper import AlpacaPaperBroker
-from walkforward.live.brokers.base import Broker
+from walkforward.live.brokers.base import Broker, OrderState
 from walkforward.live.champion import ChampionDesk
 from walkforward.live.guards import check_paper_environment
 from walkforward.live.inputs import EXTRA_SESSIONS, CacheData
+from walkforward.live.jobs import GRACE_SECONDS, ServiceScheduler, grace_until
 from walkforward.live.promotion import ChampionState
-from walkforward.live.runner import EQUITY_START_KEY, SleeveRunner
+from walkforward.live.runner import EQUITY_START_KEY, LAST_TICK_KEY, SleeveRunner
 from walkforward.live.shadow import check_parity, compare, historical_features, replay, save_result, summarize
 from walkforward.models.forward import ForwardModel
 from walkforward.monitoring.alerts import Alerter
@@ -72,6 +75,21 @@ from walkforward.secrets import Secrets
 log = logging.getLogger(__name__)
 
 BrokerFactory = Callable[[str, str], Broker]
+
+# When a delayed job may still start (New York time, same day). Orders: before Alpaca's 09:28 cutoff for the
+# opening auction. The evening jobs work on "today", so they must be done well before midnight.
+LAST_START = {"submit": time(9, 27), "decide": time(20, 0), "eod": time(20, 0), "review": time(20, 0)}
+DIGEST_GRACE_SECONDS = 3600  # Saturday morning, nothing depends on the minute
+MISSED = {
+    "decide": "No new orders for the next open. From 16:30 to 20:00 the same day it can be done by hand: "
+    "`docker compose run --rm cli paper decide`.",
+    "warm_up": "The intraday sleeves load their history at the first poll instead, which blocks the others.",
+    "submit": "The daily sleeves' orders were not sent for today's open.",
+    "fill_check": "Orders that did not fill at the open were not cancelled and may still fill.",
+    "eod": "Run it by hand: `docker compose run --rm cli paper eod --date <session>`.",
+    "review": "Run it by hand: `docker compose run --rm cli review daily --date <session>`.",
+    "intraday": "The intraday sleeves skipped at least one poll.",
+}
 
 
 def alpaca_paper(key: str, secret: str) -> Broker:
@@ -181,9 +199,116 @@ class PaperService:
         self.alerter.info("paper runner started", "\n".join(lines))
         self.heartbeat()
 
+    def _eod_file(self) -> Path:
+        return self.paper.state_dir / "end_of_day.json"
+
+    def _eod_done(self, session: date) -> bool:
+        try:
+            done: str = json.loads(self._eod_file().read_text(encoding="utf-8"))["session"]
+            return date.fromisoformat(done) >= session
+        except (OSError, ValueError, KeyError, TypeError):
+            pass  # no record yet, or one damaged by a crash: ask the sleeves' own logs
+        return all(
+            any(detail["session"] == session.isoformat() for _, _, detail in s.oms.events("eod"))
+            for s in self.sleeves
+            if s.cfg.start <= session
+        )
+
+    def _undecided(self, session: date) -> list[str]:
+        """Daily sleeves without a decision for `session` (halted and stopped ones don't decide, and one
+        that starts later has nothing to miss)."""
+        out = []
+        for s in self.daily():
+            if s.cfg.start > session or s.halted() or s.stop_file() is not None:
+                continue
+            if not self._decided(s, session):
+                out.append(s.cfg.name)
+        return out
+
+    def _decided(self, sleeve: SleeveRunner, session: date) -> bool:
+        last = sleeve.oms.get_value(LAST_TICK_KEY)
+        return last is not None and pd.Timestamp(last).tz_convert(self.tz).date() >= session
+
+    def _left_over(self, session: date, *, sent: bool) -> list[str]:
+        """Daily sleeves with orders of an earlier session that were never sent, or (`sent`) that were sent
+        and still work."""
+        out = []
+        for s in self.daily():
+            if s.halted() or s.stop_file() is not None:
+                continue
+            orders = [
+                o
+                for o in s.oms.orders(open_only=True)
+                if o.session < session and (o.state is not OrderState.NEW) is sent
+            ]
+            if orders:
+                out.append(f"{s.cfg.name} ({len(orders)})")
+        return out
+
+    def check_missed_today(self) -> None:
+        """At startup: alert if one of today's jobs should have run by now and didn't (the service was down).
+        Only an alert, and a check that fails is one too: it must not keep the service from starting."""
+        try:
+            self._check_missed_today()
+        except Exception as exc:
+            log.exception("check for missed jobs failed")
+            self.alerter.critical("check for missed jobs failed", f"{type(exc).__name__}: {exc}")
+
+    def _check_missed_today(self) -> None:
+        if not self.is_session():
+            return
+        session, now = self.today(), self.now().astimezone(self.tz).time()
+        if now >= self.paper.submit_time and (names := self._left_over(session, sent=False)):
+            self.alerter.critical(f"orders not sent for {session}", f"{', '.join(names)}. {MISSED['submit']}")
+        if now >= self.paper.fill_check_time and (names := self._left_over(session, sent=True)):
+            self.alerter.critical(
+                f"no fill check for {session}", f"{', '.join(names)}. {MISSED['fill_check']}"
+            )
+        if now >= self.paper.decision_time and (names := self._undecided(session)):
+            self.alerter.critical(
+                f"no decision for {session}",
+                f"{', '.join(names)}: the {self.paper.decision_time:%H:%M} job did not run or did not "
+                f"finish. {MISSED['decide']}",
+            )
+        if now >= self.paper.eod_time and not self._eod_done(session):
+            self.alerter.critical(
+                f"no end of day for {session}",
+                f"the {self.paper.eod_time:%H:%M} job did not run or did not finish. {MISSED['eod']}",
+            )
+
+    def missed_matters(self, job: str, due: datetime) -> bool:
+        """Is a missed run worth an alert? The heartbeat has the health check, and on a day without a session
+        (or, for the polls, outside its hours) the jobs do nothing anyway."""
+        if job == "heartbeat":
+            return False
+        if job == "digest":
+            return True
+        day = due.astimezone(self.tz).date()
+        if not self.calendar.is_session(day):
+            return False
+        open_, close = self.calendar.open_close(day)
+        return job != "intraday" or bool(open_ <= pd.Timestamp(due) < close)
+
     def decide(self) -> None:
         if self.is_session():
-            self._each("decide", self.daily(), lambda s: s.decide(self.today()))
+            session = self.today()  # one session for all sleeves
+            self._each("decide", self.daily(), lambda s: s.decide(session))
+
+    def decide_late(self) -> dict[str, bool]:
+        """Today's decision by hand, for the daily sleeves that missed it: name -> has it decided now?
+
+        Only from the end-of-day time, when the scheduled decision is over, to the job's own last start: a
+        decision needs its own session's close. A sleeve that has decided is left alone."""
+        session, now = self.today(), self.now().astimezone(self.tz).time()
+        first, last = self.paper.eod_time, LAST_START["decide"]
+        if not self.is_session() or not first <= now < last:
+            raise ValueError(
+                f"a late decision is possible on a trading day from {first:%H:%M} to {last:%H:%M} (New York)"
+            )
+        names = self._undecided(session)
+        missed = [s for s in self.daily() if s.cfg.name in names]
+        self._each("decide", missed, lambda s: s.decide(session))
+        return {s.cfg.name: self._decided(s, session) for s in missed}  # one may have been halted just now
 
     def warm_up(self) -> None:
         """Before the open: load each intraday sleeve's warm-up history, so the first poll is fast."""
@@ -369,7 +494,20 @@ class PaperService:
         if self.calendar.next_session(session).month != session.month:
             self._safe(partial(self._refresh_universe, session), "universe refresh")
             self._safe(partial(self._calibrate_costs, session), "cost calibration")
+        self._record_eod(session)
         return summary
+
+    def _record_eod(self, session: date) -> None:
+        """The latest finished end of day, for `check_missed_today` (an older one run by hand keeps it)."""
+        path = self._eod_file()
+        if path.exists() and self._eod_done(session):
+            return
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(
+            json.dumps({"session": session.isoformat(), "at": self.now().isoformat()}), encoding="utf-8"
+        )
+        tmp.replace(path)
 
     def _calibrate_costs(self, session: date) -> str:
         """Monthly re-fit (§3.3); from then on shadows and replays use the new table."""
@@ -416,12 +554,15 @@ class PaperService:
 
     def _safe(self, fn: Callable[[], str], what: str) -> str:
         self.heartbeat()  # the evening reports take longer than the heartbeat may be old
+        started = clock.perf_counter()
         try:
             return fn()
         except Exception as exc:  # one failing report must not stop the others
             self.alerter.warn(f"{what} failed", f"{type(exc).__name__}: {exc}")
             log.exception("%s failed", what)
             return f"{what}: failed ({type(exc).__name__})"
+        finally:
+            log.info("end of day, %s: %.1f s", what, clock.perf_counter() - started)
 
     def close(self) -> None:
         for s in self.sleeves:
@@ -485,17 +626,23 @@ def guarded(service: PaperService, name: str, fn: Callable[[], object]) -> Calla
     return job
 
 
-def build_scheduler(service: PaperService) -> BlockingScheduler:
+def build_scheduler(service: PaperService) -> ServiceScheduler:
     p = service.paper
     tz = p.timezone
     # One worker: jobs never overlap (each sleeve's order database and broker state are used by one job
     # at a time); a missed run is coalesced into the next.
-    sched = BlockingScheduler(timezone=tz, executors={"default": ThreadPoolExecutor(max_workers=1)})
+    sched = ServiceScheduler(
+        "paper", tz, service.alerter.critical, matters=service.missed_matters, advice=MISSED
+    )
 
     def cron(t: time) -> CronTrigger:
         return CronTrigger(day_of_week="mon-fri", hour=t.hour, minute=t.minute, timezone=tz)
 
     review = service.system.review
+    due = {"decide": p.decision_time, "submit": p.submit_time, "eod": p.eod_time, "review": review.run_at}
+    grace = {name: grace_until(name, due[name], last) for name, last in LAST_START.items()}
+    grace["digest"] = DIGEST_GRACE_SECONDS
+    digest = CronTrigger(day_of_week=review.digest_weekday, hour=review.digest_hour, timezone=tz)
     jobs: list[tuple[str, Callable[[], object], object]] = [
         ("decide", service.decide, cron(p.decision_time)),
         ("warm_up", service.warm_up, cron(p.warmup_time)),
@@ -503,25 +650,16 @@ def build_scheduler(service: PaperService) -> BlockingScheduler:
         ("fill_check", service.fill_check, cron(p.fill_check_time)),
         ("eod", service.end_of_day, cron(p.eod_time)),
         ("review", service.review, cron(review.run_at)),
-        (
-            "digest",
-            service.digest,
-            CronTrigger(
-                day_of_week=service.system.review.digest_weekday,
-                hour=service.system.review.digest_hour,
-                timezone=tz,
-            ),
-        ),
+        ("digest", service.digest, digest),
         ("intraday", service.intraday, IntervalTrigger(seconds=p.poll_seconds, timezone=tz)),
         ("heartbeat", service.heartbeat, IntervalTrigger(seconds=30, timezone=tz)),
     ]
     for name, fn, trigger in jobs:
-        sched.add_job(
+        sched.add(
+            name,
             guarded(service, name, fn),
             trigger,
-            id=name,
-            max_instances=1,
-            coalesce=True,
-            misfire_grace_time=120,
+            grace=grace.get(name, GRACE_SECONDS),
+            frequent=isinstance(trigger, IntervalTrigger),
         )
     return sched

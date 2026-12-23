@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
+import logging
 from datetime import UTC, date, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from apscheduler.executors.base import run_job
 from typer.testing import CliRunner
 
 from tests.features.test_market import ctx as market_ctx
@@ -15,8 +18,11 @@ from walkforward.cli import app
 from walkforward.config import load_system_config
 from walkforward.data import service
 from walkforward.features import base as _base  # noqa: F401  (registry import order)
+from walkforward.live.jobs import ServiceScheduler
 from walkforward.models import cli
 from walkforward.models.train import Trainer
+from walkforward.monitoring.alerts import Alerter, FileSink
+from walkforward.secrets import Secrets
 
 runner = CliRunner()
 
@@ -32,6 +38,7 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-unt
     monkeypatch.setattr(cli, "_system", lambda: system)
     monkeypatch.setattr(cli, "_context", lambda s: context)
     monkeypatch.setattr(cli, "_today", lambda: TODAY)
+    monkeypatch.setattr(cli, "_alerter", lambda s: Alerter(FileSink(tmp_path / "alerts.log")))
     monkeypatch.chdir(tmp_path)
     return system, context, tmp_path
 
@@ -186,7 +193,7 @@ def test_retrain_command(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type:
             started.append("ran")
             raise KeyboardInterrupt
 
-    monkeypatch.setattr(cli, "build_retrain_scheduler", lambda system, j, s, r, rc: Sched(j, s, r))
+    monkeypatch.setattr(cli, "build_retrain_scheduler", lambda system, j, s, r, rc, alert: Sched(j, s, r))
     monkeypatch.setattr(cli, "refresh_data", lambda rc, resolve, today: [f"refreshed {today}"])
     monkeypatch.setattr(
         cli, "snapshot_now", lambda system, today: SimpleNamespace(line=lambda: "snapshot ok")
@@ -242,3 +249,41 @@ def test_resolve_symbols_and_local_today(env, monkeypatch: pytest.MonkeyPatch) -
     assert closed == [True]
     today = cli._local_today(system)
     assert abs((today - datetime.now(UTC).date()).days) <= 1
+
+
+def test_failed_retrainer_jobs_are_alerted(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    *_, tmp_path = env
+
+    def broken(*args: object) -> list[str]:
+        raise RuntimeError("no space")
+
+    monkeypatch.setattr(cli, "retrain_once", broken)
+    monkeypatch.setattr(cli, "snapshot_now", broken)
+    lines = ["news refresh failed: TimeoutError: slow", "earnings ok"]
+    monkeypatch.setattr(cli, "refresh_data", lambda rc, resolve, today: lines)
+
+    def start(self: ServiceScheduler) -> None:
+        self._logger = logging.getLogger("apscheduler.test")
+        for job in self.get_jobs():
+            for event in run_job(job, "default", [datetime.now(UTC)], "apscheduler.test"):
+                self._dispatch_event(event)
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(ServiceScheduler, "start", start)
+    result = runner.invoke(app, ["retrain", "--scheduled", "--config", "b.yaml"])
+    assert result.exit_code == 0, result.output
+    assert "earnings ok" in result.output
+    sent = [json.loads(x) for x in (tmp_path / "alerts.log").read_text(encoding="utf-8").splitlines()]
+    assert [(a["title"], a["body"]) for a in sent] == [
+        ("retrainer job retrain failed", "RuntimeError: no space"),
+        ("retrainer job snapshot failed", "RuntimeError: no space"),
+        ("retrainer job data_refresh failed", "RuntimeError: news refresh failed: TimeoutError: slow"),
+    ]
+
+
+def test_the_alerter_writes_to_the_services_log(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(cli, "load_secrets", Secrets)
+    system = load_system_config(REPO / "configs" / "system.yaml")
+    alerter = cli._alerter(system)
+    assert alerter.remote == []
+    assert alerter.file_sink.path == system.paper.logs_dir / "alerts.log"

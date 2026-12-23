@@ -235,7 +235,7 @@ def test_models(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 def test_agent(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     at = page("agent", wf_root, monkeypatch, now=datetime.fromisoformat("2027-01-31T20:00:00+00:00"))
     assert not at.exception
-    assert [m.value for m in at.metric] == ["$0.15", "$80.00", "0.2%"]
+    assert [m.value for m in at.metric] == ["$0.15", "$150.00", "0.1%"]
     assert len(at.dataframe[0].value) == 2
     (wf_root / "experiments" / "registry.db").unlink()
     assert [i.value for i in page("agent", wf_root, monkeypatch).info] == ["No agent runs yet."]
@@ -278,6 +278,9 @@ def test_champions(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     board = at.dataframe[0].value
     assert board["challenger"].tolist() == [
         "overnight_shadow",
+        "reversal_volrank80_shadow",
+        "month_end_switch_shadow",
+        "weakest_funds_shadow",
         "ridge_15m_lean_shadow",
         "ridge_30m_lean_shadow",
     ]

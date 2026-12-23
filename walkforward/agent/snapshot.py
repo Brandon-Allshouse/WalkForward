@@ -1,56 +1,96 @@
 """The research agent's data: everything in `data/` cut at the research cutoff (SPEC §9.4).
 
-The agent container mounts only `data/research/`, so it cannot see the holdout (the last
+The agent's container mounts only `data/research/` of the data, so its data has no holdout (the last
 `evaluator.research_cutoff_months`) or anything forward. This module materializes that folder
-from the main data folder, nightly, including derived artifacts:
+from the main data folder, nightly. Two rules hold for every file it writes:
 
-    bars/<feed>/<timeframe>/symbol=<S>/<period>.parquet   sessions <= cutoff
-    manifest.sqlite                                        partitions (hashes of the copies) and
-                                                           coverage clipped at the cutoff
-    actions/actions.parquet                                ex_date <= cutoff
-    universe/universe.parquet                              decision and effective date <= cutoff
-    reference/sp500_changes.parquet                        date <= cutoff
-    reference/alpaca_assets, symbol_directory              copied as they are: current listings,
-                                                           no dates to cut by (names and flags only)
-    features/<set>-<hash>/                                 stores built through the cutoff at most
-                                                           (later ones are left out); a label that
-                                                           ends after the cutoff is blanked
+1. No row is dated after the cutoff.
+2. Which rows and files exist follows from the rows up to the cutoff too, not from what is in the main
+   folder today. A symbol is *known* if it was a member of the top-100 universe or of a broad band by the
+   cutoff, or is a fund (the core ETFs and the ETFs with SIP minute bars). Nothing is kept for others.
+
+    bars/sip/1Day/                 known symbols, sessions <= cutoff
+    bars/<other feeds, frames>/    funds, and top-100 members since the feed's minute bars begin (they are
+                                   fetched for current members too, so an old member's files would tell
+                                   that it came back after the cutoff)
+    manifest.sqlite                partitions (hashes of the copies) and coverage of what is kept
+    actions/actions.parquet        known symbols, ex_date <= cutoff
+    universe/universe.parquet      decision and effective date <= cutoff
+    universe/us_broad/<band>       the same
+    universe/us_broad/endings      lives that ended more than `gap_sessions` before the cutoff: a later one
+                                   may only be halted, and its cause may rest on later filings
+    universe/us_broad/inherited_actions, action_fixes      known symbols, ex_date <= cutoff
+    earnings*/tickers              known symbols, valid from <= cutoff; an end that was not certain by the
+                                   cutoff, today's company name and how and when the row was found are blanked
+    earnings*/filings              companies in `tickers`, available and tradable <= cutoff; when we fetched
+                                   them (`first_seen_at`) is blanked
+    insiders/purchases             made and known <= cutoff, all issuers, tickers as filed
+    reference/sp500_changes        date <= cutoff, without the reasons (edited later)
+    features/<set>-<hash>/         stores built through the cutoff at most, rows of known symbols; a label
+                                   that ends after the cutoff is blanked
+
+Left out: the listings `reference/alpaca_assets` and `symbol_directory`. They are today's: a member missing
+from them disappeared after the cutoff.
+
+Later names: the vendor files a company's bars under its latest ticker, so a member renamed after the cutoff
+stands in the tables under a name nobody knew. Its rows go back to the ticker of their day, from the
+universe's `renames` and the name changes in the corporate actions (one filed under the later ticker only
+counts if no archived directory shows that ticker by the cutoff); rows that cannot be are dropped and
+counted (`SnapshotReport.unmapped`).
+
+What the source has already lost cannot be restored here: a company whose ticker another one took over after
+the cutoff has no bars under it, so it is missing. Band membership was also decided with listings seen
+later (security type, share classes).
 
 Incremental: a minute-bar month wholly before the cutoff is copied once (and again only if its
 hash changes); the cutoff's own month and the daily files are rewritten truncated. A feature store
-is copied again only when it is rebuilt. `context/` (the weekly digest) is left
-alone: other jobs write it.
+is copied again only when it is rebuilt. Whatever the current rules leave out is removed from the folders
+this module writes, files of earlier snapshots included; so is a feature store the agent built itself that
+holds other symbols or later rows. `context/` (the weekly digest) is left alone: other jobs write it.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 import shutil
 import sqlite3
 import time
+from collections.abc import Collection
+from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from functools import cached_property
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
+import pyarrow as pa  # type: ignore[import-untyped]
+import pyarrow.parquet as pq  # type: ignore[import-untyped]
 
 from walkforward.config import SystemConfig
 from walkforward.data.bars import NY
+from walkforward.data.broad_universe import MembershipConfig, load_broad_config, traded
+from walkforward.data.calendar import MarketCalendar
 from walkforward.data.manifest import Manifest, Partition, file_sha256
+from walkforward.data.sources.listings import read_directories
 from walkforward.research.splits import research_cutoff
 
 LABEL_PREFIX = "label_"
 LABEL_END_PREFIX = "label_end_"
 LABEL_TB_PREFIX = "label_tb_"
-# Dated tables and the column each is cut by.
-TABLES: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("actions/actions.parquet", ("ex_date",)),
-    ("universe/universe.parquet", ("decision_date", "effective_date")),
-    ("reference/sp500_changes.parquet", ("date",)),
-)
-# Undated reference tables, copied whole (with any `.meta.json` beside them).
-UNDATED: tuple[str, ...] = ("reference/alpaca_assets.parquet", "reference/symbol_directory.parquet")
+BANDS = ("large", "mid", "small")
+UNIVERSE = "universe/universe.parquet"
+BROAD = "universe/us_broad"
+MEMBER_DATES = ("decision_date", "effective_date")
+FILING_DATES = ("filing_date", "available_at", "tradable_session")
+PURCHASES = "insiders/purchases.parquet"
+PURCHASE_DATES = ("event_date", "knowledge_date")
+RANKED_ON = "sip/1Day"  # the bars that universes are built from: cached for every candidate
+FUND_MINUTES = "sip/1Min"
+MANAGED = ("bars", "actions", "universe", "reference", "earnings", "earnings_broad", "insiders")
+PANEL_BATCH = 200_000  # rows of a feature panel held in memory at a time
 STORE_MANIFEST = "manifest.json"
 
 
@@ -64,6 +104,9 @@ class SnapshotReport:
     tables: int = 0
     feature_sets: list[str] = field(default_factory=list)
     left_out: list[str] = field(default_factory=list)  # feature stores built past the cutoff
+    renamed: int = 0  # member rows moved from a later ticker to the one of their day
+    unmapped: int = 0  # member rows under a later ticker with no earlier one to go to: dropped
+    removed: int = 0  # files of earlier snapshots that are now left out
     seconds: float = 0.0
 
     def line(self) -> str:
@@ -72,12 +115,27 @@ class SnapshotReport:
             f"{self.truncated} truncated, {self.unchanged} unchanged, {self.skipped} after the cutoff; "
             f"{self.tables} tables; feature sets rewritten: {', '.join(self.feature_sets) or 'none'}"
             + (f"; left out (built past the cutoff): {', '.join(self.left_out)}" if self.left_out else "")
-            + f" ({self.seconds:.0f} s)"
+            + f"; {self.renamed} member rows moved off later tickers, {self.unmapped} dropped; "
+            f"{self.removed} old files removed ({self.seconds:.0f} s)"
         )
 
 
 def _sessions(timestamps: pd.DatetimeIndex) -> pd.Index:
     return pd.Index(timestamps.tz_convert(NY).date, dtype=object)
+
+
+def _days(values: pd.Series) -> pd.Series:
+    """Dates or times as UTC days (missing ones as NaT, which no comparison lets through)."""
+    return pd.to_datetime(values, utc=True).dt.tz_localize(None).dt.normalize()
+
+
+def _cut(table: pd.DataFrame, columns: tuple[str, ...], cutoff: date) -> pd.DataFrame:
+    """The rows whose dates are all known and not later. Times count by their UTC date, so an evening filing
+    on the cutoff day is left out."""
+    keep = pd.Series(True, index=table.index)
+    for col in columns:
+        keep &= _days(table[col]) <= pd.Timestamp(cutoff)
+    return table[keep.to_numpy()]
 
 
 def _first_instant_after(cutoff: date) -> pd.Timestamp:
@@ -135,108 +193,438 @@ def cut_features(frame: pd.DataFrame, cutoff: date) -> pd.DataFrame:
     return out
 
 
-class ResearchSnapshot:
-    """Materialize `dest` (data/research) from `src` (data) as of `cutoff`."""
+@dataclass(frozen=True)
+class Span:
+    """A ticker that carried a company over `[start, end]`."""
 
-    def __init__(self, src: Path, dest: Path, cutoff: date) -> None:
+    symbol: str
+    start: date
+    end: date
+
+
+class ResearchSnapshot:
+    """Materialize `dest` (data/research) from `src` (data) as of `cutoff`.
+
+    `core`: the core ETFs. `gap_sessions`: a ticker without trades for longer has ended (the broad
+    universe's `max_gap_sessions`).
+    """
+
+    def __init__(
+        self,
+        src: Path,
+        dest: Path,
+        cutoff: date,
+        *,
+        core: Collection[str] = (),
+        gap_sessions: int = MembershipConfig().max_gap_sessions,
+    ) -> None:
         if dest.resolve() == src.resolve():
             raise ValueError("the research snapshot must not be written over the main data folder")
         self.src = src
         self.dest = dest
         self.cutoff = cutoff
+        self.funds = set(core)
+        self.gap_sessions = gap_sessions
+        self.top: set[str] = set()  # ever in the top-100 universe
+        self.minute_members: dict[str, date] = {}  # its members -> the last month they were in it
+        self.broad: set[str] = set()  # ever in a band
+        self.later: dict[str, list[Span]] = {}  # later ticker -> the company's earlier ones
+        self.moved: dict[str, tuple[str, date]] = {}  # earlier ticker in use -> (later one, last day)
+        self.written: set[Path] = set()
+
+    @property
+    def known(self) -> set[str]:
+        return self.top | self.broad | self.funds
 
     def run(self) -> SnapshotReport:
         started = time.perf_counter()
+        self._check_folders()
         report = SnapshotReport(self.cutoff)
         self.dest.mkdir(parents=True, exist_ok=True)
-        self._bars(report)
+        self._funds()
+        self._members(report)
         self._tables(report)
+        self._bars(report)
         self._features(report)
+        self._sweep(report)
         (self.dest / "SNAPSHOT.json").write_text(
             json.dumps({"cutoff": self.cutoff.isoformat()}, indent=2), encoding="utf-8"
         )
         report.seconds = time.perf_counter() - started
         return report
 
+    def _check_folders(self) -> None:
+        """This module deletes what it did not write: never by a missing source, never through a link."""
+        if not (self.src / "manifest.sqlite").exists():
+            raise FileNotFoundError(f"no manifest in {self.src}: the snapshot stays as it is")
+        if (self.dest / UNIVERSE).exists() and not (self.src / UNIVERSE).exists():
+            raise FileNotFoundError(f"no {UNIVERSE} in {self.src}: the snapshot stays as it is")
+        for name in (*MANAGED, "features"):
+            if (self.dest / name).resolve() != self.dest.resolve() / name:
+                raise ValueError(f"{self.dest / name} is a link: the snapshot would change files elsewhere")
+
+    # ---------------------------------------------------------------- files
+    def _read(self, rel: str) -> pd.DataFrame | None:
+        path = self.src / rel
+        return pd.read_parquet(path) if path.exists() else None
+
+    def _put(self, table: pd.DataFrame, rel: str | Path) -> Path:
+        path = self.dest / rel
+        _write(table, path)
+        self.written.add(path)
+        return path
+
+    def _put_table(self, table: pd.DataFrame, rel: str, report: SnapshotReport) -> None:
+        self._put(table, rel)
+        report.tables += 1
+
+    def _sweep(self, report: SnapshotReport) -> None:
+        """Remove what this run did not write from the folders it manages (a stale file keeps the leak)."""
+        for name in MANAGED:
+            for folder, _, files in os.walk(self.dest / name, topdown=False):
+                for file in files:
+                    path = Path(folder) / file
+                    if path not in self.written:
+                        path.unlink()
+                        report.removed += 1
+                if not any(Path(folder).iterdir()):
+                    Path(folder).rmdir()
+
+    # ---------------------------------------------------------------- who was known
+    def _funds(self) -> None:
+        """The core ETFs, and the ETFs whose SIP minute bars were fetched for research."""
+        directory = self._read("reference/symbol_directory.parquet")
+        if directory is not None:
+            etfs = set(directory.loc[directory["etf"], "symbol"])
+            fetched = {p.symbol for p in Manifest(self.src / "manifest.sqlite").partitions(FUND_MINUTES)}
+            self.funds |= etfs & fetched
+
+    def _members(self, report: SnapshotReport) -> None:
+        """The membership tables, under the tickers of their day, and the symbols known from them."""
+        tables = {}
+        for rel in (UNIVERSE, *(f"{BROAD}/{band}.parquet" for band in BANDS)):
+            table = self._read(rel)
+            if table is not None:
+                tables[rel] = _cut(table, MEMBER_DATES, self.cutoff)
+        self._find_later_names({s for t in tables.values() for s in t["symbol"]})
+        for rel, rows in tables.items():
+            table = self._as_named_then(rows, report)
+            self._put_table(table, rel, report)
+            if rel == UNIVERSE:
+                self.top = set(table["symbol"])
+                last = table.groupby("symbol")["effective_date"].max()
+                self.minute_members = {str(s): d for s, d in last.items()}
+            else:
+                self.broad |= set(table["symbol"])
+
+    def _find_later_names(self, members: set[str]) -> None:
+        """Members' tickers adopted after the cutoff, with the tickers their companies had before."""
+        pairs: dict[tuple[str, str], date | None] = {}  # (old, new) -> the change's date, if filed
+        renames = self._read(f"{BROAD}/renames.parquet")
+        spans: dict[str, list[Span]] = {}
+        if renames is not None:
+            for old, new, start, end in renames[["dropped", "kept", "start", "end"]].itertuples(index=False):
+                spans.setdefault(new, []).append(Span(old, start, end))
+                if end > self.cutoff:
+                    pairs[old, new] = pairs[new, old] = None  # on a tie the build keeps either name
+        nameless: set[str] = set()  # later tickers whose change does not say what they replaced
+        actions = self._read("actions/actions.parquet")
+        if actions is not None:
+            late = actions[
+                actions["detail"].astype(str).str.startswith("name_change")
+                & (_days(actions["ex_date"]) > pd.Timestamp(self.cutoff))
+            ]
+            for _, both in late.groupby("id"):  # both tickers of a change share its ID
+                names = sorted(set(both["symbol"]))
+                day = both["ex_date"].iloc[0]
+                if len(names) == 2:
+                    pairs[names[0], names[1]] = pairs[names[1], names[0]] = day
+                elif names[0] in members and self._unlisted(names[0]):
+                    before = self._as_filed(names[0])
+                    nameless.add(names[0])
+                    if before is not None:
+                        pairs[before, names[0]] = day
+        for (old, new), day in sorted(pairs.items(), key=lambda kv: kv[0]):
+            if new not in members or not self._took_over(old, new, day):
+                continue
+            earlier = self.later.setdefault(new, list(spans.get(new, [])))
+            if old not in {s.symbol for s in earlier}:
+                own = self._traded_days(old)
+                known = own[own <= self.cutoff]
+                earlier.append(Span(old, known[0] if len(known) else date.min, date.max))
+        for new in nameless:
+            self.later.setdefault(new, [])  # no earlier ticker found: its rows are dropped
+
+    @cached_property
+    def _listed(self) -> set[str]:
+        """Every ticker in the archived symbol directories up to the cutoff."""
+        copies = read_directories(self.src / BROAD / "directories")
+        return {str(s) for day, copy in copies if day <= self.cutoff for s in copy["symbol"]}
+
+    def _unlisted(self, symbol: str) -> bool:
+        """Is there no trace of the ticker by the cutoff? (Most changes with one ticker keep it: a new
+        CUSIP or a new country of incorporation.)"""
+        return bool(self._listed) and symbol not in self._listed
+
+    def _as_filed(self, symbol: str) -> str | None:
+        """The ticker the company's insiders last filed under by the cutoff."""
+        tickers, purchases = self._read("earnings_broad/tickers.parquet"), self._read(PURCHASES)
+        if tickers is None or purchases is None:
+            return None
+        ciks = set(tickers.loc[tickers["ticker"] == symbol, "cik"])
+        filed = _cut(purchases[purchases["issuer_cik"].isin(ciks)], PURCHASE_DATES, self.cutoff)
+        filed = filed[filed["ticker"].notna() & (filed["ticker"] != symbol)]
+        return None if filed.empty else str(filed.sort_values("knowledge_date")["ticker"].iloc[-1])
+
+    def _daily(self, symbol: str) -> pd.DataFrame:
+        path = self.src / "bars" / RANKED_ON / f"symbol={symbol}" / "all.parquet"
+        if not path.exists():
+            return pd.DataFrame({"close": [], "volume": []}, index=pd.Index([], dtype=object))
+        bars = traded(pd.read_parquet(path))[["close", "volume"]]
+        return bars.set_axis(_sessions(pd.DatetimeIndex(bars.index.get_level_values("timestamp"))))
+
+    def _traded_days(self, symbol: str) -> pd.Index:
+        return self._daily(symbol).index
+
+    def _took_over(self, old: str, new: str, day: date | None) -> bool:
+        """Did `new` replace `old` after the cutoff? Both carried the same bars at the cutoff, and `old`
+        stopped first. (ADEA and XPER shared bars until a spin-off, long before: no.) If the vendor dropped
+        the old ticker's bars, a change filed on `day` while `new` was trading is enough."""
+        a, b = self._daily(old), self._daily(new)
+        if b.empty:
+            return True  # nothing to compare: the table's word
+        before = a[a.index <= self.cutoff]
+        if before.empty:
+            return day is not None and bool(b.index[0] <= self.cutoff and b.index[-1] >= day)
+        now = b[b.index <= self.cutoff].tail(1)
+        return bool(a.index[-1] < b.index[-1] and before.tail(1).equals(now))
+
+    def _as_named_then(self, table: pd.DataFrame, report: SnapshotReport) -> pd.DataFrame:
+        """Member rows with later tickers replaced by the one in use on the decision date."""
+        late = table["symbol"].isin(set(self.later))
+        if not late.any():
+            return table
+        table = table.copy()
+        drop = []
+        rows = table.loc[late, ["symbol", "decision_date"]].itertuples(name=None)
+        for index, new, day in rows:
+            # each ticker's bars reach back over the earlier ones: the first to stop was in use
+            then = [s for s in self.later[new] if s.start <= day <= s.end]
+            if not then:
+                drop.append(index)
+                continue
+            span = min(then, key=lambda s: s.end)
+            table.at[index, "symbol"] = span.symbol
+            if "life_start" in table and span.start > date.min:
+                table.at[index, "life_start"] = span.start
+            self.moved[span.symbol] = (new, span.end)
+        report.renamed += int(late.sum()) - len(drop)
+        report.unmapped += len(drop)
+        return table.drop(index=drop)
+
     # ---------------------------------------------------------------- bars
+    def _wanted(self, dataset: str, src: Manifest) -> set[str]:
+        """The symbols a dataset may hold."""
+        if dataset in (RANKED_ON, "actions"):
+            return self.known
+        feed = dataset.split("/", maxsplit=1)[0]
+        months = [
+            p.period for d in src.datasets() if d.startswith(f"{feed}/") for p in src.partitions(d)
+            if p.period != "all"
+        ]  # fmt: skip
+        first = date.fromisoformat(f"{min(months)}-01") if months else date.min
+        return self.funds | {s for s, last in self.minute_members.items() if last >= first}
+
     def _bars(self, report: SnapshotReport) -> None:
         src_manifest = Manifest(self.src / "manifest.sqlite")
         dest_manifest = Manifest(self.dest / "manifest.sqlite")
-        cutoff_period = f"{self.cutoff.year:04d}-{self.cutoff.month:02d}"
+        kept: set[tuple[str, str, str]] = set()
+        coverage: list[tuple[str, str, str, str]] = []
         for dataset in src_manifest.datasets():
             have = {(p.symbol, p.period): p.sha256 for p in dest_manifest.partitions(dataset)}
+            parts: dict[str, list[Partition]] = {}
             for part in src_manifest.partitions(dataset):
-                rel = Path("bars") / dataset / f"symbol={part.symbol}" / f"{part.period}.parquet"
-                src, dest = self.src / rel, self.dest / rel
-                if not src.exists():
-                    continue
-                if part.period != "all" and part.period > cutoff_period:
-                    report.skipped += 1
-                    dest.unlink(missing_ok=True)
-                    self._forget(dataset, part)
-                    continue
-                if part.period != "all" and part.period < cutoff_period:
-                    if have.get((part.symbol, part.period)) == part.sha256 and dest.exists():
-                        report.unchanged += 1
-                        continue
-                    _copy(src, dest)
-                    rows = part.rows
-                    report.copied += 1
-                else:  # the cutoff's month, or a daily file spanning all years
-                    bars = pd.read_parquet(src)
-                    keep = (
-                        _sessions(pd.DatetimeIndex(bars.index.get_level_values("timestamp"))) <= self.cutoff
-                    )
-                    _write(bars[keep], dest)
-                    rows = int(keep.sum())
-                    report.truncated += 1
-                dest_manifest.record_partition(
-                    Partition(dataset, part.symbol, part.period, file_sha256(dest), rows, dest.stat().st_size)
+                parts.setdefault(part.symbol, []).append(part)
+            wanted = self._wanted(dataset, src_manifest)
+            for symbol in sorted(wanted):
+                source, until = self._source(dataset, symbol, parts)
+                for part in parts.get(source, []):
+                    done = self._partition(dataset, symbol, part, until, have, report)
+                    if done is not None:
+                        kept.add((dataset, symbol, part.period))
+                        if done != have.get((symbol, part.period)):
+                            path = self.dest / self._rel(dataset, symbol, part.period)
+                            rows = pq.read_metadata(path).num_rows
+                            dest_manifest.record_partition(
+                                Partition(dataset, symbol, part.period, done, rows, path.stat().st_size)
+                            )
+                for start, end in src_manifest.coverage(dataset, source):
+                    if start <= self.cutoff:
+                        last = min(end, self.cutoff)
+                        coverage.append((dataset, symbol, start.isoformat(), last.isoformat()))
+            report.skipped += sum(len(p) for s, p in parts.items() if s not in wanted)
+        self._rewrite_manifest(kept, coverage)
+
+    @staticmethod
+    def _rel(dataset: str, symbol: str, period: str) -> Path:
+        return Path("bars") / dataset / f"symbol={symbol}" / f"{period}.parquet"
+
+    def _source(self, dataset: str, symbol: str, parts: dict[str, list[Partition]]) -> tuple[str, date]:
+        """Whose files hold a symbol's bars, and until when: its own, else those of the later ticker."""
+        if symbol not in self.moved:
+            return symbol, self.cutoff
+        month = f"{self.cutoff:%Y-%m}"
+        if dataset == RANKED_ON:
+            days = self._traded_days(symbol)
+            own = bool(len(days)) and days[0] <= self.cutoff
+        else:
+            own = any(p.period == "all" or p.period <= month for p in parts.get(symbol, []))
+        later, end = self.moved[symbol]
+        return (symbol, self.cutoff) if own else (later, min(end, self.cutoff))
+
+    def _partition(
+        self,
+        dataset: str,
+        symbol: str,
+        part: Partition,
+        until: date,
+        have: dict[tuple[str, str], str],
+        report: SnapshotReport,
+    ) -> str | None:
+        """Bring one file up to date; its hash, or None if nothing of it may be seen."""
+        src = self.src / self._rel(dataset, part.symbol, part.period)
+        rel = self._rel(dataset, symbol, part.period)
+        dest = self.dest / rel
+        month = f"{until:%Y-%m}"
+        if not src.exists():
+            return None
+        if part.period != "all" and part.period > month:
+            report.skipped += 1
+            return None
+        if part.period != "all" and part.period < month and part.symbol == symbol:
+            self.written.add(dest)
+            if have.get((symbol, part.period)) == part.sha256 and dest.exists():
+                report.unchanged += 1
+            else:
+                _copy(src, dest)
+                report.copied += 1
+            return part.sha256
+        # the cutoff's month, a daily file spanning all years, or bars filed under a later ticker
+        bars = pd.read_parquet(src)
+        keep = _sessions(pd.DatetimeIndex(bars.index.get_level_values("timestamp"))) <= until
+        if part.period == "all" and keep.any():
+            # the vendor fills the time between two uses of a ticker with empty bars: they tell of the next
+            real = np.flatnonzero(keep & (bars["volume"] > 0).to_numpy())
+            keep &= np.arange(len(bars)) <= (real[-1] if len(real) else -1)
+        if not keep.any():
+            return None
+        bars = bars[keep]
+        if part.symbol != symbol:
+            bars = bars.rename(index={part.symbol: symbol}, level="symbol")
+        self._put(bars, rel)
+        report.truncated += 1
+        return file_sha256(dest)
+
+    def _rewrite_manifest(
+        self, kept: set[tuple[str, str, str]], coverage: list[tuple[str, str, str, str]]
+    ) -> None:
+        """Only the kept partitions, and the source's coverage clipped at the cutoff."""
+        with closing(sqlite3.connect(self.dest / "manifest.sqlite")) as con:
+            with con:
+                listed = set(con.execute("SELECT dataset, symbol, period FROM partitions"))
+                con.executemany(
+                    "DELETE FROM partitions WHERE dataset=? AND symbol=? AND period=?", sorted(listed - kept)
                 )
-            self._coverage(src_manifest, dataset)
-
-    def _forget(self, dataset: str, part: Partition) -> None:
-        with sqlite3.connect(self.dest / "manifest.sqlite") as con:
-            con.execute(
-                "DELETE FROM partitions WHERE dataset=? AND symbol=? AND period=?",
-                (dataset, part.symbol, part.period),
-            )
-
-    def _coverage(self, src_manifest: Manifest, dataset: str) -> None:
-        """The source's coverage, clipped at the cutoff (what the copies actually hold)."""
-        rows = []
-        for symbol in {p.symbol for p in src_manifest.partitions(dataset)}:
-            for start, end in src_manifest.coverage(dataset, symbol):
-                if start <= self.cutoff:
-                    rows.append((dataset, symbol, start.isoformat(), min(end, self.cutoff).isoformat()))
-        with sqlite3.connect(self.dest / "manifest.sqlite") as con:
-            con.execute("DELETE FROM coverage WHERE dataset=?", (dataset,))
-            con.executemany("INSERT INTO coverage VALUES (?,?,?,?)", rows)
+                con.execute("DELETE FROM coverage")
+                con.executemany("INSERT INTO coverage VALUES (?,?,?,?)", coverage)
+            con.execute("VACUUM")  # deleted rows stay readable in the file until it is rebuilt
 
     # ---------------------------------------------------------------- tables
     def _tables(self, report: SnapshotReport) -> None:
-        for rel, columns in TABLES:
-            src = self.src / rel
-            if not src.exists():
-                continue
-            table = pd.read_parquet(src)
-            keep = pd.Series(True, index=table.index)
-            for col in columns:
-                keep &= pd.to_datetime(table[col]).dt.date <= self.cutoff
-            _write(table[keep.to_numpy()], self.dest / rel)
-            report.tables += 1
-        for rel in UNDATED:
-            for src in (self.src / rel, (self.src / rel).with_suffix(".meta.json")):
-                if src.exists():
-                    _copy(src, self.dest / src.relative_to(self.src))
-            report.tables += int((self.src / rel).exists())
+        for rel, known in (
+            ("actions/actions.parquet", self.known),
+            (f"{BROAD}/inherited_actions.parquet", self.broad),
+            (f"{BROAD}/action_fixes.parquet", self.broad),
+        ):
+            table = self._read(rel)
+            if table is not None:
+                table = _cut(table, ("ex_date",), self.cutoff)
+                self._put_table(table[table["symbol"].isin(known)], rel, report)
+        self._endings(report)
+        for store, known in (("earnings", self.top), ("earnings_broad", self.broad)):
+            self._earnings(store, known, report)
+        purchases = self._read(PURCHASES)
+        if purchases is not None:
+            self._put_table(_cut(purchases, PURCHASE_DATES, self.cutoff), PURCHASES, report)
+        changes = self._read("reference/sp500_changes.parquet")
+        if changes is not None:
+            changes = _cut(changes, ("date",), self.cutoff).assign(reason="")
+            self._put_table(changes, "reference/sp500_changes.parquet", report)
+
+    @cached_property
+    def _settled(self) -> date:
+        """A ticker that last traded before this day was over on the cutoff; a later one may be halted."""
+        calendar = MarketCalendar()
+        last = calendar.previous_session(self.cutoff + timedelta(days=1))
+        return calendar.offset_sessions(last, -self.gap_sessions)
+
+    def _endings(self, report: SnapshotReport) -> None:
+        """The lives that were over on the cutoff, as the build would have judged it then."""
+        rel = f"{BROAD}/endings.parquet"
+        table = self._read(rel)
+        if table is None:
+            return
+        limit = self._settled
+        over = _days(table["last_session"]) < pd.Timestamp(limit)
+        table = table[over & table["symbol"].isin(self.broad)]
+        # a member put back under a ticker its company gave up before the cutoff needs that ticker's end
+        there = set(zip(table["symbol"], table["last_session"], strict=True))
+        rows = [
+            {"symbol": s, "last_session": end, "cause": "rename", "loss": 0.0}
+            for s, (_, end) in sorted(self.moved.items())
+            if s in self.broad and end < limit and (s, end) not in there
+        ]
+        if rows:
+            table = pd.concat([table, pd.DataFrame(rows)], ignore_index=True)
+            table = table.sort_values(["symbol", "last_session"], ignore_index=True)
+        self._put_table(table, rel, report)
+
+    def _earnings(self, store: str, known: set[str], report: SnapshotReport) -> None:
+        """The companies of the known tickers, and those companies' filings."""
+        tickers = self._read(f"{store}/tickers.parquet")
+        if tickers is None:
+            return
+        extra = []
+        for symbol, (later, end) in sorted(self.moved.items()):
+            if symbol in known and symbol not in set(tickers["ticker"]):
+                rows = tickers[tickers["ticker"] == later].assign(ticker=symbol)
+                if end <= self.cutoff:
+                    rows["valid_to"] = end
+                extra.append(rows)
+        tickers = pd.concat([tickers, *extra], ignore_index=True) if extra else tickers
+        starts, ends = (_days(tickers[c]) for c in ("valid_from", "valid_to"))
+        cutoff = pd.Timestamp(self.cutoff)
+        began = starts.isna() | (starts <= cutoff)
+        # a recent end is known only if another company has the ticker since
+        since = starts[began].groupby(tickers["ticker"]).max().reindex(tickers["ticker"]).to_numpy()
+        ended = (ends < pd.Timestamp(self._settled)) | ((ends <= cutoff) & (ends < since))
+        tickers["valid_to"] = tickers["valid_to"].where(ended, None)
+        tickers = tickers[began & tickers["ticker"].isin(known)].assign(name="", source="", resolved_at="")
+        self._put_table(
+            tickers.sort_values(["ticker", "cik"], ignore_index=True), f"{store}/tickers.parquet", report
+        )
+        filings = self._read(f"{store}/filings.parquet")
+        if filings is not None:
+            filings = _cut(filings, FILING_DATES, self.cutoff)
+            filings = filings[filings["cik"].isin(set(tickers["cik"]))].copy()
+            filings["first_seen_at"] = pd.Series(pd.NaT, index=filings.index, dtype="datetime64[ns, UTC]")
+            self._put_table(filings, f"{store}/filings.parquet", report)
 
     # ---------------------------------------------------------------- feature stores
     def _features(self, report: SnapshotReport) -> None:
         root = self.src / "features"
-        if not root.exists():
-            return
-        for store in sorted(p for p in root.iterdir() if (p / STORE_MANIFEST).exists()):
+        stores = sorted(p for p in root.iterdir() if (p / STORE_MANIFEST).exists()) if root.exists() else []
+        for store in stores:
             manifest = json.loads((store / STORE_MANIFEST).read_text(encoding="utf-8"))
             dest = self.dest / "features" / store.name
             if date.fromisoformat(str(manifest["end"])) > self.cutoff:
@@ -244,10 +632,32 @@ class ResearchSnapshot:
                 # rows, so even cut rows would hint at it. The agent rebuilds it from cut bars.
                 report.left_out.append(store.name)
                 continue
-            if self._store_current(manifest, dest):
+            if self._store_current(manifest, dest) and self._store_symbols(dest) == (
+                self._store_symbols(store) & self.known
+            ):
                 continue
             self._cut_store(store, dest, manifest)
             report.feature_sets.append(store.name)
+        self._stale_stores({s.name for s in stores} - set(report.left_out), report)
+
+    def _stale_stores(self, copied: set[str], report: SnapshotReport) -> None:
+        """Remove copies whose source is gone or left out, and stores the agent built from data that a
+        snapshot no longer holds. The agent's other stores stay."""
+        root = self.dest / "features"
+        for store in sorted(p for p in root.iterdir() if p.is_dir()) if root.exists() else []:
+            path = store / STORE_MANIFEST
+            if store.name in copied or not path.exists():
+                continue
+            manifest = json.loads(path.read_text(encoding="utf-8"))
+            ours = "snapshot_cutoff" in manifest
+            late = date.fromisoformat(str(manifest["end"])) > self.cutoff
+            if ours or late or not self._store_symbols(store) <= self.known:
+                report.removed += sum(p.is_file() for p in store.rglob("*"))
+                shutil.rmtree(store)
+
+    @staticmethod
+    def _store_symbols(store: Path) -> set[str]:
+        return {p.stem for p in (store / "symbols").glob("*.parquet")}
 
     @staticmethod
     def _store_current(manifest: dict[str, object], dest: Path) -> bool:
@@ -258,20 +668,33 @@ class ResearchSnapshot:
         done = json.loads(path.read_text(encoding="utf-8"))
         return bool(done.get("source_built_at") == manifest.get("built_at"))
 
+    def _cut_panel(self, src: Path, dest: Path, symbols: list[str]) -> int:
+        """Cut a panel a batch at a time (millions of rows: whole, it takes over 5 GB). Returns its rows."""
+        rows = 0
+        with pq.ParquetFile(src) as panel, pq.ParquetWriter(dest, panel.schema_arrow) as out:
+            for batch in panel.iter_batches(batch_size=PANEL_BATCH):
+                frame = batch.to_pandas()
+                frame = frame[frame.index.get_level_values("symbol").isin(symbols)]
+                frame = cut_features(frame, self.cutoff)
+                out.write_table(pa.Table.from_pandas(frame, schema=panel.schema_arrow))
+                rows += len(frame)
+        return rows
+
     def _cut_store(self, store: Path, dest: Path, manifest: dict[str, object]) -> None:
         if dest.exists():
             shutil.rmtree(dest)
         (dest / "symbols").mkdir(parents=True)
-        for src in sorted((store / "symbols").glob("*.parquet")):
+        symbols = sorted(self._store_symbols(store) & self.known)
+        for src in (store / "symbols" / f"{s}.parquet" for s in symbols):
             _write(cut_features(pd.read_parquet(src), self.cutoff), dest / "symbols" / src.name)
-        panel = cut_features(pd.read_parquet(store / "panel.parquet"), self.cutoff)
-        _write(panel, dest / "panel.parquet")
+        rows = self._cut_panel(store / "panel.parquet", dest / "panel.parquet", symbols)
         end = min(date.fromisoformat(str(manifest["end"])), self.cutoff)
         data_hash = hashlib.sha256(f"{manifest.get('data_hash')}|{self.cutoff}".encode()).hexdigest()
         out = {
             **manifest,
             "end": end.isoformat(),
-            "rows": len(panel),
+            "rows": rows,
+            "symbols": len(symbols),
             "data_hash": data_hash,
             "source_built_at": manifest.get("built_at"),
             "snapshot_cutoff": self.cutoff.isoformat(),
@@ -282,4 +705,10 @@ class ResearchSnapshot:
 def snapshot_now(system: SystemConfig, today: date) -> SnapshotReport:
     """Refresh `agent.research_dir` from `data.root`, cut at today's research cutoff."""
     cutoff = research_cutoff(today, system.evaluator.research_cutoff_months)
-    return ResearchSnapshot(system.data.root, system.agent.research_dir, cutoff).run()
+    return ResearchSnapshot(
+        system.data.root,
+        system.agent.research_dir,
+        cutoff,
+        core=system.universe.core,
+        gap_sessions=load_broad_config().membership.max_gap_sessions,
+    ).run()

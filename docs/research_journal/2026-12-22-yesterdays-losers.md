@@ -4,6 +4,8 @@
 
 ## Pre-registration (written 2026-12-22 16:02:12 ET, before any number below was computed)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 3 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 The rule is unchanged: the weakest by the session's total return, equal weights, next open to the open after. Judged *before costs*, because the question is whether there is anything; intercept against the funds' average and SPY.
 
 - **A. Unseen years.** The nine sector funds alone, 1999-01-04 to 2006-06-30, the three weakest.

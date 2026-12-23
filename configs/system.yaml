@@ -85,8 +85,8 @@ execution:
 agent:
   autonomy: propose            # off | propose | auto_shadow; propose (a human merges) for the first ~4 weeks (§17 M7)
   auth: subscription           # subscription | api
-  scheduled_runs_per_week: 2
-  weekly:                      # each scheduled research run (Wed and Sun)
+  scheduled_runs_per_week: 4
+  weekly:                      # each scheduled run (Sun, Mon, Wed, Thu)
     model: opus
     max_turns: 100
     max_budget_usd: 8.0
@@ -94,13 +94,13 @@ agent:
     model: haiku
     max_turns: 15
     max_budget_usd: 0.5
-  monthly_budget_usd: 80.0     # notional on the subscription; ~9 runs x $8 cap
+  monthly_budget_usd: 150.0    # notional on the subscription; ~17 runs x $8 cap (owner, 2026-12-22)
   max_event_runs_per_month: 2
   max_trials_per_session: 50   # not enforced yet: nothing reads it
   unproductive_weeks_before_alert: 3   # not enforced yet: nothing reads it
   research_dir: data/research  # the agent's only data: data/ cut at the research cutoff
   snapshot_hour: 2             # nightly refresh by the retrainer service (ET)
-  weekday: [wed, sun]          # research runs, evenings after the close and the 17:30 review (ET)
+  weekday: [sun, mon, wed, thu]   # research runs, evenings after the close and the 17:30 review (ET)
   hour: 20
 
 evaluator:
@@ -232,13 +232,27 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
         max_gross_exposure: 0.97       # 95% at the decision plus drift
         price_collar: 0.02
         max_daily_loss: 0.03           # $30; the basket's worst fall in any of 19 windows was 1.7% at closes
-  shadows:                 # forward P&L through the simulated broker, no orders (max 3 challengers)
+  max_challengers: 6       # shadows + model shadows; raised from 3 by the owner, 2026-12-22 (SPEC §8.1)
+  shadows:                 # forward P&L through the simulated broker, no orders
     # vwap_reversion_shadow was dropped 2026-12-17 for the 30-minute model shadow (its research: Sharpe
     # -6.1 backtest / -4.5 walk-forward, -98% after costs; no chance at the gates)
     - name: overnight_shadow
       strategy_config: configs/strategies/overnight.yaml
       feed: iex
       start: 2026-12-17
+    # Three leads collecting evidence on new data (added 2026-12-22, before their first session).
+    - name: reversal_volrank80_shadow   # the champion, in cash while SPY is volatile (journal 2026-12-18-regime-filters)
+      strategy_config: configs/strategies/regime/xs_reversal_long_volrank80.yaml
+      feed: sip
+      start: 2026-12-23
+    - name: month_end_switch_shadow     # SPY, or TLT at month end when SPY won the month (journal 2026-12-22-month-end-rebalancing)
+      strategy_config: configs/strategies/month_end_switch.yaml
+      feed: sip
+      start: 2026-12-23
+    - name: weakest_funds_shadow        # yesterday's three weakest sector and industry funds; failed after costs (journal 2026-12-22-losers-in-the-auction)
+      strategy_config: configs/strategies/weakest_funds.yaml
+      feed: sip
+      start: 2026-12-24
   promotion:               # champion/challenger gates on forward data (SPEC §8.3); paper only
     champion_sleeve: xs_reversal_long
     state_file: data/live/champion.yaml   # the current champion's strategy (overrides the sleeve's config)
@@ -256,7 +270,7 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
     block_days: 5
     seed: 7
   model_shadows:           # registered models on forward data: nightly features + predictions, scored
-                           # by forward IC and the research trade simulation (counts toward the 3 challengers)
+                           # by forward IC and the research trade simulation (counts toward max_challengers)
     - name: ridge_15m_lean_shadow   # strongest 15-minute ranking signal (IC +0.019); positive at <= 4 bps round trip
       model_version: ridge_15m_lean-20261221-010552-15cc7844
       start: 2026-12-17

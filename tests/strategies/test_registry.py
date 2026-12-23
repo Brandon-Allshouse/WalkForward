@@ -48,6 +48,7 @@ def test_every_strategy_builds_with_defaults() -> None:
         "overnight_reversal",
         "range_breakout",
         "short_term_momentum",
+        "weakest_funds",
     }
 
 

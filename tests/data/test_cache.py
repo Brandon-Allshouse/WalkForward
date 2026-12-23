@@ -84,6 +84,21 @@ def test_offline_raises_on_miss_and_reads_without_source(tmp_path: Path) -> None
         offline.get_bars(["QQQ"], date(2024, 1, 1), date(2024, 1, 31))
 
 
+def test_ensure_stores_and_raises_what_get_bars_does(tmp_path: Path) -> None:
+    """The nightly model refresh only calls `ensure`: `get_bars` does nothing more to the cache."""
+    january = (date(2024, 1, 1), date(2024, 1, 31))
+    whole, only = FakeBarSource(jan_data()), FakeBarSource(jan_data())
+    a, b = make_cache(tmp_path / "a", whole), make_cache(tmp_path / "b", only)
+    for symbols in (["SPY"], ["QQQ", "SPY", "QQQ", "NEWCO"]):  # repeated and unknown symbols too
+        a.get_bars(symbols, *january)
+        b.ensure(symbols, *january, Timeframe.DAY1, Feed.SIP)
+    assert only.requests == whole.requests
+    assert b.missing(["SPY", "QQQ", "NEWCO"], *january, Timeframe.DAY1, Feed.SIP) == {}
+    assert a.snapshot_hash(Feed.SIP, Timeframe.DAY1) == b.snapshot_hash(Feed.SIP, Timeframe.DAY1)
+    with pytest.raises(CacheMissError, match="no source"):
+        make_cache(tmp_path / "c", None).ensure(["SPY"], *january, Timeframe.DAY1, Feed.SIP)
+
+
 def test_sessions_without_data_are_covered_not_refetched(tmp_path: Path) -> None:
     src = FakeBarSource(daily_bars("SPY", {JAN[0]: 1.0}))
     cache = make_cache(tmp_path, src)

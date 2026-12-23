@@ -4,6 +4,8 @@
 
 ## Pre-registration (written 2026-12-22 15:31:12 ET, before any return of this rule was computed)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 33 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **Known when written.** Zarattini, Aziz and Barbon (2024) report a net Sharpe of 1.33 for SPY, 2007 to early 2024, long and short with up to 4x exposure; I know of no independent replication. Here, momentum of the first half hour and on
 big-move days failed (2026-12-21-intraday-momentum, 2026-12-21-big-move-close). QQQ's path is known.
 

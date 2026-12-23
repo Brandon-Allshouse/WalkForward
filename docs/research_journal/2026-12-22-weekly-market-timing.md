@@ -4,6 +4,8 @@
 
 ## Pre-registration (written 2026-12-22 14:39:01 ET, run at 14:39:38, before any of these rules was computed here)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 37 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **Known when written.** Published: volatility scaling raises the market's Sharpe from about 0.40 to 0.48-0.51 since 1927 (Harvey et al. 2018), disputed out of sample (Cederburg et al. 2020: p = 0.30); 200-day trend rules give much
 smaller drawdowns, called "highly overstated" as timing (Zakamulin 2014); with 2x leverage above the 200-day average 0.51 against 0.30, 1928-2015, without switching costs (Gayed and Bilello). So the long sample is where these rules
 were found: it can reject them but not prove them. In this project both signals were only used as gates on other strategies (2026-12-18-regime-filters).

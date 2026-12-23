@@ -4,6 +4,8 @@
 
 ## Pre-registration (written 2026-12-22 16:15:18 ET, before any auction price of these trades was compared with a return)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 81 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **The rule is unchanged.** Signals at the close, orders before the next open, one session.
 
 **Prices.** The official opening auction of each fund's listing exchange (Alpaca, consolidated, 2018-05-01 to 2026-06-18), for purchases and sales, instead of the first trade of the day. Closes and dividends as before. Without an auction print the trade is done at the

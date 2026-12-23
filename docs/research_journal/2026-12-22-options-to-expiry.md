@@ -5,6 +5,8 @@ is largest in the last days. Does one of four rules with a limited loss, traded 
 
 ## Pre-registration (written 2026-12-22 16:07 ET, before any return of these rules was computed)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 76 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **Data** are those of `2026-12-22-options-strategies.md`: end-of-day quotes of SPY, IWM (2008-2025) and QQQ (from 2011-03), vendor unknown; own volatilities and deltas (Black-76 from the middle price).
 
 **How short can it honestly be?** We decide on session t's closing quotes and fill at t+1's. A same-day option can't be tested with one quote a day. The shortest life is **one session**:

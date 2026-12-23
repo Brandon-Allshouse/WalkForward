@@ -30,6 +30,7 @@ from walkforward.strategies.regime_gate import gated_class, inner_key, is_gated
 from walkforward.strategies.rsi2 import Rsi2Reversion
 from walkforward.strategies.short_term_momentum import ShortTermMomentum
 from walkforward.strategies.vwap_reversion import VwapReversion
+from walkforward.strategies.weakest_funds import WeakestFunds
 from walkforward.strategies.xs_reversal import XsReversal
 from walkforward.strategies.xs_reversal_blend import XsReversalBlend
 from walkforward.strategies.xs_reversal_entry import XsReversalEntry
@@ -58,6 +59,7 @@ STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
     "overnight_reversal": OvernightReversal,
     "range_breakout": RangeBreakout,
     "short_term_momentum": ShortTermMomentum,
+    "weakest_funds": WeakestFunds,
     "xs_reversal": XsReversal,
     "xs_reversal_blend": XsReversalBlend,
     "xs_reversal_entry": XsReversalEntry,

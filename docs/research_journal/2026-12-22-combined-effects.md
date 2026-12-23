@@ -89,7 +89,7 @@ The new moon is computed from the average lunar month, up to about 14 hours off.
 
 **Data that would help, not downloaded:** foreign T-bill rates and dividends, bond auction dates abroad, Fed statement dates before 2016, fund prices of the five countries at their own close.
 
-**Commands** (from the main checkout): `uv run --no-sync python .claude/worktrees/sameday/docs/research_journal/scripts/2026-12-22-combined-effects.py check`, then `count`, then `study`; `study <run id>` completes an interrupted run.
+**Commands** (from the main checkout): `uv run --no-sync python docs/research_journal/scripts/2026-12-22-combined-effects.py check`, then `count`, then `study`; `study <run id>` completes an interrupted run.
 
 ## Results (2026-12-22, 17:30 ET): falsified; the effects were real abroad and have faded
 

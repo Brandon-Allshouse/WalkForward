@@ -5,6 +5,8 @@ the month's end (1.95, 2.49). Do they hold elsewhere?
 
 ## Pre-registration (written 2026-12-22 15:38:26 ET, before any number below was computed)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 10 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word.
+
 **A. Payback abroad.** Germany, Japan, Canada, Australia, data and costs (2 bps a side) of 2026-12-22-month-end-abroad, 2002-07-30 to 2026-06-18. Hold the month's winner of stocks and bonds (judged with four sessions left) for the first
 four sessions of the next month, from the month's last close. The four-country average passes with an intercept against its stocks and bonds above zero, Newey-West t >= 1.65, above zero at 2x, and three countries of four above zero.
 

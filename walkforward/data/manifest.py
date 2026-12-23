@@ -9,6 +9,7 @@ run record a data snapshot hash without re-reading the data (§10).
 from __future__ import annotations
 
 import hashlib
+import json
 import sqlite3
 from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
@@ -140,11 +141,13 @@ class Manifest:
         out: dict[str, list[tuple[date, date]]] = {s: [] for s in wanted}
         with self._connect() as con:
             rows = con.execute(
-                "SELECT symbol, start, end FROM coverage WHERE dataset=? ORDER BY symbol, start", (dataset,)
+                # one JSON parameter: no limit on the number of symbols, and one consistent read
+                "SELECT symbol, start, end FROM coverage WHERE dataset=? "
+                "AND symbol IN (SELECT value FROM json_each(?)) ORDER BY symbol, start",
+                (dataset, json.dumps(list(wanted))),
             ).fetchall()
         for sym, s, e in rows:
-            if sym in wanted:
-                out[sym].append((date.fromisoformat(s), date.fromisoformat(e)))
+            out[sym].append((date.fromisoformat(s), date.fromisoformat(e)))
         return out
 
     def add_coverage(self, dataset: str, symbols: Iterable[str], start: date, end: date) -> None:

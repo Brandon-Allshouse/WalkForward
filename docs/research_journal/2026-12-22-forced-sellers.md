@@ -4,6 +4,8 @@
 
 ## Pre-registration (written 2026-12-22 15:54:03 ET, before any return below was computed)
 
+*Added after the audit of 2026-12-22:* this time can't be proven. The first trial was logged 19 seconds after it, and the entry entered git at 18:09 ET, after the results. That no return was seen before the rules were fixed rests on our word. The price files were on disk shortly before (15:53:15).
+
 **A. Municipal closed-end funds at New Year.** Private holders sell losers for tax reasons in December and prices recover in January (published: +3.3% in January, 2007-2019, -0.3% in other months; SSRN 3907044).
 Rule: buy an equal-weight basket at the close that leaves four sessions in the year, sell at January's fifth close (nine sessions). Return beyond MUB, the open-end municipal fund, over the same sessions, net of 20 bps a side (40 at 2x; assumed, not measured).
 19 New Years, 2007-12 to 2026-01. Prices from Yahoo with distributions.

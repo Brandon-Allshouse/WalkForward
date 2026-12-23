@@ -26,6 +26,7 @@ from walkforward.research.registry import at_1x
 INDEX_HEADING = "Index by type and outcome"
 STUDIES_HEADING = "Every study"
 WAITING = "Waiting"
+SHELVED = "Shelved, not run"  # ruled out by its costs or power before any result was looked at
 MEASURED = "Measured"
 UNSORTED = "Not in the index"
 STUDY_COLUMNS = ["date", "study", "outcome", "type", "title", "summary", "file"]
@@ -176,13 +177,18 @@ def base_outcome(outcome: str) -> str:
     return outcome.split(" (", maxsplit=1)[0]
 
 
+def finished(outcomes: pd.Series) -> int:
+    """Studies with a result: not waiting, shelved without a run, or missing from the index."""
+    return int((~outcomes.map(base_outcome).isin([WAITING, SHELVED, UNSORTED])).sum())
+
+
 def outcome_counts(df: pd.DataFrame) -> pd.DataFrame:
     """Studies per type (rows) and outcome (columns), with totals."""
     if df.empty:
         return pd.DataFrame()
     outcomes = df["outcome"].map(base_outcome)
     counts = pd.crosstab(df["type"].replace("", UNSORTED), outcomes)
-    order = ["Passed its test", "Lead", "Failed", WAITING, MEASURED, UNSORTED]
+    order = ["Passed its test", "Lead", "Failed", WAITING, MEASURED, SHELVED, UNSORTED]
     counts = counts[sorted(counts, key=lambda c: order.index(c) if c in order else len(order))]
     counts = counts.assign(Total=counts.sum(axis=1)).sort_values("Total", ascending=False, kind="stable")
     counts.loc["All"] = counts.sum()

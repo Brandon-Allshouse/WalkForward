@@ -1,0 +1,30 @@
+# Yesterday's three weakest of 16 sector and industry funds, next open to the open after: the rule of
+# docs/research_journal/2026-12-22-losers-in-the-auction.md, unchanged, no sweep. A LEAD, NOT A WINNER: falsified
+# after the registered charge (+13.8% a year beyond the funds' average and SPY before costs, +4.7% after, t 1.06;
+# after May 2022 -0.2% after costs). For a shadow without orders, to see on new data whether the effect still
+# exists. How the engine's version differs from the study: walkforward/strategies/weakest_funds.py.
+# A third of equity in one fund: the per-position cap of 0.10 is lifted for this run (gross stays <= 1, no
+# leverage). A shadow may do that; a paper sleeve would need the owner's approval, and orders for fractions of
+# shares that get the opening price.
+name: weakest_funds
+description: "Three weakest of 16 sector and industry funds by the last session's return, equal parts, next open to the open after. A lead: fails after costs."
+strategy: weakest_funds
+params:
+  n_funds: 3
+  fractional: true
+symbols: XLB,XLE,XLF,XLI,XLK,XLP,XLU,XLV,XLY,SMH,XBI,KRE,XOP,XHB,XRT,GDX   # the study's order (decides ties)
+timeframe: 1Day
+feed: sip
+start: 2018-05-02         # the study's first session with auction prices
+end: 2026-06-18           # its last, before the research cutoff, pinned
+warmup_sessions: 5        # one would do; the rest covers a fund without a bar just before the start
+seed: 7
+# The study's $1,000 account: $333 a fund buys one share of some funds and none of others, hence fractions.
+portfolio: {starting_cash: 1000.0, max_position_fraction: 0.34, net_pending_sells: true, fractional_shares: true}
+# Per side, the study's average charge at $1,000. There it was a formula by fund and session: 10 bps x the square
+# root of the order's percentage of that opening auction's dollars, plus half a cent a share (2.6 bps up to May
+# 2022, 2.1 after). A flat rate is too cheap for funds with small auctions or low prices and too dear for the
+# largest, and it doesn't grow with the account: at $10,000 the study charged 5.6. It buys at the auction's price;
+# an order after the open pays the spread instead (2.5 bps on average, 7 for XRT and XHB). The empty table keeps
+# the charge fixed when costs fitted to our own fills arrive.
+costs: {half_spread_bps: 2.3, half_spread_by_symbol: {}}

@@ -233,20 +233,26 @@ def test_standings(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert s.champion.ok  # too few sessions to be judged
     assert [v.name for v in s.challengers] == [
         "overnight_shadow",
+        "reversal_volrank80_shadow",
+        "month_end_switch_shadow",
+        "weakest_funds_shadow",
         "ridge_15m_lean_shadow",
         "ridge_30m_lean_shadow",
     ]
     assert s.kinds == {
         "xs_reversal_long": "champion", "overnight_shadow": "strategy shadow",
+        "reversal_volrank80_shadow": "strategy shadow", "month_end_switch_shadow": "strategy shadow",
+        "weakest_funds_shadow": "strategy shadow",
         "ridge_15m_lean_shadow": "model shadow", "ridge_30m_lean_shadow": "model shadow",
     }  # fmt: skip
     assert not any(v.ok for v in s.challengers)
     overnight = s.challengers[0]
     assert overnight.metrics["trades"] == 1.0
     assert any("of 100 trades" in r for r in overnight.reasons)
-    model = s.challengers[1]
+    assert all(c.metrics["sessions"] == 0.0 for c in s.challengers[1:4])  # not started
+    model = s.challengers[4]
     assert model.metrics["trades"] == 7.0
-    assert s.challengers[2].metrics["sessions"] == 0.0  # no forward record yet
+    assert s.challengers[5].metrics["sessions"] == 0.0  # no forward record yet
     assert set(s.forward["name"]) == {"xs_reversal_long", "overnight_shadow", "ridge_15m_lean_shadow"}
     returns = s.forward[s.forward["name"] == "ridge_15m_lean_shadow"]["ret"].tolist()
     assert returns == pytest.approx([0.001, -0.002])
