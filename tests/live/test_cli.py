@@ -147,6 +147,19 @@ def test_flatten_names_an_order_whose_fate_is_unclear(env) -> None:  # type: ign
     assert "fate of the order in SPY" in (system.paper.logs_dir / "alerts.log").read_text(encoding="utf-8")
 
 
+def test_flatten_fails_if_a_position_stays_without_an_exit(env) -> None:  # type: ignore[no-untyped-def]
+    system, _, broker, _ = env
+    svc = cli._service(system, KEYS)
+    svc.sleeves[0].startup()
+    svc.close()
+    broker.quantities["SPY"], broker.prices["SPY"] = 5, 200.0
+    broker.untradable.add("SPY")
+    result = runner.invoke(app, ["paper", "flatten", "bh"])
+    assert result.exit_code == 1
+    assert "bh: 0 closing orders sent" in result.output
+    assert "SPY: 5 shares" in result.output
+
+
 def test_eod_and_health(env) -> None:  # type: ignore[no-untyped-def]
     system, clock, *_ = env
     result = runner.invoke(app, ["paper", "eod", "--date", "2016-07-04"])

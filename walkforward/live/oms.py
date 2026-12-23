@@ -542,9 +542,11 @@ class OrderManager:
                 return self.apply(found)
         return self._require(cid)
 
-    def cancel_all(self) -> int:
+    def cancel_all(self, keep: Callable[[StoredOrder], bool] = lambda order: False) -> int:
         n = 0
         for o in self.orders(open_only=True):
+            if keep(self._require(o.client_order_id)):  # as it is now: another process may be sending
+                continue
             self.cancel(o.client_order_id)
             n += 1
         return n

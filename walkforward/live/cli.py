@@ -41,7 +41,7 @@ from walkforward.live.brokers.base import Broker, BrokerError
 from walkforward.live.guards import ModeGuardError
 from walkforward.live.jobs import ServiceScheduler, grace_until
 from walkforward.live.oms import OrderManager
-from walkforward.live.runner import HALT_KEY, unclear_text
+from walkforward.live.runner import HALT_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler
 from walkforward.monitoring.alerts import Alerter, build_alerter
 from walkforward.monitoring.health import MAX_AGE_SECONDS
@@ -281,7 +281,8 @@ def _resume_all(system: SystemConfig) -> None:
 def flatten(sleeve: Annotated[str, typer.Argument(help="Sleeve to flatten.")]) -> None:
     """Cancel the sleeve's working orders and close every position now (marketable limits).
 
-    Exit code 1 if an order's fate is unclear: that symbol is left alone, check it on Alpaca's website."""
+    Exit code 1 if an order's fate is unclear or a position has no working exit for its full size: each is
+    named, check it on Alpaca's website."""
     _containers_only(f"flatten {sleeve}")
     system = _system()
     with _errors():
@@ -291,12 +292,11 @@ def flatten(sleeve: Annotated[str, typer.Argument(help="Sleeve to flatten.")]) -
             raise ValueError(f"no active sleeve {sleeve!r} (unknown, or no keys)")
         runner.oms.sync()
         sent = runner.flatten("flattened by hand")
-        unclear = [unclear_text(o) for o in runner.unclear]
         svc.close()
         typer.echo(f"{sleeve}: {sent} closing orders sent")
-        for text in unclear:
+        for text in runner.not_closed:
             typer.echo(f"{sleeve}: {text}", err=True)
-        if unclear:
+        if runner.not_closed:
             raise typer.Exit(1)
 
 
