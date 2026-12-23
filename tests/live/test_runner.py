@@ -1711,9 +1711,21 @@ def test_a_rest_within_the_reconciliation_tolerance_is_no_position(held_over, mo
     sold = replace(bought, side=Side.SELL, quantity=99 - 5e-7)
     monkeypatch.setattr(runner.oms, "fills", lambda: [bought, sold])
     assert runner.opened_sessions() == {}
-    again = replace(bought, at=utc(after, 10, 1))
+    again = replace(bought, client_order_id="today", at=utc(after, 10, 1))
     monkeypatch.setattr(runner.oms, "fills", lambda: [bought, sold, again])
     assert runner.opened_sessions() == {"SPY": after}
+
+
+def test_a_fill_noticed_after_the_night_belongs_to_the_session_of_its_order(held_over) -> None:  # type: ignore[no-untyped-def]
+    """The broker's fill time was unusable, so the fill carries the time of the wake-up."""
+    runner, broker, poll = held_over
+    broker.expire_open()
+    after = CAL.next_session(DAY)
+    with runner.oms._tx() as db:
+        db.execute("UPDATE fills SET at = ?", (utc(after, 9, 30).isoformat(),))
+    assert runner.opened_sessions() == {"SPY": DAY}
+    [exit_] = poll(30)
+    assert (exit_.side, exit_.quantity) == (Side.SELL, 99)
 
 
 def test_a_large_gap_trips_the_loss_limit_and_one_exit_stays(held_over) -> None:  # type: ignore[no-untyped-def]

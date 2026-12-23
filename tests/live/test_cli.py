@@ -59,6 +59,19 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-unt
     return system, clock, broker, made
 
 
+def test_only_the_service_sends_unsent_alerts_again(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """A command by hand beside it must not send the same stored alerts."""
+    system, *_ = env
+    kept: list[Path] = []
+    monkeypatch.setattr(Alerter, "keep_unsent", lambda self, path: kept.append(path))
+    runner.invoke(app, ["paper", "check"])
+    assert kept == []
+    monkeypatch.setattr(cli, "build_scheduler", lambda svc: SimpleNamespace(start=lambda: None, idle=True))
+    result = runner.invoke(app, ["paper"])
+    assert result.exit_code == 0, result.output
+    assert kept == [system.paper.logs_dir / "unsent_runner.json"]
+
+
 def test_check(env) -> None:  # type: ignore[no-untyped-def]
     result = runner.invoke(app, ["paper", "check"])
     assert result.exit_code == 0, result.output
