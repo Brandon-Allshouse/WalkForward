@@ -27,6 +27,8 @@ from walkforward.backup.limit import run_limited
 from walkforward.backup.state import password_of, switched_on
 from walkforward.config import CostTableError, SystemConfig, load_system_config, system_or_defaults
 from walkforward.data import service
+from walkforward.data.added_actions import ADDED_BROKEN, load_what_is_there
+from walkforward.data.calendar import MarketCalendar
 from walkforward.data.corporate_actions import CacheMissError
 from walkforward.data.refresh import DataRefreshConfig, load_refresh_config, refresh_data
 from walkforward.features.ablation import ablate, journal
@@ -79,13 +81,14 @@ def _alerter(system: SystemConfig) -> Alerter:
     return build_alerter(load_secrets(), system.paper.logs_dir)
 
 
-def _context(system: SystemConfig) -> service.DataContext:
-    return service.open_data(system, None, offline=True)
+def _context(system: SystemConfig, *, whatever_added: bool = False) -> service.DataContext:
+    return service.open_data(system, None, offline=True, whatever_added=whatever_added)
 
 
 def _resolve_symbols(spec: str) -> list[str]:
     """`universe`, `universe+core`, ... (`service.resolve_symbols`) from the offline cache."""
-    ctx = _context(system_or_defaults(_system)[0])  # symbols cost nothing
+    system = system_or_defaults(_system)[0]  # symbols cost nothing
+    ctx = _context(system, whatever_added=True)  # and need no corporate action
     try:
         return service.resolve_symbols(ctx, spec)
     finally:
@@ -262,6 +265,7 @@ def retrain_cmd(
         return
     if problem is not None:
         _say_cost_problem(_alerter(system), problem)
+    _say_added_problem(system, _alerter(system))
     _serve(system, configs, problem)
 
 
@@ -270,6 +274,14 @@ def _say_cost_problem(alerter: Alerter, problem: str) -> None:
         "cost table broken: no retraining",
         f"{problem}\nThe other jobs go on. Correct or remove the file, then restart the retrainer.",
     )
+
+
+def _say_added_problem(system: SystemConfig, alerter: Alerter) -> None:
+    _, wrong = load_what_is_there(MarketCalendar(), system.data.root / system.reserve.table)
+    if wrong:
+        alerter.warn(
+            ADDED_BROKEN, f"{wrong}. The data refresh goes on; nothing is retrained until it is repaired"
+        )
 
 
 def _retrain_at_known_costs(

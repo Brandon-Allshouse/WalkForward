@@ -50,3 +50,6 @@ quality:
   returns_end: 2026-06-18       # nothing about prices after this is reported (holdout)
   jump: 0.5
   split_match: 0.12
+
+own_history_from:               # the vendor files another company's bars under the ticker before this session
+  AQB: 2017-01-19               # Intrexon's (XON) until 2017-01-06, then prints of a few hundred shares until its listing

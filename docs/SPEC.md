@@ -448,7 +448,7 @@ The LLM is used only where it adds something code can't: forming hypotheses and 
   - *On the host* nothing is locked: study scripts use `OpenHalf`, and `wf backtest` on a band still sees both halves.
   - *Promised before the rule:* the second sample of insider purchases (`2026-12-22-insider-same-day`; closed without a run on 2026-12-23, the sample stays unmeasured) and the filing gaps (`2026-12-22-filing-gaps`; closed on their costs on 2026-12-23, not run) keep their full declared samples. The check on the 3,100 insider events already seen (`2026-12-22-insider-real-costs`) also uses both halves; it was written before the rule and can't earn a pass.
   - *Limits:* earlier studies saw both halves for their own kinds of rule (reversal, momentum, breakouts, earnings drift, insider purchases, buybacks, sharp moves, lagging small caps), and reports show full-sample results. Both halves share the same years, so nothing market-wide is protected (calendar, timing, volatility, sectors, funds, options). Also:
-    - Files in the agent's clone name reserved companies: `configs/universe/us_broad_filed_endings.csv` (124 of its 250 dead companies) and `configs/daily_close_fixes.csv` (392 of its 779 prices). The agent's own older notes and results come from both halves.
+    - Files in the agent's clone name reserved companies: `configs/universe/us_broad_filed_endings.csv` (124 of its 250 dead companies) and `configs/daily_close_fixes.csv` (392 of its 779 prices). Not so `configs/added_actions.yaml`: rows of reserved companies are in `data/reserve/added_actions.yaml`, which is not in git and not in the agent's container. `python -m walkforward.data.reserve check` refuses a public row of a reserved company, and `agent/merge.py` leaves the added rows out of the runs it shows the agent. The repo is public: older versions and some journal files still name some of these breaks, so the separation isn't airtight. The agent's own older notes and results come from both halves.
     - Ranks and market breadth in the feature stores were computed with rows that are closed now.
     - Anyone can work out the halves: the rule and the company numbers are public.
     - `large.parquet` and `universe.parquet` show the close and volume of the decision day, the last session before an opening, and `large.parquet` the first day a company traded.
@@ -785,7 +785,7 @@ Reports: self-contained HTML (Plotly) per run: equity vs SPY and champion, drawd
 walkforward/
   data/        sources/{base,alpaca,reference,sec,sec_archive,news,listings,treasury}.py  sources/finra.py (stub)  bars.py  cache.py  manifest.py
                calendar.py  adjustments.py  corporate_actions.py  ratelimit.py  quality.py  symbols.py
-               universe.py  service.py  cli.py  collector.py  live_bars.py  snapshots.py (stub)  refresh.py  close_fixes.py
+               universe.py  service.py  cli.py  collector.py  live_bars.py  snapshots.py (stub)  refresh.py  close_fixes.py  added_actions.py
                broad_universe.py  broad.py  broad_cli.py  endings.py  news.py  news_cli.py  earnings.py
                earnings_cli.py  cik_map.py  earnings_broad.py  earnings_broad_cli.py
   engine/      clock.py  dataview.py  broker.py  costs.py  portfolio.py  orders.py  sizing.py  backtest.py
@@ -818,7 +818,7 @@ walkforward/
   tooling/     tracked_files.py  protected_paths.py
 agent/         AGENT.md  settings.json  prompts/  runs/   (local only, git-ignored)
 configs/       strategies/ (one subfolder per study)  events/  features/  models/  calendar/  universe/  costs/  system.yaml
-               dashboard.yaml  daily_close_fixes.csv  news.yaml  earnings*.yaml  data_refresh.yaml  data_quality_allowlist.yaml
+               dashboard.yaml  daily_close_fixes.csv  added_actions.yaml  news.yaml  earnings*.yaml  data_refresh.yaml  data_quality_allowlist.yaml
 tests/         mirrors walkforward/ one-to-one, plus fixtures/ and integration/
 docs/          SPEC.md  progress.md  roadmap.md  journal.md  research_journal/  ideas_backlog.md  architecture.md
                broad_universe.md  earnings_coverage.md  runbook.md  live_readiness.md  deploy.md (milestone 9)

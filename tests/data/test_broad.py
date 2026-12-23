@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 from datetime import date
 from pathlib import Path
@@ -236,3 +237,41 @@ def test_splits_the_bars_contradict_are_flagged(
     ctx.actions._merge(pd.DataFrame(filed, columns=list(ACTION_COLUMNS)))
     fixes = broad.misfiled_splits(ctx, {"NVS"}, cfg)
     assert fixes[["id", "fix"]].to_dict("records") == [{"id": "1", "fix": "flag"}]
+
+
+def test_a_tickers_own_history_starts_where_the_config_says(
+    ctx: service.DataContext, cfg: BroadConfig
+) -> None:
+    """AQB's bars were XON's until 2017: without them it is no twin, and XON keeps its own months."""
+    where = swept(ctx, cfg)
+    plan = broad.fetch_plan(ctx, where, cfg)
+    broad.fetch(ctx, plan, cfg)
+    plan = dataclasses.replace(plan, to_fetch=[])
+    assert len(broad._same_bars(ctx, "AAPL", "AAPL", cfg)) == 104
+    own = cfg.model_copy(update={"own_history_from": {"AAPL": date(2016, 5, 2)}})
+    assert min(broad._same_bars(ctx, "AAPL", "AAPL", own)) == date(2016, 5, 2)
+    built = broad.build(ctx, where, own, plan)
+    months = set(built.members.loc[built.members["symbol"] == "AAPL", "effective_date"])
+    assert months == set()  # 21 sessions by June are fewer than the 25 it needs
+    lives = built.lives[built.lives["symbol"] == "AAPL"]
+    assert lives.iloc[0].tolist()[1] == date(2016, 5, 2)
+
+
+def test_missing_actions_are_looked_for_while_a_member(
+    ctx: service.DataContext, cfg: BroadConfig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    days = CAL.sessions(date(2016, 1, 4), date(2016, 5, 31))
+    day = date(2016, 3, 2)
+    bars = daily_bars("SLGN", {d: 100.0 if d < day else 50.0 for d in days})
+    monkeypatch.setattr(broad, "_daily", lambda *_a: bars)
+
+    def found(member: date, extra: pd.DataFrame) -> list[date]:
+        members = pd.DataFrame({"symbol": ["SLGN"], "effective_date": [member]})
+        return list(broad.missing_actions(ctx, members, cfg, extra)["day"])
+
+    assert found(date(2016, 2, 1), empty_actions()) == [day]
+    assert found(date(2016, 5, 2), empty_actions()) == []
+    split = pd.DataFrame([("1", "SLGN", day, "split", 2.0, 0.0, "")], columns=list(ACTION_COLUMNS))
+    assert found(date(2016, 2, 1), split) == []
+    ctx.actions.added, ctx.actions.calendar = split, CAL  # a row in the added table explains it too
+    assert found(date(2016, 2, 1), empty_actions()) == []

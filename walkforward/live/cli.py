@@ -34,6 +34,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 
 from walkforward.config import SystemConfig, load_system_config, system_or_defaults
 from walkforward.data import service
+from walkforward.data.added_actions import ADDED_BROKEN
 from walkforward.data.bars import NY, Feed
 from walkforward.data.collector import AlpacaStream, Collector, CollectorService
 from walkforward.data.container import in_container
@@ -94,7 +95,7 @@ def _alerter(system: SystemConfig, secrets: Secrets) -> Alerter:
 
 def _service(system: SystemConfig, secrets: Secrets) -> PaperService:
     """The online paper service (replaced in tests)."""
-    ctx = service.open_data(system, secrets)
+    ctx = service.open_data(system, secrets, whatever_added=True)
     return PaperService(system, secrets, ctx, _alerter(system, secrets))
 
 
@@ -566,11 +567,13 @@ MINUTE_GRACE_SECONDS = 60  # the next minute makes a later one pointless
 
 def _collector_service(system: SystemConfig, secrets: Secrets) -> CollectorService:
     """The online collector (replaced in tests)."""
-    ctx = service.open_data(system, secrets)
+    ctx = service.open_data(system, secrets, whatever_added=True)
     assert ctx.alpaca_http is not None
     live = LiveBars(AlpacaBarSource(ctx.alpaca_http, Feed.IEX), ctx.calendar)
     key, secret = secrets.require("alpaca_api_key"), secrets.require("alpaca_secret_key")
     alerter = _alerter(system, secrets)
+    if ctx.added_problem:
+        alerter.warn(ADDED_BROKEN, ctx.added_problem)
     return CollectorService(
         Collector(system, ctx, live=live), lambda: AlpacaStream(key, secret), alerter.warn
     )

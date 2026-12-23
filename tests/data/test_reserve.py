@@ -30,6 +30,7 @@ from walkforward.data.reserve import (
     is_drawn,
     load_assignment,
     open_window,
+    shown,
 )
 
 CONFIG = ReserveConfig(text="t", keep_open_months=2)
@@ -254,14 +255,43 @@ def test_a_number_newer_than_the_table_goes_by_its_ticker(root: Path) -> None:
     assert half.assigned == {"SHUT", "SHUX", "OPEN", "NOCIK"}
 
 
+def test_how_many_tickers_a_public_list_gives_away(root: Path) -> None:
+    drawn = freeze(root, CONFIG, DAY)
+    assert shown(drawn, ["OPEN", "SPY"], funds=["SPY"]) == 0
+    assert shown(drawn, ["SHUT", "SHUX", "OPEN", "SPY"], funds=["SPY"]) == 2  # also under a later ticker
+    assert shown(drawn, ["NEW", "NEW"], funds=["SPY"]) == 1  # without a half: closed
+    assert shown(drawn, ["SHUT"], funds=["SHUT"]) == 1  # the list decides, if it has the ticker
+
+
 def test_command(root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     system = load_system_config()
     data = system.data.model_copy(update={"root": root})
     system = system.model_copy(update={"reserve": CONFIG, "data": data})
     monkeypatch.setattr(reserve, "load_system_config", lambda: system)
+    monkeypatch.chdir(root)
+    (root / "configs").mkdir()
+    public = root / "configs" / "added_actions.yaml"
+    public.write_text("actions: []\n", encoding="utf-8")
     assert reserve.main(["check"]) == 2
     assert "no reserve table" in capsys.readouterr().out
     assert reserve.main(["freeze", "--root", str(root)]) == 0
     assert "of 3 companies reserved" in capsys.readouterr().out
     assert reserve.main(["extend"]) == 0
     assert OpenHalf.load().assignment.batches[0]["rows"] == 6
+    capsys.readouterr()
+    row = "  - {symbol: %s, ex_date: 2020-03-02, kind: spinoff, evidence: proven, source: 'https://e.com', note: n}\n"
+    public.write_text("actions:\n" + row % "OPEN" + row % "SPY", encoding="utf-8")
+    assert reserve.main(["check"]) == 2  # research would stop: the second file isn't in place
+    assert "added_actions.yaml is missing" in capsys.readouterr().out
+    second = (root / CONFIG.table).with_name("added_actions.yaml")
+    second.write_text("actions:\n" + row.replace("spinoff", "wrong") % "SHUX", encoding="utf-8")
+    assert reserve.main(["check"]) == 2
+    assert "SHUX" not in capsys.readouterr().out
+    second.write_text("actions:\n" + row % "SHUX", encoding="utf-8")
+    assert reserve.main(["check"]) == 0
+    public.write_text("actions:\n" + row % "OPEN" + row % "SHUX" + row % "NEW", encoding="utf-8")
+    capsys.readouterr()
+    assert reserve.main(["check"]) == 2
+    out = capsys.readouterr().out
+    assert "2 tickers in configs/added_actions.yaml belong to the reserve" in out
+    assert "SHUX" not in out  # a number, never a name

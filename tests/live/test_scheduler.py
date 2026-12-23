@@ -112,6 +112,17 @@ def alerts(svc: PaperService) -> str:
     return (svc.paper.logs_dir / "alerts.log").read_text(encoding="utf-8")
 
 
+def test_the_start_reports_incomplete_added_actions_once(svc) -> None:  # type: ignore[no-untyped-def]
+    service, _, _ = svc
+    service.startup()
+    assert "added corporate actions" not in alerts(service)
+    service.ctx.added_problem = "x.yaml is missing"
+    service.startup()
+    assert alerts(service).count("added corporate actions incomplete") == 1
+    assert "x.yaml is missing" in alerts(service)
+    assert all(s.ready and s.risk.no_entries is None for s in service.sleeves)
+
+
 def test_the_start_reports_an_ignored_cost_table(svc, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
     service, _, _ = svc
     file = tmp_path / "calibrated.yaml"

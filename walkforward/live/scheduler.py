@@ -56,6 +56,7 @@ from walkforward.config import (
 from walkforward.costs.calibration import worse_than_model
 from walkforward.costs.service import compare_now
 from walkforward.costs.service import end_of_day as costs_end_of_day
+from walkforward.data.added_actions import ADDED_BROKEN
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.live_bars import LiveBars
 from walkforward.data.service import DataContext, build_universe_pipeline
@@ -241,6 +242,8 @@ class PaperService:
         self.alerter.info("paper runner started", "\n".join(lines))
         if self.cost_problem is None and (ignored := ignored_cost_table(self.system.costs)):
             self.alerter.warn("cost table ignored", f"{self.system.costs.calibration_file}: {ignored}")
+        if self.ctx.added_problem:
+            self.alerter.warn(ADDED_BROKEN, self.ctx.added_problem)
         self.heartbeat()
 
     def _eod_file(self) -> Path:

@@ -39,9 +39,10 @@ from walkforward.data.broad_universe import (
     security_type,
     traded,
     unexplained_jumps,
+    unlisted_events,
 )
 from walkforward.data.cache import BYTES_PER_ROW
-from walkforward.data.corporate_actions import FIX_COLUMNS, with_fixes, with_inherited
+from walkforward.data.corporate_actions import FIX_COLUMNS, InheritedActionStore, with_fixes
 from walkforward.data.endings import endings_table, load_filed, settle
 from walkforward.data.service import DataContext
 from walkforward.data.sources.alpaca import DATA_URL, AlpacaHttp
@@ -225,7 +226,9 @@ def cached_candidates(ctx: DataContext) -> list[str]:
     return select_candidates(assets, directory, gone)[0]
 
 
-def _daily(ctx: DataContext, symbol: str, start: date, end: date) -> pd.DataFrame:
+def _daily(ctx: DataContext, symbol: str, start: date, end: date, config: BroadConfig) -> pd.DataFrame:
+    """Stored daily bars, without another company's history before a ticker's own (`own_history_from`)."""
+    start = max(start, config.own_history_from.get(symbol, start))
     return ctx.cache.read([symbol], start, end, Timeframe.DAY1, Feed.SIP)
 
 
@@ -240,7 +243,7 @@ def yearly_cutoffs(ctx: DataContext, symbols: Sequence[str], config: BroadConfig
     sessions = ctx.calendar.sessions(start, decisions[-1])
     volumes = []
     for symbol in symbols:
-        daily = _daily(ctx, symbol, start, config.sweep.end)
+        daily = _daily(ctx, symbol, start, config.sweep.end, config)
         if daily.empty:
             continue
         st = symbol_stats(daily, sessions, decisions, m.dollar_volume_days)
@@ -328,7 +331,9 @@ def _fits(daily: pd.DataFrame, ex_date: date, ratio: float) -> bool:
 def _same_bars(ctx: DataContext, a: str, b: str, config: BroadConfig) -> set[date]:
     """Sessions on which two tickers carry the same bar: one company's history filed under both."""
     x, y = (
-        traded(_daily(ctx, s, config.sweep.start, config.sweep.end)).droplevel("symbol")[["close", "volume"]]
+        traded(_daily(ctx, s, config.sweep.start, config.sweep.end, config)).droplevel("symbol")[
+            ["close", "volume"]
+        ]
         for s in (a, b)
     )
     both = x.join(y, how="inner", suffixes=("_a", "_b"))
@@ -354,7 +359,7 @@ def foreign_actions(
     either both tickers were listed side by side during that life, or the company filed actions of that
     kind under its own ticker. Not foreign: a row both tickers have, or one next to the rename.
     """
-    actions = ctx.actions.read(set(renames["dropped"]) | set(renames["kept"]))
+    actions = ctx.actions.listed(set(renames["dropped"]) | set(renames["kept"]))
     by_symbol = dict(tuple(actions.groupby("symbol")))
     found = []
     for old, kept, start, end in renames[list(RENAME_COLUMNS)].itertuples(index=False, name=None):
@@ -378,11 +383,11 @@ def misfiled_splits(ctx: DataContext, symbols: Collection[str], config: BroadCon
     """Splits the bars contradict (`FIX_COLUMNS`, fix `flag`): spin-offs filed as reverse splits, such as
     NVS 2019-04-09 (Alcon), ratio 0.2 with the price down 11%. Applying them would invent a large loss or
     gain. Small ratios are left alone: a day's ordinary move could decide."""
-    actions = ctx.actions.read(symbols)
+    actions = ctx.actions.listed(symbols)
     big = np.abs(np.log(actions["ratio"].astype(float))) > np.log(MIN_CHECKED_RATIO)
     found = []
     for symbol, rows in actions[(actions["kind"] == ActionKind.SPLIT.value) & big].groupby("symbol"):
-        daily = traded(_daily(ctx, str(symbol), config.sweep.start, config.sweep.end))
+        daily = traded(_daily(ctx, str(symbol), config.sweep.start, config.sweep.end, config))
         days = session_dates(pd.DatetimeIndex(daily.index.get_level_values("timestamp")))
         for row in rows.itertuples(index=False):
             inside = len(days) > 0 and days[0] < row.ex_date <= days[-1]
@@ -400,7 +405,7 @@ def inherited_actions(
     after Rubicon became MGNI), only what isn't filed under the kept ticker too, and splits only if the
     bars show them.
     """
-    actions = ctx.actions.read(set(renames["dropped"]) | set(renames["kept"]))
+    actions = ctx.actions.listed(set(renames["dropped"]) | set(renames["kept"]))
     own = actions if fixes is None else with_fixes(actions, fixes[fixes["fix"] == "drop"])
     known = set(zip(own["symbol"], own["ex_date"], own["kind"], strict=True))
     moved = actions.merge(renames, left_on="symbol", right_on="dropped")
@@ -421,7 +426,7 @@ def inherited_actions(
                 continue  # filed under both tickers, a day or so apart
             if kind == ActionKind.SPLIT.value:
                 if daily is None:
-                    daily = traded(_daily(ctx, str(symbol), config.sweep.start, config.sweep.end))
+                    daily = traded(_daily(ctx, str(symbol), config.sweep.start, config.sweep.end, config))
                 if not _fits(daily, day, float(ratio)):
                     continue
             keep.append(index)
@@ -436,7 +441,7 @@ def build(ctx: DataContext, where: BroadPaths, config: BroadConfig, plan: FetchP
 
     def per_symbol() -> Iterator[tuple[str, pd.DataFrame]]:
         for symbol in plan.candidates:
-            yield symbol, _daily(ctx, symbol, start, end)
+            yield symbol, _daily(ctx, symbol, start, end, config)
 
     listings = load_listings(ctx, where, config)
     result = build_members(
@@ -480,16 +485,16 @@ def endings(ctx: DataContext, where: BroadPaths, config: BroadConfig) -> pd.Data
         ctx.calendar.sessions(config.sweep.start, config.sweep.end)[-1], -config.membership.max_gap_sessions
     )
     ended = table[table["symbol"].isin(set(members["symbol"])) & (table["end"] < cutoff)]
-    actions = with_inherited(ctx.actions.read(set(ended["symbol"])), inherited)
+    actions = InheritedActionStore(ctx.actions, inherited).read(set(ended["symbol"]))
     by_symbol = dict(tuple(actions.groupby("symbol")))
-    everything = ctx.actions.read()
+    everything = ctx.actions.listed()
     changes = everything[everything["detail"].astype(str).str.startswith("name_change")]
     partners = changes.groupby("id")["symbol"].apply(set).to_dict()  # both tickers of a change share its ID
     lasts = table.groupby("symbol")["end"].max().to_dict()
     filed = load_filed(config.endings.filed_endings)
     rows = {}
     for symbol, start, end in zip(ended["symbol"], ended["start"], ended["end"], strict=True):
-        daily = traded(_daily(ctx, symbol, start, end))
+        daily = traded(_daily(ctx, symbol, start, end, config))
         mine = by_symbol.get(symbol, actions.iloc[:0])
         near = [abs((d - end).days) <= config.endings.action_window_days for d in mine["ex_date"]]
         others = {s for i in mine.loc[near, "id"] for s in partners.get(i, ())} - {symbol}
@@ -507,14 +512,34 @@ def jumps_table(
 ) -> pd.DataFrame:
     """Large moves with no corporate action, for symbols ever members, up to `quality.returns_end`."""
     limits, gap = config.quality, config.membership.max_gap_sessions
-    actions = with_inherited(ctx.actions.read(symbols), inherited)
+    actions = InheritedActionStore(ctx.actions, inherited).read(symbols)
     by_symbol = dict(tuple(actions.groupby("symbol")))
     found = []
     for symbol in symbols:
-        daily = _daily(ctx, symbol, config.sweep.start, limits.returns_end)
+        daily = _daily(ctx, symbol, config.sweep.start, limits.returns_end, config)
         found.extend(unexplained_jumps(symbol, daily, by_symbol.get(symbol, actions.iloc[:0]), limits, gap))
     rows = [(j.symbol, j.day, j.ratio, j.split_like) for j in found]
     return pd.DataFrame(rows, columns=["symbol", "day", "ratio", "split_like"])
+
+
+def missing_actions(
+    ctx: DataContext, members: pd.DataFrame, config: BroadConfig, inherited: pd.DataFrame
+) -> pd.DataFrame:
+    """Price breaks that look like an event nobody lists (`unlisted_events`), only while the ticker was a
+    member or in the month before or after, up to `quality.returns_end`. To be read after each rebuild: a real
+    one gets a row in `configs/added_actions.yaml`."""
+    months: dict[str, set[int]] = {}
+    for symbol, day in zip(members["symbol"], members["effective_date"], strict=True):
+        months.setdefault(symbol, set()).add(day.year * 12 + day.month)
+    actions = InheritedActionStore(ctx.actions, inherited).read(months)
+    by_symbol = dict(tuple(actions.groupby("symbol")))
+    found = []
+    for symbol in sorted(months):
+        daily = _daily(ctx, symbol, config.sweep.start, config.quality.returns_end, config)
+        events = unlisted_events(symbol, daily, by_symbol.get(symbol, actions.iloc[:0]), config.quality)
+        mine = {m + k for m in months[symbol] for k in (-1, 0, 1)}
+        found += [e for e in events if e.day.year * 12 + e.day.month in mine]
+    return pd.DataFrame([vars(e) for e in found], columns=["symbol", "day", "opened", "held", "shares"])
 
 
 def member_lives(members: pd.DataFrame, life_table: pd.DataFrame, last_day: date) -> pd.DataFrame:

@@ -235,7 +235,7 @@ def test_share_changes_come_from_the_source_and_leave_the_cache_alone(tmp_path: 
     found = CacheData(context, context.config).share_changes(["SPY", "OLD"], day, day, 5.0)
     assert sorted(zip(found["symbol"], found["ratio"], strict=True)) == [("OLD", 1.0), ("SPY", 0.1)]
     assert api.count("/v1/corporate-actions") == before + 1
-    assert context.actions.read().empty
+    assert context.actions.listed().empty
     context.close()
 
 

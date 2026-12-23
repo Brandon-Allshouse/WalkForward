@@ -6,6 +6,7 @@ Type the commands in **PowerShell**, in the project folder (`cd C:\Repos\WalkFor
 
 - [Set up the backup](#set-up-the-backup)
 - [Restore after a lost disk](#restore-after-a-lost-disk)
+- [Deploy the added corporate actions (once)](#deploy-the-added-corporate-actions-once)
 - [What to do at a critical alert](#what-to-do-at-a-critical-alert)
 
 ## Set up the backup
@@ -90,6 +91,15 @@ Take your time, and don't start the services early. The order matters: an old or
 10. **Start the rest:** `docker compose --profile services up -d --build`. Then make a new backup (`docker compose run --rm cli backup run`). It reports once that `state.json` is missing and that it compared with the newest backup; that is right after a restore.
 11. Download the market prices again (README, "Download history"), and delete `C:\WalkForwardRestore`.
 
+## Deploy the added corporate actions (once)
+
+*Built 2026-12-23, not deployed yet.* Keep this order: an older retrainer copies the actions that a new run used into the agent's registry, and they can name reserved companies.
+
+1. First pull the merged version on this computer: the older `reserve check` doesn't look for the second file and would pass without it. Then put the second file in place: `data/reserve/added_actions.yaml`. It never goes into git.
+2. `uv run python -m walkforward.data.reserve check` must end without `error`.
+3. Rebuild and restart the retrainer: `docker compose --profile services up -d --build --force-recreate retrainer`.
+4. Only now start the first new backtest, study or training.
+
 ## What to do at a critical alert
 
 **If in doubt, stop everything first.** Nothing new is sent and open purchases are cancelled. Positions stay, and so do stops and sales that are already at Alpaca:
@@ -157,6 +167,8 @@ Closing positions: `docker compose run --rm cli paper flatten <sleeve>`. If it s
 | `paper job ... stalled` | A job hangs and blocks the others | `docker compose restart runner`, then look for new alerts |
 | `paper job ... failed`, `startup failed`, `check for missed jobs failed` | A program error | Ask Claude with the text of the alert. During market hours: `paper halt` first if orders are involved |
 | `Daily review <date>` with "the retrainer has shown no progress" | One of its jobs hangs, or it is down: no refresh, snapshot, merge or backup | `docker compose logs --tail 20 retrainer` names the last finished job. Then `docker compose --profile services restart retrainer`; a missed job runs at its next time (the merge at once). A retrainer stopped on purpose is reported at each daily review until it runs again |
+| `added corporate actions incomplete` (warning) | *Built 2026-12-23, not deployed yet.* `configs/added_actions.yaml` or `data/reserve/added_actions.yaml` is missing or has a mistake; the alert says where. Trading and exits go on. Research stops, and no model is trained | Repair the file (the second one is in the daily backup), or ask Claude. Then `uv run python -m walkforward.data.reserve check`, and restart the service that sent it: `docker compose restart retrainer` (or `runner`, `collector`). If the mistake was in `configs/`, a restart isn't enough, as that folder is part of the image: `docker compose --profile services up -d --build --force-recreate retrainer` (or the others). See the next row if a training was due |
+| `retrainer job retrain failed`, with "added_actions" in the text | *Built 2026-12-23, not deployed yet.* The monthly training stopped because of such a file | Repair and restart as in the row above, then `docker compose run --rm cli retrain`. Without it the next training is on the first Saturday of the next month: after a stop in January, in February |
 | `no recent backup`, `backups are set up wrongly`, `retrainer job backup failed` or `missed` | No good backup was made lately | See the next section |
 
 ### A position can't be sold

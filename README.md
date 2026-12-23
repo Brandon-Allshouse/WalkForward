@@ -663,6 +663,8 @@ The agent's folder leaves them out. On the host it is only a rule: study scripts
 
 After each rebuild of the broad universe a person runs `uv run python -m walkforward.data.reserve extend` and backs the table up again. Until then new companies count as reserved.
 
+`data/reserve/added_actions.yaml` holds the added corporate actions of reserved companies. It is part of the daily backup and must never get into git: the repo is public, and the agent works in a clone of it. Where the reserve list exists, research (backtests, studies, features, training, building a universe) stops with an error if this file is missing or broken. The paper runner, the collector and the nightly data refresh go on with the public rows and send the warning `added corporate actions incomplete` once, at their start; the dashboard shows it among the alerts of the last 24 hours. After repairing the file, restart the service; after a repair of the public table rebuild it (`make retrain-up`, `make runner-up`, `make collect-up`), as `configs/` is part of the image. **If a training stopped because of it, also run `docker compose run --rm cli retrain`:** the service doesn't try again before the first Saturday of the next month (after January's: February). `python -m walkforward.data.reserve check` fails if this file is missing or broken, or if the public table `configs/added_actions.yaml` holds a reserved company; run it before each commit of that table and after each `extend`. How to deploy the version that brings these files: [runbook](docs/runbook.md).
+
 ```bash
 wf agent budget     # this month's spend, the gate for the next run, recent runs
 wf agent snapshot   # refresh data/research now
@@ -682,7 +684,7 @@ the retrainer has merged the registries in the last 24 hours (when it starts and
 | `wf fetch` | Download bars and corporate actions into the cache (only what's missing) |
 | `wf data status` / `wf data quality` | What's cached / a quality report over it |
 | `wf universe build` / `wf universe show --date D` | Point-in-time stock universe |
-| `wf universe broad sweep`, `listings`, `fetch`, `build`, `endings`, `report` | Mid and small-cap universe with delisted names, in that order (`fetch --plan` only estimates); a run selects a band with `symbols: us_broad:mid` ([`docs/broad_universe.md`](docs/broad_universe.md)) |
+| `wf universe broad sweep`, `listings`, `fetch`, `build`, `endings`, `report`, `missing` | Mid and small-cap universe with delisted names, in that order (`fetch --plan` only estimates; `missing` lists price breaks that no corporate action explains); a run selects a band with `symbols: us_broad:mid` ([`docs/broad_universe.md`](docs/broad_universe.md)) |
 | `wf news fetch` / `wf news status` | Download point-in-time news (resumable) / its coverage per month and symbol |
 | `wf earnings fetch` / `wf earnings status` | Download SEC 8-K Item 2.02 earnings filings (resumable, incremental) / coverage per year and ticker |
 | `wf earnings broad map \| fetch \| status` | The same for mid and small caps, delisted ones included, in a separate store ([`docs/earnings_coverage.md`](docs/earnings_coverage.md)) |
@@ -724,6 +726,7 @@ Nothing is hard-coded: every number lives in YAML under `configs/` and is valida
 | `configs/universe/us_broad.yaml` | The broad universe: bands, membership rule, sweep, Alpaca call rate and size limit, how a dead ticker is settled (`us_broad_filed_endings.csv`: deals and bankruptcies shown by the companies' 8-Ks) |
 | `configs/costs/*.yaml` | Measured costs by dollar volume and price (`us_stocks.yaml`), and also by time of day (`us_stocks_intraday.yaml`); used only by run configs that name one |
 | `configs/daily_close_fixes.csv` | Wrong vendor closes, corrected when daily bars are read |
+| `configs/added_actions.yaml` | Splits, mergers, spin-offs and dividends that Alpaca doesn't list, with a source each. Rows of reserved companies: `data/reserve/added_actions.yaml` |
 | `configs/news.yaml` | The news cache: directory, page size, symbols per request, rate limit |
 | `configs/earnings.yaml` | The earnings cache: directory, EDGAR User-Agent (and optional contact e-mail), request rate, ticker -> CIK overrides |
 | `configs/earnings_broad.yaml`, `configs/earnings_cik_fixes.yaml` | The mid and small-cap earnings store: how much evidence a ticker's company needs, hand-checked CIKs (`earnings_broad_store.yaml` is what a strategy config names to read it) |

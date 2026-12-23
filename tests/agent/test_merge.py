@@ -140,6 +140,40 @@ def test_the_agent_sees_the_count_and_past_results_but_nothing_after_the_cutoff(
     assert len(mine.runs()) == 2
 
 
+def test_a_runs_added_actions_stay_out_of_the_agents_registry(system: SystemConfig, main: Registry) -> None:
+    """They can name reserved companies; the main registry keeps them for `wf reproduce`."""
+    added = [["SHUT", "2020-03-02", "split", 2.0, 0.0]]
+    run_id = "20260701-000000-aaaaaaaa"
+    main.record_run(run(run_id, metrics={"sharpe": 1.0, "added_actions": added}))
+    merge_now(system, TODAY, NOW)
+    db = system.research.registry.parent / "agent" / "registry.db"
+    assert Registry(db).get_run(run_id).metrics == {"sharpe": 1.0}
+    assert b"SHUT" not in db.read_bytes()
+    assert b"added_actions" not in db.read_bytes()
+    merge_now(system, TODAY, NOW)  # nor with a later pass
+    assert main.get_run(run_id).metrics["added_actions"] == added
+    assert Registry(db).get_run(run_id).metrics == {"sharpe": 1.0}
+
+
+def test_added_actions_that_an_old_merge_left_are_removed(
+    system: SystemConfig, main: Registry, agent: Registry
+) -> None:
+    added = [["SHUT", "2020-03-02", "split", 2.0, 0.0]]
+    ours, own = "20260701-000000-aaaaaaaa", "20260702-000000-bbbbbbbb"
+    main.record_run(run(ours, metrics={"sharpe": 1.0, "added_actions": added}))
+    copied = {"artifacts_path": "", "report_path": ""}  # as a merge writes ours
+    agent.record_run(run(ours, metrics={"sharpe": 1.0, "added_actions": added}, **copied))
+    public = [["OPEN", "2020-03-02", "split", 2.0, 0.0]]
+    agent.record_run(run(own, metrics={"sharpe": 2.0, "added_actions": public}))
+    assert b"SHUT" in agent.path.read_bytes()
+    for _ in range(2):
+        merge_now(system, TODAY, NOW)
+        assert agent.get_run(ours).metrics == {"sharpe": 1.0}
+        assert b"SHUT" not in agent.path.read_bytes()  # nor in the file's free space
+        assert agent.get_run(own).metrics["added_actions"] == public  # its own, from the public table
+    assert main.get_run(ours).metrics["added_actions"] == added
+
+
 # ---------------------------------------------------------------- merging
 def test_every_trial_is_counted_once(system: SystemConfig, main: Registry, agent: Registry) -> None:
     assert same_statistics(main, agent)

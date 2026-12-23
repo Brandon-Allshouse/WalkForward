@@ -14,6 +14,7 @@ import pytest
 from apscheduler.executors.base import run_job
 from typer.testing import CliRunner
 
+from tests.data.conftest import empty_close_fixes
 from tests.features.test_market import ctx as market_ctx
 from tests.models.test_train import REPO, TODAY, fake_ctx, store_panel, write_set
 from walkforward.backup.crypt import BackupError
@@ -29,6 +30,7 @@ from walkforward.monitoring.heartbeat import JobBeat, heartbeat_age_seconds
 from walkforward.secrets import Secrets
 
 runner = CliRunner()
+REAL_CONTEXT = cli._context
 
 
 @pytest.fixture
@@ -40,10 +42,11 @@ def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-unt
     context = fake_ctx()
     context.close = lambda: None
     monkeypatch.setattr(cli, "_system", lambda: system)
-    monkeypatch.setattr(cli, "_context", lambda s: context)
+    monkeypatch.setattr(cli, "_context", lambda s, **_kw: context)
     monkeypatch.setattr(cli, "_today", lambda: TODAY)
     monkeypatch.setattr(cli, "_alerter", lambda s: Alerter(FileSink(tmp_path / "alerts.log")))
     monkeypatch.chdir(tmp_path)
+    empty_close_fixes(tmp_path)
     return system, context, tmp_path
 
 
@@ -149,7 +152,7 @@ def test_market(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     _, _, tmp_path = env
     mc = market_ctx(tmp_path / "m")
     mc.close = lambda: None
-    monkeypatch.setattr(cli, "_context", lambda s: mc)
+    monkeypatch.setattr(cli, "_context", lambda s, **_kw: mc)
     result = runner.invoke(app, ["market", "--date", "2027-06-30"])
     assert result.exit_code == 0, result.output
     assert "Market state as of 2027-06-30" in result.output
@@ -246,6 +249,38 @@ def test_the_retrainer_runs_on_a_broken_cost_table_but_trains_nothing(env, monke
     assert result.exit_code == 1
 
 
+@pytest.mark.parametrize("broken", [False, True])
+def test_the_retrainer_refreshes_data_but_trains_nothing_on_broken_added_actions(  # type: ignore[no-untyped-def]
+    env, monkeypatch: pytest.MonkeyPatch, broken: bool
+) -> None:
+    system, _, tmp_path = env
+    reserve_table = system.data.root / system.reserve.table
+    reserve_table.parent.mkdir(parents=True)
+    if broken:  # the list is there, the second table isn't
+        reserve_table.write_bytes(b"")
+    monkeypatch.setattr(cli, "_context", REAL_CONTEXT)
+    monkeypatch.setattr(cli, "_online", REAL_CONTEXT)
+    monkeypatch.setattr(cli, "load_secrets", Secrets)
+    monkeypatch.setattr(cli, "retrain", lambda *_a, **_kw: SimpleNamespace(line=lambda: "trained"))
+    core = ",".join(system.universe.core)
+
+    def start(self: ServiceScheduler) -> None:
+        assert cli._resolve_symbols(core) == list(system.universe.core)
+        if broken:
+            with pytest.raises(ValueError, match=r"added_actions\.yaml is missing"):
+                self.get_job("retrain").func()
+        else:
+            self.get_job("retrain").func()
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(ServiceScheduler, "start", start)
+    result = runner.invoke(app, ["retrain", "--scheduled", "--config", "b.yaml"])
+    assert result.exit_code == 0, result.output
+    log = tmp_path / "alerts.log"
+    text = log.read_text(encoding="utf-8") if log.exists() else ""
+    assert text.count("added corporate actions incomplete") == broken
+
+
 def test_the_backup_job(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
     """Only with both settings in .env; after the evening's jobs, once on the weekend; problems are alerted."""
     system, _, tmp_path = env
@@ -329,7 +364,7 @@ def test_retrain_schedule_and_once(env, monkeypatch: pytest.MonkeyPatch) -> None
 def test_resolve_symbols_and_local_today(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
     system, *_ = env
     closed: list[bool] = []
-    monkeypatch.setattr(cli, "_context", lambda s: SimpleNamespace(close=lambda: closed.append(True)))
+    monkeypatch.setattr(cli, "_context", lambda s, **_kw: SimpleNamespace(close=lambda: closed.append(True)))
     monkeypatch.setattr(service, "resolve_symbols", lambda ctx, spec: [spec.upper()])
     assert cli._resolve_symbols("spy") == ["SPY"]
     assert closed == [True]

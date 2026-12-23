@@ -30,6 +30,7 @@ from walkforward.monitoring.heartbeat import write_heartbeat
 from walkforward.secrets import Secrets
 
 runner = CliRunner()
+REAL_SERVICE = cli._service
 
 
 @pytest.fixture
@@ -445,7 +446,7 @@ def test_collector_beats_without_recording(env, tmp_path: Path, monkeypatch: pyt
     from walkforward.monitoring.heartbeat import is_healthy
 
     system, *_ = env
-    monkeypatch.setattr(data_service, "open_data", lambda system, secrets: make_context(tmp_path, MockApi()))
+    monkeypatch.setattr(data_service, "open_data", lambda *_a, **_kw: make_context(tmp_path, MockApi()))
     svc = cli._collector_service(config_for(tmp_path), KEYS)
     beat = system.paper.logs_dir / "heartbeat" / "collector.json"
     for in_session in (True, False):
@@ -455,6 +456,58 @@ def test_collector_beats_without_recording(env, tmp_path: Path, monkeypatch: pyt
         assert is_healthy(beat, cli._now() + timedelta(seconds=60), 180)
     assert svc.thread is None
     svc.collector.ctx.close()
+
+
+@pytest.fixture
+def no_tables(env, tmp_path: Path, monkeypatch):  # type: ignore[no-untyped-def]
+    """The real services' data context, where the public table is broken and the second one is missing."""
+    from tests.data.conftest import empty_close_fixes
+    from tests.data.mock_api import config_for
+    from walkforward.data.added_actions import ADDED_ACTIONS
+
+    system, *_ = env
+    reserve_table = system.data.root / system.reserve.table
+    reserve_table.parent.mkdir(parents=True)
+    reserve_table.write_bytes(b"")
+    empty_close_fixes(tmp_path)
+    (tmp_path / ADDED_ACTIONS).write_text("actions: [{", encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    return system.model_copy(update={"data": config_for(system.data.root).data})
+
+
+def test_exits_work_with_broken_added_actions(env, no_tables, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    from walkforward.data import service as data_service
+
+    _, clock, broker, _ = env
+    real = data_service.open_data
+
+    def offline(system, secrets, **kw):  # type: ignore[no-untyped-def]
+        return real(system, None, offline=True, now=clock, **kw)
+
+    monkeypatch.setattr(data_service, "open_data", offline)
+    with pytest.raises(ValueError, match=r"added_actions\.yaml"):
+        offline(no_tables, KEYS)  # type: ignore[no-untyped-call]
+    alerter = Alerter(FileSink(tmp_path / "logs" / "alerts.log"), now=clock)
+    monkeypatch.setattr(cli, "_alerter", lambda *_a: alerter)
+    monkeypatch.setattr(
+        cli, "PaperService", lambda *a: PaperService(*a, now=clock, broker_factory=lambda k, s: broker,
+                                                    environ={}, root=tmp_path)
+    )  # fmt: skip
+    svc = REAL_SERVICE(no_tables, KEYS)
+    svc.startup()
+    broker.quantities["SPY"], broker.prices["SPY"] = 5, 200.0
+    assert svc.sleeves[0].flatten("test") == 1
+    svc.close()
+    text = (tmp_path / "logs" / "alerts.log").read_text(encoding="utf-8")
+    assert text.count("added corporate actions incomplete") == 1
+
+
+def test_the_collector_warns_and_starts_with_broken_added_actions(env, no_tables) -> None:  # type: ignore[no-untyped-def]
+    svc = cli._collector_service(no_tables, KEYS)
+    assert svc.collector.ctx.actions.read().empty
+    svc.collector.ctx.close()
+    text = (no_tables.paper.logs_dir / "alerts.log").read_text(encoding="utf-8")
+    assert text.count("added corporate actions incomplete") == 1
 
 
 def test_collector_scheduler_jobs_never_raise(env, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
@@ -490,7 +543,7 @@ def test_the_collectors_evening_job_beats_only_on_progress(env, tmp_path: Path, 
     system, clock, *_ = env
     ticks = SimpleNamespace(now=0.0)
     monkeypatch.setattr(cli, "JobBeat", partial(heartbeat.JobBeat, clock=lambda: ticks.now))
-    monkeypatch.setattr(data_service, "open_data", lambda system, secrets: make_context(tmp_path, MockApi()))
+    monkeypatch.setattr(data_service, "open_data", lambda *_a, **_kw: make_context(tmp_path, MockApi()))
     svc = cli._collector_service(config_for(tmp_path), KEYS)
     beat = system.paper.logs_dir / "heartbeat" / "collector.json"
     ages: list[float | None] = []
@@ -517,7 +570,7 @@ def test_collector_service_factory(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     from tests.data.mock_api import config_for
     from walkforward.data import service as data_service
 
-    monkeypatch.setattr(data_service, "open_data", lambda system, secrets: make_context(tmp_path, MockApi()))
+    monkeypatch.setattr(data_service, "open_data", lambda *_a, **_kw: make_context(tmp_path, MockApi()))
     svc = cli._collector_service(config_for(tmp_path), KEYS)
     assert svc.collector.live is not None
     assert svc.stream_factory().__class__.__name__ == "AlpacaStream"

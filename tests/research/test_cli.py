@@ -297,8 +297,9 @@ def repo(env: SystemConfig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     (tmp_path / cli.JOURNAL / "gaps.md").write_text(ENTRY, encoding="utf-8")
     write_config(tmp_path)
     (tmp_path / "configs").mkdir()
-    fixes = Path(__file__).resolve().parents[2] / "configs" / "daily_close_fixes.csv"
-    shutil.copy(fixes, tmp_path / "configs")
+    configs = Path(__file__).resolve().parents[2] / "configs"
+    for name in ("daily_close_fixes.csv", "added_actions.yaml"):
+        shutil.copy(configs / name, tmp_path / "configs")
     git("init", "-q")
     commit()
     return tmp_path
