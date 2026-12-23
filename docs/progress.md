@@ -1575,7 +1575,7 @@ Data only, no study was run. Full report: `docs/earnings_coverage.md`.
   - `wf backtest` on this config sells after five sessions, so it does not reproduce the study.
   - A fund delisted while held needs a person.
   - Spreads just after the open, where it trades, are not measured; near the close they are 7.7 bps a side.
-- **Rehearsed on 2026-12-23** for Thu 12-24 and Mon 12-28, with the running code (a564773) and with 678defc: passed. On copies, with a fake clock, a simulated broker and made-up prices, so it shows the steps, not the result.
+- **Rehearsed on 2026-12-23** for Thu 12-24 and Mon 12-28, with a564773 (running that day) and with 678defc: passed. On copies, with a fake clock, a simulated broker and made-up prices, so it shows the steps, not the result.
   - *Expected:* 25 purchases of about $944 in all are stored on Thu 12-24 at 16:20 ET and sent for the open of Mon 12-28. The exit is decided on Fri 2027-01-08 and sent on Mon 01-11. Not every limit order fills at once: in the rehearsal 22 of 25 purchases filled on 12-28 and the other 3 a session later; 19 of 25 sales filled on 01-11 and the other 6 on 01-12. With made-up prices these counts are only an example.
   - *The computer must be awake* on Thu 12-24 from 12:45 to 13:00 (the market closes at 13:00) and from 16:15 to 17:35 ET.
   - *If an alert says "no bars" or "decide missed":* `docker compose run --rm cli paper decide` the same day between 16:30 and 20:00 ET ([runbook](runbook.md)). Once the change of 2026-12-23 (below) is deployed, a decision that never ran is only reported from 20:00 ET, as `missed session`, when `paper decide` no longer works. So check before 20:00 on 12-24 that the decision was made.
@@ -1851,9 +1851,9 @@ SPEC §12.6; set-up and restore: [`runbook.md`](runbook.md); code: `walkforward/
 - **Stops:** the daily summary measured `orb_probe`'s stop exits from the decision price, so the market's way to the stop counted as slippage. They count from the stop price now, as in the cost report.
 - **Equity:** the paper account was valued at 16:30 at after-hours prices, its replay at the close. The comparison now uses the official close and shows the broker's figure beside it (SPEC §8.2). Old rows are not rewritten, so the gap can jump once on the first new evening. The loss limit, risk checks and promotion gates still use the broker's figure.
 
-## A broken cost table and the emergency commands (2026-12-23, night): merged with PR #49, not deployed yet
+## A broken cost table and the emergency commands (2026-12-23, night): merged with PR #49 (running since: "Deployments")
 
-Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change protected live code; nothing changes while no cost table exists. The running services get it with the next deployment. Rules: SPEC §3.3; what to do: [`runbook.md`](runbook.md), `cost table broken`.
+Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change protected live code; nothing changes while no cost table exists. Rules: SPEC §3.3; what to do: [`runbook.md`](runbook.md), `cost table broken`.
 
 - **Why:** a mistake in an approved cost table stopped every command that loads the settings, `paper halt` and `paper flatten` too.
 - **Now** the emergency commands, `paper check`, `health`, the collector, the backups and the data refresh go on without the table. Commands that count with costs still stop.
@@ -1867,7 +1867,9 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
 
 ## The day of 2026-12-23
 
-- **PR #49 merged at 05:53 ET** (678defc), by the coordinating agent with the administrator override; all six checks green, no person reviewed it. It is not deployed: the services run a564773 since 05:28 ET. The permission to commit and merge for one night has ended. The owner gave it again on 2026-12-23 at about 11:45 ET, until they say stop.
+- **PR #49 merged at 05:53 ET** (678defc), by the coordinating agent with the administrator override; all six checks green, no person reviewed it.
+- **PRs #50 to #53 merged between 13:05 and 13:43 ET** in the same way: all automatic checks green each time, no person reviewed them.
+- **Permission to commit and merge:** the one for the night ended in the morning. The owner gave it again at about 11:45 ET and ended it at 14:34 ET. Since then the owner decides again.
 - **Market open:** no alerts at 09:20 and 09:45 ET, all four sleeves ready.
 - **Decided at about 11:00 ET** by the coordinating agent, after the owner said "do what you think is best":
   - *Part of Yahoo's stored data is deleted; 108 files in `data/odd_ideas` stay until the `muni_new_year` trade has ended in January 2027.* The closed option studies, the script of the weak-close funds and the daily-close confirmation can't be run again from stored files; their results stay (list: backlog, "Yahoo's data").
@@ -1877,14 +1879,26 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
 - **Also closed without a run:** small cash mergers, and eight flows with a known date (backlog). For one of the flows, the vesting of stock pay, the volume was checked too: 1.2% above a normal day where companies keep shares for the tax, 6.8% where shares are sold; 20% was needed to reopen it.
 - **SPACs** are the only new idea still open. The study is written, audited and corrected (`2026-12-23-spac-trust-value`), on hold until 2027-01-01. No past quote has been fetched.
 
-## Faster checks on GitHub (2026-12-23)
+## Deployments since the night of 2026-12-23
+
+The one place that says what the services run. Sections below and in the runbook point here.
+
+| Version | What is new for the services | State |
+|---|---|---|
+| a564773 (PR #48) | paper fills never lower costs, heartbeat of the retrainer | **running** since 2026-12-23, 05:28 ET |
+| 8c8be8d (PRs #49 to #53) | broken cost table, fixed poll second, missed sessions, positions held over a close, resent alerts | merged, **not deployed**. Planned for 2026-12-23 after 17:45 ET, if its rehearsal passes; approved by the owner |
+| PR #54 | late orders at the newest close, check for splits | open, **not merged**. Planned after that deployment; approved by the owner |
+
+**Break in `orb_probe`'s series:** still to come, with 8c8be8d. From the first session after it the polls come at second 8 of each minute ("A fixed second for the intraday polls").
+
+## Faster checks on GitHub (2026-12-23): merged with PR #51
 
 - **What:** tests run on four workers, and the Docker job is split in two. "Docker build" stays a required check and is green only if both parts succeeded.
-- **Time:** the last four finished runs took 16 to 22 minutes. The first run on four workers took about 7.5, but failed on one test (next point). One run proves little, as the old times varied by several minutes, and the corrected tests have not yet run on GitHub.
+- **Time:** the last four finished runs before took 16 to 22 minutes. The first seven green runs since took about 6 to 8.5, from start to last update (2026-12-23, 13:19 to 14:47 ET). Two runs failed: the very first on four workers on one test (next point), and PR #54's first one on the fingerprint of the settings, since corrected.
 - **Found by the first run:** one test failed in two of the three test jobs. It counted every pause of the process, also those Python makes while it waits for `git` on a busy computer. The test was at fault, not the code; it and one like it now count only their own module's pauses.
 - **Late errors:** a parallel worker loses errors that show up only after its last test. `tests/conftest.py` makes them fail the run. Known gap: a worker that crashes while it shuts down, after its last test, stays green (more cases in that file).
 
-## A fixed second for the intraday polls (2026-12-23): merged with PR #50, not deployed yet
+## A fixed second for the intraday polls (2026-12-23): merged with PR #50 (running since: "Deployments")
 
 - **Why:** the minute polls counted from the start of the runner. So the second at which orders go out changed with every restart, while the simulation always fills at the open of the next minute.
 - **Measured** on copies of `orb_probe`'s order database (bar's end to decision; most orders follow within about a second, the closing exits one after another within up to 5 s, and on 2026-12-17 a minute late):
@@ -1904,9 +1918,9 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
 - **No second try** if the newest bar is missing: that never happened, the next poll makes up for it (entries on bars that ended up to 180 s ago), and a pause would hold up every other job.
 - **Unchanged:** the jobs at 09:20 and 09:45 take under a second and are done before second 8. The model's step of 10 to 23 s every 15 minutes ends before the next poll (both measured on 2026-12-23 only). The closing of positions starts at second 8 of the sixth minute before the close, on half days too. Heartbeat, stall alert and collector are as before.
 - **For the comparison of paper with simulation:** orders should go out about 9 s into the minute, the closing exits up to about 13 s. Before, it was usually 9 to 48 s, and up to 79 s on 2026-12-17, when polls were held up. What is left still counts against paper or for it. Polling early may mean that a few more values change afterwards: 19 to 39 of about 50,000 a day in the three sessions with short delays, none in the one at 36 s. Four sessions can't show that the delay is the reason.
-- **`orb_probe`'s series:** the day of the deployment is a break; note it here. The sessions before weren't alike either, so compare by delay, not just before and after.
+- **`orb_probe`'s series:** the deployment is a break; its day is noted under "Deployments". The sessions before weren't alike either, so compare by delay, not just before and after.
 
-## Missed sessions and positions held over a close (2026-12-23): built, not merged, not deployed
+## Missed sessions and positions held over a close (2026-12-23): merged with PR #52, resent alerts with PR #53 (running since: "Deployments")
 
 - **Why:** a rehearsal of 12-24 and 12-28 showed that a runner switched on again on Monday didn't mention Thursday's missed decision.
 - **One alert per missed session** (`check_missed_sessions` in `live/scheduler.py`): judged once by the order databases, from 20:00 New York time or when the computer is back, and noted in `data/live/sessions_checked.json`. It names the sleeves, the evening that makes the decision up, and what an intraday sleeve still holds. It replaces the alerts `paper job decide missed` and `paper job eod missed`, which could only come after 20:00, when nothing can be done any more that evening. The first start after the deployment looks at the last session only.
@@ -1914,9 +1928,9 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
 - **What is left:** a stock that can't be sold (its trading is halted, say) keeps its sleeve from buying for as long as that lasts. A large gap can trip the daily loss limit at the first poll: the sleeve then halts after one exit that is not priced anew, and `paper flatten <sleeve>` is needed. No command enters a sale made on Alpaca's website into the order book. All in the runbook.
 - **Critical alerts that didn't arrive** (`Alerter.keep_unsent` in `monitoring/alerts.py`): after a sleep the first alert may go out before the network is back, and it was tried only once. The runner now stores such an alert in `logs/unsent_runner.json` (no webhook address) and tries again every minute in its own thread, for up to 24 hours. At most 20 wait at a time (one per alert and channel); beyond that the oldest is dropped. Only what surely didn't arrive is sent again: no connection, or an answer 429 or 503. **An alert can still be lost:** after an unclear failure (no answer, any other error), after 24 hours, as one too many, or if the runner stops during a later try (the next start then notes it in the log as "possibly not delivered"). It is then only in `logs/alerts.log`; we chose that over sending one twice. An alert can come twice only if `logs/unsent_runner.json` can't be written (then after a restart), or if the same alert is raised again during a later try. Warnings and daily summaries are not sent again. Only the runner does this, not the collector, the retrainer, the agent's launcher or commands by hand.
 - **A fill noticed only after a sleep** counts, in an intraday sleeve, for the session of its order. Before, a purchase whose fill time from the broker was missing or unusable got the date of the wake-up and wouldn't have been sold as left over.
-- **Tested** with new unit tests for the first two changes and all of `tests/live`. The full test suite and the rehearsal of 12-24 and 12-28 were not repeated with this code. No real case is known, but the order history wasn't searched for one: both faults were found in a rehearsal and in tests. For the two later changes (alerts, fills noticed after a sleep) only the test files of the alerts and the command line (58 tests), the sleeves (125) and the schedule (60) were run on the final code.
+- **Tested** with new unit tests for the first two changes and all of `tests/live`. The full test suite was green on GitHub before each merge; the rehearsal of 12-24 and 12-28 had not been repeated with this code when this was written. No real case is known, but the order history wasn't searched for one: both faults were found in a rehearsal and in tests. For the two later changes (alerts, fills noticed after a sleep) only the test files of the alerts and the command line (58 tests), the sleeves (125) and the schedule (60) were run on the final code.
 
-## Late orders get the newest close (2026-12-23): built, not merged, not deployed
+## Late orders get the newest close (2026-12-23): in PR #54, not merged, not deployed
 
 - **Why:** an order left unsent by a missed morning kept the limit of its own evening. Once the price had moved about 2% in its favour (1% for the municipal funds), the price collar refused it. In the rehearsal two of the champion's orders were lost that way. Unsent orders also had no age limit.
 - **Now** (`live/runner.py`, `live/oms.py`): the next evening's decision gives such an order a limit from that evening's close, by the same rule as for a new one. Its size, id and decision stay. The new price is stored, so it survives a restart.
@@ -1926,14 +1940,14 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
 - **Not changed:** every risk limit, the number of shares (the backtest doesn't resize an order either), and limits a strategy chose itself.
 - **For the reports:** a late order's slippage now counts from the newer close. The cost of the lost session is in the `repriced` event of the order database, not in the slippage. The comparison with the simulation matches fills by date, symbol and side, so a late fill still shows as unmatched on both sides, as before.
 - **Decided against:** a wider collar (a risk limit); pricing in the morning (the newest close would have to be fetched again, minutes before the open); new orders instead of repriced ones (they would carry tonight's session and count as tonight's decision in the checks that go by it: entries compared with the simulation, orders left over); dropping every late purchase (the strategy believes it holds them, and the money would stay idle until the next rebalance).
-- **Tested** with new unit tests. All of `tests/live` and the config tests: 468 passed, run in two parts. The full test suite and the rehearsal were not run with this code.
+- **Tested** with new unit tests. All of `tests/live` and the config tests: 468 passed, run in two parts. The full test suite is green on GitHub (PR #54); the rehearsal was not run with this code.
 - **What stays open** (the first three points are closed by the next section, as far as Alpaca lists the split in time and answers):
   - A split whose first day is the morning of sending: no close shows it yet. If the broker still counts the old shares, an exit can sell too many after a reverse split. That holds for orders in time too, and it was so before. The same if the evening after the missed morning is missed as well, or if the stock has no bar that evening: the exit then goes out at its old limit.
   - Small splits inside the band, 5:4 for example (0.8): the order is repriced with its old number of shares. An exit then leaves a rest; after a small reverse split (4:5) it can sell too many, if the broker still counts the old shares.
   - An exit decided on the evening of a split's first day, or later (also the holding-limit exit after a refused late exit), takes its number of shares from the broker. If the broker still shows the old number, the exit is wrong by the split's ratio: too many shares after a reverse split, a rest left after a normal one. Its limit comes from the new close, so the price collar doesn't stop it, and no alert comes. This affects every new exit, not only late ones, and it was so before.
   - An exit that was held back needs a person: the collar cancels it in the morning, and the position stays until the holding limit's exit or `paper flatten`.
 
-## A check for splits before the orders go out (2026-12-23): built, not merged, not deployed
+## A check for splits before the orders go out (2026-12-23): in PR #54, not merged, not deployed
 
 - **Why:** a split changes the number of shares, but an unsent order keeps the old one. The price collar notices only what a close already shows. An exit decided after the split has a good limit and a wrong number as long as the broker shows the old one.
 - **Now** (`_without_splits` in `live/runner.py`, `share_changes` in `live/inputs.py`): at 09:20 each daily sleeve asks Alpaca about all stocks with an unsent order, on time or late, exits included, up to and including today:
@@ -1954,7 +1968,7 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
 - **For the research agent:** the stored `detail` of a name change now names both symbols. `agent/snapshot.py` cuts it back to `name_changes`, so a row doesn't show the ticker of a company set aside for the main tests.
 - **Not changed:** no limit and no collar.
 - **Closes from the section above:** the split on the morning of sending, small splits, the missing close, and the new exit with an old number, as far as Alpaca lists the split in time and answers. An exit after a split into more shares can still leave a rest.
-- **Tested** with new unit tests and a fake Alpaca. Together with the late orders and the resent alerts, all of `tests/live` and `tests/monitoring` and the tests of the config, `tests/data`, `tests/agent`, the file layout and the docs: 1,306 passed, run in three parts on the final code. After a last change to the alert's text only `test_runner.py`, the config, layout and docs tests were run again (239 passed). The full test suite and the rehearsal were not run with this code.
+- **Tested** with new unit tests and a fake Alpaca. Together with the late orders and the resent alerts, all of `tests/live` and `tests/monitoring` and the tests of the config, `tests/data`, `tests/agent`, the file layout and the docs: 1,306 passed, run in three parts on the final code. After a last change to the alert's text only `test_runner.py`, the config, layout and docs tests were run again (239 passed). The full test suite is green on GitHub (PR #54); the rehearsal was not run with this code.
 - **What stays open:**
   - Whether Alpaca lists every split by 09:20 on its first day is not known: no real call was made.
   - Exits of `paper flatten`, the daily loss limit and the intraday sleeves don't pass this check.
