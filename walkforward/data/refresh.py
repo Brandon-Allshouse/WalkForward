@@ -130,7 +130,7 @@ def _now() -> datetime:
 
 
 def _assets(today: date, progress: Progress) -> str:
-    system = load_system_config()
+    system = load_system_config(cost_table=False)
     http = _alpaca(system)
     http.progress = progress
     try:
@@ -140,13 +140,13 @@ def _assets(today: date, progress: Progress) -> str:
 
 
 def _bills(today: date) -> str:
-    rules = load_system_config().study_budget
+    rules = load_system_config(cost_table=False).study_budget
     with treasury.open_client() as client:
         return treasury.update_bill_rates(Path(rules.bill_yields), client, today, rules.bill_max_age_days)
 
 
 def _spreads(progress: Progress) -> str:
-    system = load_system_config()
+    system = load_system_config(cost_table=False)
     http = _alpaca(system)
     http.progress = progress
     try:

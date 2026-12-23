@@ -8,7 +8,8 @@ runner can always get flat), but still need a tradable symbol and a sane price.
 Rules: tradable and active asset (halted/LULD-paused symbols show as not tradable), a reference
 price exists, limit price inside the collar around the last trade, no market orders that add
 exposure, no shorts unless enabled, max order value, max position, max gross exposure (1x: no
-leverage), buying power, max orders per minute.
+leverage), buying power, max orders per minute. `no_entries` refuses everything that adds exposure
+(while the approved cost table is broken).
 
 Gross exposure counts every held share until its sell fills. With `net_pending_sells` (opt-in, off by
 default) a long's working sells for the same session count as filled, so a rebalance's buys fit once
@@ -52,6 +53,7 @@ class RiskContext:
 class RiskManager:
     def __init__(self, limits: RiskLimits) -> None:
         self.limits = limits
+        self.no_entries: str | None = None  # why nothing may add exposure now; exits still go out
         self._sent: deque[datetime] = deque()
 
     def record_sent(self, at: datetime) -> None:
@@ -95,6 +97,8 @@ class RiskManager:
         self, intent: OrderIntent, ctx: RiskContext, last: float, after: float
     ) -> Iterator[RiskVeto]:
         lim, sym = self.limits, intent.symbol
+        if self.no_entries is not None:
+            yield RiskVeto(sym, "no_entries", self.no_entries)
         if intent.kind is LiveOrderKind.MARKET:
             yield RiskVeto(
                 sym, "market_order", "market orders may only reduce positions; use a marketable limit"

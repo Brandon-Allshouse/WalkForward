@@ -13,9 +13,11 @@ import yaml
 from walkforward.config import (
     CostCalibrationConfig,
     CostConfig,
+    CostTableError,
     SystemConfig,
     ignored_cost_table,
     load_system_config,
+    system_or_defaults,
 )
 from walkforward.costs import calibration
 from walkforward.engine.costs import DefaultCostModel
@@ -157,6 +159,22 @@ APPROVED: dict[str, object] = {"source": "sip_quotes", "approved_by": "owner, 20
 def test_an_approved_table_with_a_mistake_stops(tmp_path: Path, rest: dict[str, object]) -> None:
     with pytest.raises(ValueError, match=r"calibrated\.yaml: .*half_spread_b"):
         system_with(tmp_path, {**APPROVED, **rest})
+
+
+@pytest.mark.parametrize("text", ["a: [", "- 1", "source: sip_quotes\napproved_by: me\n"])
+def test_a_broken_table_can_be_left_out(tmp_path: Path, text: str, monkeypatch: pytest.MonkeyPatch) -> None:
+    system_with(tmp_path, None)
+    (tmp_path / "configs").mkdir()
+    (tmp_path / "system.yaml").rename(tmp_path / "configs" / "system.yaml")
+    monkeypatch.chdir(tmp_path)  # the default path
+    system, problem = system_or_defaults()
+    assert problem is None
+    (tmp_path / "calibrated.yaml").write_text(text, encoding="utf-8")
+    with pytest.raises(CostTableError, match=r"calibrated\.yaml: "):
+        load_system_config()
+    without, problem = system_or_defaults()
+    assert without == system  # the default costs
+    assert "calibrated.yaml: " in (problem or "")
 
 
 def test_a_table_without_approval_is_ignored_whatever_it_holds(tmp_path: Path) -> None:

@@ -34,7 +34,8 @@ costs:                     # default cost model (SPEC §3.3); paper fills never 
   borrow_fee_annual: 0.005
   multiplier: 1.0          # cost stress tests use 1.5 and 2.0
   # optional per-symbol costs, written by a person: {source: sip_quotes | live_fills, approved_by: <who, when>,
-  # half_spread_by_symbol: {...}}. Without both fields the file is ignored; a mistake in it stops. No code writes it.
+  # half_spread_by_symbol: {...}}. Without both fields the file is ignored; with a mistake in it
+  # the runner opens no positions. No code writes it.
   # Merged in when this config loads, so every run's resolved config records the costs it used
   calibration_file: data/costs/calibrated.yaml
 

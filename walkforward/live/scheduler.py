@@ -144,6 +144,7 @@ class PaperService:
                 live = LiveBars(AlpacaBarSource(ctx.alpaca_http, Feed.IEX, now=now), self.calendar)
             data = CacheData(ctx, system, live)
         self.data = data
+        self.cost_problem: str | None = None  # see `refuse_entries`
         self.sleeves: list[SleeveRunner] = []
         self.shadow_only: list[SleeveConfig] = []
         self.desk = ChampionDesk(system, Registry(system.research.registry))
@@ -200,6 +201,17 @@ class PaperService:
                     f"{s.cfg.name}: paper job {job} failed", f"{type(exc).__name__}: {exc}\n{tb[-1500:]}"
                 )
 
+    def refuse_entries(self, problem: str) -> None:
+        """The approved cost table is broken: the sleeves only close positions until a restart without it."""
+        for s in self.sleeves:
+            s.risk.no_entries = "the approved cost table is broken: no new positions"
+        self.cost_problem = problem
+        self.alerter.critical(
+            "cost table broken: no new positions",
+            f"{problem}\nExits, stops and the kill switch work. Shadows and replays use the default costs. "
+            "Correct or remove the file, then restart the runner.",
+        )
+
     # ---------------------------------------------------------------- jobs
     def startup(self) -> None:
         lines = []
@@ -217,7 +229,7 @@ class PaperService:
         for sh in self.paper.shadows:
             lines.append(f"{sh.name}: shadow")
         self.alerter.info("paper runner started", "\n".join(lines))
-        if ignored := ignored_cost_table(self.system.costs):
+        if self.cost_problem is None and (ignored := ignored_cost_table(self.system.costs)):
             self.alerter.warn("cost table ignored", f"{self.system.costs.calibration_file}: {ignored}")
         self.heartbeat()
 

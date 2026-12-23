@@ -30,7 +30,7 @@ import typer
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
-from walkforward.config import SystemConfig, load_system_config
+from walkforward.config import SystemConfig, load_system_config, system_or_defaults
 from walkforward.data import service
 from walkforward.data.bars import Feed
 from walkforward.data.collector import AlpacaStream, Collector, CollectorService
@@ -63,6 +63,14 @@ def _now() -> datetime:
 
 def _system() -> SystemConfig:
     return load_system_config()
+
+
+def _system_anyway() -> SystemConfig:
+    """For commands that must work with a broken cost table too: they don't need it, and say so."""
+    system, problem = system_or_defaults(_system)
+    if problem is not None:
+        typer.echo(f"WARNING: the cost table is broken, this command goes on without it: {problem}", err=True)
+    return system
 
 
 def _secrets() -> Secrets:
@@ -137,10 +145,12 @@ def paper(ctx: typer.Context) -> None:
     if ctx.invoked_subcommand is not None:
         return
     _containers_only("")
-    system = _system()
+    system, problem = system_or_defaults(_system)
     with _file_logging(system.paper.logs_dir / "paper.log"):
         with _errors():
             svc = _service(system, _secrets())
+        if problem is not None:
+            svc.refuse_entries(problem)
         sched = build_scheduler(svc)
         try:
             svc.startup()
@@ -158,7 +168,7 @@ def paper(ctx: typer.Context) -> None:
 def check() -> None:
     """Read-only check of each sleeve's paper account: keys, clock, equity, positions, open orders."""
     _containers_only("check")
-    system = _system()
+    system = _system_anyway()
     with _errors():
         svc = _service(system, _secrets())
         for s in svc.sleeves:
@@ -181,7 +191,7 @@ def check() -> None:
 def status() -> None:
     """Halts, kill switch, heartbeat, open orders and positions per sleeve (from local state)."""
     _containers_only("status")
-    system = _system()
+    system = _system_anyway()
     p = system.paper
     age = heartbeat_age_seconds(p.logs_dir / "heartbeat" / "runner.json", _now())
     typer.echo(f"heartbeat: {'none' if age is None else f'{age:.0f} s ago'}")
@@ -210,7 +220,7 @@ SleeveOpt = Annotated[str | None, typer.Option("--sleeve", help="One sleeve (def
 @paper_app.command("halt")
 def halt(sleeve: SleeveOpt = None) -> None:
     """Kill switch: no new orders, working orders cancelled at the next check. Positions are kept."""
-    system = _system()
+    system = _system_anyway()
     if sleeve is not None and sleeve not in _sleeve_names(system):
         typer.echo(f"error: unknown sleeve {sleeve!r}", err=True)
         raise typer.Exit(1)
@@ -237,7 +247,7 @@ def resume(
         typer.echo("error: name one sleeve, or --all", err=True)
         raise typer.Exit(1)
     _containers_only(f"resume {sleeve or '--all'}")
-    system = _system()
+    system = _system_anyway()
     if sleeve is None:
         _resume_all(system)
         return
@@ -288,7 +298,7 @@ def flatten(sleeve: Annotated[str, typer.Argument(help="Sleeve to flatten.")]) -
     Exit code 1 if an order's fate is unclear or a position has no working exit for its full size: each is
     named, check it on Alpaca's website."""
     _containers_only(f"flatten {sleeve}")
-    system = _system()
+    system = _system_anyway()
     with _errors():
         svc = _service(system, _secrets())
         runner = next((s for s in svc.sleeves if s.cfg.name == sleeve), None)
@@ -308,8 +318,8 @@ def flatten(sleeve: Annotated[str, typer.Argument(help="Sleeve to flatten.")]) -
 def decide() -> None:
     """Make today's decision for the daily sleeves that missed it; the orders go out at the next open."""
     _containers_only("decide")
-    system = _system()
     with _errors():
+        system = _system()
         svc = _service(system, _secrets())
         try:
             missed = svc.decide_late()
@@ -327,8 +337,8 @@ def decide() -> None:
 def eod(on: Annotated[str | None, typer.Option("--date", help="Session (default: today).")] = None) -> None:
     """Run the end-of-day job now and print the summary (also sent as an alert)."""
     _containers_only(f"eod --date {on}" if on else "eod")
-    system = _system()
     with _errors():
+        system = _system()
         svc = _service(system, _secrets())
         summary = svc.end_of_day(date.fromisoformat(on) if on else None)
         typer.echo(summary or "not a trading session")
@@ -345,7 +355,7 @@ def health(
     """Exit 0 if the runner's (collector's, retrainer's) heartbeat is fresh, 1 otherwise.
 
     Docker's healthcheck asks the same, faster: `python -m walkforward.monitoring.health`."""
-    healthy, line = check_health(_system().paper.logs_dir, name, _now(), max_age)
+    healthy, line = check_health(_system_anyway().paper.logs_dir, name, _now(), max_age)
     typer.echo(line, err=not healthy)
     if not healthy:
         raise typer.Exit(1)
@@ -354,7 +364,7 @@ def health(
 @alerts_app.command("test")
 def alerts_test() -> None:
     """Send a test alert to the log file and every configured channel."""
-    system = _system()
+    system = _system_anyway()
     alerter = _alerter(system, _secrets())
     alerter.info("walkforward test alert", "If you can read this, alerts work.")
     channels = ", ".join(s.name for s in alerter.remote) or "none (log file only)"
@@ -421,7 +431,7 @@ def build_collector_scheduler(svc: CollectorService, system: SystemConfig) -> Se
 def collect() -> None:
     """Run the collector: the day's IEX minute bars and market snapshot every evening; live bars and quotes
     if `live_data.record_bars` or `record_quotes` is on."""
-    system = _system()
+    system = _system_anyway()
     with _file_logging(system.paper.logs_dir / "collector.log"):
         with _errors():
             svc = _collector_service(system, _secrets())

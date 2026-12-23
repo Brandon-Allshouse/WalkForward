@@ -130,7 +130,9 @@ def test_default_asset_bill_and_spread_jobs(tmp_path: Path, monkeypatch: pytest.
     system = system_for(tmp_path, 5)
     rules = system.study_budget.model_copy(update={"bill_yields": (tmp_path / "bills.parquet").as_posix()})
     monkeypatch.setattr(
-        refresh, "load_system_config", lambda: system.model_copy(update={"study_budget": rules})
+        refresh,
+        "load_system_config",
+        lambda *, cost_table: system.model_copy(update={"study_budget": rules}),
     )
     monkeypatch.setattr(refresh, "load_secrets", lambda: SECRETS)
     monkeypatch.setattr(refresh, "_now", lambda: datetime(2016, 7, 2, 1, 30, tzinfo=UTC))
@@ -170,7 +172,7 @@ def test_news_source_needs_keys(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_the_refresh_reports_progress(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """After every answer of Alpaca and every company; the spreads alone take 52 requests of 5 seconds."""
     system = system_for(tmp_path, 5)
-    monkeypatch.setattr(refresh, "load_system_config", lambda: system)
+    monkeypatch.setattr(refresh, "load_system_config", lambda *, cost_table: system)
     monkeypatch.setattr(refresh, "load_secrets", lambda: SECRETS)
     api = MockApi()
     http = nbbo.open_http(system, SECRETS, transport=httpx.MockTransport(api))
