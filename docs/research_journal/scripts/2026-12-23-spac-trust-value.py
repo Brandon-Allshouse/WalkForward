@@ -1317,6 +1317,8 @@ def main() -> None:
     elif command == "coverage":
         e, x = event_list(OWN), read_filings(OWN)
         print("This table goes into the entry, word for word:\n\n" + "\n".join(coverage(e, x)))
+    elif command in ("quotes", "study") and date.today() < date(2027, 1, 1):
+        raise SystemExit("on hold until 2027-01-01 (entry, HOLD)")
     elif command == "quotes":
         fetch_quotes(checked_events()[1])
     elif command == "study":

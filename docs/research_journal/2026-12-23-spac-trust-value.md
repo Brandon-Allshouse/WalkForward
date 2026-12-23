@@ -1,5 +1,7 @@
 # 2026-12-23: do SPAC shares reach their trust value before the right to redeem ends?
 
+**HOLD: no quotes and no run before 2027-01-01.** The sample can be used unseen only once; from then on it is decided first whether it serves a main test. Before that, an audit reads at least 40 more trust values.
+
 **Exploration, no points. Not run yet.** The best outcome is a lead for a paper shadow.
 
 **Question.** A SPAC keeps its investors' cash in a trust until it merges. Before a vote on a merger or an extension, holders can ask for their part of the trust; if the SPAC gives up, everybody is paid. Shares often cost less than that part. Does the gap close in the last sessions before the right ends? If yes, a trade of a few days may exist. If no, only holding for months until the payout is left.
@@ -87,7 +89,7 @@ For a payout it is the last trading session; there the right doesn't end, the sh
 
 ## Coverage
 
-**Preliminary** (2026-12-23, 05:45 ET): missing symbols are filled in up to December 2023, for 816 events. 313 events still lack one, nearly all from 2024 on, so those years are too low.
+**Final** (2026-12-23, 05:53 ET): all filings are read and the missing symbols are looked up. No price was fetched.
 
 Filings read: 2,857 proxy statements and prospectuses, 2,065 notices (8-K). In 2 proxy statements the two dates disagree; in 465 no end of the right was found.
 
@@ -100,11 +102,11 @@ Filings read: 2,857 proxy statements and prospectuses, 2,065 notices (8-K). In 2
 | 2020 | 119 | 1 | 115 | 114 |
 | 2021 | 235 | 0 | 226 | 226 |
 | 2022 | 350 | 43 | 368 | 366 |
-| 2023 | 587 | 114 | 621 | 612 |
-| 2024 | 304 | 12 | 120 | 116 |
-| 2025 | 183 | 2 | 77 | 77 |
-| 2026 | 89 | 0 | 33 | 33 |
-| All | 2,001 | 181 | 1,693 | 1,675 |
+| 2023 | 587 | 114 | 631 | 622 |
+| 2024 | 301 | 12 | 266 | 257 |
+| 2025 | 183 | 2 | 123 | 121 |
+| 2026 | 89 | 0 | 60 | 60 |
+| All | 1,998 | 181 | 1,922 | 1,897 |
 
 - *Checked by eye:* 20 random events with the sentences they were read from. **All 20 ends of the right were right,** and none came from a merger contract. In an earlier sample all 20 ends were right too, but 3 of 20 trust values were wrong (a price paid months before, a number for a later meeting, Singapore dollars). The rules now refuse such numbers; in the second sample no value was wrong, though one was old and one had no date.
 - *So expect a few percent of wrong values.* They matter: a value that is too high looks like a discount and would be bought. The audit must check at least 40 more events, among them those with the largest stated value against the company's last one.
