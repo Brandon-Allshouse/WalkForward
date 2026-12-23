@@ -48,8 +48,12 @@ logs:
 down:
 	$(COMPOSE) --profile tools --profile services --profile agent down
 
+# One process by default: paper trading runs on this computer. With the market closed: `make test-local WORKERS=4`.
+WORKERS ?= 0
+test-local: export OMP_NUM_THREADS = 1
+test-local: export OPENBLAS_NUM_THREADS = 1
 test-local:
-	uv run pytest
+	uv run pytest -n $(WORKERS) --dist worksteal
 
 lint-local:
 	uv run ruff check .

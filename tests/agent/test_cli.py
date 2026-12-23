@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from pathlib import Path
+from types import SimpleNamespace
 from typing import ClassVar
 
 import pytest
@@ -173,7 +174,7 @@ def test_clone_url_resets_only_a_separate_workdir(service, tmp_path: Path, monke
     assert refused.exit_code == 2
     assert "not this folder" in refused.output
     waits: list[float] = []
-    monkeypatch.setattr("walkforward.agent.cli.time.sleep", waits.append)
+    monkeypatch.setattr(cli, "time", SimpleNamespace(sleep=waits.append))  # only this module's own waits
     unseeded = runner.invoke(app, ["agent", "run", "--clone-url", url, "--workdir", "clone"])
     assert unseeded.exit_code == 1  # without the main registry's history: no spend, too few trials
     assert "the merge job has not run yet" in unseeded.output

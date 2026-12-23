@@ -679,10 +679,10 @@ htmlcov/
 - **Determinism:** same inputs and seed give identical results.
 
 ### Tooling and CI
-- **Stack:** Python 3.12 (CI also runs 3.11), `uv`, pandas, numpy, pyarrow, scikit-learn, lightgbm, shap, alpaca-py, pandas_market_calendars, pydantic, typer (CLI), APScheduler, plotly, streamlit, python-dotenv, httpx, cryptography (backup); dev: pytest, pytest-cov, hypothesis, ruff, mypy, pandas-stubs, pre-commit. Ask before adding anything else substantial.
+- **Stack:** Python 3.12 (CI also runs 3.11), `uv`, pandas, numpy, pyarrow, scikit-learn, lightgbm, shap, alpaca-py, pandas_market_calendars, pydantic, typer (CLI), APScheduler, plotly, streamlit, python-dotenv, httpx, cryptography (backup); dev: pytest, pytest-cov, pytest-xdist, hypothesis, ruff, mypy, pandas-stubs, pre-commit. Ask before adding anything else substantial.
 - `mypy --strict` on our code, with `pandas-stubs`; per-module overrides only for untyped third-party libraries, each with a comment saying why.
 - Seed everything (numpy, LightGBM with deterministic settings) for reproducible tests.
-- GitHub Actions on every push/PR: `ruff`, `mypy --strict`, `pytest` with the coverage threshold, protected-path check, Docker build. Python 3.11 and 3.12.
+- GitHub Actions on every push/PR: `ruff`, `mypy --strict`, `pytest` with the coverage threshold, protected-path check, Docker build and the whole suite in the image. Python 3.11 and 3.12. Tests run on four workers (`pytest -n 4 --dist worksteal`).
 - `pre-commit` hooks for ruff and mypy.
 - README: badges (CI, coverage), architecture diagram, how lookahead and overfitting are prevented, how the agent loop works, sample reports, honest leaderboard (failures included), how to run, and "what I learned".
 - MIT license.
@@ -702,7 +702,7 @@ Everything runs in containers; only Docker is needed on the host.
 | Service | Purpose | Data it can see |
 |---|---|---|
 | `cli` | One-off commands (`docker compose run --rm cli ...`) | all |
-| `test` | ruff, mypy, pytest + coverage (same as CI) | fixtures only |
+| `test` | ruff, mypy, pytest + coverage (CI runs only pytest in the image; the rest runs outside it) | fixtures only |
 | `collector` | Every evening the day's IEX minute bars and a market snapshot; records live bars/quotes only if switched on (§3.2) | writes raw data |
 | `runner` | Champion paper trading + challenger shadows. `restart: unless-stopped` (restarts after a crash), healthcheck (shows a hang, does not restart) | all |
 | `runner-live` | Live trading (§12). **Not started by default**; the only service that mounts `.env.live`. Separate compose profile (`--profile live`) | all |
