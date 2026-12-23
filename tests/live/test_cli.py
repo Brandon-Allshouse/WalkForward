@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from typer.testing import CliRunner
@@ -334,6 +336,7 @@ def test_collector_scheduler_jobs_never_raise(env, tmp_path: Path) -> None:  # t
 
     class Boom:
         thread = None
+        collector = SimpleNamespace(ctx=SimpleNamespace(on_progress=lambda _report: None))
 
         def alert(self, title: str, body: str) -> None:
             alerts.append(title)
@@ -350,6 +353,37 @@ def test_collector_scheduler_jobs_never_raise(env, tmp_path: Path) -> None:  # t
         job.func()
     assert alerts == ["collector error", "collector end of day failed"]
     assert (system.paper.logs_dir / "heartbeat" / "collector.json").exists()
+
+
+def test_the_collectors_evening_job_beats_only_on_progress(env, tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from tests.data.mock_api import config_for
+    from walkforward.data import service as data_service
+    from walkforward.monitoring import heartbeat
+
+    system, clock, *_ = env
+    ticks = SimpleNamespace(now=0.0)
+    monkeypatch.setattr(cli, "JobBeat", partial(heartbeat.JobBeat, clock=lambda: ticks.now))
+    monkeypatch.setattr(data_service, "open_data", lambda system, secrets: make_context(tmp_path, MockApi()))
+    svc = cli._collector_service(config_for(tmp_path), KEYS)
+    beat = system.paper.logs_dir / "heartbeat" / "collector.json"
+    ages: list[float | None] = []
+
+    def wait(seconds: float) -> None:
+        ticks.now += seconds
+        clock.now += timedelta(seconds=seconds)
+
+    def end_of_day() -> None:
+        for _ in range(20):  # 20 minutes, one file after the other
+            wait(60)
+            svc.collector.ctx.cache.progress()
+            ages.append(heartbeat.heartbeat_age_seconds(beat, clock.now))
+        wait(400)  # then it hangs
+        ages.append(heartbeat.heartbeat_age_seconds(beat, clock.now))
+
+    monkeypatch.setattr(svc, "end_of_day", end_of_day)
+    cli.build_collector_scheduler(svc, system).get_job("eod").func()
+    assert ages == [0.0] * 20 + [400.0]  # unhealthy again, as Docker allows 180 s
+    svc.collector.ctx.close()
 
 
 def test_collector_service_factory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -403,12 +437,12 @@ def test_order_databases_are_opened_only_in_a_container(env, monkeypatch) -> Non
 
 
 def test_collector_grace_periods_and_missed_jobs(env) -> None:  # type: ignore[no-untyped-def]
-    from types import SimpleNamespace
-
     from tests.live.conftest import CAL
 
     system, *_ = env
-    svc = SimpleNamespace(in_session=lambda: False, collector=SimpleNamespace(calendar=CAL), alert=None)
+    ctx = SimpleNamespace(on_progress=lambda _report: None)
+    collector = SimpleNamespace(calendar=CAL, ctx=ctx)
+    svc = SimpleNamespace(in_session=lambda: False, collector=collector, alert=None)
     sched = cli.build_collector_scheduler(svc, system)  # type: ignore[arg-type]
     assert sched.get_job("eod").misfire_grace_time == 12_000  # 16:40 to 20:00; APScheduler's default is 1 s
     assert sched.get_job("minute").misfire_grace_time == 60

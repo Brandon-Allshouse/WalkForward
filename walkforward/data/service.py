@@ -57,6 +57,11 @@ class DataContext:
     universe: str | None = None  # the broad-universe band in use, "us_broad:mid" (`bind_universe`)
     drop_copy: Callable[[], object] | None = None  # deletes the private manifest copy, if there is one
 
+    def on_progress(self, report: Callable[[], object]) -> None:
+        """Call `report` after each request, stored or read file: long jobs show that they still work."""
+        self.cache.progress = report
+        self.actions.progress = report
+
     def close(self) -> None:
         if self.alpaca_http is not None:
             self.alpaca_http.close()

@@ -46,7 +46,7 @@ from walkforward.live.scheduler import PaperService, build_scheduler
 from walkforward.monitoring.alerts import Alerter, build_alerter
 from walkforward.monitoring.health import MAX_AGE_SECONDS
 from walkforward.monitoring.health import check as check_health
-from walkforward.monitoring.heartbeat import heartbeat_age_seconds, write_heartbeat
+from walkforward.monitoring.heartbeat import JobBeat, heartbeat_age_seconds, write_heartbeat
 from walkforward.secrets import MissingSecretError, Secrets, load_secrets
 
 paper_app = typer.Typer(
@@ -388,18 +388,25 @@ def build_collector_scheduler(svc: CollectorService, system: SystemConfig) -> Se
         return svc.collector.calendar.is_session(due.date())
 
     sched = ServiceScheduler("collector", tz, svc.alert, matters=matters)
-    beat = system.paper.logs_dir / "heartbeat" / "collector.json"
+    path = system.paper.logs_dir / "heartbeat" / "collector.json"
+
+    def beat() -> None:
+        write_heartbeat(path, _now(), streaming=svc.thread is not None)
+
+    progress = JobBeat(beat)  # during the end of day, when no `minute` can run
+    svc.collector.ctx.on_progress(progress)
 
     def minute() -> None:
         try:
             svc.minute()
         except Exception as exc:  # keep collecting at the next minute
             svc.alert("collector error", f"{type(exc).__name__}: {exc}")
-        write_heartbeat(beat, _now(), streaming=svc.thread is not None)
+        beat()
 
     def eod() -> None:
         try:
-            svc.end_of_day()
+            with progress.job(system.paper.default_stall_seconds):
+                svc.end_of_day()
         except Exception as exc:  # reported, retried tomorrow
             svc.alert("collector end of day failed", f"{type(exc).__name__}: {exc}")
 

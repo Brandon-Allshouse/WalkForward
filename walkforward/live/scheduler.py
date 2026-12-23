@@ -11,7 +11,7 @@ New York time, every job checking the trading calendar itself (holidays, half-da
     eod_time       (16:30)  reconcile, shadows, paper-vs-simulated tracking, parity, daily summary;
                             on a month's last session also the stock universe for the next month
     backup.check_time (20:30)  every day, if backups are switched on: is the newest good one recent?
-    every 30 s              heartbeat file (Docker healthcheck)
+    every 30 s              heartbeat file (Docker healthcheck); during a job after its steps (`JobBeat`)
 
 A job that raises is caught and alerted, one sleeve at a time: the other sleeves still get their turn, and the
 scheduler keeps running. One worker runs every job, so a job can come up late: until when it may still start
@@ -78,7 +78,7 @@ from walkforward.live.shadow import (
 from walkforward.models.forward import ForwardModel
 from walkforward.monitoring.alerts import Alerter
 from walkforward.monitoring.digest import WeeklyDigest
-from walkforward.monitoring.heartbeat import write_heartbeat
+from walkforward.monitoring.heartbeat import JobBeat, write_heartbeat
 from walkforward.monitoring.review import DailyReview
 from walkforward.research.registry import Registry
 from walkforward.secrets import Secrets
@@ -129,6 +129,8 @@ class PaperService:
         self.ctx = ctx
         self.alerter = alerter
         self.now = now
+        self.progress = JobBeat(self.heartbeat)  # during a job, when the scheduled beat can't run
+        ctx.on_progress(self.progress)
         self.calendar = ctx.calendar
         self.tz = ZoneInfo(self.paper.timezone)
         if data is None:
@@ -636,7 +638,7 @@ class PaperService:
         return "universe refreshed"
 
     def _safe(self, fn: Callable[[], str], what: str) -> str:
-        self.heartbeat()  # the evening reports take longer than the heartbeat may be old
+        self.progress()  # the evening reports take longer than the heartbeat may be old
         started = clock.perf_counter()
         try:
             return fn()
@@ -695,7 +697,8 @@ def guarded(service: PaperService, name: str, fn: Callable[[], object]) -> Calla
             faulthandler.dump_traceback_later(seconds + p.stall_fallback_seconds, file=fallback)
             timer.start()
             try:
-                fn()
+                with service.progress.job(seconds):
+                    fn()
             except Exception as exc:  # a job must never take the scheduler down
                 tb = traceback.format_exc(limit=5)
                 service.alerter.critical(

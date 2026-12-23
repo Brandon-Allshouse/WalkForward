@@ -121,6 +121,7 @@ class BarCache:
         self.final_delay = final_delay
         self._now = now
         self._close_fixes = close_fixes
+        self.progress: Callable[[], object] = lambda: None  # called after each request, stored and read file
 
     # ---------------------------------------------------------------- paths and coverage
     def partition_path(self, feed: Feed, timeframe: Timeframe, symbol: str, period: str) -> Path:
@@ -221,6 +222,7 @@ class BarCache:
                     begin = daily_timestamp(first).to_pydatetime()
                     stop = daily_timestamp(last + timedelta(days=1)).to_pydatetime()
                     bars = source.fetch_bars(batch, begin, stop, timeframe)
+                    self.progress()
                     report.requests += 1
                     report.rows += len(bars)
                     if not bars.empty:
@@ -286,6 +288,7 @@ class BarCache:
                     dataset, str(symbol), str(period), file_sha256(path), len(merged), path.stat().st_size
                 )
             )
+            self.progress()
 
     # ---------------------------------------------------------------- reading
     def read(
@@ -311,6 +314,7 @@ class BarCache:
                 path = self.partition_path(feed, timeframe, symbol, period)
                 if path.exists():
                     frames.append(pd.read_parquet(path))
+                    self.progress()
         if not frames:
             return empty_bars()
         df = normalize_bars(pd.concat(frames))

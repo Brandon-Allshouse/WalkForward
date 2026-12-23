@@ -97,6 +97,7 @@ class ActionStore:
         self.symbols_per_request = symbols_per_request
         self._today = today
         self._loaded: tuple[tuple[int, int, int], pd.DataFrame] | None = None  # file stamp, its rows
+        self.progress: Callable[[], object] = lambda: None  # called after each request
 
     def missing(self, symbols: Iterable[str], start: date, end: date) -> dict[str, list[tuple[date, date]]]:
         """Uncovered calendar-day ranges per symbol (symbols with none are omitted)."""
@@ -127,6 +128,7 @@ class ActionStore:
                     fetched = self.source.fetch_actions(batch, s, e)
                     self._merge(fetched)
                     self.manifest.add_coverage(DATASET, batch, s, e)
+                    self.progress()
         return self.source.calls - calls_before
 
     def read(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:

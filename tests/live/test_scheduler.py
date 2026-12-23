@@ -37,6 +37,7 @@ from walkforward.live.promotion import SWING, ChampionState, Track, Verdict
 from walkforward.live.runner import EQUITY_START_KEY, LAST_TICK_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler, guarded
 from walkforward.live.shadow import replay
+from walkforward.monitoring import heartbeat
 from walkforward.monitoring.alerts import Alerter, FileSink
 from walkforward.secrets import Secrets
 
@@ -849,3 +850,53 @@ def test_the_runner_watches_the_backups_age(svc) -> None:  # type: ignore[no-unt
     service.backup_check()
     assert "no recent backup" in alerts(service)
     assert "the newest good backup is 120 hours old (n)" in alerts(service)
+
+
+def test_a_long_job_beats_on_progress_until_its_stall_limit(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """The month's universe refresh rewrites some 6,800 files without a report in between."""
+    service, clock, _ = svc
+    ticks = SimpleNamespace(now=0.0)
+    monkeypatch.setattr(service.progress, "_clock", lambda: ticks.now)
+    path = service.paper.logs_dir / "heartbeat" / "runner.json"
+    ages: list[float | None] = []
+
+    def work(minutes: int) -> None:
+        for _ in range(minutes):
+            ticks.now += 60
+            clock.now += timedelta(seconds=60)
+            service.ctx.cache.progress()
+            ages.append(heartbeat.heartbeat_age_seconds(path, clock.now))
+
+    service.heartbeat()
+    work(1)
+    assert ages == [60.0]  # no job is running
+    ages.clear()
+    service.paper = service.paper.model_copy(update={"stall_seconds": {"eod": 600.0}})
+    guarded(service, "eod", lambda: work(12))()
+    assert ages == [0.0] * 10 + [60.0, 120.0]
+
+
+def test_an_evening_report_beats_only_in_the_job_and_survives_a_failed_beat(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """`paper eod` by hand must not pose as the runner, and a full disk must not end the evening job."""
+    service, _, _ = svc
+    ticks = SimpleNamespace(now=0.0)
+    monkeypatch.setattr(service.progress, "_clock", lambda: ticks.now)
+    beats: list[str] = []
+    monkeypatch.setattr(service.progress, "_beat", lambda: beats.append("beat"))
+    assert service._safe(lambda: "done", "by hand") == "done"
+    assert beats == []
+
+    def report() -> None:
+        ticks.now += 60
+        beats.append(service._safe(lambda: "done", "report"))
+
+    guarded(service, "eod", report)()
+    assert beats == ["beat", "done"]
+
+    def full_disk() -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(service.progress, "_beat", full_disk)
+    beats.clear()
+    guarded(service, "eod", report)()
+    assert beats == ["done"]

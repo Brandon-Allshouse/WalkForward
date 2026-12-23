@@ -185,3 +185,19 @@ def test_broad_bands_need_a_bound_context(tmp_path: Path) -> None:
     loaded = service.load_endings(band)
     assert loaded is not None
     pd.testing.assert_frame_equal(loaded, ended)
+
+
+def test_progress_covers_the_whole_universe_refresh(tmp_path: Path) -> None:
+    """The longest evening job of a month: bars, corporate actions and the reading afterwards all report."""
+    api = MockApi()
+    ctx = make_context(tmp_path, api)
+    seen: list[int] = []
+    ctx.on_progress(lambda: seen.append(len(api.requests)))
+    service.build_universe_pipeline(ctx, end=JAN_END)
+    bars, actions = api.count("/v2/stocks/bars"), api.count("/v1/corporate-actions")
+    assert bars
+    assert actions
+    first = next(i for i, r in enumerate(api.requests, 1) if r.url.path == "/v2/stocks/bars")
+    assert set(range(first, len(api.requests) + 1)) <= set(seen)  # after every request ...
+    assert seen.count(len(api.requests)) > 1  # ... and while the stored files are read
+    ctx.close()
