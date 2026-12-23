@@ -117,8 +117,6 @@ class AlpacaBarSource:
         sip_delay: timedelta = timedelta(minutes=16),
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
-        if feed not in (Feed.SIP, Feed.IEX):
-            raise ValueError(f"Alpaca serves sip or iex bars, not {feed}")
         self.http = http
         self.feed = feed
         self._sip_delay = sip_delay

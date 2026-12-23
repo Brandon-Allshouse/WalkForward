@@ -9,7 +9,6 @@ requires-python = ">=3.11"
 dependencies = [
     "alpaca-py",
     "apscheduler",
-    "fredapi",
     "httpx",
     "lightgbm",
     "numpy",
@@ -24,7 +23,6 @@ dependencies = [
     "shap",
     "streamlit",
     "typer",
-    "yfinance",
 ]
 
 [project.scripts]
@@ -86,11 +84,6 @@ strict = true
 warn_unreachable = true
 files = ["walkforward", "tests"]
 plugins = ["pydantic.mypy"]
-
-[[tool.mypy.overrides]]
-# yfinance ships no type information; it is only called through an injectable wrapper.
-module = ["yfinance", "yfinance.*"]
-ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 # plotly ships no type information; only used by walkforward.reports.html_report.

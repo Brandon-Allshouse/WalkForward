@@ -50,7 +50,6 @@ class Feed(StrEnum):
 
     SIP = "sip"  # full market, historical (free plan: older than 15 minutes)
     IEX = "iex"  # single exchange; the free real-time feed
-    YFINANCE = "yfinance"  # daily fallback; split-adjusted closes, not raw
 
 
 def empty_bars() -> pd.DataFrame:

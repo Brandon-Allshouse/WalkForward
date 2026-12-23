@@ -1,7 +1,7 @@
 """Heartbeat file for the runner and collector (SPEC §8.2, §12.6).
 
 Each loop iteration rewrites a small JSON file with the time and a status. Docker's healthcheck
-(`wf paper health`) fails when the file is missing or older than the allowed age, which marks the container
+(`health.py`) fails when the file is missing or older than the allowed age, which marks the container
 unhealthy: a hung job shows, but Compose does not restart it (the runner's stall alert says what hangs).
 An external uptime ping is milestone 9.
 """

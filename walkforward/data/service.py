@@ -32,7 +32,6 @@ from walkforward.data.quality import QualityReport, check_bars, load_allowlist
 from walkforward.data.ratelimit import RateLimiter
 from walkforward.data.sources import alpaca, reference
 from walkforward.data.sources.base import BarSource
-from walkforward.data.sources.yfinance import YFinanceBarSource
 from walkforward.data.symbols import select_candidates
 from walkforward.data.universe import build_universe, turnover
 from walkforward.secrets import Secrets
@@ -73,7 +72,6 @@ def open_data(
     *,
     offline: bool = False,
     transport: httpx.BaseTransport | None = None,
-    yfinance_source: BarSource | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> DataContext:
     """Build a data context. Online contexts need Alpaca keys in `secrets`."""
@@ -103,7 +101,6 @@ def open_data(
         sources = {
             Feed.SIP: alpaca.AlpacaBarSource(http, Feed.SIP, sip_delay=delay, now=now),
             Feed.IEX: alpaca.AlpacaBarSource(http, Feed.IEX, sip_delay=delay, now=now),
-            Feed.YFINANCE: yfinance_source or YFinanceBarSource(),
         }
         action_source = alpaca.AlpacaActionSource(http)
     drop_copy: Callable[[], object] | None = None
@@ -228,13 +225,10 @@ class FetchSummary:
 def fetch(
     ctx: DataContext, symbols: Sequence[str], start: date, end: date, timeframe: Timeframe, feed: Feed
 ) -> FetchSummary:
-    """Fetch missing bars (and corporate actions, for Alpaca feeds) into the cache."""
+    """Fetch missing bars and corporate actions into the cache."""
     report = ctx.cache.ensure(symbols, start, end, timeframe, feed)
-    action_calls = 0
-    if feed in (Feed.SIP, Feed.IEX):
-        first = max(start, ctx.cache.history_start.get(feed, start))
-        action_calls = ctx.actions.ensure(symbols, first, end)
-    return FetchSummary(report, action_calls)
+    first = max(start, ctx.cache.history_start.get(feed, start))
+    return FetchSummary(report, ctx.actions.ensure(symbols, first, end))
 
 
 # ---------------------------------------------------------------- quality

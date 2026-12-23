@@ -26,7 +26,6 @@ class Secrets(BaseModel):
 
     alpaca_api_key: SecretStr | None = None
     alpaca_secret_key: SecretStr | None = None
-    fred_api_key: SecretStr | None = None
     sec_user_agent: SecretStr | None = None
     alpaca_intraday_api_key: SecretStr | None = None  # second paper account (intraday sleeve)
     alpaca_intraday_secret_key: SecretStr | None = None

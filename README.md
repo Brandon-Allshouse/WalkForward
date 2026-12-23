@@ -295,7 +295,6 @@ cp .env.example .env
 | `DISCORD_WEBHOOK_URL` | alerts and the daily summary | no (alerts also go to `logs/alerts.log`) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | alerts on Telegram instead | no |
 | `SEC_USER_AGENT` | filings data | not yet |
-| `FRED_API_KEY` | nothing: unused, because FRED's terms, as we read them, forbid storing its data | no |
 
 `.env` is git-ignored and never baked into images. **Never put live-trading keys in it.**
 

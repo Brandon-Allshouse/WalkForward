@@ -123,12 +123,6 @@ def test_sip_end_clamped_to_delay_and_empty_cases() -> None:
     assert len(seen) == 1
 
 
-def test_rejects_non_alpaca_feed() -> None:
-    http, _ = make_http(lambda r: httpx.Response(200, json={}))
-    with pytest.raises(ValueError, match="sip or iex"):
-        AlpacaBarSource(http, Feed.YFINANCE)
-
-
 def test_retries_429_and_5xx_then_succeeds() -> None:
     responses = iter(
         [

@@ -8,7 +8,7 @@ wf paper resume SLEEVE    remove the STOP files and clear a halt (human decision
 wf paper flatten SLEEVE   cancel working orders and close every position with marketable limits
 wf paper decide           today's missed decision by hand (16:30 to 20:00; never a second one)
 wf paper eod [--date]     run the end-of-day job now (reconcile, shadows, tracking, parity, summary)
-wf paper health           exit 1 if the heartbeat is missing or stale (Docker healthcheck)
+wf paper health           exit 1 if the heartbeat is missing or stale
 wf alerts test            send a test alert to every configured channel
 
 Everything that opens a sleeve's order database runs only in a container (`docker compose run --rm cli paper
@@ -43,6 +43,8 @@ from walkforward.live.oms import OrderManager
 from walkforward.live.runner import HALT_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler
 from walkforward.monitoring.alerts import Alerter, build_alerter
+from walkforward.monitoring.health import MAX_AGE_SECONDS
+from walkforward.monitoring.health import check as check_health
 from walkforward.monitoring.heartbeat import heartbeat_age_seconds, write_heartbeat
 from walkforward.secrets import MissingSecretError, Secrets, load_secrets
 
@@ -286,16 +288,18 @@ def eod(on: Annotated[str | None, typer.Option("--date", help="Session (default:
 
 @paper_app.command("health")
 def health(
-    max_age: Annotated[float, typer.Option(help="Seconds before the heartbeat counts as stale.")] = 180.0,
+    max_age: Annotated[
+        float, typer.Option(help="Seconds before the heartbeat counts as stale.")
+    ] = MAX_AGE_SECONDS,
     name: Annotated[str, typer.Option(help="Whose heartbeat: runner or collector.")] = "runner",
 ) -> None:
-    """Exit 0 if the runner's (or collector's) heartbeat is fresh, 1 otherwise (Docker healthcheck)."""
-    path = _system().paper.logs_dir / "heartbeat" / f"{name}.json"
-    age = heartbeat_age_seconds(path, _now())
-    if age is None or age > max_age:
-        typer.echo(f"unhealthy: heartbeat {'missing' if age is None else f'{age:.0f} s old'}", err=True)
+    """Exit 0 if the runner's (or collector's) heartbeat is fresh, 1 otherwise.
+
+    Docker's healthcheck asks the same, faster: `python -m walkforward.monitoring.health`."""
+    healthy, line = check_health(_system().paper.logs_dir, name, _now(), max_age)
+    typer.echo(line, err=not healthy)
+    if not healthy:
         raise typer.Exit(1)
-    typer.echo(f"healthy: heartbeat {age:.0f} s old")
 
 
 @alerts_app.command("test")

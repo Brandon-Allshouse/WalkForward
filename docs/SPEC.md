@@ -54,7 +54,7 @@ These matter more than any model. An autonomous research loop amplifies every mi
 | Use | Source | Notes |
 |---|---|---|
 | Historical minute + daily bars (primary) | **Alpaca Market Data API**, free account | Stock bars from 2016 on, any timeframe (1Min…1Day), 200 API calls/min. Use `feed=sip` for history older than 15 minutes (full market) and `feed=iex` for live. Official `alpaca-py` SDK. |
-| Daily fallback | **yfinance** | Daily only; intraday history is too short. Unofficial, may rate-limit. |
+| Daily fallback | None | Bars come only from Alpaca; if it is down, jobs wait and alert. **Not Yahoo (yfinance):** its terms, as we read them, forbid automated collection and building a database (source removed 2026-12-23). |
 | Live data | Alpaca websocket, IEX feed (free, up to 30 symbols) | Used by the collector and the live runner. Historical IEX bars are shorter (probed 2026-12): daily from **2018-11-01**, minute from **2020-07-27**, so IEX-trained intraday models get ~6.4 years of history. Alpaca's IEX minute history also has known holes (no bars at all on 2025-03-10; see `configs/data_quality_allowlist.yaml`). |
 | Historical quotes and trades | Alpaca Market Data API | Tick-level quotes and trades for microstructure features (§6.2 G). Very large; store for core ETFs and the most liquid stocks only. |
 | News | Alpaca News API, plus a live websocket | Checked 2026-12-20: this account's history starts 2026-04-29 (source fiscal.ai, not Benzinga), stamped in half-hourly batches; `wf news fetch` caches it to `data/news/`. Too short for backtests before the research cutoff; earnings dates come from SEC 8-K filings instead (family L). |
@@ -91,7 +91,7 @@ Start with defaults (intraday 3–5 bps per side for liquid ETFs/large caps, plu
 - Prices: store **raw** bars and corporate actions (splits, dividends, spin-offs, mergers); adjustment factors are computed when reading. Research uses split/dividend-adjusted series, **point-in-time**: with `as_of=t` only actions with ex-date ≤ t are applied, so a later split never changes earlier prices. (Caching Alpaca's `adjustment=all` bars would go stale at every new split and leaks future splits into the past.) Our factors match Alpaca's `adjustment=all` to within 0.2% (integration test). Spin-offs are flagged, not price-adjusted. Execution and order prices always use raw prices.
 - Data-quality report (`wf data quality`): missing sessions, bad prices, duplicates and unexplained jumps (beyond configured thresholds on a day with no corporate action) are errors; missing intraday bars are warnings (e.g. the 2020-03 market-wide circuit-breaker halts show as 14-minute gaps). Verified findings go in `configs/data_quality_allowlist.yaml` with a reason, scoped to a dataset, `*` for market-wide gaps.
 - **Storage budget:** configurable disk cap per dataset (tick quotes/trades can reach hundreds of GB). The fetcher warns before exceeding it.
-- Secrets in `.env` (`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, `FRED_API_KEY`, `SEC_USER_AGENT`, `ANTHROPIC_API_KEY`, alert webhooks). Never committed, never printed.
+- Secrets in `.env` (`ALPACA_API_KEY`, `ALPACA_SECRET_KEY`, `SEC_USER_AGENT`, `ANTHROPIC_API_KEY`, alert webhooks). Never committed, never printed.
 
 ### 3.5 Live data limits and training/serving parity
 The free plan has constraints that change what can be traded live:
@@ -587,7 +587,7 @@ htmlcov/
 - **Every module has a matching test file** (`walkforward/engine/broker.py` → `tests/engine/test_broker.py`). Every public function and method is tested for normal behavior, edge cases (empty data, a single bar, NaNs, zero volume, halts, holidays, half-days) and error paths.
 - Tests are written in the same change as the code, by humans and the agent alike. A change without tests fails CI.
 - **Coverage ≥ 90%** lines and branches (`pytest-cov --cov-fail-under=90`); close to 100% for engine, costs, portfolio, metrics, evaluator, risk and promotion gates.
-- **No network in unit tests.** Alpaca, yfinance, Anthropic and webhooks are mocked with fixtures. Network tests live in `tests/integration/`, marked and skipped by default.
+- **No network in unit tests.** Alpaca, Anthropic and webhooks are mocked with fixtures. Network tests live in `tests/integration/`, marked and skipped by default.
 - Small hand-built synthetic series as fixtures, so expected results can be computed by hand.
 - **Property-based tests** (`hypothesis`): cash + positions = equity at every bar; limits never exceeded; costs never negative; no position older than the holding limit (5 days by default); intraday positions flat 5 minutes before each session's close, half-days included.
 
@@ -612,7 +612,7 @@ htmlcov/
 - **Determinism:** same inputs and seed give identical results.
 
 ### Tooling and CI
-- **Stack:** Python 3.12 (CI also runs 3.11), `uv`, pandas, numpy, pyarrow, scikit-learn, lightgbm, shap, alpaca-py, yfinance, fredapi, pandas_market_calendars, pydantic, typer (CLI), APScheduler, plotly, streamlit, python-dotenv, httpx; dev: pytest, pytest-cov, hypothesis, ruff, mypy, pandas-stubs, pre-commit. Ask before adding anything else substantial.
+- **Stack:** Python 3.12 (CI also runs 3.11), `uv`, pandas, numpy, pyarrow, scikit-learn, lightgbm, shap, alpaca-py, pandas_market_calendars, pydantic, typer (CLI), APScheduler, plotly, streamlit, python-dotenv, httpx; dev: pytest, pytest-cov, hypothesis, ruff, mypy, pandas-stubs, pre-commit. Ask before adding anything else substantial.
 - `mypy --strict` on our code, with `pandas-stubs`; per-module overrides only for untyped third-party libraries, each with a comment saying why.
 - Seed everything (numpy, LightGBM with deterministic settings) for reproducible tests.
 - GitHub Actions on every push/PR: `ruff`, `mypy --strict`, `pytest` with the coverage threshold, protected-path check, Docker build. Python 3.11 and 3.12.
@@ -710,7 +710,7 @@ Reports: self-contained HTML (Plotly) per run: equity vs SPY and champion, drawd
 
 ```
 walkforward/
-  data/        sources/{base,alpaca,yfinance,reference,sec,sec_archive,news,listings,treasury}.py  sources/{fred,finra}.py (stubs)  bars.py  cache.py  manifest.py
+  data/        sources/{base,alpaca,reference,sec,sec_archive,news,listings,treasury}.py  sources/finra.py (stub)  bars.py  cache.py  manifest.py
                calendar.py  adjustments.py  corporate_actions.py  ratelimit.py  quality.py  symbols.py
                universe.py  service.py  cli.py  collector.py  live_bars.py  snapshots.py (stub)  refresh.py  close_fixes.py
                broad_universe.py  broad.py  broad_cli.py  endings.py  news.py  news_cli.py  earnings.py
@@ -738,7 +738,7 @@ walkforward/
                scheduler.py  tax.py (stub)
   agent/       runner.py  guardrails.py  snapshot.py  clone.py  settings.py  cli.py
   monitoring/  alerts.py  bot.py (stub)  dashboard.py  dashboard_data.py  dashboard_research.py  dashboard_charts.py  heartbeat.py
-               review.py  digest.py  cli.py
+               health.py  review.py  digest.py  cli.py
   reports/     html_report.py
   config.py  secrets.py  cli.py  docs_check.py
   tooling/     tracked_files.py  protected_paths.py
@@ -781,7 +781,7 @@ CLAUDE.md  agent/                                   (local only, git-ignored)
 - Save this file in the repo as `docs/SPEC.md`. It's the source of truth; if something in it is unclear or contradictory, ask instead of guessing, and update the spec once decided.
 - **One milestone at a time.** At the start of each, write a short plan and wait for approval; at the end, summarize what was built, test and coverage results, and anything deferred, in `docs/progress.md`, then stop for review before the next milestone.
 - Small, focused commits with clear messages; one branch and PR per milestone (or per sizeable part of one).
-- Accounts and keys (Alpaca, FRED, Anthropic, GitHub tokens, alert webhooks) are created by the human. When a step needs one, stop and say exactly which key is needed and where it goes in `.env`.
+- Accounts and keys (Alpaca, Anthropic, GitHub tokens, alert webhooks) are created by the human. When a step needs one, stop and say exactly which key is needed and where it goes in `.env`.
 - Until keys exist, build and test against fixtures and mocks; nothing in milestones 0–3 should need the network except `wf fetch`.
 
 ### Rules

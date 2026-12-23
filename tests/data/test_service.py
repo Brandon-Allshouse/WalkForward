@@ -15,7 +15,6 @@ from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.corporate_actions import FIX_COLUMNS, CacheMissError
 from walkforward.data.sources.alpaca import AlpacaBarSource
 from walkforward.data.sources.base import ACTION_COLUMNS
-from walkforward.data.sources.yfinance import YFinanceBarSource
 from walkforward.secrets import MissingSecretError, Secrets
 
 JAN_START, JAN_END = date(2016, 1, 1), date(2016, 1, 31)
@@ -25,7 +24,7 @@ def test_open_data_online_and_offline(tmp_path: Path) -> None:
     api = MockApi()
     ctx = make_context(tmp_path, api)
     assert isinstance(ctx.cache.sources[Feed.SIP], AlpacaBarSource)
-    assert isinstance(ctx.cache.sources[Feed.YFINANCE], YFinanceBarSource)
+    assert set(ctx.cache.sources) == {Feed.SIP, Feed.IEX}  # Alpaca only: no fallback
     assert ctx.cache.history_start[Feed.IEX] == date(2018, 11, 1)
     ctx.close()
     off = make_context(tmp_path, api, offline=True)
@@ -73,15 +72,6 @@ def test_fetch_then_rerun_hits_only_cache(tmp_path: Path) -> None:
     second = service.fetch(ctx, ["SPY", "QQQ"], JAN_START, JAN_END, Timeframe.DAY1, Feed.SIP)
     assert (second.bars.calls, second.action_calls) == (0, 0)
     assert api.count("/v2/stocks/bars") == 1
-
-
-def test_fetch_yfinance_skips_corporate_actions(tmp_path: Path) -> None:
-    api = MockApi()
-    ctx = make_context(tmp_path, api)
-    ctx.cache.sources[Feed.YFINANCE] = YFinanceBarSource(lambda **kw: pd.DataFrame())
-    summary = service.fetch(ctx, ["SPY"], JAN_START, JAN_END, Timeframe.DAY1, Feed.YFINANCE)
-    assert summary.action_calls == 0
-    assert api.count("/v1/corporate-actions") == 0
 
 
 def test_quality_over_cache_and_report_files(tmp_path: Path) -> None:

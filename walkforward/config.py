@@ -819,8 +819,6 @@ class RunConfig(StrictModel):
     def _check(self) -> RunConfig:
         if self.end is not None and self.end < self.start:
             raise ValueError("end is before start")
-        if self.feed is Feed.YFINANCE:
-            raise ValueError("backtests use raw bars; yfinance closes are adjusted")
         empty = [k for k, v in self.sweep.items() if not v]
         if empty:
             raise ValueError(f"sweep values must be non-empty: {empty}")
