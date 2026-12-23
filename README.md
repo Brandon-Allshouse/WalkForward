@@ -419,7 +419,7 @@ The dashboard (`make dashboard`, http://127.0.0.1:8501) shows it all in one plac
 |---|---|
 | Overview | Each sleeve's equity and day P&L, month to date and against SPY, equity indexed against SPY, open positions, the last 24 hours' warnings, the latest review's status, and a pipelines table: when the collector's evening minute bars and market snapshot, alerts, daily review, nightly research snapshot, research runs (with the trial count), model training, opening-event dataset, research agent and research journal last produced something |
 | Trading | Per sleeve (`?sleeve=`): positions, orders with their state history, fills with slippage, paper vs simulated equity |
-| Costs | Calibration progress (marketable fills toward the 200 a fit needs), slippage by time of day and by order size, paper vs simulated equity over time, the latest cost report |
+| Costs | Marketable fills toward the 200 the comparison with the cost model needs, slippage by time of day and by order size, paper vs simulated equity over time, the latest cost report |
 | Research overview | Every study with its type, outcome and one-line summary, and what works, waits, runs and comes next: read from `docs/journal.md`, `docs/roadmap.md` and the registry |
 | Champion & challengers | The §8.3 gates as the 16:30 job judges them: the champion's status, each challenger's count towards its one look and what it still needs, forward records, promotion history |
 | Leaderboard | The latest research run per config with its study's outcome (blank for runs not linked to a study), failures included, with deflated Sharpe, when it ran and the global trial count; a run's commit, hashes and report |

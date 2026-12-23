@@ -355,7 +355,7 @@ Each check is a pass/fail/n.a. verdict against thresholds in `system.yaml` `rese
 
 ### 8.1 Setup
 - **Champion:** the current best strategy/model set, trading the **Alpaca paper account** (free, simulated $100k).
-- **Challengers (max 6, `paper.max_challengers`; 3 until 2026-12-22):** run in **shadow mode**: the same live data goes through our simulated `Broker` with the calibrated cost model, producing forward P&L without placing orders. Implemented as a nightly replay of the forward period through the backtester on the strategy's live feed: the simulated broker is deterministic and causal, so this equals a bar-by-bar shadow, with research's own code.
+- **Challengers (max 6, `paper.max_challengers`; 3 until 2026-12-22):** run in **shadow mode**: the same live data goes through our simulated `Broker` with the cost model in use (§3.3), producing forward P&L without placing orders. Implemented as a nightly replay of the forward period through the backtester on the strategy's live feed: the simulated broker is deterministic and causal, so this equals a bar-by-bar shadow, with research's own code.
 - **Sleeves:** each strategy that places paper orders is a *sleeve* with its **own Alpaca paper account** (keys `<PREFIX>_API_KEY/_SECRET_KEY`), its own order database and its own reconciliation, so sleeves never share positions. Besides the champion, an **intraday execution probe** (milestone 4: ORB on the core ETFs, second paper account) records real minute-level fills from the start, because costs decide short-horizon strategies; it is not a champion. A sleeve without keys runs as a shadow.
 - Same code path for both; only the broker differs.
 - **Model sleeve** (milestone 6 follow-up): a registered model traded live on its own paper account through the `live_model` strategy, which computes the model's features from the live window with the training code (`features/compute.py`, shared with the dataset builder; parity tested) and trades them with the model rules. Its first job is measuring stock execution costs, so its cost bar can be set below the research cost. Intraday warm-up history is adjusted for corporate actions as of the session being traded, as the training set is.
@@ -568,7 +568,7 @@ Real money fails on plumbing more often than on strategy. Build this for paper t
 
 ### 12.3 Go-live gates (all required, checked by `wf live readiness`)
 - **≥ 3 months of continuous paper trading** of the exact strategy and model version going live, with **no unreconciled incidents in the last 30 days**.
-- Forward paper Sharpe > 0 after costs at 1.5× the calibrated cost model, and within the range its backtest predicted.
+- Forward paper Sharpe > 0 after costs at 1.5× the cost model in use, and within the range its backtest predicted.
 - Paper-vs-backtest tracking: the shadow comparison gap (§8.2) is stable and understood.
 - All chaos tests pass; the runbook (12.6) exists and the kill switch has been tested.
 - A written go-live note in the journal: what's going live, why, expected behavior, and the conditions for stopping.
