@@ -202,13 +202,17 @@ def round_price(price: float, side: Side) -> float:
     return round(n * step, 4)
 
 
+def market_limit(price: float, side: Side, sleeve: SleeveConfig) -> float:
+    """The marketable limit for a market order: the sleeve's offset through the last price."""
+    return round_price(price * (1 + side.sign * sleeve.limit_offset_bps * 1e-4), side)
+
+
 def to_intent(
     order: Order, sleeve: SleeveConfig, session: date, decision_time: datetime, price: float
 ) -> OrderIntent:
     """An engine order as a live order for this sleeve (§12.2: marketable limits, explicit TIF)."""
-    sign = order.side.sign
     if order.type is OrderType.MARKET:
-        limit = round_price(price * (1 + sign * sleeve.limit_offset_bps * 1e-4), order.side)
+        limit = market_limit(price, order.side, sleeve)
         tif = LiveTif.OPG if sleeve.order_type is LiveOrderType.LIMIT_ON_OPEN else LiveTif.DAY
         return OrderIntent(
             session, decision_time, order.symbol, order.side, order.quantity, LiveOrderKind.LIMIT, tif, price,

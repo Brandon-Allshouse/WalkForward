@@ -218,6 +218,22 @@ def test_the_broker_is_asked_once_more_before_closing(
     assert m.expected_positions() == {"A": 10}
 
 
+def test_only_an_unsent_order_gets_a_new_price(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    o = m.create(intent())
+    new = m.reprice(o.client_order_id, 95.95, 95.0)
+    assert new == replace(o, limit_price=95.95, decision_price=95.0)
+    (event,) = m.events("repriced")
+    assert (event[2]["old_limit"], event[2]["old_price"], event[2]["limit"]) == (101.0, 100.0, 95.95)
+    with pytest.raises(ValueError, match="limit"):
+        m.reprice(o.client_order_id, -1.0, 95.0)
+    sent = m.send(o.client_order_id)
+    view = broker.get_order(o.client_order_id)
+    assert view is not None
+    assert m.reprice(o.client_order_id, 90.9, 90.0) == sent  # at the broker: left as it is
+    assert len(m.events("repriced")) == 1
+
+
 def test_outage_defers_and_rejection_is_final(tmp_path: Path, broker: SimLiveBroker) -> None:
     m = oms(tmp_path, broker)
     broker.fail_next = [Failure.UNAVAILABLE]

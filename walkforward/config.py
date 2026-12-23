@@ -653,6 +653,11 @@ class PaperConfig(StrictModel):
     warmup_time: time = time(9, 0)  # intraday sleeves load their warm-up history before the open
     submit_time: time = time(9, 20)  # daily sleeves send their orders for the open (Alpaca opg cutoff 09:28)
     fill_check_time: time = time(9, 45)
+    # Daily sleeves: an order a missed morning left unsent gets a new limit only if the new close is within
+    # these multiples of the old one. Beyond them it may be a split (2:1 gives 0.5, 1:10 gives 10), and the
+    # order's number of shares would be wrong. Not a risk limit: those apply to every order as before.
+    late_price_low: float = Field(default=0.75, gt=0, lt=1)
+    late_price_high: float = Field(default=1.33, gt=1)
     eod_time: time = time(16, 30)  # reconciliation, shadow comparison, daily summary
     reconcile_minutes: int = Field(default=15, ge=1)
     # Intraday loop: poll at this second of every minute. The bar that has just ended counts as complete 5 s
