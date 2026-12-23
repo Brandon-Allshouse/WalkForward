@@ -108,6 +108,118 @@ def test_sessions_without_data_are_covered_not_refetched(tmp_path: Path) -> None
     assert cache.missing(["NEWCO"], date(2024, 1, 1), date(2024, 1, 31), Timeframe.DAY1, Feed.SIP) == {}
 
 
+TODAY = date(2024, 1, 10)
+
+
+def late_cache(tmp_path: Path, src: FakeBarSource, **kw: object) -> BarCache:
+    """The cache on the evening of `TODAY` (18:00 New York)."""
+    return make_cache(tmp_path, src, **{"now": fixed_now(TODAY), **kw})  # type: ignore[arg-type]
+
+
+def requested(src: FakeBarSource) -> list[tuple[str, ...]]:
+    return [r[0] for r in src.requests]
+
+
+def test_todays_late_bars_are_asked_for_again(tmp_path: Path) -> None:
+    """2026-12-24 rehearsal: an empty answer at 16:20 counted as fetched, so nothing asked again."""
+    data = jan_data()
+    days = pd.DatetimeIndex(data.index.get_level_values("timestamp")).tz_convert("America/New_York").date
+    qqq = data.index.get_level_values("symbol") == "QQQ"
+    src = FakeBarSource(data[days < TODAY])
+    span = (date(2024, 1, 2), TODAY)
+    cache = late_cache(tmp_path, src)
+    assert len(cache.get_bars(["SPY", "QQQ"], *span)) == 12  # six sessions each, today's bar isn't there
+    src.data = data[(days < TODAY) | ~qqq]  # SPY's bar arrives first
+    again = late_cache(tmp_path, src)  # another process (`paper decide`) knows it too
+    assert len(again.get_bars(["SPY", "QQQ"], *span)) == 13
+    assert src.requests[1][:3] == (
+        ("QQQ", "SPY"),
+        datetime(2024, 1, 10, 5, tzinfo=UTC),  # only today, not the history again
+        datetime(2024, 1, 11, 5, tzinfo=UTC),
+    )
+    src.data = data
+    assert len(again.get_bars(["SPY", "QQQ"], *span)) == 14
+    assert requested(src)[2:] == [("QQQ",)]
+    again.get_bars(["SPY", "QQQ"], *span)
+    assert src.calls == 3  # everything is there
+
+
+def test_yesterdays_late_bar_is_still_fetched(tmp_path: Path) -> None:
+    """The bar of Tuesday the 9th arrives after midnight, when nothing runs: Wednesday's read has it."""
+    tuesday = date(2024, 1, 9)
+    src = FakeBarSource(daily_bars("SPY", {d: 1.0 for d in JAN if d < tuesday}))
+    span = (date(2024, 1, 2), tuesday)
+    assert len(make_cache(tmp_path, src, now=fixed_now(tuesday)).get_bars(["SPY"], *span)) == 5
+    src.data = daily_bars("SPY", dict.fromkeys(JAN, 1.0))
+    wednesday = late_cache(tmp_path, src)
+    assert len(wednesday.get_bars(["SPY"], date(2024, 1, 2), TODAY)) == 7
+    assert [(r[1].day, r[2].day) for r in src.requests[1:]] == [(9, 11)]  # both days in one request
+    wednesday.get_bars(["SPY"], date(2024, 1, 2), TODAY)
+    assert len(src.requests) == 2
+
+
+def test_fridays_late_bar_is_asked_for_until_the_next_session_is_over(tmp_path: Path) -> None:
+    """Friday 12 January 2024; Monday the 15th is a holiday, so the next session is Tuesday the 16th."""
+    friday = date(2024, 1, 12)
+    for day, calls in ((12, 1), (13, 2), (15, 2), (16, 2), (17, 1)):  # its own evening asked once before
+        src = FakeBarSource(daily_bars("SPY", {date(2024, 1, 11): 1.0}))
+        root = tmp_path / str(day)
+        make_cache(root, src, now=fixed_now(friday)).ensure(["SPY"], friday, friday, Timeframe.DAY1, Feed.SIP)
+        if day > friday.day:
+            later = make_cache(root, src, now=datetime(2024, 1, day, 14, tzinfo=UTC))
+            later.ensure(["SPY"], friday, friday, Timeframe.DAY1, Feed.SIP)
+        assert src.calls == calls, day
+
+
+def test_symbols_without_a_bar_today_cost_one_request_and_never_fail_offline(tmp_path: Path) -> None:
+    src = FakeBarSource(jan_data())
+    many = [f"DEAD{i}" for i in range(150)]
+    span = (date(2024, 1, 2), TODAY)
+    cache = late_cache(tmp_path, src)
+    cache.get_bars([*many, "SPY"], *span)
+    assert src.calls == 2
+    assert len(cache.get_bars([*many, "SPY"], *span, offline=True)) == 7  # no CacheMissError
+    assert cache.missing([*many, "SPY"], *span, Timeframe.DAY1, Feed.SIP) == {}
+    cache.ensure([*many, "SPY"], *span, Timeframe.DAY1, Feed.SIP)
+    assert src.calls == 4  # one request per 100 symbols, each time someone asks today
+    cache.ensure(many, date(2024, 1, 2), date(2024, 1, 9), Timeframe.DAY1, Feed.SIP)
+    assert src.calls == 4  # today isn't in the range
+    make_cache(tmp_path, None, now=fixed_now(TODAY)).ensure(many, *span, Timeframe.DAY1, Feed.SIP)
+    # The next session's evening asks for both days in one go; then this one is over for good.
+    wide = (date(2024, 1, 2), date(2024, 1, 12))
+    src.requests.clear()
+    for later in (date(2024, 1, 11), date(2024, 1, 12), date(2024, 12, 31)):
+        evening = make_cache(tmp_path, src, now=fixed_now(later))
+        evening.ensure(["DEAD0"], *wide, Timeframe.DAY1, Feed.SIP)
+        assert len(evening.get_bars(["DEAD0", "SPY"], *span, offline=True)) == 7
+    assert [(r[1].day, r[2].day) for r in src.requests] == [(10, 12), (11, 13)]  # the last day is exclusive
+
+
+def test_only_todays_daily_bars_are_asked_for_again(tmp_path: Path) -> None:
+    span = (date(2024, 1, 9), TODAY)
+    src = FakeBarSource(minute_bars("SPY", date(2024, 1, 9)))
+    cache = late_cache(tmp_path, src)
+    for _ in range(2):  # minute bars: thin symbols have empty sessions all the time
+        cache.ensure(["SPY", "THIN"], *span, Timeframe.MIN1, Feed.SIP)
+    assert src.calls == 1
+    # A half-day is final 16 minutes after 13:00, and its missing bar is asked for again that evening.
+    half = date(2024, 11, 29)
+    src = FakeBarSource(jan_data())
+    for at, calls in (("18:15", 0), ("18:17", 1), ("21:20", 2)):  # UTC
+        now = datetime.fromisoformat(f"2024-11-29T{at}:00+00:00")
+        make_cache(tmp_path / "h", src, now=now).ensure(["SPY"], half, half, Timeframe.DAY1, Feed.SIP)
+        assert src.calls == calls
+
+
+def test_an_earlier_gap_and_todays_bar_are_fetched_together(tmp_path: Path) -> None:
+    src = FakeBarSource(daily_bars("SPY", {d: 1.0 for d in JAN if d < TODAY}))
+    cache = late_cache(tmp_path, src)
+    cache.ensure(["SPY"], date(2024, 1, 8), TODAY, Timeframe.DAY1, Feed.SIP)
+    src.data = daily_bars("SPY", dict.fromkeys(JAN, 1.0))
+    assert len(cache.get_bars(["SPY"], date(2024, 1, 2), TODAY)) == 7
+    assert [(r[1].day, r[2].day) for r in src.requests[1:]] == [(2, 6), (10, 11)]
+
+
 def test_unfinished_sessions_are_not_fetched_or_covered(tmp_path: Path) -> None:
     src = FakeBarSource(jan_data())
     # Jan 10 at 20:00 UTC: the session is still open, so the 10th isn't final yet.

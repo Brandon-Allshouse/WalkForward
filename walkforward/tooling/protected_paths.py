@@ -38,6 +38,8 @@ PROTECTED: tuple[str, ...] = (
     # Which stocks a band run sees and what a holder loses when one disappears.
     "walkforward/data/endings.py",
     "configs/universe/",
+    # Which companies are kept for main tests and hidden from the agent.
+    "walkforward/data/reserve.py",
     # Corrections of wrong vendor prices.
     "walkforward/data/close_fixes.py",
     "configs/daily_close_fixes.csv",
@@ -59,6 +61,7 @@ PROTECTED: tuple[str, ...] = (
     "tests/costs/",
     "tests/test_config.py",
     "tests/data/test_endings.py",
+    "tests/data/test_reserve.py",
     "tests/data/test_close_fixes.py",
     "tests/live/",
     "tests/agent/",

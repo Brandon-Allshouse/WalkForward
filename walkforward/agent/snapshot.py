@@ -2,12 +2,18 @@
 
 The agent's container mounts only `data/research/` of the data, so its data has no holdout (the last
 `evaluator.research_cutoff_months`) or anything forward. This module materializes that folder
-from the main data folder, nightly. Two rules hold for every file it writes:
+from the main data folder, nightly. Three rules hold for every file it writes:
 
 1. No row is dated after the cutoff.
 2. Which rows and files exist follows from the rows up to the cutoff too, not from what is in the main
    folder today. A symbol is *known* if it was a member of the top-100 universe or of a broad band by the
    cutoff, or is a fund (the core ETFs and the ETFs with SIP minute bars). Nothing is kept for others.
+3. Nothing of the reserve (`data/reserve.py`): half of the companies ranked 101 to 1,500 is set aside for
+   main tests. A reserved company appears only while it is open, from its first month in the large band or the
+   top 100 until two years after its last; its bars, actions, filings and purchases from other days are left
+   out, warm-up included, and so are its rows in `mid` and `small`. Feature rows also wait until their longest
+   window no longer reaches back before the opening. Coverage in the manifest stays whole, as for a stock that
+   wasn't listed yet: it says what was asked for, not what came.
 
     bars/sip/1Day/                 known symbols, sessions <= cutoff
     bars/<other feeds, frames>/    funds, and top-100 members since the feed's minute bars begin (they are
@@ -25,7 +31,7 @@ from the main data folder, nightly. Two rules hold for every file it writes:
     earnings*/filings              companies in `tickers`, available and tradable <= cutoff; when we fetched
                                    them (`first_seen_at`) is blanked
     insiders/purchases             made and known <= cutoff, all issuers, tickers as filed
-    reference/sp500_changes        date <= cutoff, without the reasons (edited later)
+    reference/sp500_changes        date <= cutoff, without the reasons (edited later) and closed companies
     features/<set>-<hash>/         stores built through the cutoff at most, rows of known symbols; a label
                                    that ends after the cutoff is blanked
 
@@ -44,7 +50,12 @@ later (security type, share classes).
 
 Incremental: a minute-bar month wholly before the cutoff is copied once (and again only if its
 hash changes); the cutoff's own month and the daily files are rewritten truncated. A feature store
-is copied again only when it is rebuilt. Whatever the current rules leave out is removed from the folders
+is copied again only when it is rebuilt or the choice of symbols changes. The first run with the reserve also
+removes every feature store the agent built or began before it: it was made from data that is now closed.
+Later runs remove unfinished stores and loose files in `features` that nobody wrote to since the last
+snapshot; newer ones may be in use and are counted (`SnapshotReport.unfinished`). Data files in
+folders that this module doesn't manage are only counted (`SnapshotReport.unmanaged`): a person looks at them.
+Whatever the current rules leave out is removed from the folders
 this module writes, files of earlier snapshots included; so is a feature store the agent built itself that
 holds other symbols or later rows. `context/` (the weekly digest) is left alone: other jobs write it.
 """
@@ -60,7 +71,7 @@ import time
 from collections.abc import Collection
 from contextlib import closing
 from dataclasses import dataclass, field
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from functools import cached_property
 from pathlib import Path
 
@@ -69,11 +80,20 @@ import pandas as pd
 import pyarrow as pa  # type: ignore[import-untyped]
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
 
-from walkforward.config import SystemConfig
+from walkforward.config import ReserveConfig, SystemConfig
 from walkforward.data.bars import NY
 from walkforward.data.broad_universe import MembershipConfig, load_broad_config, traded
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.manifest import Manifest, Partition, file_sha256
+from walkforward.data.reserve import (
+    CLOSED_LISTS,
+    Assignment,
+    OpenHalf,
+    Window,
+    cik_links,
+    inside,
+    load_assignment,
+)
 from walkforward.data.sources.listings import read_directories
 from walkforward.research.splits import research_cutoff
 
@@ -92,6 +112,21 @@ FUND_MINUTES = "sip/1Min"
 MANAGED = ("bars", "actions", "universe", "reference", "earnings", "earnings_broad", "insiders")
 PANEL_BATCH = 200_000  # rows of a feature panel held in memory at a time
 STORE_MANIFEST = "manifest.json"
+MARKER = "SNAPSHOT.json"
+NEED_RESERVE = (*CLOSED_LISTS, PURCHASES)  # tables that hold reserved companies
+DATA_FILES = {
+    ".parquet",
+    ".csv",
+    ".feather",
+    ".arrow",
+    ".pkl",
+    ".pickle",
+    ".npy",
+    ".npz",
+    ".db",
+    ".sqlite",
+    ".h5",
+}
 
 
 @dataclass
@@ -107,6 +142,11 @@ class SnapshotReport:
     renamed: int = 0  # member rows moved from a later ticker to the one of their day
     unmapped: int = 0  # member rows under a later ticker with no earlier one to go to: dropped
     removed: int = 0  # files of earlier snapshots that are now left out
+    reserved: dict[str, int] = field(default_factory=dict)  # table or dataset -> rows or files closed
+    reserved_symbols: int = 0  # tickers of reserved companies that are nowhere in the snapshot
+    unassigned: int = 0  # members the reserve table doesn't have: treated as reserved
+    unmanaged: int = 0  # data files in folders this module doesn't manage
+    unfinished: int = 0  # new files or stores without a manifest in `features`, and links: left alone
     seconds: float = 0.0
 
     def line(self) -> str:
@@ -116,8 +156,23 @@ class SnapshotReport:
             f"{self.tables} tables; feature sets rewritten: {', '.join(self.feature_sets) or 'none'}"
             + (f"; left out (built past the cutoff): {', '.join(self.left_out)}" if self.left_out else "")
             + f"; {self.renamed} member rows moved off later tickers, {self.unmapped} dropped; "
-            f"{self.removed} old files removed ({self.seconds:.0f} s)"
+            f"{self.removed} old files removed" + self._reserve_line() + f" ({self.seconds:.0f} s)"
         )
+
+    def _reserve_line(self) -> str:
+        if not self.reserved:
+            return ""
+        parts = ", ".join(f"{name} {n}" for name, n in sorted(self.reserved.items()))
+        line = f"; reserve: {self.reserved_symbols} tickers left out; rows or files closed: {parts}"
+        if self.unassigned:
+            line += (
+                f"; {self.unassigned} members without a half: run `python -m walkforward.data.reserve extend`"
+            )
+        if self.unmanaged:
+            line += f"; {self.unmanaged} data files in other folders were not checked"
+        if self.unfinished:
+            line += f"; {self.unfinished} unfinished stores, loose files or links in features/ were left"
+        return line
 
 
 def _sessions(timestamps: pd.DatetimeIndex) -> pd.Index:
@@ -141,6 +196,76 @@ def _cut(table: pd.DataFrame, columns: tuple[str, ...], cutoff: date) -> pd.Data
 def _first_instant_after(cutoff: date) -> pd.Timestamp:
     """Midnight New York time after the cutoff day: nothing at or after it may be seen."""
     return pd.Timestamp(cutoff + timedelta(days=1), tz=NY)
+
+
+def _marked_reserve(dest: Path) -> dict[str, str] | None:
+    """What the last complete snapshot in a folder says about the reserve it left out: None if it says
+    nothing, empty if it can't be read."""
+    path = dest / MARKER
+    if not path.exists():
+        return None
+    try:
+        out = json.loads(path.read_text(encoding="utf-8")).get("reserve")
+        if out is None:
+            return None
+        datetime.fromisoformat(out["since"])
+        return {k: str(out[k]) for k in ("founding_sha256", "since")}
+    except (OSError, ValueError, AttributeError, KeyError, TypeError):
+        return {}
+
+
+def _store_manifest(store: Path) -> dict[str, object] | None:
+    """The manifest of a store in the agent's folder; None if it is missing, damaged or incomplete."""
+    try:
+        out = json.loads((store / STORE_MANIFEST).read_text(encoding="utf-8"))
+        date.fromisoformat(out["end"])
+        if out.get("built_at"):
+            datetime.fromisoformat(out["built_at"])
+    except (OSError, ValueError, AttributeError, KeyError, TypeError):
+        return None
+    return dict(out)
+
+
+def reserve_left_out(dest: Path, config: ReserveConfig) -> tuple[bool, str]:
+    """Was the snapshot in `dest` completed without the reserve that `config` names? If not, also why. The
+    marker is written last, so a first run that stopped halfway counts as not done."""
+    marked = _marked_reserve(dest)
+    if config.founding_sha256 is None:
+        return False, "the config names no reserve (reserve.founding_sha256)"
+    if not (dest / MARKER).exists():
+        return False, f"no complete snapshot in {dest}: {MARKER} is missing"
+    if marked is None:
+        return False, f"the last complete snapshot in {dest} was made without the reserve rule"
+    if not marked:
+        return False, f"{dest / MARKER} can't be read"
+    if marked["founding_sha256"] != config.founding_sha256:
+        return False, f"the last complete snapshot in {dest} left out another reserve than the configured one"
+    return True, ""
+
+
+def _moment(value: object) -> pd.Timestamp:
+    """A time as UTC (one without a zone counts as UTC); a missing one is before all others."""
+    if not value:
+        return pd.Timestamp(0, tz=UTC)
+    time_ = pd.Timestamp(str(value))
+    return time_.tz_localize(UTC) if time_.tzinfo is None else time_.tz_convert(UTC)
+
+
+def _file_times(path: Path) -> list[float]:
+    """When each file of a folder (or the file itself) was last written; links are not followed."""
+    if not path.is_dir():
+        return [path.lstat().st_mtime]
+    return [(Path(folder) / f).lstat().st_mtime for folder, _, files in os.walk(path) for f in files]
+
+
+def _delete(path: Path) -> int:
+    """Remove a file or a folder, not what links in it point to. Returns the number of files."""
+    files = len(_file_times(path))
+    if path.is_dir():
+        shutil.rmtree(path)
+    else:
+        path.unlink()
+    return files
 
 
 def _write(df: pd.DataFrame, path: Path) -> None:
@@ -180,8 +305,11 @@ def _timestamps(frame: pd.DataFrame) -> pd.DatetimeIndex:
 def cut_features(frame: pd.DataFrame, cutoff: date) -> pd.DataFrame:
     """Rows on or before the cutoff; labels that resolve after it blanked (they would leak it)."""
     ts = _timestamps(frame)
-    out = frame[(_sessions(ts) <= cutoff)].copy()
-    limit = _first_instant_after(cutoff)
+    return blank_labels(frame[(_sessions(ts) <= cutoff)].copy(), _first_instant_after(cutoff))
+
+
+def blank_labels(out: pd.DataFrame, limit: pd.Timestamp | pd.DatetimeIndex) -> pd.DataFrame:
+    """`out` without the labels that resolve at `limit` or later (one time, or one for each row)."""
     labels = [c for c in out.columns if c.startswith(LABEL_PREFIX) and not c.startswith(LABEL_END_PREFIX)]
     for label in labels:
         end = pd.to_datetime(out[_label_end_column(label, out.columns)], utc=True)
@@ -206,7 +334,7 @@ class ResearchSnapshot:
     """Materialize `dest` (data/research) from `src` (data) as of `cutoff`.
 
     `core`: the core ETFs. `gap_sessions`: a ticker without trades for longer has ended (the broad
-    universe's `max_gap_sessions`).
+    universe's `max_gap_sessions`). `reserve`: the drawn halves; None leaves rule 3 out (tests only).
     """
 
     def __init__(
@@ -217,6 +345,7 @@ class ResearchSnapshot:
         *,
         core: Collection[str] = (),
         gap_sessions: int = MembershipConfig().max_gap_sessions,
+        reserve: Assignment | None = None,
     ) -> None:
         if dest.resolve() == src.resolve():
             raise ValueError("the research snapshot must not be written over the main data folder")
@@ -231,6 +360,10 @@ class ResearchSnapshot:
         self.later: dict[str, list[Span]] = {}  # later ticker -> the company's earlier ones
         self.moved: dict[str, tuple[str, date]] = {}  # earlier ticker in use -> (later one, last day)
         self.written: set[Path] = set()
+        self.reserve = reserve
+        self.half: OpenHalf | None = None
+        self._first = False  # is this the folder's first run with this reserve? (set by `_since`)
+        self._shifted: dict[tuple[date, int], date] = {}
 
     @property
     def known(self) -> set[str]:
@@ -245,11 +378,14 @@ class ResearchSnapshot:
         self._members(report)
         self._tables(report)
         self._bars(report)
+        self._sweep(report)  # before the stores: what the agent builds from here on is made from clean data
         self._features(report)
-        self._sweep(report)
-        (self.dest / "SNAPSHOT.json").write_text(
-            json.dumps({"cutoff": self.cutoff.isoformat()}, indent=2), encoding="utf-8"
-        )
+        marker: dict[str, object] = {"cutoff": self.cutoff.isoformat()}
+        if self.reserve is not None:
+            marker["reserve"] = {"founding_sha256": self.reserve.founding_sha256, "since": self._since}
+        whole = self.dest / f"{MARKER}.tmp"
+        whole.write_text(json.dumps(marker, indent=2), encoding="utf-8")
+        whole.replace(self.dest / MARKER)
         report.seconds = time.perf_counter() - started
         return report
 
@@ -262,6 +398,37 @@ class ResearchSnapshot:
         for name in (*MANAGED, "features"):
             if (self.dest / name).resolve() != self.dest.resolve() / name:
                 raise ValueError(f"{self.dest / name} is a link: the snapshot would change files elsewhere")
+
+    # ---------------------------------------------------------------- the reserve
+    @cached_property
+    def _since(self) -> str:
+        """When the reserve was first left out of this folder (now, if it never was)."""
+        old = _marked_reserve(self.dest)
+        if self.reserve is not None and old and old["founding_sha256"] == self.reserve.founding_sha256:
+            return old["since"]
+        self._first = True
+        return datetime.now(UTC).isoformat()
+
+    def _close(self, name: str, before: int, after: int, report: SnapshotReport) -> None:
+        if self.half is not None:
+            report.reserved[name] = report.reserved.get(name, 0) + before - after
+
+    def _window(self, symbol: str) -> Window | None:
+        """The days on which a symbol of the snapshot may be seen; None without limits."""
+        if self.half is None or symbol in self.funds:
+            return None
+        later = self.moved.get(symbol)  # its bars are those of the company's later ticker
+        return self.half.window(later[0] if later else symbol)
+
+    def _open(self, table: pd.DataFrame, name: str, day: str, report: SnapshotReport) -> pd.DataFrame:
+        """The rows of a table with a `symbol` column that are not closed on `day`."""
+        if self.half is None:
+            return table
+        windows = {s: w for s in table["symbol"].unique() if (w := self._window(str(s))) is not None}
+        free = ~table["symbol"].isin(windows).to_numpy()
+        out: pd.DataFrame = table[free | inside(table["symbol"], [table[day]], windows)]
+        self._close(name, len(table), len(out), report)
+        return out
 
     # ---------------------------------------------------------------- files
     def _read(self, rel: str) -> pd.DataFrame | None:
@@ -289,6 +456,11 @@ class ResearchSnapshot:
                         report.removed += 1
                 if not any(Path(folder).iterdir()):
                     Path(folder).rmdir()
+        if self.reserve is not None:
+            for path in self.dest.iterdir():
+                if path.name not in (*MANAGED, "features", "manifest.sqlite"):
+                    found = [path] if path.is_file() else list(path.rglob("*"))
+                    report.unmanaged += sum(f.suffix.lower() in DATA_FILES for f in found)
 
     # ---------------------------------------------------------------- who was known
     def _funds(self) -> None:
@@ -306,6 +478,14 @@ class ResearchSnapshot:
             table = self._read(rel)
             if table is not None:
                 tables[rel] = _cut(table, MEMBER_DATES, self.cutoff)
+        if self.reserve is not None:
+            self.half = OpenHalf(self.reserve, tables, cik_links(self.src))
+            everyone = {str(s) for t in tables.values() for s in t["symbol"]}
+            report.unassigned = len(everyone - self.half.assigned)
+            for rel, table in tables.items():
+                tables[rel] = self.half.members(rel, table)
+                self._close(Path(rel).stem, len(table), len(tables[rel]), report)
+            report.reserved_symbols = len(everyone - {str(s) for t in tables.values() for s in t["symbol"]})
         self._find_later_names({s for t in tables.values() for s in t["symbol"]})
         for rel, rows in tables.items():
             table = self._as_named_then(rows, report)
@@ -448,8 +628,15 @@ class ResearchSnapshot:
             wanted = self._wanted(dataset, src_manifest)
             for symbol in sorted(wanted):
                 source, until = self._source(dataset, symbol, parts)
+                window = self._window(symbol)
+                since = date.min if window is None else window.start
+                until = until if window is None else min(until, window.end)
                 for part in parts.get(source, []):
-                    done = self._partition(dataset, symbol, part, until, have, report)
+                    seen = part.period == "all" or part.period > self.cutoff.isoformat()[:7]
+                    if window and not (seen or window.holds_month(part.period)):
+                        self._close(f"{dataset} files", 1, 0, report)
+                        continue
+                    done = self._partition(dataset, symbol, part, (since, until), have, report)
                     if done is not None:
                         kept.add((dataset, symbol, part.period))
                         if done != have.get((symbol, part.period)):
@@ -459,8 +646,10 @@ class ResearchSnapshot:
                                 Partition(dataset, symbol, part.period, done, rows, path.stat().st_size)
                             )
                 for start, end in src_manifest.coverage(dataset, source):
-                    if start <= self.cutoff:
-                        last = min(end, self.cutoff)
+                    if start <= min(self.cutoff, date.max if window is None else window.end):
+                        # after a closing it runs on to the cutoff: its own end could tell of a delisting
+                        gone = window is not None and window.end <= min(end, self.cutoff)
+                        last = self.cutoff if gone else min(end, self.cutoff)
                         coverage.append((dataset, symbol, start.isoformat(), last.isoformat()))
             report.skipped += sum(len(p) for s, p in parts.items() if s not in wanted)
         self._rewrite_manifest(kept, coverage)
@@ -487,11 +676,12 @@ class ResearchSnapshot:
         dataset: str,
         symbol: str,
         part: Partition,
-        until: date,
+        days: tuple[date, date],
         have: dict[tuple[str, str], str],
         report: SnapshotReport,
     ) -> str | None:
-        """Bring one file up to date; its hash, or None if nothing of it may be seen."""
+        """Bring one file up to date with the sessions in `days`; its hash, or None if nothing may be seen."""
+        since, until = days
         src = self.src / self._rel(dataset, part.symbol, part.period)
         rel = self._rel(dataset, symbol, part.period)
         dest = self.dest / rel
@@ -501,7 +691,8 @@ class ResearchSnapshot:
         if part.period != "all" and part.period > month:
             report.skipped += 1
             return None
-        if part.period != "all" and part.period < month and part.symbol == symbol:
+        inner = since.isoformat()[:7] < part.period < month
+        if part.period != "all" and inner and part.symbol == symbol:
             self.written.add(dest)
             if have.get((symbol, part.period)) == part.sha256 and dest.exists():
                 report.unchanged += 1
@@ -509,13 +700,19 @@ class ResearchSnapshot:
                 _copy(src, dest)
                 report.copied += 1
             return part.sha256
-        # the cutoff's month, a daily file spanning all years, or bars filed under a later ticker
+        # the first or last month, a daily file spanning all years, or bars filed under a later ticker
         bars = pd.read_parquet(src)
-        keep = _sessions(pd.DatetimeIndex(bars.index.get_level_values("timestamp"))) <= until
+        sessions = _sessions(pd.DatetimeIndex(bars.index.get_level_values("timestamp")))
+        keep = sessions <= until
         if part.period == "all" and keep.any():
             # the vendor fills the time between two uses of a ticker with empty bars: they tell of the next
             real = np.flatnonzero(keep & (bars["volume"] > 0).to_numpy())
             keep &= np.arange(len(bars)) <= (real[-1] if len(real) else -1)
+        keep &= sessions >= since
+        window = self._window(symbol)
+        if window is not None:
+            closed = (sessions <= self.cutoff) & ~((sessions >= window.start) & (sessions <= window.end))
+            self._close(f"{dataset} rows", int(closed.sum()), 0, report)
         if not keep.any():
             return None
         bars = bars[keep]
@@ -549,16 +746,33 @@ class ResearchSnapshot:
             table = self._read(rel)
             if table is not None:
                 table = _cut(table, ("ex_date",), self.cutoff)
-                self._put_table(table[table["symbol"].isin(known)], rel, report)
+                if "detail" in table:  # a spin-off's row names the new company, which may be closed
+                    table["detail"] = table["detail"].astype(str).str.replace(r" new=\S*", "", regex=True)
+                table = self._open(table[table["symbol"].isin(known)], Path(rel).stem, "ex_date", report)
+                self._put_table(table, rel, report)
         self._endings(report)
         for store, known in (("earnings", self.top), ("earnings_broad", self.broad)):
             self._earnings(store, known, report)
         purchases = self._read(PURCHASES)
         if purchases is not None:
-            self._put_table(_cut(purchases, PURCHASE_DATES, self.cutoff), PURCHASES, report)
+            purchases = _cut(purchases, PURCHASE_DATES, self.cutoff)
+            if self.half is not None:  # all issuers: also those that were never on a list follow the rule
+                kept = self.half.rows(purchases, *PURCHASE_DATES, symbol="issuer_cik")
+                kept = kept[self._open_tickers(kept)]
+                self._close("purchases", len(purchases), len(kept), report)
+                purchases = kept
+            self._put_table(purchases, PURCHASES, report)
         changes = self._read("reference/sp500_changes.parquet")
         if changes is not None:
             changes = _cut(changes, ("date",), self.cutoff).assign(reason="")
+            if self.half is not None:  # a company is named only while it is open
+                before = int((changes[["added", "removed"]] != "").to_numpy().sum())
+                for column in ("added", "removed"):
+                    seen = [self._sees(s, d) for s, d in zip(changes[column], changes["date"], strict=True)]
+                    changes[column] = changes[column].where(pd.Series(seen, index=changes.index), "")
+                named = changes[["added", "removed"]] != ""
+                self._close("sp500_changes names", before, int(named.to_numpy().sum()), report)
+                changes = changes[named.any(axis=1)]
             self._put_table(changes, "reference/sp500_changes.parquet", report)
 
     @cached_property
@@ -576,13 +790,13 @@ class ResearchSnapshot:
             return
         limit = self._settled
         over = _days(table["last_session"]) < pd.Timestamp(limit)
-        table = table[over & table["symbol"].isin(self.broad)]
+        table = self._open(table[over & table["symbol"].isin(self.broad)], "endings", "last_session", report)
         # a member put back under a ticker its company gave up before the cutoff needs that ticker's end
         there = set(zip(table["symbol"], table["last_session"], strict=True))
         rows = [
             {"symbol": s, "last_session": end, "cause": "rename", "loss": 0.0}
             for s, (_, end) in sorted(self.moved.items())
-            if s in self.broad and end < limit and (s, end) not in there
+            if s in self.broad and end < limit and (s, end) not in there and self._sees(s, end)
         ]
         if rows:
             table = pd.concat([table, pd.DataFrame(rows)], ignore_index=True)
@@ -610,15 +824,67 @@ class ResearchSnapshot:
         ended = (ends < pd.Timestamp(self._settled)) | ((ends <= cutoff) & (ends < since))
         tickers["valid_to"] = tickers["valid_to"].where(ended, None)
         tickers = tickers[began & tickers["ticker"].isin(known)].assign(name="", source="", resolved_at="")
+        tickers = self._open_mappings(tickers)
         self._put_table(
             tickers.sort_values(["ticker", "cik"], ignore_index=True), f"{store}/tickers.parquet", report
         )
         filings = self._read(f"{store}/filings.parquet")
         if filings is not None:
             filings = _cut(filings, FILING_DATES, self.cutoff)
-            filings = filings[filings["cik"].isin(set(tickers["cik"]))].copy()
+            filings = self._open_filings(
+                filings[filings["cik"].isin(set(tickers["cik"]))], tickers, store, report
+            )
             filings["first_seen_at"] = pd.Series(pd.NaT, index=filings.index, dtype="datetime64[ns, UTC]")
             self._put_table(filings, f"{store}/filings.parquet", report)
+
+    def _open_tickers(self, purchases: pd.DataFrame) -> np.ndarray:
+        """Purchases whose ticker isn't that of a company closed on one of their days: it may have filed under
+        a second number that no table links to it. Tickers without a half say nothing: the number decides."""
+        assert self.half is not None
+        tickers = purchases["ticker"].astype(str).str.strip().str.upper()
+        windows = {s: w for s in tickers.unique() if s in self.half.assigned and (w := self._window(s))}
+        free = ~tickers.isin(windows).to_numpy()
+        keep: np.ndarray = free | inside(tickers, [purchases[c] for c in PURCHASE_DATES], windows)
+        return keep
+
+    def _sees(self, symbol: str, day: date) -> bool:
+        window = self._window(symbol)
+        return window is None or window.holds(day)
+
+    def _open_mappings(self, tickers: pd.DataFrame) -> pd.DataFrame:
+        """Ticker-to-company rows that apply while the ticker's company is open, without dates from other
+        days: an end after the closing would tell what became of it."""
+        if self.half is None:
+            return tickers
+        windows = [self._window(s) or Window(date.min, date.max) for s in tickers["ticker"]]
+        first = pd.Series([w.start.toordinal() for w in windows], index=tickers.index)
+        last = pd.Series([w.end.toordinal() for w in windows], index=tickers.index)
+        starts, ends = (
+            tickers[c].map(lambda d: None if pd.isna(d) else d.toordinal()).astype(float)
+            for c in ("valid_from", "valid_to")
+        )
+        out = tickers.assign(
+            valid_from=tickers["valid_from"].where(starts >= first, None),
+            valid_to=tickers["valid_to"].where(ends <= last, None),
+        )
+        return out[~((starts > last) | (ends < first))]
+
+    def _open_filings(
+        self, filings: pd.DataFrame, tickers: pd.DataFrame, store: str, report: SnapshotReport
+    ) -> pd.DataFrame:
+        """Filings on days when their company is open (of several tickers, when all are)."""
+        if self.half is None:
+            return filings.copy()
+        windows: dict[str, Window] = {}
+        for ticker, cik in tickers[["ticker", "cik"]].itertuples(index=False):
+            window, other = self._window(ticker), windows.get(cik)
+            if window is not None:
+                windows[cik] = (
+                    Window(max(window.start, other.start), min(window.end, other.end)) if other else window
+                )
+        keep = inside(filings["cik"], [filings[c] for c in FILING_DATES], windows)
+        self._close(f"{store} filings", len(filings), int(keep.sum()), report)
+        return filings[keep].copy()
 
     # ---------------------------------------------------------------- feature stores
     def _features(self, report: SnapshotReport) -> None:
@@ -632,69 +898,152 @@ class ResearchSnapshot:
                 # rows, so even cut rows would hint at it. The agent rebuilds it from cut bars.
                 report.left_out.append(store.name)
                 continue
-            if self._store_current(manifest, dest) and self._store_symbols(dest) == (
-                self._store_symbols(store) & self.known
-            ):
+            starts = self._store_starts(store, manifest)
+            if self._store_current(manifest, dest, starts):
                 continue
-            self._cut_store(store, dest, manifest)
+            self._cut_store(store, dest, manifest, starts, report)
             report.feature_sets.append(store.name)
         self._stale_stores({s.name for s in stores} - set(report.left_out), report)
 
     def _stale_stores(self, copied: set[str], report: SnapshotReport) -> None:
         """Remove copies whose source is gone or left out, and stores the agent built from data that a
-        snapshot no longer holds. The agent's other stores stay."""
+        snapshot no longer holds. The agent's other stores stay. A store's age is that of its oldest file: a
+        build that is taken up again keeps its old symbol files under a new manifest."""
         root = self.dest / "features"
-        for store in sorted(p for p in root.iterdir() if p.is_dir()) if root.exists() else []:
-            path = store / STORE_MANIFEST
-            if store.name in copied or not path.exists():
+        for store in sorted(root.iterdir()) if root.exists() else []:
+            if store.name in copied:
                 continue
-            manifest = json.loads(path.read_text(encoding="utf-8"))
+            if store.resolve() != root.resolve() / store.name:
+                report.unfinished += 1  # never through a link
+                continue
+            if self.reserve is not None and self._from_before(store):
+                report.removed += _delete(store)
+                continue
+            manifest = _store_manifest(store)
+            if manifest is None:
+                self._unfinished(store, report)
+                continue
             ours = "snapshot_cutoff" in manifest
             late = date.fromisoformat(str(manifest["end"])) > self.cutoff
-            if ours or late or not self._store_symbols(store) <= self.known:
-                report.removed += sum(p.is_file() for p in store.rglob("*"))
-                shutil.rmtree(store)
+            early = self.reserve is not None and _moment(manifest.get("built_at")) < _moment(self._since)
+            if ours or late or early or not self._store_symbols(store) <= self.known:
+                report.removed += _delete(store)
+
+    def _from_before(self, path: Path) -> bool:
+        """Is any file of a store (or a loose file) older than the reserve in this folder?"""
+        since = _moment(self._since).timestamp()
+        return bool(times := _file_times(path)) and (self._first or min(times) < since)
+
+    def _unfinished(self, path: Path, report: SnapshotReport) -> None:
+        """A store without a manifest, or a loose file: given up if nothing was written since the last
+        snapshot, else perhaps still being built."""
+        times = _file_times(path)
+        if self.reserve is None or not times:
+            return
+        if max(times) < (self.dest / MARKER).stat().st_mtime:
+            report.removed += _delete(path)
+        else:
+            report.unfinished += 1
 
     @staticmethod
     def _store_symbols(store: Path) -> set[str]:
         return {p.stem for p in (store / "symbols").glob("*.parquet")}
 
-    @staticmethod
-    def _store_current(manifest: dict[str, object], dest: Path) -> bool:
-        """Copied already, from this build (a store ending by the cutoff never changes after)."""
-        path = dest / STORE_MANIFEST
-        if not path.exists():
-            return False
-        done = json.loads(path.read_text(encoding="utf-8"))
-        return bool(done.get("source_built_at") == manifest.get("built_at"))
+    def _store_starts(self, store: Path, manifest: dict[str, object]) -> dict[str, Window]:
+        """The symbols a copy of a store may hold, and the days of their rows: a reserved company's begin once
+        the longest feature window no longer reaches back before its opening."""
+        out = {}
+        for symbol in sorted(self._store_symbols(store) & self.known):
+            window = self._window(symbol)
+            if window is None or window.start == date.min:
+                start = date.min
+            elif window.start > self.cutoff:
+                continue
+            else:
+                config = self._config
+                daily = manifest.get("kind") != "intraday"
+                wait = config.daily_feature_sessions if daily else config.intraday_feature_sessions
+                start = self._later(window.start, wait)
+            end = date.max if window is None else window.end
+            if start <= min(end, date.fromisoformat(str(manifest["end"]))):
+                out[symbol] = Window(start, end)
+        return out
 
-    def _cut_panel(self, src: Path, dest: Path, symbols: list[str]) -> int:
+    @property
+    def _config(self) -> ReserveConfig:
+        return self.reserve.config if self.reserve is not None else ReserveConfig()
+
+    def _later(self, day: date, sessions: int) -> date:
+        """The session `sessions` after `day` (cached: a few hundred companies, a few dozen opening days)."""
+        if (day, sessions) not in self._shifted:
+            self._shifted[day, sessions] = MarketCalendar().offset_sessions(day, sessions)
+        return self._shifted[day, sessions]
+
+    @staticmethod
+    def _choice(starts: dict[str, Window]) -> str:
+        text = json.dumps([(s, w.start.isoformat(), w.end.isoformat()) for s, w in sorted(starts.items())])
+        return hashlib.sha256(text.encode()).hexdigest()
+
+    def _store_current(self, manifest: dict[str, object], dest: Path, starts: dict[str, Window]) -> bool:
+        """Copied already, from this build (a store ending by the cutoff never changes after) and with this
+        choice of symbols and days."""
+        done = _store_manifest(dest)
+        return done is not None and bool(
+            done.get("source_built_at") == manifest.get("built_at")
+            and done.get("choice") == self._choice(starts)
+            and self._store_symbols(dest) == set(starts)
+        )
+
+    def _cut_rows(self, frame: pd.DataFrame, names: pd.Index, starts: dict[str, Window]) -> pd.DataFrame:
+        """Rows of the chosen symbols on their open days, by the cutoff, without labels that end after the
+        cutoff or after their company was closed again."""
+        chosen = names.isin(list(starts))
+        frame, names = frame[chosen], names[chosen]
+        ends = {s: min(w.end, self.cutoff) for s, w in starts.items()}
+        days = pd.Series(_sessions(_timestamps(frame)))
+        windows = {s: Window(w.start, ends[s]) for s, w in starts.items()}
+        keep = inside(pd.Series(names), [days], windows)
+        limits = pd.Series(names[keep]).map({s: _first_instant_after(end) for s, end in ends.items()})
+        return blank_labels(frame[keep].copy(), pd.DatetimeIndex(limits, tz=NY))
+
+    def _cut_panel(self, src: Path, dest: Path, starts: dict[str, Window]) -> int:
         """Cut a panel a batch at a time (millions of rows: whole, it takes over 5 GB). Returns its rows."""
         rows = 0
         with pq.ParquetFile(src) as panel, pq.ParquetWriter(dest, panel.schema_arrow) as out:
             for batch in panel.iter_batches(batch_size=PANEL_BATCH):
                 frame = batch.to_pandas()
-                frame = frame[frame.index.get_level_values("symbol").isin(symbols)]
-                frame = cut_features(frame, self.cutoff)
+                frame = self._cut_rows(frame, frame.index.get_level_values("symbol"), starts)
                 out.write_table(pa.Table.from_pandas(frame, schema=panel.schema_arrow))
                 rows += len(frame)
         return rows
 
-    def _cut_store(self, store: Path, dest: Path, manifest: dict[str, object]) -> None:
+    def _cut_store(
+        self,
+        store: Path,
+        dest: Path,
+        manifest: dict[str, object],
+        starts: dict[str, Window],
+        report: SnapshotReport,
+    ) -> None:
         if dest.exists():
             shutil.rmtree(dest)
         (dest / "symbols").mkdir(parents=True)
-        symbols = sorted(self._store_symbols(store) & self.known)
-        for src in (store / "symbols" / f"{s}.parquet" for s in symbols):
-            _write(cut_features(pd.read_parquet(src), self.cutoff), dest / "symbols" / src.name)
-        rows = self._cut_panel(store / "panel.parquet", dest / "panel.parquet", symbols)
+        for symbol in starts:
+            frame = pd.read_parquet(store / "symbols" / f"{symbol}.parquet")
+            frame = self._cut_rows(frame, pd.Index([symbol] * len(frame)), starts)
+            _write(frame, dest / "symbols" / f"{symbol}.parquet")
+        rows = self._cut_panel(store / "panel.parquet", dest / "panel.parquet", starts)
+        if self.half is not None:
+            whole = pq.read_metadata(store / "panel.parquet").num_rows
+            self._close(f"features {store.name}", whole, rows, report)
         end = min(date.fromisoformat(str(manifest["end"])), self.cutoff)
         data_hash = hashlib.sha256(f"{manifest.get('data_hash')}|{self.cutoff}".encode()).hexdigest()
         out = {
             **manifest,
             "end": end.isoformat(),
             "rows": rows,
-            "symbols": len(symbols),
+            "symbols": len(starts),
+            "choice": self._choice(starts),
             "data_hash": data_hash,
             "source_built_at": manifest.get("built_at"),
             "snapshot_cutoff": self.cutoff.isoformat(),
@@ -703,12 +1052,18 @@ class ResearchSnapshot:
 
 
 def snapshot_now(system: SystemConfig, today: date) -> SnapshotReport:
-    """Refresh `agent.research_dir` from `data.root`, cut at today's research cutoff."""
+    """Refresh `agent.research_dir` from `data.root`, cut at today's research cutoff, without the reserve.
+    If the reserve's table is missing or was changed, it stops before it touches anything."""
     cutoff = research_cutoff(today, system.evaluator.research_cutoff_months)
+    root = system.data.root
+    needed = any((root / rel).exists() for rel in (*NEED_RESERVE, system.reserve.table))
+    needed = needed or _marked_reserve(system.agent.research_dir) is not None
+    reserve = load_assignment(root, system.reserve) if needed else None
     return ResearchSnapshot(
-        system.data.root,
+        root,
         system.agent.research_dir,
         cutoff,
         core=system.universe.core,
         gap_sessions=load_broad_config().membership.max_gap_sessions,
+        reserve=reserve,
     ).run()

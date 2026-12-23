@@ -722,6 +722,8 @@ def main() -> None:
     elif command in commands:
         commands[command]()
     elif command == "study":
+        if date.today() < date(2027, 1, 1):  # earlier, its unseen data couldn't earn a research pass
+            raise SystemExit("on hold until 2027-01-01 (entry, HOLD)")
         study(sys.argv[2] if len(sys.argv) > 2 else "")
     else:
         raise SystemExit(__doc__)

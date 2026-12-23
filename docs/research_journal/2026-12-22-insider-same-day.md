@@ -1,5 +1,9 @@
 # 2026-12-22: buying at the open after an insider purchase, selling at the close
 
+**HOLD (added 2026-12-22): don't run this before 2027-01-01, and not with the present script.** The second sample (1,692 events, never measured from open to close) is the only part that could still earn a research pass (SPEC §7.2), and running it earlier uses it up.
+The script computes the main sample and the second one in the same command, so it now refuses to run the study. The 3,100 events already seen are looked at in 2026-12-22-insider-real-costs, with its own rule. If that says stop, the idea is closed. Otherwise a new entry makes the second sample a main test for 10 points in January 2027.
+The rules below are unchanged.
+
 **Question.** The first insider study (2026-12-22-insider-purchases) found by looking that stocks keep rising from the open to the close after an after-hours filing. Does that survive
 matched controls and the prices one could really have paid?
 

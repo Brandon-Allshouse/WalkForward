@@ -95,15 +95,18 @@ def largest_autocorrelation(returns: np.ndarray, lags: int) -> float:
     return max((float(d[k:] @ d[:-k]) / plain for k in range(1, min(lags, len(d) - 1) + 1)), default=0.0)
 
 
-def without_market(gain: np.ndarray, market: np.ndarray) -> np.ndarray:
-    """The gain less what its exposure to the market earned: the sum of its betas to the market of the same
-    and of the previous session (one regression; exposure may be booked a day late), times the market. A
-    negative sum counts as zero: a hedge isn't credited with the drift it gave up. The first session has no
-    previous one, so only the regression leaves it out. Nothing but rounding left: exactly zero."""
-    today, before = market[1:], market[:-1]
-    x = np.column_stack([np.ones(len(today)), today, before])
-    beta = float(np.linalg.lstsq(x, gain[1:], rcond=None)[0][1:].sum())
-    return without_rounding(gain - max(beta, 0.0) * market, gain)
+def without_exposure(gain: np.ndarray, *factors: np.ndarray) -> np.ndarray:
+    """The gain less what its exposure to the factors (stocks, bonds) earned. One regression on every factor's
+    return of the same and of the previous session (exposure may be booked a day late); the sum of a factor's
+    two betas, times the factor, comes off. A negative sum counts as zero: a hedge isn't credited with the
+    drift it gave up. The first session has no previous one, so only the regression leaves it out. Nothing
+    but rounding left: exactly zero."""
+    x = np.column_stack([np.ones(len(gain) - 1), *(c for f in factors for c in (f[1:], f[:-1]))])
+    betas = np.linalg.lstsq(x, gain[1:], rcond=None)[0][1:]
+    rest = gain.copy()
+    for i, factor in enumerate(factors):
+        rest = rest - max(float(betas[2 * i] + betas[2 * i + 1]), 0.0) * factor
+    return without_rounding(rest, gain)
 
 
 def without_rounding(rest: np.ndarray, of: np.ndarray) -> np.ndarray:

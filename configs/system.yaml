@@ -164,8 +164,22 @@ study_budget:              # one named main test a study, paid before it runs (S
   rare_loss_sessions: 2             # capped gains: this many days with the declared largest loss are added
   max_autocorrelation: 0.40         # above it, returns aren't marked to market daily: no pass
   market: SPY                       # exposure to it never counts as gain
+  bonds: TLT                        # nor exposure to long Treasury bonds (this fund)
+  bonds_start: 2002-07-31           # the first daily return in the prices we can get: no main test starts earlier
+  bill_yields: data/options/history.parquet   # 3-month T-bill yields for tests against cash (FRED DTB3) ...
+  bill_column: TBILL
+  bill_max_age_days: 7              # ... never older than this many calendar days (since 2000 at most 3 were needed)
   edge_days: 10                     # calendar days the sample may start late or end early
   required_bars: [cost_stress]      # every study must also be profitable at 2x costs
+
+reserve:                   # half of the companies ranked 101-1,500, kept for main tests (SPEC §9.4)
+  text: walkforward reserve 2026-12-22   # hashed with the company number: never change it, that would redraw
+  share: 0.5
+  table: reserve/assignment.parquet      # under data.root; a person writes it, once
+  founding_sha256: 286a6739c8d2d8e99c29f92c925b0dc522cea6dc8b14f07875dff618143e13b4
+  keep_open_months: 24                   # after its last month in the large band or the top 100
+  daily_feature_sessions: 210            # sessions after an opening before feature rows are copied: longer ...
+  intraday_feature_sessions: 30          # ... than the longest window of the sets (200 and 20)
 
 paper:                     # paper trading (SPEC §8, §12.2); times are America/New_York
   state_dir: data/live     # OMS databases, strategy state, decisions, shadow results (git-ignored)

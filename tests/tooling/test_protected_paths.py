@@ -41,6 +41,8 @@ PROTECTED = [
     "configs/universe/us_broad_filed_endings.csv",
     "walkforward/config.py",
     "walkforward/data/endings.py",
+    "walkforward/data/reserve.py",
+    "tests/data/test_reserve.py",
     ".github/workflows/ci.yml",
     "pyproject.toml",
     "agent/AGENT.md",

@@ -65,12 +65,35 @@ in this period, so ten names need a Sharpe of about 1.5 at the least, or roughly
 were left uncorrected in all bands together, 79 of them in March 2020.
 **If one passes:** a candidate only. Next: real quotes at 15:30 for its trades.
 
+## Amendment 1 (2026-12-22, 23:34 ET): a stricter check for wrong companies
+
+Written before any minute bar was downloaded (`data/last_half_hour` did not exist) and before any return of this rule was computed. The names, times, costs and
+pass rules stay as they are; this can only take prices out.
+
+**Why.** Minute bars are asked for by today's ticker. An audit by reading and counting (no returns) looked at the sample's 488 members and 254,800 member-days:
+- *Renamed:* 21 pairs traded under an earlier ticker while in the sample, 5,984 member-days. Six make up 5,200 of them (SQ, FB, UTX, PCLN, DWDP, ANTM); the other 15 have 784 together.
+- *Reused:* 12 tickers belonged to another security at another time (ANAC, APC, ARIA, BBBY, CA, EMC, LB, MBLY, MON, NIO, SE, XL), 1,701 member-days.
+- In IEX minute bars since July 2020, none of 9,788 sessions of 40 such names was outside the day's range. Earlier years are untested.
+
+The first check allowed 0.1% of all rows, about 250, to have a purchase price outside the day's range. So any one of those 15 pairs could have been the wrong company throughout and still
+pass. The odd rows stayed in, and the ranking price wasn't checked at all, although a wrong one looks like a huge fall and lands among the ten worst.
+
+**Now, in `build`:**
+1. *Both prices* are compared with the day's market-wide low and high. If either is outside by more than 1%, the stock is not ranked that day and the next worst moves up. The range is known only after the close, but a real trade
+   always lies inside it: the check finds wrong data and says nothing about who wins.
+2. *Printed:* odd rows by symbol, and separately every renamed pair and reused ticker with its rows, ranked rows and odd rows.
+3. *It stops* if a symbol has more than 2 odd rows and more than 1% of its own rows, or if all odd rows are more than 0.02% of all rows (about 50, a fifth of what was allowed). By arithmetic: a wrong company is outside nearly always, so
+   even the shortest renamed pair (5 member-days) is caught, while a name with ten years of rows may have 25 stray prints. 50 rows are 0.2% of the 25,480 purchases, if every one of them were bought.
+4. If it stops, the cause is found and written here, with a date, before `study` runs. The limits are not raised.
+
+**What it can't see:** a wrong company whose price happens to be close to the right one. `study` refuses a panel built before this check. The files of `fetch` are unchanged.
+
 ## Commands (main checkout as working directory)
 
 ```
 S=docs/research_journal/scripts/2026-12-22-last-half-hour.py
 python $S check
 python $S fetch    # network, after the close; about 85 requests a call: repeat until "0 months left" (about 30 times)
-python $S build    # offline; prints coverage only
+python $S build    # offline; prints coverage and odd prices only
 python $S study
 ```

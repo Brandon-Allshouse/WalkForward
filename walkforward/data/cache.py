@@ -11,6 +11,13 @@ whose data is final (closed at least `sip_delay` ago) are fetched or marked
 covered. Sessions before a feed's first available date count as unavailable,
 not missing.
 
+One exception: the newest daily bar. The source can be late, so a symbol whose
+answer on the evening of a session lacked its bar is noted, and each `ensure`
+over that session asks for it again until midnight New York at the end of the
+next session (Friday's bar: until Monday's midnight). After that it stays as
+fetched. It counts as covered all the time, so symbols that did not trade never
+block an offline read.
+
 `get_bars(..., offline=True)` never touches the network and raises
 `CacheMissError` if anything requested isn't cached: backtests use it.
 """
@@ -28,6 +35,7 @@ import pandas as pd
 
 from walkforward.data.adjustments import Factors, adjustment_factors, apply_factors
 from walkforward.data.bars import (
+    NY,
     Feed,
     Timeframe,
     daily_timestamp,
@@ -67,6 +75,11 @@ class FetchReport:
 
 def dataset_name(feed: Feed, timeframe: Timeframe) -> str:
     return f"{feed.value}/{timeframe.value}"
+
+
+def no_bar_name(dataset: str) -> str:
+    """Manifest name under which `dataset`'s empty answers for a session of that same day are noted."""
+    return f"no_bar/{dataset}"
 
 
 def period_of(timeframe: Timeframe, session: date) -> str:
@@ -137,17 +150,58 @@ class BarCache:
         out = {s: uncovered(sessions, iv) for s, iv in cov.items()}
         return {s: d for s, d in out.items() if d}
 
+    def _todays_session(self, timeframe: Timeframe) -> date | None:
+        """Today's session (New York) if its daily bars are final by now, else None: the one whose missing
+        bars are noted. Not for minute bars: thin symbols have empty sessions all the time."""
+        if timeframe is not Timeframe.DAY1:
+            return None
+        now = self._now()
+        last = self.calendar.last_complete_session(now, self.final_delay)
+        return last if last == now.astimezone(NY).date() else None
+
+    def _late(
+        self, symbols: Iterable[str], start: date, end: date, timeframe: Timeframe, feed: Feed
+    ) -> dict[str, list[date]]:
+        """Sessions in `[start, end]` whose daily bar was noted as missing and still is, per symbol. Only
+        today's session and the one before today."""
+        if timeframe is not Timeframe.DAY1:
+            return {}
+        sessions = self.available_sessions(feed, start, end)[-2:]
+        if not sessions:
+            return {}
+        before = self.calendar.previous_session(self._now().astimezone(NY).date())
+        sessions = [d for d in sessions if d >= before]
+        if not sessions:
+            return {}
+        noted = self.manifest.coverage_many(no_bar_name(dataset_name(feed, timeframe)), symbols)
+        out = {}
+        for symbol, intervals in noted.items():
+            open_ = set(uncovered(sessions, intervals))
+            asked = [d for d in sessions if d not in open_]
+            if not asked:
+                continue
+            bars = self.read([symbol], asked[0], asked[-1], timeframe, feed)
+            there = set(session_dates(pd.DatetimeIndex(bars.index.get_level_values("timestamp"))))
+            if late := [d for d in asked if d not in there]:
+                out[symbol] = late
+        return out
+
     # ---------------------------------------------------------------- fetching
     def ensure(
         self, symbols: Sequence[str], start: date, end: date, timeframe: Timeframe, feed: Feed
     ) -> FetchReport:
-        """Fetch every missing session for `symbols` in `[start, end]`."""
+        """Fetch every missing session for `symbols` in `[start, end]`, and the newest daily bars again
+        where an earlier answer lacked them (`_late`)."""
         dataset = dataset_name(feed, timeframe)
         report = FetchReport(dataset)
         todo = self.missing(symbols, start, end, timeframe, feed)
+        source = self.sources.get(feed)
+        today = self._todays_session(timeframe)
+        if source is not None:
+            for symbol, late in self._late(symbols, start, end, timeframe, feed).items():
+                todo[symbol] = sorted({*todo.get(symbol, []), *late})
         if not todo:
             return report
-        source = self.sources.get(feed)
         if source is None:
             raise CacheMissError(f"{dataset}: {len(todo)} symbol(s) not cached and no source configured")
         self._check_budget(dataset, timeframe, todo)
@@ -172,9 +226,21 @@ class BarCache:
                     if not bars.empty:
                         report.symbols_fetched.update(bars.index.get_level_values("symbol").unique())
                         self._write(feed, timeframe, bars)
+                    if last == today:
+                        self._note_no_bar(dataset, batch, bars, today)
                     self.manifest.add_coverage(dataset, batch, first, last)
         report.calls = source.calls - calls_before
         return report
+
+    def _note_no_bar(self, dataset: str, batch: Sequence[str], bars: pd.DataFrame, session: date) -> None:
+        """Note which of `batch` got no bar for `session`. Before the coverage is recorded: if the process
+        dies in between, everything is fetched again."""
+        days = session_dates(pd.DatetimeIndex(bars.index.get_level_values("timestamp")))
+        there = set(bars.index.get_level_values("symbol")[days == session])
+        without = [s for s in batch if s not in there]
+        if without:
+            log.info("%s: no bar yet for %s: %d of %d symbols", dataset, session, len(without), len(batch))
+            self.manifest.add_coverage(no_bar_name(dataset), without, session, session)
 
     def _chunks(self, run: tuple[date, date], timeframe: Timeframe) -> list[tuple[date, date]]:
         """Split a run of sessions into request chunks: per calendar month for intraday bars."""

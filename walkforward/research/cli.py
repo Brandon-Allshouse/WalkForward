@@ -24,8 +24,16 @@ from walkforward.data import service
 from walkforward.data.corporate_actions import CacheMissError
 from walkforward.research.evaluator import EvaluatorError, evaluate
 from walkforward.research.phases import format_report, load_run, phase_average
-from walkforward.research.registry import CASH, MainTest, Registry
-from walkforward.research.runner import Evaluation, Experiment, load_inputs, reproduce, resolve
+from walkforward.research.registry import CALENDAR, CASH, MainTest, Registry
+from walkforward.research.runner import (
+    Evaluation,
+    Experiment,
+    bill_returns,
+    bond_returns,
+    load_inputs,
+    reproduce,
+    resolve,
+)
 from walkforward.research.splits import HoldoutError, research_cutoff
 
 _USER_ERRORS = (CacheMissError, EvaluatorError, HoldoutError, FileNotFoundError, KeyError, ValueError)
@@ -117,12 +125,16 @@ def _evaluate(
     system = _system()
     resolved = resolve(load_run_config(config), system, _today(), include_holdout)
     ctx = service.bind_universe(_data(system), resolved.run.symbols)
+    registry = Registry(system.research.registry)
+    registered = registry.registration(study) if study else None
+    bonds = None
     try:
         inputs = load_inputs(ctx, resolved)
+        if registered is not None:
+            bonds = bond_returns(ctx, registered[1], resolved.run.start, resolved.end)
     finally:
         ctx.close()
-    registry = Registry(system.research.registry)
-    exp = Experiment(resolved, inputs, registry, author=_author(author), study=study)
+    exp = Experiment(resolved, inputs, registry, author=_author(author), study=study, bonds=bonds)
     ev = exp.walk_forward(**kw) if walk else exp.backtest(**kw)
     registry.export_csv(system.research.registry.parent / "runs.csv")
     typer.echo(summary_text(ev))
@@ -279,8 +291,8 @@ def study_register(study: StudyArg, author: AuthorOpt = None) -> None:
     held. `capped_gain` is required; if true (short options or volatility, carry), so is `largest_loss`:
     the largest plausible loss (not the largest seen) with everything open at once, as a share of the account.
     The benchmark is SPY, or `cash` for a strategy without market exposure; then `risk_premium` is required:
-    the premium its trades naturally earn, such as bonds or sold volatility. Cash earns zero in
-    `wf backtest`, so bill interest is never a gain: don't register a T-bill or short-bond fund."""
+    the premium its trades naturally earn, such as bonds or sold volatility. Bill interest is taken
+    off and exposure to SPY and TLT removed; other premiums, such as those of short bonds, are not."""
 
     def action() -> None:
         system, who = _system(), _author(author)
@@ -302,6 +314,14 @@ def study_register(study: StudyArg, author: AuthorOpt = None) -> None:
             if main.benchmark not in (system.research.benchmark, CASH):
                 raise ValueError(f"`wf backtest` tests against {system.research.benchmark} or {CASH}")
             digest = config_hash(run)
+            # before the points are spent: are there bond returns and bill yields for every session?
+            ctx = _data(system)
+            try:
+                bond_returns(ctx, system.study_budget, main.start, main.end)
+            finally:
+                ctx.close()
+            if main.benchmark == CASH:
+                bill_returns(system.study_budget, CALENDAR, main.start, main.end)
         left = Registry(system.research.registry).register_study(
             study, main, system.study_budget, commit=commit, author=who, config_hash=digest
         )

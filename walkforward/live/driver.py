@@ -83,6 +83,9 @@ def _engine_order(o: StoredOrder, order_id: int) -> Order:
     return order
 
 
+DECIDED = "_decided"  # key of the decision time in the state file, next to the strategy's own variables
+
+
 class StrategyDriver:
     def __init__(
         self,
@@ -97,6 +100,7 @@ class StrategyDriver:
         self.pcfg = portfolio
         self.state_path = state_path
         self.params = params or {}
+        self.decided: pd.Timestamp | None = None  # the newest bar whose decision the saved state includes
         self.load_state()
 
     # ---------------------------------------------------------------- state
@@ -108,15 +112,19 @@ class StrategyDriver:
             return
         with self.state_path.open("rb") as fh:
             saved: dict[str, Any] = pickle.load(fh)  # our own state file
+        at = saved.pop(DECIDED, None)  # files from before 2026-12-23 don't have it
+        self.decided = None if at is None else pd.Timestamp(at)
         vars(self.strategy).update(saved)
 
-    def save_state(self) -> None:
+    def save_state(self, decided: pd.Timestamp) -> None:
+        """Save the strategy's state after its decision on the bar `decided`, both in one write."""
+        self.decided = decided
         if self.state_path is None:
             return
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.state_path.with_suffix(".tmp")
         with tmp.open("wb") as fh:
-            pickle.dump(self.state(), fh)
+            pickle.dump({**self.state(), DECIDED: decided.isoformat()}, fh)
         tmp.replace(self.state_path)
 
     # ---------------------------------------------------------------- stepping
@@ -128,7 +136,12 @@ class StrategyDriver:
     def steps(
         self, bars: pd.DataFrame, after: pd.Timestamp | None, account: Callable[[], AccountView]
     ) -> Iterator[Step]:
-        """Decide on every bar after `after`, in order. `account` is read before each bar."""
+        """Decide on every bar after `after`, in order. `account` is read before each bar.
+
+        The caller saves the state of each step (`save_state`). A daily sleeve does it once the step's
+        orders are stored: a state that says "rebalanced today" while orders are missing would leave a partial
+        basket. An intraday sleeve does it before it sends them: after an error between two orders the state
+        must know what was bought and when, or the repeated bar sells it again."""
         if bars.empty:
             return
         frame = self.frame(bars)
@@ -168,7 +181,6 @@ class StrategyDriver:
             cs = view.cross_section()
             snapshot = pd.DataFrame(cs.values, index=pd.Index(cs.symbols, name="symbol"))
             snapshot.insert(0, "timestamp", tick.timestamp)
-            self.save_state()
             yield Step(
                 tick.timestamp, tick.session, orders, cancels, prices, snapshot, issues, list(ctx.messages)
             )

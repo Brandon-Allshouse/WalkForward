@@ -82,8 +82,8 @@ flowchart LR
    checks, monthly consistency and parameter plateaus. Every variant ever tried counts toward the
    **deflated Sharpe ratio**, so trying thousands of variants and reporting the best one doesn't look like skill.
    With today's count it asks for an annual Sharpe above about 7, which no realistic strategy reaches: failing it says little, and it errs on the strict side.
-   It is only a label: neither the holdout evaluator nor the promotion reads it. What will decide instead is **one main test a study**, built, waiting for merge and deployment ([SPEC](docs/SPEC.md) §7.2, [proposal](docs/multiple_testing_proposal.md)): named, committed and paid for
-   from a yearly error budget before the study runs. The budget aims at about a 10% chance of any false pass a year. An audit measured more when returns depend on each other from day to day or a rule has rare large losses; fixed on this branch after two audits. A long sample now needs a t of about 3.62, 3.26 or 2.83 for 1, 3 or 10 points.
+   It is only a label: neither the holdout evaluator nor the promotion reads it. What will decide instead is **one main test a study**, deployed since 2026-12-22 ([SPEC](docs/SPEC.md) §7.2, [proposal](docs/multiple_testing_proposal.md)): named, committed and paid for
+   from a yearly error budget before the study runs. The budget aims at about a 10% chance of any false pass a year. An audit measured more when returns depend on each other from day to day or a rule has rare large losses; fixed after two audits. A long sample now needs a t of about 3.62, 3.26 or 2.83 for 1, 3 or 10 points.
    Known limit: the code can't detect a wrong declaration, such as a rare large loss that nobody named. The audit before each merge must. The bar is high: with ten years of data and 3 points, a true Sharpe of 1.0 passes a bit under half the time, 1.5 more than nine times in ten and 0.5 almost never. The first main tests are possible on 2027-01-01.
    The last 6 months are a **holdout** that research never touches; only a budgeted evaluator may
    look at it.
@@ -92,11 +92,10 @@ flowchart LR
    never double-submit, an independent risk check on every order, and reconciliation with the
    broker. A second account runs an **intraday execution probe** that measures real minute-level
    fills. Up to six **challengers** run on the same forward data without placing orders.
-6. **Promotion.** Each evening the challengers are compared with the champion on forward data. A
-   challenger takes over only after 4–8 weeks and 100 trades, if it beats the champion with 90%
-   confidence and its results stay within the range its backtest predicted. A champion that falls
-   below its own backtest's 5th percentile is demoted, judged only on its own time as champion.
-   **Built, waiting for merge and deployment:** only a strategy with a research pass can be promoted, and it is judged once, ever, on its first 252 sessions after that pass. No current challenger has one, so all of them only collect data.
+6. **Promotion.** Only a challenger with a research pass (item 4) can be promoted, and it is judged once, ever, on
+   its first 252 sessions after that pass. It takes over if it has at least 100 trades, beats the champion with 90%
+   confidence and its results stay within the range its backtest predicted. No current challenger has a pass, so all of them only collect data.
+   A champion that falls below its own backtest's 5th percentile is demoted, judged only on its own time as champion.
 7. **Costs from our own trades.** Every paper fill is compared with the price at decision time.
    Fills decided on one day and made on the next don't count: the market's overnight move is not a cost.
    Once 200 intraday marketable fills exist, per-symbol costs are fitted and every backtest uses them. Short-term edges
@@ -199,9 +198,9 @@ Five more rules failed too. One, selling a put and buying a call, hedged with sh
 which small accounts usually aren't paid; without it $1.20 (t 1.93) against $11.97 of costs: a weak lead at best. Held to expiry it earned nothing. Insuring SPY with puts was worse than simply owning less SPY.
 
 Stocks that company insiders buy jump at the next open and give nothing more over five sessions; a small rise between that
-open and the close (+27 bps over SPY before costs) is the lead. Its test at real quotes is
-written but not run yet. Buyback announcements fail: the stock jumps on the day (+1.4%) and nothing follows.
-Also waiting: overnight gaps with and without a company filing, and the day's losers in the last half hour.
+open and the close (+27 bps over SPY before costs) is the lead. A first check at real quotes,
+on the events already seen, is written but not run. The unseen events are kept for a main test, possible from 2027-01-01. Buyback announcements fail: the stock jumps on the day (+1.4%) and nothing follows.
+Also waiting: overnight gaps with and without a company filing (on hold for the same reason), and the day's losers in the last half hour.
 
 SPY over the night before the monthly option settlement, a published effect, failed: nothing is left since 2022 (-3.4 bps a night after costs), and QQQ and IWM fail too. In 2003-2021, the years of the paper, it earned +14.6.
 
@@ -419,7 +418,7 @@ The dashboard (`make dashboard`, http://127.0.0.1:8501) shows it all in one plac
 | Trading | Per sleeve (`?sleeve=`): positions, orders with their state history, fills with slippage, paper vs simulated equity |
 | Costs | Calibration progress (marketable fills toward the 200 a fit needs), slippage by time of day and by order size, paper vs simulated equity over time, the latest cost report |
 | Research overview | Every study with its type, outcome and one-line summary, and what works, waits, runs and comes next: read from `docs/journal.md`, `docs/roadmap.md` and the registry |
-| Champion & challengers | The §8.3 gates as the 16:30 job judges them: the champion's status, each challenger's progress (weeks, trades, confidence of beating the champion, backtest range; with the change above only its count towards the one look) and what it still needs, forward records, promotion history |
+| Champion & challengers | The §8.3 gates as the 16:30 job judges them: the champion's status, each challenger's count towards its one look and what it still needs, forward records, promotion history |
 | Leaderboard | The latest research run per config with its study's outcome (blank for runs not linked to a study), failures included, with deflated Sharpe, when it ran and the global trial count; a run's commit, hashes and report |
 | Models | Every saved model version's walk-forward evaluation; each forward model shadow's resolved version and forward record (sessions, trades, IC, return) |
 | Research agent | Every run's cost, turns and outcome; spend against the monthly budget |
@@ -459,6 +458,13 @@ A sleeve halts itself in three cases, and stays halted until a human resumes it:
 - its positions don't match the broker's;
 - it hits its daily loss limit;
 - the clock drifts.
+
+**Alerts about missing bars** (built, waiting for merge):
+- *"no bars for <date>", critical:* after four tries a daily sleeve still had no daily bars and decided nothing. Wait until Alpaca has them, then run `docker compose run --rm cli paper decide` between 16:30 and 20:00 ET. It asks for the bars again.
+  If they are still missing you get the same alert; try again later. After 20:00 it can't be made up by hand, and no new orders go out the next morning. The next evening's job decides the missed session first. Its orders can then go out one session late, unless that evening's decision replaces them.
+- *"stale data, no bar for <date> in part of the symbols", warning:* at least 5% of the sleeve's symbols, or one it holds, had no bar. It has decided on the others, so there is nothing to repeat. Check whether the named stocks are halted or delisted.
+- *"no decision for <date>", critical, when the runner starts:* run `docker compose run --rm cli paper decide` before 20:00 ET. After a crash part of the orders may already be stored; if nobody repeats the decision, that part is sent at 09:20.
+- *"repeated decision kept earlier sizes", warning:* a repeated decision keeps the first try's size for the same stock and side. Nothing to do; the next rebalance corrects the rest.
 
 ---
 
@@ -612,7 +618,7 @@ The guardrails are code and infrastructure, not just its instructions:
 
 | Guardrail | How |
 |---|---|
-| Data | Its market data is only `data/research/`: dated rows are cut at the research cutoff (today − 6 months), refreshed nightly by `wf agent snapshot`. It holds only symbols known by the cutoff, under the ticker of their day, and no current asset lists (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found). **Open gap in the running version:** the container also mounts `experiments/` and `logs/`, where run files hold later tickers and the paper log holds current fill prices. *Fix, built, waiting for merge and deployment:* the agent sees only `experiments/agent/`, its own results; the retrainer merges its trials into the main registry every hour and gives back what the agent may know. Known limits: some files in its clone of the repo, and git history, tell of later events, and the weekly digest shows current paper results on purpose (`docs/progress.md`, last sections). Feature stores built past the cutoff are left out. The mid and small-cap bands, earnings filings and insider purchases are included; option quotes are not included. |
+| Data | Its market data is only `data/research/`: dated rows are cut at the research cutoff (today − 6 months), refreshed nightly by `wf agent snapshot`. It holds only symbols known by the cutoff, under the ticker of their day, and no current asset lists (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found). The agent sees only its own results, `experiments/agent/`, not the main `experiments/` and `logs/` (since 2026-12-22, 22:26 ET); the retrainer merges its trials into the main registry every hour and gives back what the agent may know. Known limits: some files in its clone of the repo, and git history, tell of later events, and the weekly digest shows current paper results on purpose (`docs/progress.md`, last sections). Feature stores built past the cutoff are left out. The mid and small-cap bands, earnings filings and insider purchases are included; option quotes are not included. |
 | Money | `wf agent run` checks the monthly budget first ($150, notional on the subscription; $8 and 100 turns a run); every run's cost and turns are logged (`wf agent budget`) |
 | Code | Protected paths are denied in its settings (generated by `wf agent settings`), and CI fails any `agent/*` PR that touches them |
 | Network | Its container has no route out; a proxy allows only Anthropic, GitHub and Discord |
@@ -631,13 +637,26 @@ Setup, once:
 4. `make retrain-up` (nightly snapshot), then `make agent-up` (the scheduled service) or `make agent-run`
    (one run now).
 
+**The company reserve** (built, waiting for merge, not active yet; [SPEC](docs/SPEC.md) §9.4). Half of the companies ranked 101 to 1,500 are kept for main tests, so that an idea found on one half can be proven on companies that nobody explores from now on. Earlier studies saw both halves.
+The agent's folder leaves them out. On the host it is only a rule: study scripts skip them through a helper, `wf backtest` on a `us_broad` band still sees both halves. To switch it on, once, by a person:
+
+1. Draw the halves: `uv run python -m walkforward.data.reserve freeze`. It refuses if the result differs from the hash in `configs/system.yaml`, or if a table exists. If it refuses because the source tables have changed since the draw, copy the saved table to `data/reserve/assignment.parquet` and run `check`.
+2. Back up `data/reserve/assignment.parquet` outside the repo.
+3. Stop the agent: `docker compose stop agent`.
+4. Deploy the new version (`make retrain-up` rebuilds the retrainer). Not before step 1: without the table the nightly snapshot stops and changes nothing.
+5. `docker compose run --rm cli agent snapshot`. This first run also deletes the feature stores the agent built from data that is now closed.
+6. Check: the snapshot's line must say `reserve: ... tickers left out`, and `uv run python -m walkforward.data.reserve check` must accept the table.
+7. Start the agent: `make agent-up`. Its launcher refuses a session, with an alert, unless the last snapshot in its folder was completed with the configured reserve.
+
+After each rebuild of the broad universe a person runs `uv run python -m walkforward.data.reserve extend` and backs the table up again. Until then new companies count as reserved.
+
 ```bash
 wf agent budget     # this month's spend, the gate for the next run, recent runs
 wf agent snapshot   # refresh data/research now
 make agent-run      # one budget-gated run now, in the container
 ```
 
-Each run's raw output is in `logs/agent/`; with the agent's own folder (built, waiting for merge and deployment) in `experiments/agent/logs/agent/`. From then on a run starts only if
+Each run's raw output is in `experiments/agent/logs/agent/` (before 2026-12-22, 22:26 ET, in `logs/agent/`). A run starts only if
 the retrainer has merged the registries in the last 24 hours (when it starts and every hour at minute 50; by hand: `docker compose run --rm cli agent merge`). Autonomy starts at `propose` (`agent.autonomy` in
 `configs/system.yaml`).
 
@@ -665,8 +684,8 @@ the retrainer has merged the registries in the last 24 hours (when it starts and
 | `wf evaluate --candidate <run>` | Budgeted holdout evaluation |
 | `wf review daily \| weekly` | The daily review / the agent's weekly digest, now |
 | `wf agent budget \| snapshot \| settings \| run` | The research agent: spend and gate, its data, its deny rules, one run |
-| `wf agent merge` | Join the agent's own registry to the main one now. Only in Docker (built, waiting for merge and deployment) |
-| `wf study register <entry>` / `wf study list` | Pay for a study's one main test before it runs / the year's points and all main tests (built, waiting for merge and deployment) |
+| `wf agent merge` | Join the agent's own registry to the main one now. Only in Docker |
+| `wf study register <entry>` / `wf study list` | Pay for a study's one main test before it runs / the year's points and all main tests (possible from 2027-01-01) |
 | `wf paper` | Run the paper trading service (what `make runner-up` starts) |
 | `wf paper check \| status \| halt \| resume \| flatten \| decide \| eod \| health` | Inspect and control paper trading. Only in Docker, except `halt` and `health`. |
 | `wf collect` | Run the live data collector (what `make collect-up` starts) |
@@ -788,6 +807,16 @@ Conventions:
   | `.env` | API keys |
   | `CLAUDE.md` | Ground rules for Claude Code sessions |
   | `agent/` | The research agent's instructions, settings and prompts (milestone 7) |
+  | `data/reserve/assignment.parquet` | Which companies are kept for main tests (once the reserve is switched on) |
+  | `experiments/registry.db` | Every trial ever run: can't be recreated |
+  | `data/live/` | The paper accounts' order books, state and forward records: can't be recreated |
+  | `logs/` | Alerts and the agent's run records |
+  | `data/collected/` | The live recording (large) |
+  | `models/`, `experiments/models/`, `experiments/runs/` | Trained models and run results: can be made again, but it takes hours |
+  | Claude Code's notes for this project (outside the repo) | Working notes |
+
+  **Known gap:** there is no automatic backup yet (SPEC §12.6). The owner chose a cloud folder on 2026-12-22 and sets it up soon; until then every copy is on the same disk and wouldn't survive its failure. Don't copy a database file while services write it: a plain copy can miss the newest entries. Stop the services first
+  or use SQLite's backup function inside the container that owns the file. After a restore, put the `STOP` file in `data/live/` before the runner starts and compare every account with Alpaca's website: an old, never sent decision would otherwise go out at the next 09:20.
 
 ---
 

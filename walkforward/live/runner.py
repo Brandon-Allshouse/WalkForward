@@ -31,7 +31,9 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 
 from walkforward.config import LiveOrderType, PaperConfig, RunConfig, SleeveConfig, SystemConfig
+from walkforward.data.bars import session_dates
 from walkforward.data.calendar import MarketCalendar
+from walkforward.data.universe import members_on
 from walkforward.engine.orders import ExitReason, Order, Side, TimeInForce
 from walkforward.live.brokers.base import Broker, BrokerError, LiveOrderKind, LiveTif, OrderState
 from walkforward.live.driver import (
@@ -52,12 +54,21 @@ from walkforward.strategies.registry import build_strategy
 PAPER_BROKERS = frozenset({"alpaca_paper", "sim"})  # where a sleeve with a holding exception may trade
 CANCEL_POLL_SECONDS = 0.25  # how often to re-read an order while waiting for its cancel
 
+# A daily sleeve warns if at least this share of its symbols has no bar for the session it decides on. A few
+# stocks of a wide universe are halted or just delisted on a normal day; one symbol in twenty is not normal.
+MISSING_BARS_SHARE = 0.05
+MISSING_BARS_LISTED = 10  # symbols named in that warning
+
 HALT_KEY = "halted"
 LAST_TICK_KEY = "last_tick"
 EQUITY_START_KEY = "equity_start"  # first equity on record: the sleeve's forward P&L baseline
 
 
 OpenPrices = Callable[[list[str], date], Mapping[str, float]]  # the session's official opening prices
+
+
+class LateBarsError(RuntimeError):
+    """The bars a daily sleeve would decide on don't reach the session (yet)."""
 
 
 @dataclass(frozen=True)
@@ -337,17 +348,51 @@ class SleeveRunner:
         )
 
     def _window(self, session: date, now: datetime) -> Window:
-        """The bars to decide on. A daily sleeve has one decision a day, so a failed read is repeated;
-        that is safe because nothing has been decided or stored yet."""
+        """The bars to decide on. A daily sleeve has one decision a day, so a read that fails or that lacks
+        the session's bars is repeated; that is safe because nothing has been decided or stored yet."""
         attempts = 1 if self.intraday else self.paper.decision_attempts
         for attempt in range(1, attempts):
             try:
-                return self.data.window(self.run, self.cfg.feed, session, now)
+                return self._read_window(session, now)
             except Exception as exc:
                 detail = f"{type(exc).__name__}: {exc}"
                 self.oms.log_event("data_retry", attempt=attempt, detail=detail)
                 self.sleep(self.paper.decision_retry_seconds)
-        return self.data.window(self.run, self.cfg.feed, session, now)
+        return self._read_window(session, now)
+
+    def _read_window(self, session: date, now: datetime) -> Window:
+        window = self.data.window(self.run, self.cfg.feed, session, now)
+        if not self.intraday and not self._with_bar(window.bars, session):
+            raise LateBarsError(f"no bars for {session}")
+        return window
+
+    @staticmethod
+    def _with_bar(bars: pd.DataFrame, session: date) -> set[str]:
+        """Symbols that have a bar on `session`."""
+        days = session_dates(pd.DatetimeIndex(bars.index.get_level_values("timestamp")))
+        return set(bars.index.get_level_values("symbol")[days == session])
+
+    def _warn_missing_bars(self, window: Window, session: date) -> None:
+        """Warn if a noticeable share of the sleeve's symbols, or one it holds, has no bar for `session`.
+        The sleeve still decides: symbols without a bar are normal, only many of them are not.
+
+        With a stock universe only its current members count: the window holds every past member too."""
+        universe = window.env.universe
+        known = set(window.env.symbols if universe is None else members_on(universe, session))
+        there = self._with_bar(window.bars, session)
+        lacking = sorted(known - there)
+        held = sorted(set(self.oms.expected_positions()) - there)
+        if not held and (not lacking or len(lacking) < MISSING_BARS_SHARE * len(known)):
+            return
+        more = ", ..." if len(lacking) > MISSING_BARS_LISTED else ""
+        detail = f"{len(lacking)} of {len(known)} symbols"
+        detail += f": {', '.join(lacking[:MISSING_BARS_LISTED])}{more}" if lacking else ""
+        detail += f"; held: {', '.join(held)}" if held else ""
+        self.oms.log_event("missing_bars", session=session, lacking=lacking, held=held)
+        self.alerter.warn(
+            f"{self.cfg.name}: stale data, no bar for {session} in part of the symbols",
+            f"{detail}; decided on the others",
+        )
 
     def _steps(self, session: date, now: datetime) -> list[Step]:
         window = self._window(session, now)
@@ -361,10 +406,22 @@ class SleeveRunner:
         stamps = pd.DatetimeIndex(bars.index.get_level_values("timestamp")).unique().sort_values()
         saved = self.oms.get_value(LAST_TICK_KEY)
         after = pd.Timestamp(saved) if saved else (stamps[-2] if len(stamps) > 1 else None)
+        done = driver.decided
+        if not self.intraday and done is not None and (after is None or done > after):
+            # Stopped between the state and the last tick: that decision is complete, orders included.
+            self.oms.set_value(LAST_TICK_KEY, done.isoformat())
+            after = done
+        if not self.intraday and (after is None or stamps[-1] > after):
+            self._warn_missing_bars(window, session)
         steps = []
         for step in driver.steps(bars, after, self.account_view):
             self._prices.update(step.prices)
+            # Which comes first, state or orders, and why: see `StrategyDriver.steps`.
+            if self.intraday:
+                driver.save_state(step.timestamp)
             self._act(step, now)
+            if not self.intraday:
+                driver.save_state(step.timestamp)
             self.oms.set_value(LAST_TICK_KEY, step.timestamp.isoformat())
             steps.append(step)
         return steps
@@ -373,14 +430,15 @@ class SleeveRunner:
         """Store (daily) or send (intraday) one step's orders; apply its cancels."""
         self._record_step(step)
         decided_at = step.timestamp.to_pydatetime()
-        for cid in step.cancels:
-            if not self.intraday and self._decided_at(cid) == decided_at:
-                continue  # stored by an earlier try of this same decision: create() below finds it again
+        # An order stored by an earlier try of this same decision stays: create() below finds it again.
+        cancels = [cid for cid in step.cancels if self._decided_at(cid) != decided_at]
+        for cid in cancels:
             self.oms.cancel(cid)
-        unconfirmed = self._confirm_cancels(step.cancels) if self.intraday else set()
+        unconfirmed = self._confirm_cancels(cancels) if self.intraday else set()
         bar_end = (step.timestamp + pd.Timedelta(minutes=self.run.timeframe.minutes)).to_pydatetime()
         stale = self.intraday and is_stale(bar_end, now, self.paper.stale_bar_seconds)
         out = []
+        resized: list[str] = []
         orders = step.orders + (self._holding_exits(step) if not self.intraday else [])
         for order in orders:
             price = step.prices.get(order.symbol)
@@ -398,13 +456,31 @@ class SleeveRunner:
                     self.oms.log_event("stale_bar", symbol=order.symbol, bar=step.timestamp)
                     continue
             stored = self.oms.create(to_intent(order, self.cfg, step.session, decided_at, price))
-            if self.intraday:
+            if self.intraday and stored.state is OrderState.NEW:
                 sent = self._send(stored)
                 if sent is not None:
                     out.append(sent)
-            else:
+            else:  # daily, or sent by an earlier try: checked again it would count twice (`sync` follows it)
                 out.append(stored)
+                if not self.intraday and abs(stored.quantity - order.quantity) > 1e-9:
+                    resized.append(f"{order.symbol} {stored.quantity:g} instead of {order.quantity:g}")
+        if not self.intraday:
+            self._drop_earlier_try(decided_at, {o.client_order_id for o in out}, resized)
         return out
+
+    def _drop_earlier_try(self, decided_at: datetime, issued: set[str], resized: list[str]) -> None:
+        """An interrupted decision was repeated, perhaps on more complete bars: only this try's basket may
+        stay. After the new orders are stored, so another interruption leaves too many orders, not too few.
+
+        The same symbol and side again is the same order (one id per decision), and it keeps its first
+        size: a buy close to what is wanted now, a sell of shares that are held. A rest is closed at the
+        next rebalance; the warning names it."""
+        for o in self.oms.orders(open_only=True):
+            if o.decision_time == decided_at and o.client_order_id not in issued:
+                self.oms.cancel(o.client_order_id)
+                self.oms.log_event("replaced", client_order_id=o.client_order_id, symbol=o.symbol)
+        if resized:
+            self.alerter.warn(f"{self.cfg.name}: repeated decision kept earlier sizes", ", ".join(resized))
 
     def _decided_at(self, cid: str) -> datetime | None:
         order = self.oms.get(cid)
@@ -471,9 +547,14 @@ class SleeveRunner:
             return 0
         now = self.now()
         before = {o.client_order_id for o in self.oms.orders()}
-        steps = self._steps(session, now)
-        if not steps or steps[-1].session != session:
-            self.alerter.warn(f"{self.cfg.name}: no bars for {session}", "decision skipped (stale data)")
+        try:
+            self._steps(session, now)
+        except LateBarsError:
+            self.alerter.critical(
+                f"{self.cfg.name}: no bars for {session}",
+                f"decision skipped (stale data) after {self.paper.decision_attempts} tries. Once the bars "
+                "are there, `wf paper decide` makes it up this evening.",
+            )
             return 0
         new = [o for o in self.oms.orders(open_only=True) if o.client_order_id not in before]
         if new:

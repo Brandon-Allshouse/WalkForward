@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import pickle
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -94,6 +95,8 @@ def test_order_lists_cancels_and_state(tmp_path: Path) -> None:
     rec = Recorder()
     driver = StrategyDriver(rec, CAL, PortfolioConfig(), path)
     steps = list(driver.steps(bars, None, lambda: acct))
+    assert not path.exists()  # the runner saves it, once the step's orders are stored
+    driver.save_state(steps[-1].timestamp)
     assert rec.seen[0][1] == 2
     assert rec.seen[0][2] == {"A": 3}  # zero positions are dropped
     assert steps[0].cancels == ["wf-A", "wf-B"]
@@ -101,8 +104,12 @@ def test_order_lists_cancels_and_state(tmp_path: Path) -> None:
     assert path.exists()
     # A new driver restores the saved state into a fresh strategy.
     fresh = Recorder()
-    StrategyDriver(fresh, CAL, PortfolioConfig(), path)
+    assert StrategyDriver(fresh, CAL, PortfolioConfig(), path).decided == steps[-1].timestamp
     assert fresh.count == 3
+    assert set(vars(fresh)) == {"seen", "count"}  # the time is the driver's, not the strategy's
+    path.write_bytes(pickle.dumps({"count": 7}))  # a file from before the time was kept
+    assert StrategyDriver(fresh, CAL, PortfolioConfig(), path).decided is None
+    assert fresh.count == 7
     assert (
         list(StrategyDriver(Recorder(), CAL, PortfolioConfig()).steps(bars.iloc[:0], None, lambda: acct))
         == []

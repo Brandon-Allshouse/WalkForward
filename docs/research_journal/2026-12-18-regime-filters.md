@@ -16,6 +16,8 @@ at most their current weight); exits always pass (stops, the strategy's own exit
 The gate never forces a sale: the reversal strategy is flat within one rebalance (<= 5 sessions), ORB is
 flat the same day. While a signal is unknown (warm-up) the gate is on. Gated configs load 300 warm-up sessions
 so every test window's gate is defined (a 252-session rank of a 20-day volatility needs 272).
+*Added 2026-12-22:* the bars start in January 2016, so the volatility-rank gate (`volrank80`) is unknown, and therefore on, until about February 2017:
+in part of the first training windows, never out of sample.
 
 **Gates (8; thresholds are round numbers or a fixed trailing percentile, not tuned).** All are "risk-on"
 gates: trade in calm or rising markets.
@@ -143,6 +145,8 @@ trading less.
    2022-2025; the bootstrap puts only ~77% probability on any improvement; one pass among 8 gates (16 with
    ORB) is about what chance alone produces; deflated Sharpe is 0 and its Sharpe (0.88) only equals SPY's
    (0.86). **Weak pass: a lead worth a forward look, not an edge and not a promotion candidate.**
+   *Added 2026-12-22:* the 0.88 was measured on the old top-100 list and at one start date, so it must not be compared with the
+   champion's restated 0.43 (cleaned list, 15 start dates); the re-test is 2026-12-22-volatility-gate-clean-list.
 3. *Hypothesis 2 (a gate helps ORB): falsified.* No gate turns ORB's losses into gains at either cost level.
 4. *A methodological caution.* Gated and ungated results differ even in years when a gate was on all year
    (e.g. trend200 in 2021: on 100%, Sharpe 0.49 vs 1.00): the gate changes which parameters win each training

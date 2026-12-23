@@ -10,16 +10,16 @@ what works, waits and failed. Results are after costs unless marked gross, and e
 `python -m walkforward.docs_check` finds studies missing here.
 
 **Commit before running** (since 2026-12-22): a study's entry, with its rules, and its script are committed before the study runs, so git can show that the rules came first. Earlier entries mostly can't show it: for 22 studies of 2026-12-22
-the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. The three waiting studies already meet the rule (commit 70a1014), and `expiry-morning` was run under it (commit 43114ff).
+the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. Of the five waiting studies, three were committed before any data (70a1014), one of them, `last-half-hour`, with a dated amendment still to be committed; `insider-real-costs` and `volatility-gate-clean-list` still have to be. `expiry-morning`, already run, was committed before its run (43114ff).
 
-**Declare the main test** (SPEC §7.2; built, waiting for merge and deployment; possible from 2027-01-01). A study that wants a *research pass* holds exactly one block like this in its entry. Everything else in a study is exploration and can at most be a lead.
+**Declare the main test** (SPEC §7.2; possible from 2027-01-01). A study that wants a *research pass* holds exactly one block like this in its entry. Everything else in a study is exploration and can at most be a lead.
 
 ```yaml
 main_test:
   name: my_rule_2027            # the run's name, never used before; with a config, the config's name
   rule: what is traded, in one line
   test: daily gain over SPY after 1x costs, 2016 to 2026
-  benchmark: SPY                # or cash, for a rule independent of the market; then also risk_premium, the premium it may live on. Bill interest is never a gain: no T-bill or short-bond funds
+  benchmark: SPY                # or cash, for a rule independent of the market; then also risk_premium, the premium it may live on. Bill interest and exposure to SPY and TLT are never a gain: no T-bill or short-bond funds
   points: 3                     # 1, 3 or 10; more points, a lower bar
   capped_gain: false            # true for many small gains and rare large losses, such as sold options
   # largest_loss: 0.05          # then required: the largest plausible loss (not the largest seen) with everything open at once, as a share of the account
@@ -45,9 +45,9 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 
 | Type | Passed its test | Lead | Failed | Waiting | Shelved, not run |
 |---|---|---|---|---|---|
-| Reversal (champion) | | `regime-filters`, `vol-scaled-reversal` | `delayed-reversal-entry`, `sells-first-rebalance`, `staggered-reversal`, `residual-reversal`, `volume-reversal`, `reversal-overlay`, `small-cap-reversal`, `champion-at-the-close` | | |
+| Reversal (champion) | | `regime-filters`, `vol-scaled-reversal` | `delayed-reversal-entry`, `sells-first-rebalance`, `staggered-reversal`, `residual-reversal`, `volume-reversal`, `reversal-overlay`, `small-cap-reversal`, `champion-at-the-close` | `volatility-gate-clean-list` | |
 | Our models | | `cost-edge` | `lgbm-daily`, `close-horizon`, `scaled-exit-label`, `sector-relative`, `etf-intraday`, `intraday-costs`, `passive-orders` | | |
-| Within the day | | `relative-gaps` | `opening-gaps`, `intraday-momentum`, `big-move-close`, `tug-of-war`, `intraday-aggressive`, `nasdaq-breakout`, `breakout-follow-up`, `six-intraday-ideas`, `first-half-hour`, `lead-lag` | `insider-same-day`, `last-half-hour`, `filing-gaps` | |
+| Within the day | | `relative-gaps` | `opening-gaps`, `intraday-momentum`, `big-move-close`, `tug-of-war`, `intraday-aggressive`, `nasdaq-breakout`, `breakout-follow-up`, `six-intraday-ideas`, `first-half-hour`, `lead-lag` | `insider-same-day`, `insider-real-costs`, `last-half-hour`, `filing-gaps` | |
 | Overnight | | | `overnight-persistence`, `bitcoin-etf-nights` | | |
 | Funds, daily or weekly | | `yesterdays-losers`, `losers-in-the-auction` | `frequent-etf-rules`, `weak-close-etfs` | | |
 | Stocks over days, events | | `insider-purchases` | `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | | |
@@ -59,13 +59,17 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 ### Every study
 
-**Waiting** (rules written, not run; their data is being downloaded or queued since the evening of 2026-12-22):
+**Waiting** (rules written, not run; their data is being downloaded or queued since the evening of 2026-12-22). **HOLD: `insider-same-day` and `filing-gaps` must not run before 2027-01-01** (reason at the top of both entries; the scripts refuse). The other three may run earlier, once committed.
+- 2026-12-22 [the champion's volatility gate on the cleaned list](research_journal/2026-12-22-volatility-gate-clean-list.md): with and without the gate at 15 start dates, 30 runs at 1x
+  costs (5,100 trials), and 30 more at 2x only if 1x holds. Exploration on data already seen, can't pass; decides only whether the shadow `reversal_volrank80_shadow` keeps its place.
 - 2026-12-22 [insider purchases, open to close](research_journal/2026-12-22-insider-same-day.md): the first study's lead, at real
-  prices, with matched controls and a second sample.
+  prices, with matched controls and a second sample. **HOLD until 2027-01-01**; the events already seen have their own script (`insider-real-costs`).
+- 2026-12-22 [insider purchases at real quotes](research_journal/2026-12-22-insider-real-costs.md): the 3,100 events already seen, bought at the ask at 09:31 and sold at the bid
+  five minutes before the close. It can only close the idea or allow a formal test of 1,692 events never measured from open to close in January, never pass. Needs the quotes before the close.
 - 2026-12-22 [the day's losers in the last half hour](research_journal/2026-12-22-last-half-hour.md): the 10 worst of the top 100, bought at 15:30,
   sold in the closing auction. Needs market-wide minute bars.
 - 2026-12-22 [overnight gaps with and without a filing](research_journal/2026-12-22-filing-gaps.md): gap-ups with a non-earnings 8-K, bought at 09:35 and held to the close or five
-  sessions, gap-downs without any filing, and an aggressive version with the two largest gap-ups. Real quotes at the purchase.
+  sessions, gap-downs without any filing, and an aggressive version with the two largest gap-ups. Real quotes at the purchase. **HOLD until 2027-01-01.**
 
 **Shelved, not run** (ruled out by its costs before any return was looked at; neither waiting nor finished):
 - 2026-12-22 [trades between option expiries](research_journal/2026-12-22-options-term-structure.md): two calendar spreads and a diagonal (aggressive) on index funds. The mean costs of $13 to $40 a trade (SPY) exceed

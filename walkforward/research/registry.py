@@ -36,7 +36,7 @@ from walkforward.research.deflated_sharpe import (
     GainTest,
     gain_test,
     largest_autocorrelation,
-    without_market,
+    without_exposure,
     without_rounding,
 )
 
@@ -279,7 +279,7 @@ class MainTest(StrictModel):
     test: str = Field(min_length=1)  # what the one-sided p-value is about: which gain, over which days
     benchmark: str = Field(min_length=1)  # SPY, or `cash` for a strategy without market exposure
     # Required with `cash`: the premium its trades naturally earn (bonds, sold volatility, ...), or why none.
-    # The code removes exposure to SPY only; the audit judges the rest
+    # The code removes exposure to SPY and TLT only; the audit judges the rest
     risk_premium: str | None = Field(default=None, min_length=1)
     points: int
     start: date  # first and last day of the sample; for walk-forward parameters the test windows only
@@ -376,10 +376,10 @@ def _registered(row: sqlite3.Row) -> tuple[MainTest, StudyBudgetConfig]:
 
 def _daily_returns(
     main: MainTest, rules: StudyBudgetConfig, returns: pd.Series, benchmark: pd.Series,
-    market: pd.Series | None,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray]:  # fmt: skip
-    """The strategy's, the benchmark's and SPY's daily returns; refused unless they cover the declared sample,
-    session by session. The messages say nothing about the result."""
+    market: pd.Series | None, bonds: pd.Series | None,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:  # fmt: skip
+    """The strategy's, the benchmark's, SPY's and TLT's daily returns; refused unless they cover the declared
+    sample, session by session. The messages say nothing about the result."""
     if not returns.index.equals(benchmark.index):
         raise ValueError("returns and benchmark must share their sessions")
     if returns.empty:
@@ -398,38 +398,47 @@ def _daily_returns(
         )
     if main.benchmark == rules.market:
         market = benchmark
-    if market is None or not market.index.equals(returns.index):
-        raise ValueError(f"needs {rules.market}'s daily returns on the same sessions as well")
-    own, base, spy = (s.to_numpy(dtype=float) for s in (returns, benchmark, market))
-    if not np.isfinite([own, base, spy]).all():
+    arrays = [returns.to_numpy(dtype=float), benchmark.to_numpy(dtype=float)]
+    for symbol, series in ((rules.market, market), (rules.bonds, bonds)):
+        if series is None or not series.index.equals(returns.index):
+            raise ValueError(f"needs {symbol}'s daily returns on the same sessions as well")
+        arrays.append(series.to_numpy(dtype=float))
+        if np.ptp(arrays[-1]) == 0:
+            raise ValueError(f"{symbol}'s returns never change: not the real ones")
+    own, base, spy, tlt = arrays
+    if not np.isfinite(arrays).all():
         raise ValueError("the daily returns have missing values")
-    if np.ptp(spy) == 0:
-        raise ValueError(f"{rules.market}'s returns never change: not the real ones")
-    return own, base, spy
+    if main.benchmark == CASH and not base.any():
+        raise ValueError("cash that never earns anything: the benchmark needs the T-bill returns")
+    return own, base, spy, tlt
 
 
 def _judge_gain(
     main: MainTest, rules: StudyBudgetConfig, returns: pd.Series, benchmark: pd.Series,
-    market: pd.Series | None, events: int,
+    market: pd.Series | None, bonds: pd.Series | None, events: int,
 ) -> tuple[GainTest, list[str]]:  # fmt: skip
-    """The worse test of the gain and of the gain without its market exposure, and what else rules a pass out:
-    a Sharpe ratio not above the benchmark's, returns booked over several days, a loss above the declared."""
-    own, base, spy = _daily_returns(main, rules, returns, benchmark, market)
+    """The worse test of the gain and of the gain without its stock and bond exposure, and what else rules out
+    a pass: a Sharpe ratio not above the benchmark's, returns booked over several days, a loss above the
+    declared."""
+    own, base, spy, tlt = _daily_returns(main, rules, returns, benchmark, market, bonds)
     gain, declared = without_rounding(own - base, own), main.largest_loss
     if main.benchmark == CASH:
-        spy = spy - base  # what holding it earned beyond cash
+        spy, tlt = spy - base, tlt - base  # what holding them earned beyond cash
     losses = [declared] * rules.rare_loss_sessions if declared else []
     tests = [
         gain_test(
             g, events, lags=rules.lags, full_events=rules.full_events, error_factor=rules.error_factor,
             losses=losses,
         )
-        for g in (gain, without_market(gain, spy))
+        for g in (gain, without_exposure(gain, spy, tlt))
     ]  # fmt: skip
     doubts = []
     if main.benchmark != CASH and _sharpe(own) <= _sharpe(base):
         doubts.append(f"Sharpe not above {main.benchmark}'s")
-    booked = max(largest_autocorrelation(x, rules.lags) for x in (own, gain))
+    # Against cash the gain alone: the interest on idle cash is nearly the same every day
+    booked = max(
+        largest_autocorrelation(x, rules.lags) for x in ([gain] if main.benchmark == CASH else (own, gain))
+    )
     if booked > rules.max_autocorrelation:
         doubts.append(f"not marked to market daily (autocorrelation {booked:.2f})")
     if declared and -own.min() > declared:
@@ -665,6 +674,10 @@ class Registry:
         missing = [b for b in rules.required_bars if b not in main.bars]
         if missing:
             raise ValueError(f"the bars must include {missing}")
+        if main.start < rules.bonds_start:
+            raise ValueError(
+                f"a main test can't start before {rules.bonds_start}: {rules.bonds} has no returns by then"
+            )
         CALENDAR.sessions(main.start, main.end)  # refused outside the calendar: it could never be checked
         with self._connect() as con:
             con.execute("BEGIN IMMEDIATE")  # two registrations at once can't both spend the last points
@@ -750,29 +763,34 @@ class Registry:
             )
         return row
 
-    def main_test(self, study: str) -> MainTest | None:
-        """The main test that this study registered, if any."""
+    def registration(self, study: str) -> tuple[MainTest, StudyBudgetConfig] | None:
+        """The main test that this study registered, if any, and the rules in force then."""
         rows = self._rows("SELECT declaration_json, rules_json FROM studies WHERE study = ?", (study,))
-        return _registered(rows[0])[0] if rows else None
+        return _registered(rows[0]) if rows else None
 
     def check_main_returns(
-        self, study: str, returns: pd.Series, benchmark: pd.Series, market: pd.Series | None = None
-    ) -> None:
+        self, study: str, returns: pd.Series, benchmark: pd.Series, market: pd.Series | None = None,
+        bonds: pd.Series | None = None,
+    ) -> None:  # fmt: skip
         """Before the first trial is logged or a result is shown: would `record_main_run` take these daily
         returns? Otherwise a result could be seen without being recorded."""
-        rows = self._rows("SELECT declaration_json, rules_json FROM studies WHERE study = ?", (study,))
-        if not rows:
+        registered = self.registration(study)
+        if registered is None:
             raise ValueError(f"{study} has no registered main test")
-        _daily_returns(*_registered(rows[0]), returns, benchmark, market)
+        _daily_returns(*registered, returns, benchmark, market, bonds)
 
     def record_main_run(
         self, run: RunRecord, study: str, returns: pd.Series, benchmark: pd.Series, events: int,
         *, benchmark_name: str | None = None, config_hash: str = "", market: pd.Series | None = None,
+        bonds: pd.Series | None = None,
     ) -> StudyResult:  # fmt: skip
         """Log the run of a study's main test together with its verdict. The p-value is computed here, from
         the daily returns after 1x costs and the benchmark's on the same sessions, by the rules in force
-        when the study was registered: the worse one of the gain and of the gain without its market exposure.
+        when the study was registered: the worse one of the gain and of the gain without its stock and
+        bond exposure.
         `market`: SPY's daily returns on the same sessions, needed when the benchmark isn't SPY itself.
+        `bonds`: TLT's, always needed.
+        Against `cash`: `benchmark` holds the T-bill returns, and `returns` the interest on idle cash too.
 
         What the result shows about the returns (booked over several days, a larger loss than declared) is
         recorded as a missed bar, not refused: the study has been looked at."""
@@ -790,7 +808,7 @@ class Registry:
             if datetime.fromisoformat(run.created_at) < datetime.fromisoformat(row["created_at"]):
                 raise ValueError(f"the run started before {study} was registered")
             main, rules = _registered(row)
-            test, doubts = _judge_gain(main, rules, returns, benchmark, market, events)
+            test, doubts = _judge_gain(main, rules, returns, benchmark, market, bonds, events)
             found = {str(c.get("name")): c.get("passed") for c in run.checks if c.get("name") != OLD_CHECK}
             bars = [f"{b} not met" for b in main.bars if found.get(b) is not True]
             bars += [f"{c} failed" for c, ok in found.items() if ok is False and c not in main.bars]

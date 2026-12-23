@@ -76,6 +76,7 @@ A better number in a contrast is a lead at most.
 
 - **The largest companies are missing from rule 4.** For 29 of them (Apple, Microsoft, Amazon and others) only results filings are stored, so a third of the 100 can't give a signal. Their full lists would take about 30 to 60 free requests to the SEC.
 - **Costs may be too low for these stocks.** The table prices average stocks near the close; stocks after an extreme day are dearer. The older all-day table charges 9 to 12 bps a side.
+- **Filing by noon knew a little too much** (found on 2026-12-22, results unchanged): stocks with a results filing up to 15 minutes before the close were left out, although the purchase is at 13:00. Counted by filing times: at most 5 trades are missing beside its 791, probably none. It failed either way.
 - **IEX is one exchange.** 1 to 10% of the noon prices and up to 6% of the late ones are missing, by year, and 18 former or present members have no minute bars at all. Its last trade can be minutes old, which flatters buying after a rise.
 - **The purchase is a day late in rules 1-3.** Much of a rebound or a drift may be over by the next close. Small and mid caps have no minute bars here, so an earlier purchase can't be tested.
 - Industry codes and the ticker-to-company map are today's. "Quiet" only means no 8-K: a press release or an analyst's downgrade isn't seen.

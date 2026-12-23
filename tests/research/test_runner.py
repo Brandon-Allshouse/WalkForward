@@ -7,7 +7,9 @@ import json
 import subprocess
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
+import httpx
 import numpy as np
 import pandas as pd
 import pytest
@@ -23,15 +25,15 @@ from walkforward.config import (
     load_system_config,
 )
 from walkforward.data import service
-from walkforward.data.bars import NY, Feed, Timeframe
-from walkforward.data.corporate_actions import FIX_COLUMNS
+from walkforward.data.bars import NY, Feed, Timeframe, daily_timestamp
+from walkforward.data.corporate_actions import FIX_COLUMNS, CacheMissError
 from walkforward.data.earnings import TICKER_COLUMNS, EarningsStore, SessionMapper
 from walkforward.data.sources.base import ACTION_COLUMNS, empty_actions
 from walkforward.engine.backtest import Ending
 from walkforward.engine.costs import DollarVolume
 from walkforward.engine.orders import ExitReason
 from walkforward.research import robustness, runner
-from walkforward.research.deflated_sharpe import gain_test, without_market
+from walkforward.research.deflated_sharpe import gain_test, without_exposure
 from walkforward.research.registry import MainTest, Registry
 from walkforward.research.splits import HoldoutError, walk_forward_windows
 from walkforward.strategies.base import ADJ_FACTOR, Context
@@ -266,6 +268,9 @@ def test_a_registered_main_test_runs_once_as_its_study(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="run it as that study"):
         exp.walk_forward()
     exp.study = "s1"
+    with pytest.raises(ValueError, match="needs the bond fund's daily returns"):
+        exp.backtest()
+    exp.bonds = bonds = bond_series()
     with pytest.raises(ValueError, match="without --fast"):
         exp.backtest(robustness=False)
     with pytest.raises(ValueError, match="no 2x-cost check"):
@@ -285,7 +290,7 @@ def test_a_registered_main_test_runs_once_as_its_study(tmp_path: Path) -> None:
     spy = np.array([first["benchmark"], *daily["benchmark"]])
     tests = [
         gain_test(g, got.events, lags=5, full_events=100, error_factor=1.1)
-        for g in (gain, without_market(gain, spy))
+        for g in (gain, without_exposure(gain, spy, bonds.to_numpy()))
     ]
     assert got.p_value == pytest.approx(max(g.p_value for g in tests))
     assert exp.registry.studies()["run_id"].tolist() == [ev.run_id]
@@ -296,6 +301,102 @@ def test_a_registered_main_test_runs_once_as_its_study(tmp_path: Path) -> None:
     assert later.backtest(robustness=False, report=False).main_test is None
 
 
+class BondApi(MockApi):
+    """The mock API plus TLT, whose close goes 100, 101, ... 104, 100 and so on, with one distribution."""
+
+    def __call__(self, req: httpx.Request) -> httpx.Response:
+        if req.url.path == "/v1/corporate-actions" and "TLT" in req.url.params.get("symbols", ""):
+            paid = {"id": "1", "symbol": "TLT", "ex_date": "2016-02-01", "rate": 2.0}
+            body = {"corporate_actions": {"cash_dividends": [paid]}, "next_page_token": None}
+            return httpx.Response(200, json=body)
+        return super().__call__(req)
+
+    def _bars(self, req: httpx.Request) -> dict[str, list[dict[str, Any]]]:
+        out = super()._bars(req)
+        asked = req.url.params
+        if "TLT" in asked["symbols"].split(",") and asked["timeframe"] == "1Day":
+            start, end = (pd.Timestamp(asked[k]) for k in ("start", "end"))
+            out["TLT"] = []
+            for i, d in enumerate(CAL.sessions(date(2016, 1, 1), date(2016, 6, 30))):
+                c, at = 100.0 + i % 5, daily_timestamp(d)
+                if start <= at <= end:
+                    bar = {"o": c, "h": c, "l": c, "c": c, "v": 1e6, "n": 1, "vw": c}
+                    out["TLT"].append({"t": at.strftime("%Y-%m-%dT%H:%M:%SZ"), **bar})
+        return out
+
+
+def bond_series() -> pd.Series:
+    """Made-up bond returns on the test's sessions."""
+    return pd.Series(np.random.default_rng(12).normal(0.0001, 0.008, len(D[30:])), index=D[30:])
+
+
+def test_bond_returns_by_hand(tmp_path: Path) -> None:
+    """TLT's closes 100 to 104 and a distribution of 2 on 1 February count; missing sessions are refused."""
+    ctx = make_context(tmp_path, BondApi())
+    days = (date(2016, 1, 4), date(2016, 3, 31))
+    rules = StudyBudgetConfig()
+    with pytest.raises(CacheMissError, match="TLT"):
+        runner.bond_returns(ctx, rules, *days)
+    service.fetch(ctx, ["TLT"], *days, Timeframe.DAY1, Feed.SIP)
+    got = runner.bond_returns(ctx, rules, *days)
+    raw = ctx.cache.get_bars(["TLT"], *days, Timeframe.DAY1, offline=True)["close"].to_numpy()
+    assert list(got.index) == ctx.calendar.sessions(*days)
+    assert got.iloc[0] == 0.0
+    ex = list(got.index).index(date(2016, 2, 1))
+    expected = raw[1:] / raw[:-1]
+    expected[ex - 1] = raw[ex] / (raw[ex - 1] - 2.0)  # the day's return with the distribution reinvested
+    assert got.iloc[1:].to_numpy() == pytest.approx(expected - 1)
+    with pytest.raises(CacheMissError, match="TLT"):  # stale: the cache ends before the sample
+        runner.bond_returns(ctx, rules, days[0], date(2016, 4, 29))
+    ctx.close()
+
+
+def test_bond_returns_need_the_distributions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Prices without the stored distributions would give a return that is too low: refused."""
+    ctx = make_context(tmp_path, BondApi())
+    days = (date(2016, 1, 4), date(2016, 3, 31))
+    service.fetch(ctx, ["TLT"], *days, Timeframe.DAY1, Feed.SIP)
+    monkeypatch.setattr(ctx.actions, "missing", lambda symbols, start, end: {"TLT": [(start, end)]})
+    with pytest.raises(ValueError, match="distributions of TLT"):
+        runner.bond_returns(ctx, StudyBudgetConfig(), *days)
+    ctx.close()
+
+
+def bill_file(tmp_path: Path, yields: pd.Series | None = None) -> str:
+    """T-bill yields of 5% on every weekday, unless given."""
+    if yields is None:
+        days = pd.bdate_range("2022-12-01", "2024-06-28")
+        yields = pd.Series(5.0, index=days)
+    path = tmp_path / "bills.parquet"
+    pd.DataFrame({"TBILL": yields, "OTHER": 1.0}).to_parquet(path)
+    return path.as_posix()
+
+
+def test_bill_returns_by_hand(tmp_path: Path) -> None:
+    """Discount yields of 3.6% on Thursday and 7.2% on Friday: Friday earns one day at Thursday's yield,
+    Monday three days at Friday's. The bill cost 1 - yield x 91/360 of its value."""
+    quoted = pd.Series({"2024-01-04": 3.6, "2024-01-05": 7.2, "2024-01-08": np.nan, "2024-01-09": 9.9})
+    quoted.index = pd.DatetimeIndex(quoted.index)
+    rules = StudyBudgetConfig(bill_yields=bill_file(tmp_path, quoted))
+    got = runner.bill_returns(rules, CAL, date(2024, 1, 5), date(2024, 1, 9))
+    assert list(got.index) == [date(2024, 1, 5), date(2024, 1, 8), date(2024, 1, 9)]
+    friday, monday = 0.0001 / (1 - 0.0091), 0.0006 / (1 - 0.0182)
+    assert got.tolist() == pytest.approx([friday, monday, monday / 3])  # Monday had no quote: Friday's
+    # a later quote changes nothing before it
+    quoted.iloc[-1] = 1.0
+    again = runner.bill_returns(
+        StudyBudgetConfig(bill_yields=bill_file(tmp_path, quoted)), CAL, date(2024, 1, 5), date(2024, 1, 9)
+    )
+    assert again.equals(got)
+    with pytest.raises(ValueError, match="start on 2024-01-04"):
+        runner.bill_returns(rules, CAL, date(2024, 1, 4), date(2024, 1, 9))
+    assert len(runner.bill_returns(rules, CAL, date(2024, 1, 10), date(2024, 1, 17))) == 5
+    with pytest.raises(ValueError, match=r"no T-bill yield in .* for 2024-01-18: update the file"):
+        runner.bill_returns(rules, CAL, date(2024, 1, 10), date(2024, 1, 31))
+    with pytest.raises(ValueError, match="needs the T-bill yields in nowhere"):
+        runner.bill_returns(StudyBudgetConfig(bill_yields="nowhere"), CAL, D[0], D[9])
+
+
 def cash_study(tmp_path: Path, inp: runner.RunInputs | None = None) -> runner.Experiment:
     cfg = run_config()
     main = MainTest(
@@ -304,14 +405,16 @@ def cash_study(tmp_path: Path, inp: runner.RunInputs | None = None) -> runner.Ex
         config=Path("x.yaml"),
     )  # fmt: skip
     exp = experiment(tmp_path, cfg, inp)
-    rules = StudyBudgetConfig(start=date(2026, 1, 1))
+    rules = StudyBudgetConfig(start=date(2026, 1, 1), bill_yields=bill_file(tmp_path))
     exp.registry.register_study("s1", main, rules, commit="abc", config_hash=config_hash(cfg), at=WHEN)
     exp.study = "s1"
+    exp.bonds = bond_series()
     return exp
 
 
 def test_a_main_test_against_cash(tmp_path: Path) -> None:
-    """The gain is the strategy's own return; SPY's Sharpe is no bar, but its beta is removed."""
+    """The gain is the strategy's return less bill interest on what was invested the evening before; SPY's
+    Sharpe is no bar, but its beta (beyond bills) is removed."""
     exp = cash_study(tmp_path)
     ev = exp.backtest(report=False)
     got = ev.main_test
@@ -319,16 +422,62 @@ def test_a_main_test_against_cash(tmp_path: Path) -> None:
     equity = np.array([exp.resolved.portfolio.starting_cash, *ev.daily["strategy"]])
     prices = np.array([exp.resolved.portfolio.starting_cash, *ev.daily["benchmark"]])
     own, spy = equity[1:] / equity[:-1] - 1, prices[1:] / prices[:-1] - 1
+    bills = runner.bill_returns(exp_rules(exp), CAL, D[30], D[-1]).to_numpy()
+    book = runner.run_backtest(exp.resolved, exp.inputs).equity
+    invested = (book["long_value"] / book["equity"]).to_numpy()
+    assert 0 < invested.max() < 1
+    gain = own - np.array([0.0, *invested[:-1]]) * bills
     tests = [
         gain_test(g, got.events, lags=5, full_events=100, error_factor=1.1)
-        for g in (own, without_market(own, spy))
+        for g in (gain, without_exposure(gain, spy - bills, bond_series().to_numpy() - bills))
     ]
     assert got.p_value == pytest.approx(max(g.p_value for g in tests))
     check = next(c for c in ev.checks if c.name == "beats_benchmark")
     assert check.passed is None
     assert "against cash" in check.detail
     assert not any("beats_benchmark" in r or "Sharpe not above" in r for r in got.reasons)
-    assert any("Main test against cash at 0%" in n for n in ev.notes)
+    assert any("Main test against T-bills" in n for n in ev.notes)
+    used = pd.read_parquet(Path(ev.record.artifacts_path) / "main_test_returns.parquet")
+    assert (used["strategy"] - used["benchmark"]).to_numpy() == pytest.approx(gain)
+    assert exp.registry.get_run(ev.run_id).metrics["bill_returns_hash"]
+    assert exp.registry.get_run(ev.run_id).metrics["bond_returns_hash"]
+    assert used["bonds"].tolist() == bond_series().tolist()
+
+
+def exp_rules(exp: runner.Experiment) -> StudyBudgetConfig:
+    registered = exp.registry.registration("s1")
+    assert registered is not None
+    return registered[1]
+
+
+def test_bill_interest_is_no_gain_and_idle_cash_costs_nothing(tmp_path: Path) -> None:
+    """A bill fund held with all, half or none of the account: no gain. A fund that earns more keeps the
+    difference, times its share."""
+    exp = cash_study(tmp_path)
+    exp._check_study()
+    days = CAL.sessions(D[30], D[-1])
+    bills = runner.bill_returns(exp_rules(exp), CAL, days[0], days[-1])
+    spy = pd.Series(np.linspace(100, 120, len(days)), index=days)
+    start = exp.resolved.portfolio.starting_cash
+    for share, extra in ((0.0, 0.0), (0.5, 0.0), (1.0, 0.0), (1.0, 0.0002), (0.5, 0.0002)):
+        earned = share * (bills + extra)
+        earned.iloc[0] = 0.0  # bought at the first close
+        equity = start * (1 + earned).cumprod()
+        own, base, *_ = exp._main_returns(equity, (1 - share) * equity, spy)
+        assert (own - base).iloc[1:].to_numpy() == pytest.approx(share * extra, abs=1e-12)
+        assert (own - base).iloc[0] == pytest.approx(0.0, abs=1e-15)
+    # sold short for half the account: cash is 1.5 times equity, but earns interest only once
+    equity = pd.Series(start, index=days)
+    own, base, *_ = exp._main_returns(equity, 1.5 * equity, spy)
+    assert own.to_numpy() == pytest.approx(base.to_numpy())
+
+
+def test_missing_yields_stop_a_main_test_before_it_runs(tmp_path: Path) -> None:
+    exp = cash_study(tmp_path)
+    (tmp_path / "bills.parquet").unlink()
+    with pytest.raises(ValueError, match="needs the T-bill yields"):
+        exp.backtest()
+    assert exp.registry.trials().empty
 
 
 def test_unusable_returns_are_refused_before_the_first_trial(

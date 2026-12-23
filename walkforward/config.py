@@ -415,6 +415,12 @@ class StudyBudgetConfig(StrictModel):
     # Above this autocorrelation at any of the lags, returns aren't marked to market daily: no pass
     max_autocorrelation: float = Field(default=0.40, gt=0, lt=1)
     market: str = Field(default="SPY", min_length=1)  # exposure to it never counts as gain
+    bonds: str = Field(default="TLT", min_length=1)  # nor exposure to these long Treasury bonds
+    bonds_start: date = date(2002, 7, 31)  # its first daily return in our prices: no main test before
+    # 3-month T-bill yields for main tests against cash: percent on a discount basis, by date (FRED DTB3)
+    bill_yields: str = Field(default="data/options/history.parquet", min_length=1)
+    bill_column: str = Field(default="TBILL", min_length=1)
+    bill_max_age_days: int = Field(default=7, ge=1)  # an older yield is a gap in the file: refused
     edge_days: int = Field(default=10, ge=0)  # the sample may start or end this far inside its declared dates
     required_bars: tuple[str, ...] = ("cost_stress",)  # every study must hold these: profitable at 2x costs
 
@@ -425,6 +431,24 @@ class StudyBudgetConfig(StrictModel):
         if min(self.prices) < 1 or max(self.prices) > self.points_per_year:
             raise ValueError("prices must lie between 1 and points_per_year")
         return self
+
+
+class ReserveConfig(StrictModel):
+    """The half of the mid and small caps set aside for main tests (§9.4, `data/reserve.py`). Not part of a
+    run's resolved config, so it changes no run's hash. Never change text or share: that would redraw."""
+
+    text: str = Field(
+        default="walkforward reserve 2026-12-22", min_length=1
+    )  # hashed with the company number
+    share: float = Field(default=0.5, gt=0, lt=1)
+    table: Path = Path("reserve/assignment.parquet")  # under `data.root`
+    founding_sha256: str | None = None  # hash of the first draw; a table with another one is refused
+    # a reserved company stays open this many months after it was last in the large band or the top 100
+    keep_open_months: int = Field(default=24, ge=1)
+    # sessions after its opening from which feature rows no longer hold prices from before (longest windows:
+    # 200 sessions in the daily set, 20 in the intraday one)
+    daily_feature_sessions: int = Field(default=210, ge=1)
+    intraday_feature_sessions: int = Field(default=30, ge=1)
 
 
 class RiskLimits(StrictModel):
@@ -581,7 +605,8 @@ class PaperConfig(StrictModel):
     timezone: str = "America/New_York"
     decision_time: time = time(16, 20)  # daily sleeves decide after the close, once SIP bars are final
     # A daily decision whose data can't be read (a busy database file, a lost connection) is tried again.
-    # Together well under the runner's 180 s health check, because the one job worker waits meanwhile.
+    # The one job worker waits meanwhile. If Alpaca can't be reached at all, its own retries come on top: two
+    # daily sleeves took 7 min in a rehearsal, longer than the 180 s health check (unhealthy, not restarted).
     decision_attempts: int = Field(default=4, ge=1, le=5)
     decision_retry_seconds: float = Field(default=30.0, gt=0, le=30)
     warmup_time: time = time(9, 0)  # intraday sleeves load their warm-up history before the open
@@ -670,6 +695,7 @@ class SystemConfig(StrictModel):
     data: DataConfig = DataConfig()
     research: ResearchConfig = ResearchConfig()
     study_budget: StudyBudgetConfig = StudyBudgetConfig()
+    reserve: ReserveConfig = ReserveConfig()
     events: EventsConfig = EventsConfig()
     paper: PaperConfig = PaperConfig()
 

@@ -13,7 +13,8 @@ import pytest
 import yaml
 from typer.testing import CliRunner
 
-from tests.data.mock_api import MockApi, config_for, make_context
+from tests.data.mock_api import config_for, make_context
+from tests.research.test_runner import BondApi
 from walkforward.cli import app
 from walkforward.config import SystemConfig, config_hash, load_config, load_run_config
 from walkforward.data import service
@@ -30,10 +31,10 @@ runner = CliRunner()
 
 @pytest.fixture
 def env(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SystemConfig:
-    api = MockApi()
+    api = BondApi()
     online = make_context(tmp_path, api)
     service.fetch(
-        online, ["SPY", "AAPL", "MSFT"], date(2016, 1, 4), date(2016, 6, 30), Timeframe.DAY1, Feed.SIP
+        online, ["SPY", "AAPL", "MSFT", "TLT"], date(2016, 1, 4), date(2016, 6, 30), Timeframe.DAY1, Feed.SIP
     )
     online.close()
     base = config_for(tmp_path)
@@ -131,9 +132,9 @@ def test_existing_configs_keep_their_hashes() -> None:
     # The system config holds paths, which are written with the platform's separator
     windows = os.name == "nt"
     assert config_hash(system) == (
-        "7f42fd26bf6d294399da8d941f493e5ba34a0d7d01f834871d40138681e41a88"
+        "e175f10eff490a2f330d4b5065f2131c3d170c49a737424e41122bb066088caa"
         if windows
-        else "ed9642abe49a28044c79aa543a67faaa082ea318941ac57d87f696fe32900fdc"
+        else "bb83631cc87640511896f134aa64a8a41b550a2d7ba067af459e95afb9b9d57e"
     )
     resolved = resolve(load_run_config(root / "strategies" / "xs_reversal.yaml"), system, date(2026, 12, 21))
     assert resolved.hash == (
@@ -305,11 +306,25 @@ def test_a_main_test_against_cash(repo: Path) -> None:
     entry = ENTRY.replace("benchmark: SPY", "benchmark: cash\n  risk_premium: none, long only for days")
     (repo / cli.JOURNAL / "gaps.md").write_text(entry, encoding="utf-8")
     commit()
+    assert "needs the T-bill yields in data/options/history.parquet" in register()  # costs nothing
+    bills = pd.DataFrame({"TBILL": 0.3}, pd.bdate_range("2015-12-01", "2016-06-30"))
+    (repo / "data" / "options").mkdir(parents=True, exist_ok=True)
+    bills.to_parquet(repo / "data" / "options" / "history.parquet")
     assert "registered for 3 points" in register()
+    assert "197 points left" not in register()  # already registered
     ran = runner.invoke(app, ["backtest", "-c", "cfg.yaml", "--no-report", "--study", "gaps"])
     assert ran.exit_code == 0, ran.output
     assert "main test gaps: " in ran.output
     assert "cli_test vs cash" in runner.invoke(app, ["study", "list"]).output
+
+
+def test_missing_bond_bars_are_refused_before_points_are_spent(
+    repo: Path, env: SystemConfig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    budget = cli._system().study_budget.model_copy(update={"bonds": "IEF"})
+    monkeypatch.setattr(cli, "_system", lambda: env.model_copy(update={"study_budget": budget}))
+    assert "IEF" in register()
+    assert Registry(env.research.registry).studies().empty
 
 
 def test_exploration_says_so(env: SystemConfig, tmp_path: Path) -> None:

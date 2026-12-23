@@ -182,8 +182,16 @@ def test_clone_url_resets_only_a_separate_workdir(service, tmp_path: Path, monke
     assert waits == [cli.HISTORY_WAIT_SECONDS] * (cli.HISTORY_TRIES - 1)
     answers = iter(["not yet", None, None, None])  # the retrainer finishes while the launcher waits
     monkeypatch.setattr(cli, "history_problem", lambda path, now: next(answers))
+    checked: list[Path] = []
+
+    def left_out(dest: Path, cfg: object) -> tuple[bool, str]:
+        checked.append(dest)
+        return True, ""
+
+    monkeypatch.setattr(cli, "reserve_left_out", left_out)
     FakeRunner.prepared.clear()
     assert runner.invoke(app, ["agent", "run", "--clone-url", url, "--workdir", "clone"]).exit_code == 0
+    assert checked == [Path("clone/data")]  # where the container mounts its data, not `agent.research_dir`
     assert runner.invoke(app, ["agent", "run"]).exit_code == 0
     assert callable(FakeRunner.prepared[0])
     assert FakeRunner.prepared[1] is None  # no URL: the workdir is used as it is
@@ -191,6 +199,26 @@ def test_clone_url_resets_only_a_separate_workdir(service, tmp_path: Path, monke
     monkeypatch.setattr(cli, "refresh_clone", lambda path, u: calls.append((path, u)))
     FakeRunner.prepared[0](Path("clone"))
     assert calls == [(Path("clone"), url)]
+
+
+def test_no_run_while_its_data_holds_the_reserve(service, tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """A snapshot without the reserve rule, a stopped one or none: no session, but an alert that says why."""
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(cli, "history_problem", lambda path, now: None)
+    data = tmp_path / "clone" / "data"
+    data.mkdir(parents=True)
+    command = ["agent", "run", "--workdir", "clone", "--clone-url", "https://github.com/o/r.git"]
+    FakeRunner.prepared.clear()
+    missing = runner.invoke(app, command)
+    assert missing.exit_code == 1
+    assert "SNAPSHOT.json is missing" in missing.output
+    (data / "SNAPSHOT.json").write_text('{"since": "2026-12-22"}', encoding="utf-8")
+    old = runner.invoke(app, command)
+    assert old.exit_code == 1
+    assert "without the reserve rule" in old.output
+    assert FakeRunner.prepared == []  # the runner was never built
+    alerts = (tmp_path / "logs" / "alerts.log").read_text(encoding="utf-8")
+    assert alerts.count("agent weekly run could not start") == 2
 
 
 def test_merge_by_hand(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

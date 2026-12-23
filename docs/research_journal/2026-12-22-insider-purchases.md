@@ -86,6 +86,10 @@ Rule 4 holds only in calendar time (t 0.21); per event the late entry is negativ
 This is a lead, not a result: SPY is a loose control for smaller stocks that have just fallen, and it was found by looking. A new pre-registered study has to buy at the real quotes of
 these events, against matched stocks.
 
+*Correction, added 2026-12-22 (results unchanged):* the 4,306 events were filtered by the **same day's** close ($10 or more), which nobody knows at the open. Five that closed below $10 are missing: OPK (2016-06-07 and 2016-08-10), MAC (2020-03-16), KIM (2020-03-18) and SOFI (2022-03-07).
+25 whose previous close was below $10 are included, because they closed at $10 or more. Both flatter the 27.3 bps, probably by a few bps (an estimate by arithmetic; no new return was computed). The five-session study above isn't affected: it buys at that close.
+A second filter also knew too much: a day was dropped when another purchase in the same company was filed after 09:15 that day. That concerns 35 events of $100,000 or more. The direction is unknown and the effect small, about 1 bps at most unless they were extreme.
+
 **Weaknesses.** Tickers are those written on the filing: 13% of the priced purchases match a stock in our three bands, the rest are smaller stocks or unmatched. The control matches past return and size band only.
 
 Run: 20261222-161232-72dc85a3. Ten trials (primary, two bands, three holds, three subsets, open to close); the registry counts 27,123.

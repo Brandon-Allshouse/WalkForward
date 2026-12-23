@@ -5,13 +5,13 @@ Written 2026-12-22 for the owner to decide, before anything in the code or the c
 **Decision, 2026-12-22 (evening):** the owner approved both parts: the yearly error budget with one named main test a study (10% a year), and
 promotion on fixed check dates only, for strategies that have passed a study.
 
-**As built, 2026-12-22 (night), waiting for merge and deployment.** The rules as built are in [SPEC](SPEC.md) §7.2 and §8.3; the rest of this file is the proposal as it was written.
+**As built, 2026-12-22 (night), merged, deployed 2026-12-22.** The rules as built are in [SPEC](SPEC.md) §7.2 and §8.3; the rest of this file is the proposal as it was written.
 - Main tests start on 2027-01-01. Only a person registers them (`wf study register`), with the declaration described at the top of [`journal.md`](journal.md).
 - A challenger is judged once, on exactly its first 252 sessions after its research pass was seen by the evening review. A config gets one look ever, under any name or start date. The question of the check dates (section 7) is settled that way.
 - Only a fixed strategy config tested with `wf backtest --study` can lead to a promotion. Models and walk-forward runs can't be main tests yet. No current shadow has a research pass, so none can be promoted.
 - **The chance of any false research pass is about 10% a year at most in the ordinary cases simulated, not counting large losses nobody declared.** Measured: about 3 to 4% a year for independent days, 5 to 6% at an autocorrelation of 0.10, 8 to 9% at 0.20. It is no proven limit. An audit found the first version too lenient: up to 2.4 times the paid rate when days depend on each other, far more for rare large losses. Since then the standard error is multiplied by 1.10, rules with capped gains must declare their largest loss (two days with it are added), returns booked over several days can't pass, and market exposure doesn't count as gain. A long sample now needs a t of about 3.62, 3.26 or 2.83 for 1, 3 or 10 points.
 - **The 5% for a false *confirmed* result belongs to a step that was not built** (a separate confirmation after the forward year). No such figure holds for the system as built.
-- **Benchmark:** SPY, or `cash` for a market-neutral strategy, declared beforehand with the risk premium it earns; exposure to SPY of the same or the previous day never counts as gain.
+- **Benchmark:** SPY, or `cash` for a market-neutral strategy, declared beforehand with the risk premium it earns; exposure to SPY or to long Treasury bonds (TLT) of the same or the previous day never counts as gain, nor does T-bill interest (bonds and bills: added on the next branch, waiting for merge). Main tests need samples that start on 2002-07-31 or later (TLT's first daily return in the prices we can get).
 
 ## Summary
 

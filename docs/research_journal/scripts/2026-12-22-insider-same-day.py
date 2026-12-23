@@ -349,8 +349,11 @@ def main() -> None:
         fetch_auctions(auction.client())
     elif command == "quotes":
         fetch_quotes(auction.client(), sys.argv[2])
+    elif command == "study":
+        # It would use up the unseen second sample without a chance of a research pass (entry, HOLD).
+        raise SystemExit("on hold until 2027-01-01, and this script must be split first")
     else:
-        study()
+        raise SystemExit(__doc__)
 
 
 if __name__ == "__main__":

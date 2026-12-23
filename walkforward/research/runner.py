@@ -38,6 +38,7 @@ from walkforward.config import (
     ResearchConfig,
     RunConfig,
     StrictModel,
+    StudyBudgetConfig,
     SystemConfig,
     config_hash,
 )
@@ -115,6 +116,57 @@ def frame_hash(df: pd.DataFrame | pd.Series) -> str:
     if len(df):
         h.update(pd.util.hash_pandas_object(df, index=True).to_numpy().tobytes())
     return h.hexdigest()
+
+
+BILL_TERM_DAYS, BILL_YEAR_DAYS = 91, 360  # how a 3-month bill's discount yield is quoted
+
+
+def bill_returns(rules: StudyBudgetConfig, calendar: MarketCalendar, start: date, end: date) -> pd.Series:
+    """What a 3-month T-bill earned from the previous session to each one in `[start, end]`: the last yield up
+    to that previous session, over the calendar days between. Read from a local file, never fetched; refused
+    if the file is missing or has a gap longer than `bill_max_age_days`."""
+    path = Path(rules.bill_yields)
+    if not path.exists():
+        raise ValueError(f"a main test against cash needs the T-bill yields in {path.as_posix()}")
+    table = pd.read_parquet(path, columns=[rules.bill_column])
+    quoted = table[rules.bill_column].dropna().sort_index() / 100
+    days = calendar.sessions(start, end)
+    today = pd.DatetimeIndex(days)
+    before = pd.DatetimeIndex([calendar.previous_session(d) for d in days])
+    at = np.asarray(pd.DatetimeIndex(quoted.index).searchsorted(before, side="right")) - 1
+    if (at < 0).any():
+        raise ValueError(f"the T-bill yields in {path.as_posix()} start on {quoted.index[0]:%Y-%m-%d}")
+    old = np.asarray((before - pd.DatetimeIndex(quoted.index)[at]).days) > rules.bill_max_age_days
+    if old.any():
+        raise ValueError(
+            f"no T-bill yield in {path.as_posix()} for {today[old][0]:%Y-%m-%d}: update the file"
+        )
+    y = quoted.to_numpy(dtype=float)[at]
+    held = np.asarray((today - before).days) / BILL_YEAR_DAYS
+    earned = y * held / (1 - y * BILL_TERM_DAYS / BILL_YEAR_DAYS)  # interest on the price paid, not on par
+    return pd.Series(earned, index=pd.Index(days, name="session"), name="bill")
+
+
+def bond_returns(ctx: DataContext, rules: StudyBudgetConfig, start: date, end: date) -> pd.Series:
+    """The bond fund's daily returns with distributions on each session in `[start, end]`, from the cache
+    (offline: raises if anything is missing). The first is 0: the cache may begin on that day, and a run holds
+    nothing before its first close either."""
+    bars = ctx.cache.get_bars(
+        [rules.bonds], start, end, Timeframe.DAY1, feed=Feed.SIP, offline=True, adjusted=True,
+        actions=ctx.actions,
+    )  # fmt: skip
+    if ctx.actions.missing([rules.bonds], start, end):  # without its distributions the return is too low
+        raise ValueError(f"the distributions of {rules.bonds} aren't stored for all of {start} to {end}")
+    close = pd.Series(
+        bars["close"].to_numpy(dtype=float),
+        index=session_dates(pd.DatetimeIndex(bars.index.get_level_values("timestamp"))),
+    )
+    days = ctx.calendar.sessions(start, end)
+    if missing := sorted(set(days) - set(close.index)):
+        raise ValueError(f"{rules.bonds} has no daily bar for {len(missing)} sessions, first {missing[0]}")
+    returns = close.reindex(days).pct_change(fill_method=None)
+    returns.iloc[:1] = 0.0
+    return returns.rename("bonds")
 
 
 # ---------------------------------------------------------------- resolved config
@@ -620,10 +672,14 @@ class Experiment:
         commit: str | None = None,
         now: datetime | None = None,
         study: str = "",
+        bonds: pd.Series | None = None,
     ) -> None:
-        """`study`: this backtest is that study's registered main test (SPEC §7.2)."""
+        """`study`: this backtest is that study's registered main test (SPEC §7.2); it needs `bonds`, the
+        returns of `bond_returns`."""
+        self.bonds = bonds
         self.study = study
         self.against_cash = False  # the study's main test is against cash instead of SPY
+        self.bills = pd.Series(dtype=float)  # then: the T-bill returns, by session
         self.resolved = resolved
         self.inputs = inputs
         self.registry = registry
@@ -832,7 +888,7 @@ class Experiment:
         checks: list[Check],
         dsr: DeflatedSharpe,
         report: bool,
-        main_returns: tuple[pd.Series, pd.Series, pd.Series] | None = None,
+        main_returns: tuple[pd.Series, pd.Series, pd.Series, pd.Series] | None = None,
         **parts: Any,
     ) -> Evaluation:
         metrics = m.to_dict() | {
@@ -882,10 +938,17 @@ class Experiment:
             write_report(path, self._report_data(ev))
             record.report_path = str(path)
         if self.study and main_returns:
-            own, base, spy = main_returns
+            own, base, spy, bonds = main_returns
+            used = pd.DataFrame({"strategy": own, "benchmark": base, "market": spy, "bonds": bonds})
+            used = used.rename(index=str)
+            used.to_parquet(folder / "main_test_returns.parquet")  # the verdict's exact input
+            # not in data_hash, which `wf reproduce` compares without the study
+            record.metrics = {**record.metrics, "bond_returns_hash": frame_hash(bonds)}
+            if self.against_cash:
+                record.metrics["bill_returns_hash"] = frame_hash(base)
             events = trades["entry_session"].nunique() if len(trades) else 0  # one day's entries: one event
             ev.main_test = self.registry.record_main_run(
-                record, self.study, own, base, events, market=spy, **self._study_identity(),
+                record, self.study, own, base, events, market=spy, bonds=bonds, **self._study_identity(),
             )  # fmt: skip
         else:
             self.registry.record_run(record)
@@ -898,22 +961,38 @@ class Experiment:
     def _returns(self, equity: pd.Series) -> pd.Series:
         return equity / equity.shift(1).fillna(self.resolved.portfolio.starting_cash) - 1
 
-    def _main_returns(self, strategy: pd.Series, bench: pd.Series) -> tuple[pd.Series, pd.Series, pd.Series]:
-        """The daily returns of the strategy, of the benchmark its main test declared and of SPY, from their
-        daily equity. Cash earns nothing here, as the engine pays no interest on a strategy's idle cash
-        either. A session on which none of the strategy's symbols traded keeps the last equity."""
+    def _main_returns(
+        self, strategy: pd.Series, cash: pd.Series, bench: pd.Series
+    ) -> tuple[pd.Series, pd.Series, pd.Series, pd.Series]:
+        """The daily returns of the strategy, of the benchmark its main test declared, of SPY (all from their
+        daily equity) and of the bonds. A session on which none of the strategy's symbols traded keeps the
+        last equity.
+
+        Against cash, the benchmark is the T-bill return, and the share of the account that was idle at the
+        previous close (`cash` over equity, between 0 and 1) earns it too, which the engine doesn't pay. So
+        the gain is the return less bill interest on the invested share only (net of shorts)."""
         days = self.inputs.calendar.sessions(strategy.index[0], strategy.index[-1])
         index = pd.Index(sorted({*days, *strategy.index}), name=strategy.index.name)
         own, spy = self._returns(strategy.reindex(index).ffill()), self._returns(bench.reindex(index))
-        return own, pd.Series(0.0, index=index) if self.against_cash else spy, spy
+        assert self.bonds is not None
+        bonds = self.bonds.reindex(index)
+        if not self.against_cash:
+            return own, spy, spy, bonds
+        bills = self.bills.reindex(index)
+        idle = (cash / strategy).clip(0, 1).reindex(index).ffill().shift(1).fillna(1.0)
+        return own + idle * bills, bills, spy, bonds
 
     def _check_study(self, robustness: bool = True) -> None:
         """Before anything runs: a registered main test runs once, as its study and with every check."""
         if self.study and not robustness:
             raise ValueError("a main test needs the robustness checks: run it without --fast")
-        main = self.registry.main_test(self.study) if self.study else None
-        self.against_cash = main is not None and main.benchmark == CASH
+        registered = self.registry.registration(self.study) if self.study else None
+        self.against_cash = registered is not None and registered[0].benchmark == CASH
         self.registry.check_run(self.cfg.name, self.study, **(self._study_identity() if self.study else {}))
+        if self.study and self.bonds is None:
+            raise ValueError("a main test needs the bond fund's daily returns")
+        if registered is not None and self.against_cash:
+            self.bills = bill_returns(registered[1], self.inputs.calendar, self.cfg.start, self.resolved.end)
 
     def _report_data(self, ev: Evaluation) -> ReportData:
         overnight = None
@@ -983,7 +1062,7 @@ class Experiment:
         bench, bench_daily = self._benchmark(daily)
         main_returns = None
         if self.study:  # before anything is logged: a result must not be seen without being recorded
-            main_returns = self._main_returns(daily, bench_daily)
+            main_returns = self._main_returns(daily, session_equity(result.equity["cash"]), bench_daily)
             self.registry.check_main_returns(self.study, *main_returns)
         self._trial(run_id, "backtest", self.cfg.params, m, counted=not self.is_benchmark)
         champ, champ_daily = self._champion(daily)
@@ -1042,7 +1121,9 @@ class Experiment:
         else:
             notes.append("Robustness checks skipped (--fast).")
         if self.against_cash:
-            notes.append(f"Main test against cash at 0%; {r.benchmark} is shown for comparison.")
+            notes.append(
+                f"Main test against T-bills on the invested share; {r.benchmark} is shown for comparison."
+            )
         dsr = self._dsr(m)
         checks = self._common_checks(m, bench) + checks
         frame = self._daily_frame(daily, bench_daily, champ_daily)

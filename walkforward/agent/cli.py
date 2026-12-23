@@ -31,7 +31,7 @@ from walkforward.agent.guardrails import budget_gate
 from walkforward.agent.merge import history_problem, merge_now
 from walkforward.agent.runner import AgentResult, AgentRunner, AgentSetupError
 from walkforward.agent.settings import write_settings
-from walkforward.agent.snapshot import snapshot_now
+from walkforward.agent.snapshot import reserve_left_out, snapshot_now
 from walkforward.config import SystemConfig, load_system_config
 from walkforward.data.container import in_container
 from walkforward.monitoring.alerts import build_alerter
@@ -125,12 +125,21 @@ def _wait_for_history(registry: Path) -> None:
     raise AgentSetupError(problem)
 
 
+def _require_reserve(system: SystemConfig, workdir: Path) -> None:
+    """Its data (mounted as `data/` in its clone) must have been cut without the reserved companies (§9.4):
+    after a failed or forgotten snapshot it would explore what is kept for main tests."""
+    ok, why = reserve_left_out(workdir / "data", system.reserve)
+    if not ok:
+        raise AgentSetupError(f"{why}; run `docker compose run --rm cli agent snapshot` first")
+
+
 def _run_once(
     system: SystemConfig, mode: Literal["weekly", "triage"], workdir: Path, root: Path, clone_url: str | None
 ) -> None:
     try:
         if clone_url:  # before the registry is opened: that would create a missing one, empty
             _wait_for_history(system.research.registry)
+            _require_reserve(system, workdir)
         runner = AgentRunner(
             system.agent, Registry(system.research.registry), root=root, environ=_environ(),
             prepare=(lambda path: refresh_clone(path, clone_url)) if clone_url else None,

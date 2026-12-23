@@ -414,6 +414,8 @@ def test_study_budget() -> None:
         ({"error_factor": 0.9}, "greater than or equal to 1"),
         ({"rare_loss_sessions": 0}, "greater than or equal to 1"),
         ({"max_autocorrelation": 1}, "less than 1"),
+        ({"bonds": ""}, "at least 1 character"),
+        ({"bill_max_age_days": 0}, "greater than or equal to 1"),
         ({"free_points": 1}, "Extra inputs"),
     ],
 )

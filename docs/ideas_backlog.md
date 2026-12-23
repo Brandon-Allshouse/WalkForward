@@ -7,7 +7,7 @@ when it failed, add a line to `docs/journal.md`, and strike the idea through her
 the entry's name.
 
 ## How big must an edge be? (idea search, 2026-12-22)
-**Planning figures, not measurements:** mostly assumed volatilities, independent bets, 10.5 years of data and a one-sided t of 3.26, what a main test bought with 3 points needs (3.62 with 1 point, 2.83 with 10). Built, waiting for merge and deployment (`docs/progress.md`, "Main tests").
+**Planning figures, not measurements:** mostly assumed volatilities, independent bets, 10.5 years of data and a one-sided t of 3.26, what a main test bought with 3 points needs (3.62 with 1 point, 2.83 with 10; `docs/progress.md`, "Main tests").
 The table holds for a main test against `cash` (SPEC §7.2), and the edge must be beyond what the trade's exposure to SPY earns. Judged against SPY, a rule that is often out of the market needs far more: the first and the sixth row then pass under 1% of the time.
 *Assumed, in the table's order (volatility of one bet, basket where several; round trip):* 1.0%, 2 bps; 0.54%, 7; 0.95%, 7; 1.1%, 2; 2.0%, 14; 2.0%, 4; 6%, 14.
 
@@ -23,10 +23,21 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 
 - An edge of this size passes half the time; for 80% it takes about a quarter more *after* costs. With half the needed edge after costs, it takes four times the history.
 - **For holds of days, noise sets the bar, not cost.** Prefer trades with little noise, such as an instrument against its own published value.
-- The search found no idea that clears the bar. The nearest miss: closed-end funds after a sudden widening of the discount ("Calendar, flows and funds"). The rejected ones are in the last section.
+- The search found no idea that clears the bar. The nearest miss, closed-end funds after a sudden widening of the discount, was dropped the same day: too expensive to trade ("Calendar, flows and funds"). The rejected ones are in the last section.
+- **For a main test** (calculated 2026-12-22, no returns looked at): no present lead has more than a few percent chance of passing within five years, and a fixed combination of them is at best twice as good. So set part of the history aside *before* looking at a new idea.
+  Pay 10 points as long as points aren't scarce, never just to use them up (roadmap, "Next", 9).
+
+**Which data are still unseen?** (2026-12-22, from reading and counts only)
+- *Practically used up:* large caps, funds, options on SPY, QQQ and IWM.
+- *Untouched, for these kinds of rules,* in mid and small caps (ranks 101 to 1500, 2016-04 to 2026-06, dead names included): insider **sales**, routine 10-K and 10-Q filings and notices of late filing, 13G filings, overnight against day, rankings by volatility or liquidity.
+  A screening found no idea worth using it for, so **it stays closed** ("Mid and small caps, screening" in the last section).
+- *Older US prices with the dead companies:* no free source found. Tiingo's list lacks Lehman and Bear Stearns; B3 (Brazil) forbids automated collection.
+- *The company reserve* (decided by the owner on 2026-12-22; built, waiting for merge, not active): half of the companies ranked 101 to 1500 are kept for main tests, by a fixed hash of their SEC company number (SPEC §9.4; `docs/progress.md`, last section).
+  It costs power (a true Sharpe of 1.0 passes 64% of the time on all companies, 29 to 50% on half) and protects nothing market-wide.
+- *To check:* whether the terms of the French data library allow our present use.
 
 ## Costs and execution (the open question for short-term models)
-- **Guard for main tests against `cash`** (needed before the first one, from 2027): refuse a cash series of zeros in study scripts, and take the bill return on the invested share off in `wf backtest` (needs a stored bill yield series). Until then only the audit refuses a T-bill-like fund.
+- ~~Guard for main tests against `cash`~~: built on this branch, waiting for merge. Bill interest and exposure to long Treasury bonds no longer count as gain (SPEC §7.2). Left to the audit: the premiums of short bonds and credit.
 - ~~Rescue a finished study by trading it more cheaply~~ (passive orders, auctions, fewer trades, longer holds): closed 2026-12-22 by a desk study (journal 2026-12-22-execution-rescue). Measured price improvement of our own small live orders, clearly
   better than 44% of the spread, could reopen only insider purchases and perhaps the 15-minute model. The 30-minute model and the strong nights fail even with free trading, and the weakest funds have faded since 2022. For new ideas: ask for an edge before costs of at least three times the round trip before running.
 - **Orders for the opening or closing auction** may not be open to a commission-free live account, and never take fractional shares (roadmap, "Needs a human decision"). An idea that needs them must say so.
@@ -112,7 +123,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   dates known in advance would need a calendar source) and news, versus unexplained gaps (news moves tend to continue, moves without news to revert). News now exists (`data/news/`, from 2026-04-29 only; see family K/L): too
   little before the research cutoff for a backtest yet, but enough to tag forward gaps by "had news".
   ~~Earnings-morning gap-ups, two concentrated positions~~: falsified 2026-12-22 (journal 2026-12-22-intraday-aggressive), no
-  better than random entries on the same mornings. Gaps with a non-earnings 8-K and gaps without a filing: written, not run yet (journal 2026-12-22-filing-gaps).
+  better than random entries on the same mornings. Gaps with a non-earnings 8-K and gaps without a filing: written, **HOLD until 2027-01-01** (journal 2026-12-22-filing-gaps).
 - ~~Gap-ups relative to the market and the stock's sector ETF~~ (tested 2026-12-18, journal
   2026-12-18-relative-gaps): sector-relative falsified (Sharpe 0.35 < raw 0.39); market-relative and
   beta-adjusted +15-16 bps a trade, Sharpe ~0.55 < SPY, fail random entries (t ~1.35): a weak lead at best.
@@ -129,7 +140,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 
 ## Filings and options
 - ~~Insider purchases (Form 4) held five sessions~~: falsified 2026-12-22 (journal 2026-12-22-insider-purchases). From the
-  next open to the close: pre-registered, not run yet (journal 2026-12-22-insider-same-day).
+  next open to the close: pre-registered, **HOLD: its second sample must not run before 2027-01-01**, the script refuses (journal 2026-12-22-insider-same-day). The 3,100 seen events alone, at real quotes: written, not run yet (journal 2026-12-22-insider-real-costs).
 - ~~Buyback announcements away from earnings~~: falsified 2026-12-22 (journal 2026-12-22-buyback-announcements): nothing follows the announcement day.
 - ~~Sharp falls without a filing, rises on filings, lagging small caps, filings by noon, leveraged-fund buying at the close~~: falsified 2026-12-22 (journal 2026-12-22-frequent-stock-rules). The first and third are weak hints.
 - ~~Index option strategies~~: falsified 2026-12-22 (journals 2026-12-22-options, 2026-12-22-options-strategies): no premium
@@ -138,7 +149,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   2026-12-22-options-third-batch); its weekend put spreads were followed up to expiry and failed (journal 2026-12-22-weekend-spread-to-expiry). The second batch of five, run last, failed too (journal
   2026-12-22-options-second-batch); its hedged skew is a weak lead before costs (+$1.20 a trade, t 1.93, without interest on the short sale, against $11.97 of costs), and
   holding it to expiry failed (journal 2026-12-22-hedged-skew-longer). Options stay open as a category. New tests need new data: quotes at or after the open, or paid quotes of single-stock options (roadmap).
-- Overnight gaps with a non-earnings 8-K against gaps without any filing: written, not run yet (journal 2026-12-22-filing-gaps).
+- Overnight gaps with a non-earnings 8-K against gaps without any filing: written, **HOLD until 2027-01-01**, then rule A as a main test (journal 2026-12-22-filing-gaps).
 - ~~One market moves first, a related one follows late (gold to miners, big funds to small, bitcoin to an inverse Nasdaq fund, a crypto stock)~~: falsified 2026-12-22 (journal 2026-12-22-lead-lag). Three of four lost even before costs; bitcoin to the inverse fund had a small, not significant gain that costs took.
 
 ## Calendar, flows and funds
@@ -166,13 +177,13 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - Small-cap losers at the turn of the year (**aggressive**): sold for tax in December, bought back in January. The data is here, but only ten events.
 - Small cash mergers (low priority): published alpha of 0.71% a month in small targets (1970-2010), about $2 a month on $300. Positions last months, against the five-session limit.
   A test would start with about 60 randomly sampled deals, broken ones included.
-- **Closed-end funds after a sudden widening of the discount, without municipal funds** (a near miss; open, not registered): published (Hughen, Mathew, Ragan 2005) about 96 bps over five sessions beyond the net asset value (NAV), 24 funds, data to 2003.
-  The paper's own costs were 72 bps, and net of them p is 0.06. No US test after 2011 was found. At half the size it is about 48 bps against 49 (from 2003) to 58 (from 2016) needed, both before our costs, assumed at 30 bps a round trip and not measured. Yahoo has daily NAVs for 55 of 57 funds asked; merged funds seem to be missing (survivorship).
-  Next step: only a spread check on about 100 event days, without looking at returns. Above 20 bps a round trip, drop it.
+- ~~Closed-end funds after a sudden widening of the discount, without municipal funds~~: dropped 2026-12-22 without a return test, because they cost too much. Published (Hughen, Mathew, Ragan 2005): about 96 bps over five sessions beyond the net asset value, 24 funds, data to 2003.
+  *Measured* on 115 event days, 2016-2026: 34.0 bps a round trip (standard error 2.2, median 28); the limit fixed beforehand was 20. Ordinary days cost 32.6, so these funds are simply expensive near the open. Selling at the next open: 51.0.
+  Quoted spreads; events found by comparing similar funds, not by net asset values. Read after the fact: buying at the following close cost 17.7, funds above $5M a day 18.5 (19 events). Either would need a new registration and is at best a coin-flip test.
 - Closed-end funds after a liquidation announcement (low priority): probably under 30 events a year.
 
 ## Time of day
-- The day's losers in the last half hour: written, not run yet (journal 2026-12-22-last-half-hour). Published 1993-2024: +3 to 7 bps before costs,
+- The day's losers in the last half hour: written, not run yet, may run any time (journal 2026-12-22-last-half-hour). Published 1993-2024: +3 to 7 bps before costs,
   about what it costs.
 - ~~SPY/QQQ last half hour on big-move days~~ and ~~stock intraday reversal of trailing overnight returns~~: both
   falsified 2026-12-21 (journals 2026-12-21-big-move-close, 2026-12-21-tug-of-war).
@@ -204,14 +215,16 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   account.
 
 ## Data and engineering, open (audit and efficiency review of 2026-12-22)
+- **Making up a missed daily session** can leave two sell orders for the same stock, one from each evening. Seen in a test of 2026-12-22 with invented prices; four of its five orders were sent, and why the fifth wasn't is not traced. Not new. Check that a sleeve can't sell more than it holds, and cancel the older order.
 - **Missing price adjustments:** UHAL 2022-11-10 (close 513 to 52), EVHC 2016-12-02 (23 to 70) and AQB in January 2017 (closes near zero on 01-09 and 01-10) have no action or fix, so they look like huge moves.
 - **SPY's dividend of 2018-06-15** is missing from the stored actions. Adding it raises SPY's Sharpe since May 2018 by about 0.003.
+- **Special dividends before 2020:** those of US companies aren't marked as special in our corporate actions (Costco's of 2017-05-08 is stored as an ordinary one).
 - **Histories that start after a bankruptcy** (HTZ, GTX, NE, SDRL, RAD, UPL): look for more, and for a source of the missing years (`docs/broad_universe.md`, bias 4).
 - **The research agent's snapshot:** the leak of later listings is fixed (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found). Still open: reused tickers whose earlier company the vendor overwrote (SUPN, PARA, ECHO), files in the agent's clone of the repo that
   tell of later events, and band membership decided with later listings (`docs/progress.md`, accuracy audit).
-- **The research agent's own folder** (`experiments/agent/`, built, waiting for merge and deployment; until then its container can read run files with later tickers and the paper log with current prices). Limits that stay: if the agent deletes its registry, that is
+- **The research agent's own folder** (`experiments/agent/`) is deployed since 2026-12-22, 22:26 ET. Limits that stay: if the agent deletes its registry, that is
   noticed, but not how many trials since the last merge were lost; the launcher's alerts reach Discord but not the daily review.
-- **Main tests:** models and walk-forward runs can't be main tests yet, so neither can lead to a promotion. The error budget aims at about 10% a year, but an audit measured more with day-to-day correlation and with rare large losses; fixed on this branch after two audits. A rare large loss that nobody declared still breaks it, and the code can't detect that (`docs/progress.md`, "Main tests").
+- **Main tests:** models and walk-forward runs can't be main tests yet, so neither can lead to a promotion. The error budget aims at about 10% a year, but an audit measured more with day-to-day correlation and with rare large losses; fixed after two audits. A rare large loss that nobody declared still breaks it, and the code can't detect that (`docs/progress.md`, "Main tests").
 - **Snapshot, small:** labels blanked at one cutoff stay blank in a copied feature store after the cutoff has passed them, until the store is
   rebuilt; a snapshot taken while `wf earnings` rebuilds has no filings until the next night.
 - **Broad universe, at the next planned rebuild, under a new table name** (`docs/broad_universe.md`, biases 4 and 6): add the common stocks left out by mistake (about 430 member-months, nearly all in `small`: BNS, AMX, BF.B and others), decide once how business
@@ -220,6 +233,10 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - **Databases opened from Windows:** `wf costs report|calibrate`, `wf review daily`, a dashboard started on Windows, `wf agent snapshot` on the host and `experiments/registry.db` still have the lock problem
   (`walkforward/data/container.py`). Until that is fixed, run them in Docker, and run no study on the host while a service writes the registry.
 - **Speed:** merge the collector's many small files (its end of day still reads about 39,000 small bar files) and speed up the spread summary (about 5 minutes a day); compute features shared by several jobs only once at the end of the day; `rel_dvol_tod`; the parity check's loop; the nightly snapshot (22 minutes).
+- **Recording, next steps (not decided):**
+  - Keep a dated daily copy of Alpaca's asset flags. Today each download overwrites the last one.
+  - The live minute bars and quotes take about 0.45 GB and 50,000 files a day and could probably be fetched later: the bars already are, every evening; for the quotes it must be verified. Stopping them needs the owner's approval.
+  - One year of fresh data decides little: even a true Sharpe of 2.0 passes only about 20% of the time.
 - **Alpaca's call limit** is counted per process, so several processes together can exceed it.
 - **The model sleeve decides twice.** **CI** runs the whole test suite again in its Docker job.
 
@@ -263,4 +280,31 @@ These are single ideas, not categories: don't scout the same one again without a
   - Weekly reversal of lottery-like stocks: needs shorting and trade-level data.
   - Retail order imbalance: about 3% a year.
   - Preferred shares around the rebalance of the PFF fund and on ex-dividend days: no measured effect found, and no data.
-- Not looked into yet: dividend changes, flows of ordinary ETFs.
+- **Mid and small caps, screening of the untouched data** (2026-12-22; counts, published evidence and arithmetic, no returns): **no idea is worth it.** In brackets, in bps after costs per trade of five sessions: what is needed for a 50% chance
+  at 10 points on all companies / half the published size.
+  - Insider sales followed by a purchase (22 / negative): prices keep falling, no rebound found. Officers and directors sold on 123,726 days in the two bands.
+  - Regular insider sellers who stop (24 / -11): an effect over months, not days.
+  - Routine 10-K and 10-Q filings (33 / -6): the signal needs the text.
+  - Notices of late filing (138 / negative) and late reports (126 / negative): about 24 events a year, usable only to avoid names.
+  - First 13G filings (41 / at most +13): the deadline change of 2024 also splits the sample.
+  - Overnight against day (4.7 a night / -8 to -15): it needs a round trip every day.
+  - Ranking by volatility or liquidity (22 / about 3).
+  - Expected results dates (41 / -7 to +21), the closest: its large-cap study lost before costs, and its own rules allowed mid caps only after a pass.
+  - Purchases by 10% owners (54 events a year) and cancelled sales plans (311 in total): too few.
+  - *Lessons:* most well-documented effects here are bad news, which a long-only account can't use. And for a long-only basket more events help only up to a point: its own movement against SPY asks for about 15 bps after costs (32 before) per five sessions, even with unlimited events.
+  - *To reopen:* published evidence from after 2015 of at least 50 bps before costs over five sessions, long only.
+- **Shorting on bad news:** rejected 2026-12-22 by reading and arithmetic, no returns looked at. Estimated chance to pass a main test: 1%, at most 3% (a judgement).
+  - *Not available at $1,000:* Alpaca asks for $2,000 of equity to short, and whole shares only. Puts on single stocks cost about 50 to 250 bps of the position a round trip (model prices with quoted spreads, not measured).
+    A short's loss has no limit, and SEC Rule 201 restricts shorting after a fall of 10%.
+  - *More money doesn't fix it.* Bps after costs per trade of five sessions, at half the published size, against what 10 points need: insider sales -9 to -1 against 22 to 27; late notices +1 against 138 (24 events a year);
+    bad earnings surprises about -18 against 38 to 48 (no measurable fall on days 2 to 5 since 2011 outside tiny companies).
+  - *Main source:* [Muravyev, Pearson, Pollet](https://conference.nber.org/conf_papers/f184100/f184100.pdf) (read in part). Over 162 known effects the short side earns about 0.2 bps a month once stocks with borrow fees above 1% a year are left out.
+  - *No past borrow data here,* so a backtest could only reject the idea, never prove it.
+  - *Tried before, none passed after costs:* shorts in the minute models, in intraday momentum (journal 2026-12-21-intraday-momentum) and in the tug of war (journal 2026-12-21-tug-of-war).
+  - *To reopen:* a study on data after 2015, in stocks that are cheap to borrow, the short side alone over five sessions, with at least 80 to 90 bps before costs for insider sales or 135 for the worst tenth of results.
+- **Dividend changes and flows of ordinary funds:** no study (2026-12-22, no returns looked at). Estimated chance to pass 1 to 2% (a judgement). In brackets, bps after costs per five sessions: half the published size / needed.
+  - Special dividends (-3 / 135): 17 a year found, an undercount. One working paper of 2026 has +1.2% over days 2 to 20, mostly in illiquid stocks.
+  - Increases (no size found / 36). Initiations (-11 / 150). Rebounds after cuts and omissions (about -17 / 115 to 137).
+  - Outflows of sector funds (-4 / 14) and of broad funds, without leveraged ones (-4 / 7).
+  - *Data:* we store no declaration dates, and fund flows have no reliable publication time.
+  - *To reopen:* before costs over five sessions, at least 300 bps for special dividends in stocks above $25M a day, or 105 for increases. For flows: a permitted source with publication times, and a long side that beats the market by 25 to 35 bps.

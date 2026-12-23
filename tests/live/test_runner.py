@@ -8,17 +8,27 @@ from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
 from tests.live.conftest import CAL, Clock, FakeData, alerter_for, daily_frame, minute_frame, system_for, utc
 from walkforward.config import LiveOrderType, RunConfig, SystemConfig
-from walkforward.engine.orders import Side
-from walkforward.live.brokers.base import LiveOrderKind, LiveTif, OrderRequest, OrderState
+from walkforward.engine.dataview import DataView
+from walkforward.engine.orders import Order, OrderType, Side
+from walkforward.live.brokers.base import (
+    BrokerUnavailableError,
+    LiveOrderKind,
+    LiveTif,
+    OrderRequest,
+    OrderState,
+)
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
+from walkforward.live.driver import Step
 from walkforward.live.oms import OrderIntent
 from walkforward.live.runner import HALT_KEY, LAST_TICK_KEY, DayReport, SleeveRunner, open_fills
-from walkforward.strategies.base import StrategyEnv
+from walkforward.strategies.base import Context, Strategy, StrategyEnv
+from walkforward.strategies.model_strategy import trade_predictions
 
 SESSIONS = CAL.sessions(date(2027, 1, 4), date(2027, 1, 15))
 CLOSES: dict[str, list[float]] = {  # 1-day returns differ so the two worst are clear on each session
@@ -56,6 +66,11 @@ def daily(tmp_path: Path, xs_run: RunConfig):  # type: ignore[no-untyped-def]
 def at(clock: Clock, broker: SimLiveBroker, when) -> None:  # type: ignore[no-untyped-def]
     clock.now = when
     broker.now = when
+
+
+def alerts(runner: SleeveRunner) -> str:
+    path = runner.paper.logs_dir / "alerts.log"
+    return path.read_text(encoding="utf-8") if path.exists() else ""
 
 
 def closes_on(i: int) -> dict[str, float]:
@@ -129,6 +144,129 @@ def test_decision_is_repeated_when_the_data_cannot_be_read(daily, monkeypatch, f
     runner.close()
 
 
+def test_window_that_misses_the_session_is_read_again(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Late bars: the read works but ends the day before. It counts as failed, so it is repeated."""
+    make, _, _, system = daily
+    runner = make()
+    assert runner.startup()
+    waits: list[float] = []
+    runner.sleep = waits.append
+    full, late = runner.data.bars, {"tries": 2}
+    days = pd.DatetimeIndex(full.index.get_level_values("timestamp")).tz_convert("America/New_York").date
+    read = runner.data.window
+
+    def window(*args):  # type: ignore[no-untyped-def]
+        late["tries"] -= 1
+        runner.data.bars = full if late["tries"] < 0 else full[days < SESSIONS[2]]
+        return read(*args)
+
+    monkeypatch.setattr(runner.data, "window", window)
+    assert runner.decide(SESSIONS[2]) == 2
+    assert waits == [system.paper.decision_retry_seconds] * 2
+    assert "no bars" not in alerts(runner)
+    runner.close()
+
+
+def test_partly_missing_bars_are_reported_and_decided_on(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    make, *_ = daily
+    runner = make()
+    assert runner.startup()
+    full = runner.data.bars
+    days = pd.DatetimeIndex(full.index.get_level_values("timestamp")).tz_convert("America/New_York").date
+    symbol = full.index.get_level_values("symbol")
+    runner.data.bars = full[(days < SESSIONS[2]) | (symbol != "BBB")]  # 1 of 4
+    assert runner.decide(SESSIONS[2]) == 2
+    assert f"no bar for {SESSIONS[2]}" in alerts(runner)
+    assert "1 of 4 symbols: BBB" in alerts(runner)
+    # Past members don't count, however many there are.
+    env = runner.data.env
+    assert env.universe is not None
+    runner.data.env = replace(env, symbols=(*env.symbols, *(f"OLD{i}" for i in range(90))))
+    # Below the share it stays quiet, unless the sleeve holds the symbol.
+    monkeypatch.setattr("walkforward.live.runner.MISSING_BARS_SHARE", 0.5)
+    runner.data.bars = full[(days < SESSIONS[3]) | (symbol != "BBB")]
+    runner.decide(SESSIONS[3])
+    assert f"no bar for {SESSIONS[3]}" not in alerts(runner)
+    monkeypatch.setattr(runner.oms, "expected_positions", lambda: {"BBB": 5.0, "GONE": 1.0})
+    runner.data.bars = full[(days < SESSIONS[4]) | (symbol != "BBB")]
+    runner.decide(SESSIONS[4])
+    assert "1 of 4 symbols: BBB; held: BBB, GONE" in alerts(runner)
+    runner.close()
+
+
+@pytest.mark.parametrize("stop", ["first order", "second order", "state", "last tick"])
+def test_decision_interrupted_while_storing_is_completed(daily, monkeypatch, stop: str) -> None:  # type: ignore[no-untyped-def]
+    """The strategy's state must not say "rebalanced today" while orders are missing."""
+    make, *_ = daily
+    runner = make()
+    assert runner.startup()
+    create, value = runner.oms.create, runner.oms.set_value
+    calls: list[str] = []
+
+    def flaky_create(intent: OrderIntent):  # type: ignore[no-untyped-def]
+        calls.append(intent.symbol)
+        if len(calls) == {"first order": 1, "second order": 2}.get(stop):
+            raise sqlite3.OperationalError("database is locked")
+        return create(intent)
+
+    def flaky_value(key: str, new: str) -> None:
+        if stop == "last tick" and key == LAST_TICK_KEY:
+            raise sqlite3.OperationalError("database is locked")
+        value(key, new)
+
+    def no_state(*_: object) -> None:
+        raise OSError("disk full")
+
+    with monkeypatch.context() as m:
+        m.setattr(runner.oms, "create", flaky_create)
+        m.setattr(runner.oms, "set_value", flaky_value)
+        if stop == "state":
+            m.setattr("walkforward.live.driver.StrategyDriver.save_state", no_state)
+        with pytest.raises((sqlite3.OperationalError, OSError)):
+            runner.decide(SESSIONS[2])
+    assert runner.oms.get_value(LAST_TICK_KEY) is None
+    runner.close()
+    again = make()  # the process restarts
+    assert again.startup()
+    again.decide(SESSIONS[2])
+    stored = again.oms.orders()
+    assert sorted((o.symbol, o.quantity, o.state) for o in stored) == [
+        ("AAA", 212, OrderState.NEW),
+        ("CCC", 495, OrderState.NEW),
+    ]
+    assert pd.Timestamp(again.oms.get_value(LAST_TICK_KEY)).date() == SESSIONS[2]
+    again.close()
+
+
+@pytest.mark.parametrize("cash", [100_000, 90_000])
+def test_repeat_on_more_complete_bars_leaves_one_basket(daily, monkeypatch, cash: float) -> None:  # type: ignore[no-untyped-def]
+    """First try without AAA's bar: CCC and DDD stored, then a failure. Second try with it: AAA and CCC."""
+    make, _, broker, _ = daily
+    runner = make()
+    assert runner.startup()
+    full = runner.data.bars
+    days = pd.DatetimeIndex(full.index.get_level_values("timestamp")).tz_convert("America/New_York").date
+    runner.data.bars = full[(days < SESSIONS[2]) | (full.index.get_level_values("symbol") != "AAA")]
+
+    def no_state(*_: object) -> None:
+        raise OSError("disk full")
+
+    with monkeypatch.context() as m:
+        m.setattr("walkforward.live.driver.StrategyDriver.save_state", no_state)
+        with pytest.raises(OSError, match="disk full"):
+            runner.decide(SESSIONS[2])
+    assert {o.symbol for o in runner.oms.orders(open_only=True)} == {"CCC", "DDD"}
+    runner.data.bars = full
+    broker.cash = cash
+    runner.decide(SESSIONS[2])
+    states = {o.symbol: (o.quantity, o.state) for o in runner.oms.orders()}
+    assert states["CCC"] == (495, OrderState.NEW)  # its id is taken: it keeps the first size
+    assert states["DDD"][1] is OrderState.CANCELLED
+    assert states["AAA"] == (cash // 10 // 47, OrderState.NEW)
+    assert ("CCC 495 instead of 445" in alerts(runner)) is (cash == 90_000)
+    runner.close()
+
+
 def test_unfilled_day_limits_cancelled(daily, tmp_path: Path, xs_run: RunConfig) -> None:  # type: ignore[no-untyped-def]
     # 2026-12-17: Alpaca paper expired most opening-auction (OPG) orders even inside their limits, so
     # the reversal sleeve sends day limits; what hasn't filled by the fill check is cancelled, as the
@@ -183,8 +321,23 @@ def test_stale_daily_data_skips_decision(daily) -> None:  # type: ignore[no-unty
     make, *_ = daily
     runner = make()
     runner.startup()
+    waits: list[float] = []
+    runner.sleep = waits.append
     assert runner.decide(date(2027, 1, 19)) == 0  # no bars for that session in the data
-    assert "no bars for 2027-01-19" in (runner.paper.logs_dir / "alerts.log").read_text(encoding="utf-8")
+    assert len(waits) == runner.paper.decision_attempts - 1
+    assert alerts(runner).count("no bars for 2027-01-19") == 1
+    assert "wf paper decide" in alerts(runner)
+    assert runner.oms.get_value(LAST_TICK_KEY) is None  # `wf paper decide` still sees it as undecided
+    assert runner.oms.orders() == []
+
+
+def test_deciding_twice_is_not_reported_as_stale_data(daily) -> None:  # type: ignore[no-untyped-def]
+    make, *_ = daily
+    runner = make()
+    runner.startup()
+    assert runner.decide(SESSIONS[2]) == 2
+    assert runner.decide(SESSIONS[2]) == 0
+    assert "no bars" not in alerts(runner)
 
 
 def test_startup_refuses_unknown_positions(daily) -> None:  # type: ignore[no-untyped-def]
@@ -447,6 +600,85 @@ def run_minutes(
         runner.cycle()
         nxt = m + 1 if m + 1 < len(closes) else m
         broker.process({"SPY": closes[nxt]})
+
+
+@pytest.mark.parametrize(("side", "quantity", "held"), [(Side.BUY, 99, 0), (Side.SELL, 50, 50)])
+def test_repeated_intraday_step_keeps_its_own_orders(intraday, side: Side, quantity: int, held: int) -> None:  # type: ignore[no-untyped-def]
+    """The same bar is decided again and finds its order working. A second risk check would count it
+    twice (99 shares: 19.8% of equity against 11%; the exit: short) and cancel it."""
+    runner, clock, broker, _ = intraday
+    at(clock, broker, utc(DAY, 10, 1, 10))
+    assert runner.startup()
+    bar = pd.Timestamp(utc(DAY, 10, 0))
+    if held:
+        broker.quantities["SPY"], broker.avg_price["SPY"], broker.prices["SPY"] = held, 100.0, 100.2
+    order = Order("SPY", side, quantity, OrderType.LIMIT, limit_price=100.0)
+    snapshot = pd.DataFrame({"timestamp": [bar]}, index=pd.Index(["SPY"], name="symbol"))
+    step = Step(bar, DAY, [order], [], {"SPY": 100.2}, snapshot)
+    runner._prices.update(step.prices)
+    (sent,) = runner._act(step, clock.now)
+    assert sent.state.is_open
+    (again,) = runner._act(replace(step, cancels=[sent.client_order_id]), clock.now)
+    assert again == sent  # not cancelled, not sent a second time
+    assert broker.submit_calls == 1
+    assert len(runner.oms.orders()) == 1
+    assert not runner.oms.events("veto")
+
+
+class Predicted(Strategy):
+    """The live model's trading rules on given predictions: BBB, then CCC, at 10:00."""
+
+    name = "predicted"
+    horizon = "intraday"
+
+    def __init__(self) -> None:
+        self.entered: dict[str, pd.Timestamp] = {}
+
+    def prepare(self, bars: pd.DataFrame) -> pd.DataFrame:
+        at_ten = bars.index.get_level_values("timestamp") == pd.Timestamp(utc(DAY, 10, 0))
+        pred = bars.index.get_level_values("symbol").map({"BBB": 0.02, "CCC": 0.01}).to_numpy(float)
+        return pd.DataFrame({"pred": np.where(at_ten, pred, np.nan)}, index=bars.index)
+
+    def on_bar(self, ctx: Context, data: DataView) -> list[Order]:
+        return trade_predictions(ctx, data, self.entered, 0.0, 15, 10, 0.03)
+
+
+def test_broker_error_inside_a_step_keeps_the_entry_times(intraday, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """BBB bought, then a 503 on the second order: the next poll decides the 10:00 bar again and must know
+    when BBB was bought, or it sells it at once (no entry time counts as due)."""
+    runner, clock, broker, _ = intraday
+    monkeypatch.setattr("walkforward.live.runner.build_strategy", lambda *_: Predicted())
+    flat = [100.0] * 390
+    runner.data.bars = pd.concat([minute_frame(s, DAY, flat) for s in ("BBB", "CCC")]).sort_index()
+    at(clock, broker, utc(DAY, 10, 0, 10))
+    assert runner.startup()
+    runner.cycle()
+    asset, asked = broker.asset, []
+
+    def flaky(symbol: str):  # type: ignore[no-untyped-def]
+        asked.append(symbol)
+        if len(asked) == 2:
+            raise BrokerUnavailableError("503")
+        return asset(symbol)
+
+    monkeypatch.setattr(broker, "asset", flaky)
+    at(clock, broker, utc(DAY, 10, 1, 10))
+    runner.cycle()
+    assert asked == ["BBB", "CCC"]
+    assert "broker error" in alerts(runner)
+    broker.process({"BBB": 100.0})
+    for minute in (2, 3, 4):
+        at(clock, broker, utc(DAY, 10, minute, 10))
+        runner.cycle()
+        broker.process({"BBB": 100.0})
+    sent = [(o.symbol, o.side) for o in runner.oms.orders() if o.state is not OrderState.NEW]
+    assert sent == [("BBB", Side.BUY)]
+    assert broker.quantities == {"BBB": 30}
+    for minute in (15, 16):
+        at(clock, broker, utc(DAY, 10, minute, 10))
+        runner.cycle()
+    exits = [o for o in runner.oms.orders() if o.side is Side.SELL]
+    assert [(o.symbol, o.decision_time) for o in exits] == [("BBB", utc(DAY, 10, 15))]  # 15 minutes later
 
 
 def test_intraday_orb_enters_and_exits_flat(intraday) -> None:  # type: ignore[no-untyped-def]

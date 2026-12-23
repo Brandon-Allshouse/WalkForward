@@ -56,7 +56,12 @@ ACCOUNT, SALE_FEE = 1_000.0, 0.01  # dollars; the fee is a sale's regulatory cha
 VOLUME_DAYS, VOLUME_MIN = 60, 20
 MIN_GROSS, MIN_T = 5e-4, 2.0
 DRAWS, SEED = 500, 20261222
-MAX_ODD = 0.001  # share of purchase prices allowed outside the daily bar's range by more than 1%
+# a price is odd if it lies outside its day's range by more than ODD_MARGIN; the stock is then not ranked
+# that day. `build` stops if a symbol has more odd rows than ODD_FREE and than MAX_ODD_SYMBOL of its rows, or
+# if the odd rows are more than MAX_ODD of all rows.
+ODD_MARGIN, ODD_FREE, MAX_ODD_SYMBOL, MAX_ODD = 0.01, 2, 0.01, 0.0002
+# tickers in the sample that were another security's at another time
+REUSED = ("ANAC", "APC", "ARIA", "BBBY", "CA", "EMC", "LB", "MBLY", "MON", "NIO", "SE", "XL")
 CALLS_PER_MINUTE, SECONDS = 100, 50
 KEY = ["session", "symbol"]
 
@@ -98,6 +103,54 @@ def ranked(p: pd.DataFrame) -> pd.DataFrame:
     p["rank"] = p.groupby("session").cumcount() + 1
     p["gross"] = p["close"] / p["entry"] - 1  # NaN when either is missing
     return p
+
+
+def guard(p: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """`p` with odd rows marked (`odd`) and their ranking price removed, and the counts by symbol of those
+    that have any. The day's range is known only after the close, but a real trade always lies inside it: this
+    finds wrong data and can't tell winners from losers."""
+    low, high = (1 - ODD_MARGIN) * p["low"], (1 + ODD_MARGIN) * p["high"]
+    ranking = (p["signal"] < low) | (p["signal"] > high)
+    purchase = (p["entry"] < low) | (p["entry"] > high)
+    out = p.assign(odd=ranking | purchase)
+    out["signal"] = out["signal"].mask(out["odd"])
+    rows = pd.DataFrame({"symbol": p["symbol"], "ranking": ranking, "purchase": purchase, "odd": out["odd"]})
+    table = rows.groupby("symbol").agg(rows=("odd", "size"), ranking=("ranking", "sum"),
+                                       purchase=("purchase", "sum"), odd=("odd", "sum"))  # fmt: skip
+    return out, table[table["odd"] > 0].sort_values("odd", ascending=False)
+
+
+def unchecked(p: pd.DataFrame) -> int:
+    """Rows with a ranking price but no daily range: `guard` can't check them."""
+    return int((p["signal"].notna() & (p["low"].isna() | p["high"].isna())).sum())
+
+
+def too_odd(counts: pd.DataFrame, total: int) -> list[str]:
+    """Why the odd rows (`counts` from `guard`, of `total` rows) are too many; empty if they aren't."""
+    allowed = np.maximum(ODD_FREE, MAX_ODD_SYMBOL * counts["rows"])
+    out = [f"{s}: {n} of its rows" for s, n in counts.loc[counts["odd"] > allowed, "odd"].items()]
+    if counts["odd"].sum() > MAX_ODD * total:
+        out.append(f"all: {counts['odd'].sum()} of {total} rows")
+    return out
+
+
+def doubtful(p: pd.DataFrame, renames: pd.DataFrame) -> pd.DataFrame:
+    """Rows, prices found and odd rows (`p` from `guard`) of names whose bars could be another company's:
+    those that traded under an earlier ticker then, and tickers used by more than one security."""
+    parts = {
+        f"renamed {r.dropped} > {r.kept}": p[
+            (p["symbol"] == r.kept) & (p["session"] >= r.start) & (p["session"] <= r.end)
+        ]
+        for r in renames.itertuples()
+    } | {f"reused {s}": p[p["symbol"] == s] for s in REUSED}
+    return pd.DataFrame(
+        [
+            (k, len(x), int(x["signal"].notna().sum()), int(x["odd"].sum()))
+            for k, x in parts.items()
+            if len(x)
+        ],
+        columns=["name", "rows", "ranked", "odd"],
+    ).set_index("name")
 
 
 def trade(p: pd.DataFrame, n: int, sessions: list[date]) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -257,7 +310,7 @@ def build() -> None:
         p = p.join(c, on=KEY)
     table = load_config(COST_FILE, TieredCosts)
     p["cost_in"], p["cost_out"] = half_spreads(table, p["volume"].to_numpy(), p["previous"].to_numpy())
-    odd = (p["entry"] > 1.01 * p["high"]) | (p["entry"] < 0.99 * p["low"])
+    p, counts = guard(p)
     year = p["session"].map(lambda d: d.year)
     members = pd.Series([len(members_on(universe, d)) for d in sessions], [d.year for d in sessions])
     can = p["previous"].notna() & p["signal"].notna()
@@ -266,11 +319,17 @@ def build() -> None:
         "no_action": p.groupby(year).size(), "ranked": can.groupby(year).sum(),
         "buyable": (can & p["entry"].notna() & p["close"].notna()).groupby(year).sum(),
         "bought_first_minute": (can & (p["entry_left"] == ENTRY_FROM)).groupby(year).sum(),
-        "odd_price": odd.groupby(year).sum(),
+        "odd_price": p["odd"].groupby(year).sum(),
     })  # fmt: skip
     print(cover.to_string())
-    if odd.mean() > MAX_ODD:
-        raise SystemExit("too many minute prices outside the daily range: wrong company or wrong bars")
+    print("\nrows with a ranking price but no daily range, not checked:", unchecked(p))
+    print("\nsymbols with a price outside the day's range:", len(counts))
+    print(counts.to_string())
+    renames = pd.read_parquet(service.universe_path(ctx).with_name("renames.parquet"))
+    print("\nrenamed and reused tickers")
+    print(doubtful(p, renames).to_string())
+    if why := too_odd(counts, len(p)):
+        raise SystemExit("prices outside the day's range, wrong company or wrong bars: " + "; ".join(why))
     p.drop(columns=["high", "low"]).to_parquet(FOLDER / "panel.parquet", index=False)
     cover.to_parquet(FOLDER / "coverage.parquet")
 
@@ -279,7 +338,10 @@ def build() -> None:
 def study(run_id: str) -> None:
     ctx, _, months = opened()
     sessions = [d for m in months.values() for d in m]
-    p = ranked(pd.read_parquet(FOLDER / "panel.parquet"))
+    panel = pd.read_parquet(FOLDER / "panel.parquet")
+    if "odd" not in panel.columns:
+        raise SystemExit("the panel is from before the check of its prices: run `build` again")
+    p = ranked(panel)
     before = ctx.calendar.previous_session(START)
     bars = ctx.cache.get_bars(["SPY"], before, END, Timeframe.DAY1, feed=Feed.SIP, offline=True,
                               adjusted=True, actions=ctx.actions).reset_index()  # fmt: skip
@@ -298,6 +360,7 @@ def study(run_id: str) -> None:
         "journal": "2026-12-22-last-half-hour", "band": BAND, "versions": VERSIONS, "account": ACCOUNT,
         "sale_fee": SALE_FEE, "windows": [SIGNAL_FROM, SIGNAL_TO, ENTRY_FROM, ENTRY_TO],
         "costs": str(COST_FILE.as_posix()), "min_gross": MIN_GROSS, "min_t": MIN_T, "seed": SEED,
+        "odd": [ODD_MARGIN, ODD_FREE, MAX_ODD_SYMBOL, MAX_ODD],
     }  # fmt: skip
     main, second = (done[k][0] for k in VERSIONS)
     frames = {k: d.rename(index=str).rename_axis("session") for k, (d, _) in done.items()}
@@ -401,6 +464,46 @@ def check_trades() -> None:
     assert abs(one.mean() - 0.005) < 0.001
 
 
+def check_guard() -> None:
+    d = date(2024, 1, 2)
+    columns = [*KEY, "previous", "signal", "entry", "close", "low", "high"]
+    p = pd.DataFrame(
+        [(d, "OK", 100, 98, 97, 98, 96, 101), (d, "EDGE", 100, 95.1, 101.9, 98, 96, 101),
+         (d, "RANK", 100, 20, 97, 98, 96, 101),  # another company's price: would be the day's worst
+         (d, "BUY", 100, 97, 20, 98, 96, 101), (d, "BOTH", 100, 300, 300, 98, 96, 101),
+         (d, "NOBUY", 100, 97, np.nan, 98, 96, 101), (d, "NONE", 100, np.nan, np.nan, 98, 96, 101)],
+        columns=columns,
+    )  # fmt: skip
+    out, counts = guard(p)
+    assert out.loc[out["odd"], "symbol"].tolist() == ["RANK", "BUY", "BOTH"]
+    assert counts.loc[["RANK", "BUY", "BOTH"], ["ranking", "purchase", "odd"]].to_numpy().tolist() == [
+        [1, 0, 1], [0, 1, 1], [1, 1, 1]]  # fmt: skip
+    assert ranked(p)["symbol"].iloc[0] == "RANK"
+    assert ranked(out)["symbol"].tolist() == ["EDGE", "NOBUY", "OK"]
+
+    assert unchecked(p) == 0
+    gap = p.assign(low=p["low"].mask(p["symbol"].isin(["OK", "NONE"])))  # NONE has no ranking price
+    assert unchecked(guard(gap)[0]) == 1
+
+    def limit(rows: int, odd: int, total: int = 250_000) -> bool:
+        table = pd.DataFrame({"rows": [rows], "odd": [odd]}, index=["X"])
+        return bool(too_odd(table, total))
+
+    assert [limit(19, 2), limit(19, 3), limit(5, 5)] == [False, True, True]  # a month, and the shortest pair
+    assert [limit(2500, 25), limit(2500, 26)] == [False, True]
+    many = pd.DataFrame({"rows": 2500, "odd": 2}, index=range(26))  # 52 rows, nobody too many alone
+    assert too_odd(many, 250_000) == ["all: 52 of 250000 rows"]
+    assert too_odd(many.iloc[:25], 250_000) == []
+    assert too_odd(many.iloc[:0], 250_000) == []
+    renames = pd.DataFrame({"dropped": ["OLD", "GONE"], "kept": ["NEW", "ELSE"],
+                            "start": date(2016, 1, 4), "end": date(2024, 1, 2)})  # fmt: skip
+    rows = [(d, "NEW", 100, 20, 97, 98, 96, 101), (date(2024, 1, 3), "NEW", 100, 98, 97, 98, 96, 101),
+            (d, "NIO", 100, 98, 97, 98, 96, 101)]  # fmt: skip
+    listed = doubtful(guard(pd.DataFrame(rows, columns=columns))[0], renames)
+    assert listed.index.tolist() == ["renamed OLD > NEW", "reused NIO"]
+    assert listed.to_numpy().tolist() == [[1, 0, 1], [1, 1, 0]]
+
+
 def check_verdict() -> None:
     index = pd.bdate_range("2019-01-01", periods=1000)
     noise = np.random.default_rng(1).normal(0, 1e-3, 1000)
@@ -426,7 +529,7 @@ def main() -> None:
         raise SystemExit("END is past the research cutoff")
     command = sys.argv[1] if len(sys.argv) > 1 else ""
     if command == "check":
-        for part in (check_timing, check_costs, check_trades, check_verdict):
+        for part in (check_timing, check_costs, check_trades, check_guard, check_verdict):
             part()
         print("ok")
     elif command == "fetch":

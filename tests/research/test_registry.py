@@ -206,11 +206,18 @@ def spy(index: pd.Index) -> pd.Series:
     return pd.Series(np.where(np.arange(len(index)) % 4 < 2, 0.001, -0.001), index=index)
 
 
+def tlt(index: pd.Index) -> pd.Series:
+    """Made-up bond returns without drift: four days up 0.1%, four days down, unrelated to the others."""
+    return pd.Series(np.where(np.arange(len(index)) % 8 < 4, 0.001, -0.001), index=index)
+
+
 def finished(reg: Registry, r: pd.Series, *, study: str = "2027-01-05-gap", name: str = "gap_rule",
              events: int = 300, run_id: str = "20270106-000000-aaaa0001", config_hash: str = "",
              **kw: object) -> StudyResult:  # fmt: skip
     record = run(run_id, name=name, **{"checks": BARS, "created_at": "2027-01-06T00:00:00+00:00", **kw})  # type: ignore[arg-type]
-    return reg.record_main_run(record, study, r, spy(r.index), events, config_hash=config_hash)
+    return reg.record_main_run(
+        record, study, r, spy(r.index), events, config_hash=config_hash, bonds=tlt(r.index)
+    )
 
 
 def passing(reg: Registry, name: str, config_hash: str, run_id: str) -> None:
@@ -250,8 +257,10 @@ def test_registrations_that_are_refused(tmp_path: Path) -> None:
         registered(reg, points=5)
     with pytest.raises(ValueError, match="bars must include \\['cost_stress'\\]"):
         registered(reg, bars=["t"])
+    with pytest.raises(ValueError, match="can't start before 2002-07-31: TLT has no returns"):
+        registered(reg, start=date(2002, 7, 30))
     with pytest.raises(ValueError, match="outside the calendar range"):
-        registered(reg, start=date(1995, 1, 3))
+        registered(reg, end=date(2041, 1, 3))
     with pytest.raises(ValueError, match="needs the commit"):
         reg.register_study("s", main_test(), RULES, commit="", at=JANUARY)
     registered(reg)
@@ -346,13 +355,16 @@ def test_nobody_can_forget_to_say_whether_gains_are_capped() -> None:
 
 
 def judged(
-    reg: Registry, r: pd.Series, base: pd.Series, market: pd.Series | None = None, **kw: object
-) -> StudyResult:
+    reg: Registry, r: pd.Series, base: pd.Series, market: pd.Series | None = None,
+    bonds: pd.Series | None = None, **kw: object,
+) -> StudyResult:  # fmt: skip
     """Register and record one made-up study; `kw` goes into its declaration."""
     i = len(reg.studies())
     registered(reg, f"s{i}", f"m{i}", **kw)  # type: ignore[arg-type]
     record = run(f"r-{i:02d}", name=f"m{i}", checks=BARS, created_at="2027-01-06T00:00:00+00:00")
-    return reg.record_main_run(record, f"s{i}", r, base, 300, market=market)
+    return reg.record_main_run(
+        record, f"s{i}", r, base, 300, market=market, bonds=tlt(r.index) if bonds is None else bonds
+    )
 
 
 def test_a_rare_loss_is_added_and_must_cover_the_sample(tmp_path: Path) -> None:
@@ -421,28 +433,61 @@ def test_against_cash_the_market_counts_less_cash(tmp_path: Path) -> None:
     assert (half.t, half.p_value) == (0.0, 1.0)
 
 
+def test_steady_interest_is_not_taken_for_booked_returns(tmp_path: Path) -> None:
+    """A rule that trades little: its own returns are mostly the bill rate, which changes slowly."""
+    reg = Registry(tmp_path / "r.db")
+    rng = np.random.default_rng(9)
+    bills = pd.Series(np.linspace(0.0, 0.0002, 300), index=DAYS)
+    gain = pd.Series(rng.normal(0.0, 0.00002, 300), index=DAYS)
+    market = pd.Series(rng.normal(0.0003, 0.01, 300), index=DAYS)
+    got = judged(reg, bills + gain, bills, market, benchmark="cash", risk_premium="none")
+    assert got.verdict == LEAD
+    assert not any("marked to market" in r for r in got.reasons)
+
+
+def test_bond_exposure_is_no_gain(tmp_path: Path) -> None:
+    """Long Treasury bonds in a strong year: held against cash, or on top of SPY and judged against it."""
+    reg = Registry(tmp_path / "r.db")
+    rng = np.random.default_rng(10)
+    market = pd.Series(rng.normal(0.0005, 0.01, 300), index=DAYS)
+    bonds = pd.Series(rng.normal(0.003, 0.009, 300), index=DAYS)
+    cash = pd.Series(0.0001, index=DAYS)
+    for own, base, kw in (
+        (bonds, cash, {"benchmark": "cash", "risk_premium": "bonds"}),
+        (market + 0.5 * bonds, market, {}),
+    ):
+        assert judged(reg, own, base, market, **kw).verdict == RESEARCH_PASS  # type: ignore[arg-type]
+        got = judged(reg, own, base, market, bonds, **kw)
+        assert (got.verdict, got.p_value) == (LEAD, 1.0)
+
+
 def test_returns_are_checked_before_anything_is_logged(tmp_path: Path) -> None:
     reg, r = Registry(tmp_path / "r.db"), returns(9.0)
     with pytest.raises(ValueError, match="no registered main test"):
         reg.check_main_returns("2027-01-05-gap", r, r)
-    assert reg.main_test("2027-01-05-gap") is None
+    assert reg.registration("2027-01-05-gap") is None
     registered(reg, benchmark="cash", risk_premium="none")
-    assert reg.main_test("2027-01-05-gap") == main_test(benchmark="cash", risk_premium="none")
+    assert reg.registration("2027-01-05-gap") == (main_test(benchmark="cash", risk_premium="none"), RULES)
     zero = r * 0
-    reg.check_main_returns("2027-01-05-gap", r, zero, r)
+    bills = zero + 0.0001
+    reg.check_main_returns("2027-01-05-gap", r, bills, r, r)
+    for bad, message in ((None, "needs TLT's"), (r.iloc[1:], "needs TLT's"), (zero, "TLT's returns never")):
+        with pytest.raises(ValueError, match=message):
+            reg.check_main_returns("2027-01-05-gap", r, bills, r, bad)
     for own, base, market, message in (
         (r, zero, None, "needs SPY's"),
         (r, zero, r.iloc[1:], "needs SPY's"),
         (r, zero.iloc[1:], r, "share their sessions"),
         (r, zero, r.where(r > 0), "missing values"),
-        (r, zero, zero, "never change"),
+        (r, bills, zero, "never change"),
+        (r, zero, r, "cash that never earns anything"),
         (r.drop(DAYS[9]), zero.drop(DAYS[9]), r.drop(DAYS[9]), "1 sessions missing .* 2020-01-15"),
         (r.iloc[20:], zero.iloc[20:], r.iloc[20:], "isn't the declared"),
         (r.iloc[::-1], zero.iloc[::-1], r.iloc[::-1], "one return a session"),
         (r.iloc[:0], zero.iloc[:0], r.iloc[:0], "no sessions"),
     ):
         with pytest.raises(ValueError, match=message):
-            reg.check_main_returns("2027-01-05-gap", own, base, market)
+            reg.check_main_returns("2027-01-05-gap", own, base, market, own)
 
 
 def test_a_sample_without_its_worst_days_is_refused(tmp_path: Path) -> None:

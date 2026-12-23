@@ -1,5 +1,7 @@
 # 2026-12-22: overnight gaps with a non-earnings 8-K, and gaps without any filing
 
+**HOLD (added 2026-12-22): don't run this before 2027-01-01.** Its sample has not been looked at, so it could still earn a research pass (SPEC §7.2); running it earlier uses it up. Plan: rule A as a main test for 10 points in January 2027, one attempt. The rules below are unchanged.
+
 **Not run yet.** No return of these events has been computed.
 
 **Question.** A stock opens far from its last close. If the company told the SEC something overnight, does the move go on? If nobody filed anything, does it come back? By enough to pay for the trade?

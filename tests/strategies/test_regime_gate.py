@@ -350,7 +350,7 @@ def test_existing_gate_configs_dump_as_before() -> None:
     files = sorted(Path("configs/strategies/regime").glob("*.yaml"))
     checked = 0
     for f in files:
-        regime = yaml.safe_load(f.read_text(encoding="utf-8"))["params"]["regime"]
+        regime = yaml.safe_load(f.read_text(encoding="utf-8"))["params"].get("regime")
         if regime is None or set(regime) - old:
             continue
         assert set(gate(**regime).model_dump()) <= old

@@ -15,7 +15,7 @@ from walkforward.research.deflated_sharpe import (
     gain_test,
     largest_autocorrelation,
     probabilistic_sharpe,
-    without_market,
+    without_exposure,
     without_rounding,
 )
 
@@ -134,25 +134,40 @@ def test_largest_autocorrelation_by_hand() -> None:
     assert largest_autocorrelation(np.ones(1), 2) == 0.0
 
 
-def test_without_market_by_hand() -> None:
+def test_without_exposure_by_hand() -> None:
     """Gains made of a market that goes 1, 2, 4, 3, 5: after the first session the regression on today and
     yesterday is exact, and the sum of both betas times the market goes. Shorts keep their gain."""
     market = np.array([1.0, 2.0, 4.0, 3.0, 5.0])
     late = np.array([0.0, 1.0, 2.0, 4.0, 3.0])  # yesterday's market
-    assert without_market(market + 2 * late, market) == pytest.approx(2 * late - 2 * market)
-    assert without_market(2 * market - 3 * late, market) == pytest.approx(2 * market - 3 * late)  # sum -1
-    assert without_market(-2 * market, market) == pytest.approx(-2 * market)
+    assert without_exposure(market + 2 * late, market) == pytest.approx(2 * late - 2 * market)
+    assert without_exposure(2 * market - 3 * late, market) == pytest.approx(2 * market - 3 * late)  # sum -1
+    assert without_exposure(-2 * market, market) == pytest.approx(-2 * market)
     own = np.array([7.0, 1.0, -1.0, 2.0, -2.0])
     x = np.column_stack([np.ones(4), market[1:], late[1:]])
     own[1:] -= x @ np.linalg.lstsq(x, own[1:], rcond=None)[0]  # unrelated to both
-    assert without_market(2 * market + own, market) == pytest.approx(own)
+    assert without_exposure(2 * market + own, market) == pytest.approx(own)
+
+
+def test_two_factors_leave_only_the_rest() -> None:
+    """Stocks and bonds with some of it booked a day late, plus an edge: the edge remains exactly when it is
+    unrelated to both. A short in one factor stays, whatever the other does."""
+    rng = np.random.default_rng(13)
+    stocks, bonds = rng.normal(0, 0.01, 400), rng.normal(0, 0.008, 400) - 0.002
+    assert not without_exposure(0.6 * stocks + 0.4 * bonds, stocks, bonds).any()
+    x = np.column_stack([np.ones(399), stocks[1:], stocks[:-1], bonds[1:], bonds[:-1]])
+    edge = rng.normal(0, 0.005, 400)
+    edge[1:] -= x @ np.linalg.lstsq(x, edge[1:], rcond=None)[0]
+    assert without_exposure(0.6 * stocks + 0.4 * bonds + edge, stocks, bonds) == pytest.approx(edge)
+    assert without_exposure(stocks - 0.5 * bonds, stocks, bonds) == pytest.approx(-0.5 * bonds)
+    late = np.concatenate([[0.0], bonds[:-1]])
+    assert without_exposure(late, stocks, bonds) == pytest.approx(late - bonds)
 
 
 def test_rounding_noise_is_no_gain() -> None:
     """1.3 times SPY less its beta is 1e-17 a day with SPY's own t. That must be nothing, never a pass."""
     market = np.random.default_rng(6).normal(0.0005, 0.01, 5040)
     for k in (0.7, 1.0, 1.3):
-        rest = without_market(k * market, market)
+        rest = without_exposure(k * market, market)
         assert not rest.any()
         assert gain_test(rest, 5040, lags=5, full_events=100, error_factor=1.1).p_value == 1.0
     tiny = market * 1e-6  # small but real: kept
@@ -222,8 +237,8 @@ def test_spy_booked_a_day_late_is_no_gain() -> None:
         rules = {"lags": 5, "full_events": 100, "error_factor": 1.1}
         late, market = spy[:-1], spy[1:]
         edge = rng.normal(0.8 * 0.01 / math.sqrt(252), 0.01, 5040)
-        rest = without_market(edge, market)
-        tests = [gain_test(x, 5040, **rules) for x in (late, without_market(late, market), edge, rest)]  # type: ignore[arg-type]
+        rest = without_exposure(edge, market)
+        tests = [gain_test(x, 5040, **rules) for x in (late, without_exposure(late, market), edge, rest)]  # type: ignore[arg-type]
         passed.append([t.p_value <= 0.005 for t in tests])
     plain, removed, edge_plain, edge_rest = np.mean(passed, axis=0)
     assert plain > 0.6
