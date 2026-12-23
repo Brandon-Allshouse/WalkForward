@@ -107,6 +107,8 @@ MISSED = {
     "intraday": "The intraday sleeves skipped at least one poll.",
 }
 
+NO_ENTRIES_WHY = "the approved cost table is broken: no new positions"
+
 
 def alpaca_paper(key: str, secret: str) -> Broker:
     return AlpacaPaperBroker(key, secret)
@@ -201,16 +203,20 @@ class PaperService:
                     f"{s.cfg.name}: paper job {job} failed", f"{type(exc).__name__}: {exc}\n{tb[-1500:]}"
                 )
 
-    def refuse_entries(self, problem: str) -> None:
+    def refuse_entries(self, problem: str, *, alert: bool = True) -> None:
         """The approved cost table is broken: the sleeves only close positions until a restart without it."""
-        for s in self.sleeves:
-            s.risk.no_entries = "the approved cost table is broken: no new positions"
         self.cost_problem = problem
-        self.alerter.critical(
-            "cost table broken: no new positions",
-            f"{problem}\nExits, stops and the kill switch work. Shadows and replays use the default costs. "
-            "Correct or remove the file, then restart the runner.",
-        )
+        for s in self.sleeves:
+            s.risk.no_entries = NO_ENTRIES_WHY
+        if alert:
+            self.alerter.critical(
+                "cost table broken: no new positions",
+                f"{problem}\nExits, stops and the kill switch work. Entries that Alpaca has already accepted "
+                "stay working: `paper halt` cancels them, with every other open order. Sleeves that rotate "
+                "drift into cash. No challenger is "
+                "judged; shadows and replays use the default costs. Correct or remove the file, then restart "
+                "the runner.",
+            )
 
     # ---------------------------------------------------------------- jobs
     def startup(self) -> None:
@@ -428,9 +434,12 @@ class PaperService:
         config = self.desk.champion_config(runner.cfg.strategy_config)
         champion = self.desk.champion_track(runner.cfg.name, config, equity, sold)
         clocks = self._safe(lambda: self._start_clocks(session), "challenger clocks")
-        review = self.desk.review(champion, judge=True)
+        # At the default costs, not the approved ones, nobody is judged: a look can't be repeated.
+        review = self.desk.review(champion, judge=self.cost_problem is None)
         state = self.desk.state() or ChampionState(runner.run.name, config, runner.cfg.start)
         lines = [*review.lines(), *([clocks] if clocks else [])]
+        if self.cost_problem is not None:
+            lines.append("no challenger is judged while the cost table is broken")
         if review.demote:
             new = state.demoted(session, self.paper.promotion.cash_config)
             reason = "; ".join(review.champion.reasons)
@@ -478,6 +487,7 @@ class PaperService:
             runner.cfg, load_run_config(state.strategy_config), self.system, runner.broker, self.data,
             self.alerter, self.calendar, now=self.now,
         )  # fmt: skip
+        new.risk.no_entries = runner.risk.no_entries
         new.startup()
         self.sleeves[self.sleeves.index(runner)] = new
 

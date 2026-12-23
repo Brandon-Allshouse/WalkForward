@@ -9,7 +9,7 @@ Rules: tradable and active asset (halted/LULD-paused symbols show as not tradabl
 price exists, limit price inside the collar around the last trade, no market orders that add
 exposure, no shorts unless enabled, max order value, max position, max gross exposure (1x: no
 leverage), buying power, max orders per minute. `no_entries` refuses everything that adds exposure
-(while the approved cost table is broken).
+or turns a position around (while the approved cost table is broken).
 
 Gross exposure counts every held share until its sell fills. With `net_pending_sells` (opt-in, off by
 default) a long's working sells for the same session count as filled, so a rebalance's buys fit once
@@ -28,6 +28,7 @@ from walkforward.live.brokers.base import LiveOrderKind
 from walkforward.live.oms import OrderIntent, StoredOrder
 
 EPS = 1e-9
+NO_ENTRIES = "no_entries"
 
 
 @dataclass(frozen=True)
@@ -90,15 +91,16 @@ class RiskManager:
         after = held + pending + intent.side.sign * intent.quantity
         if after < -EPS and not ctx.shorting_enabled:
             yield RiskVeto(sym, "short", f"{sym}: would go short ({after:g} shares) with shorting disabled")
-        if abs(after) > abs(held + pending) + EPS:  # adds exposure: the exposure limits apply
+        adds = abs(after) > abs(held + pending) + EPS
+        if self.no_entries is not None and (adds or after * (held + pending) < -EPS):  # or turns it around
+            yield RiskVeto(sym, NO_ENTRIES, self.no_entries)
+        if adds:  # the exposure limits apply
             yield from self._exposure(intent, ctx, last, after)
 
     def _exposure(
         self, intent: OrderIntent, ctx: RiskContext, last: float, after: float
     ) -> Iterator[RiskVeto]:
         lim, sym = self.limits, intent.symbol
-        if self.no_entries is not None:
-            yield RiskVeto(sym, "no_entries", self.no_entries)
         if intent.kind is LiveOrderKind.MARKET:
             yield RiskVeto(
                 sym, "market_order", "market orders may only reduce positions; use a marketable limit"

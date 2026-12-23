@@ -242,6 +242,10 @@ def _row_to_order(r: sqlite3.Row) -> StoredOrder:
     )
 
 
+# `held_back` for this reason is only a warning when reconciling: the sleeve must go on closing positions.
+HELD_ENTRY = "not sent again: no new positions while the cost table is broken"
+
+
 class OrderManager:
     """Orders of one sleeve on one broker account, persisted in `db_path`."""
 

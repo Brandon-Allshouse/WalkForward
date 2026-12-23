@@ -6,7 +6,8 @@ order up to date from the broker, then compares:
 
 - positions (halt on any difference),
 - open orders (an order at the broker the OMS doesn't know, or the reverse: halt; the reverse includes an
-  unresolved order that isn't sent again: the sleeve is stopped or halted, or it is from an earlier day),
+  unresolved order that isn't sent again: the sleeve is stopped or halted, or it is from an earlier day;
+  only a warning for an entry held back because of a broken cost table),
 - cash against the baseline minus fill notional (warning only: the paper account also receives
   dividends and fees that aren't orders).
 
@@ -22,7 +23,7 @@ from datetime import datetime
 from enum import StrEnum
 
 from walkforward.live.brokers.base import Broker, OrderState
-from walkforward.live.oms import OrderManager
+from walkforward.live.oms import HELD_ENTRY, OrderManager
 
 QTY_TOLERANCE = 1e-6
 BASELINE_KEY = "baseline_cash"
@@ -107,7 +108,8 @@ def reconcile(
         mismatches.append(Mismatch("unknown_order", cid, "not in OMS", "open"))
     for cid in sorted(ours_open - broker_open):
         if why := oms.held_back.get(cid):
-            mismatches.append(Mismatch("held_order", cid, "submitted", f"no such order ({why})"))
+            severity = Severity.WARN if why == HELD_ENTRY else Severity.HALT
+            mismatches.append(Mismatch("held_order", cid, "submitted", f"no such order ({why})", severity))
             continue
         mismatches.append(Mismatch("missing_order", cid, "open", "not open at broker"))
     if baseline is not None:

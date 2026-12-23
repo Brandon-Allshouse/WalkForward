@@ -287,6 +287,26 @@ def test_emergency_commands_work_with_a_broken_cost_table(env, broken_table) -> 
         assert "error: calibrated.yaml" in result.output
 
 
+def test_flatten_sends_no_unanswered_entry_again_with_a_broken_cost_table(env, broken_table) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, _ = env
+    svc = cli._service(broken_table, KEYS)
+    svc.sleeves[0].startup()
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    svc.sleeves[0].oms.submit(
+        OrderIntent(
+            clock.now.date(), clock.now, "SPY", Side.BUY, 5, LiveOrderKind.LIMIT, LiveTif.DAY, 200.0, 201.0
+        )
+    )
+    svc.close()
+    calls = broker.submit_calls
+    runner.invoke(app, ["paper", "flatten", "bh"])
+    assert broker.submit_calls == calls
+    log = broken_table.paper.logs_dir / "alerts.log"
+    assert "cost table broken" not in log.read_text(
+        encoding="utf-8"
+    )  # the runner's alert, not this command's
+
+
 def test_the_runner_closes_but_opens_nothing_on_a_broken_cost_table(env, broken_table, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     _, _, broker, made = env
 

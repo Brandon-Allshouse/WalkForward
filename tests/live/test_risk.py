@@ -111,6 +111,11 @@ def test_no_entries_blocks_only_what_adds_exposure() -> None:
     assert rule(intent(side=Side.SELL, qty=10), ctx({"A": 10}), rm) is None
     assert rule(intent(side=Side.SELL, qty=10, limit=None), ctx({"A": 10}), rm) is None
     assert rule(intent(qty=10), ctx({"A": -10}), rm) is None  # buying back a short
+    flip = intent(side=Side.SELL, qty=15)
+    long = replace(ctx({"A": 10}), shorting_enabled=True)
+    assert rule(flip, long, rm) == "no_entries"  # closes 10 and opens 5
+    assert rule(flip, long) is None  # allowed without the ban, as before
+    assert rule(intent(side=Side.SELL, qty=10), long, rm) is None
 
 
 def test_pending_sells_on_other_symbols_do_not_add_gross() -> None:
