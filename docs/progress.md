@@ -1809,7 +1809,7 @@ The services and the agent's image were rebuilt; `uv sync` and `uv run wf agent 
 - **New rules written, not run** (the insider look was closed unread at 04:00 ET the same night): one reading of the two model shadows in January 2028 (2026-12-23-model-shadows-reading) and one look at insider purchases on later days in January 2029 (2026-12-23-insider-forward). The minute bars for the last half hour were complete at 03:02 ET, before any return was computed.
 - **Plan for January's 10 points** (roadmap, "Next", 3): eleven known effects were ranked by their chance to pass a main test; on the assumptions used, none is above 10% (backlog, "Which known effect deserves a main test in January 2027?"). The filing gaps get a check of their costs first, which stops them above 15 bps a round trip and reads no returns. It was committed (57a128d) before its run, which said stop at 05:23 ET.
 
-**After PR #47** (built and studied later that night, merged as PR #48, a564773, 05:25 ET, again with the administrator override; all six checks green, no person reviewed it):
+**After PR #47** (built and studied later that night, merged as PR #48, a564773, 05:25 ET, again with the administrator override; all six checks green, no person reviewed it; deployed 05:28 ET, all services and the agent's image, retrainer healthy):
 - **The retrainer has a heartbeat too** (built 2026-12-23): before, a hung job there was seen by nobody. It beats every minute, and during a job after each request, file, company, symbol or training window. Docker's check and the dashboard show it. The daily review (17:30 ET) warns if the last beat is more than 15 minutes old, so a job that hangs in the evening or at night shows in Docker after about five minutes but is reported only at the next review.
   A job's beats stop after `retrain.job_minutes` (snapshot and refresh 2 hours, retraining 12). Nothing restarts or stops a job because of its heartbeat. The retrainer's fresh beat now also keeps programs on Windows from downloading into the shared data folder. After a sleep, the review waits up to 90 seconds for its first new beat.
 - **Four studies run and closed:** the volatility gate on the corrected list, insider purchases at real quotes, the day's losers in the last half hour, and dealer gamma. Numbers: "Research log" above. A fifth, `2026-12-23-insider-forward`, was closed unread because the insider check said stop.
@@ -1847,9 +1847,9 @@ SPEC §12.6; set-up and restore: [`runbook.md`](runbook.md); code: `walkforward/
 - **Stops:** the daily summary measured `orb_probe`'s stop exits from the decision price, so the market's way to the stop counted as slippage. They count from the stop price now, as in the cost report.
 - **Equity:** the paper account was valued at 16:30 at after-hours prices, its replay at the close. The comparison now uses the official close and shows the broker's figure beside it (SPEC §8.2). Old rows are not rewritten, so the gap can jump once on the first new evening. The loss limit, risk checks and promotion gates still use the broker's figure.
 
-## A broken cost table and the emergency commands (2026-12-23, night): built, not merged, waiting for the owner
+## A broken cost table and the emergency commands (2026-12-23, night): merged after PR #48, not deployed yet
 
-Commits 069642b, 03d99f9 and 3b87cfe on `research/night-1223f`, not part of PR #48. They change protected live code. Rules: SPEC §3.3; what to do: [`runbook.md`](runbook.md), `cost table broken`.
+Commits 069642b, 03d99f9 and 3b87cfe on `research/night-1223f`, not part of PR #48. They change protected live code; nothing changes while no cost table exists. The running services get it with the next deployment. Rules: SPEC §3.3; what to do: [`runbook.md`](runbook.md), `cost table broken`.
 
 - **Why:** a mistake in an approved cost table stopped every command that loads the settings, `paper halt` and `paper flatten` too.
 - **Now** the emergency commands, `paper check`, `health`, the collector, the backups and the data refresh go on without the table. Commands that count with costs still stop.
