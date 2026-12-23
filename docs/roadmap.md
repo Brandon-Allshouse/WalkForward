@@ -86,6 +86,7 @@ Weak leads, none significant enough to trade:
    **What to spend points on** (a calculation of 2026-12-22, no returns looked at): no present lead deserves a main test in 2027. The filing gaps, then on hold, are closed too since 2026-12-23. With estimates shrunk for luck, none has more than a few percent chance of passing within five years.
    One fixed combination of the leads is at best twice as good and still useless in that time: an 80% chance takes 54 to 92 years. The municipal New Year trade has 19 dates and needs 30, so no verdict before 2037.
    So for new ideas: set part of the data aside *before* looking at it. For mid and small caps that is decided: half of the companies are kept for main tests (the company reserve, SPEC §9.4; in force since 2026-12-23). Always pay 10 points as long as points aren't scarce, and never spend them just to use them up.
+10. **SPACs below their trust value:** the only new idea still open, not a lead yet. A draft study asks whether the price reaches the trust value before the right to redeem ends (branch `research/spac-study`, not merged). On hold until 2027-01-01; no past quote has been fetched. Reasons and doubts: [`ideas_backlog.md`](ideas_backlog.md), "SPACs below trust value".
 
 Why it is hard, and what follows for new ideas:
 - **Large caps and ETFs are the most efficient corner of the market.** Mid and small caps should be easier, and a $1,000 account has no capacity limit, but
@@ -109,10 +110,9 @@ Why it is hard, and what follows for new ideas:
 ## Needs a human decision
 
 - **Options on single stocks around earnings** (a short iron fly over the report, top 100). Costs money: paid quotes (Alpha Vantage, about $50 for one month,
-  daily bid and ask from 2008; not verified for delisted tickers), as our notes say that Alpaca's option history has no quotes (a summary of its documentation says it has, from February 2024: to be tested with one call). Expected to fail or be marginal: published returns after
+  daily bid and ask from 2008; not verified for delisted tickers; the free quotes on DoltHub may be used for a rough check only, never for a pass), as our notes say that Alpaca's option history has no quotes (a summary of its documentation says it has, from February 2024: to be tested with one call). Expected to fail or be marginal: published returns after
   the spread are about zero for buyers and sellers. About 3,400 events since 2016 can only detect an edge of about 3% of the straddle's price. One contract at 2%
   risk needs roughly $35,000.
-- **May we build on the free option quotes on DoltHub?** Bids and asks of up to about 1,540 stocks since 2019, under an open licence, but the source of the quotes isn't stated. They could replace the paid quotes above. Until the owner decides, nothing more is downloaded ([backlog](ideas_backlog.md), "Options: what is left to try?").
 - **May a live account send auction orders? Ask Alpaca, before any live step that needs them.** Alpaca's [plan page](https://alpaca.markets/elite) (read 2026-12-22) lists orders for the opening and closing auction, and IOC orders, as "Not included" in the
   commission-free plan. They are included in Smart Router: at least $30,000 net deposit and a commission, for example $0.0040 a share. The [order documentation](https://docs.alpaca.markets/docs/orders-at-alpaca) says "Yes*", contact the sales team, and "No" for
   fractional shares. Not confirmed with Alpaca. The paper account accepts such orders, so success on paper doesn't show that a live account may send them.
@@ -120,9 +120,9 @@ Why it is hard, and what follows for new ideas:
   only real orders measure price improvement, auction fills and impact.
 - **Overfitting metrics.** Probability of backtest overfitting (combinatorially purged CV) next to the deflated Sharpe; the research metrics are protected.
 - **Backups (known gap until set up).** Every copy of the trial registry, the paper order books and the notes is on one disk. The encrypted daily backup, its alerts and the restore are built and tested on small made-up projects (2026-12-23, SPEC §12.6), but off: the owner picks the synced folder and the password ([runbook](runbook.md), five steps). Then: one restore test with the real data, repeated every few months. Not in the backup: `data/collected/`.
-- **Stored Yahoo files: delete or keep?** Yahoo's terms, as we read them, forbid building a database; the source was removed on 2026-12-23, the files are still there (list in the [backlog](ideas_backlog.md), "Yahoo's data").
+- **Remaining Yahoo files: delete in January 2027** (decided 2026-12-23, the owner left it to Claude). 108 files in `data/odd_ideas` stay until the `muni_new_year` trade has ended, because both passed studies rest on them; then they are deleted. Nothing new is downloaded from Yahoo ([backlog](ideas_backlog.md), "Yahoo's data").
 - **Ask the French data library** whether its terms allow use in developing trading models. They name academic use and don't mention trading; until there is an answer, nothing new is downloaded.
-- **Shorting.** Market-neutral versions (the reversal at volatility peaks, pairs) need it; it is off in this account. Alpaca asks for at least $2,000 of equity and whole shares, so it can't start with $1,000. Shorting on bad news was rejected on 2026-12-22 (see the [backlog](ideas_backlog.md)).
+- **Shorting stays off** (2026-12-23). Market-neutral versions (pairs, for example) need it. The reversal at volatility peaks was closed on 2026-12-23 without a run: too few cases, and it loses when volatility jumps. Alpaca asks for at least $2,000 of equity and whole shares, so it can't start with $1,000. Shorting on bad news was rejected on 2026-12-22 (see the [backlog](ideas_backlog.md)).
 
 **Aggressive track** (same rules, its own $1,000 paper account if anything passes): open is news-catalyst gappers in small caps, with a drawdown and worst-day
 limit reported alongside. Tried and failed: concentrated gap-ups, earnings mornings, QQQ momentum and breakouts at three times, selling fear, midday crashes, short trends in bitcoin and ether.

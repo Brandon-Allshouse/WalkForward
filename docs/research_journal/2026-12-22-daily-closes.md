@@ -32,4 +32,4 @@ changed data for them.
 **Also found, not corrected:** dividends missing from the vendor's list. Against Yahoo, 31 of 3,389 dividends of the core ETFs and 85 large stocks are missing: 17 of
 RTX (filed under its old ticker, known), 11 before 2016-09, and three more. Inside the usual test years, RTX aside: SPY 2018-06-15 ($1.25, about 46 bps once, so SPY's return is slightly understated) and SBUX 2018-11-14.
 
-Script: `scripts/2026-12-22-daily-close-fixes.py` (`collect`, 2,900 calls; `build`).
+Script: `scripts/2026-12-22-daily-close-fixes.py` (`collect`, 2,900 calls; `build`). *Added 2026-12-23:* `build` can't be repeated: its Yahoo source was removed and the stored Yahoo prices were deleted. The corrections stay.

@@ -1800,7 +1800,7 @@ The services and the agent's image were rebuilt; `uv sync` and `uv run wf agent 
 - **Main tests must also beat always holding the same positions** (`research/holding.py`; "Main tests and one promotion look" above, SPEC §7.2).
 - **The kill switch stays on** when a single sleeve is resumed (own section below).
 - **Encrypted backups,** off until the owner sets them up (own section below). Until then the missing backup outside this computer stays a known gap.
-- **Yahoo and FRED are gone** as data sources: their terms, as we read them, forbid our use. There is no daily fallback source any more. The files already stored wait for the owner's decision (roadmap, "Needs a human decision").
+- **Yahoo and FRED are gone** as data sources: their terms, as we read them, forbid our use. There is no daily fallback source any more. Part of the stored Yahoo files was deleted later that day; other files from Yahoo, FRED and Cboe are still stored (backlog, "Data and engineering, open").
 - **Light health check:** Docker's check every minute reads one small file instead of starting the whole program, about 0.4 s instead of 8. A heartbeat more than 60 seconds in the future counts as unhealthy.
 - **Long jobs beat too** (`JobBeat` in `monitoring/heartbeat.py`; built 2026-12-23): on progress only, so a hung job still shows. `paper eod` by hand no longer writes the runner's heartbeat, which made a stopped runner look alive. Docker marks a service unhealthy after three failed checks, about five minutes without a beat.
   The collector's evening job took 1,138 to 1,268 s. On 2026-12-22 at most the last 6 s went into the market snapshot; the minute bars were already there (the runner had fetched them at 16:31). The rest was mostly opening some 57,000 small files of recorded quotes and bars, which ended when recording was switched off. The next evening job, Wed 2026-12-23, should take seconds.
@@ -1813,7 +1813,7 @@ The services and the agent's image were rebuilt; `uv sync` and `uv run wf agent 
 - **The retrainer has a heartbeat too** (built 2026-12-23): before, a hung job there was seen by nobody. It beats every minute, and during a job after each request, file, company, symbol or training window. Docker's check and the dashboard show it. The daily review (17:30 ET) warns if the last beat is more than 15 minutes old, so a job that hangs in the evening or at night shows in Docker after about five minutes but is reported only at the next review.
   A job's beats stop after `retrain.job_minutes` (snapshot and refresh 2 hours, retraining 12). Nothing restarts or stops a job because of its heartbeat. The retrainer's fresh beat now also keeps programs on Windows from downloading into the shared data folder. After a sleep, the review waits up to 90 seconds for its first new beat.
 - **Four studies run and closed:** the volatility gate on the corrected list, insider purchases at real quotes, the day's losers in the last half hour, and dealer gamma. Numbers: "Research log" above. A fifth, `2026-12-23-insider-forward`, was closed unread because the insider check said stop.
-- **Three kinds of ideas looked at for the first time** (backlog): company accounts (quality, value, profitability) and weather forecasts for natural gas are closed by reading. SPACs below their trust value are not recommended for live money: about $20 a year on $1,000. One check on past prices is left; its rule is being written before any past price is read.
+- **Three kinds of ideas looked at for the first time** (backlog): company accounts (quality, value, profitability) and weather forecasts for natural gas are closed by reading. SPACs below their trust value are not recommended for live money: about $20 a year on $1,000. One check on past prices is left, as a draft on hold ("The day of 2026-12-23" below).
 
 ## Encrypted backups (2026-12-23, night): built, off until the owner sets them up
 
@@ -1839,7 +1839,7 @@ SPEC §12.6; set-up and restore: [`runbook.md`](runbook.md); code: `walkforward/
 - **Not verified:** that Alpaca refuses a used order id also after that order was filled. The protection against a double sale relies on it if the first request arrives late. The new behaviour was tested only against simulated brokers, not at Alpaca.
 
 
-## Paper fills against the simulation (2026-12-23, night): built, not deployed
+## Paper fills against the simulation (2026-12-23, night): deployed 05:28 ET with PR #48
 
 - **Costs can't be lowered by paper fills any more.** The broker simulates them. Checked on a copy of the order databases with the old code: at 200 marketable fills (81 on 2026-12-22) a month's last evening job, or `wf costs calibrate` at any time, would have written `data/costs/calibrated.yaml`. For the 14 ETFs of `orb_probe` the 81 fills so far give 0.7 to 1.9 bps a side instead of 4 (SPY 1.23), in every backtest, replay and strategy shadow: 170 of 172 strategy configs, those with cost tables by liquidity too. The labels of the models use the flat 4 bps and would not have changed. No such file exists.
 - **Now:** the fills are compared monthly, with an alert where they are worse than the model. A cost table counts only with `source: sip_quotes` or `live_fills` and `approved_by`; nothing in the code writes one (SPEC §3.3). A mistake in an approved table stops the program (changed in the next section). An ignored table is reported when the runner starts.
@@ -1847,9 +1847,9 @@ SPEC §12.6; set-up and restore: [`runbook.md`](runbook.md); code: `walkforward/
 - **Stops:** the daily summary measured `orb_probe`'s stop exits from the decision price, so the market's way to the stop counted as slippage. They count from the stop price now, as in the cost report.
 - **Equity:** the paper account was valued at 16:30 at after-hours prices, its replay at the close. The comparison now uses the official close and shows the broker's figure beside it (SPEC §8.2). Old rows are not rewritten, so the gap can jump once on the first new evening. The loss limit, risk checks and promotion gates still use the broker's figure.
 
-## A broken cost table and the emergency commands (2026-12-23, night): merged after PR #48, not deployed yet
+## A broken cost table and the emergency commands (2026-12-23, night): merged with PR #49, not deployed yet
 
-Commits 069642b, 03d99f9 and 3b87cfe on `research/night-1223f`, not part of PR #48. They change protected live code; nothing changes while no cost table exists. The running services get it with the next deployment. Rules: SPEC §3.3; what to do: [`runbook.md`](runbook.md), `cost table broken`.
+Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change protected live code; nothing changes while no cost table exists. The running services get it with the next deployment. Rules: SPEC §3.3; what to do: [`runbook.md`](runbook.md), `cost table broken`.
 
 - **Why:** a mistake in an approved cost table stopped every command that loads the settings, `paper halt` and `paper flatten` too.
 - **Now** the emergency commands, `paper check`, `health`, the collector, the backups and the data refresh go on without the table. Commands that count with costs still stop.
@@ -1860,3 +1860,14 @@ Commits 069642b, 03d99f9 and 3b87cfe on `research/night-1223f`, not part of PR #
   - Sleeves that rotate sell without buying and drift into cash.
   - No challenger is judged or promoted; the champion can still be demoted. The retrainer trains nothing.
   - After the file is corrected or moved away, the runner and the retrainer must be restarted.
+
+## The day of 2026-12-23
+
+- **PR #49 merged at 05:53 ET** (678defc), by the coordinating agent with the administrator override; all six checks green, no person reviewed it. It is not deployed: the services run a564773 since 05:28 ET. The permission to commit and merge for one night has ended.
+- **Market open:** no alerts at 09:20 and 09:45 ET, all four sleeves ready.
+- **Decided at about 11:00 ET** by the coordinating agent, after the owner said "do what you think is best":
+  - *Part of Yahoo's stored data is deleted; 108 files in `data/odd_ideas` stay until the `muni_new_year` trade has ended in January 2027.* The closed option studies, the script of the weak-close funds and the daily-close confirmation can't be run again from stored files; their results stay (list: backlog, "Yahoo's data").
+  - *Option quotes from DoltHub* may be used for rough checks only, never as the basis of a pass, because their source isn't stated.
+  - *The rule that main tests must beat always holding the same positions stays* (SPEC §7.2).
+- **Shorting stays off.** One idea was looked at and closed without a run: a long-short reversal only in market panics. There are at most 86 separate holds, so even a gain of about 77 to 152 bps a hold after costs would reach t 2.5 only half the time, and about 3 to 40 can be expected. It is no cover against a falling market either (backlog).
+- **SPACs** are the only new idea still open. The draft study is on the branch `research/spac-study`, not merged, on hold until 2027-01-01. No past quote has been fetched.
