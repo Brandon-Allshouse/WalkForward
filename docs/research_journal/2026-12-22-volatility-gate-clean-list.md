@@ -75,7 +75,7 @@ If this entry is changed between 1x and 2x, commit it and run `prove` again.
 
 ## Results (2026-12-23, 30 runs at 1x, all at commit b9b195e)
 
-**The shadow goes.** With the gate the champion's Sharpe was 0.09 higher on average, not 0.15, and at 10 of 15 start dates, not 12. The three conditions that 1x can settle all fail. So 2x was not run, as fixed above.
+**The shadow doesn't earn its place: it is the first to go when another one needs it, and runs until then.** With the gate the champion's Sharpe was 0.09 higher on average, not 0.15, and at 10 of 15 start dates, not 12. The three conditions that 1x can settle all fail. So 2x was not run, as fixed above.
 
 | Condition | Needed | Found | |
 |---|---|---|---|
@@ -124,7 +124,7 @@ The rules above ask for the cause if the reference is more than 0.10 away. It is
 | all later ones (corrected data) | 0.56 |
 | all | 0.59 |
 
-- *One window does most of it.* The new book earned 34.7 points more (sum of daily returns). 22.6 of them come from the window that starts in May 2022, where other pairs were chosen. That is mostly luck of the selection, not a better strategy.
+- *One window does most of it.* The new book earned 34.7 points more (sum of daily returns). 22.6 of them come from the window that starts in May 2022, where other pairs were chosen. That is mostly luck of the selection, not a better strategy: 34 of the 52 changed choices are in the first three windows (the longer warm-up), only 18 in the 210 later ones, 6 of them in this one. This window alone lifts the old book from 0.43 to 0.53, and without it the new book has 0.49 (audit). So 0.59 is not an improvement.
 - *Not separated:* how much the closing prices did and how much the endings.
 - The four Sharpes and the points were computed a second time from the stored runs for this entry, with the same result. The count of 52 choices is from the first check only.
 

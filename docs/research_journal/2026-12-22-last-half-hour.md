@@ -158,7 +158,7 @@ python $S study
 | Ten worst | 3.2 | 2.4 | 1.5 | 3.6 | 4.0 | 0.3 | 3.8 | 1.1 | -8.6 | -3.4 | 21.2 |
 | Two worst | 3.2 | 4.5 | 5.7 | 5.8 | 4.3 | 1.2 | 6.7 | 2.7 | -21.6 | -13.6 | 20.2 |
 
-**Nothing can be picked from 2024 to 2026.** For the ten worst, 2024 lost clearly (t -3.9), 2025 lost a little (t -0.9), and the first half of 2026 gained clearly (t 3.3). These three t values were worked out afterwards.
+**Nothing can be picked from 2024 to 2026.** For the ten worst, 2024 lost clearly (t -3.9), 2025 lost a little (t -0.8), and the first half of 2026 gained clearly (t 3.2; Newey-West with the study's 10 lags). These three t values were worked out afterwards.
 - Trading the opposite would have looked right after 2024 and 2025, and wrong in 2026. Trading the rule now because of 2026 would be the same mistake.
 - 2026 is 116 sessions, one of eleven periods, seen after the fact. Without it the ten worst earned 0.7 bps before costs over the other ten.
 - No reason for the swings was named beforehand, and rule 0 rules out looking for a filter.

@@ -199,7 +199,7 @@ which small accounts usually aren't paid; without it $1.20 (t 1.93) against $11.
 
 Stocks that company insiders buy jump at the next open and give nothing more over five sessions; a small rise between that
 open and the close (+27 bps over SPY before costs) was the lead. At real quotes it is closed: bought at 09:31, the shares gained 31.7 bps before costs
-and paid 28.3, which leaves 1.1 more than SPY. Buyback announcements fail: the stock jumps on the day (+1.4%) and nothing follows.
+and paid 28.3, which leaves 3.4, only 1.1 more than SPY in the same minutes. Buyback announcements fail: the stock jumps on the day (+1.4%) and nothing follows.
 The ten worst large stocks of the day, bought for the last half hour, rose by 1.6 bps and cost 5.8. Still waiting: overnight gaps with and without a company filing, on hold until 2027-01-01.
 
 SPY over the night before the monthly option settlement, a published effect, failed: nothing is left since 2022 (-3.4 bps a night after costs), and QQQ and IWM fail too. In 2003-2021, the years of the paper, it earned +14.6.

@@ -111,7 +111,23 @@ In the main checkout, on the Windows host, in this order:
 
 ## Coverage
 
-*Not filled in yet: the table that `build` prints goes here, before `study` runs.*
+From `build`, 2026-12-23, 04:17 ET; no return computed.
+
+Rule that decides which days count: SPY sign, QQQ sign, IWM sign. In each cell: days with a chain / gamma below zero / counted.
+
+| Year | Full sessions | SPY | QQQ | IWM |
+|---|---|---|---|---|
+| 2016 | 250 | 250 / 128 / 128 | 249 / 153 / 153 | 250 / 246 / 246 |
+| 2017 | 249 | 249 / 84 / 84 | 249 / 150 / 150 | 249 / 232 / 232 |
+| 2018 | 248 | 247 / 139 / 139 | 247 / 215 / 215 | 247 / 219 / 219 |
+| 2019 | 249 | 248 / 97 / 97 | 248 / 113 / 113 | 247 / 180 / 180 |
+| 2020 | 251 | 250 / 104 / 104 | 250 / 148 / 148 | 250 / 180 / 180 |
+| 2021 | 251 | 251 / 79 / 79 | 250 / 161 / 161 | 249 / 210 / 210 |
+| 2022 | 250 | 250 / 221 / 221 | 250 / 228 / 228 | 250 / 250 / 250 |
+| 2023 | 248 | 248 / 176 / 176 | 248 / 126 / 126 | 248 / 195 / 195 |
+| 2024 | 249 | 249 / 118 / 118 | 249 / 99 / 99 | 248 / 167 / 167 |
+| 2025 | 247 | 237 / 150 / 150 | 238 / 106 / 106 | 238 / 192 / 192 |
+| All | 2,492 | 2,479 / 1,296 / 1,296 | 2,478 / 1,499 / 1,499 | 2,476 / 2,071 / 2,071 |
 
 ## Results
 
