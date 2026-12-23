@@ -445,7 +445,10 @@ def test_backup_paths_stay_inside_the_repo() -> None:
 def test_the_backup_in_the_shipped_files() -> None:
     """Off unless .env says so; only the retrainer and the command line get the folder, and never .env itself."""
     root = Path(__file__).resolve().parents[1]
-    services = yaml.safe_load((root / "docker-compose.yml").read_text(encoding="utf-8"))["services"]
+    compose = root / "docker-compose.yml"
+    if not compose.exists():  # inside the image
+        pytest.skip("no docker-compose.yml")
+    services = yaml.safe_load(compose.read_text(encoding="utf-8"))["services"]
     folder = "${BACKUP_DIR:-backup-off}:/backup"
     has = {name for name, s in services.items() if folder in s.get("volumes", [])}
     assert has == {"cli", "retrainer"}
