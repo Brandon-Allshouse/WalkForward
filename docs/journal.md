@@ -50,7 +50,7 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 | Within the day | | `relative-gaps` | `opening-gaps`, `intraday-momentum`, `big-move-close`, `tug-of-war`, `intraday-aggressive`, `nasdaq-breakout`, `breakout-follow-up`, `six-intraday-ideas`, `first-half-hour`, `lead-lag`, `insider-real-costs`, `last-half-hour` | | `stocks-in-play`, `insider-same-day`, `insider-forward`, `filing-gaps` |
 | Overnight | | | `overnight-persistence`, `bitcoin-etf-nights` | | |
 | Funds, daily or weekly | | `yesterdays-losers`, `losers-in-the-auction` | `frequent-etf-rules`, `weak-close-etfs` | | |
-| Stocks over days, events | | | `insider-purchases` (its lead was closed by `insider-real-costs`), `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | | |
+| Stocks over days, events | | | `insider-purchases` (its lead was closed by `insider-real-costs`), `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | `spac-trust-value` | |
 | Calendar, flows, timing | `month-end-abroad` (not confirmed since 2016), `forced-sellers` | `seven-flow-ideas`, `flow-follow-ups`, `weekly-market-timing` (only lowers risk) | `month-end-rebalancing`, `month-end-tradable`, `calendar-effects`, `ten-odd-ideas`, `combined-effects`, `diversified-core`, `crypto-trend`, `expiry-morning` | | |
 | Options | | `options-second-batch` (hedged skew, weak, before costs) | `options`, `options-strategies`, `options-to-expiry`, `options-third-batch`, `weekend-spread-to-expiry`, `hedged-skew-longer`, `dealer-gamma` | | `options-term-structure` |
 | Combinations | | | `weak-lead-portfolio` | | |
@@ -59,7 +59,9 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 ### Every study
 
-**Waiting or running** (rules written, no result yet). Only one is left, a fixed reading of later days in January 2028.
+**Waiting or running** (rules written, no result yet). Two: a study of SPACs that waits for its audit, and a fixed reading of later days in January 2028.
+- 2026-12-23 [do SPAC shares reach their trust value before the right to redeem ends?](research_journal/2026-12-23-spac-trust-value.md): votes and payouts of SPACs from 2016 to June 2026, read from SEC
+  filings. Main measure: the median sale on the last covered session, against the trust value known then (stop line 0.3%). A trade of up to five sessions is judged too. Exploration, no points. Events are collected; quotes only after the audit and the commit.
 - 2026-12-23 [do the two model shadows still rank stocks?](research_journal/2026-12-23-model-shadows-reading.md): one reading of the 15- and 30-minute shadows' ranking before costs, over the 252 sessions from
   2026-12-24, one look on 2028-01-10. Bar: t of at least 2.0 each, one value a day. No claim about money, no promotion; the daily figures on the dashboard are not evidence.
 

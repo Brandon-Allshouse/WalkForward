@@ -32,7 +32,7 @@
   The budget is notional, it runs on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high.
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.356 since 2026-12-22),
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
-- Written, not run yet: only one reading of the two model shadows, on 2028-01-10 (`docs/journal.md`, "Waiting"). Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
+- Written, not run yet: SPAC shares against their trust value before the right to redeem ends (2026-12-23-spac-trust-value, waits for its audit), and one reading of the two model shadows, on 2028-01-10 (`docs/journal.md`, "Waiting"). Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
 - Open question: what our own orders cost (paper fills can't tell, they are simulated and since 2026-12-23 never change a cost; `wf costs calibrate` only compares them, from 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
   `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
 - News dataset (2026-12-20): `wf news fetch|status`, `data/news/` (point-in-time by `created_at`,
