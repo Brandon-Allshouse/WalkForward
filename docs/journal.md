@@ -10,7 +10,7 @@ what works, waits and failed. Results are after costs unless marked gross, and e
 `python -m walkforward.docs_check` finds studies missing here.
 
 **Commit before running** (since 2026-12-22): a study's entry, with its rules, and its script are committed before the study runs, so git can show that the rules came first. Earlier entries mostly can't show it: for 22 studies of 2026-12-22
-the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. The one waiting study meets the rule: `model-shadows-reading` was committed in 39be4ef (made stricter in c866a58, its chances corrected in 41882a8), before its first counted day. `filing-gaps` was committed in 70a1014 and the cost-only check that closed it in 57a128d. Already run, and committed before their runs: `expiry-morning` (43114ff), `ml-small-caps` (1689f20), `dealer-gamma` (a94f17c, its coverage before any return in 34c526b), `insider-real-costs` and `volatility-gate-clean-list` (b9b195e) and `last-half-hour` (70a1014, with a dated amendment in b9b195e and its data coverage, before any return, in 0585e5e). `insider-forward` was committed in 210cee8 (tightened in b428393) before the check that closed it.
+the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. Two studies are waiting. `spac-trust-value` is committed with this change, before any price was fetched. `model-shadows-reading` was committed in 39be4ef (made stricter in c866a58, its chances corrected in 41882a8), before its first counted day. `filing-gaps` was committed in 70a1014 and the cost-only check that closed it in 57a128d. Already run, and committed before their runs: `expiry-morning` (43114ff), `ml-small-caps` (1689f20), `dealer-gamma` (a94f17c, its coverage before any return in 34c526b), `insider-real-costs` and `volatility-gate-clean-list` (b9b195e) and `last-half-hour` (70a1014, with a dated amendment in b9b195e and its data coverage, before any return, in 0585e5e). `insider-forward` was committed in 210cee8 (tightened in b428393) before the check that closed it.
 
 **Declare the main test** (SPEC §7.2; possible from 2027-01-01). A study that wants a *research pass* holds exactly one block like this in its entry. Everything else in a study is exploration and can at most be a lead.
 
@@ -50,7 +50,7 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 | Within the day | | `relative-gaps` | `opening-gaps`, `intraday-momentum`, `big-move-close`, `tug-of-war`, `intraday-aggressive`, `nasdaq-breakout`, `breakout-follow-up`, `six-intraday-ideas`, `first-half-hour`, `lead-lag`, `insider-real-costs`, `last-half-hour` | | `stocks-in-play`, `insider-same-day`, `insider-forward`, `filing-gaps` |
 | Overnight | | | `overnight-persistence`, `bitcoin-etf-nights` | | |
 | Funds, daily or weekly | | `yesterdays-losers`, `losers-in-the-auction` | `frequent-etf-rules`, `weak-close-etfs` | | |
-| Stocks over days, events | | | `insider-purchases` (its lead was closed by `insider-real-costs`), `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | | |
+| Stocks over days, events | | | `insider-purchases` (its lead was closed by `insider-real-costs`), `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | `spac-trust-value` | |
 | Calendar, flows, timing | `month-end-abroad` (not confirmed since 2016), `forced-sellers` | `seven-flow-ideas`, `flow-follow-ups`, `weekly-market-timing` (only lowers risk) | `month-end-rebalancing`, `month-end-tradable`, `calendar-effects`, `ten-odd-ideas`, `combined-effects`, `diversified-core`, `crypto-trend`, `expiry-morning` | | |
 | Options | | `options-second-batch` (hedged skew, weak, before costs) | `options`, `options-strategies`, `options-to-expiry`, `options-third-batch`, `weekend-spread-to-expiry`, `hedged-skew-longer`, `dealer-gamma` | | `options-term-structure` |
 | Combinations | | | `weak-lead-portfolio` | | |
@@ -59,7 +59,9 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 ### Every study
 
-**Waiting or running** (rules written, no result yet). Only one is left, a fixed reading of later days in January 2028.
+**Waiting or running** (rules written, no result yet). Two: a study of SPACs, on hold until 2027-01-01, and a fixed reading of later days in January 2028.
+- 2026-12-23 [do SPAC shares reach their trust value before the right to redeem ends?](research_journal/2026-12-23-spac-trust-value.md): votes and payouts of SPACs from 2016 to June 2026, read from SEC
+  filings. Main measure: the median sale on the last covered session, against the trust value known then, for shares that stood at least 0.5% below it at the purchase (stop line 0.3%). A trade of up to five sessions is judged too. Exploration, no points. Events are collected and its rules corrected after an audit, before any price. On hold until 2027-01-01.
 - 2026-12-23 [do the two model shadows still rank stocks?](research_journal/2026-12-23-model-shadows-reading.md): one reading of the 15- and 30-minute shadows' ranking before costs, over the 252 sessions from
   2026-12-24, one look on 2028-01-10. Bar: t of at least 2.0 each, one value a day. No claim about money, no promotion; the daily figures on the dashboard are not evidence.
 

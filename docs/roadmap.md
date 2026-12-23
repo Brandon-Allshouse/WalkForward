@@ -8,7 +8,7 @@ Every idea runs under the same rules (SPEC §2): hypothesis and falsification ru
 costs, no holdout, every run in the registry, a journal entry even when it fails.
 
 **Not provable so far:** for 22 studies of 2026-12-22, both passes below included, the first trial was logged 3 to 107 seconds after the time stated for the written rules, and no entry was in git before its results.
-That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; the study under "Waiting" is (`2026-12-23-model-shadows-reading` in 39be4ef, c866a58 and 41882a8, before its first counted day), and so were `2026-12-22-expiry-morning` (43114ff), `2026-12-23-ml-small-caps` (1689f20), `2026-12-23-dealer-gamma` (a94f17c), `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` (b9b195e) and `2026-12-22-last-half-hour` (70a1014, dated amendment in b9b195e).
+That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; both studies under "Waiting" are (`2026-12-23-model-shadows-reading` in 39be4ef, c866a58 and 41882a8, before its first counted day; `2026-12-23-spac-trust-value` with the change that adds it, before any price was fetched), and so were `2026-12-22-expiry-morning` (43114ff), `2026-12-23-ml-small-caps` (1689f20), `2026-12-23-dealer-gamma` (a94f17c), `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` (b9b195e) and `2026-12-22-last-half-hour` (70a1014, dated amendment in b9b195e).
 
 **Count (2026-12-23): 75 finished studies**, 69 of them ideas put to a test and 6 measurements or corrections (marked "measured" below).
 *Definition:* one file in `docs/research_journal/` is one study, however many rules it holds, and it is finished once its results are
@@ -44,6 +44,7 @@ Weak leads, none significant enough to trade:
 
 | Study | Note |
 |---|---|
+| Do SPAC shares reach their trust value before the right to redeem ends? (`2026-12-23-spac-trust-value`) | Exploration, no points. On hold until 2027-01-01: audited and corrected before any price was seen; first it is decided whether its sample serves a main test. The quotes take about two hours at 50 calls a minute. Stopped if the median sale of the shares bought at a discount is more than 0.3% below the trust value |
 | Do the two model shadows still rank stocks? (`2026-12-23-model-shadows-reading`) | One reading on 2028-01-10 of the 252 sessions from 2026-12-24, ranking before costs only. No claim about money, no promotion |
 
 ## Running (paper and forward data, no real money)
@@ -73,7 +74,7 @@ Weak leads, none significant enough to trade:
    nothing is close: the hedged skew (leads above) is weak even before costs.
 3. **January's points for main tests: no candidate is left.** Both checks said stop on 2026-12-23, insiders and filing gaps (29.9 bps a round trip, 15 allowed; `2026-12-22-filing-gaps`). The points stay unspent: nothing is tested just to use them.
    A new idea needs an entry of its own, with its chance at measured costs and a sample nobody has looked at. On the costs and gains assumed there, no known effect has more than a 10% chance ([`ideas_backlog.md`](ideas_backlog.md), "Which known effect deserves a main test").
-   Under "Waiting" only `model-shadows-reading` is left, with its fixed day in January 2028.
+   Under "Waiting" are `spac-trust-value` (on hold until 2027-01-01) and `model-shadows-reading`, with its fixed day in January 2028.
 4. **Costs of volatile large caps.** The intraday table prices a random large cap (7.3 bps a round trip); the stocks the 30-minute model picked cost 9.8.
    The next intraday study needs a volatility column, or real quotes at its own trades.
 5. **An opening multiplier per tier** in the cost table (1.0 for $100M a day and up, only for auction orders; `2026-12-22-opening-auction-cost`). Today's
@@ -86,7 +87,7 @@ Weak leads, none significant enough to trade:
    **What to spend points on** (a calculation of 2026-12-22, no returns looked at): no present lead deserves a main test in 2027. The filing gaps, then on hold, are closed too since 2026-12-23. With estimates shrunk for luck, none has more than a few percent chance of passing within five years.
    One fixed combination of the leads is at best twice as good and still useless in that time: an 80% chance takes 54 to 92 years. The municipal New Year trade has 19 dates and needs 30, so no verdict before 2037.
    So for new ideas: set part of the data aside *before* looking at it. For mid and small caps that is decided: half of the companies are kept for main tests (the company reserve, SPEC §9.4; in force since 2026-12-23). Always pay 10 points as long as points aren't scarce, and never spend them just to use them up.
-10. **SPACs below their trust value:** the only new idea still open, not a lead yet. A draft study asks whether the price reaches the trust value before the right to redeem ends (branch `research/spac-study`, not merged). On hold until 2027-01-01; no past quote has been fetched. Reasons and doubts: [`ideas_backlog.md`](ideas_backlog.md), "SPACs below trust value".
+10. **SPACs below their trust value:** the only new idea still open, not a lead yet. A draft study asks whether the price reaches the trust value before the right to redeem ends (`2026-12-23-spac-trust-value`). On hold until 2027-01-01; no past quote has been fetched. Reasons and doubts: [`ideas_backlog.md`](ideas_backlog.md), "SPACs below trust value".
 
 Why it is hard, and what follows for new ideas:
 - **Large caps and ETFs are the most efficient corner of the market.** Mid and small caps should be easier, and a $1,000 account has no capacity limit, but
