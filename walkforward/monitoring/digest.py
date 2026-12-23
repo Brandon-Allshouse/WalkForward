@@ -133,10 +133,11 @@ class WeeklyDigest:
         fills = load_fills(self.paper.state_dir)
         out = ["", "## Costs from our own fills", ""]
         calibrated = len(self.system.costs.half_spread_by_symbol)
-        model = f"calibrated for {calibrated} symbols" if calibrated else "defaults"
+        model = f"own costs for {calibrated} symbols" if calibrated else "defaults"
         default = self.system.costs.half_spread_bps
         out.append(
-            f"- Cost model: {model} ({default:g} bps per side elsewhere); a fit needs {cc.min_fills} fills."
+            f"- Cost model: {model} ({default:g} bps per side elsewhere); "
+            f"the comparison with paper fills needs {cc.min_fills}."
         )
         if fills.empty:
             return [*out, "- No fills yet."]

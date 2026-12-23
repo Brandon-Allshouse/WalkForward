@@ -15,13 +15,15 @@ import typer
 
 from walkforward.config import SystemConfig, load_system_config
 from walkforward.costs.breakeven import breakeven
-from walkforward.costs.service import calibrate_now, summarize_recent, write_report
+from walkforward.costs.calibration import worse_than_model
+from walkforward.costs.service import compare_now, summarize_recent, write_report
 from walkforward.data.calendar import MarketCalendar
 from walkforward.models.forward import label_cost
 from walkforward.models.registry import ModelConfig
 
 costs_app = typer.Typer(
-    help="Costs from our own quotes and fills: spreads, report, calibration.", no_args_is_help=True
+    help="Costs from our own quotes and fills: spreads, report, comparison.",
+    no_args_is_help=True,
 )
 
 MODELS_DIR = Path("experiments/models")
@@ -65,23 +67,23 @@ def report_cmd() -> None:
 
 @costs_app.command("calibrate")
 def calibrate_cmd() -> None:
-    """Fit per-symbol costs to paper fills (needs cost_calibration.min_fills) and save them."""
+    """Compare paper fills with the cost model. It changes nothing: the broker simulates paper fills."""
     system = _system()
     today = _today()
     summarize_recent(system, _calendar(), _now(), 7)
-    result = calibrate_now(system, today)
+    result = compare_now(system, today)
     path = write_report(system, today, result)
     if result is None:
         typer.echo(
-            f"not enough marketable fills yet (need {system.cost_calibration.min_fills}): defaults stay. "
-            f"Report: {path}"
+            f"not enough marketable fills yet (need {system.cost_calibration.min_fills}). Report: {path}"
         )
         return
     typer.echo(
-        f"calibrated {result.version}: {len(result.half_spread_by_symbol)} symbols "
-        f"from {result.fills} fills, "
-        f"pooled {result.pooled_bps:+.2f} bps per side -> {system.costs.calibration_file}. Report: {path}"
+        f"{result.fills} fills of {len(result.cost_by_symbol)} symbols cost "
+        f"{result.pooled_bps:+.2f} bps per side. Nothing was changed. Report: {path}"
     )
+    for line in worse_than_model(result, system.costs):
+        typer.echo(f"worse than the model: {line}")
 
 
 @costs_app.command("breakeven")

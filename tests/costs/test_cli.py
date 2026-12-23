@@ -80,10 +80,9 @@ def test_report_and_calibrate(env) -> None:  # type: ignore[no-untyped-def]
     system = setup(min_fills=2)
     result = runner.invoke(app, ["costs", "calibrate"])
     assert result.exit_code == 0, result.output
-    assert "calibrated" in result.output
-    assert "2 symbols from 3 fills" in result.output
-    assert system.costs.calibration_file is not None
-    assert system.costs.calibration_file.exists()
+    assert "3 fills of 2 symbols" in result.output
+    assert "Nothing was changed" in result.output
+    assert not system.costs.calibration_file.exists()  # simulated fills never set a cost
 
 
 def test_breakeven(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]

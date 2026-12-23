@@ -419,3 +419,20 @@ def test_a_missing_or_impossible_fill_time_is_ours(
     m.apply(_view(m, cid, 10, 100.0, filled_at=filled_at, updated_at=T0 + timedelta(minutes=1)))
     assert [f.at for f in m.fills()] == [clock[0]]
     m.close()
+
+
+def test_a_stops_slippage_counts_from_the_stop_price(tmp_path: Path, broker: SimLiveBroker) -> None:
+    """Placed at 105, triggered at 100, filled at 99.9: the 10 bps are the cost, not the move from 105."""
+    m = OrderManager(tmp_path / "oms.sqlite", broker, sleeve="s", strategy_version="v1", now=lambda: T0)
+    stop = replace(
+        intent("A"), side=Side.SELL, kind=LiveOrderKind.STOP, limit_price=None, stop_price=100.0,
+        decision_price=105.0,
+    )  # fmt: skip
+    for order, price in ((stop, 99.9), (replace(intent("B"), decision_price=100.0), 100.1)):
+        o = m.submit(order)
+        broker.fill(o.client_order_id, 10, price)
+    m.sync()
+    sold, bought = m.fills()
+    assert sold.decision_price == 105.0  # what was recorded stays
+    assert sold.slippage_bps == pytest.approx(10.0)
+    assert bought.slippage_bps == pytest.approx(10.0)

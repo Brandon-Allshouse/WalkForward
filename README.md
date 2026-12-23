@@ -599,7 +599,7 @@ auction. They load no minute bars for the names. Live, this would need closing-a
 
 ```bash
 docker compose run --rm cli costs report      # slippage of every paper fill, quoted spreads by symbol
-docker compose run --rm cli costs calibrate   # fit per-symbol costs (once 200 marketable fills exist); backtests use them from then on
+docker compose run --rm cli costs calibrate   # compare paper fills with the cost model (from 200 marketable fills); changes no cost
 wf evaluate --candidate <run_id> # one look at the holdout: pass/fail + a few numbers
 ```
 
@@ -752,7 +752,7 @@ walkforward/        the package (the `wf` command line is walkforward/cli.py)
   models/           ridge/logistic/LightGBM, training, forward (shadow) runs, retraining
   research/         runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, evaluator,
                     intraday entries, phase averages, intraday costs, spread estimates, trade-state diagnostic
-  costs/            fills, quoted spreads, cost calibration, break-even
+  costs/            fills, quoted spreads, comparison with the cost model, break-even
   live/             paper trading: orders, risk, reconciliation, runner, scheduler, shadows, promotion
   monitoring/       alerts, heartbeat, daily review, weekly digest, dashboard
   agent/            the research agent: data snapshot, launcher, settings, budget gate

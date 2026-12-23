@@ -34,7 +34,7 @@
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
 - Written, not run yet: overnight gaps with and without a filing (`docs/journal.md`, "Waiting"). **HOLD: `filing-gaps` must not run before 2027-01-01,** and its script refuses: its sample could still earn a research pass,
   and running it earlier uses it up. Insider purchases are closed since 2026-12-23, with their second sample unused. Plan: `docs/roadmap.md`, "Waiting".
-- Open question: what our own orders cost (`wf costs calibrate` at 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
+- Open question: what our own orders cost (paper fills can't tell, they are simulated and since 2026-12-23 never change a cost; `wf costs calibrate` only compares them, from 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
   `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
 - News dataset (2026-12-20): `wf news fetch|status`, `data/news/` (point-in-time by `created_at`,
   `NewsStore.read(as_of=...)`). Alpaca's news starts 2026-04-29 (nothing in 2016-2026-03), source fiscal.ai
@@ -1678,7 +1678,7 @@ Merged with PR #43. All services ran main 2630de6 from 20:49 to 22:26 ET, then c
 
 The first evening job with the new code is that of 2026-12-23. It has not been seen yet.
 
-- **Champion:** the slippage shown was mostly the overnight move. Against the open it paid +6.1 bps a side over 12 orders (standard error 14.5), so nothing is proven; that takes about 400 orders.
+- **Champion:** the slippage shown was mostly the overnight move. Against the open it paid +6.1 bps a side over 12 orders (standard error 14.5), so nothing is proven. Showing 2 bps a side would take about 630 orders at this spread of results; from only 12 orders that number is itself uncertain, plausibly 320 to 1,800.
 - **`orb_probe`:** +0.47 bps against the mid over 81 limit orders in 5 days, on liquid ETFs. Paper fills are simulated, so this is no reason to lower the costs in studies.
 - **Fault in the replay:** `orb_probe` was $1,303 ahead of its replay, mostly because of the replay itself. It took the minute volume of IEX, a small part of the market, for the whole market's. This had been fixed only for event runs.
   `overnight_shadow` was hardly affected (about $7). A search of a copy of the registry (318 runs) found no finished study affected.
@@ -1837,3 +1837,12 @@ SPEC §12.6; set-up and restore: [`runbook.md`](runbook.md); code: `walkforward/
 - `paper halt` now prints that 30-second rule. A `paper halt` also counts anew after a `STOP` file dated in the future. While a `STOP` file is there, the daily loss limit isn't checked, now also not at 09:45: it neither sells nor halts.
 - **No silent rest:** `flatten` looks at every position at the end. One without a working exit for its full size is named, with an alert and exit code 1. New exits also count orders placed on Alpaca's website. An exit that an error left unsent goes out when `flatten` is repeated in the same minute.
 - **Not verified:** that Alpaca refuses a used order id also after that order was filled. The protection against a double sale relies on it if the first request arrives late. The new behaviour was tested only against simulated brokers, not at Alpaca.
+
+
+## Paper fills against the simulation (2026-12-23, night): built, not deployed
+
+- **Costs can't be lowered by paper fills any more.** The broker simulates them. Checked on a copy of the order databases with the old code: at 200 marketable fills (81 on 2026-12-22) a month's last evening job, or `wf costs calibrate` at any time, would have written `data/costs/calibrated.yaml`. For the 14 ETFs of `orb_probe` that means 0.7 to 1.9 bps a side instead of 4 (SPY 1.23), in every backtest, replay and strategy shadow: 170 of 172 strategy configs, those with cost tables by liquidity too. The labels of the models use the flat 4 bps and would not have changed. No such file exists.
+- **Now:** the fills are compared monthly, with an alert where they are worse than the model. A cost table counts only with `source: sip_quotes` or `live_fills` and `approved_by`; nothing in the code writes one (SPEC §3.3). A mistake in an approved table stops the program; an ignored one is reported when the runner starts.
+- **The research agent uses no cost table:** it could write one into its own `data/` folder. Its image and its launcher say `WF_AUTHOR=agent`, and `data/costs/` is a protected path. The agent's image and `agent/settings.json` (`wf agent settings`) must be renewed for this.
+- **Stops:** the daily summary measured `orb_probe`'s stop exits from the decision price, so the market's way to the stop counted as slippage. They count from the stop price now, as in the cost report.
+- **Equity:** the paper account was valued at 16:30 at after-hours prices, its replay at the close. The comparison now uses the official close and shows the broker's figure beside it (SPEC §8.2). Old rows are not rewritten, so the gap can jump once on the first new evening. The loss limit, risk checks and promotion gates still use the broker's figure.

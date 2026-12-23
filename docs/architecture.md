@@ -10,7 +10,7 @@ Everything runs in Docker Compose on one host, from one image (`walkforward:prod
 
 | Service | Command | Does | Writes |
 |---|---|---|---|
-| `runner` | `wf paper` | Paper trading: every sleeve's decisions, orders, fills, reconciliation, end of day (up to 6 challengers scored, `paper.max_challengers`; promotion gates), daily review, weekly digest; on a month's last session the stock universe and the cost calibration | `data/live/`, `logs/`, `reports/review/`, `reports/costs/`, `data/research/context/`, `data/universe/`, `data/costs/` |
+| `runner` | `wf paper` | Paper trading: every sleeve's decisions, orders, fills, reconciliation, end of day (up to 6 challengers scored, `paper.max_challengers`; promotion gates), daily review, weekly digest; on a month's last session the stock universe and the comparison of paper fills with the cost model | `data/live/`, `logs/`, `reports/review/`, `reports/costs/`, `data/research/context/`, `data/universe/`, `data/costs/` |
 | `collector` | `wf collect` | Every evening the day's IEX minute bars and the market snapshot; recording live IEX bars and quotes is switched off (`live_data`) | `data/collected/`, `data/bars/` |
 | `retrainer` | `wf retrain --scheduled` | Monthly model retraining (first Saturday; skipped while the training window is unchanged); nightly refresh of news, earnings, asset flags, Treasury bill rates and sampled spreads (21:30, weekdays); the agent's nightly research snapshot (02:00); the merge of the agent's registry (at the start and every hour at minute 50, `agent/merge.py`); the encrypted backup (18:15, weekdays and Sunday; built, off until set up, [`runbook.md`](runbook.md)) | `experiments/`, `data/news/`, `data/earnings/`, `data/reference/`, `data/costs/spreads_sip/`, `data/research/` |
 | `agent` + `agent-proxy` | `wf agent run --scheduled` | The research sessions, Sunday, Monday, Wednesday and Thursday evenings (Claude Code, headless) behind an egress allowlist | a clone of the repo, branches and pull requests, its trials (`experiments/agent/`) |
@@ -64,7 +64,7 @@ experiments/agent/registry.db ◄── retrainer, hourly ──► experiments/
 | `walkforward/events` | The opening scan (`opening`, `scan`, `store`) and gaps relative to the market and the sector (`relative`) |
 | `walkforward/features`, `labels`, `models` | Feature families and store, causal daily regime signals (`regime_daily`), labels net of cost, training, forward shadows, retraining |
 | `walkforward/research` | Runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, holdout evaluator, intraday entries for daily signals (`intraday_entry`), phase averages (`phases`), day trades on a settled-cash account at costs by time of day (`intraday_costs`), spread measures from quotes (`spread_estimates`), the post-hoc trade-state diagnostic (`trade_state`) |
-| `walkforward/costs` | Fills, quoted spreads (`nbbo`: sampled full-market quotes; `quotes`: recorded IEX quotes), cost calibration, break-even |
+| `walkforward/costs` | Fills, quoted spreads (`nbbo`: sampled full-market quotes; `quotes`: recorded IEX quotes), comparison with the cost model, break-even |
 | `walkforward/live` | Paper trading: order manager (a state machine in SQLite), risk checks, reconciliation, runner, scheduler, shadows, promotion |
 | `walkforward/monitoring` | Alerts, heartbeat, daily review, weekly digest, the dashboard (`dashboard_data` reads what the pipelines write, `dashboard_research` reads the journal, the roadmap and the registry, `dashboard_charts` draws, `dashboard` lays out pages) |
 | `walkforward/agent` | The research agent's snapshot, its own repo clone, launcher, settings and budget gate |
@@ -107,7 +107,7 @@ experiments/agent/registry.db ◄── retrainer, hourly ──► experiments/
 - **The simulated copy of a sleeve must pay what the market would charge** (SPEC §8.2). On IEX minute bars it prices orders against the whole market's estimated volume, not the small share IEX sees.
   For daily sleeves the overnight move is shown apart from the fill against the open: only the second can be a cost.
 - **Protected paths** (`walkforward/tooling/protected_paths.py`): engine, metrics, evaluator, how runs are
-  judged and counted, the model shadows' record, the backups, the cost calibration, `live/`, promotion gates, `configs/system.yaml`, CI and the agent's own
+  judged and counted, the model shadows' record, the backups, the costs, `live/`, promotion gates, `configs/system.yaml`, CI and the agent's own
   guardrails. CI fails any agent pull request that touches them.
 - **Live trading is a human action.** Nothing in code or UI can enable it, approve a version or change live limits.
 - **The UI only reads.** The dashboard gets no secrets and mounts every folder read-only. It opens the registry over a read-only SQLite connection, so it cannot change it.

@@ -627,7 +627,7 @@ def champions() -> None:
 def costs() -> None:
     header(
         "Costs",
-        "What trading costs us, from our own paper fills; the cost model's calibration status.",
+        "What our paper fills cost, against the cost model. They are simulated and never lower a cost.",
         PAPER,
     )
     sys_, p, names = system(), paths(), sleeve_names()
@@ -640,14 +640,14 @@ def costs() -> None:
     c1.metric(
         "Marketable fills",
         f"{recent:,} of {cc.min_fills:,}",
-        help=f"In the last {cc.lookback_days} days. A calibration fit needs this many.",
+        help=f"In the last {cc.lookback_days} days. The monthly comparison needs this many.",
     )
-    c2.metric("Calibrated symbols", f"{calibrated:,}")
+    c2.metric("Symbols with their own cost", f"{calibrated:,}")
     c3.metric(
-        "Default cost", f"{sys_.costs.half_spread_bps:g} bps per side", help="Used where not calibrated."
+        "Default cost", f"{sys_.costs.half_spread_bps:g} bps per side", help="Used for all other symbols."
     )
     share = min(recent / cc.min_fills, 1.0)
-    st.progress(share, text=f"Calibration: {share:.0%} of the fills a fit needs")
+    st.progress(share, text=f"{share:.0%} of the fills the comparison needs")
 
     if marketable == 0:
         st.info("No marketable fills yet.")

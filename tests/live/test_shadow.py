@@ -157,6 +157,24 @@ def test_compare_paper_with_simulation() -> None:
     assert f"1 paper / {extra} simulated" in line
 
 
+def test_compare_values_the_paper_account_at_the_close_where_known() -> None:
+    days = CAL.sessions(date(2027, 1, 4), date(2027, 1, 6))
+    sim = Backtest(
+        BuyAndHold(BuyAndHoldParams(symbol="A", weight=0.1), StrategyEnv(symbols=("A",))),
+        daily_frame({"A": [10.0] * 3}, days),
+        calendar=CAL,
+    ).run()
+    curve = daily_equity(sim)
+    sim_eq = [float(v) for v in curve]
+    broker = {d: v + 5.0 for d, v in zip(days, sim_eq, strict=True)}  # after-hours prices
+    t = compare(sim, [], broker, at_close={days[-1]: sim_eq[-1] + 1.0})
+    assert t.sessions["gap"].tolist() == pytest.approx([5.0, 5.0, 1.0])
+    assert t.sessions["at_close"].tolist() == [False, False, True]  # old rows stay as they were
+    assert t.sessions["broker_equity"].tolist() == pytest.approx(list(broker.values()))
+    assert f"at the official close (broker at the day's end: {broker[days[-1]]:,.0f})" in t.line()
+    assert "at the broker's prices at the day's end" in compare(sim, [], broker).line()
+
+
 def test_compare_with_no_fills_on_one_side() -> None:
     # 2026-12-17 incident: a side with no fills (model sleeve: no paper fills; reversal: no
     # simulated fills that day) made the outer join fail on index names.

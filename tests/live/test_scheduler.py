@@ -109,6 +109,19 @@ def alerts(svc: PaperService) -> str:
     return (svc.paper.logs_dir / "alerts.log").read_text(encoding="utf-8")
 
 
+def test_the_start_reports_an_ignored_cost_table(svc, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    service, _, _ = svc
+    file = tmp_path / "calibrated.yaml"
+    costs = service.system.costs.model_copy(update={"calibration_file": file})
+    service.system = service.system.model_copy(update={"costs": costs})
+    service.startup()
+    assert "cost table ignored" not in alerts(service)
+    file.write_text("half_spread_by_symbol: {SPY: 1.0}\n", encoding="utf-8")
+    service.startup()
+    assert alerts(service).count("cost table ignored") == 1
+    assert "calibrated.yaml" in alerts(service)
+
+
 def test_full_day(svc) -> None:  # type: ignore[no-untyped-def]
     service, clock, broker = svc
     service.startup()
@@ -133,13 +146,13 @@ def test_full_day(svc) -> None:  # type: ignore[no-untyped-def]
     at(clock, broker, utc(day2, 16, 30))
     summary = service.end_of_day()
     assert "bh: equity 100,000" in summary
-    assert "tracking: paper" in summary
+    assert "tracking: paper 100,000 at the official close (broker at the day's end: 100,000)" in summary
     assert "parity:" in summary
     assert "bh_shadow (shadow): equity" in summary
     assert (service.paper.state_dir / "shadows" / "bh_shadow" / "equity.csv").exists()
     assert (sleeve.dir / "tracking" / "sessions.csv").exists()
     assert "Daily summary 2016-06-29" in alerts(service)
-    assert "costs: 0/200 marketable fills for calibration; default costs in use" in summary
+    assert "costs: 0/200 marketable fills for the comparison; default costs in use" in summary
     assert (tmp_path_of(service) / "reports" / "2016-06-29.md").exists()
     service.heartbeat()
     assert (service.paper.logs_dir / "heartbeat" / "runner.json").exists()
@@ -161,7 +174,7 @@ def test_month_end_refreshes_universe_and_failures_are_reported(svc, monkeypatch
         fits.append(session)
         return "ok"
 
-    monkeypatch.setattr(service, "_calibrate_costs", calibrate)
+    monkeypatch.setattr(service, "_compare_costs", calibrate)
 
     def boom(*a: object) -> str:
         raise RuntimeError("replay broke")
@@ -295,14 +308,20 @@ def tmp_path_of(service: PaperService) -> Path:
     return service.paper.state_dir.parent
 
 
-def test_monthly_cost_calibration(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+def test_paper_fills_are_compared_monthly_and_change_no_cost(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     service, *_ = svc
-    assert service._calibrate_costs(date(2016, 6, 30)) == "cost calibration: not enough fills yet"
+    before = service.system
+    assert service._compare_costs(date(2016, 6, 30)) == "cost comparison: not enough fills yet"
     result = CostFit(datetime(2016, 6, 30, tzinfo=UTC), 250, 1.5, {"SPY": 1.25}, {"SPY": 250})
-    monkeypatch.setattr(scheduler, "calibrate_now", lambda system, session: result)
-    assert service._calibrate_costs(date(2016, 6, 30)) == f"cost calibration {result.version}"
-    assert service.system.costs.half_spread_by_symbol == {"SPY": 1.25}
-    assert "costs calibrated" in alerts(service)
+    monkeypatch.setattr(scheduler, "compare_now", lambda system, session: result)
+    assert "250 fills" in service._compare_costs(date(2016, 6, 30))
+    assert "paper fills worse than the cost model" not in alerts(service)
+    worse = CostFit(datetime(2016, 6, 30, tzinfo=UTC), 250, 6.5, {"SPY": 6.5}, {"SPY": 250})
+    monkeypatch.setattr(scheduler, "compare_now", lambda system, session: worse)
+    service._compare_costs(date(2016, 6, 30))
+    assert "paper fills worse than the cost model" in alerts(service)
+    assert "SPY: +6.50 bps" in alerts(service)
+    assert service.system is before
 
 
 def test_model_shadow_in_the_daily_summary(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
@@ -829,6 +848,22 @@ def test_opening_prices_in_the_summary(svc, monkeypatch) -> None:  # type: ignor
 
     monkeypatch.setattr(service.ctx.cache, "get_bars", broken)
     assert service._opens(["SPY"], date(2016, 6, 29)) == {}
+    assert service._closes(["SPY"], date(2016, 6, 29)) == {}
+
+
+def test_equity_prefers_the_close_and_keeps_the_brokers_figure(svc) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc
+    [sleeve] = service.sleeves
+    rows = [
+        {"session": "2016-06-27", "equity": 100.0, "cash": 1.0},  # from before the change
+        {"session": "2016-06-28", "equity": 101.0, "cash": 1.0, "equity_at_close": 102.0},
+    ]
+    sleeve.dir.mkdir(parents=True, exist_ok=True)
+    text = "".join(json.dumps(r) + "\n" for r in rows)
+    (sleeve.dir / "equity.jsonl").write_text(text, encoding="utf-8")
+    broker, close = service._equity(sleeve)
+    assert broker == {date(2016, 6, 27): 100.0, date(2016, 6, 28): 101.0}
+    assert close == {date(2016, 6, 28): 102.0}
 
 
 def test_the_runner_watches_the_backups_age(svc) -> None:  # type: ignore[no-untyped-def]

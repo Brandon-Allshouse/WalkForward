@@ -32,7 +32,7 @@ from typing import Any
 
 from walkforward.agent.clone import CloneError
 from walkforward.agent.guardrails import Gate, Mode, budget_gate, limits_for
-from walkforward.config import AgentAuth, AgentConfig
+from walkforward.config import AGENT_AUTHOR, AUTHOR_VARIABLE, AgentAuth, AgentConfig
 from walkforward.research.registry import Registry
 
 OAUTH_ENV = "CLAUDE_CODE_OAUTH_TOKEN"
@@ -45,7 +45,8 @@ PASSED_ENV = (
     "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy",
     "SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", GITHUB_TOKEN_ENV,
 )  # fmt: skip
-AUTHOR_ENV = {"WF_AUTHOR": "agent"}  # on its runs; `wf study register` accepts only a person's
+# On its runs: `wf study register` accepts only a person's, and the agent uses no cost table.
+AUTHOR_ENV = {AUTHOR_VARIABLE: AGENT_AUTHOR}
 # Claude Code in a container: no self-updates, telemetry, error reports or surveys.
 QUIET_ENV = {"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_AUTOUPDATER": "1"}
 NOTE_CHARS = 300  # of the agent's final message, kept in the registry

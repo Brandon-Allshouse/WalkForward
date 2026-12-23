@@ -26,7 +26,7 @@ def test_end_of_day_line_and_files(tmp_path: Path) -> None:
     system = system_for(tmp_path, min_fills=5)
     write_quotes(tmp_path / "data" / "collected" / "quotes", "SPY", [("2027-01-05 14:30:00", 99.99, 100.01)])
     assert service.end_of_day(system, CAL, DAY, AFTER_CLOSE) == (
-        "costs: 0/5 marketable fills for calibration; default costs in use"
+        "costs: 0/5 marketable fills for the comparison; default costs in use"
     )
     assert (tmp_path / "spreads" / "2027-01-05.parquet").exists()  # the session just closed
     assert (tmp_path / "reports" / "2027-01-05.md").exists()
@@ -40,10 +40,10 @@ def test_end_of_day_line_and_files(tmp_path: Path) -> None:
     calibrated = system.model_copy(update={"costs": costs})
     line = service.end_of_day(calibrated, CAL, DAY, AFTER_CLOSE)
     assert line == (
-        "costs: 1/5 marketable fills for calibration; today 1 fills, slippage +3.00 bps/side mean; "
-        "1 symbols calibrated"
+        "costs: 1/5 marketable fills for the comparison; today 1 fills, slippage +3.00 bps/side mean; "
+        "1 symbols with their own cost"
     )
-    assert service.calibrate_now(system, date(2027, 1, 5)) is None  # 1 < 5 fills
+    assert service.compare_now(system, date(2027, 1, 5)) is None  # 1 < 5 fills
 
 
 def test_the_report_reads_the_sip_samples_only(tmp_path: Path) -> None:

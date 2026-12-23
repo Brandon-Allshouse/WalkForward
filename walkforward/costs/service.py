@@ -45,14 +45,11 @@ def write_report(system: SystemConfig, today: date, result: calibration.CostFit 
     return path
 
 
-def calibrate_now(system: SystemConfig, today: date) -> calibration.CostFit | None:
-    """Fit and save the calibrated table if there are enough fills; None otherwise (defaults stay)."""
+def compare_now(system: SystemConfig, today: date) -> calibration.CostFit | None:
+    """What the paper fills cost; None with too few of them. It changes no cost (see `calibration.py`)."""
     fills, spreads = _inputs(system, today)
     now = datetime.combine(today, datetime.max.time(), tzinfo=UTC)
-    result = calibration.fit(fills, spreads, system.cost_calibration, now)
-    if result is not None and system.costs.calibration_file is not None:
-        calibration.save(result, system.costs.calibration_file)
-    return result
+    return calibration.fit(fills, spreads, system.cost_calibration, now)
 
 
 def end_of_day(system: SystemConfig, calendar: MarketCalendar, session: date, now: datetime) -> str:
@@ -67,9 +64,9 @@ def end_of_day(system: SystemConfig, calendar: MarketCalendar, session: date, no
     else:
         days = pd.Series(pd.DatetimeIndex(fills["at"]).tz_convert(NY).date, index=fills.index, dtype=object)
         today = fills[(days == session) & fills["marketable"].astype(bool)]
-    parts = [f"costs: {len(recent)}/{cc.min_fills} marketable fills for calibration"]
+    parts = [f"costs: {len(recent)}/{cc.min_fills} marketable fills for the comparison"]
     if len(today):
         parts.append(f"today {len(today)} fills, slippage {today['slippage_bps'].mean():+.2f} bps/side mean")
     calibrated = len(system.costs.half_spread_by_symbol)
-    parts.append(f"{calibrated} symbols calibrated" if calibrated else "default costs in use")
+    parts.append(f"{calibrated} symbols with their own cost" if calibrated else "default costs in use")
     return "; ".join(parts)

@@ -100,7 +100,9 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-editable --reinstall-package walkforward \
     && mkdir -p data experiments logs /work/WalkForward \
     && chown -R wf:wf /app /work
-ENV DISABLE_AUTOUPDATER=1 \
+# WF_AUTHOR: whose runs these are; it also makes the config ignore a cost table (walkforward/config.py).
+ENV WF_AUTHOR=agent \
+    DISABLE_AUTOUPDATER=1 \
     CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1
 USER wf
 CMD ["wf", "agent", "--help"]

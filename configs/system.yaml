@@ -26,15 +26,16 @@ portfolio:
   intraday_flatten_minutes_before_close: 5
   min_rebalance_fraction: 0.005   # target weights: skip resizing a held position by < 0.5% of equity
 
-costs:                     # default cost model (SPEC §3.3); calibrated from paper fills in milestone 6
+costs:                     # default cost model (SPEC §3.3); paper fills never change it
   half_spread_bps: 4.0     # per side
   participation_threshold: 0.01
   participation_penalty_bps: 5.0   # extra bps per percentage point of bar volume above the threshold
   commission_per_share: 0.0
   borrow_fee_annual: 0.005
   multiplier: 1.0          # cost stress tests use 1.5 and 2.0
-  # per-symbol costs fitted from our paper fills (`wf costs calibrate`, written once >= min_fills exist);
-  # merged in when this config loads, so every run's resolved config records the costs it used
+  # optional per-symbol costs, written by a person: {source: sip_quotes | live_fills, approved_by: <who, when>,
+  # half_spread_by_symbol: {...}}. Without both fields the file is ignored; a mistake in it stops. No code writes it.
+  # Merged in when this config loads, so every run's resolved config records the costs it used
   calibration_file: data/costs/calibrated.yaml
 
 review:                    # deterministic daily review (`wf review daily`, a runner job; SPEC §9.1): no LLM
@@ -77,10 +78,10 @@ events:                    # event-driven intraday research: the opening scan (`
   split_gap_guard: 0.25    # a split day still gapping > 25% after adjustment is flagged (bad split record)
   store_dir: data/features/events
 
-cost_calibration:          # fitting costs to our own quotes and fills (SPEC §3.3)
-  min_fills: 200           # marketable fills needed before a fit replaces the defaults
+cost_calibration:          # comparing the costs with our own quotes and paper fills (SPEC §3.3)
+  min_fills: 200           # marketable fills needed before the monthly comparison
   prior_fills: 20          # each symbol's mean is shrunk toward the pooled mean with this weight
-  lookback_days: 90        # fills a fit uses
+  lookback_days: 90        # fills compared
   bucket_minutes: 30       # time-of-day buckets in spread profiles
   max_half_spread_bps: 50  # wider quotes are thin-book artifacts, not costs
   spreads_dir: data/costs/spreads          # summaries of recorded IEX quotes (history; not in the report)

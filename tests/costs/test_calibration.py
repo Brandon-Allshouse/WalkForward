@@ -10,7 +10,13 @@ import pandas as pd
 import pytest
 import yaml
 
-from walkforward.config import CostCalibrationConfig, CostConfig, load_system_config
+from walkforward.config import (
+    CostCalibrationConfig,
+    CostConfig,
+    SystemConfig,
+    ignored_cost_table,
+    load_system_config,
+)
 from walkforward.costs import calibration
 from walkforward.engine.costs import DefaultCostModel
 
@@ -56,12 +62,11 @@ def test_fit_shrinks_toward_pooled_and_floors_at_zero() -> None:
     assert result is not None
     pooled = (4 * 2.0 + 2 * -6.0) / 6  # -0.667
     assert result.pooled_bps == pytest.approx(pooled)
-    assert result.half_spread_by_symbol["A"] == pytest.approx((4 * 2.0 + 2 * pooled) / 6)
-    assert result.half_spread_by_symbol["B"] == 0.0  # shrunk mean is negative: floored
+    assert result.cost_by_symbol["A"] == pytest.approx((4 * 2.0 + 2 * pooled) / 6)
+    assert result.cost_by_symbol["B"] == 0.0  # shrunk mean is negative: floored
     assert result.fills_by_symbol == {"A": 4, "B": 2}
     assert result.fills == 6
     assert result.regression == {}  # no quoted spreads to regress on
-    assert len(result.version) == 12
 
 
 def test_fit_needs_enough_recent_marketable_fills() -> None:
@@ -82,35 +87,130 @@ def test_regression_diagnostic() -> None:
     assert set(result.regression) == {"intercept", "spread", "log_notional", "first_30m", "last_30m"}
 
 
-def test_save_and_merge_into_system_config(tmp_path: Path) -> None:
-    result = calibration.fit(fills({"SPY": [1.0] * 6}), pd.Series(dtype=float), CFG, NOW)
-    assert result is not None
-    path = calibration.save(result, tmp_path / "costs" / "calibrated.yaml")
-    saved = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert saved["half_spread_by_symbol"] == {"SPY": 1.0}
-    assert saved["version"] == result.version
+@pytest.fixture(autouse=True)
+def a_person(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("WF_AUTHOR", raising=False)  # the agent runs these tests too
 
+
+def system_with(tmp_path: Path, table: dict[str, object] | None) -> SystemConfig:
+    """`configs/system.yaml` with its cost table at a path of our own."""
+    path = tmp_path / "calibrated.yaml"
+    path.unlink(missing_ok=True)
+    if table is not None:
+        path.write_text(yaml.safe_dump(table), encoding="utf-8")
     text = (REPO / "configs" / "system.yaml").read_text(encoding="utf-8")
-    text = text.replace(
-        "calibration_file: data/costs/calibrated.yaml", f"calibration_file: {path.as_posix()}"
-    )
+    assert "calibration_file: data/costs/calibrated.yaml" in text
     system_path = tmp_path / "system.yaml"
-    system_path.write_text(text, encoding="utf-8")
-    system = load_system_config(system_path)
-    assert system.costs.half_spread_by_symbol == {"SPY": 1.0}
+    system_path.write_text(text.replace("data/costs/calibrated.yaml", path.as_posix()), encoding="utf-8")
+    return load_system_config(system_path)
+
+
+@pytest.mark.parametrize("source", ["sip_quotes", "live_fills"])
+def test_a_table_from_real_prices_that_a_person_approved_is_used(tmp_path: Path, source: str) -> None:
+    table: dict[str, object] = {
+        "source": source,
+        "approved_by": "owner, 2027-03-01",
+        "half_spread_by_symbol": {"SPY": 1.0},
+    }
+    system = system_with(tmp_path, table)
     model = DefaultCostModel(system.costs)
     assert model.slippage_bps("SPY", 1, 100.0, 1e9) == pytest.approx(1.0)
     assert model.slippage_bps("XYZ", 1, 100.0, 1e9) == pytest.approx(system.costs.half_spread_bps)
-    missing = text.replace(path.as_posix(), (tmp_path / "none.yaml").as_posix())
-    system_path.write_text(missing, encoding="utf-8")
-    assert load_system_config(system_path).costs.half_spread_by_symbol == {}
+
+
+@pytest.mark.parametrize(
+    "head",
+    [
+        {"version": "abc", "fills": 200},  # as `wf costs calibrate` wrote it until 2026-12-23
+        {"source": "paper_fills", "approved_by": "owner"},
+        {"source": "sip_quotes"},
+        {"source": "sip_quotes", "approved_by": " "},
+    ],
+)
+def test_any_other_table_is_ignored(
+    tmp_path: Path, head: dict[str, object], caplog: pytest.LogCaptureFixture
+) -> None:
+    system = system_with(tmp_path, {**head, "half_spread_by_symbol": {"SPY": 1.0}})
+    assert system.costs.half_spread_by_symbol == {}
+    assert system.costs.half_spread_for("SPY") == system.costs.half_spread_bps
+    assert "ignored" in caplog.text
+
+
+APPROVED: dict[str, object] = {"source": "sip_quotes", "approved_by": "owner, 2027-03-01"}
+
+
+@pytest.mark.parametrize(
+    "rest",
+    [
+        {},  # no table
+        {"half_spread_by_symbol": {}},
+        {"half_spread_by_symbol": None},
+        {"half_spread_by_symbols": {"SPY": 1.0}},  # misspelt
+        {"half_spread_by_symbol": {"SPY": 1.0}, "half_spread_bps": 1.0},  # a field that does nothing
+        *(
+            {"half_spread_by_symbol": {"SPY": v}}
+            for v in (-3.0, 0.0, float("nan"), float("inf"), "1.0", True)
+        ),
+        {"half_spread_by_symbol": {True: 1.0}},  # YAML reads the ticker ON as true
+    ],
+)
+def test_an_approved_table_with_a_mistake_stops(tmp_path: Path, rest: dict[str, object]) -> None:
+    with pytest.raises(ValueError, match=r"calibrated\.yaml: .*half_spread_b"):
+        system_with(tmp_path, {**APPROVED, **rest})
+
+
+def test_a_table_without_approval_is_ignored_whatever_it_holds(tmp_path: Path) -> None:
+    system = system_with(tmp_path, {"source": "sip_quotes", "half_spread_by_symbol": {"SPY": -3.0}})
+    assert system.costs.half_spread_by_symbol == {}
+
+
+@pytest.mark.parametrize("value", [1.0, -3.0])
+def test_the_research_agent_never_uses_a_table(
+    tmp_path: Path, value: float, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    monkeypatch.setenv("WF_AUTHOR", "agent")  # its own `data/` folder is writable for it
+    system = system_with(tmp_path, {**APPROVED, "half_spread_by_symbol": {"SPY": value}})
+    assert system.costs.half_spread_by_symbol == {}
+    assert "ignored" in caplog.text
+
+
+def test_the_agents_image_says_whose_it_is() -> None:
+    stage = (REPO / "Dockerfile").read_text(encoding="utf-8").split("FROM base AS agent\n")[1]
+    assert "WF_AUTHOR=agent" in stage
+
+
+def test_why_a_table_is_ignored(tmp_path: Path) -> None:
+    file = tmp_path / "calibrated.yaml"
+    costs = CostConfig(calibration_file=file)
+    assert ignored_cost_table(CostConfig()) is None
+    assert ignored_cost_table(costs) is None  # no file
+    file.write_text("source: paper_fills\n", encoding="utf-8")
+    assert "approved_by" in (ignored_cost_table(costs) or "")
+    file.write_text(yaml.safe_dump({**APPROVED, "half_spread_by_symbol": {"SPY": 1.0}}), encoding="utf-8")
+    assert ignored_cost_table(costs) is None
+
+
+def test_without_a_table_the_default_stays(tmp_path: Path) -> None:
+    assert system_with(tmp_path, None).costs.half_spread_by_symbol == {}
+
+
+def test_worse_than_the_model() -> None:
+    costs = CostConfig(half_spread_bps=4.0, half_spread_by_symbol={"B": 1.0}, multiplier=2.0)
+    result = calibration.CostFit(NOW, 30, 5.0, {"A": 7.0, "B": 2.5}, {"A": 10, "B": 20})
+    # the model charges A 8 and B 2: (10 * 8 + 20 * 2) / 30 = 4 on average
+    assert calibration.worse_than_model(result, costs) == [
+        "all fills: +5.00 bps per side, the model charges 4.00",
+        "B: +2.50 bps per side over 20 fills, the model charges 2.00",
+    ]
+    cheap = calibration.CostFit(NOW, 30, 1.0, {"A": 1.0}, {"A": 30})
+    assert calibration.worse_than_model(cheap, costs) == []
 
 
 def test_report_lines() -> None:
     f = fills({"SPY": [1.0, 3.0]}).assign(sleeve="probe", kind="limit")
     lines = calibration.report(f, pd.Series({"SPY": 0.25}), CostConfig(), CFG, date(2027, 3, 1))
     text = "\n".join(lines)
-    assert "marketable fills in the last 90 days: 2 (fit needs 6)" in text
+    assert "marketable fills in the last 90 days: 2 (the comparison needs 6)" in text
     assert "| probe | limit | 2 | +2.00 | +2.00 |" in text
     assert "| SPY | 2 | +2.00 | 0.25 |" in text
     assert "SPY 0.25" in text
@@ -126,5 +226,5 @@ def test_report_lines() -> None:
     with_fit = "\n".join(
         calibration.report(f, pd.Series({"T": 2.0}), CostConfig(), CFG, date(2027, 3, 1), result)
     )
-    assert f"fitted {result.version}" in with_fit
+    assert "all 6 fills: pooled +1.00 bps per side" in with_fit
     assert "| SPY | 2 | +2.00 | n/a |" in with_fit
