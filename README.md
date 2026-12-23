@@ -644,7 +644,7 @@ Setup, once:
    merge past the checks. `main` requires one approval, so the agent can't merge its own PRs.
 3. Its local, git-ignored instructions: `agent/AGENT.md`, `agent/prompts/weekly.md` and
    `triage.md`, and `wf agent settings` to generate `agent/settings.json`. Run it again whenever the list of
-   protected paths has changed, for example after the changes of 2026-12-23.
+   protected paths has changed (last done on 2026-12-23).
 4. `make retrain-up` (nightly snapshot), then `make agent-up` (the scheduled service) or `make agent-run`
    (one run now).
 
@@ -833,7 +833,7 @@ Conventions:
   **Backups:** an encrypted daily backup is built and tested on small made-up projects, not yet with the real data, and **off until the owner sets a folder and a password** ([`docs/runbook.md`](docs/runbook.md): set-up, restore, alerts). Until then every copy is on the same disk and wouldn't survive its failure.
   Once on, the retrainer writes one file at 18:15 ET on weekdays and Sundays and reads it back. It holds the registries, order databases, `data/live/`, `logs/`, `agent/`, news, earnings, reference data, universe and reserve; on Sundays also `experiments/runs/`, the broad earnings store, insider data and the models in use.
   `CLAUDE.md` and the notes need two optional settings. Never in it: `.env`. Not in it either: `data/collected/`, `reports/`, market prices and other models.
-  It needs the package `cryptography`: after the merge run `uv sync` once on the host, or `uv run wf` and the tests fail there. The Docker images get it when they are rebuilt.
+  It needs the package `cryptography`: a checkout older than 2026-12-23 needs `uv sync` once, or `uv run wf` and the tests fail there.
   Don't copy a database file by hand while services write it: a plain copy can miss the newest entries. After a restore, follow the runbook's order: an old, never sent decision could otherwise go out.
 
 ---
