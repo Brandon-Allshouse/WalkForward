@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import logging
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -193,13 +193,18 @@ def test_retrain_command(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type:
             started.append("ran")
             raise KeyboardInterrupt
 
-    monkeypatch.setattr(cli, "build_retrain_scheduler", lambda system, j, s, r, rc, alert: Sched(j, s, r))
+    monkeypatch.setattr(
+        cli, "build_retrain_scheduler", lambda system, j, s, r, rc, alert, m: Sched(j, s, r, m)
+    )
     monkeypatch.setattr(cli, "refresh_data", lambda rc, resolve, today: [f"refreshed {today}"])
     monkeypatch.setattr(
         cli, "snapshot_now", lambda system, today: SimpleNamespace(line=lambda: "snapshot ok")
     )
+    merged = SimpleNamespace(line=lambda: "merge ok", problems=[])
+    monkeypatch.setattr(cli, "merge_now", lambda system, today: merged)
     result = runner.invoke(app, ["retrain", "--scheduled", "--config", "b.yaml"])
     assert result.exit_code == 0, result.output
+    assert "merge ok" in result.output
     assert "retrainer running: 1 config(s), first sat of each month" in result.output
     assert "research snapshot nightly at 02:00" in result.output
     assert "snapshot ok" in result.output
@@ -224,6 +229,12 @@ def test_retrain_schedule_and_once(env, monkeypatch: pytest.MonkeyPatch) -> None
     assert "hour='21'" in when
     assert "minute='30'" in when
     assert refresh.misfire_grace_time == 3600
+    hourly = cli.build_retrain_scheduler(system, lambda: None, merge_job=lambda: None).get_job("agent_merge")
+    assert "minute='50'" in str(hourly.trigger)
+    start = datetime.now(UTC)
+    first = hourly.trigger.get_next_fire_time(None, start)
+    assert abs((first - start).total_seconds()) < 60  # at the start, then every hour
+    assert hourly.trigger.get_next_fire_time(first, start + timedelta(seconds=61)).minute == 50
     assert "hour='2'" in str(nightly.trigger)
     trigger = str(job.trigger)
     assert "day='1-7'" in trigger
@@ -261,6 +272,8 @@ def test_failed_retrainer_jobs_are_alerted(env, monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(cli, "snapshot_now", broken)
     lines = ["news refresh failed: TimeoutError: slow", "earnings ok"]
     monkeypatch.setattr(cli, "refresh_data", lambda rc, resolve, today: lines)
+    merged = SimpleNamespace(line=lambda: "merged", problems=["2 rows of trials were deleted"])
+    monkeypatch.setattr(cli, "merge_now", lambda system, today: merged)
 
     def start(self: ServiceScheduler) -> None:
         self._logger = logging.getLogger("apscheduler.test")
@@ -278,6 +291,7 @@ def test_failed_retrainer_jobs_are_alerted(env, monkeypatch: pytest.MonkeyPatch)
         ("retrainer job retrain failed", "RuntimeError: no space"),
         ("retrainer job snapshot failed", "RuntimeError: no space"),
         ("retrainer job data_refresh failed", "RuntimeError: news refresh failed: TimeoutError: slow"),
+        ("retrainer job agent_merge failed", "RuntimeError: 2 rows of trials were deleted"),
     ]
 
 

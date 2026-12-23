@@ -10,7 +10,28 @@ what works, waits and failed. Results are after costs unless marked gross, and e
 `python -m walkforward.docs_check` finds studies missing here.
 
 **Commit before running** (since 2026-12-22): a study's entry, with its rules, and its script are committed before the study runs, so git can show that the rules came first. Earlier entries mostly can't show it: for 22 studies of 2026-12-22
-the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. Three of the four waiting studies already meet the rule (commit 70a1014); the fourth, `expiry-morning`, runs only after its commit.
+the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. The three waiting studies already meet the rule (commit 70a1014), and `expiry-morning` was run under it (commit 43114ff).
+
+**Declare the main test** (SPEC §7.2; built, waiting for merge and deployment; possible from 2027-01-01). A study that wants a *research pass* holds exactly one block like this in its entry. Everything else in a study is exploration and can at most be a lead.
+
+```yaml
+main_test:
+  name: my_rule_2027            # the run's name, never used before; with a config, the config's name
+  rule: what is traded, in one line
+  test: daily gain over SPY after 1x costs, 2016 to 2026
+  benchmark: SPY                # or cash, for a rule independent of the market; then also risk_premium, the premium it may live on. Bill interest is never a gain: no T-bill or short-bond funds
+  points: 3                     # 1, 3 or 10; more points, a lower bar
+  capped_gain: false            # true for many small gains and rare large losses, such as sold options
+  # largest_loss: 0.05          # then required: the largest plausible loss (not the largest seen) with everything open at once, as a share of the account
+  start: 2016-01-04
+  end: 2026-06-30               # not after the research cutoff
+  bars: [cost_stress]           # checks that must hold too; cost_stress always
+  data_seen: which related studies have looked at these data
+  config: configs/strategies/my_rule_2027.yaml   # optional; needed if it may be promoted
+```
+
+1. Commit the entry (and the config). 2. A person runs `wf study register <entry's file name without .md>`: this spends the points for good. It needs git, so it runs on the Windows host, and only while no container writes the registry (as for host studies: not at minute 50,
+when the agent's trials are merged, not during the 16:30 job or a retrain). 3. Run it once: `wf backtest -c <config> --study <entry>`, or a study script that ends with `Registry.record_main_run`. Every trading day between start and end needs a return (zero without a position); a sample with missing days is refused. Walk-forward runs and models can't be main tests yet.
 
 **Keep the format:** the dashboard's Research overview page reads this file (`monitoring/dashboard_research.py`). It needs the headings "Index by type and outcome"
 and "Every study", the table with outcomes as column titles, the line that starts with "Measurements", and studies written as `- date [title](file): text`, continued on lines
@@ -30,17 +51,15 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 | Overnight | | | `overnight-persistence`, `bitcoin-etf-nights` | | |
 | Funds, daily or weekly | | `yesterdays-losers`, `losers-in-the-auction` | `frequent-etf-rules`, `weak-close-etfs` | | |
 | Stocks over days, events | | `insider-purchases` | `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | | |
-| Calendar, flows, timing | `month-end-abroad` (not confirmed since 2016), `forced-sellers` | `seven-flow-ideas`, `flow-follow-ups`, `weekly-market-timing` (only lowers risk) | `month-end-rebalancing`, `month-end-tradable`, `calendar-effects`, `ten-odd-ideas`, `combined-effects`, `diversified-core`, `crypto-trend` | `expiry-morning` | |
+| Calendar, flows, timing | `month-end-abroad` (not confirmed since 2016), `forced-sellers` | `seven-flow-ideas`, `flow-follow-ups`, `weekly-market-timing` (only lowers risk) | `month-end-rebalancing`, `month-end-tradable`, `calendar-effects`, `ten-odd-ideas`, `combined-effects`, `diversified-core`, `crypto-trend`, `expiry-morning` | | |
 | Options | | `options-second-batch` (hedged skew, weak, before costs) | `options`, `options-strategies`, `options-to-expiry`, `options-third-batch`, `weekend-spread-to-expiry`, `hedged-skew-longer` | | `options-term-structure` |
 | Combinations | | | `weak-lead-portfolio` | | |
 
-Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `small-cap-costs`, `opening-auction-cost`, `daily-closes`.
+Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `small-cap-costs`, `opening-auction-cost`, `daily-closes`, `execution-rescue`.
 
 ### Every study
 
-**Waiting** (rules written, not run; the first waits for its commit, the data of the others is being downloaded or queued since the evening of 2026-12-22):
-- 2026-12-22 [the night before the monthly option settlement](research_journal/2026-12-22-expiry-morning.md): SPY bought at the last close before the third Friday and sold in that morning's
-  opening auction, 12 nights a year; QQQ and IWM as replication. The effect is published for 2003-2021, so the years from 2022 are the hurdle. A pass would be a lead, not a winner.
+**Waiting** (rules written, not run; their data is being downloaded or queued since the evening of 2026-12-22):
 - 2026-12-22 [insider purchases, open to close](research_journal/2026-12-22-insider-same-day.md): the first study's lead, at real
   prices, with matched controls and a second sample.
 - 2026-12-22 [the day's losers in the last half hour](research_journal/2026-12-22-last-half-hour.md): the 10 worst of the top 100, bought at 15:30,
@@ -54,6 +73,10 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 **Finished:**
 
+- 2026-12-22 [can cheaper trading rescue an effect that costs destroyed?](research_journal/2026-12-22-execution-rescue.md): measured, a desk study from published results, no trials. No: few effects before costs survive a correction for about 250 rules
+  tried, and no well-measured one would be significant at a cost we can expect. Insider purchases from open to close stay open; their test is registered. Alpaca's plan page doesn't include auction orders in the commission-free plan.
+- 2026-12-22 [the night before the monthly option settlement](research_journal/2026-12-22-expiry-morning.md): falsified: nothing since 2022 (-3.4 bps net a night, 53 nights), and QQQ and IWM fail too. SPY from the last close before the third Friday to that morning's
+  opening auction earned +14.6 in 2003-2021, the years of the paper that found it. Whole period: Sharpe 0.55 against SPY's 0.68; the t (2.27, 2.5 needed) depends on a setting and doesn't carry the verdict.
 - 2026-12-22 [following the short trend in bitcoin and ether](research_journal/2026-12-22-crypto-trend.md): aggressive; all three rules falsified. Owning bitcoin only while above its price of four weeks earlier earned 21.8% a year more than a constant
   mix with the same average exposure (t 2.17, 2.39 needed), with the right sign in both periods and both coins. But it fell deeper than that mix (-70% against -61%), and since 2021 its gain is not significant (t 1.05) and its Sharpe
   is below SPY's (0.65 vs 0.72). The 20-day average (t 2.22) misses more conditions, one week earns nothing. Mostly years before a bitcoin fund existed. Undecided rather than disproved; not a lead, not tracked.

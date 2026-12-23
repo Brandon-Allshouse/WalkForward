@@ -64,7 +64,6 @@ def test_rsi2_core_evaluates_reconciles_and_reproduces(ctx: DataContext, tmp_pat
     assert ev.benchmark.total_return > 1.0  # SPY more than doubled 2016-2026
     assert {c.name for c in ev.checks} >= {
         "cost_stress",
-        "deflated_sharpe",
         "random_entry",
         "parameter_plateau",
     }

@@ -1,10 +1,13 @@
 """Promotion and demotion on forward data (SPEC §8.3). Paper only; protected path.
 
-A **challenger** (a strategy shadow or a model shadow) replaces the champion only if, on forward data:
-- it has run at least `min_weeks_intraday` (intraday) or `min_weeks_swing` (swing) weeks, with at least
-  `min_trades` trades;
-- it beats the champion on net P&L **and** Sharpe with block-bootstrap confidence >= `confidence`
-  (paired resampling of the sessions both have);
+A **challenger** (a strategy shadow) needs a recorded research pass of exactly its strategy config (SPEC
+§7.2). Its clock then counts forward sessions, and it is judged **once**, on exactly the first
+`look_sessions` of them; on every other evening only its progress is shown. A look that comes late (the
+runner was down) uses the same sessions. A changed config or shadow starts a new clock. It replaces the
+champion only if, on those sessions:
+- it made at least `min_trades` trades;
+- it beats the champion's paper account on net P&L **and** Sharpe with block-bootstrap confidence >=
+  `confidence` (paired resampling; the account, whoever traded it, must have `min_overlap` of the sessions);
 - its forward Sharpe lies inside the `[range_low, range_high]` band of its backtest's Sharpe over the
   same number of sessions (block-bootstrapped): outside it, the backtest was probably overfit, even if
   the forward results look good.
@@ -20,7 +23,7 @@ statistics are seeded, so the same inputs always give the same verdict.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
 
@@ -29,6 +32,7 @@ import pandas as pd
 import yaml
 
 from walkforward.config import PromotionConfig
+from walkforward.research.registry import Clock
 from walkforward.research.robustness import block_bootstrap_indices
 
 PERIODS = 252
@@ -47,6 +51,9 @@ class Track:
     strategy_config: Path | None = None  # what the champion sleeve would trade
     model_version: str | None = None
     run_id: str = ""  # its research run in the registry (what promotions record)
+    clock_key: str = ""  # config and research pass its clock belongs to; empty without a research pass
+    sold: tuple[str, ...] = ()  # the session of every sale (ISO dates), to count trades inside a window
+    account: pd.Series | None = None  # champion only: its paper account's returns under every champion
 
     @property
     def sessions(self) -> int:
@@ -60,10 +67,16 @@ class Verdict:
     reasons: list[str] = field(default_factory=list)
     metrics: dict[str, float] = field(default_factory=dict)
     champion: bool = False
+    status: str = ""  # a challenger's label if it isn't being judged: "not yet", "due", "failed", "passed"
+
+    @property
+    def label(self) -> str:
+        if self.champion:
+            return "ok" if self.ok else "DEMOTE"
+        return self.status or ("PASS" if self.ok else "FAIL")
 
     def line(self) -> str:
-        labels = ("ok", "DEMOTE") if self.champion else ("PASS", "not yet")
-        status = labels[0] if self.ok else labels[1]
+        status = self.label
         detail = "; ".join(self.reasons)
         return f"{self.name}: {status}" + (f" ({detail})" if detail else "")
 
@@ -121,35 +134,66 @@ def backtest_band(backtest: pd.Series, n: int, cfg: PromotionConfig) -> tuple[np
     return sharpe(sims), np.prod(1 + sims, axis=1) - 1
 
 
+def window(track: Track, clock: Clock, sessions: int) -> Track:
+    """The record the clock counts: the first `sessions` returns after its start, and the trades in them."""
+    days = pd.Index([str(d) for d in track.forward.index])
+    forward = pd.Series(track.forward.to_numpy(dtype=float), index=days, dtype=float)
+    forward = forward[days > clock.since].sort_index().iloc[:sessions]
+    last = forward.index[-1] if len(forward) else clock.since
+    return replace(track, forward=forward, trades=sum(clock.since < d <= last for d in track.sold))
+
+
+def progress(ch: Track, clock: Clock | None, cfg: PromotionConfig) -> Verdict:
+    """Where a challenger stands on an evening without a look: counts only, no comparison."""
+    if not ch.clock_key:
+        metrics = {"sessions": float(ch.sessions), "trades": float(ch.trades), "counted": 0.0}
+        reason = "no research pass: it only collects data and can't be promoted"
+        return Verdict(ch.name, False, [reason], metrics, status="not yet")
+    if clock is None or clock.key != ch.clock_key:
+        metrics = {"sessions": float(ch.sessions), "trades": float(ch.trades), "counted": 0.0}
+        reason = "its clock starts with the next evening review"
+        return Verdict(ch.name, False, [reason], metrics, status="not yet")
+    seen = window(ch, clock, cfg.look_sessions)
+    metrics = {"sessions": float(ch.sessions), "trades": float(seen.trades), "counted": float(seen.sessions)}
+    if clock.judged_at:
+        outcome = "passed" if clock.passed else "failed"
+        reason = f"judged once, on its {cfg.look_sessions} sessions to {clock.look_session}: {clock.reason}"
+        return Verdict(ch.name, False, [reason], metrics, status=outcome)
+    if seen.sessions >= cfg.look_sessions:
+        reason = f"to be judged on its {cfg.look_sessions} sessions to {seen.forward.index[-1]}"
+        return Verdict(ch.name, False, [reason], metrics, status="due")
+    reason = f"{seen.sessions} of {cfg.look_sessions} sessions since {clock.since}"
+    return Verdict(ch.name, False, [reason], metrics, status="not yet")
+
+
 def judge_challenger(ch: Track, champ: Track, cfg: PromotionConfig) -> Verdict:
-    """Every §8.3 gate; `ok` only if all pass. Reasons list what's missing."""
+    """The one look, on `window(...)` of exactly `look_sessions` sessions; `ok` only if every gate passes."""
+    if ch.sessions != cfg.look_sessions:
+        raise ValueError(f"a challenger is judged on {cfg.look_sessions} sessions, not {ch.sessions}")
     reasons: list[str] = []
-    weeks_needed = cfg.min_weeks_intraday if ch.horizon == INTRADAY else cfg.min_weeks_swing
-    weeks = ch.sessions / 5
-    if weeks < weeks_needed:
-        reasons.append(f"{weeks:.1f} of {weeks_needed} weeks")
     if ch.trades < cfg.min_trades:
         reasons.append(f"{ch.trades} of {cfg.min_trades} trades")
-    p_pnl, p_sharpe, overlap = beat_confidence(ch.forward, champ.forward, cfg)
+    account = champ.forward if champ.account is None else champ.account
+    p_pnl, p_sharpe, overlap = beat_confidence(ch.forward, account, cfg)
+    if overlap < cfg.min_overlap * ch.sessions:
+        reasons.append(f"the champion's account has only {overlap} of the {ch.sessions} sessions")
     if p_pnl < cfg.confidence or p_sharpe < cfg.confidence:
         reasons.append(
             f"beats champion with {min(p_pnl, p_sharpe):.0%} confidence (needs {cfg.confidence:.0%})"
         )
-    fwd = float(sharpe(ch.forward.to_numpy(dtype=float))) if ch.sessions > 1 else 0.0
+    fwd = float(sharpe(ch.forward.to_numpy(dtype=float)))
     sharpes, _ = backtest_band(ch.backtest, ch.sessions, cfg)
     lo = hi = math.nan
     if len(sharpes):
         lo, hi = float(np.quantile(sharpes, cfg.range_low)), float(np.quantile(sharpes, cfg.range_high))
         if not lo <= fwd <= hi:
             reasons.append(f"forward Sharpe {fwd:.2f} outside its backtest range [{lo:.2f}, {hi:.2f}]")
-    elif ch.sessions < 2:
-        reasons.append("no forward sessions yet")
     else:
         reasons.append("no backtest reference")
     metrics = {
-        "sessions": float(ch.sessions), "trades": float(ch.trades), "forward_sharpe": fwd, "p_pnl": p_pnl,
-        "p_sharpe": p_sharpe, "overlap": float(overlap), "band_low": lo, "band_high": hi,
-        "weeks_needed": float(weeks_needed),
+        "sessions": float(ch.sessions), "trades": float(ch.trades), "counted": float(ch.sessions),
+        "forward_sharpe": fwd, "p_pnl": p_pnl, "p_sharpe": p_sharpe, "overlap": float(overlap),
+        "band_low": lo, "band_high": hi,
     }  # fmt: skip
     return Verdict(ch.name, not reasons, reasons, metrics)
 

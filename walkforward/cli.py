@@ -49,6 +49,7 @@ for _name, _sub in (
     ("paper", paper_app),
     ("alerts", alerts_app),
     ("costs", costs_app),
+    ("study", research_cli.study_app),
 ):
     app.add_typer(_sub, name=_name)
 app.command("fetch")(fetch)

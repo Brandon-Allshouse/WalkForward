@@ -29,6 +29,7 @@ PROTECTED: tuple[str, ...] = (
     "walkforward/research/registry.py",
     "walkforward/research/splits.py",
     "walkforward/research/runner.py",
+    "walkforward/research/cli.py",  # who may register a main test, and that its entry is committed
     "walkforward/reports/",
     # What trading costs (milestone 6): results are judged at these costs.
     "walkforward/costs/",
@@ -53,6 +54,7 @@ PROTECTED: tuple[str, ...] = (
     "tests/research/test_registry.py",
     "tests/research/test_splits.py",
     "tests/research/test_runner.py",
+    "tests/research/test_cli.py",
     "tests/reports/",
     "tests/costs/",
     "tests/test_config.py",

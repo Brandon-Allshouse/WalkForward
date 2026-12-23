@@ -66,6 +66,7 @@ The published differences are about 0.17 to 0.24 before costs. **So a real edge 
 **What could settle it (not needed here):**
 - *Many countries over a century:* the Jordà-Schularick-Taylor macrohistory database, yearly total returns of stocks, government bonds and bills in 16 countries since 1870, a free download for non-commercial use. If its overlapping countries are worth about 500 independent years, it detects about 0.12.
   Yearly data fits rules 1 and 2 with slower settings, not the weekly trend, and has no gold. This is the best next step.
+  *Added later the same day: counted and stopped.* The data are worth about 160 to 230 independent years, not 500, and would detect a gain of 0.05 to 0.14 depending on the mix. But no decision of this project hangs on the answer, so it is not the best next step (see `docs/ideas_backlog.md`).
 - *Other countries, daily:* yields and stock indexes for Germany, Japan, Canada and Australia are here, but some of the indexes leave out dividends and there are no local T-bill rates, which would favour the mix. Not used.
 - *Gold before 2004:* a daily London price series from 1968 would need a download; the price was only free from the early 1970s.
 - *A forward shadow:* honest, but far too slow to prove anything.

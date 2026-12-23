@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import subprocess
 from datetime import UTC, date, datetime
@@ -13,7 +14,14 @@ import pytest
 
 from tests.data.mock_api import MockApi, config_for, make_context
 from tests.engine.conftest import CAL, daily, sessions
-from walkforward.config import RunConfig, SystemConfig, load_run_config, load_system_config
+from walkforward.config import (
+    RunConfig,
+    StudyBudgetConfig,
+    SystemConfig,
+    config_hash,
+    load_run_config,
+    load_system_config,
+)
 from walkforward.data import service
 from walkforward.data.bars import NY, Feed, Timeframe
 from walkforward.data.corporate_actions import FIX_COLUMNS
@@ -23,7 +31,8 @@ from walkforward.engine.backtest import Ending
 from walkforward.engine.costs import DollarVolume
 from walkforward.engine.orders import ExitReason
 from walkforward.research import robustness, runner
-from walkforward.research.registry import Registry
+from walkforward.research.deflated_sharpe import gain_test, without_market
+from walkforward.research.registry import MainTest, Registry
 from walkforward.research.splits import HoldoutError, walk_forward_windows
 from walkforward.strategies.base import ADJ_FACTOR, Context
 
@@ -206,7 +215,6 @@ def test_backtest_records_everything(tmp_path: Path) -> None:
     names = [c.name for c in ev.checks]
     assert names == [
         "beats_benchmark",
-        "deflated_sharpe",
         "cost_stress",
         "delay",
         "bootstrap_sharpe",
@@ -240,6 +248,119 @@ def test_backtest_records_everything(tmp_path: Path) -> None:
     assert rec.metrics["benchmark_sharpe"] == pytest.approx(ev.benchmark.sharpe)
 
 
+def test_a_registered_main_test_runs_once_as_its_study(tmp_path: Path) -> None:
+    """Refusals come before anything runs; the verdict uses the gain over SPY and the entry sessions."""
+    cfg, budget = run_config(), StudyBudgetConfig()
+    main = MainTest(
+        name=cfg.name, rule="r", test="gain over SPY above zero", benchmark="SPY", points=10, start=cfg.start,
+        end=D[-1], bars=("cost_stress",), data_seen="none", config=Path("x.yaml"),
+        capped_gain=False,
+    )  # fmt: skip
+    exp = experiment(tmp_path, cfg)
+    exp.registry.register_study(
+        "s1", main, budget.model_copy(update={"start": date(2026, 1, 1)}), commit="abc",
+        config_hash=config_hash(cfg), at=WHEN,
+    )  # fmt: skip
+    with pytest.raises(ValueError, match="run it as that study"):
+        exp.backtest()
+    with pytest.raises(ValueError, match="run it as that study"):
+        exp.walk_forward()
+    exp.study = "s1"
+    with pytest.raises(ValueError, match="without --fast"):
+        exp.backtest(robustness=False)
+    with pytest.raises(ValueError, match="no 2x-cost check"):
+        exp.walk_forward()
+    other = experiment(tmp_path, run_config(params={"trend_sma": 20, "exit_sma": 0, "entry_below": 30}))
+    other.study = "s1"
+    with pytest.raises(ValueError, match="isn't the registered one"):
+        other.backtest()
+    assert exp.registry.trials().empty
+    ev = exp.backtest(report=False)
+    got = ev.main_test
+    assert got is not None
+    daily = ev.daily.pct_change().dropna()
+    first = ev.daily.iloc[0] / exp.resolved.portfolio.starting_cash - 1
+    gain = np.array([first["strategy"] - first["benchmark"], *(daily["strategy"] - daily["benchmark"])])
+    assert (got.sessions, got.events) == (len(ev.daily), ev.trades["entry_session"].nunique())
+    spy = np.array([first["benchmark"], *daily["benchmark"]])
+    tests = [
+        gain_test(g, got.events, lags=5, full_events=100, error_factor=1.1)
+        for g in (gain, without_market(gain, spy))
+    ]
+    assert got.p_value == pytest.approx(max(g.p_value for g in tests))
+    assert exp.registry.studies()["run_id"].tolist() == [ev.run_id]
+    with pytest.raises(ValueError, match="has its result already"):
+        exp.backtest()
+    later = experiment(tmp_path, cfg)  # afterwards the config can be run again, as exploration
+    later.created = datetime(2026, 12, 16, tzinfo=UTC)
+    assert later.backtest(robustness=False, report=False).main_test is None
+
+
+def cash_study(tmp_path: Path, inp: runner.RunInputs | None = None) -> runner.Experiment:
+    cfg = run_config()
+    main = MainTest(
+        name=cfg.name, rule="r", test="gain over cash above zero", benchmark="cash", risk_premium="none",
+        points=10, start=cfg.start, end=D[-1], bars=("cost_stress",), data_seen="none", capped_gain=False,
+        config=Path("x.yaml"),
+    )  # fmt: skip
+    exp = experiment(tmp_path, cfg, inp)
+    rules = StudyBudgetConfig(start=date(2026, 1, 1))
+    exp.registry.register_study("s1", main, rules, commit="abc", config_hash=config_hash(cfg), at=WHEN)
+    exp.study = "s1"
+    return exp
+
+
+def test_a_main_test_against_cash(tmp_path: Path) -> None:
+    """The gain is the strategy's own return; SPY's Sharpe is no bar, but its beta is removed."""
+    exp = cash_study(tmp_path)
+    ev = exp.backtest(report=False)
+    got = ev.main_test
+    assert got is not None
+    equity = np.array([exp.resolved.portfolio.starting_cash, *ev.daily["strategy"]])
+    prices = np.array([exp.resolved.portfolio.starting_cash, *ev.daily["benchmark"]])
+    own, spy = equity[1:] / equity[:-1] - 1, prices[1:] / prices[:-1] - 1
+    tests = [
+        gain_test(g, got.events, lags=5, full_events=100, error_factor=1.1)
+        for g in (own, without_market(own, spy))
+    ]
+    assert got.p_value == pytest.approx(max(g.p_value for g in tests))
+    check = next(c for c in ev.checks if c.name == "beats_benchmark")
+    assert check.passed is None
+    assert "against cash" in check.detail
+    assert not any("beats_benchmark" in r or "Sharpe not above" in r for r in got.reasons)
+    assert any("Main test against cash at 0%" in n for n in ev.notes)
+
+
+def test_unusable_returns_are_refused_before_the_first_trial(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    exp = cash_study(tmp_path)
+    full = runner.Experiment._benchmark
+
+    def gap(self: runner.Experiment, daily: pd.Series) -> tuple[object, pd.Series]:
+        m, eq = full(self, daily)
+        return m, eq.drop(eq.index[50])
+
+    monkeypatch.setattr(runner.Experiment, "_benchmark", gap)
+    with pytest.raises(ValueError, match="missing values"):
+        exp.backtest(report=False)
+    assert exp.registry.trials().empty
+    assert exp.registry.runs().empty
+    monkeypatch.undo()
+    assert exp.backtest(report=False).main_test is not None  # the study can still run
+
+
+def test_a_session_without_any_trade_keeps_its_equity(tmp_path: Path) -> None:
+    """Neither symbol has a bar on one day: the main test counts it as a day without a gain."""
+    inp = inputs()
+    days = pd.DatetimeIndex(inp.bars.index.get_level_values("timestamp")).tz_convert("America/New_York").date
+    inp = dataclasses.replace(inp, bars=inp.bars[days != D[100]])
+    ev = cash_study(tmp_path, inp).backtest(report=False)
+    assert ev.main_test is not None
+    assert D[100] not in ev.daily.index
+    assert ev.main_test.sessions == len(ev.daily) + 1 == len(D[30:])
+
+
 def test_results_are_deterministic(tmp_path: Path) -> None:
     a = experiment(tmp_path / "a").backtest(report=False)
     b = experiment(tmp_path / "b").backtest(report=False)
@@ -254,7 +375,7 @@ def test_fast_mode_and_no_trades(tmp_path: Path) -> None:
     ev = experiment(tmp_path, run_config(params={"entry_below": 1, "trend_sma": 20})).backtest(
         robustness=False
     )
-    assert [c.name for c in ev.checks] == ["beats_benchmark", "deflated_sharpe"]
+    assert [c.name for c in ev.checks] == ["beats_benchmark"]  # the deflated Sharpe is no check
     assert any("skipped" in n for n in ev.notes)
     assert any("champion" in n for n in ev.notes)
     assert ev.bootstrap is None
@@ -304,7 +425,7 @@ def test_walk_forward(tmp_path: Path) -> None:
     eq = ev.daily["strategy"]
     assert (eq.pct_change().abs().dropna() < 0.2).all()
     assert "Walk-forward windows" in Path(ev.record.report_path).read_text(encoding="utf-8")
-    assert [c.name for c in ev.checks][:2] == ["beats_benchmark", "deflated_sharpe"]
+    assert [c.name for c in ev.checks][:2] == ["beats_benchmark", "bootstrap_sharpe"]
 
 
 def test_walk_forward_too_short(tmp_path: Path) -> None:

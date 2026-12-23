@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -13,8 +14,9 @@ import pytest
 from walkforward.config import PromotionConfig
 from walkforward.live import promotion as pm
 from walkforward.live.promotion import INTRADAY, SWING, ChampionState, Track, Verdict
+from walkforward.research.registry import Clock
 
-CFG = PromotionConfig(bootstrap_samples=500, min_trades=10, min_weeks_intraday=4, min_weeks_swing=8)
+CFG = PromotionConfig(bootstrap_samples=500, min_trades=10, look_sessions=60)
 DAYS = pd.Index([d.isoformat() for d in pd.bdate_range("2027-01-04", periods=60).date], name="session")
 
 
@@ -77,20 +79,67 @@ def test_challenger_passes_every_gate() -> None:
 
 def test_challenger_reasons() -> None:
     champ = track("champ", series(0.0, 0.01, 1))
-    short = track("short", champ.forward.iloc[:10] + 0.002, trades=3, horizon=SWING)
-    v = pm.judge_challenger(short, champ, CFG)
+    idle = track("idle", champ.forward + 0.002, trades=3, horizon=SWING)
+    v = pm.judge_challenger(idle, champ, CFG)
     assert not v.ok
-    assert "2.0 of 8 weeks" in v.reasons
     assert "3 of 10 trades" in v.reasons
+    assert v.line().startswith("idle: FAIL (")
     lucky = track("lucky", champ.forward + 0.02, backtest=series(0.0, 0.01, 5, 500))  # far above its backtest
     assert any("outside its backtest range" in r for r in pm.judge_challenger(lucky, champ, CFG).reasons)
     weak = track("weak", champ.forward - 0.001)
     assert any("confidence" in r for r in pm.judge_challenger(weak, champ, CFG).reasons)
-    fresh = track("fresh", pd.Series(dtype=float))
-    assert "no forward sessions yet" in pm.judge_challenger(fresh, champ, CFG).reasons
     none = Track("none", INTRADAY, champ.forward + 0.002, 50, pd.Series(dtype=float))
     assert "no backtest reference" in pm.judge_challenger(none, champ, CFG).reasons
-    assert "not yet" in pm.judge_challenger(none, champ, CFG).line()
+    gone = replace(champ, forward=champ.forward.iloc[:56])  # 56 of 60 sessions: below 95%
+    good = track("good", champ.forward + 0.002)
+    assert any("only 56 of the 60" in r for r in pm.judge_challenger(good, gone, CFG).reasons)
+    # with its account given, the sessions before this champion took over count as well
+    whole = replace(gone, account=champ.forward)
+    assert not any("of the 60" in r for r in pm.judge_challenger(good, whole, CFG).reasons)
+
+
+@pytest.mark.parametrize("n", [59, 61])
+def test_a_challenger_is_judged_on_the_fixed_number_of_sessions_only(n: int) -> None:
+    champ = track("champ", series(0.0, 0.01, 1))
+    forward = pd.Series(0.001, index=pd.bdate_range("2027-01-04", periods=n).strftime("%Y-%m-%d"))
+    with pytest.raises(ValueError, match=f"judged on 60 sessions, not {n}"):
+        pm.judge_challenger(track("x", forward), champ, CFG)
+
+
+def test_window_counts_sessions_and_trades_after_the_clock_started() -> None:
+    """Sessions 04 to 08 and 11 to 13 January; the clock starts on the 5th and takes four sessions."""
+    days = ["2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-11", "2027-01-12"]
+    sold = ("2027-01-05", "2027-01-06", "2027-01-11", "2027-01-11", "2027-01-12")
+    t = replace(track("x", pd.Series(range(7), index=days, dtype=float)), sold=sold)
+    seen = pm.window(t, Clock("x", "k", "2027-01-05"), 4)
+    assert seen.forward.to_dict() == {
+        "2027-01-06": 2.0, "2027-01-07": 3.0, "2027-01-08": 4.0, "2027-01-11": 5.0
+    }  # fmt: skip
+    assert seen.trades == 3  # not the one on the 5th, nor the one after the window
+    none = pm.window(t, Clock("x", "k", "2027-01-12"), 4)
+    assert (none.sessions, none.trades) == (0, 0)
+
+
+def test_progress_shows_counts_and_never_a_comparison() -> None:
+    t = track("x", series(0.001, 0.01, 4))
+    no_pass = pm.progress(t, Clock("x", "k", "2027-01-04"), CFG)
+    assert (no_pass.ok, no_pass.label) == (False, "not yet")
+    assert "no research pass" in no_pass.reasons[0]
+    t = replace(t, clock_key="k")
+    assert "starts with the next" in pm.progress(t, None, CFG).reasons[0]
+    assert "starts with the next" in pm.progress(t, Clock("x", "older", "2027-01-04"), CFG).reasons[0]
+    running = pm.progress(t, Clock("x", "k", "2027-01-04"), CFG)
+    assert running.reasons == ["59 of 60 sessions since 2027-01-04"]
+    due = pm.progress(t, Clock("x", "k", "2027-01-01"), CFG)
+    assert (due.ok, due.label) == (False, "due")
+    assert due.reasons == ["to be judged on its 60 sessions to 2027-03-26"]
+    for passed, word in ((False, "failed"), (True, "passed")):
+        judged = Clock("x", "k", "2027-01-01", "2027-03-26T21:00:00+00:00", "2027-03-26", passed, "why")
+        v = pm.progress(t, judged, CFG)
+        assert (v.ok, v.label) == (False, word)
+        assert v.reasons == ["judged once, on its 60 sessions to 2027-03-26: why"]
+    for v in (no_pass, running, due):
+        assert set(v.metrics) == {"sessions", "trades", "counted"}
 
 
 def test_champion_demotion() -> None:

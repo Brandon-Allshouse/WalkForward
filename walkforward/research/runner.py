@@ -39,6 +39,7 @@ from walkforward.config import (
     RunConfig,
     StrictModel,
     SystemConfig,
+    config_hash,
 )
 from walkforward.data.adjustments import apply_factors
 from walkforward.data.bars import NY, Feed, Timeframe, session_dates, session_ordinals
@@ -62,7 +63,7 @@ from walkforward.research.metrics import (
     metrics_for,
     session_equity,
 )
-from walkforward.research.registry import Registry, RunRecord, TrialRecord, new_run_id
+from walkforward.research.registry import CASH, Registry, RunRecord, StudyResult, TrialRecord, new_run_id
 from walkforward.research.robustness import (
     BootstrapResult,
     Check,
@@ -599,6 +600,7 @@ class Evaluation:
     stress: Metrics | None = None
     delayed: Metrics | None = None
     notes: list[str] = field(default_factory=list)
+    main_test: StudyResult | None = None  # the verdict, if the run was a study's main test
 
     @property
     def run_id(self) -> str:
@@ -617,7 +619,11 @@ class Experiment:
         author: str = "human",
         commit: str | None = None,
         now: datetime | None = None,
+        study: str = "",
     ) -> None:
+        """`study`: this backtest is that study's registered main test (SPEC §7.2)."""
+        self.study = study
+        self.against_cash = False  # the study's main test is against cash instead of SPY
         self.resolved = resolved
         self.inputs = inputs
         self.registry = registry
@@ -708,22 +714,17 @@ class Experiment:
             self.registry.trial_sharpe_variance(),
         )
 
-    def _common_checks(self, m: Metrics, bench: Metrics, dsr: DeflatedSharpe) -> list[Check]:
+    def _common_checks(self, m: Metrics, bench: Metrics) -> list[Check]:
         r = self.research
+        other = self.is_benchmark or self.against_cash
         return [
             Check(
                 "beats_benchmark",
-                None if self.is_benchmark else m.sharpe > bench.sharpe,
+                None if other else m.sharpe > bench.sharpe,
                 m.sharpe,
                 bench.sharpe,
-                f"Sharpe vs buy & hold {r.benchmark} over the same sessions",
-            ),
-            Check(
-                "deflated_sharpe",
-                dsr.probability >= r.min_deflated_sharpe if math.isfinite(dsr.probability) else None,
-                dsr.probability,
-                r.min_deflated_sharpe,
-                f"P(true Sharpe > luck threshold {dsr.threshold:.4f}/day) with {dsr.trials} trials so far",
+                f"Sharpe vs buy & hold {r.benchmark} over the same sessions"
+                + ("; no bar: the main test is against cash" if self.against_cash else ""),
             ),
         ]
 
@@ -831,6 +832,7 @@ class Experiment:
         checks: list[Check],
         dsr: DeflatedSharpe,
         report: bool,
+        main_returns: tuple[pd.Series, pd.Series, pd.Series] | None = None,
         **parts: Any,
     ) -> Evaluation:
         metrics = m.to_dict() | {
@@ -879,8 +881,39 @@ class Experiment:
             path = self.research.reports_dir / f"{run_id}.html"
             write_report(path, self._report_data(ev))
             record.report_path = str(path)
-        self.registry.record_run(record)
+        if self.study and main_returns:
+            own, base, spy = main_returns
+            events = trades["entry_session"].nunique() if len(trades) else 0  # one day's entries: one event
+            ev.main_test = self.registry.record_main_run(
+                record, self.study, own, base, events, market=spy, **self._study_identity(),
+            )  # fmt: skip
+        else:
+            self.registry.record_run(record)
         return ev
+
+    def _study_identity(self) -> dict[str, Any]:
+        name = CASH if self.against_cash else self.research.benchmark
+        return {"benchmark_name": name, "config_hash": config_hash(self.cfg)}
+
+    def _returns(self, equity: pd.Series) -> pd.Series:
+        return equity / equity.shift(1).fillna(self.resolved.portfolio.starting_cash) - 1
+
+    def _main_returns(self, strategy: pd.Series, bench: pd.Series) -> tuple[pd.Series, pd.Series, pd.Series]:
+        """The daily returns of the strategy, of the benchmark its main test declared and of SPY, from their
+        daily equity. Cash earns nothing here, as the engine pays no interest on a strategy's idle cash
+        either. A session on which none of the strategy's symbols traded keeps the last equity."""
+        days = self.inputs.calendar.sessions(strategy.index[0], strategy.index[-1])
+        index = pd.Index(sorted({*days, *strategy.index}), name=strategy.index.name)
+        own, spy = self._returns(strategy.reindex(index).ffill()), self._returns(bench.reindex(index))
+        return own, pd.Series(0.0, index=index) if self.against_cash else spy, spy
+
+    def _check_study(self, robustness: bool = True) -> None:
+        """Before anything runs: a registered main test runs once, as its study and with every check."""
+        if self.study and not robustness:
+            raise ValueError("a main test needs the robustness checks: run it without --fast")
+        main = self.registry.main_test(self.study) if self.study else None
+        self.against_cash = main is not None and main.benchmark == CASH
+        self.registry.check_run(self.cfg.name, self.study, **(self._study_identity() if self.study else {}))
 
     def _report_data(self, ev: Evaluation) -> ReportData:
         overnight = None
@@ -941,13 +974,18 @@ class Experiment:
     # ------------------------------------------------------------ wf backtest
     def backtest(self, *, robustness: bool = True, report: bool = True) -> Evaluation:
         """The configured strategy over the full period, with benchmark, robustness and report."""
+        self._check_study(robustness)
         run_id = self._run_id("backtest")
         r = self.research
         result = run_backtest(self.resolved, self.inputs)
         m, trades = self._metrics(result)
-        self._trial(run_id, "backtest", self.cfg.params, m, counted=not self.is_benchmark)
         daily = session_equity(result.equity)
         bench, bench_daily = self._benchmark(daily)
+        main_returns = None
+        if self.study:  # before anything is logged: a result must not be seen without being recorded
+            main_returns = self._main_returns(daily, bench_daily)
+            self.registry.check_main_returns(self.study, *main_returns)
+        self._trial(run_id, "backtest", self.cfg.params, m, counted=not self.is_benchmark)
         champ, champ_daily = self._champion(daily)
         checks: list[Check] = []
         parts: dict[str, Any] = {}
@@ -1003,8 +1041,10 @@ class Experiment:
                 notes.append("No parameter sweep in the config: parameter sensitivity not checked.")
         else:
             notes.append("Robustness checks skipped (--fast).")
+        if self.against_cash:
+            notes.append(f"Main test against cash at 0%; {r.benchmark} is shown for comparison.")
         dsr = self._dsr(m)
-        checks = self._common_checks(m, bench, dsr) + checks
+        checks = self._common_checks(m, bench) + checks
         frame = self._daily_frame(daily, bench_daily, champ_daily)
         if champ is None:
             notes.append("No champion yet (promotions start in milestone 6).")
@@ -1021,6 +1061,7 @@ class Experiment:
             checks,
             dsr,
             report,
+            main_returns,
             notes=notes,
             **parts,
         )
@@ -1038,6 +1079,9 @@ class Experiment:
     # ------------------------------------------------------------ wf run
     def walk_forward(self, *, report: bool = True) -> Evaluation:
         """Choose parameters on each training window, trade the next test window, stitch the tests."""
+        if self.study:
+            raise ValueError("a main test is a `wf backtest`: walk-forward runs have no 2x-cost check")
+        self._check_study()
         cfg, wf = self.cfg, self.cfg.walk_forward
         windows = walk_forward_windows(cfg.start, self.resolved.end, wf.train_months, wf.test_months)
         if not windows:
@@ -1110,7 +1154,7 @@ class Experiment:
             daily, trades, self.inputs.slice(first_test, self.resolved.end)
         )
         dsr = self._dsr(m)
-        checks = self._common_checks(m, bench, dsr) + stat_checks
+        checks = self._common_checks(m, bench) + stat_checks
         notes = [
             "Stitched out-of-sample result: each test window starts from the previous window's ending "
             "equity; trade sizes and P&L are scaled to match.",

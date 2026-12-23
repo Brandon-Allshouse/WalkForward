@@ -45,6 +45,7 @@ PASSED_ENV = (
     "HTTPS_PROXY", "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy",
     "SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS", GITHUB_TOKEN_ENV,
 )  # fmt: skip
+AUTHOR_ENV = {"WF_AUTHOR": "agent"}  # on its runs; `wf study register` accepts only a person's
 # Claude Code in a container: no self-updates, telemetry, error reports or surveys.
 QUIET_ENV = {"CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1", "DISABLE_AUTOUPDATER": "1"}
 NOTE_CHARS = 300  # of the agent's final message, kept in the registry
@@ -115,7 +116,7 @@ def environment(cfg: AgentConfig, base: Mapping[str, str], workdir: Path) -> dic
         raise AgentSetupError(f"agent.auth is {cfg.auth.value} but {wanted} is not set")
     env[wanted] = base[wanted]
     env["PYTHONPATH"] = str(workdir.resolve())
-    env.update(QUIET_ENV)
+    env.update(QUIET_ENV | AUTHOR_ENV)
     return env
 
 

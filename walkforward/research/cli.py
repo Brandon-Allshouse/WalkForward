@@ -1,4 +1,4 @@
-"""Research commands: `wf backtest`, `wf run`, `wf compare`, `wf reproduce` (SPEC §15).
+"""Research commands: `wf backtest`, `wf run`, `wf compare`, `wf reproduce`, `wf study` (SPEC §15).
 
 They print compact summaries (the agent reads these, so they stay short) and write the full
 detail to the HTML report and the registry. Everything runs offline from the local cache.
@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import math
 import os
+import re
+import subprocess
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -15,15 +17,16 @@ from typing import Annotated, Any
 
 import pandas as pd
 import typer
+import yaml
 
-from walkforward.config import SystemConfig, load_run_config, load_system_config
+from walkforward.config import SystemConfig, config_hash, load_run_config, load_system_config
 from walkforward.data import service
 from walkforward.data.corporate_actions import CacheMissError
 from walkforward.research.evaluator import EvaluatorError, evaluate
 from walkforward.research.phases import format_report, load_run, phase_average
-from walkforward.research.registry import Registry
+from walkforward.research.registry import CASH, MainTest, Registry
 from walkforward.research.runner import Evaluation, Experiment, load_inputs, reproduce, resolve
-from walkforward.research.splits import HoldoutError
+from walkforward.research.splits import HoldoutError, research_cutoff
 
 _USER_ERRORS = (CacheMissError, EvaluatorError, HoldoutError, FileNotFoundError, KeyError, ValueError)
 
@@ -38,6 +41,14 @@ HoldoutOpt = Annotated[
 ]
 NoReportOpt = Annotated[bool, typer.Option("--no-report", help="Skip the HTML report.")]
 AuthorOpt = Annotated[str | None, typer.Option(help="Who ran it (default: $WF_AUTHOR or 'human').")]
+
+
+StudyArg = Annotated[str, typer.Argument(help="The journal entry's file name without .md.")]
+
+study_app = typer.Typer(
+    help="Main tests: register one before it runs, the year's points.", no_args_is_help=True
+)
+JOURNAL = Path("docs/research_journal")
 
 
 def _today() -> date:
@@ -87,19 +98,22 @@ def summary_text(ev: Evaluation) -> str:
         f"{'max drawdown':16}{_f(m.max_drawdown, '.1%'):>12}{_f(b.max_drawdown, '.1%'):>12}",
         f"{'trades':16}{m.trades:>12,}{b.trades:>12,}",
         f"{'costs paid':16}{_f(m.total_costs, ',.0f'):>12}{_f(b.total_costs, ',.0f'):>12}",
-        f"deflated Sharpe {_f(ev.dsr.probability, '.3f')} ({ev.dsr.trials} trials logged)",
+        f"deflated Sharpe {_f(ev.dsr.probability, '.3f')} ({ev.dsr.trials} trials logged; information only)",
     ]
     verdicts = []
     for c in ev.checks:
         word = {True: "pass", False: "FAIL", None: "n/a"}[c.passed]
         verdicts.append(f"{c.name}={word}")
     lines.append("checks: " + ", ".join(verdicts))
+    lines.append(ev.main_test.line() if ev.main_test else "main test: none (exploration: never a pass)")
     if rec.report_path:
         lines.append(f"report: {rec.report_path}")
     return "\n".join(lines)
 
 
-def _evaluate(config: Path, include_holdout: bool, author: str | None, walk: bool, **kw: bool) -> None:
+def _evaluate(
+    config: Path, include_holdout: bool, author: str | None, walk: bool, study: str = "", **kw: bool
+) -> None:
     system = _system()
     resolved = resolve(load_run_config(config), system, _today(), include_holdout)
     ctx = service.bind_universe(_data(system), resolved.run.symbols)
@@ -108,7 +122,7 @@ def _evaluate(config: Path, include_holdout: bool, author: str | None, walk: boo
     finally:
         ctx.close()
     registry = Registry(system.research.registry)
-    exp = Experiment(resolved, inputs, registry, author=_author(author))
+    exp = Experiment(resolved, inputs, registry, author=_author(author), study=study)
     ev = exp.walk_forward(**kw) if walk else exp.backtest(**kw)
     registry.export_csv(system.research.registry.parent / "runs.csv")
     typer.echo(summary_text(ev))
@@ -120,10 +134,15 @@ def backtest(
     fast: Annotated[bool, typer.Option("--fast", help="Skip the robustness reruns and statistics.")] = False,
     no_report: NoReportOpt = False,
     author: AuthorOpt = None,
+    study: Annotated[
+        str, typer.Option("--study", help="Run it as this study's registered main test (once).")
+    ] = "",
 ) -> None:
     """Backtest a strategy config with benchmark, robustness checks and an HTML report."""
     _guard(
-        lambda: _evaluate(config, include_holdout, author, False, robustness=not fast, report=not no_report)
+        lambda: _evaluate(
+            config, include_holdout, author, False, study, robustness=not fast, report=not no_report
+        )
     )
 
 
@@ -153,7 +172,10 @@ def leaderboard_text(board: pd.DataFrame, limit: int) -> str:
             f"{_f(r['max_drawdown'], '.0%'):>8}{_f(r['trades'], ',.0f'):>8}"
             f"{_f(r['deflated_sharpe'], '.2f'):>7}{checks:>8}  {r['run_id']}"
         )
-    lines.append("Latest run per config, research data only, costs on. Failures stay on the board.")
+    lines.append(
+        "Latest run per config, research data only, costs on. Failures stay on the board. DSR, the deflated "
+        "Sharpe, is information only; passes are in `wf study list`."
+    )
     return "\n".join(lines)
 
 
@@ -220,5 +242,93 @@ def evaluate_cmd(
         finally:
             ctx.close()
         typer.echo("\n".join(result.lines()))
+
+    _guard(action)
+
+
+# ---------------------------------------------------------------- studies and their main tests (§7.2)
+def committed(path: Path) -> tuple[str, str]:
+    """The file's text at HEAD, and HEAD's commit. Refused if it isn't committed or git can't tell."""
+
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", *args], capture_output=True, encoding="utf-8", check=True, timeout=30
+        ).stdout
+
+    try:
+        return git("show", f"HEAD:./{path.as_posix()}"), git("rev-parse", "HEAD").strip()
+    except (OSError, subprocess.SubprocessError) as exc:
+        why = str(getattr(exc, "stderr", "") or exc).strip()
+        raise ValueError(f"{path.as_posix()} isn't committed, or this is no git checkout: {why}") from exc
+
+
+def declared(entry: str, path: Path) -> MainTest:
+    """The entry's one ```yaml block with a `main_test` key."""
+    blocks = [yaml.safe_load(b) for b in re.findall(r"^```yaml\n(.*?)^```", entry, re.MULTILINE | re.DOTALL)]
+    found = [b["main_test"] for b in blocks if isinstance(b, dict) and "main_test" in b]
+    if len(found) != 1:
+        raise ValueError(f"{path.as_posix()} declares {len(found)} main tests: one `main_test` block needed")
+    return MainTest.model_validate(found[0])
+
+
+@study_app.command("register")
+def study_register(study: StudyArg, author: AuthorOpt = None) -> None:
+    """Register and pay for the main test that the study's committed journal entry declares. Final.
+
+    The run's returns must be marked to market every day, never a trade's whole return on every day it is
+    held. `capped_gain` is required; if true (short options or volatility, carry), so is `largest_loss`:
+    the largest plausible loss (not the largest seen) with everything open at once, as a share of the account.
+    The benchmark is SPY, or `cash` for a strategy without market exposure; then `risk_premium` is required:
+    the premium its trades naturally earn, such as bonds or sold volatility. Cash earns zero in
+    `wf backtest`, so bill interest is never a gain: don't register a T-bill or short-bond fund."""
+
+    def action() -> None:
+        system, who = _system(), _author(author)
+        if who != "human":
+            raise ValueError("only a person's study may spend points")
+        path = JOURNAL / f"{study}.md"
+        text, commit = committed(path)
+        main = declared(text, path)
+        cutoff = research_cutoff(_today(), system.evaluator.research_cutoff_months)
+        if main.end > cutoff:
+            raise ValueError(f"the sample ends on {main.end}, after the research cutoff {cutoff}")
+        digest = ""
+        if main.config is not None:
+            if committed(main.config)[0] != main.config.read_text(encoding="utf-8"):
+                raise ValueError(f"{main.config.as_posix()} has changes that aren't committed")
+            run = load_run_config(main.config)
+            if (run.name, run.start, run.end) != (main.name, main.start, main.end):
+                raise ValueError("the config's name, start and end must be the main test's")
+            if main.benchmark not in (system.research.benchmark, CASH):
+                raise ValueError(f"`wf backtest` tests against {system.research.benchmark} or {CASH}")
+            digest = config_hash(run)
+        left = Registry(system.research.registry).register_study(
+            study, main, system.study_budget, commit=commit, author=who, config_hash=digest
+        )
+        alpha = main.points * system.study_budget.point_probability
+        typer.echo(
+            f"{study}: main test {main.name} registered for {main.points} points; it needs p <= {alpha:.4f} "
+            f"and {', '.join(main.bars)}. {left} points left this year."
+        )
+
+    _guard(action)
+
+
+@study_app.command("list")
+def study_list() -> None:
+    """Points left this year, and every registered main test with its verdict."""
+
+    def action() -> None:
+        system = _system()
+        registry, year = Registry(system.research.registry), datetime.now(UTC).year
+        budget = system.study_budget
+        spent = registry.points_spent(year)
+        typer.echo(f"{year}: {spent} of {budget.points_per_year} points spent (tests from {budget.start} on)")
+        for r in registry.studies().to_dict("records"):
+            typer.echo(
+                f"{r['study']}  {r['main_test']} vs {r['benchmark']}  {r['points']} points  "
+                f"p {_f(r['p_value'], '.5f')} of {r['alpha']:.4f}  {r['verdict']}"
+                + (f" ({r['reasons']})" if r["reasons"] else "")
+            )
 
     _guard(action)

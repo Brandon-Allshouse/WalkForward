@@ -90,6 +90,7 @@ def parse_order(item: dict[str, Any]) -> BrokerOrder:
         submitted_at=_time(item.get("submitted_at")),
         updated_at=_time(item.get("updated_at")),
         detail=status,
+        filled_at=_time(item.get("filled_at")),
     )
 
 

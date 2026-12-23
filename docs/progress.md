@@ -17,9 +17,9 @@
 - **2026-12-22, evening:** a code audit's fixes (calibration, champion judging, sleeves failing alone, pinned models) are deployed since 18:27 ET ("Code audit" below).
 - Challengers (no orders): `overnight_shadow`, `ridge_15m_lean_shadow`, `ridge_30m_lean_shadow`
   (`vwap_reversion_shadow` dropped 2026-12-17). The retrainer refreshes ridge_15m_lean and ridge_30m_lean.
-  Three more, `reversal_volrank80_shadow`, `month_end_switch_shadow` and `weakest_funds_shadow`, are built, waiting for merge and deployment ("More shadows" below).
+  Three more, `reversal_volrank80_shadow`, `month_end_switch_shadow` and `weakest_funds_shadow`, are deployed since 2026-12-22, 20:49 ET ("More shadows" below).
 - Research since milestone 6 (studies in `docs/research_journal/`, index in `docs/journal.md`): nothing is proven to beat
-  SPY after costs and deflation. Month-end rebalancing passed in four other countries together (2026-12-22-month-end-abroad), but since 2016 nothing is significant outside Canada. It is not on paper: its shadow is built, waiting for merge and deployment,
+  SPY after costs and deflation. Month-end rebalancing passed in four other countries together (2026-12-22-month-end-abroad), but since 2016 nothing is significant outside Canada. It is not on paper: its shadow is deployed since 2026-12-22, 20:49 ET,
   and paper orders need changes in protected live files and a decision on the holding limit. Municipal closed-end funds at New Year passed too (2026-12-22-forced-sellers), but not significantly net of the funds' leverage:
   approved by the owner for paper only, to collect data, once a year, as the one exception to the five-session limit; measured spreads are fine (7.7 bps a side). Its sleeve `muni_new_year` is deployed and decides for the first time on Thu 2026-12-24, 16:20 ET ("Municipal New Year sleeve" below). `docs/roadmap.md` lists what works, waits and failed. Older leads: the volatility-rank gate on the reversal (switched off or at half
   gross in the top fifth of SPY volatility), market-relative gap-ups, and buying the reversal at 09:45 (falsified, t 1.70, mostly the open rebalance's
@@ -27,7 +27,7 @@
   `risk.net_pending_sells` (paper) fix the ~70% invested rebalance (0.92 invested) but lower the walk-forward
   Sharpe (0.55 vs 0.67, t -0.23): falsified, both flags off, paper unchanged (a lead at fixed 3/3 only).
   The day-by-day account with the trial counts is under "Research log" below.
-- Research agent: Wed and Sun 20:00 ET on Opus ($8 and 100 turns a run, $80 a month; next run Wed 2026-12-23). Four evenings and $150 a month are built, waiting for merge and deployment ("Research agent, more often" below).
+- Research agent: Sun, Mon, Wed and Thu 20:00 ET on Opus ($8 and 100 turns a run, $150 a month; next run Wed 2026-12-23) ("Research agent, more often" below).
   The budget is notional, it runs on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high.
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.356 since 2026-12-22),
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
@@ -128,6 +128,8 @@ One item a batch of studies, with the registry's trial count after it (a lower b
 - A weekly mix of stocks, Treasuries, property and gold: four rules falsified, no lead. Lower risk, but since 2016 no better per unit of risk than SPY plus cash; the test was too weak to prove the opposite. Registry trial count 27,325.
 - One market moves first, a related one follows late: four intraday rules falsified. Three lost even before costs; bitcoin falls to an inverse Nasdaq fund had +2.2 bps a trade before costs, not significant, -2.8 after. Registry trial count 27,329.
 - Short trends in bitcoin and ether (aggressive): three rules falsified. The four-week rule came closest (t 2.17, 2.39 needed) but fell deeper than a constant mix of equal exposure, and since 2021 its Sharpe is below SPY's; undecided rather than disproved, not tracked. Registry trial count 27,335.
+- SPY over the night before the monthly option settlement: falsified. Nothing since 2022 (-3.4 bps net a night), and QQQ and IWM fail too; +14.6 in 2003-2021, the paper's years. The whole period's t (2.27, 2.5 needed) depends on the lag setting: 2.5 to 2.7 with 0 to 5 lags. Rules committed before the run. Registry trial count 27,338.
+- Can cheaper trading rescue an effect that costs destroyed? Desk study on published results, no returns computed and no trials: no, and no new test. Found on the way: Alpaca's plan page doesn't include auction orders in the commission-free plan.
 
 The sections below are the build log, oldest first.
 
@@ -749,7 +751,7 @@ Sharpe 0.10 / 0.06 / 0.01, total return +0.2%. That is still no pass.
    Sharpe needlessly harsh). `wf features ablate` now takes several `--family` options and trains the
    base model once.
    *Note of 2026-12-22:* with 27,335 trials (standard deviation of annual Sharpes 1.74) the hurdle is an annual Sharpe of about 7.1, to be exceeded with 95% certainty. No realistic strategy can pass, so a failed
-   deflated Sharpe says little; it errs on the strict side. The owner approved a new rule the same evening, not built yet ([proposal](multiple_testing_proposal.md)).
+   deflated Sharpe says little; it errs on the strict side. The owner approved a new rule the same evening ([proposal](multiple_testing_proposal.md); "Main tests" below).
 5. **lgbm_60m is the closest to break-even** (+6.5 bps gross per trade vs 8 bps cost, 13k trades). A
    few basis points of cost saved, or a stricter edge threshold, could tip it: the first target for (1a).
 
@@ -787,6 +789,7 @@ helps the short-term edge soonest: M5 showed **cost** is what blocks the intrada
    backtest's range; demote below the 5th percentile or past the drawdown limit). Decisions are logged
    in the registry's promotions table, journaled and alerted. The champion is a state file the paper
    runner reads at startup. Paper only: nothing here can touch live trading.
+   *Changing (2026-12-22):* a research pass and one look after 252 sessions replace the weekly minimum, see "Main tests" below.
 5. **Deterministic retrainer** (`wf retrain`): retrain a registered model on a rolling window on a
    schedule, same config and seed, as a new registry version; it becomes a challenger, never the champion
    directly.
@@ -1115,7 +1118,8 @@ writing new experiments. It proposes; counted trials, the holdout evaluator and 
    through the last close, still submitted at 09:20), which fill at the open against the first quotes;
    the 09:45 fill check cancels whatever is still working (`SleeveRunner.check_fills`), as the
    backtest fills at the next open or not at all. Takes effect for the orders decided at 16:20 today.
-   Opening-auction support stays in the code (live accounts do run the real auction).
+   Opening-auction support stays in the code (live orders reach the real auction).
+   *Caveat, 2026-12-22:* Alpaca's plan page lists auction orders as "Not included" in the commission-free plan ($30,000 minimum and a commission elsewhere), and paper accepts them anyway. Not confirmed with Alpaca (SPEC §8.2, roadmap).
 6. ORB reconciliation warns of a $2.25 cash gap since the 12-16 session (likely regulatory sell fees the
    ledger does not model).
 7. **After the close (branch `fix/tracking-empty-fills`).** The alert-noise fix (`sell_fee_bps`,
@@ -1490,6 +1494,7 @@ hashes and the top-100 universe are unchanged. Details, limits and biases: `docs
 - Found in the existing top-100 universe (not changed): 33 duplicate symbol-months from renames (DD/DWDP 19,
   DD/DOW 11, CCE/CCEP, DINO/HFC, DPS/KDP), and 30 actions inside member months filed under an old ticker and
   so not applied (RTX 14, DD 10, ELV 5, KDP 1).
+  *Counted on 2026-12-22:* it also lacks 104 of the 12,300 slots with effective dates from 2016-04 to 2026-06 (0.85%), above all ROKU (50 months, 2018-2024), X, VIAC, NKLA and EMC; `us_broad:large` has them. By judgement, not by a rerun, no finished verdict is at risk (`docs/broad_universe.md`).
 
 ## Earnings filings for mid and small caps (2026-12-21)
 Data only, no study was run. Full report: `docs/earnings_coverage.md`.
@@ -1599,7 +1604,7 @@ An independent audit of the code. No published research result changes.
 | Texts promised that a hung service restarts; the runner didn't beat during the evening reports | A hang needs a person; a healthy runner could look unhealthy | Texts corrected; it beats between the reports |
 | Model runs' deflated Sharpe was blank in the registry's list; random entries paid the flat cost even where costs are set per symbol | Missing on the leaderboard; no registered run was affected by the second | Both fixed; an unused function removed |
 
-## More shadows (2026-12-22, evening): built, waiting for merge and deployment
+## More shadows (2026-12-22): deployed 20:49 ET
 
 - **Limit:** `paper.max_challengers` is 6 (was 3), approved by the owner on 2026-12-22 (SPEC §8.1). All six are now configured.
 - **New, from 2026-12-23, without orders:** `reversal_volrank80_shadow` (`xs_reversal_long_volrank80`, journal 2026-12-18-regime-filters) and `month_end_switch_shadow`
@@ -1609,8 +1614,9 @@ An independent audit of the code. No published research result changes.
   sells a fund held for five sessions, which the study did not.
 - **They can't be promoted yet:** the gates need the newest registered run of kind `backtest` with the config's name (`research_run` in `live/champion.py`), and none of the three has one
   (`xs_reversal_long_volrank80` has only a walk-forward run). `live/promotion.py` then answers "no backtest reference". Registering such a backtest would switch the gates on.
+  With the new rule ("Main tests" below) a research pass is needed instead, so that no longer helps.
 
-## Research agent, more often (2026-12-22, evening): built, waiting for merge and deployment
+## Research agent, more often (2026-12-22): deployed 20:49 ET
 
 Approved by the owner on 2026-12-22, because the agent runs on the subscription and used little of it.
 
@@ -1620,7 +1626,6 @@ Approved by the owner on 2026-12-22, because the agent runs on the subscription 
 - **Dashboard:** "Finished studies" no longer counts studies shelved without a run.
 - **Already active, local only:** its instructions (git-ignored, read at each run). Count events, costs and the detectable edge before a backtest and drop what can't pay; use the measured cost tables; keep going while much of the
   allowance is left; leave the waiting studies alone; don't switch the promotion gates on for a shadow by registering its backtest. Mondays are for auditing our own best results.
-- **Until the deployment** it runs Wednesday and Sunday with the new instructions, but without the new data.
 
 ## Accuracy audit of the whole repo (2026-12-22, evening)
 
@@ -1629,23 +1634,23 @@ A separate agent recomputed numbers and checked claims. It found no wrong verdic
 - **"Written beforehand" can't be proven** for 22 studies of 2026-12-22, the municipal trade that is on paper included: the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results.
   From now on an entry and its script are committed before the study runs (`docs/journal.md`).
 - **Deflated Sharpe:** the hurdle is now an annual Sharpe of about 7.1, so a failure says little. It is a label only: neither the evaluator nor the promotion reads it.
-  The larger risk is the promotion gate, which is checked every evening. Approved by the owner the same evening, not built yet, a separate change after this merge ([proposal](multiple_testing_proposal.md)): one named main test a study, paid
-  from a yearly error budget of 10%; and promotion on fixed check dates only, for strategies that have passed a study.
+  The larger risk is the promotion gate, which is checked every evening. Approved by the owner the same evening ([proposal](multiple_testing_proposal.md)) and built since: "Main tests" below.
 - **Mid and small caps:** some companies' stored history starts only after a bankruptcy (`docs/broad_universe.md`, bias 4).
 - **SPY's reference** of 0.86 is about 0.84 with corrected closes and the missing dividend of 2018-06-15.
 - **Trial counts are a lower bound:** at least one engine run was never logged, and diagnostic reruns are not counted.
 - **The research agent's data was not free of later information.** Dates are cut, but the current asset lists (`alpaca_assets`, `symbol_directory`) show which stocks disappeared after the cutoff.
-  *Fix, built, waiting for merge and deployment* (`agent/snapshot.py`; approved by the owner): which rows and files exist now also follows from what was known by the cutoff. Kept are funds and members of the top 100 or a broad band by then;
-  companies renamed later go back to the ticker of their day; later ends, today's company names and the asset lists are left out, and files of earlier snapshots are removed. **The agent's folder keeps the leak until the
-  retrainer image is rebuilt and the snapshot has run once.** Checked on the real tables and all daily bars (113 s and under 1 GB on Windows; the real feature stores took 39 s more), not yet on the older minute bars or in the container. It refuses to run, and deletes nothing, if the main folder's manifest or universe table is missing or one of its own folders is a link.
-  *Still open:* (0) the agent's container also mounts `experiments/` and `logs/`: run files hold later tickers (such as VMRK) and `logs/paper.log` holds current fill prices; found by the audit before the commit, not fixed yet. (a) a ticker reused by another company, whose earlier bars the vendor overwrote, is missing: SUPN, still trading at the cutoff, and PARA and ECHO, which were dead by then. (b) Files in the agent's clone of the repo tell of later events:
+  *Fix, deployed* (`agent/snapshot.py`; approved by the owner): which rows and files exist now also follows from what was known by the cutoff. Kept are funds and members of the top 100 or a broad band by then;
+  companies renamed later go back to the ticker of their day; later ends, today's company names and the asset lists are left out, and files of earlier snapshots are removed. It refuses to run, and deletes nothing, if the main folder's manifest or universe table is missing or one of its own folders is a link.
+  *First full run,* finished 2026-12-22 21:16 ET (exit 0, 1,489 s): 875 partitions copied, 4,974 truncated, 25,398 unchanged, 588 member rows moved off later tickers, 0 dropped, 7,531 old files removed. A separate check found no date after 2026-06-22 in any of 32,133 parquet files,
+  4,217 daily symbol folders instead of 10,678, and no asset list or symbol directory. All 49 tickers in the folder with a later name change were listed before the cutoff.
+  *Still open:* (0) the running agent's container also mounts `experiments/` and `logs/`: run files hold later tickers (such as VMRK) and `logs/paper.log` holds current fill prices; the fix is built, waiting for merge and deployment (last section). (a) a ticker reused by another company, whose earlier bars the vendor overwrote, is missing: SUPN, still trading at the cutoff, and PARA and ECHO, which were dead by then. (b) Files in the agent's clone of the repo tell of later events:
   `configs/universe/us_broad_filed_endings.csv`, `configs/earnings.yaml`, `configs/earnings_cik_fixes.yaml`, `configs/daily_close_fixes.csv`, `docs/earnings_coverage.md`, the journals and git history. (c) Band membership was decided with
   listings seen later; no affected member was found at this cutoff.
 - What the audit and an efficiency review left open is in `docs/ideas_backlog.md`, "Data and engineering, open".
 
-## Fixes from the efficiency review (2026-12-22, evening): built, waiting for merge and deployment
+## Fixes from the efficiency review (2026-12-22): deployed 20:49 ET
 
-They need a merge, a rebuilt image and a deployment; until then the services run the old code.
+Merged with PR #43. All services run main 2630de6 since 20:49 ET.
 
 - **Database locks** (`data/container.py`): Windows and the containers don't share SQLite locks. Measured on a copy of the manifest: while Windows only read it, a third of a container's writes failed with "disk I/O error".
   Outside a container, offline work now reads a private copy of the manifest, and downloads are refused while a service's heartbeat is at most 15 minutes old. `wf paper` and its `check`, `status`, `decide`, `resume`, `flatten` and `eod` run only in a
@@ -1657,3 +1662,57 @@ They need a merge, a rebuilt image and a deployment; until then the services run
 - **Collector:** the day's quote count comes from the file footers and includes repeated timestamps, so it is about 3.6% higher than before: a break in the series, not more data. Polling asks only from the earliest of the symbols' last
   recorded bars.
 - Still open: `docs/ideas_backlog.md`, "Data and engineering, open".
+
+## Paper check (2026-12-22, night): fixes built, waiting for merge and deployment
+
+- **Champion:** the slippage shown was mostly the overnight move. Against the open it paid +6.1 bps a side over 12 orders (standard error 14.5), so nothing is proven; that takes about 400 orders.
+- **`orb_probe`:** +0.47 bps against the mid over 81 limit orders in 5 days, on liquid ETFs. Paper fills are simulated, so this is no reason to lower the costs in studies.
+- **Fault in the replay:** `orb_probe` was $1,303 ahead of its replay, mostly because of the replay itself. It took the minute volume of IEX, a small part of the market, for the whole market's. This had been fixed only for event runs.
+  `overnight_shadow` was hardly affected (about $7). A search of a copy of the registry (318 runs) found no finished study affected.
+- **Five fixes, on this branch; final review done, nothing that blocks the merge** (`live/shadow.py`, `live/runner.py`, `live/oms.py`, `live/scheduler.py`; rules in SPEC §3.5 and §8.2):
+  1. A replay on IEX minute bars prices orders against the whole market's volume, estimated from previous sessions only. Where that is unknown it uses the IEX volume and says so.
+  2. Paper and simulation start from the last equity before the sleeve's start. Fills of positions decided before it are left out and shown separately.
+  3. Daily sleeves report the overnight move ("the market, not a cost") and the fill against the open separately, with order count and standard error. Intraday sleeves still compare with the last bar's close.
+  4. Fills are stored with the broker's fill time, ours only if that is missing or impossible.
+  5. Parity: every difference is counted. Alerts only for missing bars or values, prices off by more than 5 bps, signals also off by more than a quarter of their own spread, and purchases that only paper or only the replay decided.
+- **From the final review, fixed too:** a missing daily bar leaves only the sessions that use it without the market's volume. A halted sleeve, a `STOP` file or a missed decision gives a note instead of a false order alert.
+  A fill noticed a day late now counts from its real day, so an exit at the maximum hold can come one session earlier than before, which is correct. *Limit:* after a halt partway through a day the 15-minute model can still give one false order alert.
+- **Effect, measured on copies:** `orb_probe`'s gap went from +$1,303 to +$205. The rest is not traced, and 8 simulated fills have no match on paper.
+
+## Main tests and one promotion look (2026-12-22, night): built, waiting for merge and deployment
+
+Approved by the owner that evening. Rules: SPEC §7.2 and §8.3; reasons: [proposal](multiple_testing_proposal.md); how a study declares its test: top of [`journal.md`](journal.md). Until the deployment the old gates run every evening.
+
+- **One main test a study** (`research/registry.py`, `research/runner.py`, `wf study register|list`, `study_budget:` in `configs/system.yaml`): declared in the committed journal entry, registered by a person, paid with 1, 3 or 10 of 200 points a year. The registry computes the
+  p-value itself. The outcome is *research pass*, *lead* or *undecided*, and can't be changed. All other runs, and all earlier ones, are exploration. The deflated Sharpe is no longer a check.
+- **Starts on 2027-01-01.** Before that every registration is refused.
+- **Promotion** (`live/promotion.py`, `live/champion.py`): only with a research pass of exactly that strategy config. 252 sessions count from the first evening review after the pass; then one look. A strategy config gets one look ever, under any name or start date. The research agent's own runs are never the champion's reference. Demotion of the champion still works every evening.
+- **Limits:** only `wf backtest --study` with a fixed strategy config can lead to a promotion; models and walk-forward runs can't be main tests yet. **No current shadow can be promoted:** none has a research pass.
+- **The budget aims at about 10% a year; it is no proven limit.** The first version was audited: about 9 to 10% a year when days are nearly independent, 11 to 16% with mild and up to 24% with stronger day-to-day correlation, and about 21% for a single study of a rule with rare large losses (30 trades).
+- **Fixed on this branch after two audits:**
+  - The standard error is multiplied by 1.10. A long sample needs a t of about 3.62, 3.26 or 2.83 for 1, 3 or 10 points.
+  - A rule with capped gains and rare large losses declares its largest loss, and the test adds it twice.
+  - Returns that look booked over several days can't pass (autocorrelation above 0.40).
+  - Exposure to SPY, today's and yesterday's, is removed and doesn't count as gain.
+  - Found by the second audit: plain SPY could pass against cash returns of zero through rounding, and exposure booked a day late escaped. Samples with missing trading days and two checks of the same name are now refused; bad inputs are refused before any trial is logged.
+- **`cash` as the benchmark** is allowed if the study declares it beforehand, with the risk premium its rule may live on. The runner's cash earns zero, so a fund that itself earns bill interest would seem to gain: the audit must refuse such a study.
+- **Chance to pass, ten years of data, 3 points:** a true Sharpe of 1.0 passes a bit under half the time, 1.5 more than nine times in ten, 0.5 almost never; a market-neutral rule judged against SPY practically never (table in SPEC §7.2).
+- **Measured after the change, in made-up data (one year):** false passes at about 0.25 to 0.9 of the rate paid for, up to a day-to-day correlation of 0.20; about 1.0 to 1.1 times at 0.30.
+- **Known limit:** a large loss that nobody declared. With a one-day crash of 20 daily standard deviations once a year, false passes come at 4 to 5 times the rate paid for; with 30 trades, of which 5% lose 19 times the usual win, up to 393 times. The code can't detect a wrong declaration; the audit before each merge must.
+- **`wf study register` needs git,** which the service image doesn't have. So it runs on the Windows host, only while no container writes the registry (Windows and the containers don't share its locks).
+- **Protected:** `walkforward/research/cli.py` and its test are on the list of files the agent may not change, because the command checks who registers and that the entry is committed.
+
+## The research agent's own folder (2026-12-22, night): built, waiting for merge and deployment
+
+- **What:** the agent works in `experiments/agent/` with its own registry, runs and launcher logs. The main `experiments/` and `logs/` are no longer mounted (`docker-compose.yml`). Its raw outputs are then in `experiments/agent/logs/agent/`.
+- **Merge** (`agent/merge.py`, `wf agent merge`): the retrainer joins the two registries every hour at minute 50, ten minutes before a session. New trials, runs, model entries and spend go into the main registry, each row once. Back go all trials (those that end after the
+  cutoff without name and result), runs up to the cutoff, main tests and verdicts, and the spend. Main tests, promotions and holdout looks written by the agent are refused and reported.
+  The retrainer also merges once when it starts.
+- **Nothing in the agent's registry is trusted** (`agent/untrusted.py`): each row is checked first. An unusable trial still counts, without its result; other unusable rows stay out. Both are reported. Links, foreign views or triggers, an oversized registry and work over 120 s stop the merge with an alert; a run folder above 300 MB is refused alone.
+- **Second review:** five small faults, all fixed with tests: a run without a usable id, very deeply nested JSON, a journal file that vanishes during the check, one oversized run folder that stopped everything, and two shadows of one config that each got a promotion look.
+  `tests/agent` passes on Linux (118 tests).
+- **Missed sessions:** the launcher now also alerts when a session was missed because the computer slept or was busy.
+- **No start without it:** the launcher refuses a run if the last merge is more than 24 hours old, because the trial count and the spend would be too low.
+- **Known limits:** the weekly digest shows current paper results by design (SPEC §9). Files in the agent's clone and git history tell of later events (accuracy audit above). A deleted agent registry is noticed, but not how many trials since the last merge were lost.
+  Trials deleted before a merge are reported from the gap in their numbers, but an agent that also edits SQLite's own counter could hide them.
+  The launcher's alerts reach Discord but not the daily review.

@@ -18,7 +18,7 @@ day's open and pays the measured half-spread.
 Information: $10,000; the same with the 19 country funds (4 weakest).
 
 **Known when written.** The rule's returns at official daily opens since 2016 (t 3.26 before costs). So this tests the price and the cost, not the effect. The earlier study found auction prices of stocks fair on average.
-**Not covered:** whether every auction order fills. On 2026-12-17 the paper account expired 6 of 10 such orders.
+**Not covered:** whether every auction order fills. On 2026-12-17 the paper account expired 8 of 10 such orders, six of them inside their limits.
 
 **Trials logged:** two (16 funds; countries). **Expected.** Even odds.
 

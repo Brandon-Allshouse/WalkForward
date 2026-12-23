@@ -112,6 +112,7 @@ def test_a_successful_run_is_launched_parsed_and_logged(cfg: AgentConfig, root: 
     assert API_KEY_ENV not in env  # it would take precedence over the subscription token
     assert env["DISABLE_AUTOUPDATER"] == "1"
     assert env["GH_TOKEN"] == "gh"
+    assert env["WF_AUTHOR"] == "agent"  # so it can't register a main test as a person
     assert env["HTTPS_PROXY"] == "http://proxy:3128"
     assert env["PYTHONPATH"] == str(tmp_path.resolve())  # the agent's clone, not the image's code
     assert "ALPACA_API_KEY" not in env  # secrets of the launcher never reach the agent

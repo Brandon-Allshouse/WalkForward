@@ -248,7 +248,8 @@ def test_standings(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert not any(v.ok for v in s.challengers)
     overnight = s.challengers[0]
     assert overnight.metrics["trades"] == 1.0
-    assert any("of 100 trades" in r for r in overnight.reasons)
+    assert overnight.reasons == ["no research pass: it only collects data and can't be promoted"]
+    assert not {"p_pnl", "p_sharpe", "band_low"} & set(overnight.metrics)  # nothing is compared early
     assert all(c.metrics["sessions"] == 0.0 for c in s.challengers[1:4])  # not started
     model = s.challengers[4]
     assert model.metrics["trades"] == 7.0

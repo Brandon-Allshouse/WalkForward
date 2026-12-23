@@ -1,6 +1,6 @@
 # 2026-12-22: SPY over the night before the monthly option settlement
 
-**Status: written, not run; to be committed before it runs.**
+**Status: falsified.** Rules committed (43114ff) before the run.
 
 **Question.** Monthly S&P 500 options settle at the opening prices of the third Friday. Does SPY still rise in the night before, by more than it costs to trade, also in the years after the paper that found it?
 
@@ -53,4 +53,23 @@ From the main checkout: `uv run --no-sync python docs/research_journal/scripts/2
 
 Sources: [The Derivative Payoff Bias](https://www.aeaweb.org/conference/2025/program/paper/N7rsBN2N), [press report of September 2023](https://www.advisorperspectives.com/articles/2023/09/28/sandp-500-options-quirk-mints-billions-stirring-manipulation-talk) (both as search summaries).
 
-## Results: not run yet
+## Results (2026-12-22 20:34 ET)
+
+Bps a night; t in brackets.
+
+| | Nights | Before costs | Net, 1x | Net, 2x | Beyond other nights | Beyond other Fridays |
+|---|---|---|---|---|---|---|
+| **SPY, whole** | 281 | +13.2 | +11.2 (2.27) | +9.2 | +10.4 (2.45) | +12.9 (2.70) |
+| SPY, 2003-2021 | 228 | +16.6 | +14.6 (2.55) | +12.6 | +13.8 (2.78) | +16.7 (3.00) |
+| **SPY, from 2022** | 53 | -1.4 | **-3.4 (-0.79)** | -5.4 | -4.2 (-0.60) | -3.5 (-0.43) |
+| QQQ, whole / from 2022 | 281 / 53 | +12.6 / +0.4 | +10.6 (2.38) / -1.6 (-0.31) | +8.6 / -3.6 | +8.0 (1.76) / -3.7 (-0.39) | +12.5 (2.41) / +1.4 (0.13) |
+| IWM, whole / from 2022 | 281 / 53 | +14.7 / -1.0 | +12.7 (1.93) / -3.0 (-0.59) | +10.7 / -5.0 | +10.0 (1.68) / -5.2 (-0.53) | +12.5 (1.92) / -4.1 (-0.36) |
+
+**Falsified:** conditions 5 (fresh years) and 6 (the other funds) fail clearly, and 1 narrowly (t 2.27, needs 2.5); 2, 3 and 4 hold.
+*Condition 1 hangs on a setting that the rules above didn't state:* the shared t value allows for 10 lags, here ten months, as coded before the run. An audit found t 2.5 to 2.7 with 0 to 5 lags, enough to pass. The verdict rests on conditions 5 and 6.
+
+- **The published effect is in our data** for 2003-2021, close to the paper's size.
+- **No sign of it since 2022**, in any of the three funds. 53 nights can't prove that it is gone, but nothing supports trading it.
+- Over the whole period SPY's rule has a Sharpe of 0.55, SPY itself 0.68.
+
+Run: 20261223-013415-e8653886. 3 trials; the registry counts 27,338.

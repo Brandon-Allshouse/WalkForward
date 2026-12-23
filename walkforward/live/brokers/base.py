@@ -118,6 +118,7 @@ class BrokerOrder:
     submitted_at: datetime | None = None
     updated_at: datetime | None = None
     detail: str = ""
+    filled_at: datetime | None = None  # the latest execution, by the broker's clock (None: not reported)
 
 
 @dataclass(frozen=True)
