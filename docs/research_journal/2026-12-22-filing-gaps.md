@@ -128,5 +128,5 @@ It therefore covers **both halves of the companies**, reserved ones too, and use
 
 **Commands,** from the main checkout: `scripts/2026-12-23-filing-gaps-costs.py` with `check`, `count`, `fetch`, `report`.
 - *Calls:* none if this study's own `fetch` has finished; its stored quotes at 09:35 are reused. Otherwise 1,444 (one a morning) plus one for each stock without a quote in the first five seconds and some second pages: about 1,700 to 2,000 (a guess), 19 to 22 minutes at 90 a minute.
-- `fetch` stops itself at 08:40 ET on weekdays (until 16:30) and during the backups (01:40 to 02:30). It keeps finished months and goes on from there. It writes only to `data/filing_gaps_costs`.
+- `fetch` stops itself at 08:40 ET on weekdays (until 16:30) and during the nightly snapshot (01:40 to 02:30). It keeps finished months and goes on from there. It writes only to `data/filing_gaps_costs`.
 - Before 2027 this doesn't break the hold, which protects returns.

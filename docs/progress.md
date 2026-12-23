@@ -1790,7 +1790,7 @@ That recording is off was confirmed in the running collector. The first evening 
 
 **Run and closed:** a ranking model on 31 weak daily signals in mid and small caps (journal 2026-12-23-ml-small-caps). Committed in 1689f20, run once from 02:31 to 02:45 ET. Eight of nine conditions failed; three trials. The reserved companies were not used.
 
-**Built 2026-12-23, after PR #46:**
+**Built 2026-12-23, after PR #46** (in PR #47):
 - **Faster backtests.** Universe lookups, signals, bars and metrics no longer repeat work, and `wf run --workers N` can run walk-forward windows in parallel (SPEC, `wf run`). Two stored real runs were repeated in a container with exactly the same results, in about 160 to 180 seconds each on a busy computer instead of 5 to 6 minutes.
 - **Main tests must also beat always holding the same positions** (`research/holding.py`; "Main tests and one promotion look" above, SPEC §7.2).
 - **The kill switch stays on** when a single sleeve is resumed (own section below).
@@ -1799,6 +1799,7 @@ That recording is off was confirmed in the running collector. The first evening 
 - **Light health check:** Docker's check every minute reads one small file instead of starting the whole program, about 0.4 s instead of 8. A heartbeat more than 60 seconds in the future counts as unhealthy.
 - **Record of the model shadows:** each evening adds a line to `predictions.log.jsonl` with version, code hash and checksums, and never rewrites another version's sessions.
 - **New rules written, not run:** one reading of the two model shadows in January 2028 (2026-12-23-model-shadows-reading) and one look at insider purchases on later days in January 2029 (2026-12-23-insider-forward). The minute bars for the last half hour were complete at 03:02 ET, before any return was computed.
+- **Plan for January's 10 points** (roadmap, "Next", 3): eleven known effects were ranked by their chance to pass a main test; on the assumptions used, none is above 10% (backlog, "Which known effect deserves a main test in January 2027?"). The filing gaps get a check of their costs first, which stops them above 15 bps a round trip and reads no returns. It was committed before it ran.
 
 **After the merge, once, on the host:** `uv sync` (new package `cryptography`; `yfinance` and `fredapi` leave) and `uv run wf agent settings` (new protected paths). Then rebuild the images.
 
@@ -1820,6 +1821,6 @@ SPEC §12.6; set-up and restore: [`runbook.md`](runbook.md); code: `walkforward/
 - From an earlier day it is never sent again. Alpaca is asked once more; then a day order is closed in our book with an alert: had it arrived, Alpaca would know it, and it could no longer trade. In the first hour, and for good-till-cancelled orders always, it stays open and halts the sleeve.
 - **Exits that protect** (made by `flatten`, by hand or by the daily loss limit) are sent again despite a halt, and by a repeated `paper flatten` despite the `STOP` file: the same order with the same id, and only while it and the other open orders on its side do no more than close the position Alpaca shows now. Otherwise it is held and reported, for example after a sale by hand.
 - `paper flatten` leaves a symbol alone whose order's fate stays unclear, names it, alerts and ends with exit code 1.
-- **The runner keeps a person's exits** (found in the last review): a halt, or the runner's first look at the `STOP` file, used to cancel exits that `paper flatten` had just sent. Now a halt leaves them, and the kill switch cancels only those made before the newest `STOP` file. A second `paper halt` counts anew. Up to 30 seconds of clock difference count in favour of the exit: it only closes a position.
+- **The runner keeps a person's exits** (found in the last review): a halt, or the runner's first look at the `STOP` file, used to cancel exits that `paper flatten` had just sent. Now a halt leaves them, the check at 09:45 too, and the kill switch cancels only those made before the newest `STOP` file. A second `paper halt` counts anew. Up to 30 seconds of clock difference count in favour of the exit: it only closes a position.
 - **No silent rest:** `flatten` looks at every position at the end. One without a working exit for its full size is named, with an alert and exit code 1. New exits also count orders placed on Alpaca's website. An exit that an error left unsent goes out when `flatten` is repeated in the same minute.
 - **Not verified:** that Alpaca refuses a used order id also after that order was filled. The protection against a double sale relies on it if the first request arrives late. The new behaviour was tested only against simulated brokers, not at Alpaca.
