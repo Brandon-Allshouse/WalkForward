@@ -15,7 +15,8 @@ from walkforward.cli import app
 from walkforward.engine.orders import Side
 from walkforward.live import cli
 from walkforward.live.brokers.base import BrokerUnavailableError, LiveOrderKind, LiveTif, OrderRequest
-from walkforward.live.brokers.sim import SimLiveBroker
+from walkforward.live.brokers.sim import Failure, SimLiveBroker
+from walkforward.live.oms import OrderIntent
 from walkforward.live.scheduler import PaperService
 from walkforward.monitoring.alerts import Alerter, FileSink
 from walkforward.monitoring.heartbeat import write_heartbeat
@@ -91,11 +92,31 @@ def test_status_halt_resume(env) -> None:  # type: ignore[no-untyped-def]
     assert "KILL SWITCH ON" in out
     assert "bh: HALTED (test halt), STOP; 0 open orders; flat" in out
     assert runner.invoke(app, ["paper", "resume", "nope"]).exit_code == 1
+    for wrong in ([], ["bh", "--all"]):
+        result = runner.invoke(app, ["paper", "resume", *wrong])
+        assert result.exit_code == 1
+        assert "name one sleeve, or --all" in result.output
     result = runner.invoke(app, ["paper", "resume", "bh"])
-    assert "bh resumed" in result.output
+    assert "bh: its halt and its STOP file are gone" in result.output
+    assert "still stopped" in result.output  # the switch for all sleeves stays
+    assert "paper resume --all" in result.output
     out = runner.invoke(app, ["paper", "status"]).output
     assert "bh: running; 0 open orders; flat" in out
+    assert "KILL SWITCH ON" in out
+    svc.sleeves[0].halt("again")
+    assert runner.invoke(app, ["paper", "halt", "--sleeve", "bh"]).exit_code == 0
+    result = runner.invoke(app, ["paper", "resume", "--all"])
+    assert result.exit_code == 0
+    assert "kill switch for all sleeves off" in result.output
+    assert "bh: still HALTED (again), STOP" in result.output
+    out = runner.invoke(app, ["paper", "status"]).output
+    assert "bh: HALTED (again), STOP; 0 open orders; flat" in out
     assert "KILL SWITCH" not in out
+    result = runner.invoke(app, ["paper", "resume", "bh"])
+    assert "still stopped" not in result.output
+    result = runner.invoke(app, ["paper", "resume", "--all"])
+    assert "there was no STOP file for all sleeves" in result.output
+    assert "still" not in result.output
     svc.close()
 
 
@@ -104,6 +125,26 @@ def test_flatten(env) -> None:  # type: ignore[no-untyped-def]
     result = runner.invoke(app, ["paper", "flatten", "bh"])
     assert result.exit_code == 0, result.output
     assert "bh: 0 closing orders sent" in result.output
+
+
+def test_flatten_names_an_order_whose_fate_is_unclear(env) -> None:  # type: ignore[no-untyped-def]
+    system, clock, broker, _ = env
+    svc = cli._service(system, KEYS)
+    sleeve = svc.sleeves[0]
+    sleeve.startup()
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    sleeve.oms.submit(
+        OrderIntent(
+            clock.now.date(), clock.now, "SPY", Side.BUY, 5, LiveOrderKind.LIMIT, LiveTif.DAY, 200.0, 201.0
+        )
+    )
+    svc.close()
+    assert runner.invoke(app, ["paper", "halt"]).exit_code == 0
+    result = runner.invoke(app, ["paper", "flatten", "bh"])
+    assert result.exit_code == 1
+    assert "bh: 0 closing orders sent" in result.output
+    assert "the fate of the order in SPY is unclear, check Alpaca's website" in result.output
+    assert "fate of the order in SPY" in (system.paper.logs_dir / "alerts.log").read_text(encoding="utf-8")
 
 
 def test_eod_and_health(env) -> None:  # type: ignore[no-untyped-def]
@@ -330,6 +371,7 @@ def test_order_databases_are_opened_only_in_a_container(env, monkeypatch) -> Non
         (["check"], "docker compose run --rm cli paper check"),
         (["status"], "docker compose run --rm cli paper status"),
         (["resume", "bh"], "docker compose run --rm cli paper resume bh"),
+        (["resume", "--all"], "docker compose run --rm cli paper resume --all"),
         (["flatten", "bh"], "docker compose run --rm cli paper flatten bh"),
         (["decide"], "docker compose run --rm cli paper decide"),
         (["eod"], "docker compose run --rm cli paper eod"),

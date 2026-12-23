@@ -5,7 +5,8 @@ the positions its recorded fills imply and exactly its working orders. `reconcil
 order up to date from the broker, then compares:
 
 - positions (halt on any difference),
-- open orders (an order at the broker the OMS doesn't know, or the reverse: halt),
+- open orders (an order at the broker the OMS doesn't know, or the reverse: halt; the reverse includes an
+  unresolved order that isn't sent again: the sleeve is stopped or halted, or it is from an earlier day),
 - cash against the baseline minus fill notional (warning only: the paper account also receives
   dividends and fees that aren't orders).
 
@@ -105,6 +106,9 @@ def reconcile(
     for cid in sorted(broker_open - ours_open):
         mismatches.append(Mismatch("unknown_order", cid, "not in OMS", "open"))
     for cid in sorted(ours_open - broker_open):
+        if why := oms.held_back.get(cid):
+            mismatches.append(Mismatch("held_order", cid, "submitted", f"no such order ({why})"))
+            continue
         mismatches.append(Mismatch("missing_order", cid, "open", "not open at broker"))
     if baseline is not None:
         fills = oms.fills()

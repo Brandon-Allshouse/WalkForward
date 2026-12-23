@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -116,6 +118,104 @@ def test_timeout_before_is_resolved_by_sync(tmp_path: Path, broker: SimLiveBroke
     assert [c.state for c in changed] == [S.ACCEPTED]
     assert broker.submit_calls == 2
     assert len(broker.orders) == 1
+
+
+def with_clock(tmp_path: Path, broker: SimLiveBroker, **kw: Any) -> tuple[OrderManager, list[datetime]]:
+    now = [T0]
+    return (
+        OrderManager(
+            tmp_path / "oms.sqlite", broker, sleeve="s", strategy_version="v1", now=lambda: now[0], **kw
+        ),
+        now,
+    )
+
+
+def test_a_held_order_is_not_sent_again_until_released(tmp_path: Path, broker: SimLiveBroker) -> None:
+    why: list[str | None] = ["stopped"]
+    m = OrderManager(
+        tmp_path / "oms.sqlite", broker, sleeve="s", strategy_version="v1", now=lambda: T0,
+        hold=lambda order: why[0],
+    )  # fmt: skip
+    broker.fail_next = [Failure.TIMEOUT_BEFORE, Failure.TIMEOUT_AFTER]
+    lost = m.submit(intent("A"))
+    arrived = m.submit(intent("B"))
+    assert arrived.state is S.ACCEPTED
+    for _ in range(3):
+        assert m.sync() == []
+    assert broker.submit_calls == 2
+    assert m.get(lost.client_order_id) == lost  # still `submitted`
+    assert m.held_back == {lost.client_order_id: "stopped"}
+    assert [e[2]["client_order_id"] for e in m.events("resend_held")] == [lost.client_order_id]  # noted once
+    broker.fill(arrived.client_order_id, 10, 100)
+    assert [o.state for o in m.sync()] == [S.FILLED]  # orders the broker knows are followed as before
+    why[0] = None
+    assert [o.state for o in m.sync()] == [S.ACCEPTED]
+    assert m.held_back == {}
+    assert broker.submit_calls == 3
+
+
+def test_an_unknown_order_is_sent_again_only_on_the_day_it_was_sent(
+    tmp_path: Path, broker: SimLiveBroker
+) -> None:
+    """The day counts from the sending, not from `session`: a daily order is decided the evening before."""
+    closed: list[str] = []
+    m, now = with_clock(tmp_path, broker, on_never_arrived=lambda o: closed.append(o.symbol))
+    evening = datetime(2027, 1, 4, 21, 20, tzinfo=UTC)  # 16:20 in New York on Monday
+    stored = m.create(intent("A", at=evening))
+    now[0] = datetime(2027, 1, 5, 14, 20, tzinfo=UTC)  # sent on Tuesday, 09:20
+    broker.fail_next = [Failure.TIMEOUT_BEFORE, Failure.TIMEOUT_BEFORE]
+    m.send(stored.client_order_id)
+    now[0] = datetime(2027, 1, 6, 4, 59, tzinfo=UTC)  # 23:59 in New York, already Wednesday in UTC
+    m.sync()
+    assert broker.submit_calls == 2
+    now[0] = datetime(2027, 1, 6, 14, 20, tzinfo=UTC)  # Wednesday
+    [after] = m.sync()
+    assert broker.submit_calls == 2
+    assert (after.state, closed) == (S.CANCELLED, ["A"])
+    assert after.detail == "never reached the broker: not known there a day later"
+    assert m.sync() == []
+
+
+def test_just_after_midnight_the_fate_is_still_open(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m, now = with_clock(tmp_path, broker)
+    now[0] = datetime(2027, 1, 5, 4, 59, tzinfo=UTC)
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    o = m.submit(intent())
+    now[0] += timedelta(minutes=2)
+    assert m.sync() == []
+    assert m.get(o.client_order_id) == o
+    assert "earlier day" in m.held_back[o.client_order_id]
+    now[0] += timedelta(hours=1)
+    assert [c.state for c in m.sync()] == [S.CANCELLED]
+
+
+def test_an_old_good_till_cancelled_order_stays_open_for_a_person(
+    tmp_path: Path, broker: SimLiveBroker
+) -> None:
+    """Were it to arrive after all, it would work for months: never closed here, never sent again."""
+    m, now = with_clock(tmp_path, broker)
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    o = m.submit(replace(intent(), tif=LiveTif.GTC))
+    now[0] += timedelta(days=3)
+    assert m.sync() == []
+    assert m.get(o.client_order_id) == o
+    assert set(m.held_back) == {o.client_order_id}
+    assert broker.submit_calls == 1
+
+
+def test_the_broker_is_asked_once_more_before_closing(
+    tmp_path: Path, broker: SimLiveBroker, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    m, now = with_clock(tmp_path, broker)
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    o = m.submit(intent())
+    broker.submit(o.request())  # it did arrive, but the first look misses it
+    broker.fill(o.client_order_id, 10, 100)
+    look, answers = broker.get_order, [None]
+    monkeypatch.setattr(broker, "get_order", lambda cid: answers.pop() if answers else look(cid))
+    now[0] += timedelta(days=1)
+    assert [c.state for c in m.sync()] == [S.FILLED]
+    assert m.expected_positions() == {"A": 10}
 
 
 def test_outage_defers_and_rejection_is_final(tmp_path: Path, broker: SimLiveBroker) -> None:

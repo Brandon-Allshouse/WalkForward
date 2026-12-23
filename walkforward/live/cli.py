@@ -4,7 +4,8 @@ wf paper                  run the paper service (sleeves + shadows) on the marke
 wf paper check            read-only connectivity check of every sleeve's paper account
 wf paper status           halts, kill switch, heartbeat, open orders and positions per sleeve
 wf paper halt [--sleeve]  kill switch: create the STOP file (all sleeves, or one)
-wf paper resume SLEEVE    remove the STOP files and clear a halt (human decision)
+wf paper resume SLEEVE    remove this sleeve's STOP file and clear its halt (human decision)
+wf paper resume --all     remove the STOP file for all sleeves; each sleeve's own halt stays
 wf paper flatten SLEEVE   cancel working orders and close every position with marketable limits
 wf paper decide           today's missed decision by hand (16:30 to 20:00; never a second one)
 wf paper eod [--date]     run the end-of-day job now (reconcile, shadows, tracking, parity, summary)
@@ -40,7 +41,7 @@ from walkforward.live.brokers.base import Broker, BrokerError
 from walkforward.live.guards import ModeGuardError
 from walkforward.live.jobs import ServiceScheduler, grace_until
 from walkforward.live.oms import OrderManager
-from walkforward.live.runner import HALT_KEY
+from walkforward.live.runner import HALT_KEY, unclear_text
 from walkforward.live.scheduler import PaperService, build_scheduler
 from walkforward.monitoring.alerts import Alerter, build_alerter
 from walkforward.monitoring.health import MAX_AGE_SECONDS
@@ -220,28 +221,67 @@ def halt(sleeve: SleeveOpt = None) -> None:
 
 
 @paper_app.command("resume")
-def resume(sleeve: Annotated[str, typer.Argument(help="Sleeve to resume.")]) -> None:
-    """Remove the STOP files and clear the sleeve's halt; it trades again after its startup check."""
-    _containers_only(f"resume {sleeve}")
+def resume(
+    sleeve: Annotated[str | None, typer.Argument(help="Sleeve to resume.")] = None,
+    everything: Annotated[bool, typer.Option("--all", help="Switch off the kill switch for all.")] = False,
+) -> None:
+    """Remove the sleeve's STOP file and clear its halt; it trades again after its startup check.
+
+    The STOP file for all sleeves stays: only `--all` removes that one, and nothing else.
+    """
+    if (sleeve is None) is not everything:
+        typer.echo("error: name one sleeve, or --all", err=True)
+        raise typer.Exit(1)
+    _containers_only(f"resume {sleeve or '--all'}")
     system = _system()
+    if sleeve is None:
+        _resume_all(system)
+        return
     if sleeve not in _sleeve_names(system):
         typer.echo(f"error: unknown sleeve {sleeve!r}", err=True)
         raise typer.Exit(1)
     p = system.paper
-    for path in (p.state_dir / "STOP", p.state_dir / sleeve / "STOP"):
-        path.unlink(missing_ok=True)
+    (p.state_dir / sleeve / "STOP").unlink(missing_ok=True)
     db = p.state_dir / sleeve / "oms.sqlite"
     if db.exists():
         oms = OrderManager(db, cast(Broker, None), sleeve=sleeve, strategy_version="-")
         oms.set_value(HALT_KEY, "")
         oms.log_event("resume", by="human")
         oms.close()
-    typer.echo(f"{sleeve} resumed (restart `wf paper` if it isn't running)")
+    typer.echo(f"{sleeve}: its halt and its STOP file are gone")
+    if (p.state_dir / "STOP").exists():
+        typer.echo(
+            f"everything is still stopped: {p.state_dir / 'STOP'} exists. When all sleeves may trade: "
+            "`docker compose run --rm cli paper resume --all`, "
+            "and then this sleeve again if it has halted meanwhile"
+        )
+
+
+def _resume_all(system: SystemConfig) -> None:
+    """Remove the global STOP file, and say which sleeves stay stopped on their own account."""
+    state_dir = system.paper.state_dir
+    stop = state_dir / "STOP"
+    there = stop.exists()
+    stop.unlink(missing_ok=True)
+    typer.echo("kill switch for all sleeves off" if there else "there was no STOP file for all sleeves")
+    for name in _sleeve_names(system):
+        db, reasons = state_dir / name / "oms.sqlite", []
+        if db.exists():
+            oms = OrderManager(db, cast(Broker, None), sleeve=name, strategy_version="-")
+            if halted := oms.get_value(HALT_KEY):
+                reasons.append(f"HALTED ({halted})")
+            oms.close()
+        if (state_dir / name / "STOP").exists():
+            reasons.append("STOP")
+        if reasons:
+            typer.echo(f"{name}: still {', '.join(reasons)}; `paper resume {name}` when you know why")
 
 
 @paper_app.command("flatten")
 def flatten(sleeve: Annotated[str, typer.Argument(help="Sleeve to flatten.")]) -> None:
-    """Cancel the sleeve's working orders and close every position now (marketable limits)."""
+    """Cancel the sleeve's working orders and close every position now (marketable limits).
+
+    Exit code 1 if an order's fate is unclear: that symbol is left alone, check it on Alpaca's website."""
     _containers_only(f"flatten {sleeve}")
     system = _system()
     with _errors():
@@ -251,8 +291,13 @@ def flatten(sleeve: Annotated[str, typer.Argument(help="Sleeve to flatten.")]) -
             raise ValueError(f"no active sleeve {sleeve!r} (unknown, or no keys)")
         runner.oms.sync()
         sent = runner.flatten("flattened by hand")
-        typer.echo(f"{sleeve}: {sent} closing orders sent")
+        unclear = [unclear_text(o) for o in runner.unclear]
         svc.close()
+        typer.echo(f"{sleeve}: {sent} closing orders sent")
+        for text in unclear:
+            typer.echo(f"{sleeve}: {text}", err=True)
+        if unclear:
+            raise typer.Exit(1)
 
 
 @paper_app.command("decide")

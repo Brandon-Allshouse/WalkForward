@@ -10,8 +10,9 @@ and send marketable limits, flatten before the close (chasing the price if an ex
 Both: reconcile at start, every few minutes and at the end of the day; end-of-day summary.
 
 Safety, checked before any order: startup reconciliation passed, no `STOP` file (kill switch:
-cancels working orders, sends nothing; `<state_dir>/STOP` for all sleeves or `<state_dir>/<sleeve>/STOP`),
+cancels working orders, sends nothing; `<state_dir>/STOP` for all sleeves or `<state_dir>/<sleeve>/STOP`;
 not halted (daily loss limit or a reconciliation mismatch halt a sleeve until `wf paper resume`),
+in both cases an order the broker doesn't know isn't sent again (except exits of `flatten`, see `_hold`),
 broker clock within the allowed drift, fresh data (stale bars block new entries). Every decision,
 order, veto and fill is logged with the price at decision time.
 """
@@ -35,7 +36,7 @@ from walkforward.data.bars import session_dates
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.universe import members_on
 from walkforward.engine.orders import ExitReason, Order, OrderType, Side, TimeInForce
-from walkforward.live.brokers.base import Broker, BrokerError, LiveOrderKind, LiveTif, OrderState
+from walkforward.live.brokers.base import Broker, BrokerError, BrokerOrder, LiveOrderKind, LiveTif, OrderState
 from walkforward.live.driver import (
     AccountView,
     Step,
@@ -45,13 +46,14 @@ from walkforward.live.driver import (
     to_intent,
 )
 from walkforward.live.inputs import SleeveData, Window
-from walkforward.live.oms import FillRecord, OrderIntent, OrderManager, StoredOrder
+from walkforward.live.oms import EPS, FillRecord, OrderIntent, OrderManager, StoredOrder
 from walkforward.live.reconcile import ReconcileReport, clock_drift_seconds, is_stale, reconcile
 from walkforward.live.risk import RiskContext, RiskManager
 from walkforward.monitoring.alerts import Alerter
 from walkforward.strategies.registry import build_strategy
 
 PAPER_BROKERS = frozenset({"alpaca_paper", "sim"})  # where a sleeve with a holding exception may trade
+FLATTEN_KEY = "flatten:"  # + client order id: an exit that `flatten` made
 CANCEL_POLL_SECONDS = 0.25  # how often to re-read an order while waiting for its cancel
 
 # A daily sleeve warns if at least this share of its symbols has no bar for the session it decides on. A few
@@ -149,6 +151,13 @@ class DayReport:
         return ", ".join(parts) + ("".join(f"\n  - {n}" for n in self.notes))
 
 
+def unclear_text(order: StoredOrder) -> str:
+    return (
+        f"the fate of the order in {order.symbol} is unclear, check Alpaca's website "
+        f"({order.side.value} {order.quantity:g}, no answer when it was sent)"
+    )
+
+
 class SleeveRunner:
     def __init__(
         self,
@@ -176,8 +185,10 @@ class SleeveRunner:
         self.version = strategy_version(run)
         self.dir = self.paper.state_dir / cfg.name
         self.oms = OrderManager(
-            self.dir / "oms.sqlite", broker, sleeve=cfg.name, strategy_version=self.version, now=now
-        )
+            self.dir / "oms.sqlite", broker, sleeve=cfg.name, strategy_version=self.version, now=now,
+            hold=self._hold,
+            on_never_arrived=self._never_arrived,
+        )  # fmt: skip
         self.risk = RiskManager(cfg.risk)
         self.pcfg = run.sleeve_portfolio(system.portfolio, cfg)  # refuses research-only holds
         if cfg.holding_exception is not None and broker.name not in PAPER_BROKERS:
@@ -185,6 +196,9 @@ class SleeveRunner:
         self.intraday = run.timeframe.is_intraday
         self.ready = False
         self._last_reconcile: datetime | None = None
+        self.unclear: list[StoredOrder] = []  # after `flatten`: sent, but the broker doesn't know them
+        self._unclear_noted: set[str] = set()
+        self._flattening = False
         self._stop_noted = False
         self._prices: dict[str, float] = {}
 
@@ -211,6 +225,50 @@ class SleeveRunner:
             if path.exists():
                 return path
         return None
+
+    def _hold(self, order: StoredOrder) -> str | None:
+        """Why an order that the broker doesn't know must not be sent again now.
+
+        An exit made by `flatten` protects: it is sent again despite a halt, and under a STOP file by
+        `flatten` itself. But only while it does no more than close the position the broker shows now."""
+        now = self.now()
+        session = now.astimezone(ZoneInfo(self.paper.timezone)).date()
+        if not self.calendar.is_session(session) or now >= self.calendar.open_close(session)[1]:
+            return "not sent again: the session is over"
+        closing = self._made_by_flatten(order)
+        stopped = self.stop_file() is not None and not (closing and self._flattening)
+        if stopped or (self.halted() and not closing):
+            return "not sent again while the sleeve is stopped or halted"
+        if closing and not self._only_closes(order):
+            return "not sent again: it would do more than close the position"
+        return None
+
+    def _made_by_flatten(self, order: StoredOrder) -> bool:
+        return self.oms.get_value(FLATTEN_KEY + order.client_order_id) is not None
+
+    def _only_closes(self, order: StoredOrder) -> bool:
+        """Together with every other open order on the same side, also those placed on the website."""
+        ours = self.oms.orders(open_only=True)
+        known = {o.client_order_id for o in ours}
+        others: list[tuple[StoredOrder | BrokerOrder, float]] = [
+            (o, o.remaining) for o in ours if o.client_order_id != order.client_order_id
+        ]
+        others += [
+            (b, b.quantity - b.filled_quantity)
+            for b in self.broker.open_orders()
+            if b.client_order_id not in known
+        ]
+        rest = sum(q for o, q in others if (o.symbol, o.side) == (order.symbol, order.side))
+        position = self.broker.positions().get(order.symbol)
+        room = 0.0 if position is None else -order.side.sign * position.quantity
+        return order.quantity + rest <= room + EPS
+
+    def _never_arrived(self, order: StoredOrder) -> None:
+        self.alerter.critical(
+            f"{self.cfg.name}: order never reached the broker",
+            f"{order.side.value} {order.quantity:g} {order.symbol}, sent on an earlier day, is closed in our "
+            "book and not sent again",
+        )
 
     def _cancel_all(self, why: str) -> None:
         try:
@@ -698,12 +756,27 @@ class SleeveRunner:
         return pd.Timestamp(saved) if saved else None
 
     def flatten(self, why: str, reason: ExitReason = ExitReason.STRATEGY) -> int:
-        """Close every position with marketable limits (re-pricing unfilled exits); returns orders sent."""
+        """Close every position with marketable limits (re-pricing unfilled exits); returns orders sent.
+
+        An earlier call's exit that got no answer is first sent again, if `_hold` allows it.
+        Any other order that the broker doesn't know may still arrive: a second sale could then make a short
+        position. Its symbol is left alone; it is in `unclear` and named in an alert for a person to check."""
         now = self.now()
         minute = now.replace(second=0, microsecond=0)
+        resent = []
+        self._flattening = True
+        try:
+            for o in self.oms.orders(open_only=True):
+                unanswered = o.state is OrderState.SUBMITTED and self._made_by_flatten(o)
+                if unanswered and self.oms.resolve(o).state is not OrderState.SUBMITTED:
+                    resent.append(o.client_order_id)
+        finally:
+            self._flattening = False
         working = self.oms.orders(open_only=True)
         cancelled = []
         for o in working:
+            if o.decision_time == minute and self._made_by_flatten(o):
+                continue  # from this very minute: cancelled, it could not be made anew (same id)
             if o.reason == ExitReason.STRATEGY.value or (now - o.decision_time) > timedelta(seconds=55):
                 self.oms.cancel(o.client_order_id)
                 cancelled.append(o.client_order_id)
@@ -731,11 +804,27 @@ class SleeveRunner:
             )
             self._prices[symbol] = price
             stored = self.oms.create(intent)
-            if stored.state is OrderState.NEW and self._send(stored) is not None:
+            out = None
+            if stored.state is OrderState.NEW:
+                self.oms.set_value(FLATTEN_KEY + stored.client_order_id, minute.isoformat())  # before sending
+                out = self._send(stored)
+            if out is not None and out.state is not OrderState.SUBMITTED:
                 sent += 1
+        kept = {OrderState.ACCEPTED, OrderState.PARTIALLY_FILLED, OrderState.FILLED}
+        sent += sum(1 for cid in resent if (again := self.oms.get(cid)) is not None and again.state in kept)
         if sent:
             self.oms.log_event("flatten", why=why, orders=sent)
+        self._report_unclear()
         return sent
+
+    def _report_unclear(self) -> None:
+        self.unclear = [o for o in self.oms.orders(open_only=True) if o.state is OrderState.SUBMITTED]
+        new = [o for o in self.unclear if o.client_order_id not in self._unclear_noted]
+        self._unclear_noted.update(o.client_order_id for o in new)
+        if new:
+            self.alerter.critical(
+                f"{self.cfg.name}: not everything could be closed", "\n".join(map(unclear_text, new))
+            )
 
     def _check_loss(self) -> bool:
         """Max daily loss: flatten and halt. Returns False once tripped."""

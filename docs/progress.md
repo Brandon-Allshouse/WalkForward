@@ -589,7 +589,7 @@ docker compose run --rm cli paper check    # read-only: keys, equity, positions 
 make runner-up                             # the service, leave it running
 make collect-up                            # the collector
 docker compose run --rm cli paper status   # halts, kill switch, heartbeat, positions
-uv run wf paper halt                       # kill switch, works everywhere; undo: `docker compose run --rm cli paper resume <sleeve>`
+uv run wf paper halt                       # kill switch, works everywhere; undo: `docker compose run --rm cli paper resume --all`
 ```
 
 ### Next
@@ -1793,3 +1793,12 @@ That recording is off was confirmed in the running collector. The first evening 
 **Faster backtests:** committed (ac23579) on the branch research/night-1223c, not merged. Two stored real runs were repeated in a container with exactly the same results, in about 160 to 180 seconds each on a busy computer instead of 5 to 6 minutes.
 
 **In work, not merged:** an encrypted backup; a safer kill switch; an always-holding condition for main tests; removal of the Yahoo and FRED sources; a light health check.
+
+## The kill switch stays on until it is switched off (2026-12-23, night)
+
+- `wf paper resume <sleeve>` used to remove the `STOP` file for all sleeves too, so resuming one started every other one. Now it removes only that sleeve's file and halt, and says if everything is still stopped. `wf paper resume --all` removes only the file for all.
+- An order marked `submitted` that Alpaca doesn't know (after a timeout, or in a restored order book) is sent again only on the New York day it was first sent, before the close, and not while its sleeve is stopped or halted (`live/oms.py`). Until then it stays `submitted`, and reconciliation reports it as `held_order` and halts the sleeve.
+- From an earlier day it is never sent again. Alpaca is asked once more; then a day order is closed in our book with an alert: had it arrived, Alpaca would know it, and it could no longer trade. In the first hour, and for good-till-cancelled orders always, it stays open and halts the sleeve.
+- **Exits that protect** (made by `flatten`, by hand or by the daily loss limit) are sent again despite a halt, and by a repeated `paper flatten` despite the `STOP` file: the same order with the same id, and only while it and the other open orders on its side do no more than close the position Alpaca shows now. Otherwise it is held and reported, for example after a sale by hand.
+- `paper flatten` leaves a symbol alone whose order's fate stays unclear, names it, alerts and ends with exit code 1.
+- **Not verified:** that Alpaca refuses a used order id also after that order was filled. The protection against a double sale relies on it if the first request arrives late.

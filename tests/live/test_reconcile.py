@@ -7,7 +7,7 @@ from pathlib import Path
 
 from walkforward.engine.orders import Side
 from walkforward.live.brokers.base import LiveOrderKind, LiveTif, OrderRequest, OrderState
-from walkforward.live.brokers.sim import SimLiveBroker
+from walkforward.live.brokers.sim import Failure, SimLiveBroker
 from walkforward.live.oms import OrderIntent, OrderManager
 from walkforward.live.reconcile import Severity, clock_drift_seconds, is_stale, reconcile
 
@@ -126,3 +126,23 @@ def test_clock_drift_and_stale() -> None:
     assert is_stale(None, T0, 60)
     assert is_stale(T0 - timedelta(seconds=61), T0, 60)
     assert not is_stale(T0 - timedelta(seconds=60), T0, 60)
+
+
+def test_an_order_held_back_by_the_kill_switch_is_reported(tmp_path: Path) -> None:
+    broker = SimLiveBroker()
+    m = OrderManager(
+        tmp_path / "oms.sqlite",
+        broker,
+        sleeve="s",
+        strategy_version="v1",
+        now=lambda: T0,
+        hold=lambda o: "stopped",
+    )
+    reconcile(m, broker, T0)
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    o = m.submit(intent())
+    report = reconcile(m, broker, T0)
+    [mismatch] = report.mismatches
+    assert (mismatch.kind, mismatch.key) == ("held_order", o.client_order_id)
+    assert not report.ok
+    assert "no such order (stopped)" in report.summary()

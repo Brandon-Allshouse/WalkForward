@@ -450,10 +450,13 @@ Where to look:
 wf paper halt                    # KILL SWITCH: no new orders, working orders cancelled; positions kept
 wf paper halt --sleeve orb_probe # the same for one sleeve
 docker compose run --rm cli paper flatten <sleeve>   # close all of a sleeve's positions now
-docker compose run --rm cli paper resume <sleeve>    # clear a halt after you've looked at why it happened
+docker compose run --rm cli paper resume <sleeve>    # clear one sleeve's halt and STOP after you've looked at why
+docker compose run --rm cli paper resume --all       # kill switch off for all sleeves; a sleeve's own halt stays
 ```
 
 `halt` only writes a file, so it works from Windows (`uv run wf paper halt`) and in Docker alike.
+After a `halt` for all, `resume <sleeve>` alone starts nothing: only `resume --all` removes that file. Then resume the halted sleeves, in this order.
+An order that got no answer and that Alpaca doesn't know is sent again only on the day it was first sent, before the close, and not while its sleeve is stopped or halted (`held_order`). Exits made by `flatten` or the daily loss limit are the exception: a halt doesn't hold them back, and a repeated `paper flatten` sends them again even under a `STOP` file, but only while they do no more than close the position. A day order from an earlier day is closed in our book with an alert. Any other symbol with such an order `flatten` leaves alone, names it and ends with exit code 1.
 
 A sleeve halts itself in three cases, and stays halted until a human resumes it:
 - its positions don't match the broker's;
