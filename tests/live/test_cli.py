@@ -19,7 +19,9 @@ from walkforward.engine.orders import Side
 from walkforward.live import cli
 from walkforward.live.brokers.base import BrokerUnavailableError, LiveOrderKind, LiveTif, OrderRequest
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
+from walkforward.live.inputs import CacheData
 from walkforward.live.oms import OrderIntent
+from walkforward.live.runner import LOSS_KEY
 from walkforward.live.scheduler import PaperService
 from walkforward.monitoring.alerts import Alerter, FileSink
 from walkforward.monitoring.heartbeat import write_heartbeat
@@ -101,10 +103,11 @@ def test_status_halt_resume(env) -> None:  # type: ignore[no-untyped-def]
     write_heartbeat(system.paper.logs_dir / "heartbeat" / "runner.json", clock.now - timedelta(seconds=12))
     halted = runner.invoke(app, ["paper", "halt"])
     assert halted.exit_code == 0
-    assert "run `paper halt` again" in halted.output
+    assert "Stops and exits already at Alpaca keep working" in halted.output
     assert runner.invoke(app, ["paper", "halt", "--sleeve", "bh"]).exit_code == 0
     assert runner.invoke(app, ["paper", "halt", "--sleeve", "nope"]).exit_code == 1
     svc.sleeves[0].halt("test halt")
+    svc.sleeves[0].oms.set_value(LOSS_KEY, "2016-06-28 pending")
     out = runner.invoke(app, ["paper", "status"]).output
     assert "heartbeat: 12 s ago" in out
     assert "KILL SWITCH ON" in out
@@ -116,6 +119,7 @@ def test_status_halt_resume(env) -> None:  # type: ignore[no-untyped-def]
         assert "name one sleeve, or --all" in result.output
     result = runner.invoke(app, ["paper", "resume", "bh"])
     assert "bh: its halt and its STOP file are gone" in result.output
+    assert not svc.sleeves[0].oms.get_value(LOSS_KEY)
     assert "still stopped" in result.output  # the switch for all sleeves stays
     assert "paper resume --all" in result.output
     out = runner.invoke(app, ["paper", "status"]).output
@@ -163,6 +167,35 @@ def test_flatten_names_an_order_whose_fate_is_unclear(env) -> None:  # type: ign
     assert "bh: 0 closing orders sent" in result.output
     assert "the fate of the order in SPY is unclear, check Alpaca's website" in result.output
     assert "fate of the order in SPY" in (system.paper.logs_dir / "alerts.log").read_text(encoding="utf-8")
+
+
+def test_flatten_sells_under_the_kill_switch(env) -> None:  # type: ignore[no-untyped-def]
+    system, _, broker, _ = env
+    svc = cli._service(system, KEYS)
+    svc.sleeves[0].startup()
+    svc.close()
+    broker.quantities["SPY"], broker.prices["SPY"] = 5, 200.0
+    assert runner.invoke(app, ["paper", "halt"]).exit_code == 0
+    result = runner.invoke(app, ["paper", "flatten", "bh"])
+    assert "bh: 1 closing orders sent" in result.output
+    assert len(broker.open_orders()) == 1
+
+
+def test_flatten_says_when_splits_could_not_be_checked(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    def down(*_: object) -> None:
+        raise TimeoutError("no answer in 10 s")
+
+    monkeypatch.setattr(CacheData, "share_changes", down)
+    system, _, broker, _ = env
+    svc = cli._service(system, KEYS)
+    svc.sleeves[0].startup()
+    svc.close()
+    assert "splits" not in runner.invoke(app, ["paper", "flatten", "bh"]).output  # nothing held
+    broker.quantities["SPY"], broker.prices["SPY"] = 5, 200.0
+    result = runner.invoke(app, ["paper", "flatten", "bh"])
+    assert result.exit_code == 0, result.output
+    assert "bh: 1 closing orders sent" in result.output
+    assert "bh: splits could not be checked, compare the shares on Alpaca's website" in result.output
 
 
 def test_flatten_fails_if_a_position_stays_without_an_exit(env) -> None:  # type: ignore[no-untyped-def]

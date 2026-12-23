@@ -41,7 +41,7 @@ from walkforward.live.brokers.base import Broker, BrokerError
 from walkforward.live.guards import ModeGuardError
 from walkforward.live.jobs import ServiceScheduler, grace_until
 from walkforward.live.oms import OrderManager
-from walkforward.live.runner import HALT_KEY
+from walkforward.live.runner import HALT_KEY, LOSS_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler
 from walkforward.monitoring.alerts import Alerter, build_alerter
 from walkforward.monitoring.health import MAX_AGE_SECONDS
@@ -221,7 +221,7 @@ SleeveOpt = Annotated[str | None, typer.Option("--sleeve", help="One sleeve (def
 
 @paper_app.command("halt")
 def halt(sleeve: SleeveOpt = None) -> None:
-    """Kill switch: no new orders, working orders cancelled at the next check. Positions are kept."""
+    """Kill switch: nothing new is sent, entries are cancelled. Positions, stops and working exits stay."""
     system, _ = _system_anyway()
     if sleeve is not None and sleeve not in _sleeve_names(system):
         typer.echo(f"error: unknown sleeve {sleeve!r}", err=True)
@@ -231,8 +231,8 @@ def halt(sleeve: SleeveOpt = None) -> None:
     path.write_text(f"halted by hand at {_now().isoformat()}\n", encoding="utf-8")
     typer.echo(f"kill switch on: {path}")
     typer.echo(
-        "working orders are cancelled at the runner's next check, except exits that `paper flatten` sent "
-        "in the last 30 seconds: run `paper halt` again later to cancel those too"
+        "entries are cancelled at the runner's next check. Stops and exits already at Alpaca keep working; "
+        "nothing new is sent. To cancel those too, use Alpaca's website"
     )
 
 
@@ -262,6 +262,7 @@ def resume(
     if db.exists():
         oms = OrderManager(db, cast(Broker, None), sleeve=sleeve, strategy_version="-")
         oms.set_value(HALT_KEY, "")
+        oms.set_value(LOSS_KEY, "")
         oms.log_event("resume", by="human")
         oms.close()
     typer.echo(f"{sleeve}: its halt and its STOP file are gone")
@@ -309,9 +310,12 @@ def flatten(sleeve: Annotated[str, typer.Argument(help="Sleeve to flatten.")]) -
         if runner is None:
             raise ValueError(f"no active sleeve {sleeve!r} (unknown, or no keys)")
         runner.oms.sync()
-        sent = runner.flatten("flattened by hand")
+        sent = runner.flatten("flattened by hand", by_hand=True)
         svc.close()
         typer.echo(f"{sleeve}: {sent} closing orders sent")
+        if runner.splits_unchecked():
+            text = "splits could not be checked, compare the shares on Alpaca's website"
+            typer.echo(f"{sleeve}: {text}: after a reverse split the exits can sell too many", err=True)
         for text in runner.not_closed:
             typer.echo(f"{sleeve}: {text}", err=True)
         if runner.not_closed:

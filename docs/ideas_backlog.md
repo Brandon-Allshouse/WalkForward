@@ -289,6 +289,19 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - **Alpaca's call limit** is counted per process, so several processes together can exceed it.
 - **The model sleeve decides twice.** **CI** runs the whole test suite again in its Docker job.
 
+## Before the first real $1,000 (review of 2026-12-23)
+
+The gaps with file, line and example: [`live_readiness.md`](live_readiness.md). The order is a judgement.
+
+- **Built, not deployed yet:** a halt keeps protective stops and still closes intraday positions; the daily loss limit is checked all day, also for daily sleeves; and `flatten`, the loss limit and shares held over a night ask about splits on their first day. Fractions of shares go out with 9 decimals, rounded down; orders under $1 are skipped, and tiny leftovers don't block a sleeve; order types that fractions don't allow are refused; Alpaca's own words are shown when it refuses an order, and a blocked account buys nothing.
+- **First, small:** invest about 95% of the account.
+- **Then, medium:** exits that didn't fill get a new price the same day. A command enters splits and sales by hand. The split check of `flatten`, the loss limit and shares held over a night (built 2026-12-23) also covers the days after a split's first, and new symbols. The approved amount of money, a weekly loss limit and a daily limit on orders are enforced. Fractions are used in backtest and paper alike.
+- **Last, large:** a computer that is always on, an outside check that it is alive, and a stop button on the phone.
+- **After that** the four weeks of rehearsal at $1,000 begin, with one sleeve and exactly the live settings. The gates of SPEC 12.3 stay: three months on paper, chaos tests, a written note.
+- **Can wait:** booking dividends, the tax export.
+- **For the owner:** the numbers for the live limits, among them one for the loss since the account's high.
+- **Ask Alpaca:** may this account send auction orders? When does a split show in the account? Does the equity of the last close change with deposits?
+
 ## Which known effect deserves a main test in January 2027? (2026-12-23)
 **On the assumptions below none is above 10%, and on the company reserve alone none is above about 4%.** The first checks could have changed that for rows 1 and 2; both said stop on 2026-12-23. **So no candidate is left for January** (reading and arithmetic; no returns looked at, no trials). Judged at 10 points, so t 2.83 is needed. In bps a trade, or a month where stated; *t* is the expected value after 1x costs.
 

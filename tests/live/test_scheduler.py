@@ -29,6 +29,7 @@ from walkforward.config import (
 )
 from walkforward.costs.calibration import CostFit
 from walkforward.data.bars import Feed
+from walkforward.engine.orders import Side
 from walkforward.live import scheduler
 from walkforward.live.brokers.sim import SimLiveBroker
 from walkforward.live.champion import Review
@@ -121,6 +122,52 @@ def test_the_start_reports_an_ignored_cost_table(svc, tmp_path: Path) -> None:  
     service.startup()
     assert alerts(service).count("cost table ignored") == 1
     assert "calibrated.yaml" in alerts(service)
+
+
+def test_a_daily_sleeve_meets_its_loss_limit_in_the_afternoon(svc) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    day1, day2 = date(2016, 6, 28), date(2016, 6, 29)
+    at(clock, broker, utc(day1, 16, 20))
+    service.decide()
+    at(clock, broker, utc(day2, 9, 20))
+    service.submit()
+    broker.process({"SPY": 200.0})
+    at(clock, broker, utc(day2, 14, 0))
+    service.intraday()
+    [sleeve] = service.sleeves
+    assert not sleeve.halted()
+    broker.last_equity = 200_000
+    at(clock, broker, utc(day2, 14, 14))
+    service.intraday()  # between two checks
+    assert not sleeve.halted()
+    at(clock, broker, utc(day2, 14, 15))
+    service.intraday()  # seen
+    assert not sleeve.halted()
+    at(clock, broker, utc(day2, 14, 16))
+    service.intraday()  # confirmed a minute later
+    assert "daily loss limit" in (sleeve.halted() or "")
+    [exit_] = broker.open_orders()
+    assert (exit_.symbol, exit_.side) == ("SPY", Side.SELL)
+
+
+@pytest.mark.parametrize("minute", [21, 31])
+def test_a_stop_file_is_noticed_within_a_minute_by_a_daily_sleeve(svc, minute: int) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    at(clock, broker, utc(date(2016, 6, 28), 16, 20))
+    service.decide()
+    at(clock, broker, utc(date(2016, 6, 29), 9, 20))
+    service.submit()
+    service.sleeves[0].reconcile(clock.now)
+    assert len(broker.open_orders()) == 1
+    (service.paper.state_dir / "STOP").touch()
+    at(clock, broker, utc(date(2016, 6, 29), 9, 19))
+    service.intraday()  # before the orders' time nobody looks
+    assert len(broker.open_orders()) == 1
+    at(clock, broker, utc(date(2016, 6, 29), 9, minute))
+    service.intraday()
+    assert broker.open_orders() == []
 
 
 def test_full_day(svc) -> None:  # type: ignore[no-untyped-def]

@@ -451,7 +451,7 @@ Where to look:
 Step by step for every critical alert: [`docs/runbook.md`](docs/runbook.md).
 
 ```bash
-wf paper halt                    # KILL SWITCH: no new orders, positions kept; working orders are cancelled while the runner runs
+wf paper halt                    # KILL SWITCH: no new orders, entries are cancelled while the runner runs; positions stay (stops and exits: see below)
 wf paper halt --sleeve orb_probe # the same for one sleeve
 docker compose run --rm cli paper flatten <sleeve>   # close all of a sleeve's positions now
 docker compose run --rm cli paper resume <sleeve>    # clear one sleeve's halt and STOP after you've looked at why
@@ -461,11 +461,11 @@ docker compose run --rm cli paper resume --all       # kill switch off for all s
 `halt` only writes a file, so it works from Windows (`uv run wf paper halt`) and in Docker alike.
 After a `halt` for all, `resume <sleeve>` alone starts nothing: only `resume --all` removes that file. Then resume the halted sleeves, in this order.
 An order that got no answer and that Alpaca doesn't know is sent again only on the day it was first sent, before the close, and not while its sleeve is stopped or halted (`held_order`). Exits made by `flatten` or the daily loss limit are the exception: a halt doesn't hold them back, and a repeated `paper flatten` sends them again even under a `STOP` file, but only while they do no more than close the position. A day order from an earlier day is closed in our book with an alert. Any other symbol with such an order `flatten` leaves alone.
-`flatten` names every position that has no working exit for its full size in the end, and ends with exit code 1: an unclear order, a refused one, an old one whose cancel isn't confirmed, or an order placed on Alpaca's website. A `halt` cancels working orders but keeps exits that `flatten` sent after it (or up to 30 seconds before, as clocks can differ); a `halt` given later cancels them too.
+`flatten` names every position that has no working exit for its full size in the end, and ends with exit code 1: an unclear order, a refused one, an old one whose cancel isn't confirmed, or an order placed on Alpaca's website. *Built 2026-12-23, not deployed yet:* a `halt` cancels entries and keeps every working order that only closes a position (stops, exits), up to the shares Alpaca shows; to cancel those, use Alpaca's website. Until then it cancels stops too, and exits of `flatten` sent more than 30 seconds before it.
 
 A sleeve halts itself in three cases, and stays halted until a human resumes it:
 - its positions don't match the broker's;
-- it hits its daily loss limit (not checked while a `STOP` file is there: the kill switch keeps positions);
+- it hits its daily loss limit (*Built 2026-12-23, not deployed yet:* daily sleeves check it every 15 minutes of the session, until then at 09:20 and 09:45 only; intraday ones every minute. A `STOP` file keeps positions: nothing is sold, and once this is deployed an alert says so);
 - the clock drifts.
 
 **Alerts about missing bars** (since 2026-12-23):

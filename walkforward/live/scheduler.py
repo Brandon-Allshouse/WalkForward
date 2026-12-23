@@ -216,7 +216,7 @@ class PaperService:
             self.alerter.critical(
                 "cost table broken: no new positions",
                 f"{problem}\nExits, stops and the kill switch work. Entries that Alpaca has already accepted "
-                "stay working: `paper halt` cancels them, with every other open order. Sleeves that rotate "
+                "stay working: `paper halt` cancels them. Sleeves that rotate "
                 "drift into cash. No challenger is "
                 "judged; shadows and replays use the default costs. Correct or remove the file, then restart "
                 "the runner.",
@@ -484,10 +484,16 @@ class PaperService:
         self._each("intraday", self.intraday_sleeves(), SleeveRunner.cycle)
         now = self.now()
         open_, close = self.calendar.open_close(self.today())
-        if open_ <= now < close:
-            every = timedelta(minutes=self.paper.reconcile_minutes)
-            due = [s for s in self.daily() if (last := s._last_reconcile) is None or now - last >= every]
-            self._each("reconcile", due, lambda s: s.reconcile(now))
+        if now >= close or now.astimezone(self.tz).time() < self.paper.submit_time:
+            return
+        every = timedelta(minutes=self.paper.reconcile_minutes)
+        due = [
+            s
+            for s in self.daily()
+            if now >= open_ and ((last := s._last_reconcile) is None or now - last >= every)
+        ]
+        self._each("reconcile", due, lambda s: s.check(now))
+        self._each("watch", [s for s in self.daily() if s not in due], lambda s: s.watch(now))
 
     def _shadow(
         self,

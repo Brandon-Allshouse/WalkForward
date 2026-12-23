@@ -43,6 +43,7 @@ from walkforward.data.bars import NY
 from walkforward.engine.orders import Side
 from walkforward.live.brokers.base import (
     Broker,
+    BrokerError,
     BrokerOrder,
     BrokerRejectedError,
     BrokerTimeoutError,
@@ -243,7 +244,7 @@ def _row_to_order(r: sqlite3.Row) -> StoredOrder:
 
 
 # `held_back` for this reason is only a warning when reconciling: the sleeve must go on closing positions.
-HELD_ENTRY = "not sent again: no new positions while the cost table is broken"
+HELD_ENTRY = "not sent again: no new positions while the cost table is broken or the account blocked"
 
 
 class OrderManager:
@@ -570,12 +571,20 @@ class OrderManager:
         return self._require(cid)
 
     def cancel_all(self, keep: Callable[[StoredOrder], bool] = lambda order: False) -> int:
+        """Cancel the open orders that `keep` doesn't want. One that fails doesn't stop the others; its error
+        is raised in the end."""
         n = 0
+        failed: BrokerError | None = None
         for o in self.orders(open_only=True):
             if keep(self._require(o.client_order_id)):  # as it is now: another process may be sending
                 continue
-            self.cancel(o.client_order_id)
-            n += 1
+            try:
+                self.cancel(o.client_order_id)
+                n += 1
+            except BrokerError as exc:
+                failed = failed or exc
+        if failed is not None:
+            raise failed
         return n
 
     def sync(self) -> list[StoredOrder]:
