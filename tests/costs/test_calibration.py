@@ -114,11 +114,13 @@ def test_report_lines() -> None:
     assert "| probe | limit | 2 | +2.00 | +2.00 |" in text
     assert "| SPY | 2 | +2.00 | 0.25 |" in text
     assert "SPY 0.25" in text
+    assert "## Quoted half-spread (SIP: the whole market;" in text
+    assert "IEX" not in text
     empty = "\n".join(
         calibration.report(f.iloc[:0], pd.Series(dtype=float), CostConfig(), CFG, date(2027, 3, 1))
     )
     assert "No fills yet." in empty
-    assert "No quote summaries yet." in empty
+    assert "No SIP quote samples yet." in empty
     result = calibration.fit(fills({"S": [1.0] * 6}), pd.Series({"S": 1.0, "T": 2.0}), CFG, NOW)
     assert result is not None
     with_fit = "\n".join(

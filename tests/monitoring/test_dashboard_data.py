@@ -200,7 +200,7 @@ def test_empty_tree(tmp_path: Path) -> None:
     (root / "configs").mkdir()
     p = dd.Paths(
         root / "live", root / "logs", root / "registry.db", root / "models", root / "reviews",
-        root / "snaps", root / "docs", root / "costs", root / "collected", root / "research", root / "events",
+        root / "snaps", root / "docs", root / "costs", root / "minute", root / "research", root / "events",
     )  # fmt: skip
     assert dd.leaderboard(p).empty
     assert dd.runs(p).empty
@@ -214,11 +214,11 @@ def test_empty_tree(tmp_path: Path) -> None:
     assert not p.registry.exists()  # reading a missing registry never creates it
     board = dd.pipelines(p, NOW)
     assert board["pipeline"].tolist() == [
-        "Collector: minute bars", "Collector: market snapshot", "Alerts", "Daily review", "Research snapshot",
+        "Collector: evening minute bars", "Collector: market snapshot", "Alerts", "Daily review", "Research snapshot",
         "Research runs", "Model training", "Opening-event dataset", "Research agent", "Research journal",
     ]  # fmt: skip
     assert board["detail"].tolist() == [
-        "no bars collected", "breadth and SPY return", "no alerts logged", "none yet", "none yet",
+        "no minute bars", "breadth and SPY return", "no alerts logged", "none yet", "none yet",
         "0 counted trials", "no saved models", "not built", "no runs yet", "no entries",
     ]  # fmt: skip
     assert set(board["last"]) == {dd.NA}
@@ -356,9 +356,12 @@ def _jobs(p: dd.Paths) -> dict[str, list[str]]:
 
 def test_pipelines(wf_root: Path) -> None:
     p = paths(wf_root)
-    for day, sym in [("2027-02-01", "SPY"), ("2027-02-02", "SPY"), ("2027-02-02", "QQQ")]:
-        (p.collected_dir / "bars" / f"date={day}" / f"symbol={sym}").mkdir(parents=True, exist_ok=True)
-    (p.collected_dir / "bars" / "date=junk").mkdir()
+    for month, sym in [("2027-01", "SPY"), ("2027-02", "SPY"), ("2027-02", "QQQ"), ("2027-01", "OLD")]:
+        folder = p.minute_bars_dir / f"symbol={sym}"
+        folder.mkdir(parents=True, exist_ok=True)
+        stamps = pd.DatetimeIndex([f"{month}-01 15:00", f"{month}-02 20:59"], tz="UTC", name="timestamp")
+        index = pd.MultiIndex.from_product([stamps, [sym]], names=["timestamp", "symbol"])
+        pd.DataFrame({"close": 1.0}, index=index).to_parquet(folder / f"{month}.parquet")
     (p.snapshots_dir / "notes.txt").write_text("", encoding="utf-8")
     p.research_dir.mkdir(parents=True)
     (p.research_dir / "SNAPSHOT.json").write_text('{"cutoff": "2026-08-02"}', encoding="utf-8")
@@ -377,10 +380,10 @@ def test_pipelines(wf_root: Path) -> None:
                     sessions=100)
     )  # fmt: skip
     board = _jobs(p)
-    assert board["Collector: minute bars"] == [
+    assert board["Collector: evening minute bars"] == [
         "2027-02-02",
         "today",
-        "2 symbols on the last day",
+        "IEX, 2 symbols this month",
     ]
     assert board["Collector: market snapshot"] == [
         "2027-02-02",
@@ -406,7 +409,12 @@ def test_pipelines(wf_root: Path) -> None:
     again = _jobs(p)
     assert again["Research snapshot"][2] == "none yet"
     assert again["Opening-event dataset"][2] == "not built"
-    assert dd.latest_day(p.collected_dir / "nope") is None
+    assert dd.latest_day(p.snapshots_dir / "nope") is None
+    spy = p.minute_bars_dir / "symbol=SPY" / "2027-02.parquet"
+    pd.read_parquet(spy).iloc[:0].to_parquet(spy)
+    assert dd.last_minute_bars(p.minute_bars_dir) == (None, 0)
+    spy.write_bytes(b"half a file")
+    assert dd.last_minute_bars(p.minute_bars_dir) == (None, 0)
 
 
 def test_sleeve_label(wf_root: Path) -> None:

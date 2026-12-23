@@ -56,8 +56,8 @@ flowchart LR
    what the live feed sees. Corporate actions are applied point in time, so a later split never
    rewrites earlier prices. There's a monthly point-in-time universe of the 100 most liquid stocks,
    plus 15 core ETFs, and for research a wider one of mid and small caps that keeps delisted stocks
-   ([`docs/broad_universe.md`](docs/broad_universe.md)). A collector records live IEX
-   bars and quotes every day, building our own dataset.
+   ([`docs/broad_universe.md`](docs/broad_universe.md)). Every evening the day's
+   IEX minute bars are added, and what can't be fetched later is recorded: Alpaca's asset flags.
 2. **Backtester.** It's event-driven and written from scratch. A strategy sees data only up to the
    current bar (asking for a later one raises an error), and orders fill at the next bar or later.
    Fills include spread costs, volume caps, partial fills and limit orders that trade through. It
@@ -294,7 +294,8 @@ cp .env.example .env
 | `ALPACA_DAY_API_KEY`, `ALPACA_DAY_SECRET_KEY` | $1,000 paper account for the normal intraday strategy | no (not used yet) |
 | `DISCORD_WEBHOOK_URL` | alerts and the daily summary | no (alerts also go to `logs/alerts.log`) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | alerts on Telegram instead | no |
-| `FRED_API_KEY`, `SEC_USER_AGENT` | macro and filings data (later feature families) | not yet |
+| `SEC_USER_AGENT` | filings data | not yet |
+| `FRED_API_KEY` | nothing: unused, because FRED's terms, as we read them, forbid storing its data | no |
 
 `.env` is git-ignored and never baked into images. **Never put live-trading keys in it.**
 
@@ -365,13 +366,14 @@ gap check in `docs/progress.md`). Foreign filers (6-K) have none.
 
 **Nightly refresh** (`configs/data_refresh.yaml`, `walkforward/data/refresh.py`): the retrainer service
 runs `wf news fetch` for the current month and the incremental `wf earnings fetch` at 21:30 ET on weekdays,
-so both datasets keep growing with honest `first_seen_at` times. Rebuild the image to pick up a change.
+so both datasets keep growing with honest `first_seen_at` times. Then it stores a dated copy of Alpaca's asset flags (`data/reference/assets_daily`), updates the US Treasury's 3-month bill rates
+(`data/reference/bill_rates.parquet`; by hand: `wf data bills`, `--full` for all years since 2002) and samples the day's real spreads from full-market quotes (`data/costs/spreads_sip`, about five minutes). One that fails is alerted, the others still run. Rebuild the image to pick up a change.
 
 ### 4. Start the services
 
 ```bash
 make runner-up      # the paper trading service
-make collect-up     # the live data collector (IEX bars + quotes)
+make collect-up     # the collector: every evening the day's IEX minute bars and a market snapshot
 make retrain-up     # the monthly model retrainer and the agent's nightly data snapshot
 make agent-up       # the research agent's scheduled service and its egress proxy (optional, see below)
 make dashboard      # the read-only dashboard at http://127.0.0.1:8501
@@ -392,7 +394,6 @@ Once the services are up there's nothing to do by hand. Times are US Eastern:
 | 02:00 | The agent's research data is refreshed, dated rows cut at the research cutoff (`data/research/`) |
 | 09:00 | Intraday sleeves load their warm-up history, so their first poll is fast |
 | 09:20 | The champion sends its orders for the open: day limits 3% through the last close (decided the evening before) |
-| 09:25 | The collector connects to the live data stream |
 | 09:30–16:00 | Intraday sleeves trade every minute (the model sleeve every 15); positions are reconciled with the broker every 15 minutes |
 | 09:45 | Opening fills are checked; what did not fill at the open is cancelled |
 | 15:50 | Intraday positions are closed (a forced close follows at 15:55 if needed) |
@@ -459,9 +460,9 @@ A sleeve halts itself in three cases, and stays halted until a human resumes it:
 - it hits its daily loss limit;
 - the clock drifts.
 
-**Alerts about missing bars** (built, waiting for merge):
+**Alerts about missing bars** (since 2026-12-23):
 - *"no bars for <date>", critical:* after four tries a daily sleeve still had no daily bars and decided nothing. Wait until Alpaca has them, then run `docker compose run --rm cli paper decide` between 16:30 and 20:00 ET. It asks for the bars again.
-  If they are still missing you get the same alert; try again later. After 20:00 it can't be made up by hand, and no new orders go out the next morning. The next evening's job decides the missed session first. Its orders can then go out one session late, unless that evening's decision replaces them.
+  If they are still missing you get the same alert; try again later. After 20:00 it can't be made up by hand, and no new orders go out the next morning. The next evening's job decides the missed session first. Its orders can then go out one session late, except for stocks that evening's decision orders again: there only the newer order is sent. A late order can also be refused (`price_collar`) if the price has since moved about 2% in the order's favour (a buy after a fall, a sale after a rise; about 1% for the municipal funds).
 - *"stale data, no bar for <date> in part of the symbols", warning:* at least 5% of the sleeve's symbols, or one it holds, had no bar. It has decided on the others, so there is nothing to repeat. Check whether the named stocks are halted or delisted.
 - *"no decision for <date>", critical, when the runner starts:* run `docker compose run --rm cli paper decide` before 20:00 ET. After a crash part of the orders may already be stored; if nobody repeats the decision, that part is sent at 09:20.
 - *"repeated decision kept earlier sizes", warning:* a repeated decision keeps the first try's size for the same stock and side. Nothing to do; the next rebalance corrects the rest.
@@ -637,8 +638,8 @@ Setup, once:
 4. `make retrain-up` (nightly snapshot), then `make agent-up` (the scheduled service) or `make agent-run`
    (one run now).
 
-**The company reserve** (built, waiting for merge, not active yet; [SPEC](docs/SPEC.md) §9.4). Half of the companies ranked 101 to 1,500 are kept for main tests, so that an idea found on one half can be proven on companies that nobody explores from now on. Earlier studies saw both halves.
-The agent's folder leaves them out. On the host it is only a rule: study scripts skip them through a helper, `wf backtest` on a `us_broad` band still sees both halves. To switch it on, once, by a person:
+**The company reserve** (in force since 2026-12-23; [SPEC](docs/SPEC.md) §9.4). Half of the companies ranked 101 to 1,500 are kept for main tests, so that an idea found on one half can be proven on companies that nobody explores from now on. Earlier studies saw both halves.
+The agent's folder leaves them out. On the host it is only a rule: study scripts skip them through a helper, `wf backtest` on a `us_broad` band still sees both halves. All steps were done on 2026-12-23. For the record:
 
 1. Draw the halves: `uv run python -m walkforward.data.reserve freeze`. It refuses if the result differs from the hash in `configs/system.yaml`, or if a table exists. If it refuses because the source tables have changed since the draw, copy the saved table to `data/reserve/assignment.parquet` and run `check`.
 2. Back up `data/reserve/assignment.parquet` outside the repo.
@@ -688,7 +689,8 @@ the retrainer has merged the registries in the last 24 hours (when it starts and
 | `wf study register <entry>` / `wf study list` | Pay for a study's one main test before it runs / the year's points and all main tests (possible from 2027-01-01) |
 | `wf paper` | Run the paper trading service (what `make runner-up` starts) |
 | `wf paper check \| status \| halt \| resume \| flatten \| decide \| eod \| health` | Inspect and control paper trading. Only in Docker, except `halt` and `health`. |
-| `wf collect` | Run the live data collector (what `make collect-up` starts) |
+| `wf collect` | Run the collector (what `make collect-up` starts). Recording live bars and quotes is off: `live_data.record_bars`, `record_quotes` in `configs/system.yaml` |
+| `wf data bills [--full]` | Update the US Treasury's 3-month bill rates (the nightly refresh does it too) |
 | `wf alerts test` | Test message to every alert channel |
 | `wf config check` | Validate `configs/system.yaml` |
 
@@ -713,7 +715,7 @@ Nothing is hard-coded: every number lives in YAML under `configs/` and is valida
 | `configs/earnings.yaml` | The earnings cache: directory, EDGAR User-Agent (and optional contact e-mail), request rate, ticker -> CIK overrides |
 | `configs/earnings_broad.yaml`, `configs/earnings_cik_fixes.yaml` | The mid and small-cap earnings store: how much evidence a ticker's company needs, hand-checked CIKs (`earnings_broad_store.yaml` is what a strategy config names to read it) |
 | `configs/calendar/fomc_statements.yaml` | FOMC statement dates for the calendar study |
-| `configs/data_refresh.yaml` | The nightly news/earnings refresh run by the retrainer: days, time, symbols |
+| `configs/data_refresh.yaml` | The nightly data refresh run by the retrainer: days, time, symbols, which steps run |
 | `configs/dashboard.yaml` | The dashboard's own settings: which paper accounts are reserved for what |
 | `configs/events/*.yaml` | The opening scan's relative gaps: each stock's sector ETF |
 | `configs/features/*.yaml` | Feature sets: which families and features, feed, decision grid |
@@ -807,11 +809,12 @@ Conventions:
   | `.env` | API keys |
   | `CLAUDE.md` | Ground rules for Claude Code sessions |
   | `agent/` | The research agent's instructions, settings and prompts (milestone 7) |
-  | `data/reserve/assignment.parquet` | Which companies are kept for main tests (once the reserve is switched on) |
+  | `data/reserve/assignment.parquet` | Which companies are kept for main tests |
   | `experiments/registry.db` | Every trial ever run: can't be recreated |
   | `data/live/` | The paper accounts' order books, state and forward records: can't be recreated |
   | `logs/` | Alerts and the agent's run records |
-  | `data/collected/` | The live recording (large) |
+  | `data/collected/` | Live bars and quotes recorded up to 2026-12 (large), and the daily market snapshots |
+  | `data/reference/assets_daily/` | Alpaca's asset flags, one dated file a day: can't be recreated |
   | `models/`, `experiments/models/`, `experiments/runs/` | Trained models and run results: can be made again, but it takes hours |
   | Claude Code's notes for this project (outside the repo) | Working notes |
 

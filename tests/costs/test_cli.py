@@ -32,8 +32,9 @@ def system_for(tmp_path: Path, min_fills: int) -> SystemConfig:
     paper = s.paper.model_copy(update={"state_dir": tmp_path / "live"})
     costs = s.costs.model_copy(update={"calibration_file": tmp_path / "costs" / "calibrated.yaml"})
     cc = CostCalibrationConfig(
-        min_fills=min_fills, prior_fills=1, spreads_dir=tmp_path / "spreads", reports_dir=tmp_path / "reports"
-    )
+        min_fills=min_fills, prior_fills=1, spreads_dir=tmp_path / "spreads",
+        sip_spreads_dir=tmp_path / "spreads_sip", reports_dir=tmp_path / "reports",
+    )  # fmt: skip
     return s.model_copy(update={"data": data, "paper": paper, "costs": costs, "cost_calibration": cc})
 
 

@@ -8,7 +8,7 @@ Every idea runs under the same rules (SPEC §2): hypothesis and falsification ru
 costs, no holdout, every run in the registry, a journal entry even when it fails.
 
 **Not provable so far:** for 22 studies of 2026-12-22, both passes below included, the first trial was logged 3 to 107 seconds after the time stated for the written rules, and no entry was in git before its results.
-That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; of the five studies under "Waiting" three already are (commit 70a1014; `2026-12-22-last-half-hour` has a dated amendment to commit), `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` still have to be, and `2026-12-22-expiry-morning` was (43114ff).
+That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; the five studies under "Waiting" are (three in commit 70a1014, `2026-12-22-last-half-hour` with a dated amendment in b9b195e; `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` in b9b195e), and `2026-12-22-expiry-morning` was (43114ff).
 
 **Count (2026-12-22): 70 finished studies**, 64 of them ideas put to a test and 6 measurements or corrections (marked "measured" below).
 *Definition:* one file in `docs/research_journal/` is one study, however many rules it holds, and it is finished once its results are
@@ -50,7 +50,7 @@ Weak leads, none significant enough to trade:
 | Insider purchases, open to close (`2026-12-22-insider-same-day`) | **HOLD until 2027-01-01.** Its 1,692 events never measured from open to close are kept for one main test (10 points) in January, in a new entry and only if the check in the next line says go. The 843 events of its main sample that were never measured from open to close, but partly seen in other forms, are reported there once as a secondary figure that can't change the verdict. The versions that buy or sell in an auction may not be open to a commission-free live account (see "Needs a human decision") |
 | Insider purchases at real quotes (`2026-12-22-insider-real-costs`) | The 3,100 events already seen: bought at the ask at 09:31, sold at the bid five minutes before the close. It can't pass. Closes the idea unless the mean is 17.1 bps or more after costs, both alone and less SPY, the account reaches t 3.49 and 2x costs still leave a gain. The quotes before the close are not downloaded yet. "Go" means a new entry in January with the second sample as a main test (10 points); an engine config first, because a pass from a script can't lead to a promotion |
 | Overnight gaps with a non-earnings 8-K, and gaps without any filing (`2026-12-22-filing-gaps`) | **HOLD until 2027-01-01,** then rule A as a main test (10 points, one attempt) in January. Real quotes at 09:35, sold at the close or after five sessions; one aggressive version. About 280 gap-ups a year with such a filing |
-| The champion's volatility gate on the cleaned list (`2026-12-22-volatility-gate-clean-list`) | No points and can't pass: the data has been seen. Once committed, in a container: 30 runs at 1x (5,100 trials), 30 more at 2x only if 1x holds. The shadow keeps its place only with a mean Sharpe gain of 0.15 or more over 15 start dates, in at least 12 of them, above zero without any single year, and above zero at 2x |
+| The champion's volatility gate on the cleaned list (`2026-12-22-volatility-gate-clean-list`) | No points and can't pass: the data has been seen. **Running since 2026-12-23, 00:23 ET, result pending.** 30 runs at 1x (5,100 trials), 30 more at 2x only if 1x holds. The shadow keeps its place only with a mean Sharpe gain of 0.15 or more over 15 start dates, in at least 12 of them, above zero without any single year, and above zero at 2x |
 | The day's losers in the last half hour (`2026-12-22-last-half-hour`) | No points, so it may run any time. Top 100, 15:30 to the close; needs market-wide minute bars. Stops for good if it earns under 5 bps before costs |
 
 The downloads are running or queued since the evening of 2026-12-22 (insider purchases first). Complete data is no reason to start one of the two studies on hold.
@@ -71,7 +71,7 @@ The downloads are running or queued since the evening of 2026-12-22 (insider pur
 - **Research agent:** four evenings a week (Sunday, Monday, Wednesday, Thursday), new ideas each as a pull request; Mondays audit our own best results. Its data includes mid and small caps, earnings filings and insider purchases.
   Its snapshot without later listings is deployed; first full run on 2026-12-22 checked, nothing after the cutoff found. Since 2026-12-22, 22:26 ET, it sees only its own results in a separate folder; small gaps remain
   ([`progress.md`](progress.md), last sections).
-- **Collecting:** live quotes, news and earnings filings every night. Of the three $1,000 paper accounts, one is for the municipal fund trade; the other two stay empty.
+- **Collecting:** news and earnings filings every night. From the first evening after the deploy (built 2026-12-23) also Alpaca's asset flags, Treasury bill rates and a sample of real spreads; recording live IEX bars and quotes is switched off, because Alpaca's history held everything recorded in the samples compared. Of the three $1,000 paper accounts, one is for the municipal fund trade; the other two stay empty.
 
 ## Next
 
@@ -80,7 +80,7 @@ The downloads are running or queued since the evening of 2026-12-22 (insider pur
 2. **Strategies that trade often, in stocks, funds and options** (the owner's wish, 2026-12-22). They stand or fall with costs, so start where trading is cheapest. The closest so far is
    the rebound of yesterday's weakest funds (leads above), which its costs still take; its shadow is built ("Running"). In options
    nothing is close: the hedged skew (leads above) is weak even before costs.
-3. **The studies under "Waiting":** the last half hour any time. The volatility gate's re-test once it is committed and the image is built from that commit. `insider-real-costs` once it is committed and its quotes are there. `insider-same-day` and `filing-gaps` are on **HOLD** until 2027-01-01.
+3. **The studies under "Waiting":** the last half hour any time. The volatility gate's re-test is running. `insider-real-costs` once its quotes are there. `insider-same-day` and `filing-gaps` are on **HOLD** until 2027-01-01.
 4. **Costs of volatile large caps.** The intraday table prices a random large cap (7.3 bps a round trip); the stocks the 30-minute model picked cost 9.8.
    The next intraday study needs a volatility column, or real quotes at its own trades.
 5. **An opening multiplier per tier** in the cost table (1.0 for $100M a day and up, only for auction orders; `2026-12-22-opening-auction-cost`). Today's
@@ -92,7 +92,7 @@ The downloads are running or queued since the evening of 2026-12-22 (insider pur
    Only a strategy with such a pass can be promoted, after one look at its first 252 sessions since the pass. The budget aims at about 10% a year; an audit measured up to 24% with strong day-to-day correlation. Fixed after two audits, with a stricter test (t of about 3.62, 3.26 or 2.83 for 1, 3 or 10 points). It can't detect a rare large loss that nobody declared. After that: main tests for models and walk-forward runs. *Open design point:* a pass from a study script can't lead to a promotion, only one from `wf backtest --study`.
    **What to spend points on** (a calculation of 2026-12-22, no returns looked at): no present lead deserves a main test in 2027. This doesn't concern the two samples on hold (insider purchases, filing gaps). With estimates shrunk for luck, none has more than a few percent chance of passing within five years.
    One fixed combination of the leads is at best twice as good and still useless in that time: an 80% chance takes 54 to 92 years. The municipal New Year trade has 19 dates and needs 30, so no verdict before 2037.
-   So for new ideas: set part of the data aside *before* looking at it. For mid and small caps that is decided: half of the companies are kept for main tests (the company reserve, SPEC §9.4; built, waiting for merge, not active). Always pay 10 points as long as points aren't scarce, and never spend them just to use them up.
+   So for new ideas: set part of the data aside *before* looking at it. For mid and small caps that is decided: half of the companies are kept for main tests (the company reserve, SPEC §9.4; in force since 2026-12-23). Always pay 10 points as long as points aren't scarce, and never spend them just to use them up.
 
 Why it is hard, and what follows for new ideas:
 - **Large caps and ETFs are the most efficient corner of the market.** Mid and small caps should be easier, and a $1,000 account has no capacity limit, but
@@ -111,7 +111,7 @@ Why it is hard, and what follows for new ideas:
 | Earnings filings (SEC 8-K) | Built for the top 100 (`data/earnings/`: Item 2.02 from 2004-08, Item 12 from 2003-07) and for mid and small caps ([`earnings_coverage.md`](earnings_coverage.md): 98.6% of live and 97.2% of delisted domestic member months have a recent filing). Refreshed nightly; 12 wrong mappings (XOM and 11 more) fixed | Drift: falsified. Open: explained against unexplained gaps |
 | News | Built (`wf news fetch`), but its history starts 2026-04-29, about 7 weeks before the research cutoff | News counts, once a year has accumulated |
 | Point-in-time sectors, XLC and XLRE bars | Needs a dated source of sectors and two more ETF histories | The sector-relative studies again, without today's map |
-| Quote features from the collector (family G) | Needs months of recorded quotes | Spread and imbalance in the 15-minute ranker |
+| Quote features (family G) | Need months of quotes. Full-market quotes of past days can be downloaded, so nothing has to be recorded first; not built | Spread and imbalance in the 15-minute ranker |
 
 ## Needs a human decision
 

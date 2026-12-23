@@ -359,14 +359,20 @@ def build_collector_scheduler(svc: CollectorService, system: SystemConfig) -> Se
 
 
 def collect() -> None:
-    """Run the live data collector: IEX bars and quotes (websocket, capped) plus polled bars."""
+    """Run the collector: the day's IEX minute bars and market snapshot every evening; live bars and quotes
+    if `live_data.record_bars` or `record_quotes` is on."""
     system = _system()
     with _file_logging(system.paper.logs_dir / "collector.log"):
         with _errors():
             svc = _collector_service(system, _secrets())
-        typer.echo(
-            f"collector running (websocket cap {system.live_data.websocket_symbol_cap}), Ctrl+C to stop"
+        ld = system.live_data
+        kinds = [k for k, on in (("bars", ld.record_bars), ("quotes", ld.record_quotes)) if on]
+        what = (
+            f"recording {' and '.join(kinds)}, websocket cap {ld.websocket_symbol_cap}"
+            if kinds
+            else "no live recording; evening minute bars and market snapshot"
         )
+        typer.echo(f"collector running ({what}), Ctrl+C to stop")
         try:
             build_collector_scheduler(svc, system).start()
         except (KeyboardInterrupt, SystemExit):

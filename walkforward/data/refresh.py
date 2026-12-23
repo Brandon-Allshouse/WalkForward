@@ -1,6 +1,7 @@
-"""Nightly incremental refresh of the point-in-time event datasets: news and earnings filings.
+"""Nightly refresh of the datasets that must be fetched every day: news, earnings filings, asset flags,
+Treasury bill rates and sampled spreads.
 
-Both datasets only record true availability going forward if they are fetched regularly: a news
+News and earnings only record true availability going forward if they are fetched regularly: a news
 article's `first_seen_at` and an earnings filing's `first_seen_at` bound ingestion delay only when the
 fetch runs soon after publication. The retrainer service (`wf retrain --scheduled`) runs `refresh_data`
 on the schedule in `configs/data_refresh.yaml` (default 21:30 ET on weekdays: after the 17:30 review and
@@ -8,9 +9,14 @@ the research agent's 20:00 runs, well before the 02:00 research snapshot, outsid
 
 - news: the current month only (`fetch_news` resumes month by month; the current month is re-read up
   to "now", so articles published since the last run land with a fresh `first_seen_at`);
-- earnings: every company whose index is older than `refresh_after_hours` (`fetch_earnings`).
+- earnings: every company whose index is older than `refresh_after_hours` (`fetch_earnings`);
+- assets: the day's copy of Alpaca's asset flags (`asset_flags`);
+- bills: the US Treasury's 3-month bill rates, this year's and last year's (`sources/treasury`);
+- spreads: the day's spreads from full-market quotes (`costs/nbbo.py`), last: it takes about five
+  minutes.
 
-A failure in one dataset is reported and doesn't stop the other; nothing here raises.
+A failure in one dataset is reported (the retrainer alerts the line) and doesn't stop the others; nothing
+here raises.
 """
 
 from __future__ import annotations
@@ -22,10 +28,14 @@ from pathlib import Path
 
 from pydantic import Field, field_validator
 
-from walkforward.config import StrictModel, load_config
-from walkforward.data import earnings_cli
+from walkforward.config import StrictModel, SystemConfig, load_config, load_system_config
+from walkforward.costs import nbbo
+from walkforward.data import asset_flags, earnings_cli
+from walkforward.data.calendar import MarketCalendar
 from walkforward.data.earnings import load_earnings_config
 from walkforward.data.news import NewsConfig, NewsStore, fetch_news, load_news_config, open_news_source
+from walkforward.data.sources import treasury
+from walkforward.data.sources.alpaca import AlpacaHttp
 from walkforward.data.sources.news import AlpacaNewsSource
 from walkforward.secrets import load_secrets
 
@@ -44,6 +54,9 @@ class DataRefreshConfig(StrictModel):
     earnings: bool = True
     earnings_symbols: str = "universe"
     earnings_config: Path = Path("configs/earnings.yaml")
+    assets: bool = True
+    bills: bool = True
+    spreads: bool = True
     misfire_grace_minutes: int = Field(default=60, ge=1)
 
     @field_validator("time")
@@ -96,6 +109,39 @@ def _earnings(config: DataRefreshConfig, symbols: list[str]) -> str:
     return earnings_cli.run_fetch(load_earnings_config(config.earnings_config), symbols)
 
 
+def _alpaca(system: SystemConfig) -> AlpacaHttp:
+    """The Alpaca client of the asset and spread steps (replaced in tests)."""
+    return nbbo.open_http(system, load_secrets())
+
+
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+def _assets(today: date) -> str:
+    system = load_system_config()
+    http = _alpaca(system)
+    try:
+        return asset_flags.store_daily(system.data.root, http, today, _now)
+    finally:
+        http.close()
+
+
+def _bills(today: date) -> str:
+    rules = load_system_config().study_budget
+    with treasury.open_client() as client:
+        return treasury.update_bill_rates(Path(rules.bill_yields), client, today, rules.bill_max_age_days)
+
+
+def _spreads() -> str:
+    system = load_system_config()
+    http = _alpaca(system)
+    try:
+        return nbbo.sample_recent(system, http, MarketCalendar(), _now())
+    finally:
+        http.close()
+
+
 def refresh_data(
     config: DataRefreshConfig,
     resolve: Callable[[str], list[str]],
@@ -103,21 +149,29 @@ def refresh_data(
     today: date | None = None,
     news: Callable[[DataRefreshConfig, list[str], date], str] = _news,
     earnings: Callable[[DataRefreshConfig, list[str]], str] = _earnings,
+    assets: Callable[[date], str] = _assets,
+    bills: Callable[[date], str] = _bills,
+    spreads: Callable[[], str] = _spreads,
 ) -> list[str]:
     """Run the enabled refreshes; one line per dataset (errors included, never raised).
 
-    `today` is the local (paper.timezone) date: the news fetch covers its month.
+    `today` is the local (paper.timezone) date: the news fetch covers its month, and
+    the asset flags are filed under it.
     """
     day = today or datetime.now(UTC).date()
+    steps: list[tuple[str, bool, Callable[[], str]]] = [
+        ("news", config.news, lambda: news(config, resolve(config.news_symbols), day)),
+        ("earnings", config.earnings, lambda: earnings(config, resolve(config.earnings_symbols))),
+        ("assets", config.assets, lambda: assets(day)),
+        ("bills", config.bills, lambda: bills(day)),
+        ("spreads", config.spreads, spreads),
+    ]
     lines: list[str] = []
-    if config.news:
+    for name, enabled, step in steps:
+        if not enabled:
+            continue
         try:
-            lines.append(news(config, resolve(config.news_symbols), day))
-        except Exception as exc:  # keep going: earnings shouldn't wait for news
-            lines.append(f"news refresh failed: {type(exc).__name__}: {exc}")
-    if config.earnings:
-        try:
-            lines.append(earnings(config, resolve(config.earnings_symbols)))
-        except Exception as exc:
-            lines.append(f"earnings refresh failed: {type(exc).__name__}: {exc}")
+            lines.append(step())
+        except Exception as exc:  # keep going: one dataset shouldn't wait for another
+            lines.append(f"{name} refresh failed: {type(exc).__name__}: {exc}")
     return lines

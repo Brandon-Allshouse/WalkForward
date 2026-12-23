@@ -5,10 +5,13 @@ from __future__ import annotations
 from datetime import UTC, date, datetime
 from pathlib import Path
 
+import pandas as pd
+
 from tests.costs.test_cli import system_for
 from tests.costs.test_fills import intent, manager
 from tests.costs.test_quotes import DAY, write_quotes
 from walkforward.costs import service
+from walkforward.costs.quotes import SUMMARY_COLUMNS
 from walkforward.data.calendar import MarketCalendar
 from walkforward.engine.orders import Side
 from walkforward.live.brokers.base import LiveOrderKind
@@ -41,6 +44,18 @@ def test_end_of_day_line_and_files(tmp_path: Path) -> None:
         "1 symbols calibrated"
     )
     assert service.calibrate_now(system, date(2027, 1, 5)) is None  # 1 < 5 fills
+
+
+def test_the_report_reads_the_sip_samples_only(tmp_path: Path) -> None:
+    system = system_for(tmp_path, min_fills=5)
+    cc = system.cost_calibration
+    for folder, half in ((cc.spreads_dir, 9.0), (cc.sip_spreads_dir, 0.25)):
+        folder.mkdir()
+        row = (DAY, "SPY", 0, half, half, 1.0)
+        pd.DataFrame([row], columns=SUMMARY_COLUMNS).to_parquet(folder / f"{DAY}.parquet")
+    text = service.write_report(system, DAY).read_text(encoding="utf-8")
+    assert "SPY 0.25" in text
+    assert "9.00" not in text
 
 
 def test_open_session_is_not_summarized(tmp_path: Path) -> None:

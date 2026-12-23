@@ -44,6 +44,7 @@ def test_repo_system_config_matches_spec_defaults() -> None:
     assert cfg.universe.core[0] == "SPY"
     assert len(cfg.universe.core) == 15
     assert cfg.live_data.websocket_symbol_cap == 30
+    assert (cfg.live_data.record_bars, cfg.live_data.record_quotes) == (False, False)
     assert cfg.portfolio.starting_cash == 100_000
     assert cfg.portfolio.max_position_fraction == 0.10
     assert cfg.portfolio.max_gross_exposure == 1.0
@@ -87,6 +88,8 @@ def test_duplicate_core_symbols_rejected() -> None:
         ("portfolio", "max_holding_days", 6),  # never longer than 5 days
         ("portfolio", "max_position_fraction", 0),
         ("live_data", "websocket_symbol_cap", 0),
+        ("cost_calibration", "sip_calls_per_minute", 201),
+        ("cost_calibration", "sip_spreads_dir", "data/costs/spreads"),  # the IEX summaries' folder
     ],
 )
 def test_limits_enforced(section: str, key: str, value: float) -> None:

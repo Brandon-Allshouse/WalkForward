@@ -10,7 +10,7 @@ what works, waits and failed. Results are after costs unless marked gross, and e
 `python -m walkforward.docs_check` finds studies missing here.
 
 **Commit before running** (since 2026-12-22): a study's entry, with its rules, and its script are committed before the study runs, so git can show that the rules came first. Earlier entries mostly can't show it: for 22 studies of 2026-12-22
-the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. Of the five waiting studies, three were committed before any data (70a1014), one of them, `last-half-hour`, with a dated amendment still to be committed; `insider-real-costs` and `volatility-gate-clean-list` still have to be. `expiry-morning`, already run, was committed before its run (43114ff).
+the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. The five waiting studies meet the rule: three were committed in 70a1014 (`last-half-hour` with a dated amendment in b9b195e), `insider-real-costs` and `volatility-gate-clean-list` in b9b195e. `expiry-morning`, already run, was committed before its run (43114ff).
 
 **Declare the main test** (SPEC §7.2; possible from 2027-01-01). A study that wants a *research pass* holds exactly one block like this in its entry. Everything else in a study is exploration and can at most be a lead.
 
@@ -59,7 +59,7 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 ### Every study
 
-**Waiting** (rules written, not run; their data is being downloaded or queued since the evening of 2026-12-22). **HOLD: `insider-same-day` and `filing-gaps` must not run before 2027-01-01** (reason at the top of both entries; the scripts refuse). The other three may run earlier, once committed.
+**Waiting** (rules written, not run; their data is being downloaded or queued since the evening of 2026-12-22). **HOLD: `insider-same-day` and `filing-gaps` must not run before 2027-01-01** (reason at the top of both entries; the scripts refuse). The other three may run earlier; `volatility-gate-clean-list` has been running since 2026-12-23, 00:23 ET, result pending.
 - 2026-12-22 [the champion's volatility gate on the cleaned list](research_journal/2026-12-22-volatility-gate-clean-list.md): with and without the gate at 15 start dates, 30 runs at 1x
   costs (5,100 trials), and 30 more at 2x only if 1x holds. Exploration on data already seen, can't pass; decides only whether the shadow `reversal_volrank80_shadow` keeps its place.
 - 2026-12-22 [insider purchases, open to close](research_journal/2026-12-22-insider-same-day.md): the first study's lead, at real

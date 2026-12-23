@@ -1,4 +1,4 @@
-"""Data commands: `wf fetch`, `wf data status|quality`, `wf universe build|show`."""
+"""Data commands: `wf fetch`, `wf data status|quality|bills`, `wf universe build|show`."""
 
 from __future__ import annotations
 
@@ -19,6 +19,8 @@ from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.broad_cli import broad_app
 from walkforward.data.cache import BudgetExceededError
 from walkforward.data.corporate_actions import CacheMissError
+from walkforward.data.ratelimit import RetryableError
+from walkforward.data.sources import treasury
 from walkforward.data.sources.base import SourceError
 from walkforward.data.universe import members_on, tradable_on
 from walkforward.secrets import MissingSecretError, load_secrets
@@ -145,6 +147,25 @@ def quality(
             typer.echo(f"  {issue.symbol} {issue.check} {issue.session or ''}: {issue.detail}")
         if not report.clean:
             raise typer.Exit(1)
+
+
+@data_app.command("bills")
+def bills(
+    full: Annotated[bool, typer.Option("--full", help="Fetch every year since 2002 again.")] = False,
+    out: Annotated[
+        Path | None, typer.Option(help="File to write; default: study_budget.bill_yields.")
+    ] = None,
+) -> None:
+    """Update the US Treasury's 3-month bill rates (the nightly refresh does it too)."""
+    rules = load_system_config().study_budget
+    path = out or Path(rules.bill_yields)
+    try:
+        with treasury.open_client() as client:
+            line = treasury.update_bill_rates(path, client, _today(), rules.bill_max_age_days, full=full)
+    except (SourceError, RetryableError) as exc:
+        typer.echo(f"error: {exc}", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"{line} -> {path}")
 
 
 @universe_app.command("build")

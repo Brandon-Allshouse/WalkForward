@@ -6,7 +6,7 @@ are still missing. Each symbol's cost per side is its mean slippage shrunk towar
 `(n * mean + k * pooled) / (n + k)` with `k = prior_fills`, floored at zero (a cost model never pays
 us). Means are taken after winsorizing at the 1st/99th percentile so one bad print can't dominate.
 Symbols without fills keep the configured default (`costs.half_spread_bps`): fills from liquid ETFs
-say nothing about a small stock. A regression of slippage on quoted spread, order size and time of day
+say nothing about a small stock. A regression of slippage on quoted (SIP) spread, order size and time of day
 is reported alongside, as the diagnostic §3.3 asks for; it's not used for pricing until it earns it.
 
 The result is written to `costs.calibration_file` (YAML), which `load_system_config` merges into
@@ -160,19 +160,19 @@ def report(
             "",
             "## Marketable fills by symbol",
             "",
-            "| symbol | fills | mean bps | quoted half-spread |",
+            "| symbol | fills | mean bps | quoted half-spread (SIP) |",
         ]
         lines.append("|---|---|---|---|")
         for symbol, g in marketable.groupby("symbol"):
             q = spreads.get(symbol, np.nan)
             quoted = f"{q:.2f}" if np.isfinite(q) else "n/a"
             lines.append(f"| {symbol} | {len(g)} | {g['slippage_bps'].mean():+.2f} | {quoted} |")
-    lines += ["", "## Quoted half-spread (IEX, bps; median over the period)", ""]
+    lines += ["", "## Quoted half-spread (SIP: the whole market; bps, median of the session's samples)", ""]
     if spreads.empty:
-        lines.append("No quote summaries yet.")
+        lines.append("No SIP quote samples yet.")
     else:
         lines += [", ".join(f"{s} {v:.2f}" for s, v in spreads.sort_values().items())]
     if result is not None and result.regression:
-        lines += ["", "## Slippage regression (diagnostic)", ""]
+        lines += ["", "## Slippage regression (diagnostic; `spread` is the SIP quoted half-spread)", ""]
         lines += [f"- {k}: {v:+.4f}" for k, v in result.regression.items()]
     return lines

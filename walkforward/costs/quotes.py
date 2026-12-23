@@ -1,4 +1,6 @@
-"""Quoted spreads from the collector's IEX quotes (`data/collected/quotes`), summarized per day.
+"""Quoted spreads from the collector's IEX quotes (`data/collected/quotes`), summarized per day, and the
+reading of any such summaries. Recording is off by default now, and the cost report uses the sampled
+full-market quotes (`nbbo.py`, same columns, another folder).
 
 Raw quotes are large (hundreds of MB a day), so each session is reduced once to one row per symbol
 and time-of-day bucket: the median and 90th-percentile half-spread in bps, sampled once a second

@@ -32,12 +32,12 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - *Untouched, for these kinds of rules,* in mid and small caps (ranks 101 to 1500, 2016-04 to 2026-06, dead names included): insider **sales**, routine 10-K and 10-Q filings and notices of late filing, 13G filings, overnight against day, rankings by volatility or liquidity.
   A screening found no idea worth using it for, so **it stays closed** ("Mid and small caps, screening" in the last section).
 - *Older US prices with the dead companies:* no free source found. Tiingo's list lacks Lehman and Bear Stearns; B3 (Brazil) forbids automated collection.
-- *The company reserve* (decided by the owner on 2026-12-22; built, waiting for merge, not active): half of the companies ranked 101 to 1500 are kept for main tests, by a fixed hash of their SEC company number (SPEC §9.4; `docs/progress.md`, last section).
+- *The company reserve* (decided by the owner on 2026-12-22, in force since 2026-12-23): half of the companies ranked 101 to 1500 are kept for main tests, by a fixed hash of their SEC company number (SPEC §9.4; `docs/progress.md`, "The company reserve").
   It costs power (a true Sharpe of 1.0 passes 64% of the time on all companies, 29 to 50% on half) and protects nothing market-wide.
 - *To check:* whether the terms of the French data library allow our present use.
 
 ## Costs and execution (the open question for short-term models)
-- ~~Guard for main tests against `cash`~~: built on this branch, waiting for merge. Bill interest and exposure to long Treasury bonds no longer count as gain (SPEC §7.2). Left to the audit: the premiums of short bonds and credit.
+- ~~Guard for main tests against `cash`~~: deployed 2026-12-23, 00:22 ET. Bill interest and exposure to long Treasury bonds no longer count as gain (SPEC §7.2). Left to the audit: the premiums of short bonds and credit.
 - ~~Rescue a finished study by trading it more cheaply~~ (passive orders, auctions, fewer trades, longer holds): closed 2026-12-22 by a desk study (journal 2026-12-22-execution-rescue). Measured price improvement of our own small live orders, clearly
   better than 44% of the spread, could reopen only insider purchases and perhaps the 15-minute model. The 30-minute model and the strong nights fail even with free trading, and the weakest funds have faded since 2022. For new ideas: ask for an edge before costs of at least three times the round trip before running.
 - **Orders for the opening or closing auction** may not be open to a commission-free live account, and never take fractional shares (roadmap, "Needs a human decision"). An idea that needs them must say so.
@@ -92,7 +92,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   (journal 2026-12-20-sector-relative): +0.0009 IC at 15m (t 2.4, KEEP by paired IC) and +0.0008 at 30m
   (t 1.8, DROP: Sharpe 0.29 -> 0.04); no trading gain at 8 bps. Open: point-in-time sectors, XLC/XLRE,
   rolling betas to TLT/sector x their move.
-- G: microstructure from the collector's quotes (spread, quote imbalance), once months are recorded.
+- G: microstructure from quotes (spread, quote imbalance). Alpaca's history has full-market quotes of past days, so nothing has to be recorded first.
 - K/L: events (earnings, filings, news), positioning. **News dataset exists (2026-12-20)**: `wf news fetch`
   -> `data/news/`, read with `NewsStore.read(as_of=t)` (only `created_at <= t`; never `updated_at`). It enables
   news-count / unusual-news-volume features, "gap with news vs without" splits of the opening scan, earnings
@@ -215,7 +215,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   account.
 
 ## Data and engineering, open (audit and efficiency review of 2026-12-22)
-- **Making up a missed daily session** can leave two sell orders for the same stock, one from each evening. Seen in a test of 2026-12-22 with invented prices; four of its five orders were sent, and why the fifth wasn't is not traced. Not new. Check that a sleeve can't sell more than it holds, and cancel the older order.
+- **Late orders after a missed evening** (doubles fixed 2026-12-23). Left: a kept older order carries its own evening's limit and is refused (`price_collar`) once the price has moved about 2% in its favour (1% for the municipal funds); repricing it at the newer close is a design decision. Unsent orders have no age limit, except purchases of the municipal sleeve.
 - **Missing price adjustments:** UHAL 2022-11-10 (close 513 to 52), EVHC 2016-12-02 (23 to 70) and AQB in January 2017 (closes near zero on 01-09 and 01-10) have no action or fix, so they look like huge moves.
 - **SPY's dividend of 2018-06-15** is missing from the stored actions. Adding it raises SPY's Sharpe since May 2018 by about 0.003.
 - **Special dividends before 2020:** those of US companies aren't marked as special in our corporate actions (Costco's of 2017-05-08 is stored as an ordinary one).
@@ -232,10 +232,10 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   and old runs would no longer reproduce.
 - **Databases opened from Windows:** `wf costs report|calibrate`, `wf review daily`, a dashboard started on Windows, `wf agent snapshot` on the host and `experiments/registry.db` still have the lock problem
   (`walkforward/data/container.py`). Until that is fixed, run them in Docker, and run no study on the host while a service writes the registry.
-- **Speed:** merge the collector's many small files (its end of day still reads about 39,000 small bar files) and speed up the spread summary (about 5 minutes a day); compute features shared by several jobs only once at the end of the day; `rel_dvol_tod`; the parity check's loop; the nightly snapshot (22 minutes).
-- **Recording, next steps (not decided):**
-  - Keep a dated daily copy of Alpaca's asset flags. Today each download overwrites the last one.
-  - The live minute bars and quotes take about 0.45 GB and 50,000 files a day and could probably be fetched later: the bars already are, every evening; for the quotes it must be verified. Stopping them needs the owner's approval.
+- **Speed:** ~~merge the collector's many small files, faster spread summary~~ (not needed once live recording is off); compute features shared by several jobs only once at the end of the day; `rel_dvol_tod`; the parity check's loop; the nightly snapshot (22 minutes).
+- ~~Recording: keep dated asset flags, stop recording live bars and quotes~~: built 2026-12-23 (`docs/progress.md`, last section). Left over:
+  - `data/options/history.parquet` and `data/odd_ideas/` (`vix.csv`, `vix3m.csv`, `DGS10.csv`) still hold data from FRED and Cboe, and `docs/research_journal/scripts/2026-12-22-options-data.py` still downloads the first. Their terms, as we read them, don't allow that.
+  - `fredapi` (`pyproject.toml`) and `FRED_API_KEY` are unused.
   - One year of fresh data decides little: even a true Sharpe of 2.0 passes only about 20% of the time.
 - **Alpaca's call limit** is counted per process, so several processes together can exceed it.
 - **The model sleeve decides twice.** **CI** runs the whole test suite again in its Docker job.
@@ -302,6 +302,12 @@ These are single ideas, not categories: don't scout the same one again without a
   - *No past borrow data here,* so a backtest could only reject the idea, never prove it.
   - *Tried before, none passed after costs:* shorts in the minute models, in intraday momentum (journal 2026-12-21-intraday-momentum) and in the tug of war (journal 2026-12-21-tug-of-war).
   - *To reopen:* a study on data after 2015, in stocks that are cheap to borrow, the short side alone over five sessions, with at least 80 to 90 bps before costs for insider sales or 135 for the worst tenth of results.
+- **Attention and news data** (2026-12-23, no returns looked at): Wikipedia views, GDELT news tone, SEC access logs, Form 144, Pentagon contracts, overnight news read by a language model. None is worth a study. The best, worldwide news tone for SPY or cash, has a 1 to 3% chance (a judgement). Most of the published effect is on the short side.
+  Seen while reading: an unreviewed [public test](https://github.com/IoakeimKyrgiafinis/wikiattention) of Wikipedia views on S&P 500/400/600 up to November 2026 (long side 0 to 2.5 bps a week against costs of 9 to 14), so a later study must call those years seen.
+  - *To reopen:* a study on data after 2015 whose long side alone beats the market by at least 32 bps before costs over five sessions, or for news tone a drift of about 30 bps per shock.
+- **Volatility curve, variance premium, SVXY by the curve, credit spreads, to time SPY for one to five days** (2026-12-23, no returns looked at): about a 1% chance each (a judgement). Our own rules on the VIX curve had already failed (journal 2026-12-22-ten-odd-ideas, rules 2 and 3; 2026-12-22-seven-flow-ideas, rule 7).
+  Cboe's and FRED's terms, as we read them, forbid storing their data and using it here; eleven older study scripts did use such files.
+  - *To reopen:* a licensed source, and a weekly R² of at least 2.4% out of sample after 2018, or 70 bps a trade beyond SPY.
 - **Dividend changes and flows of ordinary funds:** no study (2026-12-22, no returns looked at). Estimated chance to pass 1 to 2% (a judgement). In brackets, bps after costs per five sessions: half the published size / needed.
   - Special dividends (-3 / 135): 17 a year found, an undercount. One working paper of 2026 has +1.2% over days 2 to 20, mostly in illiquid stocks.
   - Increases (no size found / 36). Initiations (-11 / 150). Rebounds after cuts and omissions (about -17 / 115 to 137).

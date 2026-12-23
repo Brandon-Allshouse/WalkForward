@@ -1,7 +1,7 @@
 """`wf costs spreads|report|calibrate|breakeven` (SPEC §3.3, §15).
 
-All offline: quotes from the collector's store, fills from the sleeves' order databases (read-only),
-predictions from `experiments/models/<version>/`.
+All offline: sampled full-market spreads (`nbbo.py`, from the nightly refresh), recorded IEX quotes,
+fills from the sleeves' order databases (read-only), predictions from `experiments/models/<version>/`.
 """
 
 from __future__ import annotations
@@ -47,7 +47,7 @@ def _calendar() -> MarketCalendar:
 def spreads_cmd(
     days: Annotated[int, typer.Option(help="Summarize sessions from the last N days.")] = 7,
 ) -> None:
-    """Reduce the collector's raw quotes to per-session spread summaries (once per session)."""
+    """Reduce recorded IEX quotes to per-session summaries (once per session; the report uses SIP samples)."""
     system = _system()
     written = summarize_recent(system, _calendar(), _now(), days)
     typer.echo(f"{len(written)} session(s) summarized into {system.cost_calibration.spreads_dir}")

@@ -34,7 +34,7 @@ from walkforward.config import LiveOrderType, PaperConfig, RunConfig, SleeveConf
 from walkforward.data.bars import session_dates
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.universe import members_on
-from walkforward.engine.orders import ExitReason, Order, Side, TimeInForce
+from walkforward.engine.orders import ExitReason, Order, OrderType, Side, TimeInForce
 from walkforward.live.brokers.base import Broker, BrokerError, LiveOrderKind, LiveTif, OrderState
 from walkforward.live.driver import (
     AccountView,
@@ -414,7 +414,7 @@ class SleeveRunner:
         if not self.intraday and (after is None or stamps[-1] > after):
             self._warn_missing_bars(window, session)
         steps = []
-        for step in driver.steps(bars, after, self.account_view):
+        for step in driver.steps(bars, after, self.account_view, hide_own=not self.intraday):
             self._prices.update(step.prices)
             # Which comes first, state or orders, and why: see `StrategyDriver.steps`.
             if self.intraday:
@@ -439,7 +439,7 @@ class SleeveRunner:
         stale = self.intraday and is_stale(bar_end, now, self.paper.stale_bar_seconds)
         out = []
         resized: list[str] = []
-        orders = step.orders + (self._holding_exits(step) if not self.intraday else [])
+        orders = step.orders if self.intraday else self._with_holding_exits(step)
         for order in orders:
             price = step.prices.get(order.symbol)
             if price is None:
@@ -466,6 +466,7 @@ class SleeveRunner:
                     resized.append(f"{order.symbol} {stored.quantity:g} instead of {order.quantity:g}")
         if not self.intraday:
             self._drop_earlier_try(decided_at, {o.client_order_id for o in out}, resized)
+            self._keep_newest()
         return out
 
     def _drop_earlier_try(self, decided_at: datetime, issued: set[str], resized: list[str]) -> None:
@@ -481,6 +482,22 @@ class SleeveRunner:
                 self.oms.log_event("replaced", client_order_id=o.client_order_id, symbol=o.symbol)
         if resized:
             self.alerter.warn(f"{self.cfg.name}: repeated decision kept earlier sizes", ", ".join(resized))
+
+    def _keep_newest(self) -> None:
+        """At most one decision's unsent orders per stock: the last one stored; older ones are cancelled.
+        Not the latest `decision_time`: an evening's is midnight, a flatten order's of that day the minute.
+
+        A missed morning or a made-up evening leaves orders of an earlier decision waiting. A second order
+        for the same stock was sized as if the first did not exist: two sells of one position (the second is
+        refused as a short, even if it is the full exit and the first only a trim), or a purchase twice.
+        Older orders for other stocks stay, since the strategy's state counts on them. Orders already at the
+        broker are left alone: the risk check counts them."""
+        unsent = [o for o in self.oms.orders(open_only=True) if o.state is OrderState.NEW]
+        newest = {o.symbol: o.decision_time for o in unsent}  # in storing order: the last one stands
+        for o in unsent:
+            if o.decision_time != newest[o.symbol]:
+                self.oms.cancel(o.client_order_id)
+                self.oms.log_event("replaced", client_order_id=o.client_order_id, symbol=o.symbol)
 
     def _decided_at(self, cid: str) -> datetime | None:
         order = self.oms.get(cid)
@@ -524,16 +541,29 @@ class SleeveRunner:
             qty[f.symbol] = after
         return {s: d for s, d in opened.items() if abs(qty.get(s, 0.0)) > 1e-9}
 
+    def _with_holding_exits(self, step: Step) -> list[Order]:
+        """The step's orders and the exits at the holding limit; such an exit replaces the strategy's order
+        for that stock, as in the engine."""
+        exits = self._holding_exits(step)
+        due = {o.symbol for o in exits}
+        return [o for o in step.orders if o.symbol not in due] + exits
+
     def _holding_exits(self, step: Step) -> list[Order]:
-        """Close positions that would exceed the max holding period at the next session (engine rule)."""
+        """Close positions that would exceed the max holding period at the next session (engine rule),
+        unless the step closes them itself: a trim, a top-up or a limit that may not fill doesn't."""
         nxt = self.calendar.next_session(step.session)
-        selling = {o.symbol for o in step.orders}
         positions = {s: p.quantity for s, p in self.broker.positions().items()}
+        closing = {
+            o.symbol
+            for o in step.orders
+            if o.type is OrderType.MARKET
+            and abs(positions.get(o.symbol, 0.0) + o.side.sign * o.quantity) < 1e-9
+        }
         out = []
         for symbol, opened in self.opened_sessions().items():
             age = len(self.calendar.sessions(opened, nxt)) - 1
             qty = positions.get(symbol, 0.0)
-            if age >= self.pcfg.max_holding_days and qty and symbol not in selling:
+            if age >= self.pcfg.max_holding_days and qty and symbol not in closing:
                 side = Side.SELL if qty > 0 else Side.BUY
                 out.append(
                     Order(symbol, side, abs(qty), tif=TimeInForce.DAY, reason=ExitReason.FORCED_HOLDING_LIMIT)
@@ -569,6 +599,7 @@ class SleeveRunner:
         now = self.now()
         if not self._check_loss() or not self.reconcile(now).ok:
             return 0
+        self._keep_newest()  # an evening stopped halfway may have left orders of two decisions
         sent = 0
         for order in self.oms.orders(open_only=True):
             if order.state is OrderState.NEW:

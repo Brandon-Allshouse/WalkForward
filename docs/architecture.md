@@ -11,8 +11,8 @@ Everything runs in Docker Compose on one host, from one image (`walkforward:prod
 | Service | Command | Does | Writes |
 |---|---|---|---|
 | `runner` | `wf paper` | Paper trading: every sleeve's decisions, orders, fills, reconciliation, end of day (up to 6 challengers scored, `paper.max_challengers`; promotion gates), daily review, weekly digest; on a month's last session the stock universe and the cost calibration | `data/live/`, `logs/`, `reports/review/`, `reports/costs/`, `data/research/context/`, `data/universe/`, `data/costs/` |
-| `collector` | `wf collect` | Live IEX bars and quotes over the websocket; end-of-day integrity check and market snapshot | `data/collected/`, `data/bars/` |
-| `retrainer` | `wf retrain --scheduled` | Monthly model retraining (first Saturday; skipped while the training window is unchanged); nightly news and earnings refresh (21:30, weekdays); the agent's nightly research snapshot (02:00); the merge of the agent's registry (at the start and every hour at minute 50, `agent/merge.py`) | `experiments/`, `data/news/`, `data/earnings/`, `data/research/` |
+| `collector` | `wf collect` | Every evening the day's IEX minute bars and the market snapshot; recording live IEX bars and quotes is switched off (`live_data`) | `data/collected/`, `data/bars/` |
+| `retrainer` | `wf retrain --scheduled` | Monthly model retraining (first Saturday; skipped while the training window is unchanged); nightly refresh of news, earnings, asset flags, Treasury bill rates and sampled spreads (21:30, weekdays); the agent's nightly research snapshot (02:00); the merge of the agent's registry (at the start and every hour at minute 50, `agent/merge.py`) | `experiments/`, `data/news/`, `data/earnings/`, `data/reference/`, `data/costs/spreads_sip/`, `data/research/` |
 | `agent` + `agent-proxy` | `wf agent run --scheduled` | The research sessions, Sunday, Monday, Wednesday and Thursday evenings (Claude Code, headless) behind an egress allowlist | a clone of the repo, branches and pull requests, its trials (`experiments/agent/`) |
 | `dashboard` | `streamlit run …/dashboard.py` | The read-only UI | nothing |
 
@@ -22,7 +22,7 @@ All times are US Eastern; the schedule is in the README.
 
 ```
 Alpaca (REST, websocket) ──► data/bars, data/actions, data/universe   (BarCache: point-in-time, offline in research)
-                         └─► data/collected (collector: live bars, quotes, snapshots)
+                         └─► data/collected (collector: snapshots; live bars and quotes only if switched on)
                          └─► data/news (wf news fetch: monthly parquet by created_at; NewsStore.read(as_of) offline)
                          └─► data/universe/us_broad (wf universe broad: mid and small-cap bands, dead tickers and how
                              they ended; a run reads a band with `symbols: us_broad:mid`)
@@ -30,7 +30,10 @@ SEC EDGAR (submissions) ──► data/earnings (wf earnings fetch: 8-K Item 2.0
                          └─► data/earnings_broad (wf earnings broad: the same for mid/small caps and delisted tickers, separate)
 historical SIP quotes, SEC Form 4, option quotes ──► data/quote_sample*, data/insiders, data/options and others
                              (one-off study data, made by the scripts in docs/research_journal/scripts/)
-retrainer, 21:30 ET weekdays ──► nightly news (current month) + earnings refresh (configs/data_refresh.yaml)
+retrainer, 21:30 ET weekdays ──► nightly news (current month) + earnings refresh, then (configs/data_refresh.yaml)
+                         ├─► data/reference/assets_daily (Alpaca's asset flags, one dated file a day)
+                         ├─► data/reference/bill_rates.parquet (US Treasury bill rates, for main tests against cash)
+                         └─► data/costs/spreads_sip (sampled full-market quotes, for the cost report)
 
 data/  ──► research (wf backtest / wf run / wf train)   ──► experiments/registry.db  (every run and trial counted)
                                                          └─► experiments/models/<version>/  (saved models)
@@ -53,13 +56,13 @@ experiments/agent/registry.db ◄── retrainer, hourly ──► experiments/
 
 | Package | Role |
 |---|---|
-| `walkforward/data` | Data sources, the bar cache, corrections of wrong vendor closes (`close_fixes`), calendar, corporate actions, universe, the broad universe (`broad_universe` rules, `broad` pipeline, `endings` for tickers that stop trading, `broad_cli`, `sources/listings`), collector, the news cache (`news`, `news_cli`, `sources/news`), earnings filings (`earnings`, `earnings_cli`, `sources/sec`; for mid and small caps `cik_map`, `earnings_broad`, `earnings_broad_cli`, `sources/sec_archive`), the nightly refresh (`refresh`) |
+| `walkforward/data` | Data sources, the bar cache, corrections of wrong vendor closes (`close_fixes`), calendar, corporate actions, universe, the broad universe (`broad_universe` rules, `broad` pipeline, `endings` for tickers that stop trading, `broad_cli`, `sources/listings`), collector, the news cache (`news`, `news_cli`, `sources/news`), earnings filings (`earnings`, `earnings_cli`, `sources/sec`; for mid and small caps `cik_map`, `earnings_broad`, `earnings_broad_cli`, `sources/sec_archive`), the nightly refresh (`refresh`), the daily asset flags (`asset_flags`), Treasury bill rates (`sources/treasury`) |
 | `walkforward/engine` | The backtester: clock, `DataView` (raises on future access), broker, costs (flat, or `TieredCostModel` by liquidity and price), portfolio; settles positions in tickers that stopped trading |
 | `walkforward/strategies` | Baseline strategies, variants of the reversal (`xs_reversal_*`), `earnings_drift`, rules traded only at the close (`xs_reversal_moc`, `earnings_drift_moc`, and `short_term_momentum` and `range_breakout` on the shared `close_book`), overnight, calendar and time-of-day rules, `weakest_funds` (yesterday's weakest sector and industry funds), `opening_gap` (gap-and-go, gap reversal), `regime_gate` (`gated_<name>` wraps any strategy), the model strategies (`model_strategy` for research, `live_model` for the model sleeve), cash |
 | `walkforward/events` | The opening scan (`opening`, `scan`, `store`) and gaps relative to the market and the sector (`relative`) |
 | `walkforward/features`, `labels`, `models` | Feature families and store, causal daily regime signals (`regime_daily`), labels net of cost, training, forward shadows, retraining |
 | `walkforward/research` | Runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, holdout evaluator, intraday entries for daily signals (`intraday_entry`), phase averages (`phases`), day trades on a settled-cash account at costs by time of day (`intraday_costs`), spread measures from quotes (`spread_estimates`), the post-hoc trade-state diagnostic (`trade_state`) |
-| `walkforward/costs` | Fills, quoted spreads, cost calibration, break-even |
+| `walkforward/costs` | Fills, quoted spreads (`nbbo`: sampled full-market quotes; `quotes`: recorded IEX quotes), cost calibration, break-even |
 | `walkforward/live` | Paper trading: order manager (a state machine in SQLite), risk checks, reconciliation, runner, scheduler, shadows, promotion |
 | `walkforward/monitoring` | Alerts, heartbeat, daily review, weekly digest, the dashboard (`dashboard_data` reads what the pipelines write, `dashboard_research` reads the journal, the roadmap and the registry, `dashboard_charts` draws, `dashboard` lays out pages) |
 | `walkforward/agent` | The research agent's snapshot, its own repo clone, launcher, settings and budget gate |
@@ -81,18 +84,18 @@ experiments/agent/registry.db ◄── retrainer, hourly ──► experiments/
   everywhere). Not covered yet: `docs/ideas_backlog.md`, "Data and engineering, open".
 - **Missed jobs are alerted, not caught up** (`live/jobs.py`). Each job has a latest start, 09:27 ET for the orders and 20:00 for the evening jobs.
   At startup the runner checks today's orders, fill check, decision and end of day. A missed decision can be made by hand until 20:00 (`wf paper decide`), never a second time.
-  Built, waiting for merge: late daily bars are asked for again until the end of the next session's day, by the retries, by `paper decide` and by later reads; partly missing bars raise a warning, and the sleeve still decides.
-- **Orders first, then state** (`live/runner.py`; built, waiting for merge). A decision's orders are stored before the strategy's state, and the last tick comes after both. A restart alone completes nothing: it only alerts that the decision is missing. Repeating the decision (`wf paper decide` until 20:00) completes the basket and cancels orders of the first try that it no longer wants. Without that, the stored part goes out at 09:20. Intraday sleeves save the state first: a broker error in the middle must not lose their entry times.
+  Late daily bars are asked for again until the end of the next session's day, by the retries, by `paper decide` and by later reads; partly missing bars raise a warning, and the sleeve still decides.
+- **Orders first, then state** (`live/runner.py`). A decision's orders are stored before the strategy's state, and the last tick comes after both. A restart alone completes nothing: it only alerts that the decision is missing. Repeating the decision (`wf paper decide` until 20:00) completes the basket and cancels orders of the first try that it no longer wants. Without that, the stored part goes out at 09:20. For each stock only the newest decision's unsent orders are sent, and a forced holding-limit exit replaces the strategy's order in that stock, unless that already closes the whole position at the market. Intraday sleeves save the state first: a broker error in the middle must not lose their entry times.
 - **Unhealthy means shown, not restarted.** Compose restarts a crashed service; one with an old heartbeat is only marked unhealthy.
 - **Every variant tried is counted** (diagnostic reruns and benchmarks are logged, not counted). Runs go through `research/runner.py` into the registry, so the deflated
   Sharpe knows how much was tried. The count is a lower bound: at least one engine run was never logged.
   The deflated Sharpe is a label: nothing is blocked by it.
-- **One main test a study** (SPEC §7.2, [proposal](multiple_testing_proposal.md)). A person registers it before it runs and pays from a yearly error budget; everything else is exploration and never a pass. The test removes exposure to SPY and to long Treasury bonds (TLT; the latter waiting for merge) and adds a declared largest loss for rules with capped gains; whether that declaration is right, only the audit before a merge can check. Only a fixed strategy config tested with
+- **One main test a study** (SPEC §7.2, [proposal](multiple_testing_proposal.md)). A person registers it before it runs and pays from a yearly error budget; everything else is exploration and never a pass. The test removes exposure to SPY and to long Treasury bonds (TLT) and adds a declared largest loss for rules with capped gains; whether that declaration is right, only the audit before a merge can check. Only a fixed strategy config tested with
   `wf backtest --study` can lead to a promotion, after one look at its first 252 forward sessions since the pass (SPEC §8.3). A config gets that look once, under any name or start date.
 - **The holdout is the human's.** Research ends at the cutoff (today minus six months); the agent's data
   is cut there physically (`data/research/`). What exists there follows from what was known by the cutoff (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found). The agent sees only its
   own results (`experiments/agent/`), not the main `experiments/` and `logs/`. Small gaps remain (SPEC §9.4).
-- **Half of the mid and small caps are kept for main tests** (`data/reserve.py`, SPEC §9.4; built, waiting for merge, not active). A fixed hash of the company number decides. The agent's snapshot leaves the reserved companies out.
+- **Half of the mid and small caps are kept for main tests** (`data/reserve.py`, SPEC §9.4). A fixed hash of the company number decides. The agent's snapshot leaves the reserved companies out.
   On the host it is a rule, not a barrier: scripts skip them through a helper (`OpenHalf`), and `wf backtest` on a `us_broad` band still sees both halves. It protects nothing market-wide.
 - **Train the way you trade.** Live features are computed by the training code; a nightly parity check compares them.
   It counts every difference and alerts only on those that matter (SPEC §3.5).

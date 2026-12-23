@@ -7,6 +7,7 @@ from collections.abc import Iterable
 from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -27,7 +28,7 @@ from walkforward.live.brokers.sim import Failure, SimLiveBroker
 from walkforward.live.driver import Step
 from walkforward.live.oms import OrderIntent
 from walkforward.live.runner import HALT_KEY, LAST_TICK_KEY, DayReport, SleeveRunner, open_fills
-from walkforward.strategies.base import Context, Strategy, StrategyEnv
+from walkforward.strategies.base import Context, Decision, Strategy, StrategyEnv
 from walkforward.strategies.model_strategy import trade_predictions
 
 SESSIONS = CAL.sessions(date(2027, 1, 4), date(2027, 1, 15))
@@ -264,6 +265,241 @@ def test_repeat_on_more_complete_bars_leaves_one_basket(daily, monkeypatch, cash
     assert states["DDD"][1] is OrderState.CANCELLED
     assert states["AAA"] == (cash // 10 // 47, OrderState.NEW)
     assert ("CCC 495 instead of 445" in alerts(runner)) is (cash == 90_000)
+    runner.close()
+
+
+class Scripted(Strategy):
+    """A given decision per session; `asks` makes it skip what it has an order for, as rsi2 does."""
+
+    name = "scripted"
+    horizon = "swing"
+
+    def __init__(self, decisions: dict[date, Decision], asks: bool = False) -> None:
+        self.p: dict[str, Any] = {"decisions": decisions, "asks": asks}  # `p` is not saved with the state
+
+    def on_bar(self, ctx: Context, data: DataView) -> Decision:
+        decision: Decision = self.p["decisions"].get(ctx.session)
+        if self.p["asks"] and isinstance(decision, list):
+            return [o for o in decision if not ctx.orders_for(o.symbol)]
+        return decision
+
+
+def holding(daily, monkeypatch, decisions: dict[date, Decision], max_days: int = 5):  # type: ignore[no-untyped-def]
+    """A sleeve that holds AAA 212 and CCC 495 since the open of session 3, before that evening's decision."""
+    make, clock, broker, _ = daily
+    basket: Decision = [Order("AAA", Side.BUY, 212), Order("CCC", Side.BUY, 495)]
+    script = Scripted({SESSIONS[2]: basket, **decisions})
+    monkeypatch.setattr("walkforward.live.runner.build_strategy", lambda *_: script)
+    runner = make()
+    runner.pcfg = runner.pcfg.model_copy(update={"max_holding_days": max_days})
+    assert runner.startup()
+    assert runner.decide(SESSIONS[2]) == 2
+    morning(runner, clock, broker, 3)
+    assert broker.quantities == {"AAA": 212, "CCC": 495}
+    return runner, clock, broker, script
+
+
+def morning(runner: SleeveRunner, clock: Clock, broker: SimLiveBroker, i: int) -> int:
+    """Orders sent and filled at session `i`'s open (its price: the close before)."""
+    at(clock, broker, utc(SESSIONS[i], 9, 20))
+    broker.prices.update(closes_on(i - 1))
+    broker.last_equity = broker.account().equity
+    sent = runner.submit_pending()
+    broker.process(closes_on(i - 1))
+    at(clock, broker, utc(SESSIONS[i], 9, 45))
+    runner.check_fills()
+    return sent
+
+
+def evening(runner: SleeveRunner, clock: Clock, broker: SimLiveBroker, i: int) -> int:
+    at(clock, broker, utc(SESSIONS[i], 16, 20))
+    broker.prices.update(closes_on(i))
+    return runner.decide(SESSIONS[i])
+
+
+def waiting(runner: SleeveRunner) -> list[tuple[str, Side, float, date]]:
+    orders = [o for o in runner.oms.orders(open_only=True) if o.state is OrderState.NEW]
+    return sorted((o.symbol, o.side, o.quantity, o.session) for o in orders)
+
+
+def test_made_up_evening_leaves_one_order_per_stock(daily, xs_run: RunConfig) -> None:  # type: ignore[no-untyped-def]
+    """The real reversal strategy, rebalancing every 3 sessions, held at most 2: session 4 forces both
+    positions out, session 5 picks BBB and CCC. Session 4's evening is missed and made up on session 5:
+    forced AAA and CCC, then sell AAA, buy BBB and forced CCC. Two of the five used to be refused (short)."""
+    make, clock, broker, _ = daily
+    runner = make()
+    runner.run = xs_run.model_copy(update={"params": {**xs_run.params, "hold_sessions": 3}})
+    runner.pcfg = runner.pcfg.model_copy(update={"max_holding_days": 2})
+    assert runner.startup()
+    assert runner.decide(SESSIONS[2]) == 2
+    morning(runner, clock, broker, 3)
+    assert evening(runner, clock, broker, 3) == 0
+    evening(runner, clock, broker, 5)
+    s5 = SESSIONS[5]
+    assert [(s, side, day) for s, side, _, day in waiting(runner)] == [
+        ("AAA", Side.SELL, s5),
+        ("BBB", Side.BUY, s5),
+        ("CCC", Side.SELL, s5),
+    ]
+    assert len(runner.oms.orders()) == 2 + 5
+    assert len(runner.oms.events("replaced")) == 2
+    assert morning(runner, clock, broker, 6) == 3
+    assert not runner.oms.events("veto")
+    assert set(broker.quantities) == {"BBB"}
+    runner.close()
+
+
+def test_older_part_sale_does_not_block_the_due_exit(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """A made-up sale of 40, then the exit of all 212: sent in that order, the exit would sell 40 more than
+    is held, be refused, and leave 172 shares past the holding limit."""
+    sale: Decision = [Order("AAA", Side.SELL, 40), Order("DDD", Side.BUY, 5)]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: sale}, max_days=2)
+    evening(runner, clock, broker, 4)
+    assert waiting(runner) == [
+        ("AAA", Side.SELL, 212, SESSIONS[4]),
+        ("CCC", Side.SELL, 495, SESSIONS[4]),
+        ("DDD", Side.BUY, 5, SESSIONS[3]),  # nothing newer about DDD: the state counts on this order
+    ]
+    assert morning(runner, clock, broker, 5) == 3
+    assert broker.quantities == {"DDD": 5}
+    assert not runner.oms.events("veto")
+    runner.close()
+
+
+@pytest.mark.parametrize("newer", [Side.BUY, Side.SELL])
+def test_newer_order_replaces_an_unsent_purchase(daily, monkeypatch, newer: Side) -> None:  # type: ignore[no-untyped-def]
+    """Order lists: a purchase is not doubled, and one of a stock that is to be sold now is not sent."""
+    runner, clock, broker, _ = holding(
+        daily,
+        monkeypatch,
+        {SESSIONS[3]: [Order("AAA", Side.BUY, 20)], SESSIONS[4]: [Order("AAA", newer, 5)]},
+    )
+    evening(runner, clock, broker, 4)
+    assert waiting(runner) == [("AAA", newer, 5, SESSIONS[4])]
+    assert morning(runner, clock, broker, 5) == 1
+    assert broker.quantities["AAA"] == 212 + newer.sign * 5
+    runner.close()
+
+
+def test_unsent_orders_survive_an_evening_without_a_decision(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """The morning is missed; the next evening changes nothing (None), so the exit still goes out."""
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[4]: [Order("AAA", Side.SELL, 212)]})
+    assert evening(runner, clock, broker, 4) == 1
+    assert evening(runner, clock, broker, 5) == 0
+    assert waiting(runner) == [("AAA", Side.SELL, 212, SESSIONS[4])]
+    morning(runner, clock, broker, 6)
+    assert broker.quantities == {"CCC": 495}
+    runner.close()
+
+
+@pytest.mark.parametrize("shorting", [False, True])
+def test_doubled_orders_already_stored_are_sent_once(daily, monkeypatch, shorting: bool) -> None:  # type: ignore[no-untyped-def]
+    """Left by an older version or a stop in the middle of a decision. Where shorting is allowed, the risk
+    check lets both through and the account goes short by the whole position."""
+    runner, clock, broker, _ = holding(daily, monkeypatch, {})
+    runner.pcfg = runner.pcfg.model_copy(update={"shorting_enabled": shorting})
+    broker.allow_short = shorting
+    for i in (3, 4):
+        runner.oms.create(
+            OrderIntent(
+                SESSIONS[i], utc(SESSIONS[i], 0), "AAA", Side.SELL, 212, LiveOrderKind.LIMIT, LiveTif.DAY, 47.0,
+                limit_price=46.0,
+            )
+        )  # fmt: skip
+    assert morning(runner, clock, broker, 5) == 1
+    assert broker.quantities == {"CCC": 495}
+    assert not runner.oms.events("veto")
+    runner.close()
+
+
+def test_evening_decision_beats_a_leftover_flatten_order(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """A flatten at 11:00 stores its sale and dies on a 503. The 16:20 decision carries midnight as its time
+    but is the newer one. The old order (limit 45.59 against a close of 48) would be refused."""
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: [Order("AAA", Side.SELL, 212)]})
+
+    def down(_: str) -> None:
+        raise BrokerUnavailableError("503")
+
+    at(clock, broker, utc(SESSIONS[3], 11, 0))
+    with monkeypatch.context() as m:
+        m.setattr(broker, "asset", down)
+        with pytest.raises(BrokerUnavailableError):
+            runner.flatten("test")
+    (left,) = runner.oms.orders(open_only=True)
+    assert (left.symbol, left.state, left.limit_price) == ("AAA", OrderState.NEW, 45.59)
+    evening(runner, clock, broker, 3)
+    (due,) = runner.oms.orders(open_only=True)
+    assert due.decision_time == utc(SESSIONS[3], 0)
+    assert due.limit_price == 46.56  # 48 less 3%
+    assert morning(runner, clock, broker, 4) == 1
+    assert broker.quantities == {"CCC": 495}
+    assert not runner.oms.events("veto")
+    runner.close()
+
+
+def test_order_at_the_broker_is_not_touched_by_a_newer_one(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Partly filled and still working: only unsent orders are replaced; the risk check counts the rest."""
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[4]: [Order("AAA", Side.SELL, 162)]})
+    evening(runner, clock, broker, 3)
+    sent = runner.oms.submit(
+        OrderIntent(
+            SESSIONS[3], utc(SESSIONS[3], 0), "AAA", Side.SELL, 100, LiveOrderKind.LIMIT, LiveTif.GTC, 48.0,
+            limit_price=47.0,
+        )
+    )  # fmt: skip
+    broker.fill(sent.client_order_id, 50, 48.0)
+    runner.oms.sync()
+    evening(runner, clock, broker, 4)
+    old = runner.oms.get(sent.client_order_id)
+    assert old is not None
+    assert old.state is OrderState.PARTIALLY_FILLED
+    assert waiting(runner) == [("AAA", Side.SELL, 162, SESSIONS[4])]
+    morning(runner, clock, broker, 5)
+    assert [d["rule"] for _, _, d in runner.oms.events("veto")] == ["short"]
+    assert broker.quantities["AAA"] == 112
+    runner.close()
+
+
+@pytest.mark.parametrize(
+    "decision",
+    [
+        [Order("AAA", Side.SELL, 40)],
+        [Order("AAA", Side.BUY, 5)],
+        [Order("AAA", Side.SELL, 212, OrderType.LIMIT, limit_price=99.0)],
+        {"AAA": 0.05, "CCC": 0.1},
+    ],
+)
+def test_holding_limit_beats_a_smaller_order(daily, monkeypatch, decision: Decision) -> None:  # type: ignore[no-untyped-def]
+    """As in the engine: the exit at the holding limit replaces the strategy's order in that stock."""
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: decision}, max_days=1)
+    evening(runner, clock, broker, 3)
+    assert waiting(runner) == [
+        ("AAA", Side.SELL, 212, SESSIONS[3]),
+        ("CCC", Side.SELL, 495, SESSIONS[3]),
+    ]
+    assert {o.reason for o in runner.oms.orders(open_only=True)} == {"forced_holding_limit"}
+    morning(runner, clock, broker, 4)
+    assert broker.quantities == {}
+    runner.close()
+
+
+def test_repeat_keeps_orders_of_a_strategy_that_asks_for_them(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Interrupted after the orders were stored. The repeat must not show the strategy its own first try:
+    it would order nothing, and what is no longer ordered is cancelled."""
+    runner, clock, broker, script = holding(
+        daily, monkeypatch, {SESSIONS[3]: [Order("AAA", Side.SELL, 212), Order("BBB", Side.BUY, 5)]}
+    )
+    script.p["asks"] = True
+
+    def no_state(*_: object) -> None:
+        raise OSError("disk full")
+
+    with monkeypatch.context() as m:
+        m.setattr("walkforward.live.driver.StrategyDriver.save_state", no_state)
+        with pytest.raises(OSError, match="disk full"):
+            evening(runner, clock, broker, 3)
+    evening(runner, clock, broker, 3)
+    assert waiting(runner) == [("AAA", Side.SELL, 212, SESSIONS[3]), ("BBB", Side.BUY, 5, SESSIONS[3])]
     runner.close()
 
 

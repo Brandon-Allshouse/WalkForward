@@ -134,14 +134,23 @@ class StrategyDriver:
         return base if features is None else base.join(features)
 
     def steps(
-        self, bars: pd.DataFrame, after: pd.Timestamp | None, account: Callable[[], AccountView]
+        self,
+        bars: pd.DataFrame,
+        after: pd.Timestamp | None,
+        account: Callable[[], AccountView],
+        *,
+        hide_own: bool = False,
     ) -> Iterator[Step]:
         """Decide on every bar after `after`, in order. `account` is read before each bar.
 
         The caller saves the state of each step (`save_state`). A daily sleeve does it once the step's
         orders are stored: a state that says "rebalanced today" while orders are missing would leave a partial
         basket. An intraday sleeve does it before it sends them: after an error between two orders the state
-        must know what was bought and when, or the repeated bar sells it again."""
+        must know what was bought and when, or the repeated bar sells it again.
+
+        `hide_own` (daily sleeves): when an interrupted decision is repeated, the strategy doesn't see the
+        orders its first try stored. One that skips a stock with a working order would order nothing now, and
+        the runner cancels what the repeat no longer orders."""
         if bars.empty:
             return
         frame = self.frame(bars)
@@ -152,7 +161,8 @@ class StrategyDriver:
                 continue
             view._advance(tick.timestamp)
             acct = account()
-            ids = {i + 1: o.client_order_id for i, o in enumerate(acct.open_orders)}
+            working = [o for o in acct.open_orders if not (hide_own and o.decision_time == tick.timestamp)]
+            ids = {i + 1: o.client_order_id for i, o in enumerate(working)}
             ctx = Context(
                 self.calendar,
                 self.params,
@@ -161,7 +171,7 @@ class StrategyDriver:
                 cash=acct.cash,
                 equity=acct.equity,
                 positions={s: q for s, q in acct.positions.items() if q},
-                open_orders=[_engine_order(o, i) for i, o in zip(ids, acct.open_orders, strict=True)],
+                open_orders=[_engine_order(o, i) for i, o in zip(ids, working, strict=True)],
             )
             decision = self.strategy.on_bar(ctx, view)
             prices = {s: b.close for s in store.symbols if (b := view.latest(s)) is not None}
@@ -172,9 +182,7 @@ class StrategyDriver:
                 orders, more = rebalance_orders(weights, ctx.positions, acct.equity, prices.get, self.pcfg)
                 issues += more
                 # Targets replace every working strategy order (as in the backtest).
-                cancels = [
-                    o.client_order_id for o in acct.open_orders if o.reason == ExitReason.STRATEGY.value
-                ]
+                cancels = [o.client_order_id for o in working if o.reason == ExitReason.STRATEGY.value]
             else:
                 orders = list(decision or [])
                 cancels = [ids[i] for i in ctx.cancel_requests if i in ids]

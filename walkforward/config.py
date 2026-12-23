@@ -59,6 +59,10 @@ class LiveDataConfig(StrictModel):
     websocket_symbol_cap: int = Field(default=30, ge=1)
     live_feed: str = "iex"
     historical_feed: str = "sip"
+    # What the collector records during the session. Off: no polling and no websocket for that kind; the
+    # evening download of the day's minute bars and the market snapshot run either way.
+    record_bars: bool = True
+    record_quotes: bool = True
 
 
 # Longest hold in trading days (§4): what is traded, and what a research run may test.
@@ -220,8 +224,20 @@ class CostCalibrationConfig(StrictModel):
     lookback_days: int = Field(default=90, ge=1)  # fills used by a fit
     bucket_minutes: int = Field(default=30, ge=1)  # time-of-day buckets for spread profiles
     max_half_spread_bps: float = Field(default=50.0, gt=0)  # quotes wider than this are broken/thin: ignored
-    spreads_dir: Path = Path("data/costs/spreads")
+    spreads_dir: Path = Path("data/costs/spreads")  # from recorded IEX quotes (history; not in the report)
     reports_dir: Path = Path("reports/costs")
+    # The nightly sample of full-market (SIP) quotes, which the report uses (`costs/nbbo.py`)
+    sip_spreads_dir: Path = Path("data/costs/spreads_sip")
+    sip_moments_per_bucket: int = Field(default=4, ge=1)  # one request each, for all symbols
+    sip_moment_seconds: int = Field(default=1, ge=1, le=60)  # length of a moment
+    sip_calls_per_minute: int = Field(default=60, ge=1, le=200)  # Alpaca's 200 are shared with live services
+    sip_catch_up_days: int = Field(default=4, ge=0)  # also sample missing sessions of the last N days
+
+    @model_validator(mode="after")
+    def _check_spread_folders(self) -> CostCalibrationConfig:
+        if self.sip_spreads_dir == self.spreads_dir:
+            raise ValueError("sip_spreads_dir must differ from spreads_dir: feeds are never mixed")
+        return self
 
 
 class ExecutionConfig(StrictModel):
@@ -417,9 +433,10 @@ class StudyBudgetConfig(StrictModel):
     market: str = Field(default="SPY", min_length=1)  # exposure to it never counts as gain
     bonds: str = Field(default="TLT", min_length=1)  # nor exposure to these long Treasury bonds
     bonds_start: date = date(2002, 7, 31)  # its first daily return in our prices: no main test before
-    # 3-month T-bill yields for main tests against cash: percent on a discount basis, by date (FRED DTB3)
-    bill_yields: str = Field(default="data/options/history.parquet", min_length=1)
-    bill_column: str = Field(default="TBILL", min_length=1)
+    # 3-month T-bill yields for main tests against cash: percent on a discount basis, by date, from the US
+    # Treasury (`data/sources/treasury.py`; the nightly refresh keeps the file current)
+    bill_yields: str = Field(default="data/reference/bill_rates.parquet", min_length=1)
+    bill_column: str = Field(default="bill_13w", min_length=1)
     bill_max_age_days: int = Field(default=7, ge=1)  # an older yield is a gap in the file: refused
     edge_days: int = Field(default=10, ge=0)  # the sample may start or end this far inside its declared dates
     required_bars: tuple[str, ...] = ("cost_stress",)  # every study must hold these: profitable at 2x costs

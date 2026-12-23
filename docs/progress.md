@@ -34,6 +34,7 @@
 - Written 2026-12-22, not run yet: insider purchases from the open to the close at real quotes, overnight gaps with and without a filing,
   and the day's losers in the last half hour (`docs/journal.md`, "Waiting"). **HOLD: `insider-same-day` and `filing-gaps` must not run before 2027-01-01,** and their scripts refuse. Their samples kept aside are the only ones that could earn a research pass,
   and running them earlier uses them up. The 3,100 seen insider events alone, at real quotes, is a study of its own (2026-12-22-insider-real-costs): it can only close the idea or allow a formal test in January. Plan: `docs/roadmap.md`, "Waiting".
+- Running since 2026-12-23, 00:23 ET, result pending: the champion's volatility gate on the cleaned list (2026-12-22-volatility-gate-clean-list).
 - Open question: what our own orders cost (`wf costs calibrate` at 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
   `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
 - News dataset (2026-12-20): `wf news fetch|status`, `data/news/` (point-in-time by `created_at`,
@@ -1688,7 +1689,9 @@ The first evening job with the new code is that of 2026-12-23. It has not been s
 - **Champion on Mon 2026-12-28:** its purchases have room for about two new names, because sales free money only once they are filled, and refused orders aren't tried again. It will be 20 to 59% invested, depending on how many old names are picked again.
   Paper refuses an order that is too large, the backtest trims it. Left as it is: selling first was tested on 2026-12-19 and was worse.
 
-## Rehearsal of the next evenings (2026-12-22, night): three faults fixed, waiting for merge
+## Rehearsal of the next evenings (2026-12-22, night): three faults fixed, deployed 2026-12-23, 00:22 ET
+
+The first evening job with these fixes is that of Wed 2026-12-23, 16:20 ET. It has not been seen yet.
 
 On copies of the data, with a fake clock and a simulated broker. If the bars come on time, the evening jobs of Wed 12-23 and Thu 12-24 work; in the rehearsal `muni_new_year` stored its 25 orders for Mon 12-28. The 21:30 data refresh was not rehearsed.
 The fixes were approved by the owner. The code review found four more points in them, one of them serious (a broker error in the middle of an intraday step could have sold what was just bought); all four are fixed, and the second review found nothing to change.
@@ -1716,9 +1719,9 @@ Approved by the owner that evening. Rules: SPEC §7.2 and §8.3; reasons: [propo
   - The standard error is multiplied by 1.10. A long sample needs a t of about 3.62, 3.26 or 2.83 for 1, 3 or 10 points.
   - A rule with capped gains and rare large losses declares its largest loss, and the test adds it twice.
   - Returns that look booked over several days can't pass (autocorrelation above 0.40).
-  - Exposure to SPY, today's and yesterday's, is removed and doesn't count as gain. The same for long Treasury bonds (TLT): added on the next branch, waiting for merge.
+  - Exposure to SPY, today's and yesterday's, is removed and doesn't count as gain. The same for long Treasury bonds (TLT), deployed 2026-12-23, 00:22 ET.
   - Found by the second audit: plain SPY could pass against cash returns of zero through rounding, and exposure booked a day late escaped. Samples with missing trading days and two checks of the same name are now refused; bad inputs are refused before any trial is logged.
-- **`cash` as the benchmark** is allowed if the study declares it beforehand, with the risk premium its rule may live on. On the next branch (waiting for merge), `wf backtest --study` takes T-bill interest off the invested share, and a cash series of zeros is refused. Premiums that neither SPY nor TLT shares, such as those of short bonds or credit, stay for the audit to judge.
+- **`cash` as the benchmark** is allowed if the study declares it beforehand, with the risk premium its rule may live on. Since 2026-12-23, 00:22 ET, `wf backtest --study` takes T-bill interest off the invested share, and a cash series of zeros is refused. Premiums that neither SPY nor TLT shares, such as those of short bonds or credit, stay for the audit to judge.
 - **Chance to pass, ten years of data, 3 points:** a true Sharpe of 1.0 passes a bit under half the time, 1.5 more than nine times in ten, 0.5 almost never; a market-neutral rule judged against SPY practically never (table in SPEC §7.2).
 - **Measured after the change, in made-up data (one year):** false passes at about 0.25 to 0.9 of the rate paid for, up to a day-to-day correlation of 0.20; about 1.0 to 1.1 times at 0.30.
 - **Known limit:** a large loss that nobody declared. With a one-day crash of 20 daily standard deviations once a year, false passes come at 4 to 5 times the rate paid for; with 30 trades, of which 5% lose 19 times the usual win, up to 393 times. The code can't detect a wrong declaration; the audit before each merge must.
@@ -1743,9 +1746,10 @@ All services run and are healthy, the agent with a fresh clone.
   Trials deleted before a merge are reported from the gap in their numbers, but an agent that also edits SQLite's own counter could hide them.
   The launcher's alerts reach Discord but not the daily review.
 
-## The company reserve (2026-12-22, night): built, waiting for merge, not active
+## The company reserve (2026-12-22, night): deployed 2026-12-23, 00:22 ET
 
-Decided by the owner on 2026-12-22. Rules: SPEC §9.4; code: `data/reserve.py`, `agent/snapshot.py`; steps to switch it on: README, "The company reserve". The halves are drawn and their hash is in the config; the table isn't stored in `data/` yet and nothing is deployed.
+Decided by the owner on 2026-12-22. Rules: SPEC §9.4; code: `data/reserve.py`, `agent/snapshot.py`; steps to switch it on: README, "The company reserve". The table was frozen on 2026-12-23 (founding hash 286a6739...) and the code runs as commit b9b195e.
+The agent's data was rebuilt without the reserved companies (complete 2026-12-23, 00:42 ET, with the founding hash; no reserved company among its mid and small members), and its container has been running since 00:43 ET.
 
 - **What:** half of the companies ranked 101 to 1,500 are kept for main tests in all years. A fixed hash of the company number decides, so nobody can choose. Drawn were 2,050 of the 4,122 companies that were ever in the mid or small band (2,070 of 4,152 with the large band). Tickers, share classes and renamed companies count together. The large band, the top 100 and funds stay open.
 - **Why:** an idea found on one half can then be proven on companies that nobody explores from now on.
@@ -1754,3 +1758,14 @@ Decided by the owner on 2026-12-22. Rules: SPEC §9.4; code: `data/reserve.py`, 
 - **Exceptions, promised before:** the second sample of insider purchases and the filing gaps keep their full samples. The check on the 3,100 insider events already seen also uses both halves and can't earn a pass.
 - **Limits:** both halves share the same years, so nothing market-wide is protected. Kinds of rule that earlier studies tried on all companies can't be proven here either. Half the companies also mean less power (backlog, "Which data are still unseen?").
 - **By a person only:** the table is drawn once and extended after each rebuild of the broad universe. No service writes it.
+
+## The night of 2026-12-23
+
+**Merged and deployed at about 00:22 ET:** commit b9b195e (merged by the owner at 00:15). It holds the company reserve, the launcher's check, the main test's rules for bills and bonds, the paper fixes for late bars and partial baskets, and three committed studies or amendments.
+For this night only, the owner allows the coordinating agent to commit and merge.
+
+**Built and merged in the night of 2026-12-23** (branch research/night-1223):
+- **Orders after a missed evening** (`live/runner.py`, `live/driver.py`): for each stock only the newest decision's unsent orders are sent. An exit at the holding limit replaces the strategy's order in that stock, unless that already closes the whole position at the market. A repeated decision no longer sees the orders of its own first try. What is left: backlog, "Late orders after a missed evening".
+- **Recording live IEX bars and quotes is switched off** (`live_data.record_bars`, `record_quotes`). Alpaca's history held everything we had recorded in the samples compared: quotes of 3 symbols on 2 days, bars of 115 symbols on 2 days. A few bars had been corrected since they were recorded. The day's minute bars are still downloaded every evening.
+- **New in the nightly refresh** (21:30 ET): a dated copy of Alpaca's asset flags (`data/reference/assets_daily`), a sample of the day's full-market spreads (`costs/nbbo.py`, `data/costs/spreads_sip`), which the cost report now uses, and T-bill rates.
+- **T-bill rates come from the US Treasury,** not from FRED, whose terms, as we read them, forbid storing its data. On 6,121 common days the largest difference was 0.0. By hand: `wf data bills [--full]`.

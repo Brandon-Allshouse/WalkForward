@@ -46,6 +46,9 @@ class FakeStream:
 
     def subscribe(self, symbols, on_bar, on_quote) -> None:  # type: ignore[no-untyped-def]
         self.symbols = tuple(symbols)
+        self.kinds = (on_bar is not None, on_quote is not None)
+        on_bar = on_bar or (lambda bar: None)
+        on_quote = on_quote or (lambda quote: None)
         on_bar({"symbol": symbols[0], "timestamp": OPEN, "open": 1, "high": 1, "low": 1, "close": 1,
                 "volume": 1, "vwap": 1, "trade_count": 1})  # fmt: skip
         on_quote(
@@ -68,6 +71,11 @@ class FakeStream:
         self.stopped.set()
 
 
+def recording(collector: Collector, bars: bool, quotes: bool) -> None:
+    """Switch recording as `live_data` would (the repo's config has both off)."""
+    collector.record_bars, collector.record_quotes = bars, quotes
+
+
 @pytest.fixture
 def setup(tmp_path: Path):  # type: ignore[no-untyped-def]
     clock = Clock((OPEN + pd.Timedelta(minutes=3, seconds=10)).to_pydatetime())
@@ -79,6 +87,7 @@ def setup(tmp_path: Path):  # type: ignore[no-untyped-def]
     universe.to_parquet(universe_path(ctx))
     source = FakeBarSource(pd.concat([minute_bars("MSFT", DAY), minute_bars("AAPL", DAY)]), Feed.IEX)
     collector = Collector(ctx.config, ctx, live=LiveBars(source, CAL), now=clock, root=tmp_path / "collected")
+    recording(collector, True, True)
     yield collector, clock, ctx
     ctx.close()
 
@@ -191,6 +200,7 @@ def poll_a_day(live: type[LiveBars], ctx: DataContext, clock: Clock, root: Path)
 
     def start() -> Collector:
         c = Collector(ctx.config, ctx, live=live(source, CAL), now=clock, root=root)
+        recording(c, True, True)
         c.plan = plan
         return c
 
@@ -337,6 +347,85 @@ def test_service_end_of_day(setup, monkeypatch, caplog) -> None:  # type: ignore
     assert f"end of day {DAY} (" in caplog.text  # the result and how long it took are logged
 
 
+def test_the_repo_records_nothing_live(setup) -> None:  # type: ignore[no-untyped-def]
+    _, clock, ctx = setup
+    live = ctx.config.live_data
+    assert (live.record_bars, live.record_quotes) == (False, False)
+    collector = Collector(ctx.config, ctx, now=clock)
+    assert (collector.record_bars, collector.record_quotes) == (False, False)
+
+
+def test_without_recording_only_the_evening_job_works(setup, monkeypatch, caplog) -> None:  # type: ignore[no-untyped-def]
+    caplog.set_level("INFO", logger="walkforward.data.collector")
+    collector, clock, ctx = setup
+    recording(collector, False, False)
+    alerts: list[tuple[str, str]] = []
+
+    def no_stream() -> FakeStream:
+        raise AssertionError("no websocket")
+
+    svc = CollectorService(collector, no_stream, lambda t, b: alerts.append((t, b)))
+    svc.minute()  # in session
+    svc.stop_stream()
+    assert collector.live.source.requests == []  # no polling
+    assert svc.thread is None
+    # Yesterday's plan must not decide what is fetched today
+    collector.plan = plan_symbols(["GONE"], [], 1)
+    asked: list[list[str]] = []
+    real = ctx.cache.get_bars
+
+    def get_bars(symbols: list[str], *a: Any, **k: Any) -> pd.DataFrame:
+        if k.get("feed") is not Feed.IEX:
+            bars: pd.DataFrame = real(symbols, *a, **k)
+            return bars
+        asked.append(symbols)
+        return pd.concat([minute_bars("SPY", DAY), minute_bars("AAPL", DAY)])
+
+    monkeypatch.setattr(ctx.cache, "get_bars", get_bars)
+
+    def never(*a: object) -> None:
+        raise AssertionError("recorded files are not opened")
+
+    monkeypatch.setattr(collector, "read", never)
+    monkeypatch.setattr(collector, "recorded_quotes", never)
+    clock.now = datetime(2016, 7, 1, 12, tzinfo=UTC)
+    core = ctx.config.universe.core
+    line = svc.end_of_day(DAY)
+    assert asked == [[*core, "AAPL", "MSFT"]]
+    assert line == f"collector {DAY}: IEX minute bars for 2 of {len(core) + 2} symbols"
+    assert alerts == []
+    assert [p.name for p in collector.root.iterdir()] == ["snapshots"]
+    assert (collector.root / "snapshots" / f"{DAY}.parquet").exists()
+
+
+def test_without_recording_a_day_without_any_bars_alerts(setup) -> None:  # type: ignore[no-untyped-def]
+    collector, clock, _ = setup
+    recording(collector, False, False)
+    alerts: list[tuple[str, str]] = []
+    svc = CollectorService(collector, FakeStream, lambda t, b: alerts.append((t, b)))
+    clock.now = datetime(2016, 7, 1, 12, tzinfo=UTC)
+    line = svc.end_of_day(DAY)
+    assert "IEX minute bars for 0 of" in line
+    assert alerts == [("collector gaps", line)]
+
+
+@pytest.mark.parametrize(("bars", "quotes"), [(True, False), (False, True)])
+def test_one_kind_alone(setup, bars: bool, quotes: bool) -> None:  # type: ignore[no-untyped-def]
+    collector, clock, _ = setup
+    recording(collector, bars, quotes)
+    stream = FakeStream()
+    svc = CollectorService(collector, lambda: stream, lambda t, b: None)
+    svc.minute()
+    svc.stop_stream()
+    assert stream.kinds == (bars, quotes)
+    assert (collector.root / "bars").exists() == bars
+    assert (collector.root / "quotes").exists() == quotes
+    clock.now = datetime(2016, 7, 1, 12, tzinfo=UTC)
+    report = collector.integrity(DAY)
+    assert (report.compared, report.quotes) == (bars, int(quotes))
+    assert report.line(0.95).endswith(", 1 quotes") == quotes
+
+
 def test_alpaca_stream_handlers(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     stream = AlpacaStream("key", "secret")
     handlers: dict[str, Any] = {}
@@ -351,5 +440,10 @@ def test_alpaca_stream_handlers(monkeypatch) -> None:  # type: ignore[no-untyped
     quote = SimpleNamespace(symbol="SPY", timestamp=OPEN, bid_price=1, bid_size=2, ask_price=1.1, ask_size=3)
     asyncio.run(handlers["bars"][0](bar))
     asyncio.run(handlers["quotes"][0](quote))
+    handlers.clear()
+    stream.subscribe(["SPY"], got.append, None)
+    assert set(handlers) == {"bars"}
+    stream.subscribe(["SPY"], None, got.append)
+    assert set(handlers) == {"bars", "quotes"}
     assert got[0]["close"] == 1.5
     assert got[1]["ask_size"] == 3

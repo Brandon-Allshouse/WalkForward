@@ -242,8 +242,34 @@ def test_collect_runs_until_interrupted(env, monkeypatch) -> None:  # type: igno
     monkeypatch.setattr(cli, "build_collector_scheduler", lambda svc, system: FakeScheduler())
     result = runner.invoke(app, ["collect"])
     assert result.exit_code == 0, result.output
-    assert "collector running (websocket cap 30)" in result.output
+    assert "collector running (no live recording; evening minute bars and market snapshot)" in result.output
     assert stopped == [True]
+    system = env[0]
+    live = system.live_data.model_copy(update={"record_bars": True, "record_quotes": True})
+    monkeypatch.setattr(cli, "_system", lambda: system.model_copy(update={"live_data": live}))
+    result = runner.invoke(app, ["collect"])
+    assert "collector running (recording bars and quotes, websocket cap 30)" in result.output
+
+
+def test_collector_beats_without_recording(env, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    """Nothing to record: the heartbeat is still written every minute, in and out of the session."""
+    from datetime import timedelta
+
+    from tests.data.mock_api import config_for
+    from walkforward.data import service as data_service
+    from walkforward.monitoring.heartbeat import is_healthy
+
+    system, *_ = env
+    monkeypatch.setattr(data_service, "open_data", lambda system, secrets: make_context(tmp_path, MockApi()))
+    svc = cli._collector_service(config_for(tmp_path), KEYS)
+    beat = system.paper.logs_dir / "heartbeat" / "collector.json"
+    for in_session in (True, False):
+        beat.unlink(missing_ok=True)
+        monkeypatch.setattr(svc, "in_session", lambda inside=in_session: inside)
+        cli.build_collector_scheduler(svc, system).get_job("minute").func()
+        assert is_healthy(beat, cli._now() + timedelta(seconds=60), 180)
+    assert svc.thread is None
+    svc.collector.ctx.close()
 
 
 def test_collector_scheduler_jobs_never_raise(env, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
