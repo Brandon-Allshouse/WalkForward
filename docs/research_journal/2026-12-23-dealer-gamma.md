@@ -133,7 +133,7 @@ Rule that decides which days count: SPY sign, QQQ sign, IWM sign. In each cell: 
 
 ## Results (run once, 2026-12-23, 04:17 ET, commit 34c526b, run `20261223-091800-9d9a81cb`)
 
-**Closed.** On days after negative dealer gamma SPY went on in the day's direction by 0.8 bps from 15:30 to 15:59. That can't be told from zero (t 0.80), and trading it costs 2. The part we could trade, the purchases, lost even before costs.
+**Closed.** On days after negative dealer gamma SPY went on in the day's direction by 0.8 bps from 15:30 to 15:59. That can't be told from zero (t 0.80), and trading it costs 2. The part we could trade, the purchases, lost even before costs (t -0.29, so not different from zero).
 
 | 2016-01-05 to 2025-12-31 | Trades | Before costs, bps (t) | After 1x (t) | After 2x | After 1x, 2016-20 / 2021-25 |
 |---|---|---|---|---|---|
@@ -156,7 +156,7 @@ Rule that decides which days count: SPY sign, QQQ sign, IWM sign. In each cell: 
 The second verdict ("there, too small to trade") needs t 2.5 before costs; it was 0.80. So the third holds: closed.
 
 - *Rule used:* the sign, in all three funds. Dealers were short on 52% of SPY's days with a chain, 60% of QQQ's and 84% of IWM's. IWM's 84% is just inside the limit of 85%, so there the sign hardly splits the days.
-- *Counted against other days:* 1.0 bps more (t 0.89). The sign is as published, the size isn't.
+- *Counted against other days:* 1.0 bps more (t 0.89). It points the same way as published, but can't be told from zero.
 - *Slope:* the half hour added 1.8% of the day's move (t 1.03); 6.63% was published.
 
 | SPY by year, before costs | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 |
