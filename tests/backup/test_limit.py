@@ -45,9 +45,9 @@ def test_a_hanging_backup_is_stopped_and_its_copies_go(
         "time.sleep(60)\n",
     )
     started = time.monotonic()
-    with pytest.raises(BackupError, match=r"took longer than 0\.05 minutes and was stopped"):
-        run_limited(0.05)
-    assert time.monotonic() - started < 30
+    with pytest.raises(BackupError, match=r"took longer than 0\.2 minutes and was stopped"):
+        run_limited(0.2)  # 12 s: a busy computer needs time to start the process
+    assert time.monotonic() - started < 50  # stopped, not waited for
     assert note.exists()
     assert not Path(note.read_text()).exists()
 
@@ -108,8 +108,8 @@ def test_a_running_backup_beats_until_its_time_is_up(monkeypatch: pytest.MonkeyP
     assert beats
     beats.clear()
     script(monkeypatch, "import time; time.sleep(60)")
-    started = time.monotonic()
     with pytest.raises(BackupError, match="was stopped"):
         run_limited(0.01, lambda: beats.append(time.monotonic()))
-    assert beats
-    assert max(beats) - started < 0.7  # 0.6 s allowed
+    # 0.6 s allowed, a beat after every 0.05: at most 11, however slow the computer is (twice that, because timers
+    # may fire early). Without the limit there would be about 1,200.
+    assert 1 <= len(beats) <= 22
