@@ -161,4 +161,4 @@ It therefore covers **both halves of the companies**, reserved ones too, and use
 **What follows**
 - Rule A stays unread. It reopens with trading at about 15 bps a round trip or less, or with a published gain, for a trade like this one, above about 60 bps.
 - The check covers rule A only. C buys the same events and pays the same to enter. The costs of B and D were not measured. They are closed with A as a decision, not as a result: 3% was their chance when written, and B started with evidence against it.
-- The study's script refuses only until 2027-01-01. After that date nothing but this entry stops it.
+- The study's script refuses to run `study`, whatever the date. A new attempt needs a new entry.
