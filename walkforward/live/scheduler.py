@@ -363,10 +363,19 @@ class PaperService:
         if undecided:
             today, now = self.today(), self.now().astimezone(self.tz).time()
             due = self.paper.decision_time
-            evening = today if self.is_session() and now < due else self.calendar.next_session(today)
+            next_job = f"the job of {self.calendar.next_session(today)} {due:%H:%M}"
+            if self.is_session() and now < due:
+                text = f"Nothing to do: the job of {today} {due:%H:%M} makes it up"
+            elif self.is_session() and now < LAST_START["decide"]:  # it may be waiting behind this check
+                text = (
+                    f"Today's decision makes it up if it is still made before {LAST_START['decide']:%H:%M} "
+                    f"(by itself, or by hand from {self.paper.eod_time:%H:%M}: `docker compose run --rm cli "
+                    f"paper decide`), else {next_job}"
+                )
+            else:
+                text = f"Nothing to do: {next_job} makes it up"
             parts.append(
-                f"No decision: {names(undecided)}. Nothing to do: the job of {evening} {due:%H:%M} makes it "
-                "up, and its orders go out at the open after that."
+                f"No decision: {names(undecided)}. {text}. The orders go out at the open after that decision."
             )
         if no_eod:
             text = "Its summary stays missing; the next evening's job doesn't make it up."

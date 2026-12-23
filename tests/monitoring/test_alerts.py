@@ -3,13 +3,19 @@
 from __future__ import annotations
 
 import json
+import threading
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import httpx
+import pytest
 
+from walkforward.monitoring import alerts
 from walkforward.monitoring.alerts import (
     DISCORD_LIMIT,
+    RESEND_HOURS,
+    RESEND_MAX,
     Alert,
     Alerter,
     FileSink,
@@ -91,3 +97,249 @@ def test_telegram_error_and_no_remote(tmp_path: Path) -> None:
     alerter.warn("x")
     assert "alert via telegram failed" in (tmp_path / "alerts.log").read_text(encoding="utf-8")
     assert build_alerter(Secrets(), tmp_path).remote == []
+
+
+class Network:
+    """The webhook's side: `answer` is a status, or the error the client sees."""
+
+    def __init__(self, answer: int | type[httpx.TransportError]) -> None:
+        self.answer = answer
+        self.got: list[str] = []
+
+    def __call__(self, req: httpx.Request) -> httpx.Response:
+        if not isinstance(self.answer, int):
+            raise self.answer("no network", request=req)
+        if self.answer < 400:
+            self.got.append(json.loads(req.content)["content"])
+        return httpx.Response(self.answer)
+
+
+@pytest.fixture
+def resending(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
+    """Alerters that store unsent alerts in one file, as before and after a restart; no thread."""
+    monkeypatch.setattr(Alerter, "_start_resending", lambda self: None)
+    clock = {"now": T0}
+    net = Network(httpx.ConnectError)
+
+    def make() -> Alerter:
+        secrets = Secrets.model_validate({"discord_webhook_url": HOOK})
+        alerter = build_alerter(
+            secrets, tmp_path, transport=httpx.MockTransport(net), now=lambda: clock["now"]
+        )
+        alerter.keep_unsent(tmp_path / "unsent.json")
+        return alerter
+
+    return make, net, clock, tmp_path / "unsent.json"
+
+
+def test_an_unsent_critical_alert_is_sent_once_the_network_is_back(resending) -> None:  # type: ignore[no-untyped-def]
+    make, net, clock, path = resending
+    alerter = make()
+    alerter.critical("missed session: 2026-12-24", "No decision: muni.")
+    alerter.warn("only a warning")
+    assert "SECRETTOKEN" not in path.read_text(encoding="utf-8")
+    assert alerter.resend() == 1  # still down
+    net.answer = 204
+    clock["now"] = T0 + timedelta(minutes=5)
+    after = make()  # and it survives a restart
+    assert after.resend() == 0
+    [text] = net.got
+    assert "missed session: 2026-12-24" in text
+    assert "No decision: muni." in text
+    assert "2027-01-04 15:00 UTC" in text  # it says that it is late
+    assert after.resend() == 0
+    assert make().resend() == 0
+    assert len(net.got) == 1
+    assert "SECRETTOKEN" not in (path.parent / "alerts.log").read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("answer", [httpx.ConnectTimeout, httpx.PoolTimeout, 429, 503])
+def test_what_surely_did_not_arrive_is_kept(resending, answer) -> None:  # type: ignore[no-untyped-def]
+    make, net, _, _ = resending
+    net.answer = answer
+    alerter = make()
+    alerter.critical("x")
+    assert alerter.resend() == 1
+
+
+@pytest.mark.parametrize("answer", [httpx.ReadTimeout, httpx.RemoteProtocolError, 500, 404])
+def test_what_may_have_arrived_is_never_sent_twice(resending, answer) -> None:  # type: ignore[no-untyped-def]
+    """No answer, or an unclear one: it may be in the channel already. 404: the address is wrong."""
+    make, net, _, _ = resending
+    net.answer = answer
+    alerter = make()
+    alerter.critical("x")
+    assert alerter.resend() == 0
+    net.answer = httpx.ConnectError
+    alerter.critical("y")
+    net.answer = answer  # also when it is unclear at a later try
+    assert alerter.resend() == 0
+
+
+def test_an_alert_whose_later_try_was_cut_off_is_named_not_sent(resending) -> None:  # type: ignore[no-untyped-def]
+    """The runner stops while sending: nobody knows if it arrived."""
+    make, net, _, path = resending
+    alerter = make()
+    alerter.critical("cut off")
+    alerter.critical("waiting")
+
+    def stopped(alert: Alert) -> None:
+        raise KeyboardInterrupt
+
+    alerter.remote[0].send = stopped
+    with pytest.raises(KeyboardInterrupt):
+        alerter.resend()
+    net.answer = 204
+    after = make()
+    assert after.resend() == 0
+    assert ["waiting" in text for text in net.got] == [True]
+    named = [
+        r["body"] for r in lines(path.parent / "alerts.log") if r["title"] == "alerts possibly not delivered"
+    ]
+    assert named == ["cut off"]
+    make()  # said once
+    assert (path.parent / "alerts.log").read_text(encoding="utf-8").count("possibly not delivered") == 1
+
+
+def test_the_same_alert_failing_during_a_later_try_waits_once(resending) -> None:  # type: ignore[no-untyped-def]
+    make, net, _, _ = resending
+    alerter = make()
+    alerter.critical("x", "same")
+
+    def fails_beside(alert: Alert) -> None:
+        alerter._keep("discord", Alert(Level.CRITICAL, "x", "same", T0 + timedelta(minutes=31)))
+        raise httpx.ConnectError("no network")
+
+    send, alerter.remote[0].send = alerter.remote[0].send, fails_beside
+    assert alerter.resend() == 1
+    alerter.remote[0].send = send
+    net.answer = 204
+    assert alerter.resend() == 0
+    assert len(net.got) == 1
+
+
+def test_a_full_list_stays_bounded_when_a_try_fails(resending) -> None:  # type: ignore[no-untyped-def]
+    make, _, _, path = resending
+    alerter = make()
+    for i in range(RESEND_MAX):
+        alerter.critical(f"alert {i}")
+
+    def fails_beside(alert: Alert) -> None:
+        alerter._keep("discord", Alert(Level.CRITICAL, "new", "", T0))
+        raise httpx.ConnectError("no network")
+
+    alerter.remote[0].send = fails_beside
+    assert alerter.resend() == RESEND_MAX
+    assert "alerts never delivered" in (path.parent / "alerts.log").read_text(encoding="utf-8")
+
+
+def test_a_thread_that_cannot_start_does_not_stop_the_caller(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    net = Network(httpx.ConnectError)
+    secrets = Secrets.model_validate({"discord_webhook_url": HOOK})
+    alerter = build_alerter(secrets, tmp_path, transport=httpx.MockTransport(net), now=lambda: T0)
+    alerter.keep_unsent(tmp_path / "unsent.json")
+    monkeypatch.setattr(alerts, "RESEND_SECONDS", 0.01)
+    with monkeypatch.context() as m:
+        m.setattr(threading.Thread, "start", lambda self: (_ for _ in ()).throw(RuntimeError("no thread")))
+        assert alerter.critical("x")
+    assert alerter._resender is None
+    dead = threading.Thread(target=lambda: None)
+    dead.start()
+    dead.join()
+    alerter._resender = dead  # one that died is replaced
+    net.answer = 204
+    alerter._start_resending()
+    _wait(lambda: len(net.got) == 1)
+
+
+def test_an_unwritable_log_file_does_not_stop_the_alert(tmp_path: Path) -> None:
+    (tmp_path / "alerts.log").mkdir()
+    net = Network(204)
+    secrets = Secrets.model_validate({"discord_webhook_url": HOOK})
+    alerter = build_alerter(secrets, tmp_path, transport=httpx.MockTransport(net), now=lambda: T0)
+    assert alerter.critical("x")
+    assert len(net.got) == 1
+
+
+def test_unsent_alerts_are_bounded_in_number_and_age(resending) -> None:  # type: ignore[no-untyped-def]
+    make, net, clock, path = resending
+    alerter = make()
+    for i in range(RESEND_MAX + 5):
+        alerter.critical(f"alert {i}")
+    alerter.send(Level.CRITICAL, f"alert {RESEND_MAX}", dedupe=False)  # already waiting
+    kept = [row["title"] for row in json.loads(path.read_text(encoding="utf-8"))]
+    assert kept == [f"alert {i}" for i in range(5, RESEND_MAX + 5)]
+    net.answer = 204
+    clock["now"] = T0 + timedelta(hours=RESEND_HOURS, minutes=1)
+    assert alerter.resend() == 0
+    assert net.got == []
+    log = [r["title"] for r in lines(path.parent / "alerts.log")]
+    assert log.count("alerts never delivered") == 6  # five for want of room, then the old ones
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        1,
+        {"sink": "discord"},
+        {"sink": "discord", "title": "bad", "body": "", "at": "2027-01-04T15:00:00"},  # no time zone
+        {"sink": "discord", "title": "bad", "body": "", "at": "yesterday"},
+        {"sink": "discord", "title": "bad", "body": None, "at": T0.isoformat()},
+    ],
+)
+def test_one_unusable_stored_alert_does_not_block_the_others(resending, row: object) -> None:  # type: ignore[no-untyped-def]
+    make, net, _, path = resending
+    good = {"sink": "discord", "title": "good", "body": "", "at": T0.isoformat()}
+    path.write_text(json.dumps([row, good]), encoding="utf-8")
+    net.answer = 204
+    assert make().resend() == 0
+    assert ["good" in text for text in net.got] == [True]
+
+
+@pytest.mark.parametrize("content", ["", "{}", "3", "null"])
+def test_a_damaged_file_of_unsent_alerts_is_ignored(resending, content: str) -> None:  # type: ignore[no-untyped-def]
+    make, _, _, path = resending
+    path.write_text(content, encoding="utf-8")
+    assert make().resend() == 0
+
+
+def test_a_file_that_cannot_be_written_does_not_stop_the_caller(resending, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    make, _, _, path = resending
+    path.mkdir()
+    alerter = make()
+    assert alerter.critical("x")
+    assert alerter.resend() == 1  # kept in memory
+
+
+def _wait(done: Callable[[], bool]) -> None:
+    pause = threading.Event()
+    for _ in range(500):
+        if done():
+            return
+        pause.wait(0.01)
+    raise AssertionError("timed out")
+
+
+def test_later_tries_run_beside_the_jobs(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(alerts, "RESEND_SECONDS", 0.01)
+    net = Network(httpx.ConnectError)
+    threads: list[int] = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        threads.append(threading.get_ident())
+        return net(req)
+
+    secrets = Secrets.model_validate({"discord_webhook_url": HOOK})
+    alerter = build_alerter(secrets, tmp_path, transport=httpx.MockTransport(handler), now=lambda: T0)
+    alerter.keep_unsent(tmp_path / "unsent.json")
+    alerter.critical("x")
+    _wait(lambda: len(threads) > 3)
+    net.answer = 204
+    _wait(lambda: len(net.got) == 1)
+    assert threads[0] == threading.get_ident()
+    assert threading.get_ident() not in threads[1:]
+    _wait(lambda: alerter._resender is None)  # done: no idle thread
+    net.answer = httpx.ConnectError
+    alerter.critical("y")  # and it starts again
+    net.answer = 204
+    _wait(lambda: len(net.got) == 2)

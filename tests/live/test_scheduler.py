@@ -794,6 +794,22 @@ def test_an_end_of_day_by_hand_is_offered_only_before_the_next_open(svc, day: da
     assert ("Its summary stays missing" in body) is not offered
 
 
+@pytest.mark.parametrize(
+    ("hour", "minute", "today"), [(16, 19, "sure"), (16, 21, "maybe"), (19, 59, "maybe"), (20, 0, "no")]
+)
+def test_which_evening_makes_a_missed_decision_up(svc, hour: int, minute: int, today: str) -> None:  # type: ignore[no-untyped-def]
+    """Woken between 16:20 and 20:00, the evening's own job may still be waiting behind this check."""
+    service, clock, broker = svc
+    service.startup()
+    day = date(2016, 6, 29)
+    at(clock, broker, utc(day, hour, minute))
+    service.beat()
+    [(_, body)] = _session_alerts(service)
+    assert ("the job of 2016-06-29 16:20 makes it up" in body) is (today == "sure")
+    assert ("Today's decision makes it up if it is still made before 20:00" in body) is (today == "maybe")
+    assert ("2016-06-30 16:20" in body) is (today != "sure")
+
+
 def test_a_running_service_checks_the_session_when_its_jobs_can_no_longer_start(svc) -> None:  # type: ignore[no-untyped-def]
     service, clock, broker = svc
     service.startup()

@@ -659,7 +659,11 @@ class SleeveRunner:
     # ---------------------------------------------------------------- holding period (daily sleeves)
     def opened_sessions(self) -> dict[str, date]:
         """Session each current position was opened in (from the fill history). A rest that reconciliation
-        ignores is no position."""
+        ignores is no position.
+
+        A fill without a usable time from the broker carries the time we noticed it. After a sleep that is
+        the next session: an intraday sleeve then takes the order's own, which can't be later than the fill.
+        A daily sleeve's order belongs to the evening before its fill."""
         tz = ZoneInfo(self.paper.timezone)
         qty: dict[str, float] = {}
         opened: dict[str, date] = {}
@@ -667,7 +671,9 @@ class SleeveRunner:
             before = qty.get(f.symbol, 0.0)
             after = before + f.signed_quantity
             if abs(before) <= QTY_TOLERANCE < abs(after):
-                opened[f.symbol] = f.at.astimezone(tz).date()
+                day = f.at.astimezone(tz).date()
+                order = self.oms.get(f.client_order_id) if self.intraday else None
+                opened[f.symbol] = day if order is None else min(day, order.session)
             qty[f.symbol] = after
         return {s: d for s, d in opened.items() if abs(qty.get(s, 0.0)) > QTY_TOLERANCE}
 

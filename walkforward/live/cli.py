@@ -150,6 +150,7 @@ def paper(ctx: typer.Context) -> None:
     with _file_logging(system.paper.logs_dir / "paper.log"):
         with _errors():
             svc = _service(system, _secrets())
+        svc.alerter.keep_unsent(system.paper.logs_dir / "unsent_runner.json")
         if problem is not None:
             svc.refuse_entries(problem)
         sched = build_scheduler(svc)
