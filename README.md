@@ -162,8 +162,8 @@ exposure: at a rebalance the buys are checked before that rebalance's sells fill
 
 **The champion's reference** is the average over 15 start dates, because one run depends on the session its
 rebalance cycle starts on (`wf phases`). On the original top-100 list that was a Sharpe of 0.68 at 1x costs. On a
-corrected list, with the stocks that later collapsed or vanished and without duplicates, it is **0.43**, with a -54% drawdown,
-against 0.86 for SPY (about 0.84 with corrected closes and one missing dividend added, so the comparison errs against us). The signal is the same on both; the half-yearly choice of parameters is mostly noise.
+corrected list, with the stocks that later collapsed or vanished and without duplicates, it was 0.43. With 779 closing prices and several endings corrected since,
+it is about **0.59** (2026-12-23), with a -44% drawdown, against 0.85 for SPY. Most of that step is luck in the choice of parameters. The signal is the same on both; the half-yearly choice of parameters is mostly noise.
 
 **Also tested by 2026-12-21, all falsified:** staggered, residual, volume-conditioned and sells-first versions of
 the reversal, and blends of it with SPY; post-earnings drift in the top 100; calendar effects, first-half-hour and
@@ -198,9 +198,9 @@ Five more rules failed too. One, selling a put and buying a call, hedged with sh
 which small accounts usually aren't paid; without it $1.20 (t 1.93) against $11.97 of costs: a weak lead at best. Held to expiry it earned nothing. Insuring SPY with puts was worse than simply owning less SPY.
 
 Stocks that company insiders buy jump at the next open and give nothing more over five sessions; a small rise between that
-open and the close (+27 bps over SPY before costs) is the lead. A first check at real quotes,
-on the events already seen, is written but not run. The unseen events are kept for a main test, possible from 2027-01-01. Buyback announcements fail: the stock jumps on the day (+1.4%) and nothing follows.
-Also waiting: overnight gaps with and without a company filing (on hold for the same reason), and the day's losers in the last half hour.
+open and the close (+27 bps over SPY before costs) was the lead. At real quotes it is closed: bought at 09:31, the shares gained 31.7 bps before costs
+and paid 28.3, which leaves 1.1 more than SPY. Buyback announcements fail: the stock jumps on the day (+1.4%) and nothing follows.
+The ten worst large stocks of the day, bought for the last half hour, rose by 1.6 bps and cost 5.8. Still waiting: overnight gaps with and without a company filing, on hold until 2027-01-01.
 
 SPY over the night before the monthly option settlement, a published effect, failed: nothing is left since 2022 (-3.4 bps a night after costs), and QQQ and IWM fail too. In 2003-2021, the years of the paper, it earned +14.6.
 
@@ -248,7 +248,7 @@ costs, not significantly, and lost after them.
 Owning bitcoin only while it trends up (aggressive) failed too. The closest of three rules beat a constant mix of equal average exposure, but not significantly enough (t 2.17, 2.39 needed), fell deeper than that mix, and since 2021
 scores below SPY per unit of risk. It is undecided rather than disproved, and not tracked.
 
-Registry trial count: 27,341 at the last finished study (2026-12-23), without the study still running, a lower bound: at least one engine run was never logged, and diagnostic reruns are not counted. Every study is in
+Registry trial count: 32,447 at the last finished study (2026-12-23), a lower bound: at least one engine run was never logged, and diagnostic reruns are not counted. Every study is in
 [`docs/research_journal/`](docs/research_journal/),
 indexed in [`docs/journal.md`](docs/journal.md).
 

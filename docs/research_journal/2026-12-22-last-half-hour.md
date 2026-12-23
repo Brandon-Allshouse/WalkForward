@@ -1,5 +1,7 @@
 # 2026-12-22: buying the day's losers for the last half hour
 
+**Result (2026-12-23): both versions falsified, finished for good.** Run once at 04:01 ET. The result is at the end; the text before it is as it was committed.
+
 **Question.** Do the day's worst large stocks rise from 15:30 to the close by more than it costs to trade them?
 
 ## Pre-registration (written 2026-12-22 15:40 ET, before any minute bar was fetched or any return of this rule computed)
@@ -116,3 +118,53 @@ python $S fetch    # network, after the close; about 85 requests a call: repeat 
 python $S build    # offline; prints coverage and odd prices only
 python $S study
 ```
+
+## Result (run once, 2026-12-23, 04:01 ET, run `20261223-090122-5c55764c`)
+
+**Both falsified.** The day's ten worst large stocks rose by 1.6 bps from 15:30 to the close, and trading them cost 5.8. The gate asked for 5 bps before costs. In the words of rule 0: "Below that the idea is finished: no other times, sizes or filters, whatever the other rows say."
+
+| 2,548 sessions | Ten worst | Two worst (aggressive) |
+|---|---|---|
+| Trades | 25,472 | 5,094 |
+| **Gain before costs, bps a trade** (gate: 5) | **1.6** (t 1.73) | **0.7** (t 0.46) |
+| Costs, bps a trade | 5.8 | 5.2 |
+| After costs, bps a day | -4.2 (t -4.43) | -4.4 (t -2.84) |
+| At 2x costs | -10.1 | -9.6 |
+| After costs, 2016-2020 / 2021-2026 | -2.8 / -5.5 | -0.2 / -8.1 |
+| Before costs, above the average ranked stock | +1.8 (t 3.10) | +0.9 (t 0.64) |
+| Random draws beaten | 100% | 93% |
+| Sharpe at 1x (SPY 0.89) | -1.52 (paired t -6.19) | -0.97 (paired t -4.55) |
+| Worst day | -4.6% | -6.7% |
+| Deepest fall | -72% | -77% |
+| Longest losing run | 14 days | 13 days |
+| Chance that $1,000 falls to $500 within a year | about 0 | about 0 |
+
+| Rule | Ten worst | Two worst |
+|---|---|---|
+| 0. Gate: 5 bps before costs | fails | fails |
+| 1. Above zero after costs, t of 2 | fails | fails |
+| 2. Above zero at 2x | fails | fails |
+| 3. Both halves above zero | fails | fails |
+| 4. Above the average stock, t of 2 | **holds** | fails |
+| 5. Sharpe above SPY's, paired t of 2 | fails | fails |
+
+- *What is there:* the ten worst did a little better than the average large stock (+1.8 bps, t 3.10). That is close to the +2.2 bps published for the largest companies, and a third of the costs.
+- *Expected* were 3 to 5 bps before costs for the ten, and a chance for the two to pass the gate. Both came out lower.
+
+**By year,** bps a day before costs
+
+| | 2016 | 2017 | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 (to June) |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Ten worst | 3.2 | 2.4 | 1.5 | 3.6 | 4.0 | 0.3 | 3.8 | 1.1 | -8.6 | -3.4 | 21.2 |
+| Two worst | 3.2 | 4.5 | 5.7 | 5.8 | 4.3 | 1.2 | 6.7 | 2.7 | -21.6 | -13.6 | 20.2 |
+
+**Nothing can be picked from 2024 to 2026.** For the ten worst, 2024 lost clearly (t -3.9), 2025 lost a little (t -0.9), and the first half of 2026 gained clearly (t 3.3). These three t values were worked out afterwards.
+- Trading the opposite would have looked right after 2024 and 2025, and wrong in 2026. Trading the rule now because of 2026 would be the same mistake.
+- 2026 is 116 sessions, one of eleven periods, seen after the fact. Without it the ten worst earned 0.7 bps before costs over the other ten.
+- No reason for the swings was named beforehand, and rule 0 rules out looking for a filter.
+
+**Trials logged:** two, as planned. The registry stood at 32,447 afterwards.
+
+**Which version ran.** The main checkout was at c1d0ad9. The script was last changed in b9b195e, so it is the same there and in 0585e5e (`git diff c1d0ad9 0585e5e` on it is empty). This entry differs between the two only by the 19 lines of the coverage table; the rules are the same. The table was committed at 03:03 ET, before the run.
+
+**What stays closed:** buying the day's losers among the 100 largest stocks for the last half hour. Smaller companies were not tested here.

@@ -1,6 +1,6 @@
 # 2026-12-22: insider purchases at real quotes, a first check on the sample already seen
 
-**Not run yet.** Written 22:22 ET. The entry and its script must be committed first; then it runs once. No return at these quotes has been computed.
+**Result (2026-12-23): stop, the idea is closed.** Written 2026-12-22, 22:22 ET, committed in b9b195e, run once on 2026-12-23 at 04:00 ET. The result is at the end; the text before it is as it was committed.
 
 **Question.** Shares that company insiders bought rose 27 bps more than SPY from the next open to the close, before costs (2026-12-22-insider-purchases, "Where the first day's rise happens"). After what a small account really pays, is
 enough left to make a formal test on other events worthwhile?
@@ -144,3 +144,52 @@ draft_of_main_test:
 - *A strategy of a few lines:* on the 09:30 bar's close (09:31) buy the day's largest purchases, 20% each, at most five; sell six minutes before the close. The engine then fills at the open of the 09:31 bar and five minutes before the close, the same times as here.
 - *Costs:* `configs/costs/us_stocks_intraday.yaml`. It is a table of 75th percentiles and dearer than most real quotes, so the engine's result will probably be lower than the script's. That must be weighed before the points are spent.
 - *Data:* SIP minute bars of 1,692 stock-days, most of them not in the cache.
+
+## Result (run once, 2026-12-23, 04:00 ET, run `20261223-090044-1ed57314`)
+
+**Stop: the idea is closed.** The rise after an insider purchase is there again, as it had to be in the events where it was found. But buying at the ask and selling at the bid costs nearly all of it. Of 31.7 bps, 28.3 go to costs. The 3.4 that remain can't be told from chance, and are only 1.1 more than SPY earned in the same minutes.
+
+| 3,100 events, bought at | **09:31 (decides)** | 09:35 | 09:45 |
+|---|---|---|---|
+| Trades | 2,882 | 3,067 | 3,078 |
+| Gain before costs, bps a trade | 31.7 | 20.4 | 15.3 |
+| Costs | 28.3 | 21.1 | 15.5 |
+| **Gain after costs** | **3.4** | -0.7 | -0.2 |
+| After costs, less SPY | **1.1** | -3.9 | -6.0 |
+| Median trade after costs | -3.1 | -3.6 | -2.7 |
+| At 2x costs | -24.9 | -21.9 | -15.9 |
+| t of the account (3.49 needed) | 0.27 | -0.36 | -0.42 |
+| $1,000 account, a year | +2.9% | +0.7% | +0.1% |
+| The same at 2x costs | -12.4% | -11.4% | -8.9% |
+| Worst day | -5.0% | -6.2% | -7.3% |
+
+**The three conditions, all needed, all failed**
+
+| | Needed | Found | |
+|---|---|---|---|
+| 1. Mean net result an event, the lower of alone and less SPY | 17.1 bps | 1.1 | fails |
+| 2. t of the account's daily returns | 3.49 | 0.27 | fails |
+| 3. Mean an event and account at 2x costs | above zero | -24.9 bps, -12.4% a year | fails |
+
+- *Not close:* the first is missed by 16 bps. The median trade loses, and 49% of the trades win.
+- *Waiting doesn't help.* At 09:45 the costs are about half as high, but so is what is left of the rise.
+- *Costs* were a little above the 15 to 25 bps expected here.
+- *Halves of the years* (information): +7.7 bps after costs in 2016-2020, +0.9 in 2021-2026.
+- *Coverage:* auction records 100%, valid quotes 99.0% at 09:31, 99.6% at 09:35, 99.4% at 09:45, 99.9% before the close; 95% was needed.
+- *No trade at 09:31:* 186 stocks had not opened yet, 32 had no valid quote. Of the 2,882 trades 2,880 were sold at a quote, one at the official close less 2.5%, and one had no price until the end and was charged the 10% loss.
+
+**Whole shares at $1,000** (information): +3.2% a year, t 0.55, so not distinguishable from zero either.
+- *In dollars:* $325 in ten years, on an account set back to $1,000 every morning. Averaged over all sessions, 17% of it was invested.
+- *Costs* (worked out afterwards from the stored trades, rounded): the 2,506 trades earned about $1,440 before costs. Spreads took about $1,065 and fees $50, two cents a sale.
+- *SPY* would have earned about $97 with the same dollars in the same minutes.
+- *Why more than the 3.4 bps an event?* The account takes at most five events a day and no stock above $200. That is a different choice of trades, not a better rule.
+
+**Trials logged:** four, as planned (09:31, 09:35, 09:45, whole shares). The registry stood at 32,445 afterwards.
+
+**What follows, as fixed before the run**
+- "Otherwise **stop: the idea is closed** and the second sample isn't used for it." So there is no main test on insider purchases in January, and the draft above is void. No points are spent.
+- The 1,692 events of the second sample stay unmeasured from open to close. So do the 843 closed events: they were to be reported only together with that main test.
+- `2026-12-23-insider-forward` is closed unread by its own first condition.
+- Buying more patiently doesn't reopen it. For that the backlog asked for a miss of less than about 5 bps; it was 16.
+
+**What this doesn't show:** that insiders' purchases say nothing. The rise before costs is real in these events, but it can't be had at quoted prices so soon after the open. The jump before the open (`2026-12-22-insider-purchases`) can't be bought at all.

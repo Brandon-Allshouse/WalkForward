@@ -1,6 +1,8 @@
 # 2026-12-22: buying at the open after an insider purchase, selling at the close
 
-**HOLD (added 2026-12-22): don't run this before 2027-01-01, and not with the present script.** The second sample (1,692 events, never measured from open to close) is the only part that could still earn a research pass (SPEC §7.2), and running it earlier uses it up.
+**Closed without a run (2026-12-23).** `2026-12-22-insider-real-costs` said stop: at real quotes the 3,100 seen events keep 1.1 bps more than SPY after costs, 17.1 were needed. As fixed below, "If that says stop, the idea is closed." So the second sample gets no main test in January and stays unmeasured. Don't run this script after 2027-01-01 either.
+
+**HOLD (added 2026-12-22, now replaced by the line above): don't run this before 2027-01-01, and not with the present script.** The second sample (1,692 events, never measured from open to close) is the only part that could still earn a research pass (SPEC §7.2), and running it earlier uses it up.
 The script computes the main sample and the second one in the same command, so it now refuses to run the study. The 3,100 events already seen are looked at in 2026-12-22-insider-real-costs, with its own rule. If that says stop, the idea is closed. Otherwise a new entry makes the second sample a main test for 10 points in January 2027.
 The rules below are unchanged.
 

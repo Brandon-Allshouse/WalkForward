@@ -96,7 +96,7 @@ Script: `scripts/2026-12-22-filing-gaps.py`, from the main checkout: `check`, `c
 
 **Not run yet.** No cost at real quotes was seen when this was written. Rules A to D above are unchanged.
 
-**January's plan is now:** the insider check, then the cost-only check; if both say stop, spend nothing and keep the reserve. (`insider-real-costs` is the insider check. If it says go, insiders get the points first.)
+**January's plan is now:** the insider check, then the cost-only check; if both say stop, spend nothing and keep the reserve. (`insider-real-costs` is the insider check. If it says go, insiders get the points first. **It said stop on 2026-12-23,** so only this cost-only check is left.)
 
 **Why.** Rule A as a main test has a chance of about 2% (1 to 4%; `docs/ideas_backlog.md`, "Which known effect deserves a main test"). The 7% above was for an easier bar. Costs are the part that can be measured without using up the sample.
 

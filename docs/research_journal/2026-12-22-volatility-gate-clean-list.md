@@ -1,6 +1,6 @@
 # 2026-12-22: the champion's volatility gate again, on the cleaned list
 
-**Not run yet.** Written 2026-12-22, before any gated run on the cleaned list. This entry, its script and its two configs must be committed first; the script refuses otherwise.
+**Result (2026-12-23): the gate fails at 1x, the shadow is the first to go when its place is needed.** Written 2026-12-22, before any gated run on the cleaned list, committed in b9b195e, run on 2026-12-23 from 00:23 to 03:59 ET. The result is at the end; the text before it is as it was committed.
 
 **Question.** Does it help the champion to buy nothing while SPY is volatile, when both are measured on the cleaned top-100 list and over 15 start dates instead of one?
 
@@ -73,6 +73,68 @@ docker @C $S report
 The restatement took about 2.5 minutes a run; these have more history. `run` can be stopped and started again: finished runs are found in the registry and skipped. It also stops if another job holds the registry for more than five seconds; then start it again.
 If this entry is changed between 1x and 2x, commit it and run `prove` again.
 
-## Results
+## Results (2026-12-23, 30 runs at 1x, all at commit b9b195e)
 
-Not run.
+**The shadow goes.** With the gate the champion's Sharpe was 0.09 higher on average, not 0.15, and at 10 of 15 start dates, not 12. The three conditions that 1x can settle all fail. So 2x was not run, as fixed above.
+
+| Condition | Needed | Found | |
+|---|---|---|---|
+| (a) Mean gain in Sharpe over the 15 starts, 1x | 0.15 | +0.09 | fails |
+| (b) Starts with a gain, 1x | 12 of 15 | 10 | fails |
+| (c) Mean gain at 2x | above zero | not run | - |
+| (d) Mean gain at 1x without any one year | always above zero | -0.04 without 2021 | fails |
+
+| Book of all 15 starts, 1x, 2018-05-02 to 2026-06-18 | With the gate | Without | SPY |
+|---|---|---|---|
+| Sharpe | 0.69 | 0.59 | 0.85 |
+| Return a year | +13.4% | +13.2% | +15.5% |
+| Deepest fall | -30% | -44% | -34% |
+
+- *Luck:* the 95% range for the gain of the two books is -0.41 to +0.62. In 34% of the draws it is zero or less.
+- *The smaller fall doesn't save it.* As fixed above, simply holding more cash achieves that too.
+- Neither book reaches SPY's Sharpe.
+
+**By start date,** Sharpe at 1x
+
+| Start | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21 | 22 | 23 | 24 | Mean |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| With | 0.79 | 0.45 | 0.54 | 0.65 | 0.82 | 0.46 | 0.71 | 0.62 | 0.27 | 0.83 | 0.64 | 0.31 | 0.75 | 0.42 | 0.65 | 0.60 |
+| Without | 0.55 | 0.40 | 0.46 | 0.41 | 0.72 | 0.53 | 0.56 | 0.29 | 0.36 | 0.45 | 0.20 | 0.86 | 0.51 | 0.57 | 0.75 | 0.51 |
+| Gain | 0.24 | 0.05 | 0.08 | 0.24 | 0.09 | -0.07 | 0.15 | 0.33 | -0.09 | 0.38 | 0.44 | -0.55 | 0.25 | -0.15 | -0.10 | 0.09 |
+
+**By year,** mean gain at 1x
+
+| | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 |
+|---|---|---|---|---|---|---|---|---|---|
+| That year alone | 0.56 | -0.01 | 0.27 | 0.81 | -0.46 | -0.08 | 0.03 | -0.52 | -0.30 |
+| All years without it | 0.06 | 0.08 | 0.07 | **-0.04** | 0.11 | 0.09 | 0.09 | 0.20 | 0.10 |
+
+As expected here: a gain below 0.15, from 2018 to 2021, and a smaller fall.
+
+### Why the champion alone came out at 0.59 and not 0.43
+
+The rules above ask for the cause if the reference is more than 0.10 away. It is 0.16 away. An independent check found: **the same signal, but another choice of lookback and hold in 52 of the 255 half-year windows** (17 windows x 15 starts). It ruled out the dates, the averaging, the costs, the exits and the engine. Two things changed the choices:
+1. **Data corrected after the restatement:** 779 wrong closing prices of the vendor (dc13f3a, 2026-12-22) and the endings of vanished stocks (Raytheon at 116.96 instead of 81.87, also Support.com and Luckin Coffee).
+2. **The longer warm-up,** which matters in the first three windows only.
+
+| The restatement's book, with these windows replaced by the new runs | Sharpe |
+|---|---|
+| none | 0.43 |
+| the first three (warm-up) | 0.46 |
+| all later ones (corrected data) | 0.56 |
+| all | 0.59 |
+
+- *One window does most of it.* The new book earned 34.7 points more (sum of daily returns). 22.6 of them come from the window that starts in May 2022, where other pairs were chosen. That is mostly luck of the selection, not a better strategy.
+- *Not separated:* how much the closing prices did and how much the endings.
+- The four Sharpes and the points were computed a second time from the stored runs for this entry, with the same result. The count of 52 choices is from the first check only.
+
+**The comparison is fair all the same.** All 30 runs share the commit, the dates, the costs, the seed and the warm-up, so "with" less "without" isn't touched by any of this.
+
+**What it means for the numbers**
+- **0.43 is outdated.** On corrected data and with the long warm-up the champion alone has about **0.59**, still below SPY's 0.85.
+- **Never compare the gate's 0.69 with 0.43.** They stand on different data. The right pair is 0.69 against 0.59.
+- 0.59 isn't precise either: single starts range from 0.20 to 0.86.
+
+**Decision, as fixed above:** `reversal_volrank80_shadow` keeps running while its place isn't needed and is the first to go. The gate is not tried again with other thresholds.
+
+**Trials logged:** 5,100 (30 runs of 170). The registry went from 27,341 to 32,441.

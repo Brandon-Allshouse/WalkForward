@@ -10,7 +10,7 @@ what works, waits and failed. Results are after costs unless marked gross, and e
 `python -m walkforward.docs_check` finds studies missing here.
 
 **Commit before running** (since 2026-12-22): a study's entry, with its rules, and its script are committed before the study runs, so git can show that the rules came first. Earlier entries mostly can't show it: for 22 studies of 2026-12-22
-the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. The waiting studies meet the rule: `insider-forward` was committed in 210cee8 (tightened in b428393) before the check it depends on, `model-shadows-reading` in 39be4ef (made stricter in c866a58, its chances corrected in 41882a8), before its first counted day; three were committed in 70a1014 (`last-half-hour` with a dated amendment in b9b195e and its data coverage, before any return, in 0585e5e; `filing-gaps` with its cost-only check in 57a128d), `insider-real-costs` and `volatility-gate-clean-list` in b9b195e. Already run, and committed before their runs: `expiry-morning` (43114ff) and `ml-small-caps` (1689f20).
+the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. The waiting studies meet the rule: `model-shadows-reading` was committed in 39be4ef (made stricter in c866a58, its chances corrected in 41882a8), before its first counted day; `filing-gaps` in 70a1014, with its cost-only check in 57a128d. Already run, and committed before their runs: `expiry-morning` (43114ff), `ml-small-caps` (1689f20), `insider-real-costs` and `volatility-gate-clean-list` (b9b195e) and `last-half-hour` (70a1014, with a dated amendment in b9b195e and its data coverage, before any return, in 0585e5e). `insider-forward` was committed in 210cee8 (tightened in b428393) before the check that closed it.
 
 **Declare the main test** (SPEC §7.2; possible from 2027-01-01). A study that wants a *research pass* holds exactly one block like this in its entry. Everything else in a study is exploration and can at most be a lead.
 
@@ -45,12 +45,12 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 
 | Type | Passed its test | Lead | Failed | Waiting | Shelved, not run |
 |---|---|---|---|---|---|
-| Reversal (champion) | | `regime-filters`, `vol-scaled-reversal` | `delayed-reversal-entry`, `sells-first-rebalance`, `staggered-reversal`, `residual-reversal`, `volume-reversal`, `reversal-overlay`, `small-cap-reversal`, `champion-at-the-close` | `volatility-gate-clean-list` | |
+| Reversal (champion) | | `vol-scaled-reversal` | `regime-filters` (its lead failed the re-test `volatility-gate-clean-list`), `delayed-reversal-entry`, `sells-first-rebalance`, `staggered-reversal`, `residual-reversal`, `volume-reversal`, `reversal-overlay`, `small-cap-reversal`, `champion-at-the-close`, `volatility-gate-clean-list` | | |
 | Our models | | `cost-edge` | `lgbm-daily`, `close-horizon`, `scaled-exit-label`, `sector-relative`, `etf-intraday`, `intraday-costs`, `passive-orders`, `ml-small-caps` | `model-shadows-reading` | |
-| Within the day | | `relative-gaps` | `opening-gaps`, `intraday-momentum`, `big-move-close`, `tug-of-war`, `intraday-aggressive`, `nasdaq-breakout`, `breakout-follow-up`, `six-intraday-ideas`, `first-half-hour`, `lead-lag` | `insider-same-day`, `insider-real-costs`, `last-half-hour`, `filing-gaps`, `insider-forward` | `stocks-in-play` |
+| Within the day | | `relative-gaps` | `opening-gaps`, `intraday-momentum`, `big-move-close`, `tug-of-war`, `intraday-aggressive`, `nasdaq-breakout`, `breakout-follow-up`, `six-intraday-ideas`, `first-half-hour`, `lead-lag`, `insider-real-costs`, `last-half-hour` | `filing-gaps` | `stocks-in-play`, `insider-same-day`, `insider-forward` |
 | Overnight | | | `overnight-persistence`, `bitcoin-etf-nights` | | |
 | Funds, daily or weekly | | `yesterdays-losers`, `losers-in-the-auction` | `frequent-etf-rules`, `weak-close-etfs` | | |
-| Stocks over days, events | | `insider-purchases` | `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | | |
+| Stocks over days, events | | | `insider-purchases` (its lead was closed by `insider-real-costs`), `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | | |
 | Calendar, flows, timing | `month-end-abroad` (not confirmed since 2016), `forced-sellers` | `seven-flow-ideas`, `flow-follow-ups`, `weekly-market-timing` (only lowers risk) | `month-end-rebalancing`, `month-end-tradable`, `calendar-effects`, `ten-odd-ideas`, `combined-effects`, `diversified-core`, `crypto-trend`, `expiry-morning` | | |
 | Options | | `options-second-batch` (hedged skew, weak, before costs) | `options`, `options-strategies`, `options-to-expiry`, `options-third-batch`, `weekend-spread-to-expiry`, `hedged-skew-longer` | | `options-term-structure` |
 | Combinations | | | `weak-lead-portfolio` | | |
@@ -59,23 +59,15 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 ### Every study
 
-**Waiting or running** (rules written, no result yet; their data is being downloaded or queued since the evening of 2026-12-22). **HOLD: `insider-same-day` and `filing-gaps` must not run before 2027-01-01** (reason at the top of both entries; the scripts refuse). Two are fixed readings of later days (`insider-forward` in January 2029, `model-shadows-reading` in January 2028). The others may run earlier; `volatility-gate-clean-list` has been running since 2026-12-23, 00:23 ET, result pending.
-- 2026-12-22 [the champion's volatility gate on the cleaned list](research_journal/2026-12-22-volatility-gate-clean-list.md): with and without the gate at 15 start dates, 30 runs at 1x
-  costs (5,100 trials), and 30 more at 2x only if 1x holds. Exploration on data already seen, can't pass; decides only whether the shadow `reversal_volrank80_shadow` keeps its place.
-- 2026-12-22 [insider purchases, open to close](research_journal/2026-12-22-insider-same-day.md): the first study's lead, at real
-  prices, with matched controls and a second sample. **HOLD until 2027-01-01**; the events already seen have their own script (`insider-real-costs`).
-- 2026-12-22 [insider purchases at real quotes](research_journal/2026-12-22-insider-real-costs.md): the 3,100 events already seen, bought at the ask at 09:31 and sold at the bid
-  five minutes before the close. It can only close the idea or allow a formal test of 1,692 events never measured from open to close in January, never pass. Needs the quotes before the close.
-- 2026-12-23 [insider purchases on later days](research_journal/2026-12-23-insider-forward.md): the whole rule on 2026-06-24 to 2028-06-30, one look in January 2029. Committed before `insider-real-costs` ran; closed unread
-  if that study or January's main test says no.
+**Waiting or running** (rules written, no result yet). **HOLD: `filing-gaps` must not run before 2027-01-01** (reason at the top of its entry; the script refuses). `model-shadows-reading` is a fixed reading of later days, in January 2028.
 - 2026-12-23 [do the two model shadows still rank stocks?](research_journal/2026-12-23-model-shadows-reading.md): one reading of the 15- and 30-minute shadows' ranking before costs, over the 252 sessions from
   2026-12-24, one look on 2028-01-10. Bar: t of at least 2.0 each, one value a day. No claim about money, no promotion; the daily figures on the dashboard are not evidence.
-- 2026-12-22 [the day's losers in the last half hour](research_journal/2026-12-22-last-half-hour.md): the 10 worst of the top 100, bought at 15:30,
-  sold in the closing auction. Its minute bars are complete since 2026-12-23.
 - 2026-12-22 [overnight gaps with and without a filing](research_journal/2026-12-22-filing-gaps.md): gap-ups with a non-earnings 8-K, bought at 09:35 and held to the close or five
   sessions, gap-downs without any filing, and an aggressive version with the two largest gap-ups. Real quotes at the purchase. **HOLD until 2027-01-01.** A cost-only check of its rule A comes first (amendment of 2026-12-23, reads no returns, may run before).
 
-**Shelved, not run** (ruled out by its costs before any return was looked at; neither waiting nor finished):
+**Shelved, not run** (ruled out by its costs, or closed by another study's result, before any return was looked at; neither waiting nor finished):
+- 2026-12-23 [insider purchases on later days](research_journal/2026-12-23-insider-forward.md): closed unread by its own first condition, because `insider-real-costs` said stop. There is no look in January 2029.
+- 2026-12-22 [insider purchases, open to close](research_journal/2026-12-22-insider-same-day.md): closed for the same reason. Its second sample of 1,692 events stays unmeasured and gets no main test in January.
 - 2026-12-23 [opening-range breakouts in "stocks in play"](research_journal/2026-12-23-stocks-in-play.md): a published day trade in the 20 stocks with the most unusual opening volume. Closed without a run on measured cost, no trials: published edge 7.9 bps a trade
   before costs (derived from the paper), quoted round trip 11.3 bps counted kindly and 15.7 with most trades stopped early. A spread filter doesn't rescue it. Reopened only if our own small orders there cost under 2 to 3 bps a round trip.
 - 2026-12-22 [trades between option expiries](research_journal/2026-12-22-options-term-structure.md): two calendar spreads and a diagonal (aggressive) on index funds. The mean costs of $13 to $40 a trade (SPY) exceed
@@ -83,10 +75,16 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 **Finished:**
 
+- 2026-12-22 [the champion's volatility gate on the cleaned list](research_journal/2026-12-22-volatility-gate-clean-list.md): fails at 1x over 15 start dates. The Sharpe gain is +0.09 (0.15 needed), at 10 of 15 starts (12 needed), and gone without 2021. With the gate 0.69, without 0.59, SPY 0.85.
+  The shadow is the first to go when its place is needed. Found on the way: **the champion's reference of 0.43 is outdated, on corrected data it is about 0.59.** Never compare 0.69 with 0.43.
+- 2026-12-22 [the day's losers in the last half hour](research_journal/2026-12-22-last-half-hour.md): both versions falsified, finished for good. The ten worst of the top 100 rose 1.6 bps from 15:30 to the close (5 needed) and cost 5.8; after costs -4.2 bps a day (t -4.43).
+  They beat the average large stock by 1.8 bps (t 3.10), a third of the costs. The two worst (aggressive): 0.7 before costs. 2024 lost and early 2026 gained strongly; nothing can be picked from that.
+- 2026-12-22 [insider purchases at real quotes](research_journal/2026-12-22-insider-real-costs.md): stop, the idea is closed. 3,100 events already seen, bought at the ask at 09:31 and sold at the bid before the close: 31.7 bps before costs, 28.3 of costs, 3.4 left and
+  1.1 more than SPY (17.1 needed; t 0.27, 3.49 needed). Buying at 09:35 or 09:45 loses. No main test in January.
 - 2026-12-23 [a ranking model in mid and small caps](research_journal/2026-12-23-ml-small-caps.md): falsified, eight of nine conditions failed. 31 weak daily signals combined, 20 names, on the half of the companies that isn't reserved, 2018-2026: 4.2% a year
   after costs against 9.4% for all eligible stocks and 15.2% for SPY; daily gain over the eligible stocks +0.13 bps (t 0.04). Four of ten models on shuffled labels did better before costs. No second version on these companies.
 - 2026-12-22 [can cheaper trading rescue an effect that costs destroyed?](research_journal/2026-12-22-execution-rescue.md): measured, a desk study from published results, no trials. No: few effects before costs survive a correction for about 250 rules
-  tried, and no well-measured one would be significant at a cost we can expect. Insider purchases from open to close stay open; their test is registered. Alpaca's plan page doesn't include auction orders in the commission-free plan.
+  tried, and no well-measured one would be significant at a cost we can expect. Insider purchases from open to close were the one still open; closed since by `insider-real-costs`. Alpaca's plan page doesn't include auction orders in the commission-free plan.
 - 2026-12-22 [the night before the monthly option settlement](research_journal/2026-12-22-expiry-morning.md): falsified: nothing since 2022 (-3.4 bps net a night, 53 nights), and QQQ and IWM fail too. SPY from the last close before the third Friday to that morning's
   opening auction earned +14.6 in 2003-2021, the years of the paper that found it. Whole period: Sharpe 0.55 against SPY's 0.68; the t (2.27, 2.5 needed) depends on a setting and doesn't carry the verdict.
 - 2026-12-22 [following the short trend in bitcoin and ether](research_journal/2026-12-22-crypto-trend.md): aggressive; all three rules falsified. Owning bitcoin only while above its price of four weeks earlier earned 21.8% a year more than a constant
@@ -159,7 +157,7 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
   market exposure (intercept t 0.11).
 - 2026-12-22 [company insiders buying their own stock](research_journal/2026-12-22-insider-purchases.md): 5,414 purchases of $100,000 or more in mid and
   small caps, bought at the first close after the filing, held five sessions. Falsified: +3.7 bps over similar stocks before 17.7 bps of costs (net t -0.54).
-  The rise is in the next opening price (+112 bps). Lead: open to close +27 bps over SPY before costs (t 5.88), to be tested at real quotes.
+  The rise is in the next opening price (+112 bps). Open to close +27 bps over SPY before costs (t 5.88); at real quotes almost nothing is left (`insider-real-costs`).
 - 2026-12-22 [seven index option strategies](research_journal/2026-12-22-options-strategies.md): 18 years of real end-of-day quotes on SPY, QQQ and
   IWM. All falsified: the best, a put spread sold at 45 days and closed at 21, has Sharpe 0.49 vs SPY 0.56 and adds nothing beyond SPY (t -0.42).
   The premium before costs was real in 2008-2013 (t 3.6) and is zero since. These seven failed; the second and third
@@ -207,7 +205,7 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 - 2026-12-21 [the champion on a cleaned top-100 universe](research_journal/2026-12-21-champion-clean-universe.md): its
   rules on `us_broad:large` (no duplicate renamed tickers, dead tickers settled), a correction to the reference, not a
   candidate. **Phase-averaged Sharpe 0.43 at 1x (0.68 on the old list), max drawdown -54%, SPY 0.86: the new
-  reference.** Same signal; nearly all of the gap is in windows where the parameter choice differed.
+  reference.** *(Outdated since 2026-12-23: about 0.59 on data corrected since, `volatility-gate-clean-list`.)* Same signal; nearly all of the gap is in windows where the parameter choice differed.
 - 2026-12-21 [portfolio of the weak leads](research_journal/2026-12-21-weak-lead-portfolio.md): vol-gated reversal,
   market-relative gaps, 30-minute model and index-ETF overnight at causal equal-risk weights, unlevered, from stored
   walk-forward returns (2021-11..2026-06). Falsified: Sharpe 0.16 / -0.85 at 1x / 2x vs SPY 0.76, paired t -1.57;
