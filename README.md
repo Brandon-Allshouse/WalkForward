@@ -780,6 +780,8 @@ uv run wf --help
 
 # the checks CI runs
 uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pytest
+# the tests on four workers, as in CI; on the computer that trades only while the market is closed
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 uv run pytest -n 4 --dist worksteal
 
 uv run python -m walkforward.docs_check   # part of the tests: missing studies, broken links, old trial count
 ```
@@ -788,11 +790,13 @@ Conventions:
 - **Tests:**
   - every module has a matching test file (`tests/<same path>/test_<module>.py`, enforced);
   - coverage stays at or above 90% (currently ~99%);
-  - unit tests never use the network.
+  - unit tests never use the network;
+  - CI runs them in parallel, in any order: each one needs its own folder (`tmp_path`) and no state from another;
+  - known gap: a parallel worker that crashes while it shuts down, after its last test, isn't noticed (`tests/conftest.py`).
 - **Features:** every feature needs a hand-computed test and a truncation test. Recomputing on data
   cut at any point must reproduce the same past values, which proves there's no lookahead.
 - **Real-data checks** need the local cache: `uv run pytest -m integration --no-cov`.
-- **Docker:** `make test` runs everything in Docker, the same way as CI.
+- **Docker:** `make test` runs everything in Docker, in one process. CI runs the same tests in the image with four workers.
 
 ---
 

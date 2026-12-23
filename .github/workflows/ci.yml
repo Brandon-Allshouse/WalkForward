@@ -16,6 +16,7 @@ jobs:
   hygiene:
     name: Tracked-files check
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       # Pure stdlib: runs before any dependency is installed.
@@ -24,6 +25,7 @@ jobs:
   lint:
     name: Lint and type check
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
@@ -38,6 +40,10 @@ jobs:
   test:
     name: Tests (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:  # one thread per worker: four workers already fill the runner
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -49,26 +55,56 @@ jobs:
           python-version: ${{ matrix.python }}
           enable-cache: true
       - run: uv sync --frozen
-      - run: uv run pytest --cov-report=xml
+      # Four workers, one per core of the runner; worksteal splits up the slowest file. Coverage of all workers is
+      # added up before the 90% check.
+      - run: uv run pytest -n 4 --dist worksteal --cov-report=xml
       - uses: actions/upload-artifact@v7
         if: matrix.python == '3.12'
         with:
           name: coverage-xml
           path: coverage.xml
 
-  docker:
-    name: Docker build
+  # The image is tested and built in two parallel jobs; "Docker build" (the check that branch protection
+  # requires) is green only if both succeeded.
+  docker-tests:
+    name: Docker tests
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
-      - name: Build and test (dev target)
-        run: |
-          docker buildx build --target dev --load -t walkforward:dev .
-          docker run --rm --network none walkforward:dev
+      - run: docker buildx build --target dev --load -t walkforward:dev .
+      # The whole suite in the image. Not repeated: ruff and mypy (job "Lint and type check") and the
+      # coverage threshold (both "Tests" jobs).
+      - run: >-
+          docker run --rm --network none -e OMP_NUM_THREADS=1 -e OPENBLAS_NUM_THREADS=1
+          walkforward:dev pytest -n 4 --dist worksteal --no-cov
+
+  docker-images:
+    name: Docker images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
       - name: Build prod
         run: docker buildx build --target prod --load -t walkforward:prod .
       - name: Smoke-test prod
         run: docker run --rm walkforward:prod wf config check
       - name: Build agent
         run: docker buildx build --target agent -t walkforward:agent .
+
+  docker:
+    name: Docker build
+    needs: [docker-tests, docker-images]
+    # Without always() a failure above would skip this job, and GitHub counts a skipped required check as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          TESTS: ${{ needs.docker-tests.result }}
+          IMAGES: ${{ needs.docker-images.result }}
+        run: |
+          echo "tests: $TESTS, images: $IMAGES"
+          test "$TESTS" = success && test "$IMAGES" = success

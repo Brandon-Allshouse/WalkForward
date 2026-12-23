@@ -1877,7 +1877,13 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
 - **Also closed without a run:** small cash mergers, and eight flows with a known date (backlog). For one of the flows, the vesting of stock pay, the volume was checked too: 1.2% above a normal day where companies keep shares for the tax, 6.8% where shares are sold; 20% was needed to reopen it.
 - **SPACs** are the only new idea still open. The study is written, audited and corrected (`2026-12-23-spac-trust-value`), on hold until 2027-01-01. No past quote has been fetched.
 
-## A fixed second for the intraday polls (2026-12-23): built, not merged, not deployed
+## Faster checks on GitHub (2026-12-23)
+
+- **What:** tests run on four workers, and the Docker job is split in two. "Docker build" stays a required check and is green only if both parts succeeded.
+- **Time:** the last four finished runs took 16 to 22 minutes. We expect 6 to 8; that is an estimate until the first run on GitHub.
+- **Late errors:** a parallel worker loses errors that show up only after its last test. `tests/conftest.py` makes them fail the run. Known gap: a worker that crashes while it shuts down, after its last test, stays green (more cases in that file).
+
+## A fixed second for the intraday polls (2026-12-23): merged with PR #50, not deployed yet
 
 - **Why:** the minute polls counted from the start of the runner. So the second at which orders go out changed with every restart, while the simulation always fills at the open of the next minute.
 - **Measured** on copies of `orb_probe`'s order database (bar's end to decision; most orders follow within about a second, the closing exits one after another within up to 5 s, and on 2026-12-17 a minute late):
