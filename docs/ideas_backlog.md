@@ -257,7 +257,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   - *To reopen:* daily data back to 2001 with dead tickers, or a source of borrow fees and at least 80 bps a hold before costs in a sample we haven't used.
 
 ## Data and engineering, open (audit and efficiency review of 2026-12-22)
-- **Late orders after a missed evening** (doubles fixed 2026-12-23). Left: a kept older order carries its own evening's limit and is refused (`price_collar`) once the price has moved about 2% in its favour (1% for the municipal funds); repricing it at the newer close is a design decision. Unsent orders have no age limit, except purchases of the municipal sleeve.
+- **Late orders after a missed evening:** solved 2026-12-23, not deployed yet (`docs/progress.md`, "Late orders get the newest close"). Left: if a morning and the evening after it are both missed, an exit goes out at its old limit and may not fill after a fall of more than the sleeve's offset (3% for the champion, 1% for the municipal funds). The exit at the holding limit then closes the position. Also left: splits that no close shows yet, and small ones such as 5:4 (same section, "What stays open").
 - **Missing price adjustments:** UHAL 2022-11-10 (close 513 to 52), EVHC 2016-12-02 (23 to 70) and AQB in January 2017 (closes near zero on 01-09 and 01-10) have no action or fix, so they look like huge moves.
 - **SPY's dividend of 2018-06-15** is missing from the stored actions. Adding it raises SPY's Sharpe since May 2018 by about 0.003.
 - **Special dividends before 2020:** those of US companies aren't marked as special in our corporate actions (Costco's of 2017-05-08 is stored as an ordinary one).

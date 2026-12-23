@@ -396,6 +396,207 @@ def test_unsent_orders_survive_an_evening_without_a_decision(daily, monkeypatch)
     runner.close()
 
 
+def late(runner: SleeveRunner) -> dict[str, tuple[float | None, float]]:
+    """Limit and reference price of the unsent orders."""
+    orders = [o for o in runner.oms.orders(open_only=True) if o.state is OrderState.NEW]
+    return {o.symbol: (o.limit_price, o.decision_price) for o in orders}
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_a_late_order_gets_the_limit_of_the_newest_close(daily, monkeypatch, restart: bool) -> None:  # type: ignore[no-untyped-def]
+    """Decided on session 3, the morning after is missed. AAA rises 48 -> 50 before its sale and BBB falls
+    82 -> 80 before its purchase: at the old limits (46.56 and 84.46) the price collar of 5% refused both."""
+    orders: Decision = [Order("AAA", Side.SELL, 212), Order("BBB", Side.BUY, 5)]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: orders})
+    assert evening(runner, clock, broker, 3) == 2
+    assert late(runner) == {"AAA": (46.56, 48), "BBB": (84.46, 82)}
+    ids = {o.client_order_id for o in runner.oms.orders(open_only=True)}
+    assert evening(runner, clock, broker, 4) == 0
+    assert late(runner) == {"AAA": (48.5, 50), "BBB": (82.4, 80)}
+    # the same orders with their ids; `order_changes` and the scheduler go by an order's session
+    assert {o.client_order_id for o in runner.oms.orders(open_only=True)} == ids
+    assert waiting(runner) == [("AAA", Side.SELL, 212, SESSIONS[3]), ("BBB", Side.BUY, 5, SESSIONS[3])]
+    if restart:  # the new price is stored, not only remembered
+        runner.close()
+        runner = daily[0]()
+        at(clock, broker, utc(SESSIONS[5], 9, 0))
+        assert runner.startup()
+    assert morning(runner, clock, broker, 5) == 2
+    assert broker.quantities == {"CCC": 495, "BBB": 5}
+    assert not runner.oms.events("veto")
+    assert len(runner.oms.events("repriced")) == 2
+    runner.close()
+
+
+def test_an_order_in_time_keeps_its_limit(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: [Order("AAA", Side.SELL, 212)]})
+    evening(runner, clock, broker, 3)
+    evening(runner, clock, broker, 3)  # repeated by hand
+    assert morning(runner, clock, broker, 4) == 1
+    assert not runner.oms.events("repriced")
+    assert not runner.oms.events("too_late")
+    runner.close()
+
+
+def test_a_purchase_goes_out_one_session_late_at_most_and_an_exit_always(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    orders: Decision = [Order("AAA", Side.SELL, 212), Order("BBB", Side.BUY, 5)]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: orders})
+    for i in (3, 4, 5):  # two mornings are missed
+        evening(runner, clock, broker, i)
+    assert waiting(runner) == [("AAA", Side.SELL, 212, SESSIONS[3])]
+    assert late(runner)["AAA"] == (49.47, 51)
+    assert [d["symbol"] for _, _, d in runner.oms.events("too_late")] == ["BBB"]
+    assert "buy 5 BBB" in alerts(runner)
+    assert morning(runner, clock, broker, 6) == 1
+    assert broker.quantities == {"CCC": 495}
+    runner.close()
+
+
+def test_without_the_evening_only_exits_go_out(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """A morning and the evening after it are missed: nobody knows a newer close than the orders' own."""
+    orders: Decision = [Order("AAA", Side.SELL, 212), Order("BBB", Side.BUY, 5)]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: orders})
+    evening(runner, clock, broker, 3)
+    assert morning(runner, clock, broker, 5) == 1
+    assert broker.quantities == {"CCC": 495}
+    assert [d["symbol"] for _, _, d in runner.oms.events("too_late")] == ["BBB"]
+    assert "buy 5 BBB" in alerts(runner)
+    runner.close()
+
+
+def renewed_closes(runner: SleeveRunner, monkeypatch, i: int, factor: float) -> None:  # type: ignore[no-untyped-def]
+    """AAA and BBB trade at `factor` times their price from session `i` on. The shares held stay the same."""
+    for symbol in ("AAA", "BBB"):
+        old = CLOSES[symbol]
+        monkeypatch.setitem(CLOSES, symbol, [*old[:i], *(v * factor for v in old[i:])])
+    assert isinstance(runner.data, FakeData)
+    runner.data.bars = daily_frame(CLOSES, SESSIONS)
+
+
+def without_bars(runner: SleeveRunner, i: int, *symbols: str) -> None:
+    assert isinstance(runner.data, FakeData)
+    bars = runner.data.bars
+    days = pd.DatetimeIndex(bars.index.get_level_values("timestamp")).tz_convert("America/New_York").date
+    gone = (days == SESSIONS[i]) & bars.index.get_level_values("symbol").isin(symbols)
+    runner.data.bars = bars[~gone]
+
+
+def held_exits(runner: SleeveRunner) -> list[str]:
+    rows = [json.loads(line) for line in alerts(runner).splitlines()]
+    return [r["body"] for r in rows if r["level"] == "critical" and "late exit not repriced" in r["title"]]
+
+
+def restarted(runner: SleeveRunner, daily, i: int) -> SleeveRunner:  # type: ignore[no-untyped-def]
+    make, clock, broker, _ = daily
+    runner.close()
+    again: SleeveRunner = make()
+    at(clock, broker, utc(SESSIONS[i], 9, 0))
+    assert again.startup()
+    return again
+
+
+@pytest.mark.parametrize("restart", [False, True])
+@pytest.mark.parametrize("factor", [0.5, 2.0, 10.0])  # split 2:1, reverse splits 1:2 and 1:10
+def test_no_late_exit_is_sent_after_a_split_the_close_shows(  # type: ignore[no-untyped-def]
+    daily, monkeypatch, factor: float, restart: bool
+) -> None:
+    """The morning is missed, the split comes with the next session, and the broker still shows the old number
+    of shares: at a new limit the exit of 212 AAA would sell ten times the position after a 1:10."""
+    orders: Decision = [Order("AAA", Side.SELL, 212), Order("BBB", Side.BUY, 5)]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: orders})
+    evening(runner, clock, broker, 3)
+    renewed_closes(runner, monkeypatch, 4, factor)
+    evening(runner, clock, broker, 4)
+    assert late(runner) == {"AAA": (46.56, 48)}
+    assert not runner.oms.events("repriced")
+    assert [d["symbol"] for _, _, d in runner.oms.events("too_late")] == ["BBB"]
+    assert "buy 5 BBB" in alerts(runner)
+    [body] = held_exits(runner)
+    assert f"sell 212 AAA (close 48 -> {50 * factor:g})" in body
+    if restart:
+        runner = restarted(runner, daily, 5)
+    assert morning(runner, clock, broker, 5) == 0
+    assert broker.quantities == {"AAA": 212, "CCC": 495}
+    assert [d["rule"] for _, _, d in runner.oms.events("veto")] == ["price_collar"]
+    runner.close()
+
+
+def test_without_a_bar_tonight_no_order_gets_a_new_limit(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """`step.prices` then holds an older close, which would look like an unchanged price."""
+    orders: Decision = [Order("AAA", Side.SELL, 212), Order("BBB", Side.BUY, 5)]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: orders})
+    evening(runner, clock, broker, 3)
+    without_bars(runner, 4, "AAA", "BBB")
+    evening(runner, clock, broker, 4)
+    assert late(runner) == {"AAA": (46.56, 48)}
+    assert [d["symbol"] for _, _, d in runner.oms.events("too_late")] == ["BBB"]
+    [body] = held_exits(runner)
+    assert "sell 212 AAA (no price tonight)" in body
+    assert morning(runner, clock, broker, 5) == 1  # the exit still goes out
+    assert broker.quantities == {"CCC": 495}
+    runner.close()
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_the_newest_known_close_guards_an_exit_after_a_restart(daily, monkeypatch, restart: bool) -> None:  # type: ignore[no-untyped-def]
+    """A 1:10 on session 4 and no bar on session 5: session 4's close still counts."""
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: [Order("AAA", Side.SELL, 212)]})
+    evening(runner, clock, broker, 3)
+    renewed_closes(runner, monkeypatch, 4, 10.0)
+    without_bars(runner, 5, "AAA")
+    evening(runner, clock, broker, 4)
+    evening(runner, clock, broker, 5)
+    if restart:
+        runner = restarted(runner, daily, 6)
+    assert morning(runner, clock, broker, 6) == 0
+    assert broker.quantities == {"AAA": 212, "CCC": 495}
+    runner.close()
+
+
+def test_an_older_evenings_close_does_not_judge_a_newer_order(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Left by a `flatten` in the session after the evening, 20% lower: its own price is the newer one."""
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: [Order("AAA", Side.SELL, 212)]})
+    evening(runner, clock, broker, 3)
+    evening(runner, clock, broker, 4)
+    runner.oms.create(
+        OrderIntent(
+            SESSIONS[5], utc(SESSIONS[5], 10), "AAA", Side.SELL, 212, LiveOrderKind.LIMIT, LiveTif.DAY, 40.0,
+            limit_price=38.8,
+        )
+    )  # fmt: skip
+    runner = restarted(runner, daily, 6)
+    assert morning(runner, clock, broker, 6) == 1
+    assert broker.quantities == {"CCC": 495}
+    runner.close()
+
+
+@pytest.mark.parametrize("factor", [1.0, 10.0])
+def test_an_order_already_sent_is_left_alone_in_the_evening(daily, monkeypatch, factor: float) -> None:  # type: ignore[no-untyped-def]
+    """The fill check was missed, so the orders still work at the broker."""
+    orders: Decision = [Order("AAA", Side.SELL, 212), Order("BBB", Side.BUY, 5)]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: orders})
+    evening(runner, clock, broker, 3)
+    at(clock, broker, utc(SESSIONS[4], 9, 20))
+    assert runner.submit_pending() == 2
+    renewed_closes(runner, monkeypatch, 4, factor)
+    evening(runner, clock, broker, 4)
+    working = {o.symbol: (o.limit_price, o.state) for o in runner.oms.orders(open_only=True)}
+    assert working == {"AAA": (46.56, OrderState.ACCEPTED), "BBB": (84.46, OrderState.ACCEPTED)}
+    assert not runner.oms.events("repriced")
+    assert not runner.oms.events("too_late")
+    assert held_exits(runner) == []
+    runner.close()
+
+
+def test_a_strategys_own_limit_is_not_moved(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    own = Order("AAA", Side.SELL, 212, OrderType.LIMIT, limit_price=49.0)
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: [own]})
+    evening(runner, clock, broker, 3)
+    evening(runner, clock, broker, 4)
+    assert late(runner) == {"AAA": (49.0, 48)}
+    runner.close()
+
+
 @pytest.mark.parametrize("shorting", [False, True])
 def test_doubled_orders_already_stored_are_sent_once(daily, monkeypatch, shorting: bool) -> None:  # type: ignore[no-untyped-def]
     """Left by an older version or a stop in the middle of a decision. Where shorting is allowed, the risk

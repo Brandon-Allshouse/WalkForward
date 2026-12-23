@@ -191,6 +191,10 @@ def test_paper_config_validates_sleeves() -> None:
     for second in (5, 31):  # 5: the newest bar would not count as complete yet and wait for the next poll
         with pytest.raises(ValueError, match="poll_second"):
             PaperConfig.model_validate({"poll_second": second})
+    assert (cfg.late_price_low, cfg.late_price_high) == (0.75, 1.33)
+    for band in ({"late_price_low": 1.0}, {"late_price_low": 0.0}, {"late_price_high": 1.0}):
+        with pytest.raises(ValueError, match="late_price"):
+            PaperConfig.model_validate(band)
     shadow = {"name": "a", "strategy_config": "x.yaml", "feed": "iex", "start": date(2026, 12, 17)}
     with pytest.raises(ValueError, match="unique"):
         PaperConfig.model_validate({"sleeves": [sleeve], "shadows": [shadow]})

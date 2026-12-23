@@ -206,6 +206,8 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
   warmup_time: "09:00"     # intraday sleeves load their warm-up history (minutes; blocks other jobs)
   submit_time: "09:20"     # daily sleeves send their orders for the open (Alpaca accepts opg until 09:28)
   fill_check_time: "09:45"
+  late_price_low: 0.75     # a late order gets a new limit only if the new close is 0.75 to 1.33 times the old
+  late_price_high: 1.33    # one; beyond that it may be a split, and its number of shares would be wrong
   eod_time: "16:30"        # reconciliation, shadow comparison, parity check, daily summary
   reconcile_minutes: 15
   poll_second: 8           # intraday loop: second of every minute at which the newest IEX bars are fetched. They

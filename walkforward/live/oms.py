@@ -34,7 +34,7 @@ import logging
 import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -150,7 +150,7 @@ class OrderIntent:
     quantity: float
     kind: LiveOrderKind
     tif: LiveTif
-    decision_price: float  # last price seen when the decision was made
+    decision_price: float  # last price seen when the decision was made (or `OrderManager.reprice` ran)
     limit_price: float | None = None
     stop_price: float | None = None
     reason: str = "strategy"
@@ -443,6 +443,25 @@ class OrderManager:
         order = self.get(cid)
         assert order is not None
         return order
+
+    def reprice(self, cid: str, limit_price: float, price: float) -> StoredOrder:
+        """A new limit for an order that has not been sent, and the last price it comes from (from now on its
+        `decision_price`, which collar and slippage refer to). An order already sent stays as it is."""
+        with self._tx() as db:  # read inside the transaction: another process may be sending
+            order = self._require(cid)
+            if order.state is not S.NEW:
+                return order
+            replace(order.request(), limit_price=limit_price)  # validates
+            db.execute(
+                "UPDATE orders SET limit_price = ?, decision_price = ?, updated_at = ? "
+                "WHERE client_order_id = ?",
+                (limit_price, price, self._ts(), cid),
+            )
+        self.log_event(
+            "repriced", client_order_id=cid, symbol=order.symbol, limit=limit_price, price=price,
+            old_limit=order.limit_price, old_price=order.decision_price,
+        )  # fmt: skip
+        return self._require(cid)
 
     def send(self, cid: str) -> StoredOrder:
         """Send a `new` (or unresolved `submitted`) order. Never double-submits."""

@@ -52,7 +52,7 @@ from walkforward.live.driver import (
     AccountView,
     Step,
     StrategyDriver,
-    round_price,
+    market_limit,
     strategy_version,
     to_intent,
 )
@@ -81,6 +81,7 @@ MISSING_BARS_LISTED = 10  # symbols named in that warning
 
 HALT_KEY = "halted"
 LAST_TICK_KEY = "last_tick"
+EVENING_CLOSES_KEY = "evening_closes"  # a daily sleeve's newest closes of the stocks with unsent orders
 EQUITY_START_KEY = "equity_start"  # first equity on record: the sleeve's forward P&L baseline
 
 
@@ -545,6 +546,8 @@ class SleeveRunner:
         steps = []
         for step in driver.steps(bars, after, self.account_view, hide_own=not self.intraday):
             self._prices.update(step.prices)
+            if not self.intraday:
+                self._save_closes(step, now)
             # Which comes first, state or orders, and why: see `StrategyDriver.steps`.
             if self.intraday:
                 driver.save_state(step.timestamp)
@@ -596,6 +599,7 @@ class SleeveRunner:
         if not self.intraday:
             self._drop_earlier_try(decided_at, {o.client_order_id for o in out}, resized)
             self._keep_newest()
+            self._renew_unsent(step, decided_at)
         return out
 
     def _drop_earlier_try(self, decided_at: datetime, issued: set[str], resized: list[str]) -> None:
@@ -628,6 +632,85 @@ class SleeveRunner:
                 self.oms.cancel(o.client_order_id)
                 self.oms.log_event("replaced", client_order_id=o.client_order_id, symbol=o.symbol)
 
+    def _save_closes(self, step: Step, now: datetime) -> None:
+        """For `_load_closes`. Before anything is repriced, so a stop in between can't lose them."""
+        unsent = {o.symbol for o in self.oms.orders(open_only=True) if o.state is OrderState.NEW}
+        closes = {s: step.prices[s] for s in sorted(unsent) if s in step.prices}
+        self.oms.set_value(EVENING_CLOSES_KEY, json.dumps({"at": now.isoformat(), "closes": closes}))
+
+    def _load_closes(self, orders: list[StoredOrder]) -> None:
+        """After a restart: the newest close known for each unsent order. The price collar then refuses an old
+        limit after a split, as without the restart; the order's own close would be compared with itself.
+        For an order stored after that evening, its own price is the newer one."""
+        saved = self.oms.get_value(EVENING_CLOSES_KEY)
+        evening = json.loads(saved) if saved else {"closes": {}}
+        for o in orders:
+            close = evening["closes"].get(o.symbol)
+            if close is None or o.decision_time > datetime.fromisoformat(evening["at"]):
+                close = o.decision_price
+            self._prices.setdefault(o.symbol, close)
+
+    def _doubtful(self, order: StoredOrder, step: Step) -> bool:
+        """No bar tonight (`step.prices` then holds an older close), or a close so far from the order's that a
+        split may have changed the number of shares."""
+        if order.symbol not in step.snapshot.index:
+            return True
+        low, high = self.paper.late_price_low, self.paper.late_price_high
+        return not low * order.decision_price <= step.prices[order.symbol] <= high * order.decision_price
+
+    def _renew_unsent(self, step: Step, decided_at: datetime) -> None:
+        """After an evening's decision: orders that a missed morning left unsent get a limit from tonight's
+        close, by the rule for new ones. At the old limit the price collar would refuse them once the price
+        has moved in their favour. Size and decision stay. A purchase more than one session late is
+        cancelled, one of the sleeve with a holding exception is left to `_too_late`; an exit always stays.
+        A limit that the strategy chose itself is not moved.
+
+        If the price is `_doubtful`, the size may be wrong: a purchase is cancelled, and an exit keeps its old
+        limit, which the price collar refuses after a split. A person is told."""
+        dropped: list[StoredOrder] = []
+        held: list[StoredOrder] = []
+        for o in self.oms.orders(open_only=True):
+            if o.state is not OrderState.NEW or o.decision_time == decided_at:
+                continue
+            if o.session < step.session and self._increases(o):
+                if self.cfg.holding_exception is not None:
+                    continue
+                if o.tif is not LiveTif.GTC and o.session < self.calendar.previous_session(step.session):
+                    dropped.append(o)
+                    continue
+            if self._doubtful(o, step):
+                (dropped if self._increases(o) else held).append(o)
+                continue
+            price = step.prices[o.symbol]
+            own_limit = o.limit_price != market_limit(o.decision_price, o.side, self.cfg)
+            if price != o.decision_price and not own_limit:
+                self.oms.reprice(o.client_order_id, market_limit(price, o.side, self.cfg), price)
+        self._drop_late(dropped)
+        self._name_held(held, step)
+
+    def _name_held(self, orders: list[StoredOrder], step: Step) -> None:
+        if not orders:
+            return
+        texts = []
+        for o in orders:
+            close = f"close {o.decision_price:g} -> {step.prices.get(o.symbol, math.nan):g}"
+            there = o.symbol in step.snapshot.index
+            texts.append(f"{o.side} {o.quantity:g} {o.symbol} ({close if there else 'no price tonight'})")
+            self.oms.log_event("late_exit_held", client_order_id=o.client_order_id, symbol=o.symbol)
+        self.alerter.critical(
+            f"{self.cfg.name}: late exit not repriced",
+            f"{'; '.join(texts)}. Possibly a split, or the price is missing. The order keeps its old limit "
+            "and number of shares. Before 09:20 ET: look for a split and compare the shares on Alpaca's "
+            "website. See the runbook, 'late exit not repriced'.",
+        )
+
+    def _drop_late(self, orders: list[StoredOrder]) -> None:
+        for o in orders:
+            self.oms.cancel(o.client_order_id)
+            self.oms.log_event("too_late", client_order_id=o.client_order_id, symbol=o.symbol)
+        if orders:
+            self.alerter.warn(f"{self.cfg.name}: late orders dropped", listing(orders))
+
     def _decided_at(self, cid: str) -> datetime | None:
         order = self.oms.get(cid)
         return None if order is None else order.decision_time
@@ -652,7 +735,7 @@ class SleeveRunner:
                 if found is not None:
                     self.oms.apply(found)
 
-    def _increases(self, order: Order) -> bool:
+    def _increases(self, order: Order | StoredOrder) -> bool:
         held = sum(p.quantity for s, p in self.broker.positions().items() if s == order.symbol)
         return abs(held + order.side.sign * order.quantity) > abs(held)
 
@@ -737,25 +820,28 @@ class SleeveRunner:
             return 0
         self._keep_newest()  # an evening stopped halfway may have left orders of two decisions
         sent = 0
-        for order in self.oms.orders(open_only=True):
-            if order.state is OrderState.NEW:
-                if self._too_late(order, now):
-                    self.oms.cancel(order.client_order_id)
-                    self.oms.log_event("too_late", client_order_id=order.client_order_id, symbol=order.symbol)
-                    continue
-                self._prices.setdefault(order.symbol, order.decision_price)
-                result = self._send(order)
-                if result is not None and result.state is not OrderState.REJECTED:
-                    sent += 1
+        self._drop_late([o for o in self.oms.orders(open_only=True) if self._too_late(o, now)])
+        unsent = [o for o in self.oms.orders(open_only=True) if o.state is OrderState.NEW]
+        self._load_closes(unsent)
+        for order in unsent:
+            result = self._send(order)
+            if result is not None and result.state is not OrderState.REJECTED:
+                sent += 1
         return sent
 
     def _too_late(self, order: StoredOrder, now: datetime) -> bool:
-        """The sleeve with a holding exception buys only at the open right after the decision: a purchase
-        left unsent by an outage is dropped, and the next close decides whether it is still in time."""
-        if self.cfg.holding_exception is None or order.side is not Side.BUY:
+        """An unsent purchase from before the last session goes out only if the last evening's decision ran:
+        then it has that close's price (`_renew_unsent`). Without it nobody knows a newer price. Exits always
+        go out. The sleeve with a holding exception buys only at the open right after the decision; its next
+        close decides whether a purchase is still in time."""
+        last = self.calendar.previous_session(now.astimezone(ZoneInfo(self.paper.timezone)).date())
+        if order.state is not OrderState.NEW or order.session >= last or order.tif is LiveTif.GTC:
             return False
-        today = now.astimezone(ZoneInfo(self.paper.timezone)).date()
-        return order.session != self.calendar.previous_session(today)
+        if self.cfg.holding_exception is None:
+            tick = self._latest_bar()
+            if tick is not None and tick.tz_convert(self.paper.timezone).date() >= last:
+                return False
+        return self._increases(order)
 
     def check_fills(self) -> None:
         """After the open: what didn't fill at the open is cancelled (the backtest fills at the next open
@@ -939,7 +1025,7 @@ class SleeveRunner:
             LiveOrderKind.LIMIT,
             LiveTif.DAY,
             price,
-            round_price(price * (1 + side.sign * self.cfg.limit_offset_bps * 1e-4), side),
+            market_limit(price, side, self.cfg),
             reason=reason.value,
         )
         return self.oms.create(intent)
