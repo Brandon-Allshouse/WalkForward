@@ -88,6 +88,25 @@ pass. The odd rows stayed in, and the ranking price wasn't checked at all, altho
 
 **What it can't see:** a wrong company whose price happens to be close to the right one. `study` refuses a panel built before this check. The files of `fetch` are unchanged.
 
+## Coverage (2026-12-23, 03:02 ET, printed by `build`; no return computed)
+
+| Year | Sessions | Member-days | Without a recent corporate action | With a ranking price | Buyable | Of these, in the first minute |
+|---|---|---|---|---|---|---|
+| 2016 | 170 | 17,000 | 16,581 | 16,528 | 16,528 | 16,491 |
+| 2017 | 251 | 25,100 | 24,493 | 24,449 | 24,449 | 24,381 |
+| 2018 | 251 | 25,100 | 24,513 | 24,455 | 24,455 | 24,393 |
+| 2019 | 252 | 25,200 | 24,627 | 24,558 | 24,557 | 24,490 |
+| 2020 | 253 | 25,300 | 24,788 | 24,764 | 24,764 | 24,703 |
+| 2021 | 252 | 25,200 | 24,781 | 24,721 | 24,720 | 24,603 |
+| 2022 | 251 | 25,100 | 24,527 | 24,513 | 24,497 | 24,426 |
+| 2023 | 250 | 25,000 | 24,435 | 24,422 | 24,417 | 24,227 |
+| 2024 | 252 | 25,200 | 24,612 | 24,612 | 24,596 | 24,308 |
+| 2025 | 250 | 25,000 | 24,480 | 24,472 | 24,442 | 24,272 |
+| 2026 | 116 | 11,600 | 11,340 | 11,340 | 11,340 | 11,338 |
+| **All** | 2,548 | 254,800 | 249,177 | 248,834 | 248,765 | 247,632 |
+
+All 2,548 sessions are there. No price lies outside the day's range (odd prices: 0), and no ranked row lacks a daily range to check it against. Script and rules are as committed in b9b195e; a code review the same night found nothing to change in them.
+
 ## Commands (main checkout as working directory)
 
 ```

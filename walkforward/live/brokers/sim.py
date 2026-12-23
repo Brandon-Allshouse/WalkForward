@@ -64,6 +64,7 @@ class _Order:
             filled_avg_price=self.notional / self.filled if self.filled > EPS else None,
             limit_price=r.limit_price,
             submitted_at=self.submitted_at,
+            detail="pending_cancel" if self.cancel_polls > 0 else "",
         )
 
 

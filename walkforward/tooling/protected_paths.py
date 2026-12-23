@@ -22,6 +22,7 @@ PROTECTED: tuple[str, ...] = (
     "walkforward/engine/",
     "walkforward/research/metrics.py",
     "walkforward/research/deflated_sharpe.py",
+    "walkforward/research/holding.py",
     "walkforward/research/evaluator.py",
     # How experiments are judged and counted: robustness verdicts, the trial registry, the
     # research/holdout cutoff and the runner that ties them together (milestone 3).
@@ -31,6 +32,9 @@ PROTECTED: tuple[str, ...] = (
     "walkforward/research/runner.py",
     "walkforward/research/cli.py",  # who may register a main test, and that its entry is committed
     "walkforward/reports/",
+    # The model shadows' forward record and how its ranking is computed.
+    "walkforward/models/forward.py",
+    "walkforward/models/train.py",
     # What trading costs (milestone 6): results are judged at these costs.
     "walkforward/costs/",
     "configs/costs/",
@@ -44,6 +48,8 @@ PROTECTED: tuple[str, ...] = (
     "walkforward/data/close_fixes.py",
     "configs/daily_close_fixes.csv",
     "walkforward/live/",
+    # Backups: they read everything, hold the password and delete old archives.
+    "walkforward/backup/",
     # The agent's own launcher and guardrails, and these checks.
     "walkforward/agent/",
     "walkforward/tooling/",
@@ -51,6 +57,7 @@ PROTECTED: tuple[str, ...] = (
     "tests/engine/",
     "tests/research/test_metrics.py",
     "tests/research/test_deflated_sharpe.py",
+    "tests/research/test_holding.py",
     "tests/research/test_evaluator.py",
     "tests/research/test_robustness.py",
     "tests/research/test_registry.py",
@@ -58,12 +65,15 @@ PROTECTED: tuple[str, ...] = (
     "tests/research/test_runner.py",
     "tests/research/test_cli.py",
     "tests/reports/",
+    "tests/models/test_forward.py",
+    "tests/models/test_train.py",
     "tests/costs/",
     "tests/test_config.py",
     "tests/data/test_endings.py",
     "tests/data/test_reserve.py",
     "tests/data/test_close_fixes.py",
     "tests/live/",
+    "tests/backup/",
     "tests/agent/",
     "tests/tooling/",
     # Secrets, live approval and live configs/limits.

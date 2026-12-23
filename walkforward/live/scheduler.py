@@ -10,7 +10,8 @@ New York time, every job checking the trading calendar itself (holidays, half-da
     every poll     (60 s)   intraday sleeves trade; daily sleeves reconcile every few minutes
     eod_time       (16:30)  reconcile, shadows, paper-vs-simulated tracking, parity, daily summary;
                             on a month's last session also the stock universe for the next month
-    every 30 s              heartbeat file (Docker healthcheck)
+    backup.check_time (20:30)  every day, if backups are switched on: is the newest good one recent?
+    every 30 s              heartbeat file (Docker healthcheck); during a job after its steps (`JobBeat`)
 
 A job that raises is caught and alerted, one sleeve at a time: the other sleeves still get their turn, and the
 scheduler keeps running. One worker runs every job, so a job can come up late: until when it may still start
@@ -39,6 +40,7 @@ import pandas as pd
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
+from walkforward.backup.state import switched_on, too_old
 from walkforward.config import (
     ModelShadowConfig,
     RunConfig,
@@ -76,7 +78,7 @@ from walkforward.live.shadow import (
 from walkforward.models.forward import ForwardModel
 from walkforward.monitoring.alerts import Alerter
 from walkforward.monitoring.digest import WeeklyDigest
-from walkforward.monitoring.heartbeat import write_heartbeat
+from walkforward.monitoring.heartbeat import JobBeat, write_heartbeat
 from walkforward.monitoring.review import DailyReview
 from walkforward.research.registry import Registry
 from walkforward.secrets import Secrets
@@ -89,6 +91,7 @@ BrokerFactory = Callable[[str, str], Broker]
 # opening auction. The evening jobs work on "today", so they must be done well before midnight.
 LAST_START = {"submit": time(9, 27), "decide": time(20, 0), "eod": time(20, 0), "review": time(20, 0)}
 DIGEST_GRACE_SECONDS = 3600  # Saturday morning, nothing depends on the minute
+BACKUP_CHECK_GRACE_SECONDS = 10_800  # the evening, and still the same day
 MISSED = {
     "decide": "No new orders for the next open. From 16:30 to 20:00 the same day it can be done by hand: "
     "`docker compose run --rm cli paper decide`.",
@@ -121,10 +124,13 @@ class PaperService:
     ) -> None:
         check_paper_environment(os.environ if environ is None else environ, root)
         self.system = system
+        self.backups = switched_on(secrets)
         self.paper = system.paper
         self.ctx = ctx
         self.alerter = alerter
         self.now = now
+        self.progress = JobBeat(self.heartbeat)  # during a job, when the scheduled beat can't run
+        ctx.on_progress(self.progress)
         self.calendar = ctx.calendar
         self.tz = ZoneInfo(self.paper.timezone)
         if data is None:
@@ -290,13 +296,20 @@ class PaperService:
         (or, for the polls, outside its hours) the jobs do nothing anyway."""
         if job == "heartbeat":
             return False
-        if job == "digest":
+        if job in ("digest", "backup_check"):
             return True
         day = due.astimezone(self.tz).date()
         if not self.calendar.is_session(day):
             return False
         open_, close = self.calendar.open_close(day)
         return job != "intraday" or bool(open_ <= pd.Timestamp(due) < close)
+
+    def backup_check(self) -> None:
+        """Is the newest good backup recent? The retrainer makes them; a service that is down can't say so."""
+        if problem := too_old(self.system, self.now()):
+            self.alerter.critical(
+                "no recent backup", f'{problem}. See docs/runbook.md, "No recent backup, or a backup failed".'
+            )
 
     def decide(self) -> None:
         if self.is_session():
@@ -364,7 +377,8 @@ class PaperService:
     def _model_shadow(self, cfg: ModelShadowConfig, session: date) -> str:
         if cfg.start > session:
             return f"{cfg.name} (model shadow): starts {cfg.start}"
-        forward = ForwardModel(self.ctx, self.system, cfg)
+        warn = partial(self.alerter.warn, f"{cfg.name}: record of the predictions")
+        forward = ForwardModel(self.ctx, self.system, cfg, warn=warn, now=self.now)
         forward.refresh(session)
         forward.update(session)
         summary = forward.summary()
@@ -624,7 +638,7 @@ class PaperService:
         return "universe refreshed"
 
     def _safe(self, fn: Callable[[], str], what: str) -> str:
-        self.heartbeat()  # the evening reports take longer than the heartbeat may be old
+        self.progress()  # the evening reports take longer than the heartbeat may be old
         started = clock.perf_counter()
         try:
             return fn()
@@ -683,7 +697,8 @@ def guarded(service: PaperService, name: str, fn: Callable[[], object]) -> Calla
             faulthandler.dump_traceback_later(seconds + p.stall_fallback_seconds, file=fallback)
             timer.start()
             try:
-                fn()
+                with service.progress.job(seconds):
+                    fn()
             except Exception as exc:  # a job must never take the scheduler down
                 tb = traceback.format_exc(limit=5)
                 service.alerter.critical(
@@ -725,6 +740,11 @@ def build_scheduler(service: PaperService) -> ServiceScheduler:
         ("intraday", service.intraday, IntervalTrigger(seconds=p.poll_seconds, timezone=tz)),
         ("heartbeat", service.heartbeat, IntervalTrigger(seconds=30, timezone=tz)),
     ]
+    if service.backups:
+        check = service.system.backup.check_time
+        daily = CronTrigger(hour=check.hour, minute=check.minute, timezone=tz)
+        jobs.append(("backup_check", service.backup_check, daily))
+        grace["backup_check"] = BACKUP_CHECK_GRACE_SECONDS
     for name, fn, trigger in jobs:
         sched.add(
             name,

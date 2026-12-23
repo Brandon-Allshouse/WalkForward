@@ -109,10 +109,10 @@ def without_exposure(gain: np.ndarray, *factors: np.ndarray) -> np.ndarray:
     return without_rounding(rest, gain)
 
 
-def without_rounding(rest: np.ndarray, of: np.ndarray) -> np.ndarray:
-    """`rest`, or zeros if it hardly varies next to the series `of` it was computed from: a difference of two
-    equal series is rounding noise, whose t means nothing."""
-    return np.zeros(len(rest)) if rest.std() <= ROUNDING * of.std() else rest
+def without_rounding(rest: np.ndarray, of: np.ndarray, share: float = ROUNDING) -> np.ndarray:
+    """`rest`, or zeros if it hardly varies (at most `share`) next to the series `of` it was computed from: a
+    difference of two equal series is rounding noise, whose t means nothing."""
+    return np.zeros(len(rest)) if rest.std() <= share * of.std() else rest
 
 
 def probabilistic_sharpe(

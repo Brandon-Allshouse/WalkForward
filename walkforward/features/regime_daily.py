@@ -61,11 +61,13 @@ def trailing_rank(x: pd.Series, window: int) -> pd.Series:
     1.0: the highest of the window. NaN until `window` finite values exist.
     """
 
-    def rank(a: np.ndarray) -> float:
-        return float(np.mean(a <= a[-1]))
-
-    out: pd.Series = x.rolling(window, min_periods=window).apply(rank, raw=True)
-    return out
+    values = x.to_numpy(dtype=float)
+    out = np.full(len(values), np.nan)
+    if len(values) >= window:
+        windows = np.lib.stride_tricks.sliding_window_view(values, window)
+        share = (windows <= windows[:, -1:]).mean(axis=1)
+        out[window - 1 :] = np.where(np.isfinite(windows).all(axis=1), share, np.nan)
+    return pd.Series(out, index=x.index, name=x.name)
 
 
 def trailing_median(x: pd.Series, window: int) -> pd.Series:

@@ -26,7 +26,6 @@ class Secrets(BaseModel):
 
     alpaca_api_key: SecretStr | None = None
     alpaca_secret_key: SecretStr | None = None
-    fred_api_key: SecretStr | None = None
     sec_user_agent: SecretStr | None = None
     alpaca_intraday_api_key: SecretStr | None = None  # second paper account (intraday sleeve)
     alpaca_intraday_secret_key: SecretStr | None = None
@@ -37,6 +36,8 @@ class Secrets(BaseModel):
     discord_webhook_url: SecretStr | None = None
     telegram_bot_token: SecretStr | None = None
     telegram_chat_id: SecretStr | None = None
+    backup_dir: SecretStr | None = None  # the host's folder; the containers see it at backup.mount
+    backup_password: SecretStr | None = None
 
     def require(self, field: str) -> str:
         """Return the plain value of `field`, or raise naming the variable to set."""

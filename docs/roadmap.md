@@ -8,11 +8,11 @@ Every idea runs under the same rules (SPEC §2): hypothesis and falsification ru
 costs, no holdout, every run in the registry, a journal entry even when it fails.
 
 **Not provable so far:** for 22 studies of 2026-12-22, both passes below included, the first trial was logged 3 to 107 seconds after the time stated for the written rules, and no entry was in git before its results.
-That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; the six studies under "Waiting" are (three in commit 70a1014, `2026-12-22-last-half-hour` with a dated amendment in b9b195e; `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` in b9b195e; `2026-12-23-ml-small-caps` in the commit that adds it), and `2026-12-22-expiry-morning` was (43114ff).
+That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; the studies under "Waiting" are (`2026-12-23-insider-forward` in 210cee8 and b428393, `2026-12-23-model-shadows-reading` in 39be4ef, c866a58 and 41882a8, before its first counted day; three in commit 70a1014, `2026-12-22-last-half-hour` with a dated amendment in b9b195e; `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` in b9b195e), and so were `2026-12-22-expiry-morning` (43114ff) and `2026-12-23-ml-small-caps` (1689f20).
 
-**Count (2026-12-22): 70 finished studies**, 64 of them ideas put to a test and 6 measurements or corrections (marked "measured" below).
+**Count (2026-12-23): 71 finished studies**, 65 of them ideas put to a test and 6 measurements or corrections (marked "measured" below).
 *Definition:* one file in `docs/research_journal/` is one study, however many rules it holds, and it is finished once its results are
-written, so it is no longer under "Waiting" in the journal. One more study was shelved before any run (`2026-12-22-options-term-structure`) and is not counted. The 11 feature-family ablations are not included.
+written, so it is no longer under "Waiting" in the journal. Two more studies were shelved before any run (`2026-12-22-options-term-structure`, `2026-12-23-stocks-in-play`) and are not counted. The 11 feature-family ablations are not included.
 
 ## What works
 
@@ -49,10 +49,11 @@ Weak leads, none significant enough to trade:
 |---|---|
 | Insider purchases, open to close (`2026-12-22-insider-same-day`) | **HOLD until 2027-01-01.** Its 1,692 events never measured from open to close are kept for one main test (10 points) in January, in a new entry and only if the check in the next line says go. The 843 events of its main sample that were never measured from open to close, but partly seen in other forms, are reported there once as a secondary figure that can't change the verdict. The versions that buy or sell in an auction may not be open to a commission-free live account (see "Needs a human decision") |
 | Insider purchases at real quotes (`2026-12-22-insider-real-costs`) | The 3,100 events already seen: bought at the ask at 09:31, sold at the bid five minutes before the close. It can't pass. Closes the idea unless the mean is 17.1 bps or more after costs, both alone and less SPY, the account reaches t 3.49 and 2x costs still leave a gain. The quotes before the close are not downloaded yet. "Go" means a new entry in January with the second sample as a main test (10 points); an engine config first, because a pass from a script can't lead to a promotion |
-| Overnight gaps with a non-earnings 8-K, and gaps without any filing (`2026-12-22-filing-gaps`) | **HOLD until 2027-01-01,** then rule A as a main test (10 points, one attempt) in January. Real quotes at 09:35, sold at the close or after five sessions; one aggressive version. About 280 gap-ups a year with such a filing |
+| Overnight gaps with a non-earnings 8-K, and gaps without any filing (`2026-12-22-filing-gaps`) | **HOLD until 2027-01-01,** then possibly rule A as a main test (10 points, one attempt), only if its cost-only check leaves it open and the insider check didn't say go (the cost-only check reads no returns, so it may run before; amendment in the entry). Chance to pass about 2%. Real quotes at 09:35, sold at the close or after five sessions; one aggressive version. About 280 gap-ups a year with such a filing |
 | The champion's volatility gate on the cleaned list (`2026-12-22-volatility-gate-clean-list`) | No points and can't pass: the data has been seen. **Running since 2026-12-23, 00:23 ET, result pending.** 30 runs at 1x (5,100 trials), 30 more at 2x only if 1x holds. The shadow keeps its place only with a mean Sharpe gain of 0.15 or more over 15 start dates, in at least 12 of them, above zero without any single year, and above zero at 2x |
-| A ranking model on 31 weak daily signals in mid and small caps (`2026-12-23-ml-small-caps`) | Exploration on the open half of the companies, no points, can't pass. Nine conditions, all needed, else the idea is closed; a lead would be worth one main test on the reserved half in 2027. Expected to fail (about 5% chance of a lead, a judgement). Runs once, after its commit |
-| The day's losers in the last half hour (`2026-12-22-last-half-hour`) | No points, so it may run any time. Top 100, 15:30 to the close; needs market-wide minute bars. Stops for good if it earns under 5 bps before costs |
+| The day's losers in the last half hour (`2026-12-22-last-half-hour`) | No points, so it may run any time. Top 100, 15:30 to the close. Its minute bars are complete since 2026-12-23 (all 2,548 sessions). Stops for good if it earns under 5 bps before costs |
+| Insider purchases on later days (`2026-12-23-insider-forward`) | One look in January 2029 at 2026-06-24 to 2028-06-30. Closed unread if `insider-real-costs` or January's main test says no |
+| Do the two model shadows still rank stocks? (`2026-12-23-model-shadows-reading`) | One reading on 2028-01-10 of the 252 sessions from 2026-12-24, ranking before costs only. No claim about money, no promotion |
 
 The downloads are running or queued since the evening of 2026-12-22 (insider purchases first). Complete data is no reason to start one of the two studies on hold.
 
@@ -72,7 +73,7 @@ The downloads are running or queued since the evening of 2026-12-22 (insider pur
 - **Research agent:** four evenings a week (Sunday, Monday, Wednesday, Thursday), new ideas each as a pull request; Mondays audit our own best results. Its data includes mid and small caps, earnings filings and insider purchases.
   Its snapshot without later listings is deployed; first full run on 2026-12-22 checked, nothing after the cutoff found. Since 2026-12-22, 22:26 ET, it sees only its own results in a separate folder; small gaps remain
   ([`progress.md`](progress.md), last sections).
-- **Collecting:** news and earnings filings every night. From the first evening after the deploy (built 2026-12-23) also Alpaca's asset flags, Treasury bill rates and a sample of real spreads; recording live IEX bars and quotes is switched off, because Alpaca's history held everything recorded in the samples compared. Of the three $1,000 paper accounts, one is for the municipal fund trade; the other two stay empty.
+- **Collecting:** news and earnings filings every night. From Wed 2026-12-23, 21:30 ET (deployed 01:16 ET, first run not seen yet), also Alpaca's asset flags, Treasury bill rates and a sample of real spreads; recording live IEX bars and quotes is switched off, because Alpaca's history held everything recorded in the samples compared. Of the three $1,000 paper accounts, one is for the municipal fund trade; the other two stay empty.
 
 ## Next
 
@@ -82,6 +83,8 @@ The downloads are running or queued since the evening of 2026-12-22 (insider pur
    the rebound of yesterday's weakest funds (leads above), which its costs still take; its shadow is built ("Running"). In options
    nothing is close: the hedged skew (leads above) is weak even before costs.
 3. **The studies under "Waiting":** the last half hour any time. The volatility gate's re-test is running. `insider-real-costs` once its quotes are there. `insider-same-day` and `filing-gaps` are on **HOLD** until 2027-01-01.
+   **Plan for January's points:** the insider check, then the cost-only check; if both say stop, spend nothing and keep the reserve. If the insider check says go, insiders get their own entry and the 10 points.
+   The cost-only check can't say go, only "stop" or "still open"; "still open" spends no points by itself: a new entry must first restate the chance at the measured cost and say why 10 points are worth it. On the costs and gains assumed there, no known effect has more than a 10% chance ([`ideas_backlog.md`](ideas_backlog.md), "Which known effect deserves a main test").
 4. **Costs of volatile large caps.** The intraday table prices a random large cap (7.3 bps a round trip); the stocks the 30-minute model picked cost 9.8.
    The next intraday study needs a volatility column, or real quotes at its own trades.
 5. **An opening multiplier per tier** in the cost table (1.0 for $100M a day and up, only for auction orders; `2026-12-22-opening-auction-cost`). Today's
@@ -97,7 +100,7 @@ The downloads are running or queued since the evening of 2026-12-22 (insider pur
 
 Why it is hard, and what follows for new ideas:
 - **Large caps and ETFs are the most efficient corner of the market.** Mid and small caps should be easier, and a $1,000 account has no capacity limit, but
-  nothing tried there so far passed (reversal, earnings drift, momentum, breakouts, insider purchases, buybacks, sharp moves with and without a filing, lagging small caps).
+  nothing tried there so far passed (reversal, earnings drift, momentum, breakouts, insider purchases, buybacks, sharp moves with and without a filing, lagging small caps, a model on 31 weak signals).
   A screening of their untouched data found no idea worth testing, so that part stays closed ([`ideas_backlog.md`](ideas_backlog.md), last section).
 - **Most tests reshuffle the same prices and volumes.** New edges need new information (news, earnings, events) or someone who must trade at a known time.
 - **A strategy alone against SPY in a strong bull market is a hard test.** Weak uncorrelated leads combined, or an overlay on SPY, are fairer.
@@ -126,7 +129,9 @@ Why it is hard, and what follows for new ideas:
 - **Real stock costs.** The free plan serves historical SIP quotes, so spreads are measured; real-time SIP needs a paid plan. Paper fills are simulated:
   only real orders measure price improvement, auction fills and impact.
 - **Overfitting metrics.** Probability of backtest overfitting (combinatorially purged CV) next to the deflated Sharpe; the research metrics are protected.
-- **Backups (known gap).** Every copy of the trial registry, the paper order books and the notes is on one disk. The owner decided on 2026-12-22: an encrypted copy in a cloud folder, set up in a few days. The owner signs in and sets the password; the daily job, its alert and a monthly restore test are still to be built (about 75 MB a day; SPEC §12.6).
+- **Backups (known gap until set up).** Every copy of the trial registry, the paper order books and the notes is on one disk. The encrypted daily backup, its alerts and the restore are built and tested on small made-up projects (2026-12-23, SPEC §12.6), but off: the owner picks the synced folder and the password ([runbook](runbook.md), five steps). Then: one restore test with the real data, repeated every few months. Not in the backup: `data/collected/`.
+- **Stored Yahoo files: delete or keep?** Yahoo's terms, as we read them, forbid building a database; the source was removed on 2026-12-23, the files are still there (list in the [backlog](ideas_backlog.md), "Yahoo's data").
+- **Ask the French data library** whether its terms allow use in developing trading models. They name academic use and don't mention trading; until there is an answer, nothing new is downloaded.
 - **Shorting.** Market-neutral versions (the reversal at volatility peaks, pairs) need it; it is off in this account. Alpaca asks for at least $2,000 of equity and whole shares, so it can't start with $1,000. Shorting on bad news was rejected on 2026-12-22 (see the [backlog](ideas_backlog.md)).
 
 **Aggressive track** (same rules, its own $1,000 paper account if anything passes): open is news-catalyst gappers in small caps, with a drawdown and worst-day
@@ -160,6 +165,7 @@ One line each; "measured" is not a test of an idea. Numbers are Sharpe at 1x cos
 - Sector-relative features: a tiny gain in ranking, none in trading (`2026-12-20-sector-relative`).
 - On ETFs: under 1 bp before costs (`2026-12-21-etf-intraday`).
 - 30-minute model at measured costs: earns 8.1 bps, pays 7.3 (`2026-12-22-intraday-costs`).
+- 31 weak daily signals combined, mid and small caps: 4.2% a year vs 9.4% for all eligible stocks; not clearly better than models on shuffled labels (`2026-12-23-ml-small-caps`).
 - 30-minute model with orders that wait at the bid: the missed orders are the winners (`2026-12-22-passive-orders`).
 
 **Within the day and overnight**
@@ -169,6 +175,7 @@ One line each; "measured" is not a test of an idea. Numbers are Sharpe at 1x cos
 - Aggressive: earnings-morning gap-ups, no better than random (`2026-12-22-intraday-aggressive`).
 - Nasdaq breakouts, also at three times: level with SPY at best (`2026-12-22-nasdaq-breakout`); they lose on IWM and DIA (`2026-12-22-breakout-follow-up`).
 - Yesterday's weakest funds for the first half hour: +2.2 bps a day before 5.0 of costs; aggressive (the weakest at three times): lost practically everything (`2026-12-22-first-half-hour`).
+- *Shelved, not run:* opening-range breakouts in "stocks in play". The published edge is 7.9 bps a trade before costs, the quoted round trip 11.3 to 15.7 bps (`2026-12-23-stocks-in-play`).
 - Bitcoin ETF only at night: 0.62 vs 0.78 (`2026-12-22-bitcoin-etf-nights`).
 - One market moves first, a related one follows late: gold, chips or bonds to related funds, giants to smaller companies and a lagging crypto stock (aggressive) lost even before costs; bitcoin falls to an inverse Nasdaq fund earned +2.2 bps a trade before 5.1 of costs, not significant (`2026-12-22-lead-lag`).
 - Bond auctions, month-end last hour, panic openings, lagging and leading sectors, midday crash: none close (`2026-12-22-six-intraday-ideas`).

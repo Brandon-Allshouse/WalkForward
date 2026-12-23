@@ -11,6 +11,12 @@ decision time, symbol, side), so recomputing the same decision after a crash yie
 The order is stored as `submitted` *before* the request goes out; if the answer is lost (timeout),
 the order is looked up by id at the broker before anything is resent, and a resend with the same
 id is refused by the broker as a duplicate. A retry can never double-submit.
+"Unknown at the broker" may only mean "not there yet", so such an order stays `submitted`. It is sent again
+only on the New York day it was first sent, and only if the runner's `hold` has no objection. On a later
+day a day order is closed in our book: had it arrived, the broker would know it, and it can't trade any more.
+A good-till-cancelled order would still trade if it did arrive, so it stays open and halts the sleeve.
+All this relies on the broker refusing a used id also when that order has long been filled. Our simulated
+broker does; for Alpaca it is assumed, not verified.
 
 Fills are recorded from increases in the broker's filled quantity (price from the change in the
 average fill price), each with the decision-time price, so slippage can be measured per fill. A fill's time
@@ -29,10 +35,11 @@ import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from walkforward.data.bars import NY
 from walkforward.engine.orders import Side
 from walkforward.live.brokers.base import (
     Broker,
@@ -50,6 +57,7 @@ from walkforward.live.brokers.base import (
 log = logging.getLogger(__name__)
 
 EPS = 1e-9
+ARRIVES_WITHIN = timedelta(hours=1)  # a request without an answer is certainly not on its way any more
 
 S = OrderState
 ALLOWED: dict[OrderState, frozenset[OrderState]] = {
@@ -242,13 +250,22 @@ class OrderManager:
         sleeve: str,
         strategy_version: str,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
+        hold: Callable[[StoredOrder], str | None] = lambda order: None,
+        on_never_arrived: Callable[[StoredOrder], None] = lambda order: None,
     ) -> None:
+        """`hold(order)`: why an order that the broker doesn't know must not be sent again now (None: it may).
+        It then stays `submitted`, and reconciliation reports it. `on_never_arrived` hears of every
+        order that is closed because it never reached the broker."""
         db_path.parent.mkdir(parents=True, exist_ok=True)
         self.db_path = db_path
         self.broker = broker
         self.sleeve = sleeve
         self.strategy_version = strategy_version
         self.now = now
+        self.hold = hold
+        self.on_never_arrived = on_never_arrived
+        self.held_back: dict[str, str] = {}  # as of the last `sync`: orders not sent again, and why
+        self._held_noted: set[str] = set()
         # The scheduler's startup runs on the main thread and its jobs on one worker thread, one at a time
         # (single-worker executor), so the connection is shared across threads but never used concurrently.
         self._db = sqlite3.connect(db_path, isolation_level=None, check_same_thread=False)
@@ -525,9 +542,11 @@ class OrderManager:
                 return self.apply(found)
         return self._require(cid)
 
-    def cancel_all(self) -> int:
+    def cancel_all(self, keep: Callable[[StoredOrder], bool] = lambda order: False) -> int:
         n = 0
         for o in self.orders(open_only=True):
+            if keep(self._require(o.client_order_id)):  # as it is now: another process may be sending
+                continue
             self.cancel(o.client_order_id)
             n += 1
         return n
@@ -535,22 +554,55 @@ class OrderManager:
     def sync(self) -> list[StoredOrder]:
         """Refresh open orders from the broker and resolve unresolved submissions; returns changed orders."""
         changed = []
+        self.held_back = {}
         for order in self.orders(open_only=True):
             if order.state is S.NEW:
                 continue
             found = self.broker.get_order(order.client_order_id)
-            if found is None:
-                if order.state is S.SUBMITTED:  # never reached the broker: send it now (same id)
-                    after = self.send(order.client_order_id)
-                    if after != order:
-                        changed.append(after)
-                    continue
+            if found is not None:
+                after = self.apply(found)
+            elif order.state is S.SUBMITTED:
+                after = self.resolve(order)
+            else:
                 self.log_event("order_missing_at_broker", client_order_id=order.client_order_id)
                 continue
-            after = self.apply(found)
             if after != order:
                 changed.append(after)
         return changed
+
+    def _first_sent(self, cid: str) -> datetime:
+        """When the order became `submitted`; `session` is the decision's day, often the one before."""
+        row = self._db.execute(
+            "SELECT at FROM transitions WHERE client_order_id = ? AND to_state = ? ORDER BY id LIMIT 1",
+            (cid, S.SUBMITTED.value),
+        ).fetchone()
+        return datetime.fromisoformat(row["at"])
+
+    def resolve(self, order: StoredOrder) -> StoredOrder:
+        """A `submitted` order that the broker doesn't know: send it again, hold it back or close it."""
+        cid, now = order.client_order_id, self.now()
+        sent = self._first_sent(cid)
+        if sent.astimezone(NY).date() == now.astimezone(NY).date():
+            why = self.hold(order)
+            return self.send(cid) if why is None else self._hold_back(order, why)  # `send` looks once more
+        if order.tif is LiveTif.GTC or now - sent < ARRIVES_WITHIN:
+            return self._hold_back(order, "first sent on an earlier day, not sent again")
+        found = self.broker.get_order(cid)  # once more: this answer closes the order
+        if found is not None:
+            return self.apply(found)
+        with self._tx() as db:
+            self._transition(db, order, S.CANCELLED, "never reached the broker: not known there a day later")
+        self.log_event("never_arrived", client_order_id=cid, symbol=order.symbol)
+        closed = self._require(cid)
+        self.on_never_arrived(closed)
+        return closed
+
+    def _hold_back(self, order: StoredOrder, why: str) -> StoredOrder:
+        self.held_back[order.client_order_id] = why
+        if order.client_order_id not in self._held_noted:
+            self._held_noted.add(order.client_order_id)
+            self.log_event("resend_held", client_order_id=order.client_order_id, why=why)
+        return order
 
     def _require(self, cid: str) -> StoredOrder:
         order = self.get(cid)

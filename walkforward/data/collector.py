@@ -245,7 +245,11 @@ class Collector:
         files = sorted(base.glob(f"symbol={symbol or '*'}/*.parquet"))
         if not files:
             return pd.DataFrame()
-        df = pd.concat([pd.read_parquet(f).assign(symbol=f.parent.name.split("=", 1)[1]) for f in files])
+        parts = []
+        for f in files:
+            parts.append(pd.read_parquet(f).assign(symbol=f.parent.name.split("=", 1)[1]))
+            self.ctx.cache.progress()
+        df = pd.concat(parts)
         return df.drop_duplicates(subset=["symbol", "timestamp"], keep="first").sort_values(
             ["symbol", "timestamp"]
         )
@@ -256,8 +260,11 @@ class Collector:
         Counts every stored row: quotes of one symbol with the same timestamp all count, while
         `read` keeps the first of them.
         """
-        files = (self.root / "quotes" / f"date={session}").glob("symbol=*/*.parquet")
-        return sum(pq.read_metadata(f).num_rows for f in files)
+        rows = 0
+        for f in (self.root / "quotes" / f"date={session}").glob("symbol=*/*.parquet"):
+            rows += pq.read_metadata(f).num_rows
+            self.ctx.cache.progress()
+        return rows
 
     # ---------------------------------------------------------------- end of day
     def integrity(self, session: date) -> Integrity:

@@ -195,3 +195,12 @@ def test_fixes_drop_foreign_rows_and_flag_misfiled_splits(tmp_path: Path) -> Non
     got = InheritedActionStore(plain, empty_actions(), fixes).read().set_index("id")["kind"].to_dict()
     assert got == {"2": kind, "3": ActionKind.OTHER.value}
     assert len(plain.read()) == 3
+
+
+def test_progress_is_reported_per_request(tmp_path: Path) -> None:
+    src = FakeActions([row("A", date(2024, 2, 1))])
+    s = store(tmp_path, src, per_request=1)
+    steps: list[int] = []
+    s.progress = lambda: steps.append(src.calls)
+    s.ensure(["A", "B"], date(2024, 1, 1), date(2024, 6, 1))
+    assert steps == [1, 2]

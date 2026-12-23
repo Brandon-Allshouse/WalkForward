@@ -15,6 +15,7 @@ import typer
 
 from walkforward import __version__
 from walkforward.agent.cli import agent_app
+from walkforward.backup.cli import backup_app
 from walkforward.config import config_hash, load_system_config
 from walkforward.costs.cli import costs_app
 from walkforward.data.cli import data_app, fetch, universe_app
@@ -39,6 +40,7 @@ for _name, _sub in (
     ("events", events_app),
     ("review", review_app),
     ("agent", agent_app),
+    ("backup", backup_app),
     ("live", live_app),
     ("tax", tax_app),
     ("config", config_app),

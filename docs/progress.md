@@ -1,6 +1,6 @@
 # Progress
 
-## Current status (2026-12-22)
+## Current status (2026-12-23)
 
 - **Champion reference restated (2026-12-22): phase-averaged Sharpe 0.43 at 1x, max drawdown -54%, on the corrected
   top-100 list** (0.68 on the original one, SPY 0.86). Same signal; the walk-forward's parameter choice is mostly noise
@@ -132,6 +132,8 @@ One item a batch of studies, with the registry's trial count after it (a lower b
 - Short trends in bitcoin and ether (aggressive): three rules falsified. The four-week rule came closest (t 2.17, 2.39 needed) but fell deeper than a constant mix of equal exposure, and since 2021 its Sharpe is below SPY's; undecided rather than disproved, not tracked. Registry trial count 27,335.
 - SPY over the night before the monthly option settlement: falsified. Nothing since 2022 (-3.4 bps net a night), and QQQ and IWM fail too; +14.6 in 2003-2021, the paper's years. The whole period's t (2.27, 2.5 needed) depends on the lag setting: 2.5 to 2.7 with 0 to 5 lags. Rules committed before the run. Registry trial count 27,338.
 - Can cheaper trading rescue an effect that costs destroyed? Desk study on published results, no returns computed and no trials: no, and no new test. Found on the way: Alpaca's plan page doesn't include auction orders in the commission-free plan.
+- 2026-12-23: a ranking model on 31 weak daily signals in mid and small caps: falsified, eight of nine conditions failed. 4.2% a year after costs against 9.4% for all eligible stocks; not clearly better than shuffled labels. Rules committed before the run.
+  Registry trial count 27,341, without the trials of the volatility-gate study still running.
 
 The sections below are the build log, oldest first.
 
@@ -206,7 +208,7 @@ The sections below are the build log, oldest first.
   daily bars stamped at midnight New York.
 - **Sources** (`data/sources/`): Alpaca bars, corporate actions and asset lists over plain HTTP
   (httpx) with a 190/min rate limiter, retries with backoff (429, 5xx, network) and page-token
-  paging, every page counted; free-plan SIP 15-minute delay enforced. yfinance daily fallback
+  paging, every page counted; free-plan SIP 15-minute delay enforced. yfinance daily fallback (removed 2026-12-23)
   (separate dataset; its closes are split-adjusted). Wikipedia S&P 500 changes and NASDAQ Trader
   symbol directory parsers (stdlib HTML parsing, generic User-Agent).
 - **Cache** (`data/cache.py`, `data/manifest.py`): `get_bars(symbols, start, end, timeframe)` per
@@ -286,7 +288,7 @@ The sections below are the build log, oldest first.
 
 ### Next
 - Milestone 2 (engine) can read everything offline via `get_bars(..., offline=True)`.
-- No keys beyond Alpaca were needed; FRED/SEC keys come with feature family J/L (milestone 5).
+- No keys beyond Alpaca were needed; FRED/SEC keys come with feature family J/L (milestone 5; FRED removed 2026-12-23).
 
 ## Milestone 2: backtest engine (2026-12-15)
 
@@ -587,7 +589,7 @@ docker compose run --rm cli paper check    # read-only: keys, equity, positions 
 make runner-up                             # the service, leave it running
 make collect-up                            # the collector
 docker compose run --rm cli paper status   # halts, kill switch, heartbeat, positions
-uv run wf paper halt                       # kill switch, works everywhere; undo: `docker compose run --rm cli paper resume <sleeve>`
+uv run wf paper halt                       # kill switch, works everywhere; undo: `docker compose run --rm cli paper resume --all`
 ```
 
 ### Next
@@ -1721,7 +1723,7 @@ Approved by the owner that evening. Rules: SPEC §7.2 and §8.3; reasons: [propo
   - Returns that look booked over several days can't pass (autocorrelation above 0.40).
   - Exposure to SPY, today's and yesterday's, is removed and doesn't count as gain. The same for long Treasury bonds (TLT), deployed 2026-12-23, 00:22 ET.
   - Found by the second audit: plain SPY could pass against cash returns of zero through rounding, and exposure booked a day late escaped. Samples with missing trading days and two checks of the same name are now refused; bad inputs are refused before any trial is logged.
-- **`cash` as the benchmark** is allowed if the study declares it beforehand, with the risk premium its rule may live on. Since 2026-12-23, 00:22 ET, `wf backtest --study` takes T-bill interest off the invested share, and a cash series of zeros is refused. Premiums that neither SPY nor TLT shares, such as those of short bonds or credit, stay for the audit to judge.
+- **`cash` as the benchmark** is allowed if the study declares it beforehand, with the risk premium its rule may live on. Since 2026-12-23, 00:22 ET, `wf backtest --study` takes T-bill interest off the invested share, and a cash series of zeros is refused. Premiums that neither SPY nor TLT shares, such as those of short bonds or credit, no longer pass by being held: the strategy must beat always holding its own average positions (`research/holding.py`, built 2026-12-23; table in SPEC §7.2). The average leaves out the year after each day and is topped up to the strategy's total. With a true Sharpe ratio of 1.0 and ten years of data, a rule that times one credit fund passes in 7.6 / 15.9% of samples (3 / 10 points) if it is in half the time, and in 0.9 / 2.8% if it is in 80% of the time; without this test in 41.3 / 58.8% and 42.4 / 60.2%. Stepping aside only to lower the risk doesn't count as a gain either. Rules whose look-back plus holding time is more than a year, or that wait for a price, aren't covered.
 - **Chance to pass, ten years of data, 3 points:** a true Sharpe of 1.0 passes a bit under half the time, 1.5 more than nine times in ten, 0.5 almost never; a market-neutral rule judged against SPY practically never (table in SPEC §7.2).
 - **Measured after the change, in made-up data (one year):** false passes at about 0.25 to 0.9 of the rate paid for, up to a day-to-day correlation of 0.20; about 1.0 to 1.1 times at 0.30.
 - **Known limit:** a large loss that nobody declared. With a one-day crash of 20 daily standard deviations once a year, false passes come at 4 to 5 times the rate paid for; with 30 trades, of which 5% lose 19 times the usual win, up to 393 times. The code can't detect a wrong declaration; the audit before each merge must.
@@ -1764,8 +1766,65 @@ The agent's data was rebuilt without the reserved companies (complete 2026-12-23
 **Merged and deployed at about 00:22 ET:** commit b9b195e (merged by the owner at 00:15). It holds the company reserve, the launcher's check, the main test's rules for bills and bonds, the paper fixes for late bars and partial baskets, and three committed studies or amendments.
 For this night only, the owner allows the coordinating agent to commit and merge.
 
-**Built and merged in the night of 2026-12-23** (branch research/night-1223):
+**Merged and deployed at 01:16 ET:** commit 798bca9 (PR #45, merge 367d7a6). The coordinating agent merged it on the owner's permission for this night, bypassing the one-review rule; no person reviewed it; all automatic checks were green.
+That recording is off was confirmed in the running collector. The first evening refresh with the new steps is that of Wed 2026-12-23, 21:30 ET. It has not been seen yet. What the merge holds:
 - **Orders after a missed evening** (`live/runner.py`, `live/driver.py`): for each stock only the newest decision's unsent orders are sent. An exit at the holding limit replaces the strategy's order in that stock, unless that already closes the whole position at the market. A repeated decision no longer sees the orders of its own first try. What is left: backlog, "Late orders after a missed evening".
 - **Recording live IEX bars and quotes is switched off** (`live_data.record_bars`, `record_quotes`). Alpaca's history held everything we had recorded in the samples compared: quotes of 3 symbols on 2 days, bars of 115 symbols on 2 days. A few bars had been corrected since they were recorded. The day's minute bars are still downloaded every evening.
 - **New in the nightly refresh** (21:30 ET): a dated copy of Alpaca's asset flags (`data/reference/assets_daily`), a sample of the day's full-market spreads (`costs/nbbo.py`, `data/costs/spreads_sip`), which the cost report now uses, and T-bill rates.
 - **T-bill rates come from the US Treasury,** not from FRED, whose terms, as we read them, forbid storing its data. On 6,121 common days the largest difference was 0.0. By hand: `wf data bills [--full]`.
+
+**PR #46** (merge c1d0ad9, 01:35 ET) brought in the study below. The coordinating agent merged it, bypassing the one-review rule; no person reviewed it; all automatic checks were green.
+
+**The nightly research snapshot (02:00 ET) ran with the new code** in 754 s. No reserved company is in the agent's mid and small lists (the reserve doesn't cover the large list).
+
+**Searches for new ideas:** none of these groups is worth a study. Reasons, numbers and what would reopen each: backlog, "Looked at and dropped without a test"; for the last two, "Costs and execution" and "How big must an edge be?".
+- attention and news data
+- the volatility curve and credit signals, to time SPY
+- spot crypto
+- trading outside regular hours (by measured cost)
+- quiet bond funds and near-identical pairs
+- patient orders for closed leads, asked again
+- longer histories for short-horizon rules
+
+**Closed without a run:** opening-range breakouts in stocks in play (journal 2026-12-23-stocks-in-play). The published edge is 7.9 bps a trade before costs (derived), the quoted round trip 11.3 to 15.7 bps, measured on 44 random days without the reserved companies.
+
+**Run and closed:** a ranking model on 31 weak daily signals in mid and small caps (journal 2026-12-23-ml-small-caps). Committed in 1689f20, run once from 02:31 to 02:45 ET. Eight of nine conditions failed; three trials. The reserved companies were not used.
+
+**Built 2026-12-23, after PR #46** (in PR #47):
+- **Faster backtests.** Universe lookups, signals, bars and metrics no longer repeat work, and `wf run --workers N` can run walk-forward windows in parallel (SPEC, `wf run`). Two stored real runs were repeated in a container with exactly the same results, in about 160 to 180 seconds each on a busy computer instead of 5 to 6 minutes.
+- **Main tests must also beat always holding the same positions** (`research/holding.py`; "Main tests and one promotion look" above, SPEC §7.2).
+- **The kill switch stays on** when a single sleeve is resumed (own section below).
+- **Encrypted backups,** off until the owner sets them up (own section below). Until then the missing backup outside this computer stays a known gap.
+- **Yahoo and FRED are gone** as data sources: their terms, as we read them, forbid our use. There is no daily fallback source any more. The files already stored wait for the owner's decision (roadmap, "Needs a human decision").
+- **Light health check:** Docker's check every minute reads one small file instead of starting the whole program, about 0.4 s instead of 8. A heartbeat more than 60 seconds in the future counts as unhealthy.
+- **Long jobs beat too** (`JobBeat` in `monitoring/heartbeat.py`; built 2026-12-23): on progress only, so a hung job still shows. `paper eod` by hand no longer writes the runner's heartbeat, which made a stopped runner look alive. Docker marks a service unhealthy after three failed checks, about five minutes without a beat.
+  The collector's evening job took 1,138 to 1,268 s. On 2026-12-22 at most the last 6 s went into the market snapshot; the minute bars were already there (the runner had fetched them at 16:31). The rest was mostly opening some 57,000 small files of recorded quotes and bars, which ended when recording was switched off. The next evening job, Wed 2026-12-23, should take seconds.
+  In the runner the job that needs it is the universe refresh on a month's last session (next: Thu 2026-12-31): it asks for new daily bars of some 6,800 symbols, rewrites the file of each that still trades and then reads them all. At the 0.12 s a file seen on 2026-12-22 that is up to about 12 minutes of writing, until now without a beat.
+- **Record of the model shadows:** each evening adds a line to `predictions.log.jsonl` with version, code hash and checksums, and never rewrites another version's sessions.
+- **New rules written, not run:** one reading of the two model shadows in January 2028 (2026-12-23-model-shadows-reading) and one look at insider purchases on later days in January 2029 (2026-12-23-insider-forward). The minute bars for the last half hour were complete at 03:02 ET, before any return was computed.
+- **Plan for January's 10 points** (roadmap, "Next", 3): eleven known effects were ranked by their chance to pass a main test; on the assumptions used, none is above 10% (backlog, "Which known effect deserves a main test in January 2027?"). The filing gaps get a check of their costs first, which stops them above 15 bps a round trip and reads no returns. It is committed (57a128d) and has not run yet.
+
+**After the merge, once, on the host:** `uv sync` (new package `cryptography`; `yfinance` and `fredapi` leave) and `uv run wf agent settings` (new protected paths). Then rebuild the images.
+
+## Encrypted backups (2026-12-23, night): built, off until the owner sets them up
+
+SPEC §12.6; set-up and restore: [`runbook.md`](runbook.md); code: `walkforward/backup/`.
+
+- **Off by default.** Without `BACKUP_DIR` and `BACKUP_PASSWORD` in `.env` there is no job, no alert and no file; an empty Docker volume stands in for the folder. With only one of them, or a weak password, the retrainer alerts when it starts.
+- **Where it runs:** in the retrainer, the only scheduled service besides the runner that sees every database. The backup folder isn't mounted into the runner, so a missing drive can't stop trading. The runner only reads the age of the last good backup.
+- **New dependency:** `cryptography` (AES-256-GCM). Python's standard library has no authenticated cipher, and none was in the lock file.
+- **Decisions:** a fall in the row counts stops the backup instead of only warning, so the good old ones are never rotated away. The agent's registry is read with the merge's guards; if it can't be, the backup is made without it and alerts. One backup on the weekend (Sunday), so Saturday doesn't count for the 26 hours.
+- **From the review, fixed:** with `data/backup/state.json` lost, the row counts were not compared, and later backups of an emptied registry would have pushed out every good one. The counts now come from the newest readable archive. The new archive is never deleted, dates in the future are reported and stop all deleting, and the backup has its own process with a limit of 90 minutes.
+- **Not tested yet:** a run in the containers with the real data, how long the Sunday backup takes there, and how a sync program reacts to the finished file.
+
+## The kill switch stays on until it is switched off (2026-12-23, night)
+
+- `wf paper resume <sleeve>` used to remove the `STOP` file for all sleeves too, so resuming one started every other one. Now it removes only that sleeve's file and halt, and says if everything is still stopped. `wf paper resume --all` removes only the file for all.
+- An order marked `submitted` that Alpaca doesn't know (after a timeout, or in a restored order book) is sent again only on the New York day it was first sent, before the close, and not while its sleeve is stopped or halted (`live/oms.py`). Until then it stays `submitted`, and reconciliation reports it as `held_order` and halts the sleeve.
+- From an earlier day it is never sent again. Alpaca is asked once more; then a day order is closed in our book with an alert: had it arrived, Alpaca would know it, and it could no longer trade. In the first hour, and for good-till-cancelled orders always, it stays open and halts the sleeve.
+- **Exits that protect** (made by `flatten`, by hand or by the daily loss limit) are sent again despite a halt, and by a repeated `paper flatten` despite the `STOP` file: the same order with the same id, and only while it and the other open orders on its side do no more than close the position Alpaca shows now. Otherwise it is held and reported, for example after a sale by hand.
+- `paper flatten` leaves a symbol alone whose order's fate stays unclear, names it, alerts and ends with exit code 1.
+- **The runner keeps a person's exits** (found in the last review): a halt, or the runner's first look at the `STOP` file, used to cancel exits that `paper flatten` had just sent. Now a halt leaves them, the check at 09:45 too, and the kill switch cancels only those made before the newest `STOP` file. A second `paper halt` counts anew. Up to 30 seconds of clock difference count in favour of the exit: it only closes a position.
+- `paper halt` now prints that 30-second rule. A `paper halt` also counts anew after a `STOP` file dated in the future. While a `STOP` file is there, the daily loss limit isn't checked, now also not at 09:45: it neither sells nor halts.
+- **No silent rest:** `flatten` looks at every position at the end. One without a working exit for its full size is named, with an alert and exit code 1. New exits also count orders placed on Alpaca's website. An exit that an error left unsent goes out when `flatten` is repeated in the same minute.
+- **Not verified:** that Alpaca refuses a used order id also after that order was filled. The protection against a double sale relies on it if the first request arrives late. The new behaviour was tested only against simulated brokers, not at Alpaca.

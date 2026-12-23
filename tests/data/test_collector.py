@@ -447,3 +447,17 @@ def test_alpaca_stream_handlers(monkeypatch) -> None:  # type: ignore[no-untyped
     assert set(handlers) == {"bars", "quotes"}
     assert got[0]["close"] == 1.5
     assert got[1]["ask_size"] == 3
+
+
+def test_recorded_files_report_progress(setup) -> None:  # type: ignore[no-untyped-def]
+    """With recording on, the evening job opens tens of thousands of small files: 20 minutes."""
+    collector, _, ctx = setup
+    for symbol in ("SPY", "QQQ"):
+        collector.on_quote({"symbol": symbol, "timestamp": OPEN, "bid_price": 1, "ask_price": 1.01})
+    collector.flush()
+    steps: list[int] = []
+    ctx.on_progress(lambda: steps.append(1))
+    collector.recorded_quotes(DAY)
+    assert len(steps) == 2
+    collector.read("quotes", DAY)
+    assert len(steps) == 4

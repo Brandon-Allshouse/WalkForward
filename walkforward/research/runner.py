@@ -14,15 +14,29 @@
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
+import functools
 import hashlib
 import json
 import math
+import multiprocessing
+import os
+import pickle
+import signal
 import subprocess
+import sys
 import tempfile
-from collections.abc import Mapping, Sequence
+import threading
+import traceback
+from collections import deque
+from collections.abc import Callable, Generator, Mapping, Sequence
+from concurrent import futures
+from concurrent.futures import Future, ProcessPoolExecutor
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
+from multiprocessing import connection
+from multiprocessing.synchronize import Event
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +62,7 @@ from walkforward.data.cache import BarCache
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.earnings import EarningsStore, load_earnings_config
 from walkforward.data.service import DataContext, load_endings, resolve_symbols, universe_path
+from walkforward.data.universe import index_members
 from walkforward.engine.backtest import Backtest, BacktestResult, Ending
 from walkforward.engine.costs import DollarVolume, build_cost_model, trailing_dollar_volume
 from walkforward.engine.dataview import MARKET_VOLUME, DataView
@@ -56,6 +71,7 @@ from walkforward.events.relative import GAP_COLUMN, REFERENCE, RELATIVE_COLUMNS,
 from walkforward.events.store import load_events, load_manifest
 from walkforward.reports.html_report import ReportData, write_report
 from walkforward.research.deflated_sharpe import DeflatedSharpe, deflated_sharpe
+from walkforward.research.holding import always_holding, positions
 from walkforward.research.intraday_entry import check_entry_bounds, entry_bars
 from walkforward.research.metrics import (
     TRADE_COLUMNS,
@@ -64,7 +80,15 @@ from walkforward.research.metrics import (
     metrics_for,
     session_equity,
 )
-from walkforward.research.registry import CASH, Registry, RunRecord, StudyResult, TrialRecord, new_run_id
+from walkforward.research.registry import (
+    CASH,
+    Registry,
+    RunRecord,
+    StudyResult,
+    TrialRecord,
+    importing_the_script,
+    new_run_id,
+)
 from walkforward.research.robustness import (
     BootstrapResult,
     Check,
@@ -77,7 +101,7 @@ from walkforward.research.robustness import (
     random_entry_benchmark,
     sub_period_consistency,
 )
-from walkforward.research.splits import resolve_end, walk_forward_windows
+from walkforward.research.splits import Window, resolve_end, walk_forward_windows
 from walkforward.research.sweep import grid, label
 from walkforward.strategies.base import ADJ_FACTOR, Context, Decision, Strategy, StrategyEnv
 from walkforward.strategies.buy_hold import BuyAndHold
@@ -233,14 +257,22 @@ class RunInputs:
     endings: dict[str, list[Ending]] | None = None  # broad-universe bands only
 
     def __post_init__(self) -> None:
+        self._last_slice: tuple[date, date, pd.DataFrame] | None = None
+        if self.universe is not None:
+            index_members(self.universe)
         self._ordinals = session_ordinals(pd.DatetimeIndex(self.bars.index.get_level_values("timestamp")))
         self._bench_ordinals = session_ordinals(
             pd.DatetimeIndex(self.benchmark_bars.index.get_level_values("timestamp"))
         )
 
     def slice(self, start: date, end: date) -> pd.DataFrame:
-        mask = (self._ordinals >= start.toordinal()) & (self._ordinals <= end.toordinal())
-        return self.bars[mask]
+        """The bars in `[start, end]`. The last slice is kept, because a training window runs once for each
+        parameter set; callers get a lazy copy (pandas copy-on-write), so what they change stays theirs."""
+        if self._last_slice is None or self._last_slice[:2] != (start, end):
+            self._last_slice = None  # never two slices in memory
+            mask = (self._ordinals >= start.toordinal()) & (self._ordinals <= end.toordinal())
+            self._last_slice = (start, end, self.bars[mask])
+        return self._last_slice[2].copy(deep=False)
 
     def benchmark_slice(self, start: date, end: date) -> pd.DataFrame:
         mask = (self._bench_ordinals >= start.toordinal()) & (self._bench_ordinals <= end.toordinal())
@@ -569,6 +601,14 @@ def _trim(result: BacktestResult, first_session: date) -> BacktestResult:
     return dataclasses.replace(result, equity=eq[keep])
 
 
+def _first_bar_session(resolved: ResolvedRun, inputs: RunInputs, first: date) -> date:
+    """The session a run that starts on session `first` reads its first bar from (its warm-up)."""
+    warmup = resolved.run.warmup_sessions
+    if not warmup:
+        return first
+    return max(inputs.calendar.offset_sessions(first, -warmup), date(1900, 1, 1))
+
+
 def run_backtest(
     resolved: ResolvedRun,
     inputs: RunInputs,
@@ -586,9 +626,7 @@ def run_backtest(
     sessions = inputs.calendar.sessions(first, last)
     if not sessions:
         raise ValueError(f"no sessions between {first} and {last}")
-    data_start = first
-    if run.warmup_sessions:
-        data_start = max(inputs.calendar.offset_sessions(sessions[0], -run.warmup_sessions), date(1900, 1, 1))
+    data_start = _first_bar_session(resolved, inputs, sessions[0]) if run.warmup_sessions else first
     env = dataclasses.replace(strategy_env(resolved, inputs), first_session=sessions[0])
     strategy: Strategy = build_strategy(run.strategy, run.params if params is None else params, env)
     strategy = WarmupGate(strategy, sessions[0])
@@ -627,6 +665,207 @@ def run_benchmark(resolved: ResolvedRun, inputs: RunInputs, start: date, end: da
 def fingerprint(fills: pd.DataFrame, equity: pd.DataFrame) -> str:
     """Identifies a result exactly: same fills and same equity curve, same fingerprint."""
     return hashlib.sha256(f"{frame_hash(fills)}|{frame_hash(equity)}".encode()).hexdigest()
+
+
+# ---------------------------------------------------------------- walk-forward windows, maybe in parallel
+MAX_WINDOWS_WORKERS = 61  # Windows can't wait for more processes at once
+POLL_SECONDS = 0.5  # how often the parent wakes up, so that Ctrl+C reaches it on Windows too
+
+TrialLog = Callable[[str, Mapping[str, Any], Metrics], None]  # kind, parameters, metrics
+
+
+@dataclass
+class WindowRun:
+    """One walk-forward window: the chosen parameters and their test run."""
+
+    best: dict[str, Any]
+    train: Metrics
+    test: Metrics
+    equity: pd.DataFrame
+    fills: pd.DataFrame
+    trades: pd.DataFrame
+
+
+def run_window(
+    resolved: ResolvedRun, inputs: RunInputs, window: Window, points: list[dict[str, Any]], log: TrialLog
+) -> WindowRun:
+    """Choose the best of `points` on the training window, then trade the test window with it. `log` gets
+    every backtest as soon as it is done."""
+
+    def measure(result: BacktestResult) -> tuple[Metrics, pd.DataFrame]:
+        return metrics_for(result, inputs.actions, inputs.calendar, resolved.research.periods_per_year)
+
+    scored = []
+    for params in points:
+        m, _ = measure(
+            run_backtest(resolved, inputs, params=params, start=window.train_start, end=window.train_end)
+        )
+        log("walk_forward_train", params, m)
+        score = m.sharpe if resolved.run.walk_forward.select_by == "sharpe" else m.total_return
+        scored.append((score if math.isfinite(score) else -math.inf, params, m))
+    _, best, train_m = max(scored, key=lambda s: s[0])
+    test = run_backtest(resolved, inputs, params=best, start=window.test_start, end=window.test_end)
+    test_m, trades = measure(test)
+    log("walk_forward_test", best, test_m)
+    return WindowRun(best, train_m, test_m, test.equity, test.fills, trades)
+
+
+def research_workers(workers: int) -> int:
+    """`workers`, if a walk-forward run may use that many processes here; else an error that says why not."""
+    if workers < 1:
+        raise ValueError(f"the number of research workers must be at least 1, not {workers}")
+    if sys.platform == "win32" and workers > MAX_WINDOWS_WORKERS:
+        raise ValueError(f"Windows allows at most {MAX_WINDOWS_WORKERS} research workers, not {workers}")
+    if workers > 1 and (importing_the_script() or multiprocessing.parent_process() is not None):
+        raise ValueError(
+            "a child process can't start research workers. If this is a script, put its work under "
+            'if __name__ == "__main__": because each worker runs the rest of the script again'
+        )
+    return workers
+
+
+@dataclass
+class _Failure:
+    """What stopped a window in a worker, in a form that always reaches the parent."""
+
+    pickled: bytes | None  # the exception, if it can be sent
+    text: str
+    trace: str
+
+    @classmethod
+    def of(cls, exc: BaseException) -> _Failure:
+        try:
+            pickled = pickle.dumps(exc)
+            pickle.loads(pickled)
+        except Exception:
+            pickled = None
+        text = "".join(traceback.format_exception_only(exc)).strip()
+        return cls(pickled, text, "".join(traceback.format_exception(exc)))
+
+    def exception(self) -> BaseException:
+        """The exception (a RuntimeError with its text if it can't be rebuilt here), with the worker's
+        traceback as a note."""
+        error: BaseException = RuntimeError(f"in a research worker: {self.text}")
+        if self.pickled is not None:
+            with contextlib.suppress(Exception):  # e.g. a class that only the worker's script defines
+                error = pickle.loads(self.pickled)
+        error.add_note(f"Traceback in the worker:\n{self.trace}")
+        return error
+
+
+@dataclass
+class _WindowReport:
+    """What a worker sends back: its trials in order, then the window or what stopped it (neither if the
+    parent asked it to stop)."""
+
+    trials: list[tuple[str, Mapping[str, Any], Metrics]] = field(default_factory=list)
+    run: WindowRun | None = None
+    failure: _Failure | None = None
+
+
+class _StopRequestedError(Exception):
+    """The parent doesn't want the rest of the window any more."""
+
+
+_STOP: list[Event] = []  # in a worker: set when the parent stops early
+
+
+def _start_worker(stop: Event) -> None:
+    """Ctrl+C reaches every process of a console: the parent decides, and the workers finish their current
+    backtest, so that its trial isn't lost."""
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
+    _STOP[:] = [stop]
+    parent = multiprocessing.parent_process()
+    if parent is not None:
+        threading.Thread(target=_end_with, args=(parent.sentinel,), daemon=True).start()
+
+
+def _end_with(sentinel: int) -> None:
+    """End this process when the parent does: if that is killed, an idle worker would wait for ever."""
+    connection.wait([sentinel])
+    os._exit(1)
+
+
+def _check_stop() -> None:
+    if any(stop.is_set() for stop in _STOP):
+        raise _StopRequestedError
+
+
+def _window_task(
+    resolved: ResolvedRun, inputs: RunInputs, window: Window, points: list[dict[str, Any]]
+) -> _WindowReport:
+    report = _WindowReport()
+
+    def log(kind: str, params: Mapping[str, Any], m: Metrics) -> None:
+        report.trials.append((kind, params, m))
+        _check_stop()
+
+    try:
+        _check_stop()
+        own = dataclasses.replace(inputs)  # set up again: `members_on` doesn't know a frame that was pickled
+        report.run = run_window(resolved, own, window, points, log)
+    except _StopRequestedError:
+        pass
+    except BaseException as exc:  # an interrupt too: the trials before it must reach the registry
+        report.failure = _Failure.of(exc)
+    return report
+
+
+def windows_in_parallel(
+    resolved: ResolvedRun,
+    inputs: RunInputs,
+    windows: Sequence[Window],
+    points: list[dict[str, Any]],
+    workers: int,
+    log: TrialLog,
+) -> Generator[WindowRun, None, None]:
+    """`run_window` for each window in `workers` processes; results and `log` calls come in window order, in
+    this process, so the caller sees what one process would have done.
+
+    If it ends early (an error, Ctrl+C, the caller closes it), waiting windows are cancelled, running ones
+    stop after their current backtest, and the trials of every window that ran are logged, in window order.
+    Only a worker that is killed takes the trials of its unfinished window with it, and those of the other
+    windows running at that moment.
+
+    Processes are spawned on every platform (forking a process that has threads is unsafe), so a script
+    that gets here needs `if __name__ == "__main__":`. Each worker holds its own copy of its window's bars."""
+    context = multiprocessing.get_context("spawn")
+    stop = context.Event()
+    # `initargs` stay small: each worker has to read them before the next one is started.
+    pool = ProcessPoolExecutor(
+        min(research_workers(workers), len(windows)), context, initializer=_start_worker, initargs=(stop,)
+    )
+    waiting = deque(windows)
+    running: deque[Future[_WindowReport]] = deque()
+
+    def log_trials(report: _WindowReport) -> None:
+        while report.trials:  # one by one: an interrupt here can't log the others twice
+            log(*report.trials[0])
+            del report.trials[0]
+
+    try:
+        while waiting or running:
+            while waiting and len(running) <= workers:  # one spare: few slices wait in memory
+                w = waiting.popleft()
+                sessions = inputs.calendar.sessions(w.train_start, w.train_end)
+                first = _first_bar_session(resolved, inputs, sessions[0]) if sessions else w.train_start
+                own = dataclasses.replace(inputs, bars=inputs.slice(first, w.test_end))
+                running.append(pool.submit(_window_task, resolved, own, w, points))
+            while not futures.wait([running[0]], timeout=POLL_SECONDS).done:
+                pass
+            report = running[0].result()
+            log_trials(report)
+            running.popleft()
+            if report.failure is not None:
+                raise report.failure.exception()
+            assert report.run is not None
+            yield report.run
+    finally:
+        stop.set()
+        pool.shutdown(cancel_futures=True)
+        for future in running:
+            if not future.cancelled() and future.exception() is None:
+                log_trials(future.result())
 
 
 # ---------------------------------------------------------------- evaluation
@@ -673,11 +912,16 @@ class Experiment:
         now: datetime | None = None,
         study: str = "",
         bonds: pd.Series | None = None,
+        workers: int = 1,
     ) -> None:
         """`study`: this backtest is that study's registered main test (SPEC §7.2); it needs `bonds`, the
-        returns of `bond_returns`."""
+        returns of `bond_returns`. `workers`: processes for `walk_forward` (see `research_workers`); the
+        results don't depend on it."""
+        self.workers = research_workers(workers)
         self.bonds = bonds
         self.study = study
+        self.gap = 0  # the study's `holding_gap_sessions`
+        self.flat_overnight = False  # the study's run never held anything at a session's close
         self.against_cash = False  # the study's main test is against cash instead of SPY
         self.bills = pd.Series(dtype=float)  # then: the T-bill returns, by session
         self.resolved = resolved
@@ -888,7 +1132,7 @@ class Experiment:
         checks: list[Check],
         dsr: DeflatedSharpe,
         report: bool,
-        main_returns: tuple[pd.Series, pd.Series, pd.Series, pd.Series] | None = None,
+        main_returns: tuple[pd.Series, ...] | None = None,
         **parts: Any,
     ) -> Evaluation:
         metrics = m.to_dict() | {
@@ -938,8 +1182,10 @@ class Experiment:
             write_report(path, self._report_data(ev))
             record.report_path = str(path)
         if self.study and main_returns:
-            own, base, spy, bonds = main_returns
-            used = pd.DataFrame({"strategy": own, "benchmark": base, "market": spy, "bonds": bonds})
+            own, base, spy, bonds, held = main_returns
+            used = pd.DataFrame(
+                {"strategy": own, "benchmark": base, "market": spy, "bonds": bonds, "held": held}
+            )
             used = used.rename(index=str)
             used.to_parquet(folder / "main_test_returns.parquet")  # the verdict's exact input
             # not in data_hash, which `wf reproduce` compares without the study
@@ -948,7 +1194,9 @@ class Experiment:
                 record.metrics["bill_returns_hash"] = frame_hash(base)
             events = trades["entry_session"].nunique() if len(trades) else 0  # one day's entries: one event
             ev.main_test = self.registry.record_main_run(
-                record, self.study, own, base, events, market=spy, bonds=bonds, **self._study_identity(),
+                record, self.study, own, base, events, market=spy, bonds=bonds, held=held,
+                flat_overnight=self.flat_overnight,
+                **self._study_identity(),
             )  # fmt: skip
         else:
             self.registry.record_run(record)
@@ -962,11 +1210,11 @@ class Experiment:
         return equity / equity.shift(1).fillna(self.resolved.portfolio.starting_cash) - 1
 
     def _main_returns(
-        self, strategy: pd.Series, cash: pd.Series, bench: pd.Series
-    ) -> tuple[pd.Series, pd.Series, pd.Series, pd.Series]:
+        self, strategy: pd.Series, cash: pd.Series, bench: pd.Series, fills: pd.DataFrame
+    ) -> tuple[pd.Series, ...]:
         """The daily returns of the strategy, of the benchmark its main test declared, of SPY (all from their
-        daily equity) and of the bonds. A session on which none of the strategy's symbols traded keeps the
-        last equity.
+        daily equity), of the bonds and of always holding the strategy's average positions. A session on which
+        none of the strategy's symbols traded keeps the last equity.
 
         Against cash, the benchmark is the T-bill return, and the share of the account that was idle at the
         previous close (`cash` over equity, between 0 and 1) earns it too, which the engine doesn't pay. So
@@ -976,11 +1224,20 @@ class Experiment:
         own, spy = self._returns(strategy.reindex(index).ffill()), self._returns(bench.reindex(index))
         assert self.bonds is not None
         bonds = self.bonds.reindex(index)
+        weights, moves = positions(
+            fills, self.inputs.bars, self.inputs.actions, strategy, cash, self.inputs.endings, index,
+            gap=self.gap,
+        )  # fmt: skip
         if not self.against_cash:
-            return own, spy, spy, bonds
+            held = pd.Series(always_holding(weights, moves, gap=self.gap), index)
+            # by the copy, not the positions: one held only at the last close earns nothing here either
+            self.flat_overnight = np.allclose(held, 0.0, rtol=0, atol=1e-12)
+            return own, spy, spy, bonds, held
         bills = self.bills.reindex(index)
+        held = pd.Series(always_holding(weights, moves, bills.to_numpy(), gap=self.gap), index)
+        self.flat_overnight = np.allclose(held, bills, rtol=0, atol=1e-12)
         idle = (cash / strategy).clip(0, 1).reindex(index).ffill().shift(1).fillna(1.0)
-        return own + idle * bills, bills, spy, bonds
+        return own + idle * bills, bills, spy, bonds, held
 
     def _check_study(self, robustness: bool = True) -> None:
         """Before anything runs: a registered main test runs once, as its study and with every check."""
@@ -991,6 +1248,8 @@ class Experiment:
         self.registry.check_run(self.cfg.name, self.study, **(self._study_identity() if self.study else {}))
         if self.study and self.bonds is None:
             raise ValueError("a main test needs the bond fund's daily returns")
+        if registered is not None:
+            self.gap = registered[1].holding_gap_sessions
         if registered is not None and self.against_cash:
             self.bills = bill_returns(registered[1], self.inputs.calendar, self.cfg.start, self.resolved.end)
 
@@ -1062,8 +1321,10 @@ class Experiment:
         bench, bench_daily = self._benchmark(daily)
         main_returns = None
         if self.study:  # before anything is logged: a result must not be seen without being recorded
-            main_returns = self._main_returns(daily, session_equity(result.equity["cash"]), bench_daily)
-            self.registry.check_main_returns(self.study, *main_returns)
+            cash = session_equity(result.equity["cash"])
+            main_returns = self._main_returns(daily, cash, bench_daily, result.fills)
+            own, base, spy, bonds, held = main_returns
+            self.registry.check_main_returns(self.study, own, base, spy, bonds, held, self.flat_overnight)
         self._trial(run_id, "backtest", self.cfg.params, m, counted=not self.is_benchmark)
         champ, champ_daily = self._champion(daily)
         checks: list[Check] = []
@@ -1177,43 +1438,36 @@ class Experiment:
         trade_parts: list[pd.DataFrame] = []
         fill_parts: list[pd.DataFrame] = []
         capital = self.resolved.portfolio.starting_cash
-        for w in windows:
-            scored = []
-            for params in points:
-                m, _ = self._metrics(
-                    run_backtest(
-                        self.resolved, self.inputs, params=params, start=w.train_start, end=w.train_end
-                    )
+        log = functools.partial(self._trial, run_id)
+        if self.workers > 1 and len(windows) > 1:
+            runs = windows_in_parallel(self.resolved, self.inputs, windows, points, self.workers, log)
+        else:
+            runs = (run_window(self.resolved, self.inputs, w, points, log) for w in windows)
+        with contextlib.closing(runs):  # an early end logs what the workers have done
+            for w, test in zip(windows, runs, strict=True):
+                test_m = test.test
+                scale = capital / self.resolved.portfolio.starting_cash
+                eq = test.equity[["equity", "gross"]] * scale
+                if not eq.empty:
+                    capital = float(eq["equity"].iloc[-1])
+                equity_parts.append(eq)
+                if len(test.trades):
+                    t = test.trades.copy()
+                    for col in ("quantity", "pnl", "costs"):
+                        t[col] = t[col] * scale
+                    trade_parts.append(t)
+                fill_parts.append(test.fills)
+                rows.append(
+                    {
+                        "train": f"{w.train_start}..{w.train_end}",
+                        "test": f"{w.test_start}..{w.test_end}",
+                        "chosen": label(test.best, list(cfg.sweep)),
+                        "train_sharpe": test.train.sharpe,
+                        "test_sharpe": test_m.sharpe,
+                        "test_return": test_m.total_return,
+                        "test_trades": test_m.trades,
+                    }
                 )
-                self._trial(run_id, "walk_forward_train", params, m)
-                score = m.sharpe if wf.select_by == "sharpe" else m.total_return
-                scored.append((score if math.isfinite(score) else -math.inf, params, m))
-            _, best, train_m = max(scored, key=lambda s: s[0])
-            test = run_backtest(self.resolved, self.inputs, params=best, start=w.test_start, end=w.test_end)
-            test_m, test_trades = self._metrics(test)
-            self._trial(run_id, "walk_forward_test", best, test_m)
-            scale = capital / self.resolved.portfolio.starting_cash
-            eq = test.equity[["equity", "gross"]] * scale
-            if not eq.empty:
-                capital = float(eq["equity"].iloc[-1])
-            equity_parts.append(eq)
-            if len(test_trades):
-                t = test_trades.copy()
-                for col in ("quantity", "pnl", "costs"):
-                    t[col] = t[col] * scale
-                trade_parts.append(t)
-            fill_parts.append(test.fills)
-            rows.append(
-                {
-                    "train": f"{w.train_start}..{w.train_end}",
-                    "test": f"{w.test_start}..{w.test_end}",
-                    "chosen": label(best, list(cfg.sweep)),
-                    "train_sharpe": train_m.sharpe,
-                    "test_sharpe": test_m.sharpe,
-                    "test_return": test_m.total_return,
-                    "test_trades": test_m.trades,
-                }
-            )
         equity = pd.concat(equity_parts)
         trades = pd.concat(trade_parts, ignore_index=True) if trade_parts else metrics_for_empty()
         fills = pd.concat(fill_parts)

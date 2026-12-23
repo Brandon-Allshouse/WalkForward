@@ -14,6 +14,7 @@ from typer.testing import CliRunner
 
 from tests.features.test_market import ctx as market_ctx
 from tests.models.test_train import REPO, TODAY, fake_ctx, store_panel, write_set
+from walkforward.backup.crypt import BackupError
 from walkforward.cli import app
 from walkforward.config import load_system_config
 from walkforward.data import service
@@ -212,6 +213,50 @@ def test_retrain_command(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type:
     assert f"refreshed {cli._local_today(system)}" in result.output
     assert started == ["ran"]
     assert "stopped" in result.output
+    assert "; backups off" in result.output
+
+
+def test_the_backup_job(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    """Only with both settings in .env; after the evening's jobs, once on the weekend; problems are alerted."""
+    system, _, tmp_path = env
+    good = {"backup_dir": "C:/cloud", "backup_password": "maple-Tiger-canoe-7-lantern"}
+    ran: list[str] = []
+
+    def start(self: ServiceScheduler) -> None:
+        job = self.get_job("backup")
+        when = str(job.trigger)
+        assert "day_of_week='mon-fri,sun'" in when
+        assert "hour='18', minute='15'" in when
+        assert job.misfire_grace_time == 3 * 3600
+        self._logger = logging.getLogger("apscheduler.test")
+        for event in run_job(job, "default", [datetime.now(UTC)], "apscheduler.test"):
+            self._dispatch_event(event)
+        raise KeyboardInterrupt
+
+    def fake(minutes: float) -> str:
+        assert minutes == system.backup.time_limit_minutes
+        ran.append("backup")
+        raise BackupError("left out: x")
+
+    monkeypatch.setattr(ServiceScheduler, "start", start)
+    monkeypatch.setattr(cli, "run_limited", fake)
+    alerts = tmp_path / "alerts.log"
+    for values, title in (
+        (good, "retrainer job backup failed"),
+        (good | {"backup_password": "weak"}, "backups are set up wrongly"),
+    ):
+        secrets = Secrets.model_validate(values)
+        monkeypatch.setattr(cli, "load_secrets", lambda s=secrets: s)
+        result = runner.invoke(app, ["retrain", "--scheduled", "--config", "b.yaml"])
+        assert result.exit_code == 0, result.output
+        assert "; backup mon-fri and sun 18:15" in result.output
+        text = alerts.read_text(encoding="utf-8")
+        assert title in text
+        assert good["backup_password"] not in text + result.output
+    assert ran == ["backup", "backup"]
+    monkeypatch.setattr(ServiceScheduler, "start", lambda self: self.get_job("backup").func())
+    monkeypatch.setattr(cli, "run_limited", lambda minutes: "backup ok")
+    assert "backup ok" in runner.invoke(app, ["retrain", "--scheduled", "--config", "b.yaml"]).output
 
 
 def test_retrain_schedule_and_once(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]

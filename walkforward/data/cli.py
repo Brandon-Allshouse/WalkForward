@@ -75,9 +75,7 @@ UniverseOpt = Annotated[
     str, typer.Option("--universe", help="core, universe, us_broad:<band>, or comma-separated symbols.")
 ]
 TimeframeOpt = Annotated[Timeframe, typer.Option("--timeframe", help="Bar size.")]
-FeedOpt = Annotated[
-    Feed, typer.Option("--feed", help="sip (full market), iex (live feed), yfinance (daily).")
-]
+FeedOpt = Annotated[Feed, typer.Option("--feed", help="sip (full market), iex (live feed).")]
 StartOpt = Annotated[
     str | None, typer.Option("--start", help="First session (YYYY-MM-DD); default: feed's first date.")
 ]

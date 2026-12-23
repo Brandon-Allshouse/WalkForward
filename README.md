@@ -248,7 +248,7 @@ costs, not significantly, and lost after them.
 Owning bitcoin only while it trends up (aggressive) failed too. The closest of three rules beat a constant mix of equal average exposure, but not significantly enough (t 2.17, 2.39 needed), fell deeper than that mix, and since 2021
 scores below SPY per unit of risk. It is undecided rather than disproved, and not tracked.
 
-Registry trial count: 27,338 at the last finished study (2026-12-22), a lower bound: at least one engine run was never logged, and diagnostic reruns are not counted. Every study is in
+Registry trial count: 27,341 at the last finished study (2026-12-23), without the study still running, a lower bound: at least one engine run was never logged, and diagnostic reruns are not counted. Every study is in
 [`docs/research_journal/`](docs/research_journal/),
 indexed in [`docs/journal.md`](docs/journal.md).
 
@@ -295,7 +295,7 @@ cp .env.example .env
 | `DISCORD_WEBHOOK_URL` | alerts and the daily summary | no (alerts also go to `logs/alerts.log`) |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | alerts on Telegram instead | no |
 | `SEC_USER_AGENT` | filings data | not yet |
-| `FRED_API_KEY` | nothing: unused, because FRED's terms, as we read them, forbid storing its data | no |
+| `BACKUP_DIR`, `BACKUP_PASSWORD` | the encrypted daily backup ([runbook](docs/runbook.md)); off without them. Optional: `BACKUP_NOTES_DIR`, `BACKUP_RULES_FILE` | no |
 
 `.env` is git-ignored and never baked into images. **Never put live-trading keys in it.**
 
@@ -395,11 +395,13 @@ Once the services are up there's nothing to do by hand. Times are US Eastern:
 | 09:00 | Intraday sleeves load their warm-up history, so their first poll is fast |
 | 09:20 | The champion sends its orders for the open: day limits 3% through the last close (decided the evening before) |
 | 09:30–16:00 | Intraday sleeves trade every minute (the model sleeve every 15); positions are reconciled with the broker every 15 minutes |
-| 09:45 | Opening fills are checked; what did not fill at the open is cancelled |
+| 09:45 | Opening fills are checked; what did not fill at the open is cancelled (not the orders of `paper flatten`) |
 | 15:50 | Intraday positions are closed (a forced close follows at 15:55 if needed) |
 | 16:20 | The champion decides tomorrow's orders on the final daily bars (no downloads into `data/` 16:15–16:45 and 09:00–09:50) |
 | 16:30 | End of day: reconciliation, challengers scored, paper vs simulation compared, costs updated, promotion gates checked, **daily summary sent** |
 | 17:30 | Daily review: fixed rules over the day's alerts, fills, equity, tracking and model drift; `reports/review/<date>.md`, one alert at the worst level found |
+| Mon–Fri and Sun 18:15 | The encrypted backup; its age is checked every day at 20:30. **Off until it is [set up](docs/runbook.md)** |
+| Mon–Fri 21:30 | Data refresh: news, earnings filings, Alpaca's asset flags, Treasury bill rates, then the day's real spreads |
 | Saturday 06:00 | Weekly digest for the research agent (`data/research/context/weekly_digest.md`) |
 | Sun, Mon, Wed and Thu 20:00 | The research agent's sessions (if `make agent-up`), Opus, budget-gated |
 | Monthly | Stock universe refreshed, cost model refitted (at the month's last session), models retrained (first Saturday; skipped while the training window is unchanged). A new version is used only once it is named in `configs/` |
@@ -415,7 +417,7 @@ The dashboard (`make dashboard`, http://127.0.0.1:8501) shows it all in one plac
 
 | Page | What |
 |---|---|
-| Overview | Each sleeve's equity and day P&L, month to date and against SPY, equity indexed against SPY, open positions, the last 24 hours' warnings, the latest review's status, and a pipelines table: when the collector, alerts, daily review, nightly research snapshot, research runs (with the trial count), model training, opening-event dataset, research agent and research journal last produced something |
+| Overview | Each sleeve's equity and day P&L, month to date and against SPY, equity indexed against SPY, open positions, the last 24 hours' warnings, the latest review's status, and a pipelines table: when the collector's evening minute bars and market snapshot, alerts, daily review, nightly research snapshot, research runs (with the trial count), model training, opening-event dataset, research agent and research journal last produced something |
 | Trading | Per sleeve (`?sleeve=`): positions, orders with their state history, fills with slippage, paper vs simulated equity |
 | Costs | Calibration progress (marketable fills toward the 200 a fit needs), slippage by time of day and by order size, paper vs simulated equity over time, the latest cost report |
 | Research overview | Every study with its type, outcome and one-line summary, and what works, waits, runs and comes next: read from `docs/journal.md`, `docs/roadmap.md` and the registry |
@@ -446,18 +448,24 @@ Where to look:
 
 ### When something's wrong
 
+Step by step for every critical alert: [`docs/runbook.md`](docs/runbook.md).
+
 ```bash
-wf paper halt                    # KILL SWITCH: no new orders, working orders cancelled; positions kept
+wf paper halt                    # KILL SWITCH: no new orders, positions kept; working orders are cancelled while the runner runs
 wf paper halt --sleeve orb_probe # the same for one sleeve
 docker compose run --rm cli paper flatten <sleeve>   # close all of a sleeve's positions now
-docker compose run --rm cli paper resume <sleeve>    # clear a halt after you've looked at why it happened
+docker compose run --rm cli paper resume <sleeve>    # clear one sleeve's halt and STOP after you've looked at why
+docker compose run --rm cli paper resume --all       # kill switch off for all sleeves; a sleeve's own halt stays
 ```
 
 `halt` only writes a file, so it works from Windows (`uv run wf paper halt`) and in Docker alike.
+After a `halt` for all, `resume <sleeve>` alone starts nothing: only `resume --all` removes that file. Then resume the halted sleeves, in this order.
+An order that got no answer and that Alpaca doesn't know is sent again only on the day it was first sent, before the close, and not while its sleeve is stopped or halted (`held_order`). Exits made by `flatten` or the daily loss limit are the exception: a halt doesn't hold them back, and a repeated `paper flatten` sends them again even under a `STOP` file, but only while they do no more than close the position. A day order from an earlier day is closed in our book with an alert. Any other symbol with such an order `flatten` leaves alone.
+`flatten` names every position that has no working exit for its full size in the end, and ends with exit code 1: an unclear order, a refused one, an old one whose cancel isn't confirmed, or an order placed on Alpaca's website. A `halt` cancels working orders but keeps exits that `flatten` sent after it (or up to 30 seconds before, as clocks can differ); a `halt` given later cancels them too.
 
 A sleeve halts itself in three cases, and stays halted until a human resumes it:
 - its positions don't match the broker's;
-- it hits its daily loss limit;
+- it hits its daily loss limit (not checked while a `STOP` file is there: the kill switch keeps positions);
 - the clock drifts.
 
 **Alerts about missing bars** (since 2026-12-23):
@@ -476,6 +484,7 @@ A sleeve halts itself in three cases, and stays halted until a human resumes it:
 ```bash
 wf backtest -c configs/strategies/rsi2.yaml   # backtest + SPY benchmark + robustness checks + HTML report
 wf run      -c configs/strategies/rsi2.yaml   # walk-forward: choose parameters per window, test on the next
+wf run      -c ... --workers 4                # the same result, windows in 4 processes (`wf run` also reads WF_RESEARCH_WORKERS)
 wf compare                                    # leaderboard: latest run per config, failures included
 wf reproduce <run_id>                         # re-run from the stored config; checks the result is identical
 wf phases <run_id> <run_id> ...               # average runs that differ only in their start session
@@ -634,7 +643,8 @@ Setup, once:
    token (scope `repo`) in `.env` as `AGENT_GITHUB_TOKEN`. Not your own token: an admin's token could
    merge past the checks. `main` requires one approval, so the agent can't merge its own PRs.
 3. Its local, git-ignored instructions: `agent/AGENT.md`, `agent/prompts/weekly.md` and
-   `triage.md`, and `wf agent settings` to generate `agent/settings.json`.
+   `triage.md`, and `wf agent settings` to generate `agent/settings.json`. Run it again whenever the list of
+   protected paths has changed, for example after the changes of 2026-12-23.
 4. `make retrain-up` (nightly snapshot), then `make agent-up` (the scheduled service) or `make agent-run`
    (one run now).
 
@@ -691,6 +701,7 @@ the retrainer has merged the registries in the last 24 hours (when it starts and
 | `wf paper check \| status \| halt \| resume \| flatten \| decide \| eod \| health` | Inspect and control paper trading. Only in Docker, except `halt` and `health`. |
 | `wf collect` | Run the collector (what `make collect-up` starts). Recording live bars and quotes is off: `live_data.record_bars`, `record_quotes` in `configs/system.yaml` |
 | `wf data bills [--full]` | Update the US Treasury's 3-month bill rates (the nightly refresh does it too) |
+| `wf backup run \| list \| verify \| restore` | Encrypted backups: make one, list, check, unpack into an empty folder ([runbook](docs/runbook.md)). Off until set up. `run` only in Docker; on Windows the others need `--folder` |
 | `wf alerts test` | Test message to every alert channel |
 | `wf config check` | Validate `configs/system.yaml` |
 
@@ -706,7 +717,7 @@ Nothing is hard-coded: every number lives in YAML under `configs/` and is valida
 
 | File | What it controls |
 |---|---|
-| `configs/system.yaml` | The universe, portfolio limits, costs, data, research thresholds, the holdout, paper trading (sleeves, shadows, model shadows, schedule, risk limits, promotion gates), the retrainer |
+| `configs/system.yaml` | The universe, portfolio limits, costs, data, research thresholds, the holdout, paper trading (sleeves, shadows, model shadows, schedule, risk limits, promotion gates), the retrainer, what a backup holds and how long it is kept |
 | `configs/strategies/*.yaml` | One strategy each: parameters, symbols, timeframe, sweep grid, walk-forward windows (`regime/`: the same strategies behind regime gates; `entry/`: the reversal with intraday entries; other subfolders hold one study each) |
 | `configs/universe/us_broad.yaml` | The broad universe: bands, membership rule, sweep, Alpaca call rate and size limit, how a dead ticker is settled (`us_broad_filed_endings.csv`: deals and bankruptcies shown by the companies' 8-Ks) |
 | `configs/costs/*.yaml` | Measured costs by dollar volume and price (`us_stocks.yaml`), and also by time of day (`us_stocks_intraday.yaml`); used only by run configs that name one |
@@ -746,11 +757,12 @@ walkforward/        the package (the `wf` command line is walkforward/cli.py)
   monitoring/       alerts, heartbeat, daily review, weekly digest, dashboard
   agent/            the research agent: data snapshot, launcher, settings, budget gate
   reports/          HTML run reports
+  backup/           encrypted backups: contents, database copies, archive, retention, restore
   tooling/          protected paths, tracked-files check
   docs_check.py     documents: every study indexed, links work, trial count current
 configs/            all settings (see above)
 tests/              mirrors walkforward/ one-to-one
-docs/               SPEC, architecture, progress, roadmap, journal and research_journal/, ideas backlog,
+docs/               SPEC, architecture, runbook, progress, roadmap, journal and research_journal/, ideas backlog,
                     broad universe, earnings coverage
 data/ experiments/ reports/ logs/   generated, git-ignored, mounted into the containers
 ```
@@ -818,8 +830,11 @@ Conventions:
   | `models/`, `experiments/models/`, `experiments/runs/` | Trained models and run results: can be made again, but it takes hours |
   | Claude Code's notes for this project (outside the repo) | Working notes |
 
-  **Known gap:** there is no automatic backup yet (SPEC §12.6). The owner chose a cloud folder on 2026-12-22 and sets it up soon; until then every copy is on the same disk and wouldn't survive its failure. Don't copy a database file while services write it: a plain copy can miss the newest entries. Stop the services first
-  or use SQLite's backup function inside the container that owns the file. After a restore, put the `STOP` file in `data/live/` before the runner starts and compare every account with Alpaca's website: an old, never sent decision would otherwise go out at the next 09:20.
+  **Backups:** an encrypted daily backup is built and tested on small made-up projects, not yet with the real data, and **off until the owner sets a folder and a password** ([`docs/runbook.md`](docs/runbook.md): set-up, restore, alerts). Until then every copy is on the same disk and wouldn't survive its failure.
+  Once on, the retrainer writes one file at 18:15 ET on weekdays and Sundays and reads it back. It holds the registries, order databases, `data/live/`, `logs/`, `agent/`, news, earnings, reference data, universe and reserve; on Sundays also `experiments/runs/`, the broad earnings store, insider data and the models in use.
+  `CLAUDE.md` and the notes need two optional settings. Never in it: `.env`. Not in it either: `data/collected/`, `reports/`, market prices and other models.
+  It needs the package `cryptography`: after the merge run `uv sync` once on the host, or `uv run wf` and the tests fail there. The Docker images get it when they are rebuilt.
+  Don't copy a database file by hand while services write it: a plain copy can miss the newest entries. After a restore, follow the runbook's order: an old, never sent decision could otherwise go out.
 
 ---
 

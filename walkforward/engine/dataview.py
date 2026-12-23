@@ -13,7 +13,7 @@ which their truncation tests check (§6.2).
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from datetime import date
 
@@ -72,6 +72,7 @@ class BarStore:
         # Time-major arrays.
         self.ts = ts.asi8
         self.sym = np.asarray(codes, dtype=np.int64)
+        self._names = np.array(self.symbols, dtype=object)[self.sym]  # each row's symbol (the hot path)
         self.values = {f: df[f].to_numpy(dtype=float) for f in self.fields}
         self.timestamps, self._starts = np.unique(self.ts, return_index=True)
         self._ends = np.r_[self._starts[1:], len(self.ts)]
@@ -90,15 +91,25 @@ class BarStore:
         """Row positions of all bars at the clock's `tick`-th timestamp."""
         return range(int(self._starts[tick]), int(self._ends[tick]))
 
-    def bars_at(self, tick: int, timestamp: pd.Timestamp) -> list[Bar]:
-        """All bars at the clock's `tick`-th timestamp (built column by column: the hot path)."""
+    def bars_at(
+        self, tick: int, timestamp: pd.Timestamp, symbols: Collection[str] | None = None
+    ) -> list[Bar]:
+        """The bars at the clock's `tick`-th timestamp (only those of `symbols`, if given)."""
         start, end = int(self._starts[tick]), int(self._ends[tick])
         v = self.values
-        cols = [v[f][start:end].tolist() for f in BAR_COLUMNS]
-        symbols = [self.symbols[c] for c in self.sym[start:end].tolist()]
-        if MARKET_VOLUME in v:
-            cols.append(v[MARKET_VOLUME][start:end].tolist())
-        return [Bar(s, timestamp, *row) for s, *row in zip(symbols, *cols, strict=True)]
+        names = self._names[start:end].tolist()
+        fields = [*BAR_COLUMNS, *([MARKET_VOLUME] if MARKET_VOLUME in v else [])]
+        if symbols is not None:
+            rows = [i for i, s in enumerate(names, start) if s in symbols]
+            return [Bar(names[i - start], timestamp, *(float(v[f][i]) for f in fields)) for i in rows]
+        cols = [v[f][start:end].tolist() for f in fields]
+        return [Bar(s, timestamp, *row) for s, *row in zip(names, *cols, strict=True)]
+
+    def closes_at(self, tick: int) -> dict[str, float]:
+        """Every symbol's close at the clock's `tick`-th timestamp."""
+        start, end = int(self._starts[tick]), int(self._ends[tick])
+        closes = self.values["close"][start:end].tolist()
+        return dict(zip(self._names[start:end].tolist(), closes, strict=True))
 
     def symbol_at(self, row: int) -> str:
         return self.symbols[int(self.sym[row])]
@@ -233,7 +244,7 @@ class DataView:
         if i == len(store.timestamps) or store.timestamps[i] != self._now:
             return CrossSection((), {f: np.empty(0) for f in names})
         rows = store.rows_at(i)
-        symbols = tuple(store.symbols[int(c)] for c in store.sym[rows.start : rows.stop])
+        symbols = tuple(store._names[rows.start : rows.stop].tolist())
         return CrossSection(symbols, {f: store.values[f][rows.start : rows.stop] for f in names})
 
     def frame(

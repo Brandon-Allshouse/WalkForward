@@ -433,6 +433,13 @@ class StudyBudgetConfig(StrictModel):
     market: str = Field(default="SPY", min_length=1)  # exposure to it never counts as gain
     bonds: str = Field(default="TLT", min_length=1)  # nor exposure to these long Treasury bonds
     bonds_start: date = date(2002, 7, 31)  # its first daily return in our prices: no main test before
+    # A strategy must also beat always holding its average positions (`research/holding.py`).
+    # If the difference varies less than this share of its own returns, it is just holding: no gain
+    min_active_share: float = Field(default=0.05, gt=0, lt=1)
+    # That average leaves out this many sessions after the day compared: a rise that made the rule buy isn't
+    # held against it. Not enough for rules whose look-back plus holding time is more than a year, or that
+    # wait for a price: too strict on winners, too kind on losers
+    holding_gap_sessions: int = Field(default=252, ge=0)
     # 3-month T-bill yields for main tests against cash: percent on a discount basis, by date, from the US
     # Treasury (`data/sources/treasury.py`; the nightly refresh keeps the file current)
     bill_yields: str = Field(default="data/reference/bill_rates.parquet", min_length=1)
@@ -696,6 +703,38 @@ class EventsConfig(StrictModel):
     store_dir: Path = Path("data/features/events")
 
 
+class BackupConfig(StrictModel):
+    """Encrypted backups (`wf backup`, §12.6). Off until BACKUP_DIR and BACKUP_PASSWORD are set in `.env`."""
+
+    mount: str = "/backup"  # where docker-compose.yml mounts BACKUP_DIR
+    notes_mount: str = "/backup-notes"  # ... and the optional BACKUP_NOTES_DIR (read-only)
+    state_file: str = "data/backup/state.json"  # the last good backup and its row counts
+    run_at: time = time(18, 15)  # local (paper.timezone), on weekdays and once on the weekend
+    weekend_day: Literal["sat", "sun"] = "sun"  # this one also holds the weekly set
+    start_within_minutes: int = Field(default=180, ge=1)
+    time_limit_minutes: float = Field(default=90.0, gt=0)  # then it is stopped: one worker, other jobs wait
+    check_time: time = time(20, 30)  # the runner looks at the newest good backup's age, every day
+    max_age_hours: float = Field(default=26.0, gt=24)
+    daily: list[str] = Field(default_factory=list)  # files and folders, relative to the repo
+    weekly: list[str] = Field(default_factory=list)  # also in the weekly one, with the models in use
+    required: list[str] = Field(default_factory=list)  # no backup counts as good without these
+    keep_daily: int = Field(default=7, ge=1)  # days, weeks and months of which the newest is kept
+    keep_weekly: int = Field(default=4, ge=1)
+    keep_monthly: int = Field(default=12, ge=1)
+    min_free_gb: float = Field(default=5.0, ge=0)  # must stay free in the backup folder
+    database_timeout_seconds: float = Field(default=120.0, gt=0)
+    min_password_length: int = Field(default=16, ge=12)
+
+    @model_validator(mode="after")
+    def _plain_paths(self) -> BackupConfig:
+        for path in [*self.daily, *self.weekly, *self.required]:
+            if any(part in ("", ".", "..") for part in path.split("/")) or "\\" in path or ":" in path:
+                raise ValueError(f"backup: {path!r} must be a path inside the repo, with forward slashes")
+        if missing := sorted(set(self.required) - set(self.daily)):
+            raise ValueError(f"backup.required must also be in backup.daily: {missing}")
+        return self
+
+
 class SystemConfig(StrictModel):
     """Top-level `configs/system.yaml`."""
 
@@ -715,6 +754,7 @@ class SystemConfig(StrictModel):
     reserve: ReserveConfig = ReserveConfig()
     events: EventsConfig = EventsConfig()
     paper: PaperConfig = PaperConfig()
+    backup: BackupConfig = BackupConfig()
 
     @model_validator(mode="after")
     def _trading_holding_limit(self) -> SystemConfig:
@@ -819,8 +859,6 @@ class RunConfig(StrictModel):
     def _check(self) -> RunConfig:
         if self.end is not None and self.end < self.start:
             raise ValueError("end is before start")
-        if self.feed is Feed.YFINANCE:
-            raise ValueError("backtests use raw bars; yfinance closes are adjusted")
         empty = [k for k, v in self.sweep.items() if not v]
         if empty:
             raise ValueError(f"sweep values must be non-empty: {empty}")

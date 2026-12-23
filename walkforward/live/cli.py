@@ -4,11 +4,12 @@ wf paper                  run the paper service (sleeves + shadows) on the marke
 wf paper check            read-only connectivity check of every sleeve's paper account
 wf paper status           halts, kill switch, heartbeat, open orders and positions per sleeve
 wf paper halt [--sleeve]  kill switch: create the STOP file (all sleeves, or one)
-wf paper resume SLEEVE    remove the STOP files and clear a halt (human decision)
+wf paper resume SLEEVE    remove this sleeve's STOP file and clear its halt (human decision)
+wf paper resume --all     remove the STOP file for all sleeves; each sleeve's own halt stays
 wf paper flatten SLEEVE   cancel working orders and close every position with marketable limits
 wf paper decide           today's missed decision by hand (16:30 to 20:00; never a second one)
 wf paper eod [--date]     run the end-of-day job now (reconcile, shadows, tracking, parity, summary)
-wf paper health           exit 1 if the heartbeat is missing or stale (Docker healthcheck)
+wf paper health           exit 1 if the heartbeat is missing, stale or in the future
 wf alerts test            send a test alert to every configured channel
 
 Everything that opens a sleeve's order database runs only in a container (`docker compose run --rm cli paper
@@ -43,7 +44,9 @@ from walkforward.live.oms import OrderManager
 from walkforward.live.runner import HALT_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler
 from walkforward.monitoring.alerts import Alerter, build_alerter
-from walkforward.monitoring.heartbeat import heartbeat_age_seconds, write_heartbeat
+from walkforward.monitoring.health import MAX_AGE_SECONDS
+from walkforward.monitoring.health import check as check_health
+from walkforward.monitoring.heartbeat import JobBeat, heartbeat_age_seconds, write_heartbeat
 from walkforward.secrets import MissingSecretError, Secrets, load_secrets
 
 paper_app = typer.Typer(
@@ -215,31 +218,75 @@ def halt(sleeve: SleeveOpt = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f"halted by hand at {_now().isoformat()}\n", encoding="utf-8")
     typer.echo(f"kill switch on: {path}")
+    typer.echo(
+        "working orders are cancelled at the runner's next check, except exits that `paper flatten` sent "
+        "in the last 30 seconds: run `paper halt` again later to cancel those too"
+    )
 
 
 @paper_app.command("resume")
-def resume(sleeve: Annotated[str, typer.Argument(help="Sleeve to resume.")]) -> None:
-    """Remove the STOP files and clear the sleeve's halt; it trades again after its startup check."""
-    _containers_only(f"resume {sleeve}")
+def resume(
+    sleeve: Annotated[str | None, typer.Argument(help="Sleeve to resume.")] = None,
+    everything: Annotated[bool, typer.Option("--all", help="Switch off the kill switch for all.")] = False,
+) -> None:
+    """Remove the sleeve's STOP file and clear its halt; it trades again after its startup check.
+
+    The STOP file for all sleeves stays: only `--all` removes that one, and nothing else.
+    """
+    if (sleeve is None) is not everything:
+        typer.echo("error: name one sleeve, or --all", err=True)
+        raise typer.Exit(1)
+    _containers_only(f"resume {sleeve or '--all'}")
     system = _system()
+    if sleeve is None:
+        _resume_all(system)
+        return
     if sleeve not in _sleeve_names(system):
         typer.echo(f"error: unknown sleeve {sleeve!r}", err=True)
         raise typer.Exit(1)
     p = system.paper
-    for path in (p.state_dir / "STOP", p.state_dir / sleeve / "STOP"):
-        path.unlink(missing_ok=True)
+    (p.state_dir / sleeve / "STOP").unlink(missing_ok=True)
     db = p.state_dir / sleeve / "oms.sqlite"
     if db.exists():
         oms = OrderManager(db, cast(Broker, None), sleeve=sleeve, strategy_version="-")
         oms.set_value(HALT_KEY, "")
         oms.log_event("resume", by="human")
         oms.close()
-    typer.echo(f"{sleeve} resumed (restart `wf paper` if it isn't running)")
+    typer.echo(f"{sleeve}: its halt and its STOP file are gone")
+    if (p.state_dir / "STOP").exists():
+        typer.echo(
+            f"everything is still stopped: {p.state_dir / 'STOP'} exists. When all sleeves may trade: "
+            "`docker compose run --rm cli paper resume --all`, "
+            "and then this sleeve again if it has halted meanwhile"
+        )
+
+
+def _resume_all(system: SystemConfig) -> None:
+    """Remove the global STOP file, and say which sleeves stay stopped on their own account."""
+    state_dir = system.paper.state_dir
+    stop = state_dir / "STOP"
+    there = stop.exists()
+    stop.unlink(missing_ok=True)
+    typer.echo("kill switch for all sleeves off" if there else "there was no STOP file for all sleeves")
+    for name in _sleeve_names(system):
+        db, reasons = state_dir / name / "oms.sqlite", []
+        if db.exists():
+            oms = OrderManager(db, cast(Broker, None), sleeve=name, strategy_version="-")
+            if halted := oms.get_value(HALT_KEY):
+                reasons.append(f"HALTED ({halted})")
+            oms.close()
+        if (state_dir / name / "STOP").exists():
+            reasons.append("STOP")
+        if reasons:
+            typer.echo(f"{name}: still {', '.join(reasons)}; `paper resume {name}` when you know why")
 
 
 @paper_app.command("flatten")
 def flatten(sleeve: Annotated[str, typer.Argument(help="Sleeve to flatten.")]) -> None:
-    """Cancel the sleeve's working orders and close every position now (marketable limits)."""
+    """Cancel the sleeve's working orders and close every position now (marketable limits).
+
+    Exit code 1 if an order's fate is unclear or a position has no working exit for its full size: each is
+    named, check it on Alpaca's website."""
     _containers_only(f"flatten {sleeve}")
     system = _system()
     with _errors():
@@ -249,8 +296,12 @@ def flatten(sleeve: Annotated[str, typer.Argument(help="Sleeve to flatten.")]) -
             raise ValueError(f"no active sleeve {sleeve!r} (unknown, or no keys)")
         runner.oms.sync()
         sent = runner.flatten("flattened by hand")
-        typer.echo(f"{sleeve}: {sent} closing orders sent")
         svc.close()
+        typer.echo(f"{sleeve}: {sent} closing orders sent")
+        for text in runner.not_closed:
+            typer.echo(f"{sleeve}: {text}", err=True)
+        if runner.not_closed:
+            raise typer.Exit(1)
 
 
 @paper_app.command("decide")
@@ -286,16 +337,18 @@ def eod(on: Annotated[str | None, typer.Option("--date", help="Session (default:
 
 @paper_app.command("health")
 def health(
-    max_age: Annotated[float, typer.Option(help="Seconds before the heartbeat counts as stale.")] = 180.0,
+    max_age: Annotated[
+        float, typer.Option(help="Seconds before the heartbeat counts as stale.")
+    ] = MAX_AGE_SECONDS,
     name: Annotated[str, typer.Option(help="Whose heartbeat: runner or collector.")] = "runner",
 ) -> None:
-    """Exit 0 if the runner's (or collector's) heartbeat is fresh, 1 otherwise (Docker healthcheck)."""
-    path = _system().paper.logs_dir / "heartbeat" / f"{name}.json"
-    age = heartbeat_age_seconds(path, _now())
-    if age is None or age > max_age:
-        typer.echo(f"unhealthy: heartbeat {'missing' if age is None else f'{age:.0f} s old'}", err=True)
+    """Exit 0 if the runner's (or collector's) heartbeat is fresh, 1 otherwise.
+
+    Docker's healthcheck asks the same, faster: `python -m walkforward.monitoring.health`."""
+    healthy, line = check_health(_system().paper.logs_dir, name, _now(), max_age)
+    typer.echo(line, err=not healthy)
+    if not healthy:
         raise typer.Exit(1)
-    typer.echo(f"healthy: heartbeat {age:.0f} s old")
 
 
 @alerts_app.command("test")
@@ -335,18 +388,25 @@ def build_collector_scheduler(svc: CollectorService, system: SystemConfig) -> Se
         return svc.collector.calendar.is_session(due.date())
 
     sched = ServiceScheduler("collector", tz, svc.alert, matters=matters)
-    beat = system.paper.logs_dir / "heartbeat" / "collector.json"
+    path = system.paper.logs_dir / "heartbeat" / "collector.json"
+
+    def beat() -> None:
+        write_heartbeat(path, _now(), streaming=svc.thread is not None)
+
+    progress = JobBeat(beat)  # during the end of day, when no `minute` can run
+    svc.collector.ctx.on_progress(progress)
 
     def minute() -> None:
         try:
             svc.minute()
         except Exception as exc:  # keep collecting at the next minute
             svc.alert("collector error", f"{type(exc).__name__}: {exc}")
-        write_heartbeat(beat, _now(), streaming=svc.thread is not None)
+        beat()
 
     def eod() -> None:
         try:
-            svc.end_of_day()
+            with progress.job(system.paper.default_stall_seconds):
+                svc.end_of_day()
         except Exception as exc:  # reported, retried tomorrow
             svc.alert("collector end of day failed", f"{type(exc).__name__}: {exc}")
 

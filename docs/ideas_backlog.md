@@ -30,16 +30,28 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 **Which data are still unseen?** (2026-12-22, from reading and counts only)
 - *Practically used up:* large caps, funds, options on SPY, QQQ and IWM.
 - *Untouched, for these kinds of rules,* in mid and small caps (ranks 101 to 1500, 2016-04 to 2026-06, dead names included): insider **sales**, routine 10-K and 10-Q filings and notices of late filing, 13G filings, overnight against day, rankings by volatility or liquidity.
+  The last two are no longer unseen on the open half of the companies since 2026-12-23: a model used them as inputs, though no result by single input was made (journal 2026-12-23-ml-small-caps). On the reserved half they still are. Insider purchases, results and past returns were inputs too, but had been studied before.
   A screening found no idea worth using it for, so **it stays closed** ("Mid and small caps, screening" in the last section).
 - *Older US prices with the dead companies:* no free source found. Tiingo's list lacks Lehman and Bear Stearns; B3 (Brazil) forbids automated collection.
 - *The company reserve* (decided by the owner on 2026-12-22, in force since 2026-12-23): half of the companies ranked 101 to 1500 are kept for main tests, by a fixed hash of their SEC company number (SPEC §9.4; `docs/progress.md`, "The company reserve").
   It costs power (a true Sharpe of 1.0 passes 64% of the time on all companies, 29 to 50% on half) and protects nothing market-wide.
-- *To check:* whether the terms of the French data library allow our present use.
+- **Longer histories for short-horizon rules** (2026-12-23; reading and arithmetic, no returns looked at): no study, nothing bought. A main test can't start before 2002-07-31, so 60 years of data only help to explore; the real gain is 24 years instead of 10.5 (a true Sharpe of 0.5 passes 35% instead of 11% of the time at 10 points, 0.7 passes 72% instead of 29%; approximation).
+  - *Ideas (chance, a judgement):* index reversal over 1 to 5 days (1 to 3%; published Sharpe 0.67 before costs to 2016, Baltussen, van Bekkum and Da; nothing in our close relative since). SPY in even weeks after Fed meetings (under 1%; +11.5 bps a day in 1994-2016, -12.0 in 2017-2021 according to the Federal Reserve working paper FEDS 2026-023, table 5; the later audit couldn't confirm these two figures). Treasuries after a rising month (2 to 4%; about $10 to $15 a year on $1,000, holds a month). Industry momentum: about zero since 2000.
+  - *Terms, as we read them (extracts, not whole contracts):* French allows use "as academics would, to produce summary statistics, charts, and figures"; trading models aren't mentioned, so ask before any new download. Federal Reserve data are public domain, but the ready-made H.15 download packages end 2027-03-31 (XML files stay). AQR restricts copying. Yahoo forbids automated collection and building a database. global-q, Pinnacle, Stooq, Tiingo and Sharadar: unclear.
+  - *Paid, with dead tickers:* Norgate Platinum, from 1990, $346.50 for six months; allows own trading models, but content must be deleted at the end and AI through a personal account is forbidden. EODHD, $199 a year; private storage allowed, start of the dead tickers unknown.
+  - *To reopen:* published evidence from after 2010, after costs, of a Sharpe of at least 0.5 beyond stock and bond exposure, holds of at most 7 days, long only, in cheap funds or large stocks.
 
 ## Costs and execution (the open question for short-term models)
-- ~~Guard for main tests against `cash`~~: deployed 2026-12-23, 00:22 ET. Bill interest and exposure to long Treasury bonds no longer count as gain (SPEC §7.2). Left to the audit: the premiums of short bonds and credit.
+- ~~Guard for main tests against `cash`~~: deployed 2026-12-23, 00:22 ET. Bill interest and exposure to long Treasury bonds no longer count as gain (SPEC §7.2). The premiums of short bonds, credit and any other fund that is just held: closed by a third test, beating always holding the same positions (built 2026-12-23). Left to the audit: rules whose look-back plus holding time is more than a year, or that wait for a price; trades within a day, and the positions that study scripts hand in. Timing a single fund that is held half the time or more can hardly pass now, so such ideas are at best leads.
 - ~~Rescue a finished study by trading it more cheaply~~ (passive orders, auctions, fewer trades, longer holds): closed 2026-12-22 by a desk study (journal 2026-12-22-execution-rescue). Measured price improvement of our own small live orders, clearly
   better than 44% of the spread, could reopen only insider purchases and perhaps the 15-minute model. The 30-minute model and the strong nights fail even with free trading, and the weakest funds have faded since 2022. For new ideas: ask for an edge before costs of at least three times the round trip before running.
+- **Forward evidence** (2026-12-23; reading and arithmetic): no extra paper sleeve and no nightly recorder. Filing times and SIP quotes of past days can be fetched later, so a rule committed today and run once later gives the same evidence. No present lead can be shown to earn money after costs within 24 months; the insider rise before costs can (journal 2026-12-23-insider-forward). The two model shadows have one fixed reading (2026-12-23-model-shadows-reading).
+  - *Open:* for `filing-gaps`, name a sample of later days in its entry in January.
+  - *Paper fills* teach operations (rejections, halts, late jobs), not prices: Alpaca simulates them from the quote.
+- **Patient orders for closed leads, asked again** (2026-12-23; reading and arithmetic, no returns, no new quotes): still no. At the main test's bar (t 3.26) insider purchases from open to close could pay about 12 bps a round trip (about 10 by the "go" rule of `insider-real-costs`), against 15 to 25 expected; waiting at the bid kept only 13 to 40% of the entry's half-spread in our one measurement (+1.8 bps, SE 2.0).
+  The 15-minute model could pay about 0.2 bps (1.0 at t 2.5; rough), at or below the one-cent fee on a $100 sale. The others need a cost near zero or fail even at zero. Never measured: orders at the midpoint or a step inside, and resting exits.
+  A random sample of stocks would only show a best case, because the missed orders are the signal's winners.
+  - *To reopen:* `insider-real-costs` missing its limit by less than about 5 bps (a judgement), or a new idea with an edge before costs that is significant on its own and whose price doesn't run away at once. Then measure at that idea's own trades.
 - **Orders for the opening or closing auction** may not be open to a commission-free live account, and never take fractional shares (roadmap, "Needs a human decision"). An idea that needs them must say so.
 - ~~The lean intraday ranker on the cheap-to-trade core ETFs~~: falsified 2026-12-21 (journal
   2026-12-21-etf-intraday): IC +0.021 (t 9.9) but ETF 15-30 minute moves are too small (top decile < 1 bp
@@ -80,6 +92,8 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   at 8 bps vs the 15-minute model's 0.10; below SPY. Running forward as `ridge_30m_lean_shadow`.
 - ~~Hold-to-close ranking (lean or all families, label `close`)~~: falsified 2026-12-20 (journal
   2026-12-20-close-horizon): IC ~0, Sharpe -0.41 / -0.77 at 1x; the 15-minute ranking is gone by the close.
+- ~~A ranking model on 31 weak daily signals in mid and small caps~~: falsified 2026-12-23 (journal 2026-12-23-ml-small-caps): gain over the average eligible stock +0.13 bps a day after costs (t 0.04), before costs not clearly better than shuffled labels (four of ten did better).
+  Closed on these companies: no other inputs, settings, label, number of names or holding time, and the reserve isn't used for it.
 - ~~LightGBM on the daily labels~~: falsified 2026-12-17 (journal 2026-12-17-lgbm-daily): out-of-sample IC
   negative for 3 and 5 days; its Sharpe is market beta.
 
@@ -149,7 +163,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   2026-12-22-options-third-batch); its weekend put spreads were followed up to expiry and failed (journal 2026-12-22-weekend-spread-to-expiry). The second batch of five, run last, failed too (journal
   2026-12-22-options-second-batch); its hedged skew is a weak lead before costs (+$1.20 a trade, t 1.93, without interest on the short sale, against $11.97 of costs), and
   holding it to expiry failed (journal 2026-12-22-hedged-skew-longer). Options stay open as a category. New tests need new data: quotes at or after the open, or paid quotes of single-stock options (roadmap).
-- Overnight gaps with a non-earnings 8-K against gaps without any filing: written, **HOLD until 2027-01-01**, then rule A as a main test (journal 2026-12-22-filing-gaps).
+- Overnight gaps with a non-earnings 8-K against gaps without any filing: written, **HOLD until 2027-01-01**, then possibly rule A as a main test, only if its cost-only check leaves it open and the insider check didn't say go (journal 2026-12-22-filing-gaps).
 - ~~One market moves first, a related one follows late (gold to miners, big funds to small, bitcoin to an inverse Nasdaq fund, a crypto stock)~~: falsified 2026-12-22 (journal 2026-12-22-lead-lag). Three of four lost even before costs; bitcoin to the inverse fund had a small, not significant gain that costs took.
 
 ## Calendar, flows and funds
@@ -234,15 +248,45 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - **Databases opened from Windows:** `wf costs report|calibrate`, `wf review daily`, a dashboard started on Windows, `wf agent snapshot` on the host and `experiments/registry.db` still have the lock problem
   (`walkforward/data/container.py`). Until that is fixed, run them in Docker, and run no study on the host while a service writes the registry.
 - **Speed:** ~~merge the collector's many small files, faster spread summary~~ (not needed once live recording is off); compute features shared by several jobs only once at the end of the day; `rel_dvol_tod`; the parity check's loop; the nightly snapshot (22 minutes).
-- ~~Recording: keep dated asset flags, stop recording live bars and quotes~~: built 2026-12-23 (`docs/progress.md`, last section). Left over:
-  - `data/options/history.parquet` and `data/odd_ideas/` (`vix.csv`, `vix3m.csv`, `DGS10.csv`) still hold data from FRED and Cboe, and `docs/research_journal/scripts/2026-12-22-options-data.py` still downloads the first. Their terms, as we read them, don't allow that.
-  - `fredapi` (`pyproject.toml`) and `FRED_API_KEY` are unused.
+- ~~Recording: keep dated asset flags, stop recording live bars and quotes~~: deployed 2026-12-23, 01:16 ET (`docs/progress.md`, "The night of 2026-12-23"). Left over:
+  - `data/options/history.parquet` and `data/odd_ideas/` (`vix.csv`, `vix3m.csv`, `DGS10.csv`) still hold data from FRED and Cboe; their terms, as we read them, don't allow that. The script that downloaded the first no longer runs, because it needs the removed `yfinance` package.
+  - ~~`fredapi` and `FRED_API_KEY` are unused~~: removed 2026-12-23. A `FRED_API_KEY` left in `.env` is ignored.
   - One year of fresh data decides little: even a true Sharpe of 2.0 passes only about 20% of the time.
+- **Yahoo's data:** its terms, as we read them, forbid automated collection and building a database, so the `yfinance` source and package were removed on 2026-12-23. Old study scripts stay as they were run.
+  - `docs/research_journal/scripts/2026-12-22-options-data.py history` and `2026-12-22-daily-close-fixes.py build` therefore can't be repeated.
+  - Files already stored from Yahoo (`data/options/yahoo_*.json`, SPY in `data/options/history.parquet`, and the daily-close confirmations in `official_closes_flagged.parquet`) wait for the owner's decision.
 - **Alpaca's call limit** is counted per process, so several processes together can exceed it.
 - **The model sleeve decides twice.** **CI** runs the whole test suite again in its Docker job.
 
+## Which known effect deserves a main test in January 2027? (2026-12-23)
+**On the assumptions below none is above 10%, and on the company reserve alone none is above about 4%.** Only a good result of a first check would change that: insiders after a "go" 6 to 16%, row 1 at a measured 15 bps 4 to 15% (reading and arithmetic; no returns looked at, no trials). Judged at 10 points, so t 2.83 is needed. In bps a trade, or a month where stated; *t* is the expected value after 1x costs.
+
+| | Idea | Gain before costs / round trip (assumed) | t | Chance | What would change it |
+|---|---|---|---|---|---|
+| 1 | **Filing gaps, rule A,** all 2,832 events | 12 / 20 | -1.0 | about 2% (1 to 4); reserve only 0.7% | a measured round trip of 15 or less: about 4% (journal 2026-12-22-filing-gaps, amendment) |
+| 2 | **Insider purchases,** second sample, 1,692 events | 12 to 18 / 19 | -1.2 to -0.2 | 1 to 4% without the first check | a "go" from `insider-real-costs`: then the best use of 10 points |
+| 3 | Sharp falls without news | 8 / 15 | -0.3 | 0.2% | a real news source; "no 8-K" is a weak stand-in |
+| 4 | Index additions | 20 / 18 | 0.0 | 0.4%, almost all luck | nothing: about 100 events |
+| 5 | Spin-offs | 0 / 25 | -0.3 | 0.2%, luck | nothing: about 80 events |
+| 6 | Buyback announcements | 0 / 18 | -0.8 | under 0.1% | - |
+| 7 | Earnings drift with filing times | 5 / 18 | -1.2 | under 0.1% | evidence after 2016 outside tiny companies |
+| 8 | Low volatility, no lottery stocks, long only | 10 / 6 a month | -1.9 | about 0 | - |
+| 9 | Same-month seasonality | 15 / 17 a month | -2.0 | about 0 | evidence after 2011; also needs holds of a month |
+| 10 | Run-up before dividends | 7 / 17 | -3.0 | about 0 | - |
+| 11 | Overnight against day | 3 / 13 a night | -18 | 0 | - |
+
+- *Assumptions, most of them guesses:* published gains lose 58% after publication; each true gain is uncertain by 2 to 40 bps; noise 2.5% (insiders), 3.5% (gaps) and 6 to 8% (rows 3 to 6) a trade, and in rows 7 to 11 1.2 to 2.5% a day per stock, correlation 0.02, plus 3 to 8% a year against SPY.
+  Rows 8 to 10 also lag SPY like the average mid and small cap (9.4 against 15.2% a year, measured on the open half; row 7 leaves this out and is flattered). With a gain of 20 instead of 12, row 1 has 9%.
+- *Always holding* (third test) hardly touches rows 1 and 2, which sell the same day. It hurts 8 and 10, and doesn't cover 9.
+- *Not the reserve:* rows 1 and 2 keep their promised samples on both halves. Studies saw both halves for 3, 6 and 7 as well.
+- **Plan for January: the insider check, then the cost-only check of the filing gaps; if both say stop, spend nothing and keep the reserve.**
+- *Sources, read in part:* [McLean and Pontiff](https://econpapers.repec.org/RePEc:bla:jfinan:v:71:y:2016:i:1:p:5-32) (58%), [Keloharju, Linnainmaa, Nyberg](https://www.aqr.com/-/media/AQR/Documents/AQR-Insight-Award/2015/AllSeasons20141219pdf.pdf) (same month, long minus short: 0.73% a month in small stocks 1963-2011, but over 2003-2011 t only 1.75 for all kinds of stocks together), [Martineau](https://cfr.ivo-welch.org/published/papers/martineau2021rest.pdf) (earnings drift gone).
+  *Only abstracts, blogs or search results seen:* [insiders](https://clsbluesky.law.columbia.edu/2026/09/22/when-are-insider-purchases-credible-signals-of-private-information/), [8-K reactions](https://academicnewsletter.sufe.edu.cn/info/410861) (good news is overbought, corrected up to the next earnings report), [reversal](https://alphaarchitect.com/2022/06/short-term-momentum/), [index changes](https://ideas.repec.org/a/bla/jfinan/v80y2025i2p657-698.html) (under 1% in the last decade), [dividends](https://alphaarchitect.com/2011/10/dividends-can-pay-without-paying), [lottery stocks](https://www.nber.org/papers/w14804), [overnight](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf), [spin-offs](https://aaltodoc.aalto.fi/items/2205e355-7665-4f76-94ff-034354473fd6).
+  *Not found:* results after publication for US dividend months, for the same month after 2011, and for insider purchases by company size.
+
 ## Looked at and dropped without a test (2026-12-22)
 These are single ideas, not categories: don't scout the same one again without a new reason. Where no reason is given, none was written down.
+- ~~Opening-range breakouts in stocks in play (Zarattini, Barbon, Aziz 2024)~~: closed 2026-12-23 without a run (journal 2026-12-23-stocks-in-play): published edge 7.9 bps a trade (derived), quoted round trip 11.3 to 15.7 bps.
 - **Low share of short sales in daily volume (FINRA files):** FINRA's terms of use forbid bulk downloads, building a database and models that predict trades.
 - **First 13D filings, five sessions:** probably too few events (roughly 80 a year), and most of the rise comes before the filing.
 - **Closing-auction dislocations:** too small. **Trading halts:** obscure stocks. **Short interest:** 0.1-0.2% a quarter.

@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import threading
+from collections.abc import Callable
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -15,6 +16,7 @@ import yaml
 
 from tests.data.mock_api import MockApi, config_for, make_context
 from tests.live.conftest import Clock, utc
+from walkforward.backup.state import LastBackup, save_last
 from walkforward.config import (
     CostCalibrationConfig,
     LiveOrderType,
@@ -35,6 +37,7 @@ from walkforward.live.promotion import SWING, ChampionState, Track, Verdict
 from walkforward.live.runner import EQUITY_START_KEY, LAST_TICK_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler, guarded
 from walkforward.live.shadow import replay
+from walkforward.monitoring import heartbeat
 from walkforward.monitoring.alerts import Alerter, FileSink
 from walkforward.secrets import Secrets
 
@@ -307,14 +310,24 @@ def test_model_shadow_in_the_daily_summary(svc, monkeypatch, tmp_path: Path) -> 
     calls: list[str] = []
 
     class Forward:
-        def __init__(self, ctx: object, system: object, cfg: ModelShadowConfig) -> None:
+        def __init__(
+            self,
+            ctx: object,
+            system: object,
+            cfg: ModelShadowConfig,
+            *,
+            warn: Callable[[str], object],
+            now: Callable[[], datetime],
+        ) -> None:
             self.dir = tmp_path / "live" / "models" / cfg.name
+            self.warn, self.now = warn, now
 
         def refresh(self, session: date) -> None:
             calls.append("refresh")
 
         def update(self, session: date) -> int:
             calls.append("update")
+            self.warn(f"written by another version, {self.now():%H:%M}")
             return 3
 
         def summary(self) -> SimpleNamespace:
@@ -336,6 +349,8 @@ def test_model_shadow_in_the_daily_summary(svc, monkeypatch, tmp_path: Path) -> 
     assert calls == ["refresh", "update"]
     assert (tmp_path / "live" / "models" / "ms" / "daily.csv").exists()
     assert json.loads((tmp_path / "live" / "models" / "ms" / "summary.json").read_text())["trades"] == 2
+    assert "ms: record of the predictions" in alerts(service)
+    assert "written by another version, 20:30" in alerts(service)  # 16:30 ET
 
 
 def test_challenger_cap(tmp_path: Path) -> None:
@@ -813,3 +828,75 @@ def test_opening_prices_in_the_summary(svc, monkeypatch) -> None:  # type: ignor
 
     monkeypatch.setattr(service.ctx.cache, "get_bars", broken)
     assert service._opens(["SPY"], date(2016, 6, 29)) == {}
+
+
+def test_the_runner_watches_the_backups_age(svc) -> None:  # type: ignore[no-untyped-def]
+    """Another service than the one that makes them; without backups there is no job at all."""
+    service, clock, _ = svc
+    assert build_scheduler(service).get_job("backup_check") is None
+    service.backups = True
+    backup = service.system.backup.model_copy(update={"state_file": str(tmp_path_of(service) / "state.json")})
+    service.system = service.system.model_copy(update={"backup": backup})
+    job = build_scheduler(service).get_job("backup_check")
+    assert "hour='20', minute='30'" in str(job.trigger)
+    assert job.misfire_grace_time == 3 * 3600
+    assert service.missed_matters("backup_check", clock.now)
+    save_last(backup, LastBackup("n", clock.now, "daily", 1))
+    log_file = service.paper.logs_dir / "alerts.log"
+    before = alerts(service) if log_file.exists() else ""
+    service.backup_check()
+    assert (alerts(service) if log_file.exists() else "") == before
+    clock.now += timedelta(days=5)
+    service.backup_check()
+    assert "no recent backup" in alerts(service)
+    assert "the newest good backup is 120 hours old (n)" in alerts(service)
+
+
+def test_a_long_job_beats_on_progress_until_its_stall_limit(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """The month's universe refresh rewrites some 6,800 files without a report in between."""
+    service, clock, _ = svc
+    ticks = SimpleNamespace(now=0.0)
+    monkeypatch.setattr(service.progress, "_clock", lambda: ticks.now)
+    path = service.paper.logs_dir / "heartbeat" / "runner.json"
+    ages: list[float | None] = []
+
+    def work(minutes: int) -> None:
+        for _ in range(minutes):
+            ticks.now += 60
+            clock.now += timedelta(seconds=60)
+            service.ctx.cache.progress()
+            ages.append(heartbeat.heartbeat_age_seconds(path, clock.now))
+
+    service.heartbeat()
+    work(1)
+    assert ages == [60.0]  # no job is running
+    ages.clear()
+    service.paper = service.paper.model_copy(update={"stall_seconds": {"eod": 600.0}})
+    guarded(service, "eod", lambda: work(12))()
+    assert ages == [0.0] * 10 + [60.0, 120.0]
+
+
+def test_an_evening_report_beats_only_in_the_job_and_survives_a_failed_beat(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """`paper eod` by hand must not pose as the runner, and a full disk must not end the evening job."""
+    service, _, _ = svc
+    ticks = SimpleNamespace(now=0.0)
+    monkeypatch.setattr(service.progress, "_clock", lambda: ticks.now)
+    beats: list[str] = []
+    monkeypatch.setattr(service.progress, "_beat", lambda: beats.append("beat"))
+    assert service._safe(lambda: "done", "by hand") == "done"
+    assert beats == []
+
+    def report() -> None:
+        ticks.now += 60
+        beats.append(service._safe(lambda: "done", "report"))
+
+    guarded(service, "eod", report)()
+    assert beats == ["beat", "done"]
+
+    def full_disk() -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(service.progress, "_beat", full_disk)
+    beats.clear()
+    guarded(service, "eod", report)()
+    assert beats == ["done"]

@@ -74,6 +74,9 @@ def test_normalize_rejects_wrong_index() -> None:
 def test_session_dates_use_new_york_date() -> None:
     ts = pd.DatetimeIndex(["2024-01-03 03:00", "2024-01-02 20:59"], tz="UTC")  # 22:00 and 15:59 ET on Jan 2
     assert list(session_dates(ts)) == [date(2024, 1, 2), date(2024, 1, 2)]
+    repeated = pd.DatetimeIndex([ts[1], pd.NaT, ts[0], ts[1]])
+    assert list(session_dates(repeated)) == [date(2024, 1, 2), pd.NaT, date(2024, 1, 2), date(2024, 1, 2)]
+    assert len(session_dates(ts[:0])) == 0
 
 
 def test_daily_timestamp_is_midnight_new_york() -> None:

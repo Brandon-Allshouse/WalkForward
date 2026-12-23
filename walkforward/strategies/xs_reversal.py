@@ -10,6 +10,7 @@ and half short, split across the hedge ETFs (several, because each position is c
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from datetime import date
 
@@ -42,7 +43,7 @@ def bottom_picks(
     ranked = sorted(
         (float(ret), symbol)
         for symbol, ret, close in zip(symbols, returns, closes, strict=True)
-        if symbol in members and np.isfinite(ret) and close >= min_price
+        if symbol in members and math.isfinite(ret) and close >= min_price
     )
     return [symbol for _, symbol in ranked[:n]]
 
@@ -78,8 +79,8 @@ class XsReversal(ParamStrategy[XsReversalParams]):
         """Column `xs_ret`: the return over the last `lookback_sessions` bars (adjusted closes)."""
         adj = adjusted_close(bars)
         by = adj.groupby(bars.index.get_level_values("symbol"), group_keys=False)
-        ret = by.transform(lambda x: x / x.shift(self.p.lookback_sessions) - 1)
-        return pd.DataFrame({"xs_ret": ret}, index=bars.index)
+        before = by.shift(self.p.lookback_sessions)
+        return pd.DataFrame({"xs_ret": adj / before - 1}, index=bars.index)
 
     def members(self, ctx: Context) -> set[str]:
         universe = self.env.universe

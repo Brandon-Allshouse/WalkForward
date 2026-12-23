@@ -178,7 +178,11 @@ def gate_values(
 
 def gate_scale(closes: pd.DataFrame, p: RegimeGateParams, members: Any = None) -> pd.Series:
     """The exposure multiplier per session in [0, 1], known before its open; NaN where unknown."""
-    value, on = gate_values(closes, p, members)
+    return _scale(*gate_values(closes, p, members), p)
+
+
+def _scale(value: pd.Series, on: pd.Series, p: RegimeGateParams) -> pd.Series:
+    """`gate_scale` from the results of `gate_values`."""
     if p.mode == "switch":
         scale = on.where(on > 0, p.low_gross)
     elif p.mode == "ramp":
@@ -228,7 +232,7 @@ class RegimeGated(ParamStrategy[Any]):
         closes = daily_closes(bars)
         members = self._members()
         value, on = gate_values(closes, self.gate, members)
-        scale = gate_scale(closes, self.gate, members)
+        scale = _scale(value, on, self.gate)
         days = session_dates(pd.DatetimeIndex(bars.index.get_level_values("timestamp")))
         out = pd.DataFrame(
             {

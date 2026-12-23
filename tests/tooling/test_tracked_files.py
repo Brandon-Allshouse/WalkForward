@@ -110,13 +110,13 @@ def test_filled_template_keys() -> None:
         "# comment\n"
         "\n"
         "ALPACA_API_KEY=\n"
-        "FRED_API_KEY=abc123 \n"
+        "SEC_USER_AGENT=abc123 \n"
         'export ANTHROPIC_API_KEY="sk-x"\n'
         "EMPTY_QUOTED=''\n"
         "AGENT_AUTH=subscription\n"
         "not an assignment\n"
     )
-    assert filled_template_keys(text) == ["FRED_API_KEY", "ANTHROPIC_API_KEY"]
+    assert filled_template_keys(text) == ["SEC_USER_AGENT", "ANTHROPIC_API_KEY"]
 
 
 def test_repo_env_template_is_empty() -> None:

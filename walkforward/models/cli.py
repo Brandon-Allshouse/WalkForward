@@ -21,6 +21,9 @@ from apscheduler.triggers.date import DateTrigger
 
 from walkforward.agent.merge import merge_now
 from walkforward.agent.snapshot import snapshot_now
+from walkforward.backup.crypt import BackupError
+from walkforward.backup.limit import run_limited
+from walkforward.backup.state import password_of, switched_on
 from walkforward.config import SystemConfig, load_system_config
 from walkforward.data import service
 from walkforward.data.corporate_actions import CacheMissError
@@ -261,21 +264,48 @@ def retrain_cmd(
         if failed:  # `refresh_data` reports a failure as a line; raised here, the scheduler alerts it
             raise RuntimeError("; ".join(failed))
 
+    def backup_job() -> None:
+        typer.echo(run_limited(system.backup.time_limit_minutes))  # raises on any problem: alerted
+
     logging.getLogger(jobs.__name__).setLevel(logging.INFO)  # one line per job with its duration
-    alert = _alerter(system).warn
+    alerter = _alerter(system)
+    alert = alerter.warn
     sched = build_retrain_scheduler(
         system, job, snapshot_job, refresh_job if refresh.enabled else None, refresh, alert, merge_job
     )
+    secrets, b = load_secrets(), system.backup
+    if switched_on(secrets):
+        add_backup_job(sched, system, backup_job)
+        try:
+            password_of(secrets, b)
+        except BackupError as exc:  # said now, not only at the first backup
+            alerter.critical("backups are set up wrongly", str(exc))
     typer.echo(
         f"retrainer running: {len(configs)} config(s), first {system.retrain.weekday} of each month; "
         f"research snapshot nightly at {system.agent.snapshot_hour:02d}:00; "
         "agent registry merged hourly"
         + (f"; data refresh {refresh.day_of_week} {refresh.time}" if refresh.enabled else "")
+        + (
+            f"; backup mon-fri and {b.weekend_day} {b.run_at:%H:%M}"
+            if switched_on(secrets)
+            else "; backups off"
+        )
     )
     try:
         sched.start()
     except (KeyboardInterrupt, SystemExit):
         typer.echo("stopped")
+
+
+def add_backup_job(sched: jobs.ServiceScheduler, system: SystemConfig, job: Callable[[], object]) -> None:
+    """The backup (`walkforward/backup/`), here because this service sees every folder and database. One
+    worker: it never runs together with the merge, the refresh or a retrain."""
+    b = system.backup
+    when = CronTrigger(
+        day_of_week=f"mon-fri,{b.weekend_day}", hour=b.run_at.hour, minute=b.run_at.minute,
+        timezone=system.paper.timezone,
+    )  # fmt: skip
+    sched.add("backup", job, when, grace=b.start_within_minutes * 60)
 
 
 def build_retrain_scheduler(

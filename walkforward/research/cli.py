@@ -32,6 +32,7 @@ from walkforward.research.runner import (
     bond_returns,
     load_inputs,
     reproduce,
+    research_workers,
     resolve,
 )
 from walkforward.research.splits import HoldoutError, research_cutoff
@@ -48,8 +49,14 @@ HoldoutOpt = Annotated[
     ),
 ]
 NoReportOpt = Annotated[bool, typer.Option("--no-report", help="Skip the HTML report.")]
+WorkersOpt = Annotated[
+    int | None,
+    typer.Option(help="Processes to use (default: $WF_RESEARCH_WORKERS or 1). Results don't change."),
+]
 AuthorOpt = Annotated[str | None, typer.Option(help="Who ran it (default: $WF_AUTHOR or 'human').")]
 
+
+WORKERS_VARIABLE = "WF_RESEARCH_WORKERS"
 
 StudyArg = Annotated[str, typer.Argument(help="The journal entry's file name without .md.")]
 
@@ -73,6 +80,15 @@ def _data(system: SystemConfig) -> service.DataContext:
 
 def _author(value: str | None) -> str:
     return value or os.environ.get("WF_AUTHOR", "human")
+
+
+def _workers(value: int | None) -> int:
+    """`--workers`, else $WF_RESEARCH_WORKERS, else 1. Only `wf run` reads the variable: a script passes
+    `Experiment(..., workers=N)` itself, because it needs a `__main__` guard to do so."""
+    text = os.environ.get(WORKERS_VARIABLE, "").strip()
+    if value is None and text and not text.isdecimal():
+        raise ValueError(f"{WORKERS_VARIABLE} must be a whole number, not {text!r}")
+    return research_workers(value if value is not None else int(text or 1))
 
 
 def _guard(action: Callable[[], None]) -> None:
@@ -120,7 +136,13 @@ def summary_text(ev: Evaluation) -> str:
 
 
 def _evaluate(
-    config: Path, include_holdout: bool, author: str | None, walk: bool, study: str = "", **kw: bool
+    config: Path,
+    include_holdout: bool,
+    author: str | None,
+    walk: bool,
+    study: str = "",
+    workers: int = 1,
+    **kw: bool,
 ) -> None:
     system = _system()
     resolved = resolve(load_run_config(config), system, _today(), include_holdout)
@@ -134,7 +156,9 @@ def _evaluate(
             bonds = bond_returns(ctx, registered[1], resolved.run.start, resolved.end)
     finally:
         ctx.close()
-    exp = Experiment(resolved, inputs, registry, author=_author(author), study=study, bonds=bonds)
+    exp = Experiment(
+        resolved, inputs, registry, author=_author(author), study=study, bonds=bonds, workers=workers
+    )
     ev = exp.walk_forward(**kw) if walk else exp.backtest(**kw)
     registry.export_csv(system.research.registry.parent / "runs.csv")
     typer.echo(summary_text(ev))
@@ -163,9 +187,14 @@ def run(
     include_holdout: HoldoutOpt = False,
     no_report: NoReportOpt = False,
     author: AuthorOpt = None,
+    workers: WorkersOpt = None,
 ) -> None:
     """Walk-forward analysis: choose parameters per training window, stitch the test windows."""
-    _guard(lambda: _evaluate(config, include_holdout, author, True, report=not no_report))
+    _guard(
+        lambda: _evaluate(
+            config, include_holdout, author, True, workers=_workers(workers), report=not no_report
+        )
+    )
 
 
 def leaderboard_text(board: pd.DataFrame, limit: int) -> str:
@@ -292,7 +321,8 @@ def study_register(study: StudyArg, author: AuthorOpt = None) -> None:
     the largest plausible loss (not the largest seen) with everything open at once, as a share of the account.
     The benchmark is SPY, or `cash` for a strategy without market exposure; then `risk_premium` is required:
     the premium its trades naturally earn, such as bonds or sold volatility. Bill interest is taken
-    off and exposure to SPY and TLT removed; other premiums, such as those of short bonds, are not."""
+    off and exposure to SPY and TLT removed, and the strategy must beat always holding its own average
+    positions: a rule that just holds a fund can't pass."""
 
     def action() -> None:
         system, who = _system(), _author(author)

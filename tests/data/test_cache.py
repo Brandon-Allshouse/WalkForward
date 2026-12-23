@@ -375,3 +375,15 @@ def test_helpers() -> None:
 def test_read_of_empty_cache(tmp_path: Path) -> None:
     cache = make_cache(tmp_path, None)
     assert cache.read(["SPY"], date(2024, 1, 1), date(2024, 1, 31), Timeframe.DAY1, Feed.SIP).empty
+
+
+def test_progress_is_reported_per_request_and_file(tmp_path: Path) -> None:
+    src = FakeBarSource(jan_data())
+    cache = make_cache(tmp_path, src, per_request=1)
+    steps: list[int] = []
+    cache.progress = lambda: steps.append(src.calls)
+    cache.ensure(["SPY", "QQQ"], date(2024, 1, 1), date(2024, 1, 31), Timeframe.DAY1, Feed.SIP)
+    assert steps == [1, 1, 2, 2]  # per symbol: the answer and the stored file
+    steps.clear()
+    cache.read(["SPY", "QQQ", "NONE"], date(2024, 1, 1), date(2024, 1, 31), Timeframe.DAY1, Feed.SIP)
+    assert steps == [2, 2]  # the two files there are

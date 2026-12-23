@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from typer.testing import CliRunner
@@ -15,7 +17,8 @@ from walkforward.cli import app
 from walkforward.engine.orders import Side
 from walkforward.live import cli
 from walkforward.live.brokers.base import BrokerUnavailableError, LiveOrderKind, LiveTif, OrderRequest
-from walkforward.live.brokers.sim import SimLiveBroker
+from walkforward.live.brokers.sim import Failure, SimLiveBroker
+from walkforward.live.oms import OrderIntent
 from walkforward.live.scheduler import PaperService
 from walkforward.monitoring.alerts import Alerter, FileSink
 from walkforward.monitoring.heartbeat import write_heartbeat
@@ -82,7 +85,9 @@ def test_status_halt_resume(env) -> None:  # type: ignore[no-untyped-def]
     svc = cli._service(system, KEYS)
     svc.sleeves[0].startup()
     write_heartbeat(system.paper.logs_dir / "heartbeat" / "runner.json", clock.now - timedelta(seconds=12))
-    assert runner.invoke(app, ["paper", "halt"]).exit_code == 0
+    halted = runner.invoke(app, ["paper", "halt"])
+    assert halted.exit_code == 0
+    assert "run `paper halt` again" in halted.output
     assert runner.invoke(app, ["paper", "halt", "--sleeve", "bh"]).exit_code == 0
     assert runner.invoke(app, ["paper", "halt", "--sleeve", "nope"]).exit_code == 1
     svc.sleeves[0].halt("test halt")
@@ -91,11 +96,31 @@ def test_status_halt_resume(env) -> None:  # type: ignore[no-untyped-def]
     assert "KILL SWITCH ON" in out
     assert "bh: HALTED (test halt), STOP; 0 open orders; flat" in out
     assert runner.invoke(app, ["paper", "resume", "nope"]).exit_code == 1
+    for wrong in ([], ["bh", "--all"]):
+        result = runner.invoke(app, ["paper", "resume", *wrong])
+        assert result.exit_code == 1
+        assert "name one sleeve, or --all" in result.output
     result = runner.invoke(app, ["paper", "resume", "bh"])
-    assert "bh resumed" in result.output
+    assert "bh: its halt and its STOP file are gone" in result.output
+    assert "still stopped" in result.output  # the switch for all sleeves stays
+    assert "paper resume --all" in result.output
     out = runner.invoke(app, ["paper", "status"]).output
     assert "bh: running; 0 open orders; flat" in out
+    assert "KILL SWITCH ON" in out
+    svc.sleeves[0].halt("again")
+    assert runner.invoke(app, ["paper", "halt", "--sleeve", "bh"]).exit_code == 0
+    result = runner.invoke(app, ["paper", "resume", "--all"])
+    assert result.exit_code == 0
+    assert "kill switch for all sleeves off" in result.output
+    assert "bh: still HALTED (again), STOP" in result.output
+    out = runner.invoke(app, ["paper", "status"]).output
+    assert "bh: HALTED (again), STOP; 0 open orders; flat" in out
     assert "KILL SWITCH" not in out
+    result = runner.invoke(app, ["paper", "resume", "bh"])
+    assert "still stopped" not in result.output
+    result = runner.invoke(app, ["paper", "resume", "--all"])
+    assert "there was no STOP file for all sleeves" in result.output
+    assert "still" not in result.output
     svc.close()
 
 
@@ -104,6 +129,39 @@ def test_flatten(env) -> None:  # type: ignore[no-untyped-def]
     result = runner.invoke(app, ["paper", "flatten", "bh"])
     assert result.exit_code == 0, result.output
     assert "bh: 0 closing orders sent" in result.output
+
+
+def test_flatten_names_an_order_whose_fate_is_unclear(env) -> None:  # type: ignore[no-untyped-def]
+    system, clock, broker, _ = env
+    svc = cli._service(system, KEYS)
+    sleeve = svc.sleeves[0]
+    sleeve.startup()
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    sleeve.oms.submit(
+        OrderIntent(
+            clock.now.date(), clock.now, "SPY", Side.BUY, 5, LiveOrderKind.LIMIT, LiveTif.DAY, 200.0, 201.0
+        )
+    )
+    svc.close()
+    assert runner.invoke(app, ["paper", "halt"]).exit_code == 0
+    result = runner.invoke(app, ["paper", "flatten", "bh"])
+    assert result.exit_code == 1
+    assert "bh: 0 closing orders sent" in result.output
+    assert "the fate of the order in SPY is unclear, check Alpaca's website" in result.output
+    assert "fate of the order in SPY" in (system.paper.logs_dir / "alerts.log").read_text(encoding="utf-8")
+
+
+def test_flatten_fails_if_a_position_stays_without_an_exit(env) -> None:  # type: ignore[no-untyped-def]
+    system, _, broker, _ = env
+    svc = cli._service(system, KEYS)
+    svc.sleeves[0].startup()
+    svc.close()
+    broker.quantities["SPY"], broker.prices["SPY"] = 5, 200.0
+    broker.untradable.add("SPY")
+    result = runner.invoke(app, ["paper", "flatten", "bh"])
+    assert result.exit_code == 1
+    assert "bh: 0 closing orders sent" in result.output
+    assert "SPY: 5 shares" in result.output
 
 
 def test_eod_and_health(env) -> None:  # type: ignore[no-untyped-def]
@@ -278,6 +336,7 @@ def test_collector_scheduler_jobs_never_raise(env, tmp_path: Path) -> None:  # t
 
     class Boom:
         thread = None
+        collector = SimpleNamespace(ctx=SimpleNamespace(on_progress=lambda _report: None))
 
         def alert(self, title: str, body: str) -> None:
             alerts.append(title)
@@ -294,6 +353,37 @@ def test_collector_scheduler_jobs_never_raise(env, tmp_path: Path) -> None:  # t
         job.func()
     assert alerts == ["collector error", "collector end of day failed"]
     assert (system.paper.logs_dir / "heartbeat" / "collector.json").exists()
+
+
+def test_the_collectors_evening_job_beats_only_on_progress(env, tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from tests.data.mock_api import config_for
+    from walkforward.data import service as data_service
+    from walkforward.monitoring import heartbeat
+
+    system, clock, *_ = env
+    ticks = SimpleNamespace(now=0.0)
+    monkeypatch.setattr(cli, "JobBeat", partial(heartbeat.JobBeat, clock=lambda: ticks.now))
+    monkeypatch.setattr(data_service, "open_data", lambda system, secrets: make_context(tmp_path, MockApi()))
+    svc = cli._collector_service(config_for(tmp_path), KEYS)
+    beat = system.paper.logs_dir / "heartbeat" / "collector.json"
+    ages: list[float | None] = []
+
+    def wait(seconds: float) -> None:
+        ticks.now += seconds
+        clock.now += timedelta(seconds=seconds)
+
+    def end_of_day() -> None:
+        for _ in range(20):  # 20 minutes, one file after the other
+            wait(60)
+            svc.collector.ctx.cache.progress()
+            ages.append(heartbeat.heartbeat_age_seconds(beat, clock.now))
+        wait(400)  # then it hangs
+        ages.append(heartbeat.heartbeat_age_seconds(beat, clock.now))
+
+    monkeypatch.setattr(svc, "end_of_day", end_of_day)
+    cli.build_collector_scheduler(svc, system).get_job("eod").func()
+    assert ages == [0.0] * 20 + [400.0]  # unhealthy again, as Docker allows 180 s
+    svc.collector.ctx.close()
 
 
 def test_collector_service_factory(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -330,6 +420,7 @@ def test_order_databases_are_opened_only_in_a_container(env, monkeypatch) -> Non
         (["check"], "docker compose run --rm cli paper check"),
         (["status"], "docker compose run --rm cli paper status"),
         (["resume", "bh"], "docker compose run --rm cli paper resume bh"),
+        (["resume", "--all"], "docker compose run --rm cli paper resume --all"),
         (["flatten", "bh"], "docker compose run --rm cli paper flatten bh"),
         (["decide"], "docker compose run --rm cli paper decide"),
         (["eod"], "docker compose run --rm cli paper eod"),
@@ -346,12 +437,12 @@ def test_order_databases_are_opened_only_in_a_container(env, monkeypatch) -> Non
 
 
 def test_collector_grace_periods_and_missed_jobs(env) -> None:  # type: ignore[no-untyped-def]
-    from types import SimpleNamespace
-
     from tests.live.conftest import CAL
 
     system, *_ = env
-    svc = SimpleNamespace(in_session=lambda: False, collector=SimpleNamespace(calendar=CAL), alert=None)
+    ctx = SimpleNamespace(on_progress=lambda _report: None)
+    collector = SimpleNamespace(calendar=CAL, ctx=ctx)
+    svc = SimpleNamespace(in_session=lambda: False, collector=collector, alert=None)
     sched = cli.build_collector_scheduler(svc, system)  # type: ignore[arg-type]
     assert sched.get_job("eod").misfire_grace_time == 12_000  # 16:40 to 20:00; APScheduler's default is 1 s
     assert sched.get_job("minute").misfire_grace_time == 60

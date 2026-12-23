@@ -2,10 +2,19 @@
 
 from __future__ import annotations
 
+import contextlib
 import dataclasses
 import json
+import multiprocessing
+import multiprocessing.connection
+import os
+import signal
+import socket
 import subprocess
-from datetime import UTC, date, datetime
+import sys
+import time
+from concurrent.futures.process import BrokenProcessPool
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -34,6 +43,7 @@ from walkforward.engine.costs import DollarVolume
 from walkforward.engine.orders import ExitReason
 from walkforward.research import robustness, runner
 from walkforward.research.deflated_sharpe import gain_test, without_exposure
+from walkforward.research.holding import always_holding, positions
 from walkforward.research.registry import MainTest, Registry
 from walkforward.research.splits import HoldoutError, walk_forward_windows
 from walkforward.strategies.base import ADJ_FACTOR, Context
@@ -288,9 +298,14 @@ def test_a_registered_main_test_runs_once_as_its_study(tmp_path: Path) -> None:
     gain = np.array([first["strategy"] - first["benchmark"], *(daily["strategy"] - daily["benchmark"])])
     assert (got.sessions, got.events) == (len(ev.daily), ev.trades["entry_session"].nunique())
     spy = np.array([first["benchmark"], *daily["benchmark"]])
+    held = held_by_hand(exp)
+    used = pd.read_parquet(Path(ev.record.artifacts_path) / "main_test_returns.parquet")
+    assert used["held"].to_numpy() == pytest.approx(held)
+    assert held.any()
+    own = gain + spy
     tests = [
         gain_test(g, got.events, lags=5, full_events=100, error_factor=1.1)
-        for g in (gain, without_exposure(gain, spy, bonds.to_numpy()))
+        for g in (gain, without_exposure(gain, spy, bonds.to_numpy()), own - held)
     ]
     assert got.p_value == pytest.approx(max(g.p_value for g in tests))
     assert exp.registry.studies()["run_id"].tolist() == [ev.run_id]
@@ -323,6 +338,38 @@ class BondApi(MockApi):
                     bar = {"o": c, "h": c, "l": c, "c": c, "v": 1e6, "n": 1, "vw": c}
                     out["TLT"].append({"t": at.strftime("%Y-%m-%dT%H:%M:%SZ"), **bar})
         return out
+
+
+def held_by_hand(exp: runner.Experiment, bills: np.ndarray | None = None) -> np.ndarray:
+    """What always holding the run's average positions earned, from its fills."""
+    result = runner.run_backtest(exp.resolved, exp.inputs)
+    book = result.equity.set_index(pd.Index(D[30:]))
+    w, r = positions(result.fills, exp.inputs.bars, exp.inputs.actions, book["equity"], book["cash"], gap=252)
+    assert w.sum(axis=1) == pytest.approx((book["long_value"] / book["equity"]).to_numpy())
+    return always_holding(w, r, bills, gap=252)
+
+
+def test_positions_match_the_engines_books_through_a_split_and_an_ending(tmp_path: Path) -> None:
+    """Splits of both stocks and an ended ticker: the rebuilt positions equal the engine's invested share."""
+    inp = inputs()
+    split = {"kind": "split", "ratio": 2.0, "amount": 0.0}
+    paid = {"kind": "dividend", "ratio": 0.0, "amount": 0.5}
+    held = runner.run_backtest(experiment(tmp_path).resolved, inp).fills
+    first = held.index[0].tz_convert(NY).date()  # split on the evening after the first purchase
+    rows = [{"symbol": s, "ex_date": D[D.index(first) + 1], **split} for s in ("A", "B")]
+    rows += [{"symbol": "A", "ex_date": d, **paid} for d in D[60:200:20]]
+    actions = pd.DataFrame(rows).reindex(columns=list(ACTION_COLUMNS))
+    inp = dataclasses.replace(inp, actions=actions, endings={"B": [Ending(D[150], 0.3)]})
+    exp = experiment(tmp_path, inp=inp)
+    result = runner.run_backtest(exp.resolved, inp)
+    book = result.equity.set_index(pd.Index(D[30:]))
+    w, _ = positions(result.fills, inp.bars, actions, book["equity"], book["cash"], inp.endings, gap=252)
+    assert w.sum(axis=1) == pytest.approx((book["long_value"] / book["equity"]).to_numpy(), abs=1e-9)
+    assert w.max() > 0
+    with pytest.raises(ValueError, match="don't match the account"):
+        positions(
+            result.fills, inp.bars, actions.iloc[2:], book["equity"], book["cash"], inp.endings, gap=252
+        )
 
 
 def bond_series() -> pd.Series:
@@ -429,7 +476,11 @@ def test_a_main_test_against_cash(tmp_path: Path) -> None:
     gain = own - np.array([0.0, *invested[:-1]]) * bills
     tests = [
         gain_test(g, got.events, lags=5, full_events=100, error_factor=1.1)
-        for g in (gain, without_exposure(gain, spy - bills, bond_series().to_numpy() - bills))
+        for g in (
+            gain,
+            without_exposure(gain, spy - bills, bond_series().to_numpy() - bills),
+            gain + bills - held_by_hand(exp, bills),
+        )
     ]
     assert got.p_value == pytest.approx(max(g.p_value for g in tests))
     check = next(c for c in ev.checks if c.name == "beats_benchmark")
@@ -450,9 +501,12 @@ def exp_rules(exp: runner.Experiment) -> StudyBudgetConfig:
     return registered[1]
 
 
-def test_bill_interest_is_no_gain_and_idle_cash_costs_nothing(tmp_path: Path) -> None:
+def test_bill_interest_is_no_gain_and_idle_cash_costs_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     """A bill fund held with all, half or none of the account: no gain. A fund that earns more keeps the
     difference, times its share."""
+    monkeypatch.setattr(runner, "positions", lambda fills, *a, gap: (np.zeros((len(a[-1]), 0)),) * 2)
     exp = cash_study(tmp_path)
     exp._check_study()
     days = CAL.sessions(D[30], D[-1])
@@ -463,13 +517,32 @@ def test_bill_interest_is_no_gain_and_idle_cash_costs_nothing(tmp_path: Path) ->
         earned = share * (bills + extra)
         earned.iloc[0] = 0.0  # bought at the first close
         equity = start * (1 + earned).cumprod()
-        own, base, *_ = exp._main_returns(equity, (1 - share) * equity, spy)
+        own, base, *_ = exp._main_returns(equity, (1 - share) * equity, spy, pd.DataFrame())
         assert (own - base).iloc[1:].to_numpy() == pytest.approx(share * extra, abs=1e-12)
         assert (own - base).iloc[0] == pytest.approx(0.0, abs=1e-15)
     # sold short for half the account: cash is 1.5 times equity, but earns interest only once
     equity = pd.Series(start, index=days)
-    own, base, *_ = exp._main_returns(equity, 1.5 * equity, spy)
+    own, base, *_ = exp._main_returns(equity, 1.5 * equity, spy, pd.DataFrame())
     assert own.to_numpy() == pytest.approx(base.to_numpy())
+
+
+@pytest.mark.parametrize("against_cash", [True, False])
+def test_a_position_only_at_the_last_close_counts_as_flat(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, against_cash: bool
+) -> None:
+    """The last close earns nothing any more, so the copy earns what idle cash does: not refused later."""
+    exp = cash_study(tmp_path)
+    exp._check_study()
+    exp.against_cash = against_cash
+    days = CAL.sessions(D[30], D[-1])
+    moves = np.full((len(days), 1), 0.01)
+    equity = pd.Series(exp.resolved.portfolio.starting_cash, index=days)
+    for held_on, flat in ((-1, True), (-2, False)):
+        weights = np.zeros((len(days), 1))
+        weights[held_on] = 0.5
+        monkeypatch.setattr(runner, "positions", lambda *a, w=weights, gap: (w, moves))
+        exp._main_returns(equity, equity, equity, pd.DataFrame())
+        assert exp.flat_overnight == flat
 
 
 def test_missing_yields_stop_a_main_test_before_it_runs(tmp_path: Path) -> None:
@@ -575,6 +648,329 @@ def test_walk_forward(tmp_path: Path) -> None:
     assert (eq.pct_change().abs().dropna() < 0.2).all()
     assert "Walk-forward windows" in Path(ev.record.report_path).read_text(encoding="utf-8")
     assert [c.name for c in ev.checks][:2] == ["beats_benchmark", "bootstrap_sharpe"]
+
+
+def windows_experiment(tmp_path: Path, workers: int = 1) -> runner.Experiment:
+    """A small walk-forward run of a universe strategy with warm-up, in `workers` processes."""
+    days = sessions(date(2021, 1, 4), 400)
+    cfg = run_config(
+        strategy="xs_reversal",
+        params={"n_long": 1},
+        start=days[30],
+        end=days[-1],
+        warmup_sessions=20,
+        sweep={"lookback_sessions": [1, 3]},
+        walk_forward={"train_months": 6, "test_months": 3},
+    )
+    universe = pd.DataFrame({"effective_date": days[0], "symbol": ["A", "B"], "rank": [1, 2]})
+    inp = dataclasses.replace(inputs(days), universe=universe)
+    exp = experiment(tmp_path, cfg, inp)
+    return runner.Experiment(exp.resolved, inp, exp.registry, commit="abc", now=WHEN, workers=workers)
+
+
+def test_walk_forward_in_parallel_is_identical(tmp_path: Path) -> None:
+    """Same registry rows in the same order, same files, same numbers with 1 process and with 2."""
+    one, two = (windows_experiment(tmp_path / str(n), n) for n in (1, 2))
+    a, b = one.walk_forward(report=False), two.walk_forward(report=False)
+    assert len(a.fills) > 10
+    assert a.windows is not None
+    assert len(a.windows) > 2
+    for name in ("daily", "fills", "trades", "windows"):
+        pd.testing.assert_frame_equal(getattr(a, name), getattr(b, name), check_exact=True)
+    pd.testing.assert_frame_equal(
+        one.registry.trials().drop(columns="created_at"),
+        two.registry.trials().drop(columns="created_at"),
+        check_exact=True,
+    )
+    same = ("run_id", "config_hash", "data_hash", "fingerprint", "metrics", "checks")
+    assert [getattr(a.record, f) for f in same] == [getattr(b.record, f) for f in same]
+
+
+def test_a_window_task_reports_its_trials_and_errors(tmp_path: Path) -> None:
+    """What a worker process does, here in this one: trials done before an error still come back."""
+    exp = windows_experiment(tmp_path)
+    wf = exp.cfg.walk_forward
+    window = walk_forward_windows(exp.cfg.start, exp.resolved.end, wf.train_months, wf.test_months)[0]
+    logged: list[tuple[str, Any, Any]] = []
+    points = [{"n_long": 1, "lookback_sessions": n} for n in (1, 3)]
+    run = runner.run_window(exp.resolved, exp.inputs, window, points, lambda *t: logged.append(t))
+    good = runner._window_task(exp.resolved, exp.inputs, window, points)
+    assert good.failure is None
+    assert good.run is not None
+    assert (good.trials, good.run.best, good.run.test) == (logged, run.best, run.test)
+    assert [t[0] for t in logged] == ["walk_forward_train", "walk_forward_train", "walk_forward_test"]
+    bad = runner._window_task(exp.resolved, exp.inputs, window, [points[0], {"n_long": 0}])
+    assert bad.run is None
+    assert bad.failure is not None
+    assert "ValidationError" in bad.failure.trace
+    assert isinstance(bad.failure.exception(), ValueError)
+    assert bad.trials == logged[:1]
+
+
+class AwkwardError(Exception):
+    """Can be pickled but not unpickled: its arguments aren't those of `__init__`."""
+
+    def __init__(self, one: int, two: int) -> None:
+        super().__init__(f"awkward {one} {two}")
+
+
+REAL_TASK = runner._window_task
+
+
+def scripted_window(
+    resolved: Any, inputs: Any, window: Any, points: list[dict[str, Any]], log: runner.TrialLog
+) -> Any:
+    """Two made-up trials for a window, then what `points` asks for in the window number `at`."""
+    script, me = points[0], window
+    if me == script["at"] or script["at"] is None:
+        time.sleep(script.get("wait", 0))
+    for i in range(2):
+        log(str(me), {"i": i}, None)  # type: ignore[arg-type]
+    if me == script["at"]:
+        if script["mode"] == "awkward":
+            raise AwkwardError(1, 2)
+        if script["mode"] == "interrupt":
+            raise KeyboardInterrupt
+        os._exit(3)  # killed
+    return me
+
+
+def scripted_task(resolved: Any, inputs: Any, window: Any, points: list[dict[str, Any]]) -> Any:
+    """In a worker: the real task around `scripted_window`."""
+    runner.run_window = scripted_window
+    return REAL_TASK(resolved, inputs, window, points)
+
+
+def scripted_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: dict[str, Any], count: int, log: list[Any]
+) -> tuple[list[Any], Any]:
+    exp = windows_experiment(tmp_path)
+    monkeypatch.setattr(runner, "_window_task", scripted_task)
+    one = walk_forward_windows(exp.cfg.start, exp.resolved.end, 6, 3)[0]
+    windows = [dataclasses.replace(one, test_end=one.test_end - timedelta(days=i)) for i in range(count)]
+    script = {**script, "at": None if script["at"] is None else windows[script["at"]]}
+
+    def keep(kind: str, params: Any, m: Any) -> None:
+        log.append((kind, params["i"]))
+
+    return windows, runner.windows_in_parallel(exp.resolved, exp.inputs, windows, [script], 2, keep)
+
+
+def trials_of(windows: list[Any]) -> list[tuple[str, int]]:
+    return [(str(w), i) for w in windows for i in range(2)]
+
+
+def test_a_worker_error_that_cannot_be_sent_is_told_in_full(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Not a broken pool: the type, the text and the worker's traceback, and no trial is lost, also not
+    those of a later window that is done already."""
+    log: list[Any] = []
+    windows, runs = scripted_runs(tmp_path, monkeypatch, {"at": 0, "mode": "awkward", "wait": 1.5}, 2, log)
+    with pytest.raises(RuntimeError, match="AwkwardError: awkward 1 2") as caught:
+        list(runs)
+    assert "in scripted_window" in "".join(caught.value.__notes__)
+    assert log == trials_of(windows)
+
+
+def test_an_interrupted_worker_keeps_its_trials(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    log: list[Any] = []
+    windows, runs = scripted_runs(tmp_path, monkeypatch, {"at": 1, "mode": "interrupt"}, 2, log)
+    assert next(runs) == windows[0]
+    with pytest.raises(KeyboardInterrupt):
+        next(runs)
+    assert log == trials_of(windows)
+
+
+def test_a_killed_worker_loses_only_its_own_window(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    log: list[Any] = []
+    windows, runs = scripted_runs(tmp_path, monkeypatch, {"at": 0, "mode": "die", "wait": 2}, 2, log)
+    with pytest.raises(BrokenProcessPool):
+        list(runs)
+    assert log == trials_of(windows[1:])
+
+
+def test_stopping_early_cancels_the_waiting_windows(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """As on Ctrl+C: what ran is logged once and in order, what waited does not start."""
+    log: list[Any] = []
+    windows, runs = scripted_runs(tmp_path, monkeypatch, {"at": None, "mode": "", "wait": 1.0}, 9, log)
+    assert next(runs) == windows[0]
+    runs.close()
+    assert log[:2] == trials_of(windows[:1])
+    assert log == [t for t in trials_of(windows) if t in log]
+    assert len(log) < 2 * len(windows)
+
+
+def test_a_stopped_worker_ends_after_its_current_backtest(monkeypatch: pytest.MonkeyPatch) -> None:
+    stop, before = multiprocessing.get_context("spawn").Event(), signal.getsignal(signal.SIGINT)
+    monkeypatch.setattr(runner, "_STOP", [])
+    monkeypatch.setattr(runner, "run_window", scripted_window)
+    monkeypatch.setattr(dataclasses, "replace", lambda x, **kw: x)
+    try:
+        runner._start_worker(stop)
+        assert signal.getsignal(signal.SIGINT) is signal.SIG_IGN  # the parent decides
+    finally:
+        signal.signal(signal.SIGINT, before)
+    script: Any = [{"at": None, "mode": ""}]
+    full: Any = REAL_TASK(None, None, "w", script)  # type: ignore[arg-type]
+    assert (len(full.trials), full.run, full.failure) == (2, "w", None)
+    stop.set()
+    cut: Any = REAL_TASK(None, None, "w", script)  # type: ignore[arg-type]
+    assert (cut.trials, cut.run) == ([], None)
+
+
+def test_research_workers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("WF_RESEARCH_WORKERS", "4")  # only `wf run` reads it
+    assert experiment(tmp_path).workers == 1
+    exp = experiment(tmp_path)
+    assert runner.Experiment(exp.resolved, exp.inputs, exp.registry, commit="abc", workers=3).workers == 3
+    for wrong in (0, -1):
+        with pytest.raises(ValueError, match="at least 1"):
+            runner.research_workers(wrong)
+    monkeypatch.setattr(sys, "platform", "win32")
+    assert runner.research_workers(61) == 61
+    with pytest.raises(ValueError, match="at most 61"):
+        runner.research_workers(62)
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert runner.research_workers(62) == 62
+
+
+def test_a_child_process_never_goes_parallel(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A script without a `__main__` guard runs again in each worker: refused before it logs anything."""
+    monkeypatch.setattr(multiprocessing, "parent_process", object)
+    assert runner.research_workers(1) == 1
+    with pytest.raises(ValueError, match="__main__"):
+        runner.research_workers(2)
+
+
+UNGUARDED = """
+import multiprocessing
+from pathlib import Path
+from walkforward.research.runner import research_workers
+research_workers(2)
+with Path("logged.txt").open("a") as f:
+    f.write("a trial\\n")
+p = multiprocessing.get_context("spawn").Process(target=print)
+p.start()
+p.join()
+"""
+
+
+def test_a_script_without_a_guard_is_refused_in_its_workers(tmp_path: Path) -> None:
+    """While a worker imports the script, `parent_process()` still says None: this needs a real one."""
+    script = tmp_path / "script.py"
+    script.write_text(UNGUARDED, encoding="utf-8")
+    env = {**os.environ, "PYTHONPATH": str(REPO_ROOT)}
+    done = subprocess.run(
+        [sys.executable, str(script)],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+    assert "a child process can't start research workers" in done.stderr
+    assert (tmp_path / "logged.txt").read_text(encoding="utf-8") == "a trial\n"  # the parent's only
+
+
+UNGUARDED_LOG = """
+import multiprocessing
+from pathlib import Path
+from walkforward.research.registry import Registry, TrialRecord
+trial = TrialRecord(run_id="r", kind="backtest", name="n", strategy="s", author="a", params={}, start="", end="",
+                    sharpe=None, daily_sharpe=None, total_return=None, sessions=0)
+Registry(Path("r.db")).record_trial(trial)
+p = multiprocessing.get_context("spawn").Process(target=print)
+p.start()
+p.join()
+"""
+
+
+def test_a_worker_that_runs_the_script_again_logs_nothing(tmp_path: Path) -> None:
+    """No guard, and a trial logged before anything parallel is built: it counts once, not once a worker."""
+    script = tmp_path / "script.py"
+    script.write_text(UNGUARDED_LOG, encoding="utf-8")
+    env = {**os.environ, "PYTHONPATH": str(REPO_ROOT)}
+    done = subprocess.run(
+        [sys.executable, str(script)],
+        cwd=tmp_path, env=env, capture_output=True, text=True, timeout=120, check=False,
+    )  # fmt: skip
+    assert "a worker process never writes to the registry" in done.stderr
+    assert Registry(tmp_path / "r.db").trial_count() == 1
+
+
+KILLED_PARENT = """
+import multiprocessing, os, socket, sys, time
+from concurrent.futures import ProcessPoolExecutor
+from walkforward.research import runner
+
+KEPT = []
+
+def hello(port):
+    KEPT.append(socket.create_connection(("127.0.0.1", port)))  # it closes when this process ends
+    KEPT[0].sendall(f"{os.getpid():10d}".encode())
+    time.sleep(1)  # so that the other worker gets the other task
+
+if __name__ == "__main__":
+    context = multiprocessing.get_context("spawn")
+    pool = ProcessPoolExecutor(2, context, initializer=runner._start_worker, initargs=(context.Event(),))
+    list(pool.map(hello, [int(sys.argv[1])] * 2))
+    print(os.getpid(), flush=True)
+    time.sleep(120)
+"""
+
+
+def test_idle_workers_end_when_their_parent_is_killed(tmp_path: Path) -> None:
+    script = tmp_path / "script.py"
+    script.write_text(KILLED_PARENT, encoding="utf-8")
+    env = {**os.environ, "PYTHONPATH": str(REPO_ROOT)}
+    kill = getattr(signal, "SIGKILL", signal.SIGTERM)  # on Windows both end a process at once
+    with socket.create_server(("127.0.0.1", 0)) as server:
+        server.settimeout(60)
+        command = [sys.executable, str(script), str(server.getsockname()[1])]
+        parent = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, text=True)
+        workers = [server.accept()[0] for _ in range(2)]
+        pids = [int(w.recv(10)) for w in workers]
+        assert parent.stdout is not None
+        os.kill(int(parent.stdout.readline()), kill)
+        left = set(pids)
+        try:
+            for pid, worker in zip(pids, workers, strict=True):
+                worker.settimeout(20)
+                with contextlib.suppress(ConnectionResetError):
+                    assert worker.recv(1) == b""
+                left.discard(pid)
+        finally:
+            for pid in left:  # only this test's own workers
+                os.kill(pid, kill)
+            for worker in workers:
+                worker.close()
+            parent.kill()
+            parent.communicate()
+
+
+def test_a_worker_leaves_when_the_sentinel_is_ready(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The thread's work in this process, with a made-up parent and exit."""
+    ended: list[int] = []
+    monkeypatch.setattr(multiprocessing.connection, "wait", lambda sentinels: sentinels)
+    monkeypatch.setattr(os, "_exit", ended.append)
+    runner._end_with(5)
+    assert ended == [1]
+
+
+def test_a_slice_is_kept_but_never_shared(tmp_path: Path) -> None:
+    """A strategy that changes its bars changes neither the next run's nor the run's inputs."""
+    inp = inputs()
+    first = inp.slice(D[10], D[20])
+    before = first.copy()
+    assert np.shares_memory(first["close"].to_numpy(), inp.slice(D[10], D[20])["close"].to_numpy())
+    first["close"] = 0.0
+    first.loc[first.index[0], "open"] = -1.0
+    first["new"] = 1.0
+    pd.testing.assert_frame_equal(inp.slice(D[10], D[20]), before)
+    days = pd.DatetimeIndex(inp.slice(D[11], D[12]).index.get_level_values("timestamp")).tz_convert(NY).date
+    assert sorted(set(days)) == [D[11], D[12]]
 
 
 def test_walk_forward_too_short(tmp_path: Path) -> None:

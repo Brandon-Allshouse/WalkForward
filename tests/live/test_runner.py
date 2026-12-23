@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
 from collections.abc import Iterable
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -18,7 +19,9 @@ from walkforward.config import LiveOrderType, RunConfig, SystemConfig
 from walkforward.engine.dataview import DataView
 from walkforward.engine.orders import Order, OrderType, Side
 from walkforward.live.brokers.base import (
+    BrokerOrder,
     BrokerUnavailableError,
+    DuplicateOrderError,
     LiveOrderKind,
     LiveTif,
     OrderRequest,
@@ -26,7 +29,7 @@ from walkforward.live.brokers.base import (
 )
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
 from walkforward.live.driver import Step
-from walkforward.live.oms import OrderIntent
+from walkforward.live.oms import OrderIntent, StoredOrder
 from walkforward.live.runner import HALT_KEY, LAST_TICK_KEY, DayReport, SleeveRunner, open_fills
 from walkforward.strategies.base import Context, Decision, Strategy, StrategyEnv
 from walkforward.strategies.model_strategy import trade_predictions
@@ -696,6 +699,483 @@ def test_kill_switch_blocks_and_cancels(daily) -> None:  # type: ignore[no-untyp
     assert runner.can_trade()
 
 
+@pytest.mark.parametrize("whose", ["", "xs_reversal_long"])
+def test_an_unresolved_order_waits_for_the_switch_and_the_halt(daily, whose: str) -> None:  # type: ignore[no-untyped-def]
+    """As after a restore: the book says `submitted`, the broker never heard of it."""
+    make, clock, broker, system = daily
+    runner = make()
+    runner.startup()
+    runner.decide(SESSIONS[2])
+    at(clock, broker, utc(SESSIONS[3], 9, 20))
+    broker.fail_next = [Failure.TIMEOUT_BEFORE, Failure.TIMEOUT_BEFORE]
+    runner.submit_pending()
+    calls = broker.submit_calls
+    stop = system.paper.state_dir / whose / "STOP"
+    stop.write_text("")
+    again = make()  # the service starts with the restored book
+    assert not again.startup()
+    again.submit_pending()
+    again.check_fills()
+    again.end_of_day(SESSIONS[3])
+    assert broker.submit_calls == calls
+    assert {o.state for o in again.oms.orders()} == {OrderState.SUBMITTED}
+    assert "held_order" in alerts(again)
+    stop.unlink()  # `resume --all`: the sleeve is still halted
+    again.reconcile(clock.now)
+    again.check_fills()
+    again.oms.sync()
+    assert not again.recover()
+    assert broker.submit_calls == calls
+    again.resume()
+    assert again.recover()
+    assert broker.submit_calls == calls + 2
+
+
+def test_an_order_that_never_arrived_is_closed_the_next_day_with_an_alert(daily) -> None:  # type: ignore[no-untyped-def]
+    make, clock, broker, _ = daily
+    runner = make()
+    runner.startup()
+    runner.decide(SESSIONS[2])
+    at(clock, broker, utc(SESSIONS[3], 9, 20))
+    broker.fail_next = [Failure.TIMEOUT_BEFORE, Failure.TIMEOUT_BEFORE]
+    runner.submit_pending()
+    at(clock, broker, utc(SESSIONS[4], 9, 20))
+    assert runner.reconcile(clock.now).ok
+    assert broker.submit_calls == 2
+    assert not runner.halted()
+    assert "order never reached the broker" in alerts(runner)
+    assert "buy 212 AAA" in alerts(runner)
+
+
+HALF_DAY = date(2027, 11, 26)
+
+
+def unanswered_exits(daily: Any) -> tuple[SleeveRunner, dict[str, StoredOrder], int]:
+    """The daily loss limit trips at 10:00 with two positions, and neither exit reaches the broker."""
+    make, clock, broker, _ = daily
+    broker.allow_short = True  # a double sale must show
+    runner = make()
+    runner.startup()
+    runner.decide(SESSIONS[2])
+    at(clock, broker, utc(SESSIONS[3], 9, 20))
+    runner.submit_pending()
+    broker.process(closes_on(2))
+    broker.last_equity = 200_000
+    broker.fail_next = [Failure.TIMEOUT_BEFORE, Failure.TIMEOUT_BEFORE]
+    at(clock, broker, utc(SESSIONS[3], 10))
+    runner.check_fills()
+    assert "daily loss limit" in (runner.halted() or "")
+    exits = {o.symbol: o for o in runner.unclear}
+    assert set(exits) == {"AAA", "CCC"}
+    assert "the fate of the order in AAA is unclear, check Alpaca's website" in alerts(runner)
+    at(clock, broker, utc(SESSIONS[3], 10, 5))
+    return runner, exits, broker.submit_calls
+
+
+def settle(runner: SleeveRunner, broker: SimLiveBroker) -> None:
+    broker.process(closes_on(2))
+    runner.oms.sync()
+
+
+def test_an_exit_without_an_answer_is_sent_again_despite_the_halt(daily) -> None:  # type: ignore[no-untyped-def]
+    _, _, broker, _ = daily
+    runner, exits, calls = unanswered_exits(daily)
+    runner.reconcile(runner.now())
+    assert broker.submit_calls == calls + 2
+    assert {o.client_order_id for o in exits.values()} <= set(broker.orders)
+    for o in exits.values():  # the first request arrives after all
+        with pytest.raises(DuplicateOrderError):
+            broker.submit(o.request())
+    settle(runner, broker)
+    assert broker.quantities == runner.oms.expected_positions() == {}
+    assert runner.halted()
+
+
+@pytest.mark.parametrize("filled", [False, True])
+@pytest.mark.parametrize("between", [False, True])
+def test_an_exit_that_arrives_late_is_not_doubled(daily, monkeypatch, between: bool, filled: bool) -> None:  # type: ignore[no-untyped-def]
+    """Before the lookup, or between the lookup and the second request (then refused as a duplicate)."""
+    _, _, broker, _ = daily
+    runner, exits, _ = unanswered_exits(daily)
+    submit = broker.submit
+
+    def arrive(request: OrderRequest) -> None:
+        submit(request)
+        if filled:
+            broker.fill(request.client_order_id, request.quantity, 40)
+
+    def late(request: OrderRequest) -> BrokerOrder:
+        arrive(request)
+        view: BrokerOrder = submit(request)
+        return view
+
+    if between:
+        monkeypatch.setattr(broker, "submit", late)
+    else:
+        for o in exits.values():
+            arrive(o.request())
+    runner.oms.sync()
+    settle(runner, broker)
+    assert len(broker.orders) == 4  # two entries, two exits
+    assert broker.quantities == runner.oms.expected_positions() == {}
+
+
+@pytest.mark.parametrize("left", [0, 100])
+def test_an_exit_larger_than_the_position_is_not_sent_again(daily, left: int) -> None:  # type: ignore[no-untyped-def]
+    """AAA was sold by hand on the website, all or in part: not even after a resume or by `flatten`."""
+    _, _, broker, _ = daily
+    runner, exits, calls = unanswered_exits(daily)
+    broker.quantities["AAA"] = left
+    runner.oms.sync()
+    assert broker.submit_calls == calls + 1  # CCC
+    assert "more than close" in runner.oms.held_back[exits["AAA"].client_order_id]
+    assert runner.flatten("by hand") == 1  # CCC at a new price
+    assert [o.symbol for o in runner.unclear] == ["AAA"]
+    runner.resume()
+    runner.reconcile(runner.now())
+    settle(runner, broker)
+    assert exits["AAA"].client_order_id not in broker.orders
+    assert broker.quantities.get("AAA", 0) == left
+    assert "held_order" in (runner.halted() or "")
+
+
+@pytest.mark.parametrize("ours", [False, True])
+def test_other_working_orders_count_against_the_position(daily, ours: bool) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, _ = daily
+    runner, exits, calls = unanswered_exits(daily)
+    aaa = exits["AAA"]
+    if ours:
+        runner.oms.submit(replace(exit_intent(aaa), decision_time=clock.now, reason="other"))
+    else:
+        broker.submit(replace(aaa.request(), client_order_id="website", quantity=1))
+    runner.oms.sync()
+    assert broker.submit_calls == calls + 2  # the other order and CCC
+    assert aaa.client_order_id in runner.oms.held_back
+
+
+def exit_intent(o: StoredOrder, quantity: float = 1) -> OrderIntent:
+    return OrderIntent(
+        o.session, o.decision_time, o.symbol, o.side, quantity, o.kind, o.tif, o.decision_price, o.limit_price
+    )
+
+
+def test_only_orders_of_flatten_are_exempt_from_the_halt(daily) -> None:  # type: ignore[no-untyped-def]
+    """A holding-limit exit from before the halt has the same side and may have the same reason."""
+    _, clock, broker, _ = daily
+    runner, exits, _ = unanswered_exits(daily)
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    other = runner.oms.submit(replace(exit_intent(exits["AAA"]), decision_time=clock.now, symbol="BBB"))
+    broker.quantities["BBB"] = 5
+    runner.oms.sync()
+    assert other.client_order_id not in broker.orders
+    assert set(runner.oms.held_back) == {other.client_order_id}
+
+
+def test_a_short_position_is_bought_back_once(daily) -> None:  # type: ignore[no-untyped-def]
+    make, clock, broker, _ = daily
+    runner = make()
+    runner.startup()
+    at(clock, broker, utc(SESSIONS[3], 10))
+    broker.quantities["AAA"], broker.prices["AAA"] = -50, 47
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    assert runner.flatten("by hand") == 0
+    runner.halt("test")
+    broker.quantities["AAA"] = -49
+    runner.oms.sync()
+    assert broker.orders == {}
+    broker.quantities["AAA"] = -50
+    runner.oms.sync()
+    settle(runner, broker)
+    assert broker.quantities == {}
+
+
+def test_a_repeated_flatten_closes_the_rest_under_the_kill_switch(daily) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, system = daily
+    runner, _, calls = unanswered_exits(daily)
+    (system.paper.state_dir / "STOP").write_text("")
+    runner.reconcile(clock.now)
+    assert broker.submit_calls == calls  # the kill switch holds them back, a person doesn't
+    broker.fail_next = [Failure.TIMEOUT_BEFORE, Failure.UNAVAILABLE]
+    assert runner.flatten("by hand") == 0
+    assert len(runner.unclear) == 2
+    at(clock, broker, utc(SESSIONS[3], 11))
+    assert runner.flatten("by hand") == 2
+    assert runner.unclear == []
+    assert runner.flatten("by hand") == 0  # again in the same minute: the new exits keep working
+    assert len(broker.open_orders()) == 2
+    settle(runner, broker)
+    assert broker.quantities == runner.oms.expected_positions() == {}
+
+
+@pytest.mark.parametrize("call", ["get_order", "positions", "open_orders"])
+@pytest.mark.parametrize("nth", [1, 2])
+def test_a_broker_error_on_the_way_never_doubles_an_exit(daily, monkeypatch, call: str, nth: int) -> None:  # type: ignore[no-untyped-def]
+    _, _, broker, _ = daily
+    runner, _, _ = unanswered_exits(daily)
+    real, seen = getattr(broker, call), []
+
+    def fails(*args):  # type: ignore[no-untyped-def]
+        seen.append(args)
+        if len(seen) == nth:
+            raise BrokerUnavailableError("down")
+        return real(*args)
+
+    monkeypatch.setattr(broker, call, fails)
+    with pytest.raises(BrokerUnavailableError):
+        runner.flatten("by hand")
+    runner.oms.sync()
+    settle(runner, broker)
+    assert broker.quantities == runner.oms.expected_positions() == {}
+
+
+@pytest.mark.parametrize("failure", [Failure.TIMEOUT_BEFORE, Failure.TIMEOUT_AFTER, Failure.UNAVAILABLE])
+def test_a_second_lost_answer_is_followed_up(daily, failure: Failure) -> None:  # type: ignore[no-untyped-def]
+    _, _, broker, _ = daily
+    runner, _, _ = unanswered_exits(daily)
+    broker.fail_next = [failure, failure]
+    runner.oms.sync()
+    runner.oms.sync()
+    settle(runner, broker)
+    assert broker.quantities == runner.oms.expected_positions() == {}
+
+
+@pytest.mark.parametrize(
+    ("day", "last", "over"),
+    [(SESSIONS[3], (15, 59), (16, 0)), (HALF_DAY, (12, 59), (13, 0)), (date(2027, 1, 9), None, (12, 0))],
+)
+def test_nothing_is_sent_again_after_the_close(daily, day, last, over) -> None:  # type: ignore[no-untyped-def]
+    make, clock, broker, _ = daily
+    runner = make()
+    runner.startup()
+    at(clock, broker, utc(day, 9, 20))
+    broker.fail_next = [Failure.TIMEOUT_BEFORE] * 2
+    buy = OrderIntent(day, clock.now, "AAA", Side.BUY, 5, LiveOrderKind.LIMIT, LiveTif.DAY, 47.0, 48.0)
+    runner.oms.submit(buy)
+    at(clock, broker, utc(day, *over))
+    report = runner.reconcile(clock.now)
+    assert broker.submit_calls == 1
+    assert "the session is over" in report.summary()
+    if last is not None:
+        runner.resume()
+        at(clock, broker, utc(day, *last))
+        runner.oms.sync()
+        assert broker.submit_calls == 2
+
+
+def two_runners(daily: Any) -> tuple[SleeveRunner, SleeveRunner]:
+    """AAA and CCC are held at 10:00. The service's runner, and a second one for what a person types."""
+    make, clock, broker, _ = daily
+    broker.allow_short = True
+    service = make()
+    service.startup()
+    service.decide(SESSIONS[2])
+    at(clock, broker, utc(SESSIONS[3], 9, 20))
+    service.submit_pending()
+    broker.process(closes_on(2))
+    at(clock, broker, utc(SESSIONS[3], 10))
+    service.reconcile(clock.now)
+    return service, make()
+
+
+def stop(system: SystemConfig, when: datetime, sleeve: str = "") -> None:
+    """`paper halt` at `when` (by the clock that dates the file)."""
+    path = system.paper.state_dir / sleeve / "STOP"
+    path.write_text("")
+    os.utime(path, (when.timestamp(), when.timestamp()))
+
+
+def working(broker: SimLiveBroker) -> set[str]:
+    return {o.symbol for o in broker.open_orders()}
+
+
+def test_a_halt_leaves_the_exits_of_a_person_working(daily) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, system = daily
+    service, person = two_runners(daily)
+    stop(system, clock.now)
+    at(clock, broker, utc(SESSIONS[3], 10, 1))
+    broker.fail_next = [Failure.TIMEOUT_AFTER, Failure.TIMEOUT_BEFORE]
+    assert person.flatten("by hand") == 1
+    service.reconcile(clock.now)  # CCC's exit is held back under the STOP file
+    assert "held_order" in (service.halted() or "")
+    assert working(broker) == {"AAA"}
+
+
+def test_a_halt_while_an_exit_is_on_its_way_leaves_it_alone(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, system = daily
+    service, person = two_runners(daily)
+    stop(system, clock.now)
+    submit = broker.submit
+
+    def slow(request: OrderRequest) -> BrokerOrder:
+        if request.symbol == "CCC":  # AAA is working by now
+            service.reconcile(clock.now)
+        view: BrokerOrder = submit(request)
+        return view
+
+    monkeypatch.setattr(broker, "submit", slow)
+    assert person.flatten("by hand") == 2
+    assert service.halted()
+    assert working(broker) == {"AAA", "CCC"}
+
+
+@pytest.mark.parametrize("sleeve", ["", "xs_reversal_long"])
+@pytest.mark.parametrize("restart", [False, True])
+def test_the_kill_switch_keeps_exits_made_after_it(daily, sleeve: str, restart: bool) -> None:  # type: ignore[no-untyped-def]
+    make, clock, broker, system = daily
+    service, person = two_runners(daily)
+    stop(system, clock.now, sleeve)
+    at(clock, broker, utc(SESSIONS[3], 10, 1))
+    assert person.flatten("by hand") == 2
+    if restart:
+        service = make()
+        service.startup()
+    assert not service.can_trade()
+    assert working(broker) == {"AAA", "CCC"}
+    assert "not cancelled: sell 212 AAA, sell 495 CCC" in alerts(service)
+
+
+@pytest.mark.parametrize(("first", "second"), [("", "xs_reversal_long"), ("xs_reversal_long", ""), ("", "")])
+@pytest.mark.parametrize("noted", [False, True])
+def test_a_later_halt_cancels_the_exits_too(daily, first: str, second: str, noted: bool) -> None:  # type: ignore[no-untyped-def]
+    """Either STOP file, or `paper halt` twice; whether or not the runner had seen the first one."""
+    _, clock, broker, system = daily
+    service, person = two_runners(daily)
+    stop(system, clock.now, first)
+    if noted:
+        assert not service.can_trade()
+    at(clock, broker, utc(SESSIONS[3], 10, 1))
+    assert person.flatten("by hand") == 2
+    at(clock, broker, utc(SESSIONS[3], 10, 3))
+    stop(system, clock.now, second)
+    assert not service.can_trade()
+    assert working(broker) == set()
+    assert "cancelled too: sell 212 AAA, sell 495 CCC" in alerts(service)
+
+
+def test_removing_the_newer_of_two_stop_files_changes_nothing(daily) -> None:  # type: ignore[no-untyped-def]
+    _, clock, _, system = daily
+    service, _ = two_runners(daily)
+    stop(system, clock.now - timedelta(minutes=5), "xs_reversal_long")
+    stop(system, clock.now)
+    assert not service.can_trade()
+    (system.paper.state_dir / "STOP").unlink()
+    assert not service.can_trade()
+    assert alerts(service).count("kill switch") == 1
+
+
+def test_a_second_halt_counts_after_a_file_time_in_the_future(daily) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, system = daily
+    service, person = two_runners(daily)
+    stop(system, clock.now + timedelta(hours=1))
+    assert not service.can_trade()
+    at(clock, broker, utc(SESSIONS[3], 10, 1))
+    assert person.flatten("by hand") == 2
+    at(clock, broker, utc(SESSIONS[3], 10, 3))
+    assert not service.can_trade()  # the same file: nothing new
+    assert working(broker) == {"AAA", "CCC"}
+    stop(system, clock.now)
+    assert not service.can_trade()
+    assert working(broker) == set()
+
+
+@pytest.mark.parametrize(("ahead", "kept"), [(20, True), (40, False)])
+def test_the_clocks_of_the_file_and_the_container_may_differ(daily, ahead: int, kept: bool) -> None:  # type: ignore[no-untyped-def]
+    """The file seems some seconds newer than the exits: they are kept, the lesser harm."""
+    _, clock, broker, system = daily
+    service, person = two_runners(daily)
+    stop(system, clock.now + timedelta(seconds=ahead))
+    assert person.flatten("by hand") == 2
+    assert not service.can_trade()
+    assert working(broker) == ({"AAA", "CCC"} if kept else set())
+
+
+def test_flatten_sends_what_an_error_left_unsent_in_the_same_minute(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    _, _, broker, _ = daily
+    _, person = two_runners(daily)
+    asset = broker.asset
+
+    def down(symbol: str) -> None:
+        raise BrokerUnavailableError("down")
+
+    monkeypatch.setattr(broker, "asset", down)
+    with pytest.raises(BrokerUnavailableError):
+        person.flatten("by hand")
+    monkeypatch.setattr(broker, "asset", asset)
+    assert person.flatten("by hand") == 2
+    assert person.not_closed == []
+    settle(person, broker)
+    assert broker.quantities == {}
+
+
+def test_flatten_names_a_position_whose_old_exit_is_slow_to_cancel(daily) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, _ = daily
+    _, person = two_runners(daily)
+    person.sleep = lambda seconds: None
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    assert person.flatten("by hand") == 1
+    broker.cancel_delay_polls = 1000
+    at(clock, broker, utc(SESSIONS[3], 10, 5))
+    assert person.flatten("by hand") == 0
+    assert [t.split(":")[0] for t in person.not_closed] == ["AAA", "CCC"]
+    assert "cancel" in person.not_closed[0]
+    assert "not everything could be closed" in alerts(person)
+    broker.cancel_delay_polls = 0
+
+
+@pytest.mark.parametrize("how", ["veto", "rejected"])
+def test_flatten_names_a_position_whose_exit_was_refused(daily, how: str) -> None:  # type: ignore[no-untyped-def]
+    _, _, broker, _ = daily
+    _, person = two_runners(daily)
+    if how == "veto":
+        broker.untradable.add("AAA")
+    else:
+        broker.fail_next = [Failure.REJECT]
+    assert person.flatten("by hand") == 1
+    [text] = person.not_closed
+    assert text.startswith("AAA: 212 shares")
+    assert "AAA: 212 shares" in alerts(person)
+    assert person.unclear == []
+
+
+def test_the_check_after_the_open_keeps_the_exits_of_flatten(daily) -> None:  # type: ignore[no-untyped-def]
+    service, person = two_runners(daily)
+    assert person.flatten("by hand") == 2
+    before = {o.client_order_id for o in service.oms.orders(open_only=True)}
+    service.check_fills()
+    working = {o.client_order_id for o in service.oms.orders(open_only=True)}
+    assert len(before) == 2
+    assert working == before
+
+
+def test_an_exit_that_filled_at_once_is_fine(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    _, _, broker, _ = daily
+    _, person = two_runners(daily)
+    submit = broker.submit
+
+    def fills(request: OrderRequest) -> BrokerOrder:
+        submit(request)
+        view: BrokerOrder = broker.fill(request.client_order_id, request.quantity, 40)
+        return view
+
+    monkeypatch.setattr(broker, "submit", fills)
+    assert person.flatten("by hand") == 2
+    assert person.not_closed == []
+
+
+def test_new_exits_count_the_orders_of_the_website(daily) -> None:  # type: ignore[no-untyped-def]
+    _, _, broker, _ = daily
+    _, person = two_runners(daily)
+    limit = (LiveOrderKind.LIMIT, LiveTif.DAY, 47.0)
+    broker.submit(OrderRequest("website", "AAA", Side.SELL, 12, *limit))
+    assert person.flatten("by hand") == 1  # CCC
+    [text] = person.not_closed
+    assert text.startswith("AAA: 212 shares")
+    assert "other open orders" in text
+    broker.cancel("website")
+    assert person.flatten("by hand") == 1  # in the same minute
+    assert person.not_closed == []
+
+
 def test_risk_veto_cancels_order(daily) -> None:  # type: ignore[no-untyped-def]
     make, clock, broker, _ = daily
     runner = make()
@@ -751,6 +1231,18 @@ def test_daily_loss_limit_flattens_and_halts(daily) -> None:  # type: ignore[no-
     sells = [o for o in runner.oms.orders(open_only=True) if o.side is Side.SELL]
     assert {o.symbol for o in sells} == {"AAA", "CCC"}
     assert all(o.reason == "strategy" for o in sells)
+
+
+def test_the_loss_limit_sends_nothing_under_the_kill_switch(daily) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, system = daily
+    service, _ = two_runners(daily)
+    broker.last_equity = 200_000
+    stop(system, clock.now)
+    service.check_fills()
+    assert working(broker) == set()
+    (system.paper.state_dir / "STOP").unlink()
+    service.check_fills()
+    assert working(broker) == {"AAA", "CCC"}
 
 
 def test_holding_limit_forces_exit(daily, xs_run: RunConfig) -> None:  # type: ignore[no-untyped-def]
