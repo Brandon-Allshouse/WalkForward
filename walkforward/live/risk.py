@@ -8,7 +8,8 @@ runner can always get flat), but still need a tradable symbol and a sane price.
 Rules: tradable and active asset (halted/LULD-paused symbols show as not tradable), a reference
 price exists, limit price inside the collar around the last trade, no market orders that add
 exposure, no shorts unless enabled, max order value, max position, max gross exposure (1x: no
-leverage), buying power, max orders per minute.
+leverage), buying power, max orders per minute. `no_entries` refuses everything that adds exposure
+or turns a position around (while the approved cost table is broken).
 
 Gross exposure counts every held share until its sell fills. With `net_pending_sells` (opt-in, off by
 default) a long's working sells for the same session count as filled, so a rebalance's buys fit once
@@ -27,6 +28,7 @@ from walkforward.live.brokers.base import LiveOrderKind
 from walkforward.live.oms import OrderIntent, StoredOrder
 
 EPS = 1e-9
+NO_ENTRIES = "no_entries"
 
 
 @dataclass(frozen=True)
@@ -52,6 +54,7 @@ class RiskContext:
 class RiskManager:
     def __init__(self, limits: RiskLimits) -> None:
         self.limits = limits
+        self.no_entries: str | None = None  # why nothing may add exposure now; exits still go out
         self._sent: deque[datetime] = deque()
 
     def record_sent(self, at: datetime) -> None:
@@ -88,7 +91,10 @@ class RiskManager:
         after = held + pending + intent.side.sign * intent.quantity
         if after < -EPS and not ctx.shorting_enabled:
             yield RiskVeto(sym, "short", f"{sym}: would go short ({after:g} shares) with shorting disabled")
-        if abs(after) > abs(held + pending) + EPS:  # adds exposure: the exposure limits apply
+        adds = abs(after) > abs(held + pending) + EPS
+        if self.no_entries is not None and (adds or after * (held + pending) < -EPS):  # or turns it around
+            yield RiskVeto(sym, NO_ENTRIES, self.no_entries)
+        if adds:  # the exposure limits apply
             yield from self._exposure(intent, ctx, last, after)
 
     def _exposure(

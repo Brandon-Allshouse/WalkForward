@@ -18,7 +18,7 @@ from tests.features.test_market import ctx as market_ctx
 from tests.models.test_train import REPO, TODAY, fake_ctx, store_panel, write_set
 from walkforward.backup.crypt import BackupError
 from walkforward.cli import app
-from walkforward.config import load_system_config
+from walkforward.config import CostTableError, load_system_config
 from walkforward.data import service
 from walkforward.features import base as _base  # noqa: F401  (registry import order)
 from walkforward.live.jobs import ServiceScheduler
@@ -217,6 +217,33 @@ def test_retrain_command(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type:
     assert started == ["ran"]
     assert "stopped" in result.output
     assert "; backups off" in result.output
+
+
+def test_the_retrainer_runs_on_a_broken_cost_table_but_trains_nothing(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    system, _, tmp_path = env
+    problem = "calibrated.yaml: half_spread_by_symbol.SPY: wrong"
+
+    def strict() -> None:
+        raise CostTableError(problem)
+
+    monkeypatch.setattr(cli, "_system", strict)
+    monkeypatch.setattr("walkforward.config.load_system_config", lambda *, cost_table: system)
+    monkeypatch.setattr(cli, "retrain_once", lambda *args: pytest.fail("trained"))
+    monkeypatch.setattr(cli, "load_secrets", Secrets)
+
+    def start(self: ServiceScheduler) -> None:
+        with pytest.raises(CostTableError, match="wrong"):
+            self.get_job("retrain").func()
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(ServiceScheduler, "start", start)
+    result = runner.invoke(app, ["retrain", "--scheduled", "--config", "b.yaml"])
+    assert result.exit_code == 0, result.output
+    text = (tmp_path / "alerts.log").read_text(encoding="utf-8")
+    assert text.count("cost table broken: no retraining") == 1
+    assert problem in text
+    result = runner.invoke(app, ["retrain", "--config", "b.yaml"])  # by hand: refused
+    assert result.exit_code == 1
 
 
 def test_the_backup_job(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]

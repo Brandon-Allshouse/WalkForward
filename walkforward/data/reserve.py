@@ -28,7 +28,8 @@ and `small` are left out even while it is open: what is left there is a fair hal
 months belong to neither half.
 
 **Promised samples.** Two studies written before the reserve keep their full declared samples: the second
-sample of insider purchases (`2026-12-22-insider-same-day`) and the filing gaps (`2026-12-22-filing-gaps`).
+sample of insider purchases (`2026-12-22-insider-same-day`) and the filing gaps (`2026-12-22-filing-gaps`);
+both were closed on 2026-12-23 without a run.
 
 **What it can't do.** Earlier studies saw both halves: reversal, momentum, breakouts, earnings drift,
 insider purchases, buybacks, sharp moves with and without a filing and lagging small caps can't be proven

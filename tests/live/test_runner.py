@@ -760,6 +760,69 @@ def test_an_unresolved_order_waits_for_the_switch_and_the_halt(daily, whose: str
     assert broker.submit_calls == calls + 2
 
 
+def test_an_unanswered_entry_is_not_sent_again_under_the_ban(daily) -> None:  # type: ignore[no-untyped-def]
+    """And the sleeve goes on: halted, it could not close its positions either."""
+    make, clock, broker, _ = daily
+    runner = make()
+    runner.startup()
+    runner.decide(SESSIONS[2])
+    at(clock, broker, utc(SESSIONS[3], 9, 20))
+    broker.fail_next = [Failure.TIMEOUT_BEFORE, Failure.TIMEOUT_BEFORE]
+    runner.submit_pending()
+    runner.close()
+    calls = broker.submit_calls
+    again = make()
+    again.risk.no_entries = "the approved cost table is broken"
+    assert again.startup()
+    assert again.can_trade()
+    assert broker.submit_calls == calls
+    assert {o.state for o in again.oms.orders()} == {OrderState.SUBMITTED}
+    assert "held_order" in alerts(again)  # a warning
+    again.risk.no_entries = None
+    again.oms.sync()
+    assert broker.submit_calls == calls + 2
+    again.close()
+
+
+def test_an_entry_held_by_the_ban_does_not_halt_the_sleeve_after_the_close(daily) -> None:  # type: ignore[no-untyped-def]
+    make, clock, broker, _ = daily
+    runner = make()
+    runner.startup()
+    runner.decide(SESSIONS[2])
+    at(clock, broker, utc(SESSIONS[3], 9, 20))
+    broker.fail_next = [Failure.TIMEOUT_BEFORE, Failure.TIMEOUT_BEFORE]
+    runner.submit_pending()
+    calls = broker.submit_calls
+    runner.risk.no_entries = "the approved cost table is broken"
+    at(clock, broker, utc(SESSIONS[3], 16, 30))
+    runner.end_of_day(SESSIONS[3])
+    assert runner.can_trade()
+    at(clock, broker, utc(SESSIONS[4], 9, 20))
+    runner.oms.sync()
+    assert runner.can_trade()
+    assert broker.submit_calls == calls
+    assert not runner.oms.orders(open_only=True)  # a day order of yesterday
+    runner.close()
+
+
+@pytest.mark.parametrize(("side", "held"), [(Side.SELL, 5), (Side.BUY, -5)])
+def test_an_unanswered_exit_is_sent_again_under_the_ban(daily, side: Side, held: int) -> None:  # type: ignore[no-untyped-def]
+    make, clock, broker, _ = daily
+    runner = make()
+    runner.startup()
+    at(clock, broker, utc(SESSIONS[3], 10, 0))
+    broker.quantities["AAA"], broker.prices["AAA"] = held, 47.0
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    runner.oms.submit(
+        OrderIntent(SESSIONS[3], clock.now, "AAA", side, 5, LiveOrderKind.LIMIT, LiveTif.DAY, 47.0, 47.0)
+    )
+    calls = broker.submit_calls
+    runner.risk.no_entries = "the approved cost table is broken"
+    runner.oms.sync()
+    assert broker.submit_calls == calls + 1
+    runner.close()
+
+
 def test_an_order_that_never_arrived_is_closed_the_next_day_with_an_alert(daily) -> None:  # type: ignore[no-untyped-def]
     make, clock, broker, _ = daily
     runner = make()
@@ -1231,6 +1294,20 @@ def test_capacity_vetoes_are_counted_not_alerted(daily, tmp_path: Path) -> None:
     assert "order vetoed" not in (log.read_text(encoding="utf-8") if log.exists() else "")
     at(clock, broker, utc(SESSIONS[3], 16, 30))
     assert "orders refused by risk checks: 1 not_tradable" in runner.end_of_day(SESSIONS[3]).line()
+    runner.close()
+
+
+def test_refusals_under_the_ban_are_counted_not_alerted(daily) -> None:  # type: ignore[no-untyped-def]
+    make, clock, broker, _ = daily
+    runner = make()
+    runner.risk.no_entries = "the approved cost table is broken"
+    runner.startup()
+    runner.decide(SESSIONS[2])
+    at(clock, broker, utc(SESSIONS[3], 9, 20))
+    assert runner.submit_pending() == 0
+    assert "order vetoed" not in alerts(runner)
+    at(clock, broker, utc(SESSIONS[3], 16, 30))
+    assert "orders refused by risk checks: 2 no_entries" in runner.end_of_day(SESSIONS[3]).line()
     runner.close()
 
 

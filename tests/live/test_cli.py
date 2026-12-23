@@ -14,6 +14,7 @@ from tests.data.mock_api import MockApi, make_context
 from tests.live.conftest import Clock, utc
 from tests.live.test_scheduler import KEYS, system_with
 from walkforward.cli import app
+from walkforward.config import CostTableError
 from walkforward.engine.orders import Side
 from walkforward.live import cli
 from walkforward.live.brokers.base import BrokerUnavailableError, LiveOrderKind, LiveTif, OrderRequest
@@ -249,6 +250,84 @@ def test_run_service_until_interrupted(env, monkeypatch, idle: bool) -> None:  #
         s.close()
     assert "paper service running: 1 sleeves" in result.output
     assert "stopped" in result.output
+
+
+@pytest.fixture
+def broken_table(env, monkeypatch):  # type: ignore[no-untyped-def]
+    """The config as it loads with a typo in an approved cost table."""
+    system, *_ = env
+
+    def strict() -> None:
+        raise CostTableError("calibrated.yaml: half_spread_by_symbol.SPY: wrong")
+
+    monkeypatch.setattr(cli, "_system", strict)
+    monkeypatch.setattr("walkforward.config.load_system_config", lambda *, cost_table: system)
+    return system
+
+
+def test_emergency_commands_work_with_a_broken_cost_table(env, broken_table) -> None:  # type: ignore[no-untyped-def]
+    _, _, broker, _ = env
+    svc = cli._service(broken_table, KEYS)
+    svc.sleeves[0].startup()
+    svc.close()
+    broker.quantities["SPY"], broker.prices["SPY"] = 5, 200.0
+    for command in (
+        ["halt"], ["status"], ["flatten", "bh"], ["resume", "--all"], ["resume", "bh"], ["check"]
+    ):  # fmt: skip
+        result = runner.invoke(app, ["paper", *command])
+        assert result.exit_code == 0, result.output
+        assert "half_spread_by_symbol.SPY: wrong" in result.output, command
+        if command[0] == "flatten":
+            assert "bh: 1 closing orders sent" in result.output
+    assert "wrong" in runner.invoke(app, ["paper", "health"]).output
+    assert runner.invoke(app, ["alerts", "test"]).exit_code == 0
+    for name in ("decide", "eod"):  # these count with the costs
+        result = runner.invoke(app, ["paper", name])
+        assert result.exit_code == 1
+        assert "error: calibrated.yaml" in result.output
+
+
+def test_flatten_sends_no_unanswered_entry_again_with_a_broken_cost_table(env, broken_table) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, _ = env
+    svc = cli._service(broken_table, KEYS)
+    svc.sleeves[0].startup()
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    svc.sleeves[0].oms.submit(
+        OrderIntent(
+            clock.now.date(), clock.now, "SPY", Side.BUY, 5, LiveOrderKind.LIMIT, LiveTif.DAY, 200.0, 201.0
+        )
+    )
+    svc.close()
+    calls = broker.submit_calls
+    runner.invoke(app, ["paper", "flatten", "bh"])
+    assert broker.submit_calls == calls
+    log = broken_table.paper.logs_dir / "alerts.log"
+    assert "cost table broken" not in log.read_text(
+        encoding="utf-8"
+    )  # the runner's alert, not this command's
+
+
+def test_the_runner_closes_but_opens_nothing_on_a_broken_cost_table(env, broken_table, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    _, _, broker, made = env
+
+    class FakeScheduler:
+        idle = False
+
+        def start(self) -> None:
+            [sleeve] = made[0].sleeves
+            broker.quantities["SPY"], broker.prices["SPY"] = 5, 200.0
+            assert "broken" in (sleeve.risk.no_entries or "")
+            assert sleeve.flatten("test") == 1
+            raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, "build_scheduler", lambda svc: FakeScheduler())
+    result = runner.invoke(app, ["paper"])
+    assert result.exit_code == 0, result.output
+    made[0].close()
+    text = (broken_table.paper.logs_dir / "alerts.log").read_text(encoding="utf-8")
+    assert text.count("cost table broken: no new positions") == 1
+    assert text.index("cost table broken") < text.index("paper runner started")
+    assert "CRITICAL" in text.upper()
 
 
 def test_run_refuses_live_traces(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]

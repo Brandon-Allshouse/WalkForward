@@ -72,7 +72,7 @@ def run(
     ] = False,
 ) -> None:
     """Make a backup now and read it back. Only in a container."""
-    system, secrets = load_system_config(), load_secrets()
+    system, secrets = load_system_config(cost_table=False), load_secrets()
     if not switched_on(secrets):
         typer.echo("backups are off: set BACKUP_DIR and BACKUP_PASSWORD in .env (docs/runbook.md)")
         raise typer.Exit(1)
@@ -88,7 +88,7 @@ def run(
 @backup_app.command("list")
 def list_cmd(folder: FolderOpt = None) -> None:
     """The backups in the folder, newest first, and if the newest good one is recent enough."""
-    system = load_system_config()
+    system = load_system_config(cost_table=False)
     if folder is None and not switched_on(load_secrets()):
         typer.echo("backups are off: set BACKUP_DIR and BACKUP_PASSWORD in .env (docs/runbook.md)")
         return
@@ -109,7 +109,7 @@ def list_cmd(folder: FolderOpt = None) -> None:
 def verify(name: NameArg = LATEST, folder: FolderOpt = None, ask: AskOpt = False) -> None:
     """Decrypt a backup completely and compare every file with its checksum; writes nothing."""
     with _errors():
-        archive = _find(_folder(load_system_config(), folder), name)
+        archive = _find(_folder(load_system_config(cost_table=False), folder), name)
         manifest = read_archive(archive.path, _password(ask))
     typer.echo(
         f"{archive.path.name}: ok, {len(manifest.files):,} files, {manifest.total_bytes / 1e6:,.0f} MB, "
@@ -128,7 +128,7 @@ def restore_cmd(
 ) -> None:
     """Unpack a backup into an empty folder and print what to do next. Never touches live data."""
     with _errors():
-        system = load_system_config()
+        system = load_system_config(cost_table=False)
         # the file itself, or its name in the backup folder
         archive = parse_name(Path(name)) if Path(name).is_file() else None
         archive = archive or _find(_folder(system, folder), name)

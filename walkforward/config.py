@@ -12,7 +12,7 @@ import itertools
 import json
 import logging
 import os
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import date, time
 from enum import StrEnum
 from pathlib import Path
@@ -952,6 +952,10 @@ def load_run_config(path: Path) -> RunConfig:
 _Bps = Annotated[float, Field(strict=True, gt=0, allow_inf_nan=False)]
 
 
+class CostTableError(ValueError):
+    """The approved cost table can't be used: what a trade costs is unknown."""
+
+
 class _CostTable(StrictModel):
     """An approved `calibration_file`. A mistake in it is an error: it would change what every run costs."""
 
@@ -980,7 +984,10 @@ def _cost_table(file: Path) -> dict[str, float]:
     if os.environ.get(AUTHOR_VARIABLE) == AGENT_AUTHOR:
         log.warning("%s ignored, the default costs stay: the research agent uses no cost table", file)
         return {}
-    data = load_yaml(file)
+    try:
+        data = load_yaml(file)
+    except (OSError, ValueError, yaml.YAMLError) as exc:
+        raise CostTableError(f"{file}: {exc}") from exc
     if why := _why_ignored(data):
         log.warning("%s ignored, the default costs stay: %s", file, why)
         return {}
@@ -988,20 +995,31 @@ def _cost_table(file: Path) -> dict[str, float]:
         return _CostTable.model_validate(data).half_spread_by_symbol
     except ValidationError as exc:
         wrong = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
-        raise ValueError(f"{file}: {wrong}") from exc
+        raise CostTableError(f"{file}: {wrong}") from exc
 
 
-def load_system_config(path: Path = DEFAULT_SYSTEM_CONFIG) -> SystemConfig:
+def load_system_config(path: Path = DEFAULT_SYSTEM_CONFIG, *, cost_table: bool = True) -> SystemConfig:
     """Load `configs/system.yaml` (or another path), with the approved cost table if there is one."""
     system = load_config(path, SystemConfig)
     file = system.costs.calibration_file
-    if file is None or not file.exists():
+    if not cost_table or file is None or not file.exists():
         return system
     table = _cost_table(file)
     costs = system.costs.model_copy(
         update={"half_spread_by_symbol": {**table, **system.costs.half_spread_by_symbol}}
     )
     return system.model_copy(update={"costs": CostConfig.model_validate(costs.model_dump())})
+
+
+def system_or_defaults(
+    load: Callable[[], SystemConfig] = load_system_config,
+) -> tuple[SystemConfig, str | None]:
+    """The config, and what is wrong with the cost table if it is broken: then the costs are the default ones.
+    For commands that must always work, and for services that say so and open no positions."""
+    try:
+        return load(), None
+    except CostTableError as exc:
+        return load_system_config(cost_table=False), str(exc)
 
 
 def config_hash(config: BaseModel) -> str:

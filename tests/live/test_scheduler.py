@@ -455,6 +455,33 @@ def test_promotion_swaps_the_champion_and_demotion_falls_back(svc, monkeypatch, 
     assert service.sleeves[0].run.strategy == "cash"
 
 
+def test_a_broken_cost_table_stops_promotions_but_not_a_demotion(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg = service.paper.promotion
+    service.refuse_entries("calibrated.yaml: wrong")
+    service.startup()
+    at(clock, broker, utc(date(2016, 6, 29), 16, 30))
+    asked: list[bool] = []
+    ok = Review(Verdict("bh", True, [], {}, champion=True))
+
+    def review(champion: Track, judge: bool) -> Review:
+        asked.append(judge)
+        return ok
+
+    monkeypatch.setattr(service.desk, "review", review)
+    out = service._promotion(date(2016, 6, 29))
+    assert asked == [False]  # nobody is judged, so nobody is promoted and no look is used up
+    assert "no challenger is judged while the cost table is broken" in out
+
+    ok = Review(Verdict("bh", False, ["drawdown -20% beyond -15%"], {}, champion=True))
+    old = service.sleeves[0]
+    out = service._promotion(date(2016, 6, 30))
+    assert "DEMOTED bh -> cash" in out
+    assert service.sleeves[0] is not old
+    assert service.sleeves[0].risk.no_entries  # the new runner has the ban too
+
+
 def test_service_starts_with_the_saved_champion(tmp_path: Path) -> None:
     system = system_with(tmp_path)
     paper = system.paper.model_copy(update={"promotion": promoting(tmp_path)})

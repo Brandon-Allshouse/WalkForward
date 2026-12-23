@@ -21,7 +21,7 @@ runner = CliRunner()
 def here(system: SystemConfig, project: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.chdir(project)
     monkeypatch.setenv("WF_IN_CONTAINER", "1")
-    monkeypatch.setattr(cli, "load_system_config", lambda: system)
+    monkeypatch.setattr(cli, "load_system_config", lambda *, cost_table: system)
     monkeypatch.setattr(cli, "load_secrets", lambda: SECRETS)
     monkeypatch.setattr(cli, "_now", lambda: SUNDAY)
     return project

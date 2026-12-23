@@ -103,6 +103,21 @@ def test_reducing_orders_skip_exposure_limits() -> None:
     assert rule(intent(side=Side.SELL, qty=10), ctx({"A": 10}, orders=[working("A", Side.BUY, 50)])) is None
 
 
+def test_no_entries_blocks_only_what_adds_exposure() -> None:
+    rm = RiskManager(LIMITS)
+    rm.no_entries = "the cost table is broken"
+    assert rule(intent(), ctx(), rm) == "no_entries"
+    assert rule(intent(qty=1), ctx({"A": 10}), rm) == "no_entries"
+    assert rule(intent(side=Side.SELL, qty=10), ctx({"A": 10}), rm) is None
+    assert rule(intent(side=Side.SELL, qty=10, limit=None), ctx({"A": 10}), rm) is None
+    assert rule(intent(qty=10), ctx({"A": -10}), rm) is None  # buying back a short
+    flip = intent(side=Side.SELL, qty=15)
+    long = replace(ctx({"A": 10}), shorting_enabled=True)
+    assert rule(flip, long, rm) == "no_entries"  # closes 10 and opens 5
+    assert rule(flip, long) is None  # allowed without the ban, as before
+    assert rule(intent(side=Side.SELL, qty=10), long, rm) is None
+
+
 def test_pending_sells_on_other_symbols_do_not_add_gross() -> None:
     assert rule(intent(qty=50), ctx({"B": 950}, orders=[working("B", Side.SELL, 100)])) is None
 

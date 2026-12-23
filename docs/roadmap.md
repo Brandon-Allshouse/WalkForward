@@ -8,11 +8,11 @@ Every idea runs under the same rules (SPEC §2): hypothesis and falsification ru
 costs, no holdout, every run in the registry, a journal entry even when it fails.
 
 **Not provable so far:** for 22 studies of 2026-12-22, both passes below included, the first trial was logged 3 to 107 seconds after the time stated for the written rules, and no entry was in git before its results.
-That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; the studies under "Waiting" are (`2026-12-23-model-shadows-reading` in 39be4ef, c866a58 and 41882a8, before its first counted day; `2026-12-22-filing-gaps` in 70a1014), and so were `2026-12-22-expiry-morning` (43114ff), `2026-12-23-ml-small-caps` (1689f20), `2026-12-23-dealer-gamma` (a94f17c), `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` (b9b195e) and `2026-12-22-last-half-hour` (70a1014, dated amendment in b9b195e).
+That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; the study under "Waiting" is (`2026-12-23-model-shadows-reading` in 39be4ef, c866a58 and 41882a8, before its first counted day), and so were `2026-12-22-expiry-morning` (43114ff), `2026-12-23-ml-small-caps` (1689f20), `2026-12-23-dealer-gamma` (a94f17c), `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` (b9b195e) and `2026-12-22-last-half-hour` (70a1014, dated amendment in b9b195e).
 
 **Count (2026-12-23): 75 finished studies**, 69 of them ideas put to a test and 6 measurements or corrections (marked "measured" below).
 *Definition:* one file in `docs/research_journal/` is one study, however many rules it holds, and it is finished once its results are
-written, so it is no longer under "Waiting" in the journal. Two more studies were shelved before any run (`2026-12-22-options-term-structure`, `2026-12-23-stocks-in-play`) and are not counted, nor are two that another study closed before any run (`2026-12-22-insider-same-day`, `2026-12-23-insider-forward`). The 11 feature-family ablations are not included.
+written, so it is no longer under "Waiting" in the journal. Three more studies were shelved on their costs before any run (`2026-12-22-options-term-structure`, `2026-12-23-stocks-in-play`, `2026-12-22-filing-gaps`) and are not counted, nor are two that another study closed before any run (`2026-12-22-insider-same-day`, `2026-12-23-insider-forward`). The 11 feature-family ablations are not included.
 
 ## What works
 
@@ -42,14 +42,9 @@ Weak leads, none significant enough to trade:
 
 ## Waiting (pre-registered or written, not run)
 
-**HOLD: `filing-gaps` must not run before 2027-01-01.** Its sample could still earn a research pass (SPEC §7.2), and running it earlier uses it up. The script refuses.
-
 | Study | Note |
 |---|---|
-| Overnight gaps with a non-earnings 8-K, and gaps without any filing (`2026-12-22-filing-gaps`) | **HOLD until 2027-01-01,** then possibly rule A as a main test (10 points, one attempt), only if its cost-only check leaves it open (the insider check said stop on 2026-12-23; the cost-only check reads no returns, so it may run before; amendment in the entry). Chance to pass about 2%. Real quotes at 09:35, sold at the close or after five sessions; one aggressive version. About 280 gap-ups a year with such a filing |
 | Do the two model shadows still rank stocks? (`2026-12-23-model-shadows-reading`) | One reading on 2028-01-10 of the 252 sessions from 2026-12-24, ranking before costs only. No claim about money, no promotion |
-
-Complete data is no reason to start the study on hold.
 
 ## Running (paper and forward data, no real money)
 
@@ -76,9 +71,9 @@ Complete data is no reason to start the study on hold.
 2. **Strategies that trade often, in stocks, funds and options** (the owner's wish, 2026-12-22). They stand or fall with costs, so start where trading is cheapest. The closest so far is
    the rebound of yesterday's weakest funds (leads above), which its costs still take; its shadow is built ("Running"). In options
    nothing is close: the hedged skew (leads above) is weak even before costs.
-3. **The studies under "Waiting":** `filing-gaps` is on **HOLD** until 2027-01-01, `model-shadows-reading` has its fixed day in January 2028.
-   **Plan for January's points:** the insider check said stop (2026-12-23), so insiders get no points. The cost-only check of the filing gaps is left; if it says stop too, spend nothing and keep the reserve.
-   The cost-only check can't say go, only "stop" or "still open"; "still open" spends no points by itself: a new entry must first restate the chance at the measured cost and say why 10 points are worth it. On the costs and gains assumed there, no known effect has more than a 10% chance ([`ideas_backlog.md`](ideas_backlog.md), "Which known effect deserves a main test").
+3. **January's points for main tests: no candidate is left.** Both checks said stop on 2026-12-23, insiders and filing gaps (29.9 bps a round trip, 15 allowed; `2026-12-22-filing-gaps`). The points stay unspent: nothing is tested just to use them.
+   A new idea needs an entry of its own, with its chance at measured costs and a sample nobody has looked at. On the costs and gains assumed there, no known effect has more than a 10% chance ([`ideas_backlog.md`](ideas_backlog.md), "Which known effect deserves a main test").
+   Under "Waiting" only `model-shadows-reading` is left, with its fixed day in January 2028.
 4. **Costs of volatile large caps.** The intraday table prices a random large cap (7.3 bps a round trip); the stocks the 30-minute model picked cost 9.8.
    The next intraday study needs a volatility column, or real quotes at its own trades.
 5. **An opening multiplier per tier** in the cost table (1.0 for $100M a day and up, only for auction orders; `2026-12-22-opening-auction-cost`). Today's
@@ -88,7 +83,7 @@ Complete data is no reason to start the study on hold.
 8. **Build the sanity checks of retrained weights** (SPEC §9.1, §12.4) before any model trades real money. Until then the approved weights stay.
 9. **The new rule against lucky results** is in use (SPEC §7.2 and §8.3, [proposal](multiple_testing_proposal.md); deployed 2026-12-22, 22:26 ET). A study names one main test and pays for it from a yearly error budget before it runs, possible from 2027-01-01.
    Only a strategy with such a pass can be promoted, after one look at its first 252 sessions since the pass. The budget aims at about 10% a year; an audit measured up to 24% with strong day-to-day correlation. Fixed after two audits, with a stricter test (t of about 3.62, 3.26 or 2.83 for 1, 3 or 10 points). It can't detect a rare large loss that nobody declared. After that: main tests for models and walk-forward runs. *Open design point:* a pass from a study script can't lead to a promotion, only one from `wf backtest --study`.
-   **What to spend points on** (a calculation of 2026-12-22, no returns looked at): no present lead deserves a main test in 2027. This doesn't concern the sample on hold (filing gaps). With estimates shrunk for luck, none has more than a few percent chance of passing within five years.
+   **What to spend points on** (a calculation of 2026-12-22, no returns looked at): no present lead deserves a main test in 2027. The filing gaps, then on hold, are closed too since 2026-12-23. With estimates shrunk for luck, none has more than a few percent chance of passing within five years.
    One fixed combination of the leads is at best twice as good and still useless in that time: an 80% chance takes 54 to 92 years. The municipal New Year trade has 19 dates and needs 30, so no verdict before 2037.
    So for new ideas: set part of the data aside *before* looking at it. For mid and small caps that is decided: half of the companies are kept for main tests (the company reserve, SPEC §9.4; in force since 2026-12-23). Always pay 10 points as long as points aren't scarce, and never spend them just to use them up.
 
@@ -106,7 +101,7 @@ Why it is hard, and what follows for new ideas:
 | Item | State | First test |
 |---|---|---|
 | Mid and small-cap universe with delisted names | Built (`us_broad:mid`, `us_broad:small`; [`broad_universe.md`](broad_universe.md)), costs measured, vanishing tickers settled by the engine. Minute bars not fetched | Done, all falsified |
-| Earnings filings (SEC 8-K) | Built for the top 100 (`data/earnings/`: Item 2.02 from 2004-08, Item 12 from 2003-07) and for mid and small caps ([`earnings_coverage.md`](earnings_coverage.md): 98.6% of live and 97.2% of delisted domestic member months have a recent filing). Refreshed nightly; 12 wrong mappings (XOM and 11 more) fixed | Drift: falsified. Open: explained against unexplained gaps |
+| Earnings filings (SEC 8-K) | Built for the top 100 (`data/earnings/`: Item 2.02 from 2004-08, Item 12 from 2003-07) and for mid and small caps ([`earnings_coverage.md`](earnings_coverage.md): 98.6% of live and 97.2% of delisted domestic member months have a recent filing). Refreshed nightly; 12 wrong mappings (XOM and 11 more) fixed | Drift: falsified. Explained against unexplained gaps: closed on costs, not run |
 | News | Built (`wf news fetch`), but its history starts 2026-04-29, about 7 weeks before the research cutoff | News counts, once a year has accumulated |
 | Point-in-time sectors, XLC and XLRE bars | Needs a dated source of sectors and two more ETF histories | The sector-relative studies again, without today's map |
 | Quote features (family G) | Need months of quotes. Full-market quotes of past days can be downloaded, so nothing has to be recorded first; not built | Spread and imbalance in the 15-minute ranker |
@@ -172,6 +167,7 @@ One line each; "measured" is not a test of an idea. Numbers are Sharpe at 1x cos
 - Nasdaq breakouts, also at three times: level with SPY at best (`2026-12-22-nasdaq-breakout`); they lose on IWM and DIA (`2026-12-22-breakout-follow-up`).
 - Yesterday's weakest funds for the first half hour: +2.2 bps a day before 5.0 of costs; aggressive (the weakest at three times): lost practically everything (`2026-12-22-first-half-hour`).
 - *Shelved, not run:* opening-range breakouts in "stocks in play". The published edge is 7.9 bps a trade before costs, the quoted round trip 11.3 to 15.7 bps (`2026-12-23-stocks-in-play`).
+- *Closed on costs, not run:* overnight gap-ups with a non-earnings 8-K. A round trip at real quotes costs 29.9 bps, 15 were allowed (`2026-12-22-filing-gaps`).
 - The day's ten worst large stocks from 15:30 to the close: +1.6 bps before 5.8 of costs; aggressive (the two worst): +0.7 (`2026-12-22-last-half-hour`).
 - Bitcoin ETF only at night: 0.62 vs 0.78 (`2026-12-22-bitcoin-etf-nights`).
 - One market moves first, a related one follows late: gold, chips or bonds to related funds, giants to smaller companies and a lagging crypto stock (aggressive) lost even before costs; bitcoin falls to an inverse Nasdaq fund earned +2.2 bps a trade before 5.1 of costs, not significant (`2026-12-22-lead-lag`).

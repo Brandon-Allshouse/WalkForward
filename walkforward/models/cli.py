@@ -25,7 +25,7 @@ from walkforward.agent.snapshot import snapshot_now
 from walkforward.backup.crypt import BackupError
 from walkforward.backup.limit import run_limited
 from walkforward.backup.state import password_of, switched_on
-from walkforward.config import SystemConfig, load_system_config
+from walkforward.config import CostTableError, SystemConfig, load_system_config, system_or_defaults
 from walkforward.data import service
 from walkforward.data.corporate_actions import CacheMissError
 from walkforward.data.refresh import DataRefreshConfig, load_refresh_config, refresh_data
@@ -85,7 +85,7 @@ def _context(system: SystemConfig) -> service.DataContext:
 
 def _resolve_symbols(spec: str) -> list[str]:
     """`universe`, `universe+core`, ... (`service.resolve_symbols`) from the offline cache."""
-    ctx = _context(_system())
+    ctx = _context(system_or_defaults(_system)[0])  # symbols cost nothing
     try:
         return service.resolve_symbols(ctx, spec)
     finally:
@@ -251,7 +251,7 @@ def retrain_cmd(
 ) -> None:
     """Deterministic retrain: same config and seed on newer data -> a new model version (a challenger)."""
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
-    system = _system()
+    system, problem = system_or_defaults(_system) if scheduled else (_system(), None)
     configs = list(config or system.retrain.configs)
     if not configs:
         typer.echo("nothing to retrain: no --config and retrain.configs is empty", err=True)
@@ -260,11 +260,29 @@ def retrain_cmd(
         for line in retrain_once(system, configs, _today()):
             typer.echo(line)
         return
-    _serve(system, configs)
+    if problem is not None:
+        _say_cost_problem(_alerter(system), problem)
+    _serve(system, configs, problem)
 
 
-def _serve(system: SystemConfig, configs: list[Path]) -> None:
-    """The retrainer service: every job on its schedule, and the heartbeat."""
+def _say_cost_problem(alerter: Alerter, problem: str) -> None:
+    alerter.critical(
+        "cost table broken: no retraining",
+        f"{problem}\nThe other jobs go on. Correct or remove the file, then restart the retrainer.",
+    )
+
+
+def _retrain_at_known_costs(
+    system: SystemConfig, configs: list[Path], progress: Callable[[], object], cost_problem: str | None
+) -> list[str]:
+    if cost_problem is not None:
+        raise CostTableError(cost_problem)  # the scheduler alerts it
+    return retrain_once(system, configs, _today(), progress)
+
+
+def _serve(system: SystemConfig, configs: list[Path], cost_problem: str | None) -> None:
+    """The retrainer service: every job on its schedule, and the heartbeat. With a broken cost table
+    (`cost_problem`) it trains nothing."""
     path = system.paper.logs_dir / "heartbeat" / "retrainer.json"
 
     def beat() -> None:
@@ -278,7 +296,7 @@ def _serve(system: SystemConfig, configs: list[Path]) -> None:
 
     def job() -> None:
         with progress.job(minutes.retrain * 60):
-            lines = retrain_once(system, configs, _today(), progress)
+            lines = _retrain_at_known_costs(system, configs, progress, cost_problem)
         for line in lines:
             typer.echo(line)
 

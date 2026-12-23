@@ -46,7 +46,6 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - ~~Rescue a finished study by trading it more cheaply~~ (passive orders, auctions, fewer trades, longer holds): closed 2026-12-22 by a desk study (journal 2026-12-22-execution-rescue). Measured price improvement of our own small live orders, clearly
   better than 44% of the spread, could perhaps reopen the 15-minute model (insider purchases were closed at real quotes on 2026-12-23). The 30-minute model and the strong nights fail even with free trading, and the weakest funds have faded since 2022. For new ideas: ask for an edge before costs of at least three times the round trip before running.
 - **Forward evidence** (2026-12-23; reading and arithmetic): no extra paper sleeve and no nightly recorder. Filing times and SIP quotes of past days can be fetched later, so a rule committed today and run once later gives the same evidence. No present lead can be shown to earn money after costs within 24 months; the insider rise before costs could have been, but that look is closed unread, because the rise doesn't pay (journal 2026-12-23-insider-forward). The two model shadows have one fixed reading (2026-12-23-model-shadows-reading).
-  - *Open:* for `filing-gaps`, name a sample of later days in its entry in January.
   - *Paper fills* teach operations (rejections, halts, late jobs), not prices: Alpaca simulates them from the quote.
 - **Patient orders for closed leads, asked again** (2026-12-23; reading and arithmetic, no returns, no new quotes): still no. At the main test's bar (t 3.26) insider purchases from open to close could pay about 12 bps a round trip (about 10 by the "go" rule of `insider-real-costs`), against 15 to 25 expected; waiting at the bid kept only 13 to 40% of the entry's half-spread in our one measurement (+1.8 bps, SE 2.0).
   The 15-minute model could pay about 0.2 bps (1.0 at t 2.5; rough), at or below the one-cent fee on a $100 sale. The others need a cost near zero or fail even at zero. Never measured: orders at the midpoint or a step inside, and resting exits.
@@ -137,7 +136,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   dates known in advance would need a calendar source) and news, versus unexplained gaps (news moves tend to continue, moves without news to revert). News now exists (`data/news/`, from 2026-04-29 only; see family K/L): too
   little before the research cutoff for a backtest yet, but enough to tag forward gaps by "had news".
   ~~Earnings-morning gap-ups, two concentrated positions~~: falsified 2026-12-22 (journal 2026-12-22-intraday-aggressive), no
-  better than random entries on the same mornings. Gaps with a non-earnings 8-K and gaps without a filing: written, **HOLD until 2027-01-01** (journal 2026-12-22-filing-gaps).
+  better than random entries on the same mornings. Gaps with a non-earnings 8-K and gaps without a filing: closed on costs on 2026-12-23, not run ("Filings and options" below).
 - ~~Gap-ups relative to the market and the stock's sector ETF~~ (tested 2026-12-18, journal
   2026-12-18-relative-gaps): sector-relative falsified (Sharpe 0.35 < raw 0.39); market-relative and
   beta-adjusted +15-16 bps a trade, Sharpe ~0.55 < SPY, fail random entries (t ~1.35): a weak lead at best.
@@ -163,7 +162,9 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   2026-12-22-options-third-batch); its weekend put spreads were followed up to expiry and failed (journal 2026-12-22-weekend-spread-to-expiry). The second batch of five, run last, failed too (journal
   2026-12-22-options-second-batch); its hedged skew is a weak lead before costs (+$1.20 a trade, t 1.93, without interest on the short sale, against $11.97 of costs), and
   holding it to expiry failed (journal 2026-12-22-hedged-skew-longer). Options stay open as a category. New tests need new data: quotes at or after the open, or quotes of single-stock options (roadmap). All ideas in one table: "Options: what is left to try?" below. ~~Dealer gamma as a signal for SPY's last half hour~~: closed 2026-12-23, +0.8 bps before 2 of costs (journal 2026-12-23-dealer-gamma).
-- Overnight gaps with a non-earnings 8-K against gaps without any filing: written, **HOLD until 2027-01-01**, then possibly rule A as a main test, only if its cost-only check leaves it open (journal 2026-12-22-filing-gaps).
+- ~~Overnight gaps with a non-earnings 8-K against gaps without any filing~~: closed on costs 2026-12-23, not run (journal 2026-12-22-filing-gaps). A round trip at real quotes costs 29.9 bps on average, 15 were allowed. No return was computed.
+  - *To reopen:* a round trip of about 15 bps or less, or a published gain above about 60 bps for a trade like this one.
+  - *Large companies alone* cost 13.3 bps, under the line. Choosing them now is choosing after the fact: it needs a new entry with its own sample, and there are only about 25 such events a year.
 - ~~One market moves first, a related one follows late (gold to miners, big funds to small, bitcoin to an inverse Nasdaq fund, a crypto stock)~~: falsified 2026-12-22 (journal 2026-12-22-lead-lag). Three of four lost even before costs; bitcoin to the inverse fund had a small, not significant gain that costs took.
 
 ## Calendar, flows and funds
@@ -273,11 +274,11 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - **The model sleeve decides twice.** **CI** runs the whole test suite again in its Docker job.
 
 ## Which known effect deserves a main test in January 2027? (2026-12-23)
-**On the assumptions below none is above 10%, and on the company reserve alone none is above about 4%.** Only a good result of a first check would change that: row 1 at a measured 15 bps 4 to 15%; insiders (6 to 16% after a "go") are closed since 2026-12-23 (reading and arithmetic; no returns looked at, no trials). Judged at 10 points, so t 2.83 is needed. In bps a trade, or a month where stated; *t* is the expected value after 1x costs.
+**On the assumptions below none is above 10%, and on the company reserve alone none is above about 4%.** The first checks could have changed that for rows 1 and 2; both said stop on 2026-12-23. **So no candidate is left for January** (reading and arithmetic; no returns looked at, no trials). Judged at 10 points, so t 2.83 is needed. In bps a trade, or a month where stated; *t* is the expected value after 1x costs.
 
 | | Idea | Gain before costs / round trip (assumed) | t | Chance | What would change it |
 |---|---|---|---|---|---|
-| 1 | **Filing gaps, rule A,** all 2,832 events | 12 / 20 | -1.0 | about 2% (1 to 4); reserve only 0.7% | a measured round trip of 15 or less: about 4% (journal 2026-12-22-filing-gaps, amendment) |
+| 1 | **Filing gaps, rule A,** all 2,832 events | 12 / 20 (measured: 29.9) | -1.0 (-2.2 at the measured cost) | **closed** | nothing at these costs: its cost-only check said stop on 2026-12-23 |
 | 2 | **Insider purchases,** second sample, 1,692 events | 12 to 18 / 19 (measured on the seen events: 31.7 / 28.3) | -1.2 to -0.2 | **closed** | nothing: `insider-real-costs` said stop on 2026-12-23 |
 | 3 | Sharp falls without news | 8 / 15 | -0.3 | 0.2% | a real news source; "no 8-K" is a weak stand-in |
 | 4 | Index additions | 20 / 18 | 0.0 | 0.4%, almost all luck | nothing: about 100 events |
@@ -290,10 +291,10 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 | 11 | Overnight against day | 3 / 13 a night | -18 | 0 | - |
 
 - *Assumptions, most of them guesses:* published gains lose 58% after publication; each true gain is uncertain by 2 to 40 bps; noise 2.5% (insiders), 3.5% (gaps) and 6 to 8% (rows 3 to 6) a trade, and in rows 7 to 11 1.2 to 2.5% a day per stock, correlation 0.02, plus 3 to 8% a year against SPY.
-  Rows 8 to 10 also lag SPY like the average mid and small cap (9.4 against 15.2% a year, measured on the open half; row 7 leaves this out and is flattered). With a gain of 20 instead of 12, row 1 has 9%.
+  Rows 8 to 10 also lag SPY like the average mid and small cap (9.4 against 15.2% a year, measured on the open half; row 7 leaves this out and is flattered). With a gain of 20 instead of 12, row 1 had 9% at the assumed cost.
 - *Always holding* (third test) hardly touches rows 1 and 2, which sell the same day. It hurts 8 and 10, and doesn't cover 9.
 - *Not the reserve:* rows 1 and 2 keep their promised samples on both halves. Studies saw both halves for 3, 6 and 7 as well.
-- **Plan for January:** the insider check said stop (2026-12-23). The cost-only check of the filing gaps is left; if it says stop too, spend nothing and keep the reserve.
+- **Plan for January:** no candidate is left. Insiders and filing gaps were both stopped by their checks on 2026-12-23. The points stay unspent, and nothing is tested just to use them.
 - *Sources, read in part:* [McLean and Pontiff](https://econpapers.repec.org/RePEc:bla:jfinan:v:71:y:2016:i:1:p:5-32) (58%), [Keloharju, Linnainmaa, Nyberg](https://www.aqr.com/-/media/AQR/Documents/AQR-Insight-Award/2015/AllSeasons20141219pdf.pdf) (same month, long minus short: 0.73% a month in small stocks 1963-2011, but over 2003-2011 t only 1.75 for all kinds of stocks together), [Martineau](https://cfr.ivo-welch.org/published/papers/martineau2021rest.pdf) (earnings drift gone).
   *Only abstracts, blogs or search results seen:* [insiders](https://clsbluesky.law.columbia.edu/2026/09/22/when-are-insider-purchases-credible-signals-of-private-information/), [8-K reactions](https://academicnewsletter.sufe.edu.cn/info/410861) (good news is overbought, corrected up to the next earnings report), [reversal](https://alphaarchitect.com/2022/06/short-term-momentum/), [index changes](https://ideas.repec.org/a/bla/jfinan/v80y2025i2p657-698.html) (under 1% in the last decade), [dividends](https://alphaarchitect.com/2011/10/dividends-can-pay-without-paying), [lottery stocks](https://www.nber.org/papers/w14804), [overnight](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf), [spin-offs](https://aaltodoc.aalto.fi/items/2205e355-7665-4f76-94ff-034354473fd6).
   *Not found:* results after publication for US dividend months, for the same month after 2011, and for insider purchases by company size.

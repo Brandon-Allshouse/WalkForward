@@ -56,9 +56,9 @@ from walkforward.live.driver import (
     to_intent,
 )
 from walkforward.live.inputs import SleeveData, Window
-from walkforward.live.oms import EPS, FillRecord, OrderIntent, OrderManager, StoredOrder
+from walkforward.live.oms import EPS, HELD_ENTRY, FillRecord, OrderIntent, OrderManager, StoredOrder
 from walkforward.live.reconcile import ReconcileReport, clock_drift_seconds, is_stale, reconcile
-from walkforward.live.risk import RiskContext, RiskManager
+from walkforward.live.risk import NO_ENTRIES, RiskContext, RiskManager
 from walkforward.monitoring.alerts import Alerter
 from walkforward.strategies.registry import build_strategy
 
@@ -263,6 +263,11 @@ class SleeveRunner:
 
         An exit made by `flatten` protects: it is sent again despite a halt, and under a STOP file by
         `flatten` itself. But only while it does no more than close the position the broker shows now."""
+        # first: this reason doesn't halt the sleeve, also not after the close
+        if self.risk.no_entries is not None and order.side is Side.BUY:
+            position = self.broker.positions().get(order.symbol)
+            if position is None or position.quantity >= 0:  # else it covers a short
+                return HELD_ENTRY
         now = self.now()
         session = now.astimezone(ZoneInfo(self.paper.timezone)).date()
         if not self.calendar.is_session(session) or now >= self.calendar.open_close(session)[1]:
@@ -427,7 +432,7 @@ class SleeveRunner:
             self.oms.log_event(
                 "veto", client_order_id=order.client_order_id, rule=veto.rule, detail=veto.detail
             )
-            if veto.rule not in self.paper.quiet_veto_rules:
+            if veto.rule not in (NO_ENTRIES, *self.paper.quiet_veto_rules):  # the ban has its own alert
                 self.alerter.warn(f"{self.cfg.name}: order vetoed ({veto.rule})", veto.detail)
             return None
         self.risk.record_sent(now)
