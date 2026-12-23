@@ -9,7 +9,9 @@ adjustment happens in `walkforward.data.adjustments` from corporate actions.
 
 from __future__ import annotations
 
+import copy
 import logging
+import sys
 from collections.abc import Callable, Iterator, Sequence
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
@@ -59,22 +61,37 @@ class AlpacaHttp:
             transport=transport,
         )
         self._limiter = limiter
+        self._timeout = timeout
         self._retries = retries
         self._sleep = sleep
+        self._going: Callable[[], bool] | None = None  # see `hurried`
         self.calls = 0
         self.progress: Callable[[], object] = lambda: None  # called after each answer
 
     def close(self) -> None:
         self._client.close()
 
+    def hurried(self, timeout: float, going: Callable[[], bool]) -> AlpacaHttp:
+        """The same connection for a request that can't wait: tried again until `going` says no (then a
+        TimeoutError), and counted by the rate limit without waiting for it."""
+        out = copy.copy(self)
+        out._timeout, out._going, out.calls, out.progress = timeout, going, 0, lambda: None
+        out._retries = sys.maxsize
+        return out
+
     def get(self, url: str, params: dict[str, Any]) -> Any:
         """One GET, rate-limited and retried. Returns parsed JSON."""
 
         def attempt() -> Any:
-            self._limiter.acquire()
+            if self._going is None:
+                self._limiter.acquire()
+            elif self._going():
+                self._limiter.count()
+            else:
+                raise TimeoutError("no time left for another try")
             self.calls += 1
             try:
-                resp = self._client.get(url, params=params)
+                resp = self._client.get(url, params=params, timeout=self._timeout)
             except httpx.TransportError as exc:
                 raise RetryableError(f"network error: {type(exc).__name__}") from exc
             if resp.status_code == 429 or resp.status_code >= 500:
@@ -217,6 +234,9 @@ def _action_rows(kind_key: str, item: dict[str, Any]) -> list[dict[str, Any]]:
             f"spin_offs new={item.get('new_symbol')} rate={item.get('new_rate')}/{item.get('source_rate')}"
         )
         return [{**base, "symbol": item["source_symbol"], "kind": ActionKind.SPINOFF.value, "detail": detail}]
+    if kind_key == "name_changes" and item.get("old_symbol") and item.get("new_symbol"):
+        # with both symbols: equal ones mean a new CUSIP or company name (`corporate_actions.share_changes`)
+        base["detail"] = f"{kind_key} {item['old_symbol']} -> {item['new_symbol']}"
     keys = ("symbol", "acquiree_symbol", "acquirer_symbol", "old_symbol", "new_symbol")
     symbols = {str(item[k]) for k in keys if item.get(k)}
     return [{**base, "symbol": s, "kind": ActionKind.OTHER.value} for s in sorted(symbols)]

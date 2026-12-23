@@ -602,7 +602,7 @@ def test_one_sleeves_error_does_not_cost_the_others_their_turn(svc, monkeypatch)
         close=lambda: None, startup=broken, **dict.fromkeys(names, broken),
     )  # fmt: skip
     service.sleeves.insert(0, bad)
-    monkeypatch.setattr(type(good), "submit_pending", lambda s: turns.append("submit"))
+    monkeypatch.setattr(type(good), "submit_pending", lambda s, sleeves_after=0: turns.append("submit"))
     monkeypatch.setattr(type(good), "check_fills", lambda s: turns.append("fills"))
     monkeypatch.setattr(type(good), "decide", lambda s, day: turns.append("decide"))
     at(clock, broker, utc(date(2016, 6, 29), 10, 0))
@@ -833,6 +833,17 @@ def test_a_running_service_checks_the_session_when_its_jobs_can_no_longer_start(
     assert title == "missed session: 2016-06-30"
     assert "No decision" not in body
     assert not any(t.startswith("no end of day") for t in _titles(service))
+
+
+def test_the_check_for_splits_shares_the_time_among_the_sleeves(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    one = service.sleeves[0]
+    monkeypatch.setattr(service, "daily", lambda: [one, one, one])
+    after: list[int] = []
+    monkeypatch.setattr(type(one), "submit_pending", lambda s, sleeves_after=0: after.append(sleeves_after))
+    at(clock, broker, utc(date(2016, 6, 29), 9, 20))
+    service.submit()
+    assert after == [2, 1, 0]
 
 
 def test_several_missed_sessions_make_one_alert(svc) -> None:  # type: ignore[no-untyped-def]

@@ -652,6 +652,12 @@ class PaperConfig(StrictModel):
     decision_retry_seconds: float = Field(default=30.0, gt=0, le=30)
     warmup_time: time = time(9, 0)  # intraday sleeves load their warm-up history before the open
     submit_time: time = time(9, 20)  # daily sleeves send their orders for the open (Alpaca opg cutoff 09:28)
+    # Before the orders go out, Alpaca is asked for splits and new symbols of their stocks. Longest wait per
+    # sleeve, and never past 09:27, the job's latest start. Without an answer the orders go out unchecked.
+    split_check_seconds: float = Field(default=10.0, gt=0, le=60)
+    # An exit stopped for that goes out this many sessions after the ex-date, unless the price shows a reverse
+    # split the broker hasn't entered, or there is no close since it.
+    split_stop_sessions: int = Field(default=3, ge=1, le=5)
     fill_check_time: time = time(9, 45)
     # Daily sleeves: an order a missed morning left unsent gets a new limit only if the new close is within
     # these multiples of the old one. Beyond them it may be a split (2:1 gives 0.5, 1:10 gives 10), and the

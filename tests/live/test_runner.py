@@ -11,6 +11,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+import httpx
 import numpy as np
 import pandas as pd
 import pytest
@@ -32,6 +33,7 @@ from walkforward.live.brokers.sim import Failure, SimLiveBroker
 from walkforward.live.driver import Step
 from walkforward.live.oms import OrderIntent, StoredOrder
 from walkforward.live.runner import HALT_KEY, LAST_TICK_KEY, DayReport, SleeveRunner, open_fills
+from walkforward.monitoring.alerts import Alert, Alerter
 from walkforward.strategies.base import Context, Decision, Strategy, StrategyEnv
 from walkforward.strategies.model_strategy import trade_predictions
 
@@ -585,6 +587,278 @@ def test_an_order_already_sent_is_left_alone_in_the_evening(daily, monkeypatch, 
     assert not runner.oms.events("repriced")
     assert not runner.oms.events("too_late")
     assert held_exits(runner) == []
+    runner.close()
+
+
+def split(symbol: str, day: date, ratio: float) -> dict[str, Any]:
+    return {"symbol": symbol, "ex_date": day, "kind": "split", "ratio": ratio, "detail": "reverse_splits"}
+
+
+def critical(runner: SleeveRunner, title: str) -> list[str]:
+    rows = [json.loads(line) for line in alerts(runner).splitlines()]
+    return [r["body"] for r in rows if r["level"] == "critical" and title in r["title"]]
+
+
+TWO_ORDERS: Decision = [Order("AAA", Side.SELL, 212), Order("BBB", Side.BUY, 5)]
+
+
+@pytest.mark.parametrize("symbol", ["AAA", "BBB"])
+def test_an_order_is_not_sent_on_the_morning_of_a_split(daily, monkeypatch, symbol: str) -> None:  # type: ignore[no-untyped-def]
+    """In time, and no close shows the split yet. The broker still has the old number of shares."""
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: TWO_ORDERS})
+    evening(runner, clock, broker, 3)
+    runner.data.actions = [split(symbol, SESSIONS[4], 0.1)]
+    assert morning(runner, clock, broker, 4) == 1  # the other order goes out
+    assert broker.quantities == ({"AAA": 212, "CCC": 495, "BBB": 5} if symbol == "AAA" else {"CCC": 495})
+    [body] = critical(runner, "order not sent: split or new symbol")
+    text = "sell 212 AAA" if symbol == "AAA" else "buy 5 BBB"
+    assert f"{text} (split, 0.1 new shares for one old, {SESSIONS[4]})" in body
+    assert waiting(runner) == []  # cancelled
+    assert [d["symbol"] for _, _, d in runner.oms.events("share_change")] == [symbol]
+    runner.close()
+
+
+def test_a_new_symbol_stops_the_order_too_but_not_a_dividend(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: TWO_ORDERS})
+    evening(runner, clock, broker, 3)
+    renamed = {**split("AAA", SESSIONS[4], 1.0), "kind": "other", "detail": "name_changes AAA -> NEW"}
+    paid = {**split("BBB", SESSIONS[4], 1.0), "kind": "dividend", "detail": "cash_dividends"}
+    unit = {**split("BBB", SESSIONS[4], 2.2), "kind": "other", "detail": "unit_splits"}  # not of its shares
+    runner.data.actions = [renamed, paid, unit]
+    assert morning(runner, clock, broker, 4) == 1
+    assert broker.quantities == {"AAA": 212, "CCC": 495, "BBB": 5}
+    [body] = critical(runner, "order not sent")
+    assert f"sell 212 AAA (new symbol, {SESSIONS[4]})" in body
+    runner.close()
+
+
+@pytest.mark.parametrize("ratio", [1.02, 2.0])
+def test_more_shares_do_not_stop_an_exit(daily, monkeypatch, ratio: float) -> None:  # type: ignore[no-untyped-def]
+    """It can't sell too many. The fraction of a small stock dividend may even be paid in cash, so that the
+    number never changes and the exit would be stopped every morning."""
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: TWO_ORDERS})
+    evening(runner, clock, broker, 3)
+    runner.data.actions = [split("AAA", SESSIONS[4], ratio), split("BBB", SESSIONS[4], ratio)]
+    assert morning(runner, clock, broker, 4) == 1
+    assert broker.quantities == {"CCC": 495}
+    [body] = critical(runner, "order not sent")
+    assert "buy 5 BBB" in body
+    assert "sell" not in body
+    assert "exit after a split" in alerts(runner)
+    assert f"sell 212 AAA (split, {ratio:g} new shares for one old, {SESSIONS[4]})" in alerts(runner)
+    runner.close()
+
+
+def every_evening(daily, monkeypatch, action: dict[str, Any], jump: float) -> list[int]:  # type: ignore[no-untyped-def]
+    """The exit is decided again each evening; how many orders each of the next five mornings sent."""
+    exits: dict[date, Decision] = {SESSIONS[i]: [Order("AAA", Side.SELL, 212)] for i in range(3, 8)}
+    runner, clock, broker, _ = holding(daily, monkeypatch, exits, max_days=9)
+    evening(runner, clock, broker, 3)
+    renewed_closes(runner, monkeypatch, 4, jump)
+    runner.data.actions = [action]
+    sent = []
+    for i in range(4, 9):
+        sent.append(morning(runner, clock, broker, i))
+        assert runner.halted() is None
+        if "AAA" not in broker.quantities:
+            break
+        evening(runner, clock, broker, i)
+    assert len(critical(runner, "order not sent")) == len([n for n in sent if n == 0])
+    assert len(critical(runner, "exit sent in spite of")) == sum(sent)
+    runner.close()
+    return sent
+
+
+def test_a_stopped_exit_goes_out_after_three_sessions(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Our number, the broker's and the symbol still agree: the change did not touch this position."""
+    renamed = {**split("AAA", SESSIONS[4], 1.0), "kind": "other", "detail": "name_changes AAA -> NEW"}
+    assert every_evening(daily, monkeypatch, renamed, 1.0) == [0, 0, 0, 1]
+
+
+def test_a_reverse_split_that_never_showed_in_the_price_ends_too(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    assert every_evening(daily, monkeypatch, split("AAA", SESSIONS[4], 0.1), 1.0) == [0, 0, 0, 1]
+
+
+def test_a_reverse_split_without_a_newer_close_stays_stopped(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """No bar since: the price can't show whether the split happened. The runner starts again in between."""
+    exits: dict[date, Decision] = {SESSIONS[i]: [Order("AAA", Side.SELL, 212)] for i in range(3, 9)}
+    runner, clock, broker, _ = holding(daily, monkeypatch, exits, max_days=9)
+    evening(runner, clock, broker, 3)
+    for i in range(4, 8):
+        without_bars(runner, i, "AAA")
+    runner.data.actions = [split("AAA", SESSIONS[4], 0.1)]
+    for i in range(4, 9):
+        if i == 7:
+            runner = restarted(runner, daily, 7)
+            runner.pcfg = runner.pcfg.model_copy(update={"max_holding_days": 9})
+        assert morning(runner, clock, broker, i) == 0
+        evening(runner, clock, broker, i)  # session 8 has a bar again, at the old price
+    assert morning(runner, clock, broker, 9) == 1
+    assert len(critical(runner, "exit sent in spite of")) == 1
+    runner.close()
+
+
+def test_an_error_about_one_stock_stops_neither_the_others_nor_the_alert(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    orders: Decision = [Order("BBB", Side.BUY, 5), Order("AAA", Side.SELL, 212), Order("CCC", Side.SELL, 495)]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: orders})
+    evening(runner, clock, broker, 3)
+    runner.data.actions = [split("BBB", SESSIONS[4], 0.1), split("AAA", SESSIONS[4], 0.1)]
+    monkeypatch.setattr(runner, "_exit_after", lambda *_: 1 / 0)
+    assert morning(runner, clock, broker, 4) == 1  # CCC
+    assert broker.quantities == {"AAA": 212}
+    [body] = critical(runner, "order not sent")
+    assert "buy 5 BBB" in body
+    assert "sell 212 AAA" in body
+    assert body.count("could not be judged: ZeroDivisionError") == 1  # the exit; a purchase isn't judged
+    runner.close()
+
+
+def test_an_order_that_cannot_be_cancelled_is_not_sent(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: TWO_ORDERS})
+    evening(runner, clock, broker, 3)
+    runner.data.actions = [split("BBB", SESSIONS[4], 0.1)]
+
+    def locked(*_: object) -> None:
+        raise sqlite3.OperationalError("database is locked")
+
+    with monkeypatch.context() as m:
+        m.setattr(runner.oms, "cancel", locked)
+        at(clock, broker, utc(SESSIONS[4], 9, 20))
+        assert runner.submit_pending() == 1
+    assert waiting(runner) == [("BBB", Side.BUY, 5, SESSIONS[3])]
+    assert "buy 5 BBB" in critical(runner, "order not sent")[0]
+    runner.close()
+
+
+def test_a_reverse_split_that_the_price_shows_is_never_sent(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Ten times the price and still the old number: the broker is late, and the exit would sell ten times the
+    position. It ends once the broker has entered the split: then the books differ and the sleeve halts."""
+    assert every_evening(daily, monkeypatch, split("AAA", SESSIONS[4], 0.1), 10.0) == [0] * 5
+
+
+def test_a_new_exit_is_not_sent_while_the_broker_has_the_old_shares(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Reverse split on session 4, exit decided that evening from the broker's old number. Our books agreed
+    with the broker all day: both are old. So what counts is a split since the position was opened."""
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[4]: [Order("AAA", Side.SELL, 212)]})
+    renewed_closes(runner, monkeypatch, 4, 10.0)
+    at(clock, broker, utc(SESSIONS[4], 12))
+    assert runner.reconcile(clock.now).ok
+    evening(runner, clock, broker, 4)
+    assert late(runner)["AAA"][1] == 500  # the collar has no objection
+    runner.data.actions = [split("AAA", SESSIONS[4], 0.1)]
+    assert morning(runner, clock, broker, 5) == 0
+    assert broker.quantities == {"AAA": 212, "CCC": 495}
+    assert len(critical(runner, "order not sent")) == 1
+    runner.close()
+
+
+def test_a_split_before_the_shares_were_counted_does_not_matter(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """AAA was bought on session 3, BBB is decided on session 4: splits up to then are in the numbers."""
+    orders: Decision = [Order("AAA", Side.SELL, 212), Order("BBB", Side.BUY, 5)]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[4]: orders})
+    evening(runner, clock, broker, 4)
+    runner.data.actions = [split("AAA", SESSIONS[3], 0.1), split("BBB", SESSIONS[4], 0.1)]
+    asked = len(runner.data.asked)
+    assert morning(runner, clock, broker, 5) == 2
+    [(symbols, start, end, _)] = runner.data.asked[asked:]  # one query
+    assert (symbols, end) == (["AAA", "BBB"], SESSIONS[5])
+    assert start == SESSIONS[3] + timedelta(days=1)
+    assert critical(runner, "order not sent") == []
+    runner.close()
+
+
+def test_a_late_purchase_with_a_small_split_is_not_sent(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """5:4 is inside the band of `_renew_unsent`."""
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: [Order("BBB", Side.BUY, 5)]})
+    evening(runner, clock, broker, 3)
+    renewed_closes(runner, monkeypatch, 4, 0.8)
+    evening(runner, clock, broker, 4)
+    assert len(runner.oms.events("repriced")) == 1
+    runner.data.actions = [split("BBB", SESSIONS[4], 1.25)]
+    assert morning(runner, clock, broker, 5) == 0
+    assert "BBB" not in broker.quantities
+    runner.close()
+
+
+@pytest.mark.parametrize("factor", [1.0, 0.5, 10.0])
+def test_without_an_answer_every_order_goes_out(daily, monkeypatch, factor: float) -> None:  # type: ignore[no-untyped-def]
+    """On the morning of an unnoticed split a purchase is too small (2:1) or doesn't fill (1:10)."""
+    buy: Decision = [Order("AAA", Side.SELL, 212), Order("BBB", Side.BUY, 100)]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: buy})
+    evening(runner, clock, broker, 3)
+    runner.data.actions_fail = TimeoutError("no answer in 10 s")
+    at(clock, broker, utc(SESSIONS[4], 9, 20))
+    assert runner.submit_pending() == 2
+    assert waiting(runner) == []
+    [body] = critical(runner, "split check failed")
+    assert "TimeoutError: no answer in 10 s" in body
+    assert "sell 212 AAA, buy 100 BBB" in body
+    broker.process({"AAA": 48.0, "BBB": 82 * factor})
+    assert broker.quantities == ({"CCC": 495} if factor > 1 else {"CCC": 495, "BBB": 100})
+    at(clock, broker, utc(SESSIONS[4], 9, 45))
+    runner.check_fills()
+    assert broker.open_orders() == []
+    runner.close()
+
+
+@pytest.mark.parametrize(("second", "left"), [(0, 10.0), (56, 4.0)])
+def test_the_split_check_ends_by_the_last_start_of_the_job(  # type: ignore[no-untyped-def]
+    daily, monkeypatch, second: int, left: float
+) -> None:
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: TWO_ORDERS})
+    evening(runner, clock, broker, 3)
+    at(clock, broker, utc(SESSIONS[4], 9, 26, second))
+    assert runner.submit_pending() == 2
+    assert runner.data.asked[-1][3] == left
+    runner.close()
+
+
+def test_a_sleeve_leaves_time_for_those_after_it(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: TWO_ORDERS})
+    evening(runner, clock, broker, 3)
+    at(clock, broker, utc(SESSIONS[4], 9, 26, 48))
+    assert runner.submit_pending(sleeves_after=1) == 2
+    assert runner.data.asked[-1][3] == 6.0
+    runner.close()
+
+
+def test_after_the_last_start_nobody_is_asked(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: TWO_ORDERS})
+    evening(runner, clock, broker, 3)
+    asked = len(runner.data.asked)
+    at(clock, broker, utc(SESSIONS[4], 9, 27))
+    assert runner.submit_pending() == 2
+    assert len(runner.data.asked) == asked
+    assert "no time left" in critical(runner, "split check failed")[0]
+    runner.close()
+
+
+@pytest.mark.parametrize("fails", [False, True])
+def test_the_split_alert_waits_for_the_orders_and_is_sent_again(daily, monkeypatch, fails: bool) -> None:  # type: ignore[no-untyped-def]
+    """Without a network an alert can take longer than the orders have."""
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: TWO_ORDERS})
+    evening(runner, clock, broker, 3)
+    working: list[int] = []
+
+    class Down:
+        name = "down"
+
+        def send(self, alert: Alert) -> None:
+            working.append(len(broker.open_orders()))
+            raise httpx.ConnectError("no network")
+
+    monkeypatch.setattr(Alerter, "_start_resending", lambda self: None)
+    runner.alerter.remote = [Down()]
+    unsent = runner.paper.logs_dir / "unsent.json"
+    runner.alerter.keep_unsent(unsent)
+    runner.data.actions = [split("BBB", SESSIONS[4], 0.1)]
+    runner.data.actions_fail = TimeoutError("no answer in 10 s") if fails else None
+    at(clock, broker, utc(SESSIONS[4], 9, 20))
+    assert runner.submit_pending() == (2 if fails else 1)
+    assert working == [2 if fails else 1]  # the orders were out before
+    [row] = json.loads(unsent.read_text(encoding="utf-8"))
+    assert ("split check failed" if fails else "order not sent") in row["title"]
+    assert "buy 5 BBB" in row["body"]
     runner.close()
 
 

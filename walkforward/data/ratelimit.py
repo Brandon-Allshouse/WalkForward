@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import threading
 import time
 from collections import deque
 from collections.abc import Callable
@@ -27,17 +28,25 @@ class RateLimiter:
         self._clock = clock
         self._sleep = sleep
         self._calls: deque[float] = deque()
+        self._lock = threading.Lock()  # never held while waiting
 
     def acquire(self) -> None:
         """Block until one more call is allowed, then record it."""
         while True:
-            now = self._clock()
-            while self._calls and now - self._calls[0] >= WINDOW_SECONDS:
-                self._calls.popleft()
-            if len(self._calls) < self.per_minute:
-                self._calls.append(now)
-                return
-            self._sleep(WINDOW_SECONDS - (now - self._calls[0]))
+            with self._lock:
+                now = self._clock()
+                while self._calls and now - self._calls[0] >= WINDOW_SECONDS:
+                    self._calls.popleft()
+                if len(self._calls) < self.per_minute:
+                    self._calls.append(now)
+                    return
+                wait = WINDOW_SECONDS - (now - self._calls[0])
+            self._sleep(wait)
+
+    def count(self) -> None:
+        """Record a call that can't wait. For a few at most: they use the reserve below the true limit."""
+        with self._lock:
+            self._calls.append(self._clock())
 
 
 class IntervalLimiter:

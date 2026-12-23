@@ -59,6 +59,23 @@ def normalize_actions(df: pd.DataFrame) -> pd.DataFrame:
     return df[~again].reset_index(drop=True) if again.any() else df
 
 
+def share_changes(actions: pd.DataFrame) -> pd.DataFrame:
+    """The actions after which an order's number of shares or its symbol is wrong: splits, reverse splits,
+    stock dividends and new symbols. Not a ratio of 1, nor a name change that keeps the symbol."""
+    if actions.empty:
+        return actions
+    split = (actions["kind"] == ActionKind.SPLIT.value) & ((actions["ratio"] - 1).abs() > 1e-9)
+    renamed = [_new_symbol(str(d)) for d in actions["detail"]]
+    return actions[split | pd.Series(renamed, index=actions.index)].reset_index(drop=True)
+
+
+def _new_symbol(detail: str) -> bool:
+    """`name_changes OLD -> NEW`; without the symbols (stored before 2026-12-23) it may be a new one."""
+    kind, _, symbols = detail.partition(" ")
+    old, _, new = symbols.partition(" -> ")
+    return kind.startswith("name_change") and (not symbols or old != new)
+
+
 def with_inherited(actions: pd.DataFrame, inherited: pd.DataFrame) -> pd.DataFrame:
     """`actions` plus those of `inherited` for the same symbols, in the store's order."""
     if inherited.empty:

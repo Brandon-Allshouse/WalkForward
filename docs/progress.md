@@ -1927,8 +1927,38 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
 - **For the reports:** a late order's slippage now counts from the newer close. The cost of the lost session is in the `repriced` event of the order database, not in the slippage. The comparison with the simulation matches fills by date, symbol and side, so a late fill still shows as unmatched on both sides, as before.
 - **Decided against:** a wider collar (a risk limit); pricing in the morning (the newest close would have to be fetched again, minutes before the open); new orders instead of repriced ones (they would carry tonight's session and count as tonight's decision in the checks that go by it: entries compared with the simulation, orders left over); dropping every late purchase (the strategy believes it holds them, and the money would stay idle until the next rebalance).
 - **Tested** with new unit tests. All of `tests/live` and the config tests: 468 passed, run in two parts. The full test suite and the rehearsal were not run with this code.
-- **What stays open:**
+- **What stays open** (the first three points are closed by the next section, as far as Alpaca lists the split in time and answers):
   - A split whose first day is the morning of sending: no close shows it yet. If the broker still counts the old shares, an exit can sell too many after a reverse split. That holds for orders in time too, and it was so before. The same if the evening after the missed morning is missed as well, or if the stock has no bar that evening: the exit then goes out at its old limit.
   - Small splits inside the band, 5:4 for example (0.8): the order is repriced with its old number of shares. An exit then leaves a rest; after a small reverse split (4:5) it can sell too many, if the broker still counts the old shares.
   - An exit decided on the evening of a split's first day, or later (also the holding-limit exit after a refused late exit), takes its number of shares from the broker. If the broker still shows the old number, the exit is wrong by the split's ratio: too many shares after a reverse split, a rest left after a normal one. Its limit comes from the new close, so the price collar doesn't stop it, and no alert comes. This affects every new exit, not only late ones, and it was so before.
   - An exit that was held back needs a person: the collar cancels it in the morning, and the position stays until the holding limit's exit or `paper flatten`.
+
+## A check for splits before the orders go out (2026-12-23): built, not merged, not deployed
+
+- **Why:** a split changes the number of shares, but an unsent order keeps the old one. The price collar notices only what a close already shows. An exit decided after the split has a good limit and a wrong number as long as the broker shows the old one.
+- **Now** (`_without_splits` in `live/runner.py`, `share_changes` in `live/inputs.py`): at 09:20 each daily sleeve asks Alpaca about all stocks with an unsent order, on time or late, exits included, up to and including today:
+
+  | Alpaca lists | Purchase | Exit |
+  |---|---|---|
+  | split into more shares, stock dividend | cancelled, critical alert | goes out, with a warning: a rest may be left, or it may not fill |
+  | reverse split, new symbol | cancelled, critical alert | cancelled, critical alert, but not for ever (below) |
+  | ratio of 1, name or CUSIP change with the same symbol | goes out | goes out |
+  | no answer | goes out, one critical alert for all | goes out, the same alert |
+
+- **The end of a stopped exit:** from the third session after the ex-date (`paper.split_stop_sessions`) it goes out with a critical alert. By then our number, the broker's and the symbol still agree, so the change did not touch the position; otherwise the books would differ and the sleeve would be halted. One exception: if the price shows the reverse split, the broker is late, and a 1:10 would sell ten times the position. Then it stays stopped, with an alert each morning, until the broker enters the split. The same without a close since the reverse split, because then the price can't tell.
+- **If something fails in the check itself:** an exit that can't be judged is stopped like after a reverse split, and the other orders go out. An order that can't be cancelled is not sent that day; it stays unsent in our order book and is checked again the next morning. The alert `order not sent` names both, and says if one could not be judged.
+- **Why purchases go out without an answer:** a purchase decided before a 2:1 buys half the money's worth; before a 1:10 its limit is far below the price, and it doesn't fill. Holding it back costs a session, and the municipal funds the whole year. The worst case is a top-up of a stock already held, decided on the split's first evening while the broker shows the old number: up to twice the wanted position.
+- **From which day on:** after the close the order was decided on, or, for a stock already held, after the day its position was opened. Not "after the last session in which our books agreed with the broker": until the broker enters a split, both show the old number and agree, so that would miss the exit decided on the split's first evening. Once the broker has entered it, the books differ and the sleeve halts anyway.
+- **Asked directly,** not through the stored actions: those are asked for once per day covered, so a split entered after the evening's fetch would stay hidden.
+- **Time:** at most 10 s per sleeve (`paper.split_check_seconds`) with about four tries, and never past 09:27, the job's latest start; a sleeve leaves those after it their share. The check counts against our limit of 190 calls a minute but doesn't wait for it (Alpaca allows 200). The alerts go out after the orders, since without a network one can take half a minute; critical ones are sent again if they didn't arrive.
+- **For the research agent:** the stored `detail` of a name change now names both symbols. `agent/snapshot.py` cuts it back to `name_changes`, so a row doesn't show the ticker of a company set aside for the main tests.
+- **Not changed:** no limit and no collar.
+- **Closes from the section above:** the split on the morning of sending, small splits, the missing close, and the new exit with an old number, as far as Alpaca lists the split in time and answers. An exit after a split into more shares can still leave a rest.
+- **Tested** with new unit tests and a fake Alpaca. Together with the late orders and the resent alerts, all of `tests/live` and `tests/monitoring` and the tests of the config, `tests/data`, `tests/agent`, the file layout and the docs: 1,306 passed, run in three parts on the final code. After a last change to the alert's text only `test_runner.py`, the config, layout and docs tests were run again (239 passed). The full test suite and the rehearsal were not run with this code.
+- **What stays open:**
+  - Whether Alpaca lists every split by 09:20 on its first day is not known: no real call was made.
+  - Exits of `paper flatten`, the daily loss limit and the intraday sleeves don't pass this check.
+  - Mergers, spin-offs and unit splits (units or shares exchanged for another security) don't stop an order.
+  - A reverse split of a small ratio (4:5) counts as shown by the price from a rise of 12% on. After an ordinary rise of that size a sale stays stopped until a person looks.
+  - A purchase whose fill has no usable time from the broker, noticed only after a sleep, dates the position too late; a split in between would be missed.
+  - A position with a split stays until a person settles it: no command enters a split in the order book (sketch in `docs/ideas_backlog.md`). That is needed before real money.

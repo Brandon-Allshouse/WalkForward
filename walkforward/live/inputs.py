@@ -11,18 +11,25 @@ sessions from the cache when the strategy needs warm-up history.
 
 from __future__ import annotations
 
+import threading
+import time
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Protocol
+from typing import Protocol, TypeVar
 
 import pandas as pd
 
 from walkforward.config import RunConfig, SystemConfig
 from walkforward.data.bars import Feed, Timeframe
+from walkforward.data.corporate_actions import normalize_actions, share_changes
 from walkforward.data.live_bars import LiveBars
 from walkforward.data.service import DataContext, resolve_symbols
+from walkforward.data.sources.alpaca import AlpacaActionSource
 from walkforward.research.runner import adjustment_factor, load_inputs, resolve, run_symbols, strategy_env
 from walkforward.strategies.base import ADJ_FACTOR, StrategyEnv
+
+T = TypeVar("T")
 
 EXTRA_SESSIONS = 10  # history beyond the strategy's own warm-up, for lookback signals
 
@@ -33,10 +40,36 @@ class Window:
     env: StrategyEnv
 
 
+def within(seconds: float, ask: Callable[[], T]) -> T:
+    """`ask()`, or a TimeoutError after `seconds`: HTTP timeouts count each step of a request, not all of it.
+    A thread left behind ends by itself and can't keep the program from stopping."""
+    done: list[T] = []
+    failed: list[Exception] = []
+
+    def work() -> None:
+        try:
+            done.append(ask())
+        except Exception as exc:
+            failed.append(exc)
+
+    thread = threading.Thread(target=work, daemon=True)
+    thread.start()
+    thread.join(seconds)
+    if failed:
+        raise failed[0]
+    if not done:
+        raise TimeoutError(f"no answer in {seconds:g} s")
+    return done[0]
+
+
 class SleeveData(Protocol):
     def window(self, run: RunConfig, feed: Feed, session: date, now: datetime) -> Window: ...
 
     def warm(self, run: RunConfig, feed: Feed, session: date) -> None: ...
+
+    def share_changes(
+        self, symbols: Sequence[str], start: date, end: date, seconds: float
+    ) -> pd.DataFrame: ...
 
 
 class CacheData:
@@ -108,6 +141,20 @@ class CacheData:
         (refresh, adjustment, features), and the single job worker would block every sleeve meanwhile."""
         if run.timeframe is not Timeframe.DAY1 and run.warmup_sessions:
             self._prior_for(run, feed, session)
+
+    def share_changes(self, symbols: Sequence[str], start: date, end: date, seconds: float) -> pd.DataFrame:
+        """Splits and symbol changes going ex in `[start, end]`, asked now, or an error within `seconds`.
+        A failed call is repeated after 1, 2, 4 ... seconds while there is time: about four calls in 10 s.
+
+        Not through the action store: it asks once per day covered, so a split entered after last evening's
+        fetch would stay hidden, and its database can be busy."""
+        http = self.ctx.alpaca_http
+        if http is None:
+            raise ValueError("a check for splits needs an online data context")
+        stop = time.monotonic() + seconds
+        source = AlpacaActionSource(http.hurried(0.4 * seconds, going=lambda: time.monotonic() < stop))
+        found = within(seconds, lambda: source.fetch_actions(symbols, start, end))
+        return share_changes(normalize_actions(found))
 
     def window(self, run: RunConfig, feed: Feed, session: date, now: datetime) -> Window:
         cal = self.ctx.calendar

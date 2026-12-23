@@ -205,6 +205,9 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
   decision_retry_seconds: 30   # ... after this pause
   warmup_time: "09:00"     # intraday sleeves load their warm-up history (minutes; blocks other jobs)
   submit_time: "09:20"     # daily sleeves send their orders for the open (Alpaca accepts opg until 09:28)
+  split_check_seconds: 10  # ... after asking Alpaca this long at most (per sleeve) for splits and new symbols
+  split_stop_sessions: 3   # an exit stopped for that goes out this many sessions after the ex-date, unless the
+                           # price shows a reverse split the broker hasn't entered, or there is no close since it
   fill_check_time: "09:45"
   late_price_low: 0.75     # a late order gets a new limit only if the new close is 0.75 to 1.33 times the old
   late_price_high: 1.33    # one; beyond that it may be a split, and its number of shares would be wrong

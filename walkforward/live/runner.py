@@ -2,8 +2,8 @@
 
 Daily sleeves (the champion, swing on daily bars):
   decide (after the close, once SIP bars are final) -> orders stored as `new` for the next open;
-  submit (before the open) -> reconcile, risk-check and send the orders (`order_type`: marketable day limits
-  in every sleeve today; limit-on-open is supported);
+  submit (before the open) -> reconcile, ask Alpaca for splits and new symbols, risk-check and send the
+  orders (`order_type`: marketable day limits in every sleeve today; limit-on-open is supported);
   fill check (after the open) -> cancel what did not fill, sync fills, reconcile.
 Intraday sleeves: a minute loop during regular hours -> poll bars, decide on each new bar, risk-check
 and send marketable limits, flatten before the close (chasing the price if an exit doesn't fill). What an
@@ -22,13 +22,17 @@ order, veto and fill is logged with the price at decision time.
 from __future__ import annotations
 
 import json
+import logging
 import math
 import time
-from collections.abc import Callable, Mapping
+from collections import defaultdict
+from collections.abc import Callable, Hashable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
+from datetime import time as time_of_day
 from pathlib import Path
 from statistics import mean, stdev
+from typing import Any
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -36,6 +40,7 @@ import pandas as pd
 from walkforward.config import LiveOrderType, PaperConfig, RunConfig, SleeveConfig, SystemConfig
 from walkforward.data.bars import session_dates
 from walkforward.data.calendar import MarketCalendar
+from walkforward.data.sources.base import ActionKind
 from walkforward.data.universe import members_on
 from walkforward.engine.orders import ExitReason, Order, OrderType, Side, TimeInForce
 from walkforward.live.brokers.base import (
@@ -66,8 +71,10 @@ from walkforward.live.reconcile import (
     reconcile,
 )
 from walkforward.live.risk import NO_ENTRIES, RiskContext, RiskManager
-from walkforward.monitoring.alerts import Alerter
+from walkforward.monitoring.alerts import Alerter, Level
 from walkforward.strategies.registry import build_strategy
+
+log = logging.getLogger(__name__)
 
 PAPER_BROKERS = frozenset({"alpaca_paper", "sim"})  # where a sleeve with a holding exception may trade
 HELD_OVER_KEY = "held_over"  # the last session that began with positions left by an outage
@@ -81,6 +88,7 @@ MISSING_BARS_LISTED = 10  # symbols named in that warning
 
 HALT_KEY = "halted"
 LAST_TICK_KEY = "last_tick"
+LAST_SUBMIT = time_of_day(9, 27)  # New York: the daily sleeves' orders start going out by then at the latest
 EVENING_CLOSES_KEY = "evening_closes"  # a daily sleeve's newest closes of the stocks with unsent orders
 EQUITY_START_KEY = "equity_start"  # first equity on record: the sleeve's forward P&L baseline
 
@@ -179,6 +187,12 @@ STOP_CLOCK_SLACK = timedelta(seconds=30)
 
 def listing(orders: list[StoredOrder]) -> str:
     return ", ".join(f"{o.side.value} {o.quantity:g} {o.symbol}" for o in orders)
+
+
+def _action_text(action: Mapping[Hashable, Any]) -> str:
+    split = action["kind"] == ActionKind.SPLIT.value
+    what = f"split, {action['ratio']:g} new shares for one old" if split else "new symbol"
+    return f"{what}, {action['ex_date']}"
 
 
 def unclear_text(order: StoredOrder) -> str:
@@ -636,7 +650,17 @@ class SleeveRunner:
         """For `_load_closes`. Before anything is repriced, so a stop in between can't lose them."""
         unsent = {o.symbol for o in self.oms.orders(open_only=True) if o.state is OrderState.NEW}
         closes = {s: step.prices[s] for s in sorted(unsent) if s in step.prices}
-        self.oms.set_value(EVENING_CLOSES_KEY, json.dumps({"at": now.isoformat(), "closes": closes}))
+        ours = unsent | set(self.oms.expected_positions())
+        bars = {s: day for s, day in self._last_bars().items() if s in ours}
+        bars |= {s: step.session.isoformat() for s in sorted(ours) if s in step.snapshot.index}
+        saved = {"at": now.isoformat(), "closes": closes, "bars": bars}
+        self.oms.set_value(EVENING_CLOSES_KEY, json.dumps(saved))
+
+    def _last_bars(self) -> dict[str, str]:
+        """Session of the last bar seen, for each stock held or with an unsent order."""
+        saved = self.oms.get_value(EVENING_CLOSES_KEY)
+        bars: dict[str, str] = json.loads(saved).get("bars", {}) if saved else {}
+        return bars
 
     def _load_closes(self, orders: list[StoredOrder]) -> None:
         """After a restart: the newest close known for each unsent order. The price collar then refuses an old
@@ -811,8 +835,9 @@ class SleeveRunner:
             self.alerter.info(f"{self.cfg.name}: {len(new)} orders for the next open", listing)
         return len(new)
 
-    def submit_pending(self) -> int:
-        """Before the open: reconcile, then risk-check and send the stored orders. Returns orders sent."""
+    def submit_pending(self, sleeves_after: int = 0) -> int:
+        """Before the open: reconcile, then risk-check and send the stored orders. Returns orders sent.
+        `sleeves_after`: how many more have to send theirs by `LAST_SUBMIT`."""
         if not self.can_trade():
             return 0
         now = self.now()
@@ -823,11 +848,126 @@ class SleeveRunner:
         self._drop_late([o for o in self.oms.orders(open_only=True) if self._too_late(o, now)])
         unsent = [o for o in self.oms.orders(open_only=True) if o.state is OrderState.NEW]
         self._load_closes(unsent)
-        for order in unsent:
-            result = self._send(order)
-            if result is not None and result.state is not OrderState.REJECTED:
-                sent += 1
+        alarms: list[tuple[Level, str, str]] = []
+        if unsent:
+            unsent, alarms = self._without_splits(unsent, sleeves_after)
+        try:
+            for order in unsent:
+                result = self._send(order)
+                if result is not None and result.state is not OrderState.REJECTED:
+                    sent += 1
+        finally:
+            for alarm in alarms:  # after the orders: without a network an alert can take half a minute
+                self.alerter.send(*alarm)
         return sent
+
+    def _without_splits(
+        self, orders: list[StoredOrder], sleeves_after: int
+    ) -> tuple[list[StoredOrder], list[tuple[Level, str, str]]]:
+        """The orders that may go out, and alerts to send after them (level, title, text). Cancelled are:
+        purchases of a stock that has split or got a new symbol since its shares were counted, and exits after
+        a reverse split or a new symbol (`_exit_after`). Without an answer from Alpaca every order goes out:
+        a purchase with an old number is too small (2:1) or doesn't fill at its limit (1:10); a top-up of a
+        held stock can reach twice the wanted position.
+
+        Counted: at the decision's close, or for a stock already held when the position was opened. That our
+        books agree with the broker since then proves nothing: until the broker enters the split, both show
+        the old number."""
+        now = self.now().astimezone(ZoneInfo(self.paper.timezone))
+        today, name = now.date(), self.cfg.name
+        opened = self.opened_sessions()
+        held = {s: p.quantity for s, p in self.broker.positions().items()}
+        since = {o.symbol: min(o.session, opened.get(o.symbol, o.session)) for o in orders}
+        start = min(since.values()) + timedelta(days=1)
+        if start > today:
+            return orders, []  # decided and bought today
+        left = (datetime.combine(today, LAST_SUBMIT, now.tzinfo) - now).total_seconds()
+        seconds = min(self.paper.split_check_seconds, left / (sleeves_after + 1))
+        try:
+            if seconds <= 0:
+                raise TimeoutError(f"no time left before {LAST_SUBMIT:%H:%M}")
+            found = self.data.share_changes(sorted(since), start, today, seconds).to_dict("records")
+        except Exception as exc:
+            text = f"{type(exc).__name__}: {exc}. All orders go out unchecked: {listing(orders)}."
+            self.oms.log_event("split_check_failed", why=text)
+            return orders, [(Level.CRITICAL, f"{name}: split check failed", text)]
+        go: list[StoredOrder] = []
+        stop: list[StoredOrder] = []
+        texts = defaultdict[str, list[str]](list)
+        for o in orders:
+            actions = [a for a in found if a["symbol"] == o.symbol and a["ex_date"] > since[o.symbol]]
+            if not actions:
+                go.append(o)
+                continue
+            what, have, failed = "stopped", held.get(o.symbol, 0.0), ""
+            if abs(have + o.side.sign * o.quantity) <= abs(have):  # an exit
+                try:
+                    what = self._exit_after(actions, o, opened.get(o.symbol, o.session), today)
+                except Exception as exc:  # the others must go out, and the alerts too
+                    failed = f"; could not be judged: {type(exc).__name__}"
+                    log.exception("%s: %s could not be judged after a split", name, o.symbol)
+            line = f"{o.side} {o.quantity:g} {o.symbol} ({'; '.join(map(_action_text, actions))}{failed})"
+            texts[what].append(line)
+            (stop if what == "stopped" else go).append(o)
+        for o in stop:
+            try:
+                self.oms.cancel(o.client_order_id)
+                self.oms.log_event("share_change", client_order_id=o.client_order_id, symbol=o.symbol)
+            except Exception:  # it stays unsent for today
+                log.exception("%s: the order for %s could not be cancelled", name, o.symbol)
+        alerts = {
+            "stopped": (
+                Level.CRITICAL,
+                "order not sent: split or new symbol",
+                "The number of shares or the symbol may be out of date, so it was not sent. If you "
+                "hold the stock, compare its shares on Alpaca's website before you use `flatten`. See the "
+                "runbook, 'order not sent'.",
+            ),
+            "in spite": (
+                Level.CRITICAL,
+                "exit sent in spite of a split or new symbol",
+                f"{self.paper.split_stop_sessions} sessions later Alpaca still shows our number of shares "
+                "and this symbol. Compare the position on its website after the open.",
+            ),
+            "more shares": (
+                Level.WARN,
+                "exit after a split",
+                "It goes out with the old number of shares. A rest may be left, or it may not fill.",
+            ),
+        }
+        return go, [
+            (level, f"{name}: {title}", f"{'; '.join(texts[what])}. {text}")
+            for what, (level, title, text) in alerts.items()
+            if what in texts
+        ]
+
+    def _exit_after(
+        self, actions: list[dict[Hashable, Any]], order: StoredOrder, opened: date, today: date
+    ) -> str:
+        """What happens to an exit. More shares than the order says: it can't sell too many. Fewer, or another
+        symbol: stopped for `split_stop_sessions`. After that the change did not touch the position, since the
+        broker still has our number and the symbol (`reconcile`), or every exit would be stopped for ever.
+
+        But not if the price shows the reverse split: then the broker is late and the exit would sell too
+        many. That ends when the broker enters it: the books differ, and the sleeve halts. Without a close
+        since a reverse split the price can't tell, so the exit stays stopped too."""
+        serious = [a for a in actions if a["kind"] != ActionKind.SPLIT.value or a["ratio"] < 1]
+        if not serious:
+            return "more shares"
+        newest = max(a["ex_date"] for a in serious)
+        if len(self.calendar.sessions(newest, today)) - 1 < self.paper.split_stop_sessions:
+            return "stopped"
+        reverse = [a for a in serious if a["ratio"] < 1]
+        if not reverse:
+            return "in spite"
+        if self._last_bars().get(order.symbol, "") < max(a["ex_date"] for a in reverse).isoformat():
+            return "stopped"
+        tz = ZoneInfo(self.paper.timezone)
+        fills = [f for f in self.oms.fills() if f.symbol == order.symbol]
+        paid = min(f.price for f in fills if f.at.astimezone(tz).date() >= opened)
+        moved = self._prices[order.symbol] / paid
+        shown = any(moved > a["ratio"] ** -0.5 for a in reverse)  # nearer to it than to 1
+        return "stopped" if shown else "in spite"
 
     def _too_late(self, order: StoredOrder, now: datetime) -> bool:
         """An unsent purchase from before the last session goes out only if the last evening's decision ran:
