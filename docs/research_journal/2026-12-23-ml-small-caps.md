@@ -17,7 +17,8 @@
 
 The five books' own Sharpes range from 0.19 to 0.38 (ridge 0.28 to 0.40).
 
-*The model's yearly return is far below the basket's although its mean daily gain is about zero:* 20 names swing much more than 650, and that costs compound return.
+*The model's yearly return is far below the basket's although its mean daily gain is about zero,* because it picked volatile stocks: the median stock it held had swung 59% a year over the last 126 sessions, against 35% for all eligible ones. So its book swung 39.5% a year against the basket's 22.6%, and compounding takes about half the squared swing: 7.8 points a year against 2.6.
+The number of names isn't the reason: random books of 20 swung about 23% (audit). The book also moved about 1.5 times as much as the basket (beta 1.49), so for the risk taken it did worse than the basket, not equally well. *The audit rebuilt both models and the basket from the stored inputs: the daily returns are the same.*
 
 | | Rule | Found | |
 |---|---|---|---|
@@ -33,7 +34,7 @@ The five books' own Sharpes range from 0.19 to 0.38 (ridge 0.28 to 0.40).
 
 - **The ranking itself is close to nothing:** rank correlation with the next week's return 0.011 (t 1.5), ridge 0.014 (t 1.6).
 - *Rule 6 alone shows no skill,* as said before the run: the model avoids stocks that are dear to trade, the random books don't.
-- *Costs* were 1.9% a year, with 6.1 of the 20 names replaced at an average decision. They aren't the reason: before costs the gain is as weak as with shuffled labels.
+- *Costs* were 1.9% a year, with 6.1 of the 20 names replaced at an average decision. They aren't the reason: before costs the gain is +0.79 bps a day, about 2% a year (t about 0.2), as weak as with shuffled labels.
 - *The breaks* set to zero would have cost the book 2.0% and the basket 1.3%, so leaving them out didn't hurt the model's case.
 
 **So, by the rules set before:** no second list of inputs, no other settings, label, number of names or holding time on these companies, and the reserve isn't used for it. As expected: these published effects, combined, didn't pick better stocks here.
