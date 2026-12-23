@@ -68,7 +68,7 @@ import os
 import shutil
 import sqlite3
 import time
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -346,9 +346,11 @@ class ResearchSnapshot:
         core: Collection[str] = (),
         gap_sessions: int = MembershipConfig().max_gap_sessions,
         reserve: Assignment | None = None,
+        progress: Callable[[], object] = lambda: None,
     ) -> None:
         if dest.resolve() == src.resolve():
             raise ValueError("the research snapshot must not be written over the main data folder")
+        self.progress = progress  # called after each file: a night takes over ten minutes
         self.src = src
         self.dest = dest
         self.cutoff = cutoff
@@ -632,6 +634,7 @@ class ResearchSnapshot:
                 since = date.min if window is None else window.start
                 until = until if window is None else min(until, window.end)
                 for part in parts.get(source, []):
+                    self.progress()
                     seen = part.period == "all" or part.period > self.cutoff.isoformat()[:7]
                     if window and not (seen or window.holds_month(part.period)):
                         self._close(f"{dataset} files", 1, 0, report)
@@ -1015,6 +1018,7 @@ class ResearchSnapshot:
                 frame = self._cut_rows(frame, frame.index.get_level_values("symbol"), starts)
                 out.write_table(pa.Table.from_pandas(frame, schema=panel.schema_arrow))
                 rows += len(frame)
+                self.progress()
         return rows
 
     def _cut_store(
@@ -1032,6 +1036,7 @@ class ResearchSnapshot:
             frame = pd.read_parquet(store / "symbols" / f"{symbol}.parquet")
             frame = self._cut_rows(frame, pd.Index([symbol] * len(frame)), starts)
             _write(frame, dest / "symbols" / f"{symbol}.parquet")
+            self.progress()
         rows = self._cut_panel(store / "panel.parquet", dest / "panel.parquet", starts)
         if self.half is not None:
             whole = pq.read_metadata(store / "panel.parquet").num_rows
@@ -1051,7 +1056,9 @@ class ResearchSnapshot:
         (dest / STORE_MANIFEST).write_text(json.dumps(out, indent=2), encoding="utf-8")
 
 
-def snapshot_now(system: SystemConfig, today: date) -> SnapshotReport:
+def snapshot_now(
+    system: SystemConfig, today: date, progress: Callable[[], object] = lambda: None
+) -> SnapshotReport:
     """Refresh `agent.research_dir` from `data.root`, cut at today's research cutoff, without the reserve.
     If the reserve's table is missing or was changed, it stops before it touches anything."""
     cutoff = research_cutoff(today, system.evaluator.research_cutoff_months)
@@ -1066,4 +1073,5 @@ def snapshot_now(system: SystemConfig, today: date) -> SnapshotReport:
         core=system.universe.core,
         gap_sessions=load_broad_config().membership.max_gap_sessions,
         reserve=reserve,
+        progress=progress,
     ).run()

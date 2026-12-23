@@ -95,3 +95,21 @@ def test_old_staging_folders_are_removed_first(monkeypatch: pytest.MonkeyPatch, 
         "walkforward-backup-file",
         "other",
     }
+
+
+def test_a_running_backup_beats_until_its_time_is_up(monkeypatch: pytest.MonkeyPatch) -> None:
+    """What the process does can't be seen from here; the time limit ends a hanging one, and it is alerted."""
+    monkeypatch.setattr(limit, "BEAT_SECONDS", 0.05)
+    beats: list[float] = []
+    script(monkeypatch, "import time; print('x' * 200_000); time.sleep(0.5); print('end')")
+    out = run_limited(1, lambda: beats.append(time.monotonic()))
+    assert out.endswith("end")
+    assert len(out) > 200_000  # nothing printed is lost while waiting
+    assert beats
+    beats.clear()
+    script(monkeypatch, "import time; time.sleep(60)")
+    started = time.monotonic()
+    with pytest.raises(BackupError, match="was stopped"):
+        run_limited(0.01, lambda: beats.append(time.monotonic()))
+    assert beats
+    assert max(beats) - started < 0.7  # 0.6 s allowed

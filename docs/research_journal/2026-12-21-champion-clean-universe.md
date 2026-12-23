@@ -1,5 +1,7 @@
 # 2026-12-21: the champion on a cleaned top-100 universe
 
+**Note of 2026-12-23: the 0.43 below is outdated.** The same rules on data corrected since then, with a longer warm-up, give a 15-start book of about **0.59** (deepest fall -44%), still below SPY's 0.85. Cause and table: `2026-12-22-volatility-gate-clean-list`, "Why the champion alone came out at 0.59". The finding that the choice of parameters is mostly noise stands, and is confirmed by it.
+
 **Why.** Building the broad universe showed faults in the existing top-100 one: 33 duplicate symbol-months from renamed
 tickers (DD/DWDP, DD/DOW and others), 30 dividends and splits filed under an old ticker and never applied (one a
 DuPont split), both share classes of Alphabet and Berkshire, and dead tickers held at their last price forever.
@@ -84,3 +86,5 @@ ViacomCBS, ContextLogic) cost about 7 points over the first nine phases, most of
 - These runs used the endings table from before 2026-12-22: Raytheon's merger cost 30% it should not have (3 of 54,863 trades in
   the first nine phases), Support.com's cost too little (7 trades, 41% booked, about 58% true for the last step). Together
   that is around a point or two of the 15-phase book, against the champion. Not rerun: it would add 2,300 trials for that.
+  *Corrected 2026-12-23:* that was too low. It counted only the direct loss, not that corrected data also change which lookback and hold are chosen. The corrected endings and 779 corrected closing prices together moved the windows after the first three by about +28 points of summed daily returns,
+  22.6 of them in the window from May 2022. How much is due to the endings alone wasn't separated.

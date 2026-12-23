@@ -38,6 +38,7 @@ PROTECTED: tuple[str, ...] = (
     # What trading costs (milestone 6): results are judged at these costs.
     "walkforward/costs/",
     "configs/costs/",
+    "data/costs/",  # an approved cost table lies here
     "walkforward/config.py",  # defaults and checks of the costs, the gates and the portfolio limits
     # Which stocks a band run sees and what a holder loses when one disappears.
     "walkforward/data/endings.py",

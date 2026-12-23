@@ -204,6 +204,7 @@ class FillRecord:
     price: float
     decision_price: float
     at: datetime
+    stop_price: float | None = None  # a stop order's trigger
 
     @property
     def signed_quantity(self) -> float:
@@ -211,8 +212,10 @@ class FillRecord:
 
     @property
     def slippage_bps(self) -> float:
-        """Cost versus the decision price in bps (positive = worse than decided)."""
-        return self.side.sign * (self.price / self.decision_price - 1) * 1e4
+        """Cost in bps (positive = worse) versus the decision price, for a stop order versus its stop price:
+        the way from the decision to the stop is the market's move, not a cost (as in `costs/fills.py`)."""
+        reference = self.decision_price if self.stop_price is None else self.stop_price
+        return self.side.sign * (self.price / reference - 1) * 1e4
 
 
 def _row_to_order(r: sqlite3.Row) -> StoredOrder:
@@ -335,11 +338,11 @@ class OrderManager:
         return [(OrderState(r[0]) if r[0] else None, OrderState(r[1])) for r in rows]
 
     def fills(self, since: datetime | None = None) -> list[FillRecord]:
-        q, args = "SELECT * FROM fills", []
+        q, args = "SELECT f.*, o.stop_price FROM fills f JOIN orders o USING (client_order_id)", []
         if since is not None:
-            q += " WHERE at >= ?"
+            q += " WHERE f.at >= ?"
             args.append(since.astimezone(UTC).isoformat())
-        rows = self._db.execute(q + " ORDER BY id", args).fetchall()
+        rows = self._db.execute(q + " ORDER BY f.id", args).fetchall()
         return [
             FillRecord(
                 r["client_order_id"],
@@ -349,6 +352,7 @@ class OrderManager:
                 r["price"],
                 r["decision_price"],
                 datetime.fromisoformat(r["at"]),
+                r["stop_price"],
             )
             for r in rows
         ]
@@ -481,9 +485,9 @@ class OrderManager:
                 notional = view.filled_quantity * (view.filled_avg_price or 0.0)
                 price = (notional - prev_notional) / new_filled
                 slip = ""
-                if order.decision_price:
+                if reference := order.stop_price or order.decision_price:
                     sign = 1 if order.side is Side.BUY else -1
-                    slip = f", slippage {sign * (price / order.decision_price - 1) * 1e4:+.1f} bps"
+                    slip = f", slippage {sign * (price / reference - 1) * 1e4:+.1f} bps"
                 log.info(
                     "%s fill: %s %g %s @ %.4f (decision %s%s)",
                     order.sleeve, order.side.value, new_filled, order.symbol, price,

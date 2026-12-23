@@ -162,8 +162,8 @@ exposure: at a rebalance the buys are checked before that rebalance's sells fill
 
 **The champion's reference** is the average over 15 start dates, because one run depends on the session its
 rebalance cycle starts on (`wf phases`). On the original top-100 list that was a Sharpe of 0.68 at 1x costs. On a
-corrected list, with the stocks that later collapsed or vanished and without duplicates, it is **0.43**, with a -54% drawdown,
-against 0.86 for SPY (about 0.84 with corrected closes and one missing dividend added, so the comparison errs against us). The signal is the same on both; the half-yearly choice of parameters is mostly noise.
+corrected list, with the stocks that later collapsed or vanished and without duplicates, it was 0.43. With 779 closing prices and several endings corrected since,
+it is about **0.59** (2026-12-23), with a -44% drawdown, against 0.85 for SPY. Most of that step is luck in the choice of parameters. The signal is the same on both; the half-yearly choice of parameters is mostly noise.
 
 **Also tested by 2026-12-21, all falsified:** staggered, residual, volume-conditioned and sells-first versions of
 the reversal, and blends of it with SPY; post-earnings drift in the top 100; calendar effects, first-half-hour and
@@ -198,9 +198,9 @@ Five more rules failed too. One, selling a put and buying a call, hedged with sh
 which small accounts usually aren't paid; without it $1.20 (t 1.93) against $11.97 of costs: a weak lead at best. Held to expiry it earned nothing. Insuring SPY with puts was worse than simply owning less SPY.
 
 Stocks that company insiders buy jump at the next open and give nothing more over five sessions; a small rise between that
-open and the close (+27 bps over SPY before costs) is the lead. A first check at real quotes,
-on the events already seen, is written but not run. The unseen events are kept for a main test, possible from 2027-01-01. Buyback announcements fail: the stock jumps on the day (+1.4%) and nothing follows.
-Also waiting: overnight gaps with and without a company filing (on hold for the same reason), and the day's losers in the last half hour.
+open and the close (+27 bps over SPY before costs) was the lead. At real quotes it is closed: bought at 09:31, the shares gained 31.7 bps before costs
+and paid 28.3, which leaves 3.4, only 1.1 more than SPY in the same minutes. Buyback announcements fail: the stock jumps on the day (+1.4%) and nothing follows.
+The ten worst large stocks of the day, bought for the last half hour, rose by 1.6 bps and cost 5.8. SPY in the same half hour, traded in the day's direction when option dealers are short, earned 0.8 bps before 2 of costs; the size published for futures is ruled out for the funds. Still waiting: overnight gaps with and without a company filing, on hold until 2027-01-01.
 
 SPY over the night before the monthly option settlement, a published effect, failed: nothing is left since 2022 (-3.4 bps a night after costs), and QQQ and IWM fail too. In 2003-2021, the years of the paper, it earned +14.6.
 
@@ -248,7 +248,7 @@ costs, not significantly, and lost after them.
 Owning bitcoin only while it trends up (aggressive) failed too. The closest of three rules beat a constant mix of equal average exposure, but not significantly enough (t 2.17, 2.39 needed), fell deeper than that mix, and since 2021
 scores below SPY per unit of risk. It is undecided rather than disproved, and not tracked.
 
-Registry trial count: 27,341 at the last finished study (2026-12-23), without the study still running, a lower bound: at least one engine run was never logged, and diagnostic reruns are not counted. Every study is in
+Registry trial count: 32,452 at the last finished study (2026-12-23), a lower bound: at least one engine run was never logged, and diagnostic reruns are not counted. Every study is in
 [`docs/research_journal/`](docs/research_journal/),
 indexed in [`docs/journal.md`](docs/journal.md).
 
@@ -419,7 +419,7 @@ The dashboard (`make dashboard`, http://127.0.0.1:8501) shows it all in one plac
 |---|---|
 | Overview | Each sleeve's equity and day P&L, month to date and against SPY, equity indexed against SPY, open positions, the last 24 hours' warnings, the latest review's status, and a pipelines table: when the collector's evening minute bars and market snapshot, alerts, daily review, nightly research snapshot, research runs (with the trial count), model training, opening-event dataset, research agent and research journal last produced something |
 | Trading | Per sleeve (`?sleeve=`): positions, orders with their state history, fills with slippage, paper vs simulated equity |
-| Costs | Calibration progress (marketable fills toward the 200 a fit needs), slippage by time of day and by order size, paper vs simulated equity over time, the latest cost report |
+| Costs | Marketable fills toward the 200 the comparison with the cost model needs, slippage by time of day and by order size, paper vs simulated equity over time, the latest cost report |
 | Research overview | Every study with its type, outcome and one-line summary, and what works, waits, runs and comes next: read from `docs/journal.md`, `docs/roadmap.md` and the registry |
 | Champion & challengers | The §8.3 gates as the 16:30 job judges them: the champion's status, each challenger's count towards its one look and what it still needs, forward records, promotion history |
 | Leaderboard | The latest research run per config with its study's outcome (blank for runs not linked to a study), failures included, with deflated Sharpe, when it ran and the global trial count; a run's commit, hashes and report |
@@ -599,7 +599,7 @@ auction. They load no minute bars for the names. Live, this would need closing-a
 
 ```bash
 docker compose run --rm cli costs report      # slippage of every paper fill, quoted spreads by symbol
-docker compose run --rm cli costs calibrate   # fit per-symbol costs (once 200 marketable fills exist); backtests use them from then on
+docker compose run --rm cli costs calibrate   # compare paper fills with the cost model (from 200 marketable fills); changes no cost
 wf evaluate --candidate <run_id> # one look at the holdout: pass/fail + a few numbers
 ```
 
@@ -644,7 +644,7 @@ Setup, once:
    merge past the checks. `main` requires one approval, so the agent can't merge its own PRs.
 3. Its local, git-ignored instructions: `agent/AGENT.md`, `agent/prompts/weekly.md` and
    `triage.md`, and `wf agent settings` to generate `agent/settings.json`. Run it again whenever the list of
-   protected paths has changed, for example after the changes of 2026-12-23.
+   protected paths has changed (last done on 2026-12-23).
 4. `make retrain-up` (nightly snapshot), then `make agent-up` (the scheduled service) or `make agent-run`
    (one run now).
 
@@ -752,7 +752,7 @@ walkforward/        the package (the `wf` command line is walkforward/cli.py)
   models/           ridge/logistic/LightGBM, training, forward (shadow) runs, retraining
   research/         runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, evaluator,
                     intraday entries, phase averages, intraday costs, spread estimates, trade-state diagnostic
-  costs/            fills, quoted spreads, cost calibration, break-even
+  costs/            fills, quoted spreads, comparison with the cost model, break-even
   live/             paper trading: orders, risk, reconciliation, runner, scheduler, shadows, promotion
   monitoring/       alerts, heartbeat, daily review, weekly digest, dashboard
   agent/            the research agent: data snapshot, launcher, settings, budget gate
@@ -833,7 +833,7 @@ Conventions:
   **Backups:** an encrypted daily backup is built and tested on small made-up projects, not yet with the real data, and **off until the owner sets a folder and a password** ([`docs/runbook.md`](docs/runbook.md): set-up, restore, alerts). Until then every copy is on the same disk and wouldn't survive its failure.
   Once on, the retrainer writes one file at 18:15 ET on weekdays and Sundays and reads it back. It holds the registries, order databases, `data/live/`, `logs/`, `agent/`, news, earnings, reference data, universe and reserve; on Sundays also `experiments/runs/`, the broad earnings store, insider data and the models in use.
   `CLAUDE.md` and the notes need two optional settings. Never in it: `.env`. Not in it either: `data/collected/`, `reports/`, market prices and other models.
-  It needs the package `cryptography`: after the merge run `uv sync` once on the host, or `uv run wf` and the tests fail there. The Docker images get it when they are rebuilt.
+  It needs the package `cryptography`: a checkout older than 2026-12-23 needs `uv sync` once, or `uv run wf` and the tests fail there.
   Don't copy a database file by hand while services write it: a plain copy can miss the newest entries. After a restore, follow the runbook's order: an old, never sent decision could otherwise go out.
 
 ---

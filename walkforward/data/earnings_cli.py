@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Callable
 from datetime import timedelta
 from pathlib import Path
 from typing import Annotated
@@ -51,9 +52,14 @@ def _source(config: EarningsConfig) -> SecEdgarSource:
 
 
 def run_fetch(
-    config: EarningsConfig, symbols: list[str], *, refresh: bool = False, quiet: bool = True
+    config: EarningsConfig,
+    symbols: list[str],
+    *,
+    refresh: bool = False,
+    progress: Callable[[str], None] = lambda _: None,
 ) -> str:
-    """Fetch (or incrementally update) the cache for `symbols`; returns the summary line."""
+    """Fetch (or incrementally update) the cache for `symbols`; returns the summary line. `progress` gets a
+    line per company."""
     source = _source(config)
     try:
         report = fetch_earnings(
@@ -63,7 +69,7 @@ def run_fetch(
             overrides=config.cik_overrides,
             refresh_after=timedelta(hours=config.refresh_after_hours),
             refresh=refresh,
-            progress=(lambda _: None) if quiet else typer.echo,
+            progress=progress,
         )
     finally:
         source.http.close()
@@ -95,7 +101,12 @@ def fetch(
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     try:
         cfg = load_earnings_config(config)
-        line = run_fetch(cfg, _resolve_symbols(symbols), refresh=refresh, quiet=quiet)
+        line = run_fetch(
+            cfg,
+            _resolve_symbols(symbols),
+            refresh=refresh,
+            progress=(lambda _: None) if quiet else typer.echo,
+        )
     except _USER_ERRORS as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(1) from exc

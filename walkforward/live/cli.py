@@ -340,9 +340,9 @@ def health(
     max_age: Annotated[
         float, typer.Option(help="Seconds before the heartbeat counts as stale.")
     ] = MAX_AGE_SECONDS,
-    name: Annotated[str, typer.Option(help="Whose heartbeat: runner or collector.")] = "runner",
+    name: Annotated[str, typer.Option(help="Whose heartbeat: runner, collector or retrainer.")] = "runner",
 ) -> None:
-    """Exit 0 if the runner's (or collector's) heartbeat is fresh, 1 otherwise.
+    """Exit 0 if the runner's (collector's, retrainer's) heartbeat is fresh, 1 otherwise.
 
     Docker's healthcheck asks the same, faster: `python -m walkforward.monitoring.health`."""
     healthy, line = check_health(_system().paper.logs_dir, name, _now(), max_age)

@@ -42,6 +42,7 @@ PROTECTED = [
     "configs/live/limits.yaml",
     "configs/system.yaml",
     "configs/costs/us_stocks.yaml",
+    "data/costs/calibrated.yaml",
     "configs/universe/us_broad_filed_endings.csv",
     "walkforward/config.py",
     "walkforward/data/endings.py",
@@ -66,6 +67,7 @@ UNPROTECTED = [
     "configs/strategies/orb.yaml",
     "docs/journal.md",
     "walkforward/engineering_notes.py",
+    "walkforward/data/costs.py",
     ".env.example",
 ]
 

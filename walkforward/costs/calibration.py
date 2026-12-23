@@ -1,30 +1,23 @@
-"""Fit per-symbol costs to our own paper fills, and report on fills and quoted spreads (SPEC §3.3).
+"""Compare our paper fills with the cost model, and report on fills and quoted spreads (SPEC §3.3).
 
-The fit uses marketable fills (see `fills.py`) from the last `lookback_days`. It runs only once there
-are at least `min_fills` of them; below that the defaults stay in force and the report says how many
-are still missing. Each symbol's cost per side is its mean slippage shrunk toward the pooled mean,
-`(n * mean + k * pooled) / (n + k)` with `k = prior_fills`, floored at zero (a cost model never pays
-us). Means are taken after winsorizing at the 1st/99th percentile so one bad print can't dominate.
-Symbols without fills keep the configured default (`costs.half_spread_bps`): fills from liquid ETFs
-say nothing about a small stock. A regression of slippage on quoted (SIP) spread, order size and time of day
-is reported alongside, as the diagnostic §3.3 asks for; it's not used for pricing until it earns it.
+Paper fills are simulated by the broker. They can show that something is wrong (worse than the model: an
+alert), but they never set a cost: nothing here writes a file that a backtest reads. Costs go down only
+through a table of real prices that a person has approved (`_cost_table` in config.py).
 
-The result is written to `costs.calibration_file` (YAML), which `load_system_config` merges into
-`costs.half_spread_by_symbol`, so every run's resolved config records the costs it used.
+The comparison uses marketable fills (see `fills.py`) from the last `lookback_days`, once there are at least
+`min_fills` of them. Each symbol's cost per side is its mean slippage shrunk toward the pooled mean,
+`(n * mean + k * pooled) / (n + k)` with `k = prior_fills`, floored at zero. Means are taken after winsorizing
+at the 1st/99th percentile so one bad print can't dominate. A regression of slippage on quoted (SIP) spread,
+order size and time of day is reported alongside, as the diagnostic §3.3 asks for.
 """
 
 from __future__ import annotations
 
-import hashlib
-import json
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
-from pathlib import Path
-from typing import Any
 
 import numpy as np
 import pandas as pd
-import yaml
 from sklearn.linear_model import HuberRegressor
 
 from walkforward.config import CostCalibrationConfig, CostConfig
@@ -45,28 +38,9 @@ class CostFit:
     fitted_at: datetime
     fills: int
     pooled_bps: float
-    half_spread_by_symbol: dict[str, float]
+    cost_by_symbol: dict[str, float]
     fills_by_symbol: dict[str, int]
     regression: dict[str, float] = field(default_factory=dict)
-
-    @property
-    def version(self) -> str:
-        payload = json.dumps(
-            {"pooled": self.pooled_bps, "table": self.half_spread_by_symbol, "fills": self.fills},
-            sort_keys=True,
-        )
-        return hashlib.sha256(payload.encode()).hexdigest()[:12]
-
-    def as_yaml(self) -> dict[str, Any]:
-        return {
-            "version": self.version,
-            "fitted_at": self.fitted_at.isoformat(),
-            "fills": self.fills,
-            "pooled_bps": round(self.pooled_bps, 4),
-            "half_spread_by_symbol": {k: round(v, 4) for k, v in sorted(self.half_spread_by_symbol.items())},
-            "fills_by_symbol": dict(sorted(self.fills_by_symbol.items())),
-            "regression": {k: round(v, 6) for k, v in self.regression.items()},
-        }
 
 
 def usable(fills: pd.DataFrame, now: datetime, lookback_days: int) -> pd.DataFrame:
@@ -100,7 +74,7 @@ def regression(fills: pd.DataFrame, spreads: pd.Series) -> dict[str, float]:
 def fit(
     fills: pd.DataFrame, spreads: pd.Series, config: CostCalibrationConfig, now: datetime | None = None
 ) -> CostFit | None:
-    """The calibrated table, or None when there are fewer than `min_fills` usable fills."""
+    """What the fills cost by symbol, or None when there are fewer than `min_fills` usable fills."""
     now = now or datetime.now(UTC)
     f = usable(fills, now, config.lookback_days)
     if len(f) < config.min_fills:
@@ -116,10 +90,19 @@ def fit(
     return CostFit(now, len(f), pooled, table, counts, regression(f, spreads))
 
 
-def save(result: CostFit, path: Path) -> Path:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(yaml.safe_dump(result.as_yaml(), sort_keys=False), encoding="utf-8")
-    return path
+def worse_than_model(result: CostFit, costs: CostConfig) -> list[str]:
+    """Where the fills cost more than the model charges (its half-spread; larger orders pay more there)."""
+    charged = {s: costs.half_spread_for(s) * costs.multiplier for s in result.cost_by_symbol}
+    n = result.fills_by_symbol
+    average = sum(charged[s] * n[s] for s in charged) / sum(n.values())
+    out = []
+    if result.pooled_bps > average:
+        out.append(f"all fills: {result.pooled_bps:+.2f} bps per side, the model charges {average:.2f}")
+    return out + [
+        f"{s}: {cost:+.2f} bps per side over {n[s]} fills, the model charges {charged[s]:.2f}"
+        for s, cost in sorted(result.cost_by_symbol.items())
+        if cost > charged[s]
+    ]
 
 
 def report(
@@ -136,14 +119,14 @@ def report(
     marketable = usable(fills, now, config.lookback_days)
     lines += [
         f"- default cost: {costs.half_spread_bps:g} bps per side; "
-        f"{len(costs.half_spread_by_symbol)} symbols calibrated",
+        f"{len(costs.half_spread_by_symbol)} symbols with their own cost",
         f"- marketable fills in the last {config.lookback_days} days: {len(marketable)} "
-        f"(fit needs {config.min_fills})",
+        f"(the comparison needs {config.min_fills})",
     ]
     if result is not None:
         lines.append(
-            f"- fitted {result.version}: pooled {result.pooled_bps:+.2f} bps per side "
-            f"over {result.fills} fills"
+            f"- all {result.fills} fills: pooled {result.pooled_bps:+.2f} bps per side "
+            "(simulated by the broker: no reason to lower a cost)"
         )
     lines += ["", "## Slippage by sleeve and order type (bps, + = cost)", ""]
     if fills.empty:

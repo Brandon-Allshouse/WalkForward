@@ -47,9 +47,11 @@ from walkforward.config import (
     ShadowConfig,
     SleeveConfig,
     SystemConfig,
+    ignored_cost_table,
     load_run_config,
 )
-from walkforward.costs.service import calibrate_now
+from walkforward.costs.calibration import worse_than_model
+from walkforward.costs.service import compare_now
 from walkforward.costs.service import end_of_day as costs_end_of_day
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.live_bars import LiveBars
@@ -79,7 +81,7 @@ from walkforward.models.forward import ForwardModel
 from walkforward.monitoring.alerts import Alerter
 from walkforward.monitoring.digest import WeeklyDigest
 from walkforward.monitoring.heartbeat import JobBeat, write_heartbeat
-from walkforward.monitoring.review import DailyReview
+from walkforward.monitoring.review import DailyReview, retrainer_silent
 from walkforward.research.registry import Registry
 from walkforward.secrets import Secrets
 
@@ -90,6 +92,8 @@ BrokerFactory = Callable[[str, str], Broker]
 # When a delayed job may still start (New York time, same day). Orders: before Alpaca's 09:28 cutoff for the
 # opening auction. The evening jobs work on "today", so they must be done well before midnight.
 LAST_START = {"submit": time(9, 27), "decide": time(20, 0), "eod": time(20, 0), "review": time(20, 0)}
+RETRAINER_WAIT_SECONDS = 90.0  # it beats every 60 s; after a sleep the review may start before its first beat
+RETRAINER_POLL_SECONDS = 5.0
 DIGEST_GRACE_SECONDS = 3600  # Saturday morning, nothing depends on the minute
 BACKUP_CHECK_GRACE_SECONDS = 10_800  # the evening, and still the same day
 MISSED = {
@@ -131,6 +135,7 @@ class PaperService:
         self.now = now
         self.progress = JobBeat(self.heartbeat)  # during a job, when the scheduled beat can't run
         ctx.on_progress(self.progress)
+        self.sleep: Callable[[float], object] = clock.sleep
         self.calendar = ctx.calendar
         self.tz = ZoneInfo(self.paper.timezone)
         if data is None:
@@ -212,6 +217,8 @@ class PaperService:
         for sh in self.paper.shadows:
             lines.append(f"{sh.name}: shadow")
         self.alerter.info("paper runner started", "\n".join(lines))
+        if ignored := ignored_cost_table(self.system.costs):
+            self.alerter.warn("cost table ignored", f"{self.system.costs.calibration_file}: {ignored}")
         self.heartbeat()
 
     def _eod_file(self) -> Path:
@@ -466,7 +473,8 @@ class PaperService:
         cfg = s.cfg
         if cfg.start > session:
             return f"tracking: starts {cfg.start}"
-        equity = self._equity(s)
+        broker, at_close = self._equity(s)
+        equity = {**broker, **at_close}
         # Both start with the account's equity at the last close before the start (a sleeve may have traded
         # earlier); the first equity on record if there is no such close.
         earlier = [d for d in equity if d < cfg.start]
@@ -479,7 +487,7 @@ class PaperService:
         )  # fmt: skip
         fills, orders = s.oms.fills(), s.oms.orders()
         kept, early = split_early(fills, orders, cfg.start)
-        tracking = compare(sim, kept, equity, early)
+        tracking = compare(sim, kept, broker, early, at_close)
         folder = s.dir / "tracking"
         folder.mkdir(parents=True, exist_ok=True)
         tracking.sessions.to_csv(folder / "sessions.csv", index=False)
@@ -511,24 +519,34 @@ class PaperService:
         return {b for b in bars - late if b.tz_convert(self.tz).date() == session}
 
     @staticmethod
-    def _equity(s: SleeveRunner) -> dict[date, float]:
-        """The paper account's equity at each session's end (the last record of a session counts)."""
+    def _equity(s: SleeveRunner) -> tuple[dict[date, float], dict[date, float]]:
+        """The paper account at each session's end: by the broker, and at the official close where that was
+        recorded (since 2026-12-23). The last record of a session counts."""
         path = s.dir / "equity.jsonl"
         if not path.exists():
-            return {}
-        rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
-        return {date.fromisoformat(r["session"]): float(r["equity"]) for r in rows}
+            return {}, {}
+        lines = path.read_text(encoding="utf-8").splitlines()
+        last = {date.fromisoformat(r["session"]): r for r in (json.loads(line) for line in lines if line)}
+        broker = {d: float(r["equity"]) for d, r in last.items()}
+        return broker, {d: float(r["equity_at_close"]) for d, r in last.items() if "equity_at_close" in r}
 
-    def _opens(self, symbols: list[str], session: date) -> dict[str, float]:
-        """The session's official opening prices (SIP daily bars), to tell the overnight move from the cost
-        of a fill. Without them the summary says so by falling back to the last close; it must not fail."""
+    def _official(self, symbols: list[str], session: date, column: str) -> dict[str, float]:
+        """The session's official prices (SIP daily bars). A report must not fail for want of them."""
         try:
             bars = self.ctx.cache.get_bars(symbols, session, session, Timeframe.DAY1, feed=Feed.SIP)
         except Exception as exc:
-            log.warning("no opening prices for %s: %s: %s", session, type(exc).__name__, exc)
+            log.warning("no %s prices for %s: %s: %s", column, session, type(exc).__name__, exc)
             return {}
         names = bars.index.get_level_values("symbol")
-        return {str(n): float(p) for n, p in zip(names, bars["open"], strict=True)}
+        return {str(n): float(p) for n, p in zip(names, bars[column], strict=True)}
+
+    def _opens(self, symbols: list[str], session: date) -> dict[str, float]:
+        """To tell the overnight move from the cost of a fill (else the summary uses the last close)."""
+        return self._official(symbols, session, "open")
+
+    def _closes(self, symbols: list[str], session: date) -> dict[str, float]:
+        """To value the paper account as its replay is valued."""
+        return self._official(symbols, session, "close")
 
     def _parity(self, s: SleeveRunner, session: date) -> str:
         path = s.dir / "signals" / f"{session.isoformat()}.parquet"
@@ -556,7 +574,7 @@ class PaperService:
             return ""
         lines: list[str] = []
         for s in self.sleeves:
-            report = partial(s.end_of_day, session, self._opens)
+            report = partial(s.end_of_day, session, self._opens, self._closes)
             lines.append(self._safe(lambda r=report: r().line(), f"{s.cfg.name} end of day"))  # type: ignore[misc]
             lines.append("  " + self._safe(partial(self._tracking, s, session), f"{s.cfg.name} tracking"))
             lines.append("  " + self._safe(partial(self._parity, s, session), f"{s.cfg.name} parity"))
@@ -578,7 +596,7 @@ class PaperService:
         self.alerter.info(f"Daily summary {session}", summary)
         if self.calendar.next_session(session).month != session.month:
             self._safe(partial(self._refresh_universe, session), "universe refresh")
-            self._safe(partial(self._calibrate_costs, session), "cost calibration")
+            self._safe(partial(self._compare_costs, session), "cost comparison")
         self._record_eod(session)
         return summary
 
@@ -594,28 +612,28 @@ class PaperService:
         )
         tmp.replace(path)
 
-    def _calibrate_costs(self, session: date) -> str:
-        """Monthly re-fit (§3.3); from then on shadows and replays use the new table."""
-        result = calibrate_now(self.system, session)
+    def _compare_costs(self, session: date) -> str:
+        """Monthly (§3.3): what the paper fills cost against the model. It changes no cost; an alert if they
+        are worse."""
+        result = compare_now(self.system, session)
         if result is None:
-            return "cost calibration: not enough fills yet"
-        costs = self.system.costs.model_copy(
-            update={"half_spread_by_symbol": dict(result.half_spread_by_symbol)}
-        )
-        self.system = self.system.model_copy(update={"costs": costs})
-        self.alerter.info(
-            "costs calibrated",
-            f"{result.version}: {len(result.half_spread_by_symbol)} symbols from {result.fills} fills, "
-            f"pooled {result.pooled_bps:+.2f} bps per side",
-        )
-        return f"cost calibration {result.version}"
+            return "cost comparison: not enough fills yet"
+        text = f"{result.fills} fills, pooled {result.pooled_bps:+.2f} bps per side; the costs in use stay"
+        worse = worse_than_model(result, self.system.costs)
+        if worse:
+            self.alerter.warn("paper fills worse than the cost model", "\n".join([text, *worse]))
+        else:
+            self.alerter.info("paper fills compared with the cost model", text)
+        return f"cost comparison: {text}"
 
     def review(self, session: date | None = None) -> str:
         """The deterministic daily review (§9.1): report, alert, journal line."""
         session = session or self.today()
         if not self.calendar.is_session(session):
             return ""
-        daily = DailyReview(self.system, registry=self.desk.registry)
+        if session == self.today():
+            self.wait_for_retrainer()
+        daily = DailyReview(self.system, registry=self.desk.registry, now=self.now)
         result = daily.run(session)
         daily.write(result)
         journal(result.journal_line(), self.paper.state_dir / "journal.md", self.now())
@@ -624,6 +642,14 @@ class PaperService:
         )
         send(f"Daily review {session}", result.summary())
         return result.summary()
+
+    def wait_for_retrainer(self) -> None:
+        """After the computer slept, its last beat is old until it beats again: give it the time to."""
+        waited, limit = 0.0, self.system.review.retrainer_silent_minutes
+        while waited < RETRAINER_WAIT_SECONDS and retrainer_silent(self.paper.logs_dir, self.now(), limit):
+            self.sleep(RETRAINER_POLL_SECONDS)
+            waited += RETRAINER_POLL_SECONDS
+            self.progress()  # the wait has an end, so the runner may beat
 
     def digest(self) -> str:
         """The weekly digest for the research agent (§9.2), up to the latest session."""

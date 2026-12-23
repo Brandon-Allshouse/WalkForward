@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sqlite3
 from collections.abc import Iterable
@@ -554,6 +555,34 @@ def test_daily_restart_keeps_strategy_state_and_rebalances(daily) -> None:  # ty
     assert ("AAA", Side.SELL) in sides
     assert ("DDD", Side.BUY) in sides
     again.close()
+
+
+def test_equity_is_also_recorded_at_the_official_close(daily) -> None:  # type: ignore[no-untyped-def]
+    """The broker's figure at 16:30 uses after-hours prices. Both are kept, each under its own name."""
+    make, clock, broker, _ = daily
+    runner = make()
+    runner.startup()
+    runner.decide(SESSIONS[2])
+    at(clock, broker, utc(SESSIONS[3], 9, 20))
+    runner.submit_pending()
+    broker.process(closes_on(2))
+    at(clock, broker, utc(SESSIONS[3], 16, 30))
+    broker.prices.update({"AAA": 60.0, "CCC": 30.0})  # after hours
+    official = {"AAA": 48.0, "CCC": 19.5}
+
+    def last_row() -> dict[str, Any]:
+        row: dict[str, Any] = json.loads((runner.dir / "equity.jsonl").read_text().splitlines()[-1])
+        return row
+
+    report = runner.end_of_day(SESSIONS[3], closes=lambda symbols, day: official)
+    row = last_row()
+    assert row["equity"] == report.equity == pytest.approx(broker.cash + 212 * 60 + 495 * 30)
+    assert row["equity_at_close"] == pytest.approx(broker.cash + 212 * 48 + 495 * 19.5)
+    runner.end_of_day(SESSIONS[3], closes=lambda symbols, day: {"AAA": 48.0})  # one price is missing
+    assert "equity_at_close" not in last_row()
+    at(clock, broker, utc(SESSIONS[4], 9))  # by hand the next day: these may not be that day's positions
+    runner.end_of_day(SESSIONS[3], closes=lambda symbols, day: official)
+    assert "equity_at_close" not in last_row()
 
 
 def test_stale_daily_data_skips_decision(daily) -> None:  # type: ignore[no-untyped-def]

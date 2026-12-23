@@ -225,7 +225,7 @@ def equity_curves(paths: Paths, sleeves: list[str]) -> pd.DataFrame:
             continue
         rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
         if rows:
-            df = pd.DataFrame(rows)
+            df = pd.DataFrame(rows)[["session", "equity", "cash"]]
             df.insert(0, "sleeve", name)
             frames.append(df)
     if not frames:

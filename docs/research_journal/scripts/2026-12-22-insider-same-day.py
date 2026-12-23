@@ -351,7 +351,7 @@ def main() -> None:
         fetch_quotes(auction.client(), sys.argv[2])
     elif command == "study":
         # It would use up the unseen second sample without a chance of a research pass (entry, HOLD).
-        raise SystemExit("on hold until 2027-01-01, and this script must be split first")
+        raise SystemExit("closed without a run on 2026-12-23, see the entry")
     else:
         raise SystemExit(__doc__)
 

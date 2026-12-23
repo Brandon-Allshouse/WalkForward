@@ -24,7 +24,7 @@ every day, which is no fault.
 from __future__ import annotations
 
 import logging
-from collections.abc import Collection, Iterable, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date
 from pathlib import Path
@@ -205,7 +205,8 @@ def save_result(folder: Path, result: BacktestResult) -> None:
 class Tracking:
     """Paper account vs its simulated replay."""
 
-    sessions: pd.DataFrame  # session, paper_equity, sim_equity, gap
+    # session, paper_equity, sim_equity, gap, broker_equity, at_close (else paper_equity is the broker's)
+    sessions: pd.DataFrame
     fills: pd.DataFrame  # session, symbol, side, paper_qty, sim_qty, paper_price, sim_price, diff_bps
     unmatched_paper: int = 0
     unmatched_sim: int = 0
@@ -224,8 +225,11 @@ class Tracking:
         if self.sessions.empty:
             return "tracking: nothing to compare yet"
         last = self.sessions.iloc[-1]
+        valued = "at the broker's prices at the day's end"
+        if last.get("at_close", False):
+            valued = f"at the official close (broker at the day's end: {last['broker_equity']:,.0f})"
         text = (
-            f"tracking: paper {last['paper_equity']:,.0f} vs simulated {last['sim_equity']:,.0f} "
+            f"tracking: paper {last['paper_equity']:,.0f} {valued} vs simulated {last['sim_equity']:,.0f} "
             f"(gap {last['gap']:+,.0f})"
         )
         diff = self.mean_fill_diff_bps
@@ -354,19 +358,22 @@ def _group_fills(rows: Iterable[tuple[date, str, str, float, float]]) -> pd.Data
 def compare(
     sim: BacktestResult,
     paper_fills: Sequence[FillRecord],
-    paper_equity: dict[date, float],
+    broker_equity: dict[date, float],
     early: EarlyLots | None = None,
+    at_close: Mapping[date, float] | None = None,
 ) -> Tracking:
     """Match the paper account against the simulated replay, per session. `early`: what `split_early` left
-    out of `paper_fills`."""
+    out of `paper_fills`. The account is valued `at_close` where that is known, as the replay is; else by the
+    broker, whose figure at 16:30 uses after-hours prices."""
     early = early or EarlyLots()
     sim_eq = daily_equity(sim)
-    rows = [
-        {"session": d, "paper_equity": e, "sim_equity": float(sim_eq[d]), "gap": e - float(sim_eq[d])}
-        for d, e in sorted(paper_equity.items())
-        if d in sim_eq.index
-    ]
-    sessions = pd.DataFrame(rows, columns=["session", "paper_equity", "sim_equity", "gap"])
+    known, rows = at_close or {}, []
+    for d, by_broker in sorted(broker_equity.items()):
+        if d in sim_eq.index:
+            e, simulated_e = known.get(d, by_broker), float(sim_eq[d])
+            rows.append((d, e, simulated_e, e - simulated_e, by_broker, d in known))
+    columns = ["session", "paper_equity", "sim_equity", "gap", "broker_equity", "at_close"]
+    sessions = pd.DataFrame(rows, columns=columns)
     paper = _group_fills(
         (pd.Timestamp(f.at).tz_convert(NY).date(), f.symbol, f.side.value, f.quantity, f.quantity * f.price)
         for f in paper_fills

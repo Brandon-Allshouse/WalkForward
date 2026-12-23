@@ -1,6 +1,10 @@
 # 2026-12-23: insider purchases on days nobody has looked at, one look in January 2029
 
-**Waiting until 2029, not run.** Written and committed on 2026-12-23, before `insider-real-costs` ran, so that its result can't have shaped these rules. No return, price or event of the period below was looked at to write it, as far as our records show. Tightened the same night after an audit, also before that run.
+**Closed unread (2026-12-23, 04:00 ET).** `insider-real-costs` said stop, and the first condition below reads: "`insider-real-costs` says **stop**: closed unread, and no data is fetched for it." No return of these days was looked at, no trial logged, no points spent. There is no look in January 2029.
+*Left open:* the entry doesn't say whether other studies may now use insider purchases accepted after the close of 2026-06-23. Until that is decided, they stay unused.
+The rules below are unchanged.
+
+Written and committed on 2026-12-23, before `insider-real-costs` ran, so that its result can't have shaped these rules. No return, price or event of the period below was looked at to write it, as far as our records show. Tightened the same night after an audit, also before that run.
 
 **Question.** Does buying after an insider purchase and selling before the close pay after real quotes, on days that came after the idea was found?
 

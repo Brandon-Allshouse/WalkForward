@@ -18,6 +18,7 @@ import typer
 from apscheduler.triggers.combining import OrTrigger
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.date import DateTrigger
+from apscheduler.triggers.interval import IntervalTrigger
 
 from walkforward.agent.merge import merge_now
 from walkforward.agent.snapshot import snapshot_now
@@ -39,12 +40,14 @@ from walkforward.models.registry import load_model_config
 from walkforward.models.retrain import retrain
 from walkforward.models.train import Trainer
 from walkforward.monitoring.alerts import Alerter, build_alerter
+from walkforward.monitoring.heartbeat import JobBeat, write_heartbeat
 from walkforward.research.registry import Registry
 from walkforward.research.splits import research_cutoff
 from walkforward.secrets import load_secrets
 
 features_app = typer.Typer(help="Feature store and ablation.", no_args_is_help=True)
 
+BEAT_SECONDS = 60
 JOB_GRACE_SECONDS = 3600  # the retrain and the snapshot may start this much late
 MERGE_MINUTE = 50  # of every hour: ten minutes before the agent's sessions, which start on the hour
 MERGE_GRACE_SECONDS = 86_400  # behind a long retrain it waits; only the last of the waiting ones runs
@@ -55,8 +58,12 @@ SetOpt = Annotated[str, typer.Option("--set", help="Feature set: a name in confi
 ConfigOpt = Annotated[Path, typer.Option("--config", "-c", help="Model config (configs/models/*.yaml).")]
 
 
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
 def _today() -> date:
-    return datetime.now(UTC).date()
+    return _now().date()
 
 
 def _local_today(system: SystemConfig) -> date:
@@ -104,8 +111,10 @@ def _session() -> Iterator[tuple[SystemConfig, service.DataContext]]:
         ctx.close()
 
 
-def _trainer(system: SystemConfig, ctx: service.DataContext) -> Trainer:
-    return Trainer(system, ctx, Registry(system.research.registry), today=_today(), log=typer.echo)
+def _trainer(
+    system: SystemConfig, ctx: service.DataContext, log: Callable[[str], None] = typer.echo
+) -> Trainer:
+    return Trainer(system, ctx, Registry(system.research.registry), today=_today(), log=log)
 
 
 @features_app.command("build")
@@ -211,12 +220,23 @@ def _online(system: SystemConfig) -> service.DataContext:
     return service.open_data(system, load_secrets())
 
 
-def retrain_once(system: SystemConfig, configs: list[Path], today: date) -> list[str]:
-    """Retrain each config on data up to the current research cutoff (fetching what's missing)."""
+def retrain_once(
+    system: SystemConfig, configs: list[Path], today: date, progress: Callable[[], object] | None = None
+) -> list[str]:
+    """Retrain each config on data up to the current research cutoff (fetching what's missing). `progress` is
+    called after each request, file, symbol and training window."""
+
+    def log(line: str) -> None:
+        typer.echo(line)
+        if progress is not None:
+            progress()
+
     ctx = _online(system)
     try:
-        trainer = _trainer(system, ctx)
-        return [retrain(ctx, system, trainer, path, today, log=typer.echo).line() for path in configs]
+        if progress is not None:
+            ctx.on_progress(progress)
+        trainer = _trainer(system, ctx, log)
+        return [retrain(ctx, system, trainer, path, today, log=log).line() for path in configs]
     finally:
         ctx.close()
 
@@ -240,16 +260,34 @@ def retrain_cmd(
         for line in retrain_once(system, configs, _today()):
             typer.echo(line)
         return
+    _serve(system, configs)
+
+
+def _serve(system: SystemConfig, configs: list[Path]) -> None:
+    """The retrainer service: every job on its schedule, and the heartbeat."""
+    path = system.paper.logs_dir / "heartbeat" / "retrainer.json"
+
+    def beat() -> None:
+        try:
+            write_heartbeat(path, _now())
+        except OSError:  # the jobs matter more: a missing beat shows by itself
+            logging.getLogger(__name__).exception("heartbeat failed")
+
+    progress = JobBeat(beat)  # while a job keeps the one worker busy
+    minutes = system.retrain.job_minutes
 
     def job() -> None:
-        for line in retrain_once(system, configs, _today()):
+        with progress.job(minutes.retrain * 60):
+            lines = retrain_once(system, configs, _today(), progress)
+        for line in lines:
             typer.echo(line)
 
     def snapshot_job() -> None:
-        typer.echo(snapshot_now(system, _today()).line())
+        with progress.job(minutes.snapshot * 60):
+            typer.echo(snapshot_now(system, _today(), progress=progress).line())
 
     def merge_job() -> None:
-        report = merge_now(system, _local_today(system))
+        report = merge_now(system, _local_today(system))  # seconds: no steps to report
         typer.echo(report.line())
         if report.problems:  # raised here, the scheduler alerts them
             raise RuntimeError("; ".join(report.problems))
@@ -257,7 +295,8 @@ def retrain_cmd(
     refresh = load_refresh_config()
 
     def refresh_job() -> None:
-        lines = refresh_data(refresh, _resolve_symbols, today=_local_today(system))
+        with progress.job(minutes.data_refresh * 60):
+            lines = refresh_data(refresh, _resolve_symbols, today=_local_today(system), progress=progress)
         for line in lines:
             typer.echo(line)
         failed = [line for line in lines if " refresh failed: " in line]
@@ -265,13 +304,15 @@ def retrain_cmd(
             raise RuntimeError("; ".join(failed))
 
     def backup_job() -> None:
-        typer.echo(run_limited(system.backup.time_limit_minutes))  # raises on any problem: alerted
+        limit = system.backup.time_limit_minutes
+        with progress.job(limit * 60):
+            typer.echo(run_limited(limit, progress=progress))  # raises on any problem: alerted
 
     logging.getLogger(jobs.__name__).setLevel(logging.INFO)  # one line per job with its duration
     alerter = _alerter(system)
     alert = alerter.warn
     sched = build_retrain_scheduler(
-        system, job, snapshot_job, refresh_job if refresh.enabled else None, refresh, alert, merge_job
+        system, job, snapshot_job, refresh_job if refresh.enabled else None, refresh, alert, merge_job, beat
     )
     secrets, b = load_secrets(), system.backup
     if switched_on(secrets):
@@ -291,6 +332,7 @@ def retrain_cmd(
             else "; backups off"
         )
     )
+    beat()  # the first job starts at once
     try:
         sched.start()
     except (KeyboardInterrupt, SystemExit):
@@ -316,14 +358,15 @@ def build_retrain_scheduler(
     refresh: DataRefreshConfig | None = None,
     alert: jobs.Alert | None = None,
     merge_job: Callable[[], object] | None = None,
+    beat: Callable[[], object] | None = None,
 ) -> jobs.ServiceScheduler:
     """Monthly retraining; with `snapshot_job`, also the agent's nightly research snapshot (§9.4); with
     `refresh_job`, the nightly data refresh on `refresh`'s schedule (`configs/data_refresh.yaml`);
     with `merge_job`, the merge at the start and every hour of the agent's registry (`agent/merge.py`).
     One worker: a retrain, a snapshot, a refresh and a merge never run at once. `alert` hears of failed
-    and missed jobs."""
+    and missed jobs. `beat`: the heartbeat between them, every minute."""
     r, tz = system.retrain, system.paper.timezone
-    sched = jobs.ServiceScheduler("retrainer", tz, alert)
+    sched = jobs.ServiceScheduler("retrainer", tz, alert, matters=lambda name, _due: name != "heartbeat")
     trigger = CronTrigger(day="1-7", day_of_week=r.weekday, hour=r.hour, minute=0, timezone=tz)
     sched.add("retrain", job, trigger, grace=JOB_GRACE_SECONDS)
     if snapshot_job is not None:
@@ -337,4 +380,6 @@ def build_retrain_scheduler(
         start = DateTrigger(datetime.now(ZoneInfo(tz)))  # and once now: the agent waits for a recent merge
         hourly = CronTrigger(minute=MERGE_MINUTE, timezone=tz)
         sched.add("agent_merge", merge_job, OrTrigger([start, hourly]), grace=MERGE_GRACE_SECONDS)
+    if beat is not None:
+        sched.add("heartbeat", beat, IntervalTrigger(seconds=BEAT_SECONDS, timezone=tz), frequent=True)
     return sched

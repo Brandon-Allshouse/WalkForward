@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -23,6 +25,7 @@ from walkforward.live.jobs import ServiceScheduler
 from walkforward.models import cli
 from walkforward.models.train import Trainer
 from walkforward.monitoring.alerts import Alerter, FileSink
+from walkforward.monitoring.heartbeat import JobBeat, heartbeat_age_seconds
 from walkforward.secrets import Secrets
 
 runner = CliRunner()
@@ -169,7 +172,7 @@ def test_retrain_command(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type:
     system, *_ = env
     seen: list[list[Path]] = []
 
-    def once(system: object, configs: list[Path], today: date) -> list[str]:
+    def once(system: object, configs: list[Path], today: date, progress: object = None) -> list[str]:
         seen.append(configs)
         return ["m: new version v2"]
 
@@ -195,11 +198,11 @@ def test_retrain_command(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type:
             raise KeyboardInterrupt
 
     monkeypatch.setattr(
-        cli, "build_retrain_scheduler", lambda system, j, s, r, rc, alert, m: Sched(j, s, r, m)
+        cli, "build_retrain_scheduler", lambda system, j, s, r, rc, alert, m, beat: Sched(j, s, r, m)
     )
-    monkeypatch.setattr(cli, "refresh_data", lambda rc, resolve, today: [f"refreshed {today}"])
+    monkeypatch.setattr(cli, "refresh_data", lambda rc, resolve, today, progress: [f"refreshed {today}"])
     monkeypatch.setattr(
-        cli, "snapshot_now", lambda system, today: SimpleNamespace(line=lambda: "snapshot ok")
+        cli, "snapshot_now", lambda system, today, progress: SimpleNamespace(line=lambda: "snapshot ok")
     )
     merged = SimpleNamespace(line=lambda: "merge ok", problems=[])
     monkeypatch.setattr(cli, "merge_now", lambda system, today: merged)
@@ -233,7 +236,7 @@ def test_the_backup_job(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: 
             self._dispatch_event(event)
         raise KeyboardInterrupt
 
-    def fake(minutes: float) -> str:
+    def fake(minutes: float, progress: object) -> str:
         assert minutes == system.backup.time_limit_minutes
         ran.append("backup")
         raise BackupError("left out: x")
@@ -255,7 +258,7 @@ def test_the_backup_job(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: 
         assert good["backup_password"] not in text + result.output
     assert ran == ["backup", "backup"]
     monkeypatch.setattr(ServiceScheduler, "start", lambda self: self.get_job("backup").func())
-    monkeypatch.setattr(cli, "run_limited", lambda minutes: "backup ok")
+    monkeypatch.setattr(cli, "run_limited", lambda minutes, progress: "backup ok")
     assert "backup ok" in runner.invoke(app, ["retrain", "--scheduled", "--config", "b.yaml"]).output
 
 
@@ -288,7 +291,7 @@ def test_retrain_schedule_and_once(env, monkeypatch: pytest.MonkeyPatch) -> None
     closed: list[bool] = []
     fake = SimpleNamespace(close=lambda: closed.append(True))
     monkeypatch.setattr(cli, "_online", lambda s: fake)
-    monkeypatch.setattr(cli, "_trainer", lambda s, c: "trainer")
+    monkeypatch.setattr(cli, "_trainer", lambda s, c, log: "trainer")
     monkeypatch.setattr(
         cli, "retrain", lambda c, s, t, path, today, log: SimpleNamespace(line=lambda: f"done {path}")
     )
@@ -310,19 +313,19 @@ def test_resolve_symbols_and_local_today(env, monkeypatch: pytest.MonkeyPatch) -
 def test_failed_retrainer_jobs_are_alerted(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
     *_, tmp_path = env
 
-    def broken(*args: object) -> list[str]:
+    def broken(*args: object, **kw: object) -> list[str]:
         raise RuntimeError("no space")
 
     monkeypatch.setattr(cli, "retrain_once", broken)
     monkeypatch.setattr(cli, "snapshot_now", broken)
     lines = ["news refresh failed: TimeoutError: slow", "earnings ok"]
-    monkeypatch.setattr(cli, "refresh_data", lambda rc, resolve, today: lines)
+    monkeypatch.setattr(cli, "refresh_data", lambda rc, resolve, today, progress: lines)
     merged = SimpleNamespace(line=lambda: "merged", problems=["2 rows of trials were deleted"])
     monkeypatch.setattr(cli, "merge_now", lambda system, today: merged)
 
     def start(self: ServiceScheduler) -> None:
         self._logger = logging.getLogger("apscheduler.test")
-        for job in self.get_jobs():
+        for job in [j for j in self.get_jobs() if j.id != "heartbeat"]:
             for event in run_job(job, "default", [datetime.now(UTC)], "apscheduler.test"):
                 self._dispatch_event(event)
         raise KeyboardInterrupt
@@ -346,3 +349,79 @@ def test_the_alerter_writes_to_the_services_log(tmp_path: Path, monkeypatch: pyt
     alerter = cli._alerter(system)
     assert alerter.remote == []
     assert alerter.file_sink.path == system.paper.logs_dir / "alerts.log"
+
+
+def test_every_retrainer_job_beats_on_progress(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    """The service beats when it starts and every minute; during a job only after its steps, and never
+    longer than the job may take."""
+    system, *_ = env
+    clock = SimpleNamespace(now=0.0)
+    start = datetime(2027, 1, 4, 15, 0, tzinfo=UTC)
+    monkeypatch.setattr(cli, "_now", lambda: start + timedelta(seconds=clock.now))
+    monkeypatch.setattr(cli, "JobBeat", partial(JobBeat, clock=lambda: clock.now))
+    secrets = Secrets.model_validate({"backup_dir": "C:/x", "backup_password": "maple-Tiger-canoe-7-lantern"})
+    monkeypatch.setattr(cli, "load_secrets", lambda: secrets)
+    path = system.paper.logs_dir / "heartbeat" / "retrainer.json"
+    ages: list[float | None] = []
+
+    def work(progress: Callable[[], object], seconds: float) -> None:
+        clock.now += seconds
+        progress()
+        ages.append(heartbeat_age_seconds(path, cli._now()))
+
+    def steps(*_: object, progress: Callable[[], object], **__: object) -> object:
+        work(progress, 60)
+        work(progress, 60)
+        clock.now += 1000  # hangs
+        ages.append(heartbeat_age_seconds(path, cli._now()))
+        work(progress, 24 * 3600)  # goes round in circles for a day
+        return SimpleNamespace(line=lambda: "ok")
+
+    monkeypatch.setattr(cli, "snapshot_now", steps)
+    monkeypatch.setattr(
+        cli, "retrain_once", lambda system, configs, today, progress: (steps(progress=progress), [])[1]
+    )
+    monkeypatch.setattr(cli, "refresh_data", lambda *a, **k: (steps(*a, **k), [])[1])
+    monkeypatch.setattr(cli, "run_limited", lambda minutes, progress: steps(progress=progress) and "ok")
+
+    def run(self: ServiceScheduler) -> None:
+        assert heartbeat_age_seconds(path, cli._now()) == 0  # before the first job
+        beat = self.get_job("heartbeat")
+        assert beat.trigger.interval == timedelta(seconds=60)
+        assert not self.matters("heartbeat", start)  # one missed behind a long job is no alert
+        assert self.matters("snapshot", start)
+        for name in ("retrain", "snapshot", "data_refresh", "backup"):
+            ages.clear()
+            beat.func()
+            self.get_job(name).func()
+            assert ages == [0.0, 0.0, 1000.0, 1000.0 + 24 * 3600], name
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(ServiceScheduler, "start", run)
+    result = runner.invoke(app, ["retrain", "--scheduled", "--config", "b.yaml"])
+    assert result.exit_code == 0, result.output
+
+
+def test_a_retrain_beats_after_each_training_window(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    system, *_ = env
+    steps: list[int] = []
+    hooked: list[object] = []
+    fake = SimpleNamespace(close=lambda: None, on_progress=hooked.append)
+    monkeypatch.setattr(cli, "_online", lambda s: fake)
+    monkeypatch.setattr(cli, "_trainer", lambda s, c, log: SimpleNamespace(log=log))
+
+    def retrain(
+        ctx: object, s: object, t: Trainer, path: Path, today: date, log: Callable[[str], None]
+    ) -> object:
+        log("panel")  # the store's symbols
+        t.log("window")  # the walk-forward windows
+        return SimpleNamespace(line=lambda: "done")
+
+    monkeypatch.setattr(cli, "retrain", retrain)
+
+    def progress() -> None:
+        steps.append(1)
+
+    assert cli.retrain_once(system, [Path("x.yaml")], date(2027, 1, 2), progress) == ["done"]
+    assert hooked == [progress]  # each request and file
+    assert len(steps) == 2

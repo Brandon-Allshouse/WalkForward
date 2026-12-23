@@ -1,4 +1,4 @@
-"""Heartbeat file for the runner and collector (SPEC §8.2, §12.6).
+"""Heartbeat file for the runner, collector and retrainer (SPEC §8.2, §12.6).
 
 Each loop iteration rewrites a small JSON file with the time and a status. Docker's healthcheck
 (`health.py`) fails when the file is missing or older than the allowed age, which marks the container

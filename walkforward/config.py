@@ -10,6 +10,9 @@ from __future__ import annotations
 import hashlib
 import itertools
 import json
+import logging
+import os
+from collections.abc import Mapping
 from datetime import date, time
 from enum import StrEnum
 from pathlib import Path
@@ -21,6 +24,8 @@ from pydantic import (
     ConfigDict,
     Field,
     SerializerFunctionWrapHandler,
+    StrictStr,
+    ValidationError,
     model_serializer,
     model_validator,
 )
@@ -186,7 +191,7 @@ class TieredCosts(StrictModel):
 
 
 class CostConfig(StrictModel):
-    """Default cost model (§3.3) until enough paper fills exist to calibrate one (milestone 6)."""
+    """Default cost model (§3.3). Paper fills never change it: the broker simulates them."""
 
     half_spread_bps: float = Field(default=4.0, ge=0)  # per side; spec: 3-5 bps for liquid ETFs/large caps
     participation_threshold: float = Field(default=0.01, ge=0, le=1)  # penalty starts above 1% of bar volume
@@ -194,8 +199,8 @@ class CostConfig(StrictModel):
     commission_per_share: float = Field(default=0.0, ge=0)
     borrow_fee_annual: float = Field(default=0.005, ge=0)  # on short market value, accrued per session
     multiplier: float = Field(default=1.0, ge=0)  # cost stress: 1x, 1.5x, 2x
-    # calibrated per-side cost by symbol (bps), from our own fills (milestone 6); overrides half_spread_bps.
-    # Filled from `calibration_file` when the system config is loaded, so resolved run configs record it.
+    # per-side cost by symbol (bps); overrides half_spread_bps. Filled from `calibration_file` when the system
+    # config is loaded (see `_cost_table`), so resolved run configs record it.
     half_spread_by_symbol: dict[str, float] = Field(default_factory=dict)
     calibration_file: Path | None = None
     # Opt-in costs by liquidity and price instead of the flat half-spread (`half_spread_by_symbol` still
@@ -217,11 +222,11 @@ class CostConfig(StrictModel):
 
 
 class CostCalibrationConfig(StrictModel):
-    """Fitting the cost model to our own quotes and paper fills (§3.3)."""
+    """Comparing the cost model with our own quotes and paper fills (§3.3)."""
 
-    min_fills: int = Field(default=200, ge=1)  # fit only with at least this many marketable fills
+    min_fills: int = Field(default=200, ge=1)  # compare only with at least this many marketable fills
     prior_fills: float = Field(default=20.0, gt=0)  # shrink each symbol's mean toward the pooled one
-    lookback_days: int = Field(default=90, ge=1)  # fills used by a fit
+    lookback_days: int = Field(default=90, ge=1)  # fills compared
     bucket_minutes: int = Field(default=30, ge=1)  # time-of-day buckets for spread profiles
     max_half_spread_bps: float = Field(default=50.0, gt=0)  # quotes wider than this are broken/thin: ignored
     spreads_dir: Path = Path("data/costs/spreads")  # from recorded IEX quotes (history; not in the report)
@@ -586,9 +591,18 @@ class ReviewConfig(StrictModel):
     ic_min_sessions: int = Field(default=10, ge=2)  # ...once there are at least this many...
     ic_tstat: float = -2.0  # ...flagged when its t-statistic is below this
     tracking_gap: float = Field(default=0.01, gt=0)  # |paper - simulated| equity as a fraction
+    retrainer_silent_minutes: float = Field(default=15.0, gt=0)  # no heartbeat of the retrainer for longer
     digest_path: Path = Path("data/research/context/weekly_digest.md")  # what the agent reads first
     digest_weekday: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] = "sat"
     digest_hour: int = Field(default=6, ge=0, le=23)
+
+
+class RetrainerJobMinutes(StrictModel):
+    """How long each of the retrainer's long jobs may beat (the merge takes seconds and doesn't)."""
+
+    retrain: float = Field(default=720, gt=0)
+    snapshot: float = Field(default=120, gt=0)
+    data_refresh: float = Field(default=120, gt=0)
 
 
 class RetrainConfig(StrictModel):
@@ -597,6 +611,9 @@ class RetrainConfig(StrictModel):
     configs: list[Path] = Field(default_factory=list)  # model configs to retrain on schedule
     weekday: Literal["mon", "tue", "wed", "thu", "fri", "sat", "sun"] = "sat"  # first such day of the month
     hour: int = Field(default=6, ge=0, le=23)  # local time (paper.timezone)
+    # The heartbeat of a job stops after this long, even if it still reports progress: far above what it
+    # takes. Only shown (Docker, dashboard, daily review); nothing stops a job. The backup has its own limit
+    job_minutes: RetrainerJobMinutes = Field(default_factory=RetrainerJobMinutes)
 
 
 class PromotionConfig(StrictModel):
@@ -904,7 +921,11 @@ class RunConfig(StrictModel):
         return costs.model_copy(update={"tiered": table})
 
 
+log = logging.getLogger(__name__)
 M = TypeVar("M", bound=BaseModel)
+AUTHOR_VARIABLE = "WF_AUTHOR"  # who runs this; the agent's image and its launcher set "agent"
+AGENT_AUTHOR = "agent"
+COST_SOURCES = ("sip_quotes", "live_fills")  # real prices: full-market quotes, or fills with real money
 
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -928,13 +949,55 @@ def load_run_config(path: Path) -> RunConfig:
     return load_config(path, RunConfig)
 
 
+_Bps = Annotated[float, Field(strict=True, gt=0, allow_inf_nan=False)]
+
+
+class _CostTable(StrictModel):
+    """An approved `calibration_file`. A mistake in it is an error: it would change what every run costs."""
+
+    source: str
+    approved_by: str
+    half_spread_by_symbol: dict[StrictStr, _Bps] = Field(min_length=1)
+
+
+def _why_ignored(data: Mapping[str, Any]) -> str | None:
+    if data.get("source") in COST_SOURCES and str(data.get("approved_by") or "").strip():
+        return None
+    return f"it needs `source` ({' or '.join(COST_SOURCES)}) and `approved_by`"
+
+
+def ignored_cost_table(costs: CostConfig) -> str | None:
+    """Why the cost table that lies at `calibration_file` doesn't count; None if it does or there is none."""
+    file = costs.calibration_file
+    return None if file is None or not file.exists() else _why_ignored(load_yaml(file))
+
+
+def _cost_table(file: Path) -> dict[str, float]:
+    """Costs by symbol from `calibration_file`, which a person writes: only from real prices (`source`), and
+    with the name of who decided it (`approved_by`). Any other file is ignored, also one that was fitted to
+    paper fills: the broker simulates those, so they say nothing about what trading costs. The research
+    agent's runs ignore every file: it can write to its own data folder, so it could approve one itself."""
+    if os.environ.get(AUTHOR_VARIABLE) == AGENT_AUTHOR:
+        log.warning("%s ignored, the default costs stay: the research agent uses no cost table", file)
+        return {}
+    data = load_yaml(file)
+    if why := _why_ignored(data):
+        log.warning("%s ignored, the default costs stay: %s", file, why)
+        return {}
+    try:
+        return _CostTable.model_validate(data).half_spread_by_symbol
+    except ValidationError as exc:
+        wrong = "; ".join(f"{'.'.join(map(str, e['loc']))}: {e['msg']}" for e in exc.errors())
+        raise ValueError(f"{file}: {wrong}") from exc
+
+
 def load_system_config(path: Path = DEFAULT_SYSTEM_CONFIG) -> SystemConfig:
-    """Load `configs/system.yaml` (or another path), with the calibrated cost table if there is one."""
+    """Load `configs/system.yaml` (or another path), with the approved cost table if there is one."""
     system = load_config(path, SystemConfig)
     file = system.costs.calibration_file
     if file is None or not file.exists():
         return system
-    table = {str(k): float(v) for k, v in (load_yaml(file).get("half_spread_by_symbol") or {}).items()}
+    table = _cost_table(file)
     costs = system.costs.model_copy(
         update={"half_spread_by_symbol": {**table, **system.costs.half_spread_by_symbol}}
     )

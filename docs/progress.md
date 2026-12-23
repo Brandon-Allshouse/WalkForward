@@ -2,7 +2,8 @@
 
 ## Current status (2026-12-23)
 
-- **Champion reference restated (2026-12-22): phase-averaged Sharpe 0.43 at 1x, max drawdown -54%, on the corrected
+- **Champion reference, 2026-12-23: phase-averaged Sharpe about 0.59 at 1x, max drawdown -44%, SPY 0.85,** on the corrected top-100 list with prices corrected since (journal 2026-12-22-volatility-gate-clean-list). It replaces the 0.43 of the next line; most of the difference is luck in the choice of parameters.
+- *Outdated:* **champion reference restated (2026-12-22): phase-averaged Sharpe 0.43 at 1x, max drawdown -54%, on the corrected
   top-100 list** (0.68 on the original one, SPY 0.86). Same signal; the walk-forward's parameter choice is mostly noise
   (journal 2026-12-21-champion-clean-universe). The paper sleeve is unchanged.
   SPY's 0.86 is slightly too high: with corrected closes and the missing dividend of 2018-06-15 it is about 0.84, so the comparison errs against our strategies.
@@ -31,11 +32,9 @@
   The budget is notional, it runs on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high.
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.356 since 2026-12-22),
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
-- Written 2026-12-22, not run yet: insider purchases from the open to the close at real quotes, overnight gaps with and without a filing,
-  and the day's losers in the last half hour (`docs/journal.md`, "Waiting"). **HOLD: `insider-same-day` and `filing-gaps` must not run before 2027-01-01,** and their scripts refuse. Their samples kept aside are the only ones that could earn a research pass,
-  and running them earlier uses them up. The 3,100 seen insider events alone, at real quotes, is a study of its own (2026-12-22-insider-real-costs): it can only close the idea or allow a formal test in January. Plan: `docs/roadmap.md`, "Waiting".
-- Running since 2026-12-23, 00:23 ET, result pending: the champion's volatility gate on the cleaned list (2026-12-22-volatility-gate-clean-list).
-- Open question: what our own orders cost (`wf costs calibrate` at 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
+- Written, not run yet: overnight gaps with and without a filing (`docs/journal.md`, "Waiting"). **HOLD: `filing-gaps` must not run before 2027-01-01,** and its script refuses: its sample could still earn a research pass,
+  and running it earlier uses it up. Insider purchases are closed since 2026-12-23, with their second sample unused. Plan: `docs/roadmap.md`, "Waiting".
+- Open question: what our own orders cost (paper fills can't tell, they are simulated and since 2026-12-23 never change a cost; `wf costs calibrate` only compares them, from 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
   `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
 - News dataset (2026-12-20): `wf news fetch|status`, `data/news/` (point-in-time by `created_at`,
   `NewsStore.read(as_of=...)`). Alpaca's news starts 2026-04-29 (nothing in 2016-2026-03), source fiscal.ai
@@ -134,6 +133,11 @@ One item a batch of studies, with the registry's trial count after it (a lower b
 - Can cheaper trading rescue an effect that costs destroyed? Desk study on published results, no returns computed and no trials: no, and no new test. Found on the way: Alpaca's plan page doesn't include auction orders in the commission-free plan.
 - 2026-12-23: a ranking model on 31 weak daily signals in mid and small caps: falsified, eight of nine conditions failed. 4.2% a year after costs against 9.4% for all eligible stocks; not clearly better than shuffled labels. Rules committed before the run.
   Registry trial count 27,341, without the trials of the volatility-gate study still running.
+- 2026-12-23, 03:59 ET: the champion's volatility gate on the corrected list, 30 runs at 1x: fails. Sharpe +0.09 on average (0.15 needed), at 10 of 15 starts (12 needed), 0.69 against 0.59 for the champion alone. The shadow is the first to go. The champion's 0.43 is outdated: 0.59 on corrected data. Rules committed before the run.
+  Registry trial count 32,441 (30 runs of 170 trials).
+- 2026-12-23, 04:00 ET: insider purchases at real quotes: stop, the idea is closed. 31.7 bps before costs, 28.3 of costs, 1.1 more than SPY after them (17.1 needed). No main test in January; `insider-same-day` and `insider-forward` are closed without a look. Rules committed before the run. Registry trial count 32,445.
+- 2026-12-23, 04:01 ET: the day's losers in the last half hour: both versions falsified. The ten worst +1.6 bps before 5.8 of costs, the two worst +0.7; the gate was 5. Rules committed before the run. Registry trial count 32,447.
+- 2026-12-23, 04:17 ET: SPY's last half hour after negative dealer gamma: closed. +0.80 bps before 2 of costs (t 0.80), purchases alone -2.37 after costs; the published effect (6.63% of the day's move) is ruled out for these funds, 95% range -1.6 to 5.2%. Rules committed before the run. Registry trial count 32,452.
 
 The sections below are the build log, oldest first.
 
@@ -1652,7 +1656,7 @@ A separate agent recomputed numbers and checked claims. It found no wrong verdic
   listings seen later; no affected member was found at this cutoff.
 - What the audit and an efficiency review left open is in `docs/ideas_backlog.md`, "Data and engineering, open".
 - **Old studies re-read for look-ahead errors** (2026-12-22, night; reading and counts, no returns): no verdict is in doubt, with one exception. The volatility gate's Sharpe of 0.88 (`volrank80`) was measured on the old top-100 list at one start date;
-  its re-test is written beforehand (`2026-12-22-volatility-gate-clean-list`). Small errors that change no verdict are noted in `2026-12-22-frequent-stock-rules` and `2026-12-22-insider-purchases`.
+  its re-test, written beforehand (`2026-12-22-volatility-gate-clean-list`), failed on 2026-12-23. Small errors that change no verdict are noted in `2026-12-22-frequent-stock-rules` and `2026-12-22-insider-purchases`.
   *Not read:* how `overnight_reversal.py` handles expiry, the earnings, calendar and big-move strategies, `insider-same-day` (on purpose), and parts of a few cost scripts.
 
 ## Fixes from the efficiency review (2026-12-22): deployed 20:49 ET
@@ -1674,7 +1678,7 @@ Merged with PR #43. All services ran main 2630de6 from 20:49 to 22:26 ET, then c
 
 The first evening job with the new code is that of 2026-12-23. It has not been seen yet.
 
-- **Champion:** the slippage shown was mostly the overnight move. Against the open it paid +6.1 bps a side over 12 orders (standard error 14.5), so nothing is proven; that takes about 400 orders.
+- **Champion:** the slippage shown was mostly the overnight move. Against the open it paid +6.1 bps a side over 12 orders (standard error 14.5), so nothing is proven. At this spread of results, a standard error of 2 bps a side takes about 630 orders, and showing a cost of 2 bps (t 2) about 2,500. From only 12 orders these numbers are themselves uncertain: plausibly 320 to 1,800, and 1,300 to 7,300.
 - **`orb_probe`:** +0.47 bps against the mid over 81 limit orders in 5 days, on liquid ETFs. Paper fills are simulated, so this is no reason to lower the costs in studies.
 - **Fault in the replay:** `orb_probe` was $1,303 ahead of its replay, mostly because of the replay itself. It took the minute volume of IEX, a small part of the market, for the whole market's. This had been fixed only for event runs.
   `overnight_shadow` was hardly affected (about $7). A search of a copy of the registry (318 runs) found no finished study affected.
@@ -1790,7 +1794,8 @@ That recording is off was confirmed in the running collector. The first evening 
 
 **Run and closed:** a ranking model on 31 weak daily signals in mid and small caps (journal 2026-12-23-ml-small-caps). Committed in 1689f20, run once from 02:31 to 02:45 ET. Eight of nine conditions failed; three trials. The reserved companies were not used.
 
-**Built 2026-12-23, after PR #46** (in PR #47):
+**Merged and deployed: PR #47** (merge 385f4e9 at 04:19 ET, deployed at about 04:24 ET). The coordinating agent merged it on the owner's permission for this night, bypassing the one-review rule; no person reviewed it; all six automatic checks were green.
+The services and the agent's image were rebuilt; `uv sync` and `uv run wf agent settings` were run on the host. What the merge holds:
 - **Faster backtests.** Universe lookups, signals, bars and metrics no longer repeat work, and `wf run --workers N` can run walk-forward windows in parallel (SPEC, `wf run`). Two stored real runs were repeated in a container with exactly the same results, in about 160 to 180 seconds each on a busy computer instead of 5 to 6 minutes.
 - **Main tests must also beat always holding the same positions** (`research/holding.py`; "Main tests and one promotion look" above, SPEC §7.2).
 - **The kill switch stays on** when a single sleeve is resumed (own section below).
@@ -1801,10 +1806,14 @@ That recording is off was confirmed in the running collector. The first evening 
   The collector's evening job took 1,138 to 1,268 s. On 2026-12-22 at most the last 6 s went into the market snapshot; the minute bars were already there (the runner had fetched them at 16:31). The rest was mostly opening some 57,000 small files of recorded quotes and bars, which ended when recording was switched off. The next evening job, Wed 2026-12-23, should take seconds.
   In the runner the job that needs it is the universe refresh on a month's last session (next: Thu 2026-12-31): it asks for new daily bars of some 6,800 symbols, rewrites the file of each that still trades and then reads them all. At the 0.12 s a file seen on 2026-12-22 that is up to about 12 minutes of writing, until now without a beat.
 - **Record of the model shadows:** each evening adds a line to `predictions.log.jsonl` with version, code hash and checksums, and never rewrites another version's sessions.
-- **New rules written, not run:** one reading of the two model shadows in January 2028 (2026-12-23-model-shadows-reading) and one look at insider purchases on later days in January 2029 (2026-12-23-insider-forward). The minute bars for the last half hour were complete at 03:02 ET, before any return was computed.
+- **New rules written, not run** (the insider look was closed unread at 04:00 ET the same night): one reading of the two model shadows in January 2028 (2026-12-23-model-shadows-reading) and one look at insider purchases on later days in January 2029 (2026-12-23-insider-forward). The minute bars for the last half hour were complete at 03:02 ET, before any return was computed.
 - **Plan for January's 10 points** (roadmap, "Next", 3): eleven known effects were ranked by their chance to pass a main test; on the assumptions used, none is above 10% (backlog, "Which known effect deserves a main test in January 2027?"). The filing gaps get a check of their costs first, which stops them above 15 bps a round trip and reads no returns. It is committed (57a128d) and has not run yet.
 
-**After the merge, once, on the host:** `uv sync` (new package `cryptography`; `yfinance` and `fredapi` leave) and `uv run wf agent settings` (new protected paths). Then rebuild the images.
+**After PR #47** (built and studied later that night, not merged yet):
+- **The retrainer has a heartbeat too** (built 2026-12-23): before, a hung job there was seen by nobody. It beats every minute, and during a job after each request, file, company, symbol or training window. Docker's check and the dashboard show it. The daily review (17:30 ET) warns if the last beat is more than 15 minutes old, so a job that hangs in the evening or at night shows in Docker after about five minutes but is reported only at the next review.
+  A job's beats stop after `retrain.job_minutes` (snapshot and refresh 2 hours, retraining 12). Nothing restarts or stops a job because of its heartbeat. The retrainer's fresh beat now also keeps programs on Windows from downloading into the shared data folder. After a sleep, the review waits up to 90 seconds for its first new beat.
+- **Four studies run and closed:** the volatility gate on the corrected list, insider purchases at real quotes, the day's losers in the last half hour, and dealer gamma. Numbers: "Research log" above. A fifth, `2026-12-23-insider-forward`, was closed unread because the insider check said stop.
+- **Three kinds of ideas looked at for the first time** (backlog): company accounts (quality, value, profitability) and weather forecasts for natural gas are closed by reading. SPACs below their trust value are not recommended for live money: about $20 a year on $1,000. One check on past prices is left; its rule is being written before any past price is read.
 
 ## Encrypted backups (2026-12-23, night): built, off until the owner sets them up
 
@@ -1828,3 +1837,12 @@ SPEC §12.6; set-up and restore: [`runbook.md`](runbook.md); code: `walkforward/
 - `paper halt` now prints that 30-second rule. A `paper halt` also counts anew after a `STOP` file dated in the future. While a `STOP` file is there, the daily loss limit isn't checked, now also not at 09:45: it neither sells nor halts.
 - **No silent rest:** `flatten` looks at every position at the end. One without a working exit for its full size is named, with an alert and exit code 1. New exits also count orders placed on Alpaca's website. An exit that an error left unsent goes out when `flatten` is repeated in the same minute.
 - **Not verified:** that Alpaca refuses a used order id also after that order was filled. The protection against a double sale relies on it if the first request arrives late. The new behaviour was tested only against simulated brokers, not at Alpaca.
+
+
+## Paper fills against the simulation (2026-12-23, night): built, not deployed
+
+- **Costs can't be lowered by paper fills any more.** The broker simulates them. Checked on a copy of the order databases with the old code: at 200 marketable fills (81 on 2026-12-22) a month's last evening job, or `wf costs calibrate` at any time, would have written `data/costs/calibrated.yaml`. For the 14 ETFs of `orb_probe` the 81 fills so far give 0.7 to 1.9 bps a side instead of 4 (SPY 1.23), in every backtest, replay and strategy shadow: 170 of 172 strategy configs, those with cost tables by liquidity too. The labels of the models use the flat 4 bps and would not have changed. No such file exists.
+- **Now:** the fills are compared monthly, with an alert where they are worse than the model. A cost table counts only with `source: sip_quotes` or `live_fills` and `approved_by`; nothing in the code writes one (SPEC §3.3). A mistake in an approved table stops the program; an ignored one is reported when the runner starts.
+- **The research agent uses no cost table:** it could write one into its own `data/` folder. Its image and its launcher say `WF_AUTHOR=agent`, and `data/costs/` is a protected path. The agent's image and `agent/settings.json` (`wf agent settings`) must be renewed for this.
+- **Stops:** the daily summary measured `orb_probe`'s stop exits from the decision price, so the market's way to the stop counted as slippage. They count from the stop price now, as in the cost report.
+- **Equity:** the paper account was valued at 16:30 at after-hours prices, its replay at the close. The comparison now uses the official close and shows the broker's figure beside it (SPEC §8.2). Old rows are not rewritten, so the gap can jump once on the first new evening. The loss limit, risk checks and promotion gates still use the broker's figure.

@@ -38,6 +38,7 @@ from walkforward.data.calendar import MarketCalendar
 from walkforward.data.universe import members_on
 from walkforward.engine.orders import ExitReason, Order, OrderType, Side, TimeInForce
 from walkforward.live.brokers.base import (
+    Account,
     Broker,
     BrokerError,
     BrokerOrder,
@@ -75,7 +76,7 @@ LAST_TICK_KEY = "last_tick"
 EQUITY_START_KEY = "equity_start"  # first equity on record: the sleeve's forward P&L baseline
 
 
-OpenPrices = Callable[[list[str], date], Mapping[str, float]]  # the session's official opening prices
+DayPrices = Callable[[list[str], date], Mapping[str, float]]  # a session's official opens, or closes
 
 
 class LateBarsError(RuntimeError):
@@ -138,7 +139,7 @@ class DayReport:
     equity: float | None = None
     day_pnl: float | None = None
     fills: int = 0
-    slippage_bps: float | None = None  # mean vs decision price, weighted by dollars
+    slippage_bps: float | None = None  # mean vs decision price (stops: the stop price), weighted by dollars
     overnight: bool = False  # decided at the close before, so `slippage_bps` includes the overnight move
     at_open: OpenFills | None = None  # the overnight move and the fill against the open, apart
     open_positions: int = 0
@@ -959,8 +960,11 @@ class SleeveRunner:
         return True
 
     # ---------------------------------------------------------------- end of day
-    def end_of_day(self, session: date, opens: OpenPrices | None = None) -> DayReport:
-        """`opens` gives the session's opening prices, to split a daily sleeve's fills (`open_fills`)."""
+    def end_of_day(
+        self, session: date, opens: DayPrices | None = None, closes: DayPrices | None = None
+    ) -> DayReport:
+        """`opens`: the session's opening prices, to split a daily sleeve's fills (`open_fills`).
+        `closes`: the closing ones, to value the account as its replay is valued."""
         report = DayReport(self.cfg.name, session)
         now = self.now()
         try:
@@ -1001,14 +1005,32 @@ class SleeveRunner:
         self.oms.log_event(
             "eod", session=session, equity=acct.equity, cash=acct.cash, positions=rec.positions
         )
-        self._write_equity(session, acct.equity, acct.cash)
+        self._write_equity(session, acct, self._at_close(session, acct.cash, rec.positions, closes))
         return report
 
-    def _write_equity(self, session: date, equity: float, cash: float) -> None:
+    def _at_close(
+        self, session: date, cash: float, positions: Mapping[str, float], closes: DayPrices | None
+    ) -> float | None:
+        """The account at the official closing prices; None if one is missing, or if this isn't the session's
+        own evening (these are today's positions)."""
+        if self.now().astimezone(ZoneInfo(self.paper.timezone)).date() != session:
+            return None
+        prices = closes(sorted(positions), session) if positions and closes is not None else {}
+        if missing := [s for s in sorted(positions) if not prices.get(s, 0.0) > 0]:
+            self.oms.log_event("no_close", session=session, symbols=missing)
+            return None
+        return cash + sum(q * prices[s] for s, q in positions.items())
+
+    def _write_equity(self, session: date, account: Account, at_close: float | None) -> None:
+        """`equity` is the broker's figure, at after-hours prices by 16:30: the loss limit, the gates and the
+        pages use it. `equity_at_close` is ours, for the comparison with the replay."""
+        row = {"session": session.isoformat(), "equity": account.equity, "cash": account.cash}
+        if at_close is not None:
+            row["equity_at_close"] = at_close
         path = self.dir / "equity.jsonl"
         path.parent.mkdir(parents=True, exist_ok=True)
         with path.open("a", encoding="utf-8") as fh:
-            fh.write(json.dumps({"session": session.isoformat(), "equity": equity, "cash": cash}) + "\n")
+            fh.write(json.dumps(row) + "\n")
 
     def close(self) -> None:
         self.oms.close()
