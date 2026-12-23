@@ -11,13 +11,16 @@ New York time, every job checking the trading calendar itself (holidays, half-da
     eod_time       (16:30)  reconcile, shadows, paper-vs-simulated tracking, parity, daily summary;
                             on a month's last session also the stock universe for the next month
     backup.check_time (20:30)  every day, if backups are switched on: is the newest good one recent?
-    every 30 s              heartbeat file (Docker healthcheck); during a job after its steps (`JobBeat`)
+    every 30 s              heartbeat file (Docker healthcheck); during a job after its steps (`JobBeat`);
+                            once per session, from 20:00 or at waking: was it missed?
 
 A job that raises is caught and alerted, one sleeve at a time: the other sleeves still get their turn, and the
 scheduler keeps running. One worker runs every job, so a job can come up late: until when it may still start
 is `LAST_START`, and a job dropped because of that is alerted (`live/jobs.py`). So is, at startup, what
 today's session should have had by now: decision, orders, fill check, end of day (`check_missed_today`).
-Nothing is caught up automatically.
+A session whose decision or end of day can no longer start is judged once, by the stored state, whether the
+service was up, asleep or off (`check_missed_sessions`). Only a daily sleeve's decision is made up, by the
+next evening's job.
 """
 
 from __future__ import annotations
@@ -147,6 +150,7 @@ class PaperService:
             data = CacheData(ctx, system, live)
         self.data = data
         self.cost_problem: str | None = None  # see `refuse_entries`
+        self._sessions_checked: date | None = None  # see `check_missed_sessions`
         self.sleeves: list[SleeveRunner] = []
         self.shadow_only: list[SleeveConfig] = []
         self.desk = ChampionDesk(system, Registry(system.research.registry))
@@ -242,13 +246,29 @@ class PaperService:
     def _eod_file(self) -> Path:
         return self.paper.state_dir / "end_of_day.json"
 
-    def _eod_done(self, session: date) -> bool:
+    def _checked_file(self) -> Path:
+        return self.paper.state_dir / "sessions_checked.json"
+
+    @staticmethod
+    def _saved_session(path: Path) -> date | None:
+        """None: no record yet, or one damaged by a crash."""
         try:
-            done: str = json.loads(self._eod_file().read_text(encoding="utf-8"))["session"]
-            return date.fromisoformat(done) >= session
+            return date.fromisoformat(json.loads(path.read_text(encoding="utf-8"))["session"])
         except (OSError, ValueError, KeyError, TypeError):
-            pass  # no record yet, or one damaged by a crash: ask the sleeves' own logs
-        return all(
+            return None
+
+    def _save_session(self, path: Path, session: date) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(
+            json.dumps({"session": session.isoformat(), "at": self.now().isoformat()}), encoding="utf-8"
+        )
+        tmp.replace(path)
+
+    def _eod_done(self, session: date) -> bool:
+        if (done := self._saved_session(self._eod_file())) is not None:
+            return done >= session
+        return all(  # no record: ask the sleeves' own logs
             any(detail["session"] == session.isoformat() for _, _, detail in s.oms.events("eod"))
             for s in self.sleeves
             if s.cfg.start <= session
@@ -286,13 +306,85 @@ class PaperService:
         return out
 
     def check_missed_today(self) -> None:
-        """At startup: alert if one of today's jobs should have run by now and didn't (the service was down).
-        Only an alert, and a check that fails is one too: it must not keep the service from starting."""
+        """At startup: alert if one of today's jobs, or an earlier session's, should have run by now and
+        didn't (the service was down)."""
+        self._checked(self._check_missed_today)
+        self._checked(self.check_missed_sessions)
+
+    def _checked(self, check: Callable[[], object]) -> None:
+        """Only an alert, and a check that fails is one too: it must not stop the service."""
         try:
-            self._check_missed_today()
+            check()
         except Exception as exc:
             log.exception("check for missed jobs failed")
             self.alerter.critical("check for missed jobs failed", f"{type(exc).__name__}: {exc}")
+
+    def beat(self) -> None:
+        """The heartbeat job. It also sees that a session is over, or was slept through."""
+        self.heartbeat()
+        self._checked(self.check_missed_sessions)
+
+    def _last_finished(self) -> date:
+        """The latest session whose decision and end of day can no longer start."""
+        today, now = self.today(), self.now().astimezone(self.tz).time()
+        over = self.is_session() and now >= max(LAST_START["decide"], LAST_START["eod"])
+        return today if over else self.calendar.previous_session(today)
+
+    def check_missed_sessions(self) -> None:
+        """One alert for the finished sessions since the last check that lack a decision or an end of day.
+
+        Each session is judged once and noted in a file, also if nothing was missed: a sleeve that was halted
+        then and resumed later missed nothing. Without a file only the last session is looked at."""
+        last = self._last_finished()
+        if self._sessions_checked == last:
+            return
+        self._sessions_checked = last  # first, so that a failing check is alerted once, not at every beat
+        done = self._saved_session(self._checked_file())
+        sessions = [last] if done is None else [d for d in self.calendar.sessions(done, last) if d > done]
+        undecided: dict[date, list[str]] = {d: names for d in sessions if (names := self._undecided(d))}
+        no_eod: dict[date, list[str]] = {
+            d: names
+            for d in sessions
+            if (names := [s.cfg.name for s in self.sleeves if s.cfg.start <= d]) and not self._eod_done(d)
+        }
+        if missed := sorted({*undecided, *no_eod}):
+            title = "missed session" + ("s" if len(missed) > 1 else "")
+            text = self._missed_text(undecided, no_eod, last)
+            self.alerter.critical(f"{title}: {', '.join(map(str, missed))}", text)
+        self._save_session(self._checked_file(), last)
+
+    def _missed_text(
+        self, undecided: dict[date, list[str]], no_eod: dict[date, list[str]], last: date
+    ) -> str:
+        def names(by_day: dict[date, list[str]]) -> str:
+            return ", ".join(dict.fromkeys(n for found in by_day.values() for n in found))
+
+        parts = []
+        if undecided:
+            today, now = self.today(), self.now().astimezone(self.tz).time()
+            due = self.paper.decision_time
+            evening = today if self.is_session() and now < due else self.calendar.next_session(today)
+            parts.append(
+                f"No decision: {names(undecided)}. Nothing to do: the job of {evening} {due:%H:%M} makes it "
+                "up, and its orders go out at the open after that."
+            )
+        if no_eod:
+            text = "Its summary stays missing; the next evening's job doesn't make it up."
+            open_ = self.calendar.open_close(self.calendar.next_session(last))[0]
+            if last in no_eod and self.now() < open_:
+                until = f"{open_.tz_convert(self.tz):%Y-%m-%d %H:%M} ET"
+                text = (
+                    f"By hand, only before {until} (it records the account as it is then): `docker compose "
+                    f"run --rm cli paper eod --date {last}`."
+                )
+            parts.append(f"No end of day: {names(no_eod)}. {text}")
+        for s in self.intraday_sleeves():
+            if held := sorted(symbol for symbol, day in s.opened_sessions().items() if day <= last):
+                parts.append(
+                    f"Held over the close: {s.cfg.name} ({', '.join(held)}). The sleeve sells it as soon as "
+                    "the market is open, unless it is halted or stopped."
+                )
+        return "\n".join(parts)
 
     def _check_missed_today(self) -> None:
         if not self.is_session():
@@ -304,6 +396,8 @@ class PaperService:
             self.alerter.critical(
                 f"no fill check for {session}", f"{', '.join(names)}. {MISSED['fill_check']}"
             )
+        if session == self._last_finished():
+            return  # too late to do anything today: `check_missed_sessions` tells it
         if now >= self.paper.decision_time and (names := self._undecided(session)):
             self.alerter.critical(
                 f"no decision for {session}",
@@ -317,9 +411,10 @@ class PaperService:
             )
 
     def missed_matters(self, job: str, due: datetime) -> bool:
-        """Is a missed run worth an alert? The heartbeat has the health check, and on a day without a session
-        (or, for the polls, outside its hours) the jobs do nothing anyway."""
-        if job == "heartbeat":
+        """Is a missed run worth an alert? The heartbeat has the health check, a decision or end of day is
+        missed only once it can't start any more (`check_missed_sessions` tells it), and on a day without a
+        session (or, for the polls, outside its hours) the jobs do nothing anyway."""
+        if job in ("heartbeat", "decide", "eod"):
             return False
         if job in ("digest", "backup_check"):
             return True
@@ -627,12 +722,7 @@ class PaperService:
         path = self._eod_file()
         if path.exists() and self._eod_done(session):
             return
-        path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(
-            json.dumps({"session": session.isoformat(), "at": self.now().isoformat()}), encoding="utf-8"
-        )
-        tmp.replace(path)
+        self._save_session(path, session)
 
     def _compare_costs(self, session: date) -> str:
         """Monthly (§3.3): what the paper fills cost against the model. It changes no cost; an alert if they
@@ -786,7 +876,7 @@ def build_scheduler(service: PaperService) -> ServiceScheduler:
         ("review", service.review, cron(review.run_at)),
         ("digest", service.digest, digest),
         ("intraday", service.intraday, CronTrigger(second=p.poll_second, timezone=tz)),
-        ("heartbeat", service.heartbeat, IntervalTrigger(seconds=30, timezone=tz)),
+        ("heartbeat", service.beat, IntervalTrigger(seconds=30, timezone=tz)),
     ]
     if service.backups:
         check = service.system.backup.check_time

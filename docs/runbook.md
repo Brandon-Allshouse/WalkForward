@@ -113,21 +113,32 @@ Closing positions: `docker compose run --rm cli paper flatten <sleeve>`. If it s
 | `kill switch` | A STOP file is there. The alert names exits of `flatten` that keep working and those that were cancelled too | Nothing, if you did it. `paper resume --all` removes the one for all sleeves, `paper resume <sleeve>` the one of a sleeve |
 | `broker error`, `broker unavailable at startup`, `cancel failed` | Alpaca or the internet is down | Look at Alpaca's status page. The sleeve tries again by itself. After `cancel failed`, cancel the orders on the website |
 | `cost table broken` | An approved `data/costs/calibrated.yaml` has a mistake, which the alert names. The runner opens no positions, but exits, `paper halt` and `paper flatten` work. Entries that Alpaca has already accepted stay working. An entry that got no answer isn't sent again (a `held_order` warning, no halt). Sleeves that rotate sell without buying and drift into cash. No challenger is judged or promoted, but the champion can still be demoted. The retrainer trains nothing | Correct the file or move it out of `data/costs/`, then `docker compose restart runner retrainer`. If you need to close positions, do that first: it doesn't need the file. To cancel accepted entries: `paper halt`. It cancels every open order, protective stops too, and no exits are sent until `paper resume --all` |
-| `no bars for <date>`, `no decision for <date>`, `paper job decide missed` | No orders were decided for the next open | The same day between 16:30 and 20:00: `docker compose run --rm cli paper decide`. Later: nothing. The next evening's job decides the missed day first, so its orders can go out one session late |
+| `no bars for <date>`, `no decision for <date>` | No orders were decided for the next open | The same day between 16:30 and 20:00: `docker compose run --rm cli paper decide`. Later: nothing. The next evening's job decides the missed day first, so its orders can go out one session late |
+| `missed session: <dates>` | On those days a decision or an end of day never ran: the computer was off, asleep or busy, or the bars never came. Sent once per session, from 20:00 or when the computer is back | Decision: nothing, the evening named in the alert makes it up. End of day: only if the alert gives the command, and only before the time in it (the next open, for example `before 2026-12-24 09:30 ET`). Later it would record that day's account under the old date: leave it missing |
 | `orders not sent for <date>`, `paper job submit missed` | This morning's orders did not go out | Nothing today: don't send them by hand |
 | `no fill check for <date>`, `paper job fill_check missed` | Unfilled orders were not cancelled and may still fill | Cancel open orders of the daily sleeves on Alpaca's website |
-| `not flat after the close` | An intraday sleeve still holds shares | `paper flatten <sleeve>` once the market is open |
+| `not flat after the close` | An intraday sleeve still holds shares, for example because the computer slept over the close. They have no stop until the next open | Nothing: the sleeve sells them itself from the next open on. If it is halted or stopped, or the runner is down: `paper flatten <sleeve>` once the market is open |
+| `positions held over a close` | The market is open again and the sleeve is selling them, with a new price every minute. Until they are gone it buys nothing | Nothing. If they are still there after ten minutes, see "A position can't be sold" below. If `<sleeve> halted`: daily loss limit comes as well (a large gap at the open can do that), the sleeve sent one exit and doesn't price it anew: run `paper flatten <sleeve>`, again if it doesn't fill |
 | `paper job intraday missed` | The intraday sleeves skipped at least one poll | Nothing; the next one follows within a minute. If it repeats: `docker compose restart runner` |
 | `paper job warm_up missed` | The history wasn't loaded before the open | Nothing: it loads at the first poll, which blocks the other jobs for some minutes |
 | `paper job review missed` | The daily review is missing | `docker compose run --rm cli review daily --date <date>` |
 | `paper job digest missed` | The research agent's weekly digest is missing | `docker compose run --rm cli review weekly` |
 | `paper job backup_check missed` | The age of the backup wasn't checked | `docker compose run --rm cli backup list` |
 | `Daily review <date>` | The review found something serious | Read the text of the alert and the report in `reports/review/`; ask Claude if it isn't clear |
-| `no end of day for <date>`, `paper job eod missed` | The daily summary is missing | `docker compose run --rm cli paper eod --date <date>` |
+| `no end of day for <date>` | The daily summary is missing | Before the next open: `docker compose run --rm cli paper eod --date <date>`. Later it would record that day's account under the old date: leave it missing |
 | `paper job ... stalled` | A job hangs and blocks the others | `docker compose restart runner`, then look for new alerts |
 | `paper job ... failed`, `startup failed`, `check for missed jobs failed` | A program error | Ask Claude with the text of the alert. During market hours: `paper halt` first if orders are involved |
 | `Daily review <date>` with "the retrainer has shown no progress" | One of its jobs hangs, or it is down: no refresh, snapshot, merge or backup | `docker compose logs --tail 20 retrainer` names the last finished job. Then `docker compose --profile services restart retrainer`; a missed job runs at its next time (the merge at once). A retrainer stopped on purpose is reported at each daily review until it runs again |
 | `no recent backup`, `backups are set up wrongly`, `retrainer job backup failed` or `missed` | No good backup was made lately | See the next section |
+
+### A position can't be sold
+
+An intraday sleeve holds a stock over a close and can't sell it, for example because its trading is halted (alerts `order vetoed (not_tradable)` and, critical, `not everything could be closed`). The sleeve tries again every minute and buys nothing until it is gone. The other sleeves go on as usual.
+
+1. **Look at the stock on Alpaca's website.** Trading halted: wait. The sleeve sells it at its first poll after trading resumes. Nothing else is needed, even if that takes days.
+2. **It trades, but the sleeve doesn't sell:** read the newest alerts of the sleeve, then `docker compose run --rm cli paper flatten <sleeve>`.
+3. **Close it on Alpaca's website only if that fails too.** Run `docker compose run --rm cli paper halt --sleeve <sleeve>` first, wait until its open orders are cancelled, then sell. Our order book doesn't know that sale, so the sleeve halts with "reconciliation mismatch".
+4. **After that, don't `resume`:** it would halt again at its next check, since no command enters a sale made on the website. Write down the time, shares and price, and ask Claude to correct the order book. Until then only this sleeve stands still.
 
 ### No recent backup, or a backup failed
 
