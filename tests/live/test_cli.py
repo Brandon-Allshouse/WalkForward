@@ -83,7 +83,9 @@ def test_status_halt_resume(env) -> None:  # type: ignore[no-untyped-def]
     svc = cli._service(system, KEYS)
     svc.sleeves[0].startup()
     write_heartbeat(system.paper.logs_dir / "heartbeat" / "runner.json", clock.now - timedelta(seconds=12))
-    assert runner.invoke(app, ["paper", "halt"]).exit_code == 0
+    halted = runner.invoke(app, ["paper", "halt"])
+    assert halted.exit_code == 0
+    assert "run `paper halt` again" in halted.output
     assert runner.invoke(app, ["paper", "halt", "--sleeve", "bh"]).exit_code == 0
     assert runner.invoke(app, ["paper", "halt", "--sleeve", "nope"]).exit_code == 1
     svc.sleeves[0].halt("test halt")

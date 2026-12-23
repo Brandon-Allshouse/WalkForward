@@ -218,6 +218,10 @@ def halt(sleeve: SleeveOpt = None) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(f"halted by hand at {_now().isoformat()}\n", encoding="utf-8")
     typer.echo(f"kill switch on: {path}")
+    typer.echo(
+        "working orders are cancelled at the runner's next check, except exits that `paper flatten` sent "
+        "in the last 30 seconds: run `paper halt` again later to cancel those too"
+    )
 
 
 @paper_app.command("resume")

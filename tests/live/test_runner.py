@@ -1063,6 +1063,21 @@ def test_removing_the_newer_of_two_stop_files_changes_nothing(daily) -> None:  #
     assert alerts(service).count("kill switch") == 1
 
 
+def test_a_second_halt_counts_after_a_file_time_in_the_future(daily) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, system = daily
+    service, person = two_runners(daily)
+    stop(system, clock.now + timedelta(hours=1))
+    assert not service.can_trade()
+    at(clock, broker, utc(SESSIONS[3], 10, 1))
+    assert person.flatten("by hand") == 2
+    at(clock, broker, utc(SESSIONS[3], 10, 3))
+    assert not service.can_trade()  # the same file: nothing new
+    assert working(broker) == {"AAA", "CCC"}
+    stop(system, clock.now)
+    assert not service.can_trade()
+    assert working(broker) == set()
+
+
 @pytest.mark.parametrize(("ahead", "kept"), [(20, True), (40, False)])
 def test_the_clocks_of_the_file_and_the_container_may_differ(daily, ahead: int, kept: bool) -> None:  # type: ignore[no-untyped-def]
     """The file seems some seconds newer than the exits: they are kept, the lesser harm."""
@@ -1216,6 +1231,18 @@ def test_daily_loss_limit_flattens_and_halts(daily) -> None:  # type: ignore[no-
     sells = [o for o in runner.oms.orders(open_only=True) if o.side is Side.SELL]
     assert {o.symbol for o in sells} == {"AAA", "CCC"}
     assert all(o.reason == "strategy" for o in sells)
+
+
+def test_the_loss_limit_sends_nothing_under_the_kill_switch(daily) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, system = daily
+    service, _ = two_runners(daily)
+    broker.last_equity = 200_000
+    stop(system, clock.now)
+    service.check_fills()
+    assert working(broker) == set()
+    (system.paper.state_dir / "STOP").unlink()
+    service.check_fills()
+    assert working(broker) == {"AAA", "CCC"}
 
 
 def test_holding_limit_forces_exit(daily, xs_run: RunConfig) -> None:  # type: ignore[no-untyped-def]

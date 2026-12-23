@@ -362,7 +362,9 @@ class SleeveRunner:
         stop = self.stop_file()
         if stop is not None:
             at = self._stopped_at()
-            if self._stop_noted is None or at > self._stop_noted:  # new, or `paper halt` once more
+            noted = self._stop_noted
+            # New, or `paper halt` once more; after a file time in the future any other time is a new one
+            if noted is None or at > noted or (at != noted and noted > self.now()):
                 self._stop_noted = at
                 since = at - STOP_CLOCK_SLACK
 
@@ -747,7 +749,10 @@ class SleeveRunner:
                     self.oms.cancel(order.client_order_id)  # the order log records the cancel
             self.oms.sync()
         self.reconcile(self.now())
-        self._check_loss()
+        if (
+            self.stop_file() is None
+        ):  # the kill switch sends nothing, also not for the loss limit (as in `cycle`)
+            self._check_loss()
 
     # ---------------------------------------------------------------- intraday sleeves
     def _flatten_time(self, session: date) -> pd.Timestamp:
