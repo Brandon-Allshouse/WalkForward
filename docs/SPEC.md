@@ -678,7 +678,7 @@ htmlcov/
 - **Determinism:** same inputs and seed give identical results.
 
 ### Tooling and CI
-- **Stack:** Python 3.12 (CI also runs 3.11), `uv`, pandas, numpy, pyarrow, scikit-learn, lightgbm, shap, alpaca-py, pandas_market_calendars, pydantic, typer (CLI), APScheduler, plotly, streamlit, python-dotenv, httpx; dev: pytest, pytest-cov, hypothesis, ruff, mypy, pandas-stubs, pre-commit. Ask before adding anything else substantial.
+- **Stack:** Python 3.12 (CI also runs 3.11), `uv`, pandas, numpy, pyarrow, scikit-learn, lightgbm, shap, alpaca-py, pandas_market_calendars, pydantic, typer (CLI), APScheduler, plotly, streamlit, python-dotenv, httpx, cryptography (backup); dev: pytest, pytest-cov, hypothesis, ruff, mypy, pandas-stubs, pre-commit. Ask before adding anything else substantial.
 - `mypy --strict` on our code, with `pandas-stubs`; per-module overrides only for untyped third-party libraries, each with a comment saying why.
 - Seed everything (numpy, LightGBM with deterministic settings) for reproducible tests.
 - GitHub Actions on every push/PR: `ruff`, `mypy --strict`, `pytest` with the coverage threshold, protected-path check, Docker build. Python 3.11 and 3.12.
