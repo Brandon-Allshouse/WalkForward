@@ -24,4 +24,7 @@ The runs are worth their trials for the level instead: 0.99 is quoted at the top
 
 **Expected.** Both no: a Sharpe of 0.5 to 0.8 on the leaderboard's sessions against about 1.1 for SPY.
 
+**Added after the first 1x results, before the runs it describes** (so exploration, not part of the verdicts): on two of the three start dates 09:45 was ahead by 2.0 bps a day (t 2.46), more significant than expected. The table charges the open more, so part of that is the charge. Six more runs, `*_flat_*`, give both entries the same flat 4 bps a side.
+If the difference there has t below 2, the better entry rests on what the opening auction is assumed to cost.
+
 **Weaknesses known now.** Entries fill at the last IEX price, one exchange with a few percent of the volume. The table prices an average large stock; the worst losers are more volatile and dearer, so real costs are higher. The opening auction is charged like a quote just after the open, which is probably too harsh and favours 09:45. The new runs differ from the old one in list, prices, costs, parameters and start dates at once; how much each contributes is not measured.
