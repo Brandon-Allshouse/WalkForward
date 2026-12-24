@@ -387,6 +387,8 @@ A challenger **replaces the champion** only if its exact strategy config has a r
 - It beats the champion's paper account on net P&L and Sharpe over the same sessions, with block-bootstrap confidence ≥ 90%.
 - Its forward Sharpe is within the range its backtest predicted (otherwise its backtest was probably overfit, even if the forward results look good).
 
+*What passing means* (added 2026-12-24, no gate changes): passing the paper comparison means "not refuted", not "proven"; the proof comes from the main test (§7.2). A challenger exactly as good as the champion passes the one-year profit comparison in about 10% of cases, one with a true Sharpe of 2.0 in about 55% (calculated, not simulated; assumes a champion with a true Sharpe of 0.59, equal volatility, a correlation of 0.5 and normal returns, and leaves out the other conditions).
+
 The champion is **demoted** (to the previous champion, or to cash) if forward results fall below the 5th percentile of its backtest bootstrap distribution, or if drawdown exceeds a configured limit.
 
 Every promotion and demotion is logged, journaled and alerted.
