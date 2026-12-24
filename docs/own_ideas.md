@@ -6,7 +6,7 @@
 
 - **What the night found:** no idea is ready for a test, and a flaw turned up in the plan of our SPAC study (repaired the same day, before any price). None of the ideas is likely to beat SPY; most died on costs or on too few cases.
 - **Every style was searched:** holding 5 to 7 days, trading within the day, very aggressive trades within the day, options, holding for three weeks to twelve months, the calm core (through combinations, then on long history), and gains only a small account can take.
-- **The later searches changed nothing** ([below](#later-the-same-night)): holds of months have about 1 to 2% at best, the calm core about 2%. A look at how the market reacts to company filings was stopped by its own rule before any return. Searches that started from the data we hold, and from new rules and products, found nothing above 1 to 2%.
+- **The later searches changed nothing** ([below](#later-the-same-night)): holds of months have about 1 to 2% at best, the calm core about 2%. A look at how the market reacts to company filings was stopped by its own rule before any return. Searches that started from the data we hold, and from new rules and products, found nothing above 1 to 2%. [Known end values against Treasury bills](#known-end-values-against-treasury-bills) reach about 15% at best by their finder, for about $85 a year on $10,000.
 - **Read every finder's chance as two to three times too high.** Our record says so: of 70 finished ideas none became a proven strategy. (Two passed their own test, but neither is confirmed.) That suggests about 1.4% for the next idea, not 3 to 8%. The factor is a judgement.
 - **A skeptic reviewed the six ideas that looked best and cut all six.** All of them are dropped now. A second round, later the same day, looked at the ten trading ideas that were left: nine are dropped, one waits (a third of the money for the market, until a quiet rule has passed). None deserved a first check, and no idea that got a second reader kept its chance.
 - **The last of the first six, a preferred share behind its siblings, is dropped too.** Its trading costs passed two checks, but it probably has too few cases, and the gain would be about $80 a year on $10,000. Dropping it was a judgement: the 800 cases it needs are just inside the estimated range. Its chance fell from 8% to under 1%.
@@ -232,6 +232,7 @@ Since 2026-12-24 the owner allows research on longer holds, *in addition* to all
 **None deserves a test; the best have about 1 to 2%** (the bar was 5%). Longer holds do remove most of the cost. They uncover a bigger problem:
 
 - **Mid and small companies trailed SPY by about 4 points a year** since 2013, by a public comparison of funds that runs past our research cutoff, so the single figures are left out here. It helped to reject ideas and chose none. A basket of such companies starts with that handicap.
+- **How such a rule would be tested, and when a study is worth running,** is written [in one place](known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown).
 - **Ten years stay ten years.** The six rules below need about 6 to 21% a year more than similar shares for an even chance to be shown better than SPY (simulated). We expect 0 to 5%.
 - **"Somebody is preparing a sale" can't be strong enough.** About 5% of listed companies are bought each year, at 36% above the old price ([paper](https://aeaweb.org/conference/2018/preliminary/paper/BKfBZ8RB), extract). A sign that doubles the odds adds only about 2 points a year.
 
@@ -386,6 +387,25 @@ The dollars show the hoped-for case. What the finder really expects is about zer
 - **Yes/no options** pay $100 or nothing. Buy the side priced at $90 to $96 if it is cheaper than the same bet from ordinary options. Up to 250 cases a year, a fee of $0.04 to $0.30 a side plus an unknown spread, hoped for $0.50 a contract.
 - **Also looked at and dropped, among others:** faster entry of huge new listings into the Nasdaq-100, the second yearly Russell rebuild, trading at night on the exchanges since December 2026, more option expiries and longer option hours, private credit funds that cap withdrawals, private funds that list, closing leveraged funds, the end of the $25,000 rule for day trading, and shorter takeover offers. Most have too few cases, are one-off events, or trade at wide spreads. The day-trading rule and the shorter offers bring no new gain, and for the closing funds past values are missing.
 - **Limits:** most sources were seen as extracts only. Gains, noise and most numbers of cases are guesses. Some articles showed prices after our research cutoff; no idea was picked because of them. No skeptic reviewed these ideas; a technical review found the point about 2037.
+
+### Known end values against Treasury bills
+
+The question: which securities with a contractual end value could be shown to beat Treasury bills? **None reaches an even chance on a gain that a source supports, so no study.** Reading, arithmetic and a count of names in delisting notices; no price was looked at and no return computed; only published fund returns were used. *Not reviewed by the skeptic.*
+
+| Idea | Who pays | Cases | Needed / expected after costs and market risk | Chance (finder) | State |
+|---|---|---|---|---|---|
+| **Bond funds that will pay out** (closed-end, end date or liquidation) | Income holders who leave once the payout stops | About 48 on 40 days since 2016, judged by name | 1.1% / 0.5 to 1.0% an event (both rest on guesses) | about 15% (6 to 38%) | Not now, see below |
+| **Cash mergers after signing** | Holders who won't carry the risk of a break | 45 a year bought, 15 at a time (assumed) | 2.6% (noise assumed) / 0 to 1.9% a year | about 6% | No. [Closed before](ideas_backlog.md); longer holds don't rescue it |
+| **Listed notes near maturity** | Private holders, thin trading | 5 of 56 on one list mature in 2027 or 2028, three from one company | 3.5% / 0 to 1.0% a year (noise a guess) | under 3% | No: mostly pay for the risk of default |
+| **Called preferred shares and notes** | Nobody is forced | About 60 a year | 8 / 0 to 5 bps a trade | 3% | No, known before |
+| **Exchange-traded funds that are closing** | Holders who sell before the cash comes | Many, not counted | 0.4% / about 0 to 0.1% a year (guess) | about 1% | No |
+| **Fund tenders, rights, mergers with a choice; share-for-share mergers** | - | - | - | none | No: $100 a case, or needs shorting |
+
+- **Bond funds, the nearest.** The only outside figure is old: 3.8% before costs from the announcement to the end, all kinds of funds, data before 2008 ([paper](https://interim.business.utsa.edu/wps/fin/0049FIN-092-2008.pdf), summary; the site didn't answer). Today's discounts and the noise (2.5% an event) are guesses. If it works: about $8 a year on $1,000, $85 on $10,000. *Rare loss:* holders vote no and the discount returns (5 to 8%), or the bonds fall first (20% and more in March 2020).
+  - *First step, without a price:* read the final notices of the 48. **Stop if** fewer than 35 separate payout dates are left, the median printed discount is below 1.5%, or fewer than 10 funds printed one. The finder expects a stop.
+  - **Decided 2026-12-24: not done now,** because even a success is worth little money.
+- **Cash mergers.** Funds that do this kept about 0.6 to 1.8% a year above bills after fees over ten years (summaries), and part of that is market risk. One break costs about 1.6% of an account with 15 places.
+- The [SPAC trust study](research_journal/2026-12-23-spac-trust-value.md) stays the only one planned; it isn't judged here.
 
 ### What this part taught us
 
