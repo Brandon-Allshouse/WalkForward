@@ -2203,7 +2203,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 
 - **Merged with PR #73:** [own ideas](own_ideas.md), every idea of our own from the night's searches with the reasons for the rejected ones.
 - **With this change,** documents only: the later searches on that page (holds of months, the calm core on long history, reactions to filings), a new page on [twelve known approaches](known_approaches.md), and the cost map in the [backlog](ideas_backlog.md). Nothing was backtested or registered, no cost, limit or verdict changed, and there is nothing to deploy.
-- **Two more ideas dropped on 2026-12-24, before any backtest:** the preferred share behind its siblings (by judgement: costs passed, probably too few cases) and the wild earnings season (late reporters moved more after wild early ones, 10.7%, but less than the 13% we estimate the options need; no option price was looked at). Details in [own ideas](own_ideas.md). Documents only.
+- **Two more ideas dropped on 2026-12-24, before any backtest:** the preferred share behind its siblings (by judgement: costs passed, probably too few cases) and the wild earnings season (late reporters moved more after wild early ones, 10.7%, but less than the 13% we estimate the options need; no option price was looked at). A skeptic then dropped nine of the ten trading ideas left, by reading and arithmetic. Details in [own ideas](own_ideas.md). Documents only.
 
 ## Longer holds: what is allowed and what is missing (2026-12-24)
 
