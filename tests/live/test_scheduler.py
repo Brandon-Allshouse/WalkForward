@@ -23,6 +23,7 @@ from walkforward.config import (
     ModelShadowConfig,
     PaperConfig,
     PromotionConfig,
+    RunConfig,
     ShadowConfig,
     SleeveConfig,
     SystemConfig,
@@ -30,13 +31,13 @@ from walkforward.config import (
 from walkforward.costs.calibration import CostFit
 from walkforward.data.bars import Feed
 from walkforward.engine.orders import Side
-from walkforward.live import scheduler
-from walkforward.live.brokers.base import BrokerUnavailableError, OrderState
+from walkforward.live import fits, scheduler
+from walkforward.live.brokers.base import BrokerUnavailableError, LiveOrderKind, LiveTif, OrderState
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
 from walkforward.live.champion import Review
 from walkforward.live.guards import ModeGuardError
 from walkforward.live.jobs import ServiceScheduler
-from walkforward.live.oms import FillRecord
+from walkforward.live.oms import FillRecord, OrderIntent
 from walkforward.live.promotion import SWING, ChampionState, Track, Verdict
 from walkforward.live.runner import EQUITY_START_KEY, LAST_TICK_KEY, WAITING_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler, guarded
@@ -551,6 +552,90 @@ def test_promotion_swaps_the_champion_and_demotion_falls_back(svc, monkeypatch, 
     assert service.sleeves[0].run.strategy == "cash"
 
 
+def test_a_demotion_records_the_pinned_run_of_the_next_champion(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg = service.paper.promotion
+    service.startup()
+    at(clock, broker, utc(date(2016, 6, 29), 16, 30))
+    demote = Review(Verdict("bh", False, ["drawdown -20% beyond -15%"], {}, champion=True))
+    monkeypatch.setattr(service.desk, "review", lambda champion, judge: demote)
+    none = pd.Series(dtype=float)
+    monkeypatch.setattr(service.desk, "demotion_reference", lambda run: (f"pinned-{run.name}", none, ""))
+    service._promotion(date(2016, 6, 30))
+    assert service.desk.registry.champion() == f"pinned-{service.sleeves[0].run.name}"
+
+
+DEMOTED = Review(Verdict("bh", False, ["drawdown -20% beyond -15%"], {}, champion=True))
+
+
+def test_a_demotion_goes_to_cash_if_the_previous_one_does_not_fit(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg = service.paper.promotion
+    service.startup()
+    at(clock, broker, utc(date(2016, 6, 29), 16, 30))
+    before = [{"name": "older", "strategy_config": (tmp_path / "gone.yaml").as_posix()}]
+    ChampionState("bh", tmp_path / "bh.yaml", date(2016, 6, 1), before).save(service.desk.cfg.state_file)
+    monkeypatch.setattr(service.desk, "review", lambda champion, judge: DEMOTED)
+    out = service._promotion(date(2016, 6, 30))
+    assert "older can't take over" in out
+    assert "DEMOTED bh -> cash" in out
+    assert service.sleeves[0].run.strategy == "cash"
+    state = ChampionState.load(service.desk.cfg.state_file)
+    assert state is not None
+    assert (state.name, state.previous) == ("cash", [])
+
+
+def test_a_demotion_without_even_cash_halts_the_sleeve(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg = service.paper.promotion
+    service.startup()
+    at(clock, broker, utc(date(2016, 6, 29), 16, 30))
+    service.paper.promotion.cash_config.unlink()
+    monkeypatch.setattr(service.desk, "review", lambda champion, judge: DEMOTED)
+    out = service._promotion(date(2016, 6, 30))
+    assert "HALTED instead of demoted" in out
+    assert "demoted, but cash can't take over" in str(service.sleeves[0].halted())
+    assert not service.desk.cfg.state_file.exists()
+    assert service.desk.registry.champion() is None
+
+
+def test_a_demotion_that_did_not_work_is_not_recorded(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg = service.paper.promotion
+    service.startup()
+    monkeypatch.setattr(service.desk, "review", lambda champion, judge: DEMOTED)
+
+    def recorded() -> int:
+        return len(service.desk.registry._rows("SELECT id FROM promotions", ()))
+
+    with monkeypatch.context() as m:
+        m.setattr(service, "_change_champion", lambda runner, state, why: False)
+        out = service._promotion(date(2016, 6, 30))
+    assert "NOT demoted (see the alert): bh" in out
+    assert service.desk.registry.champion() is None
+    assert recorded() == 0
+    assert "DEMOTED bh -> cash" in service._promotion(date(2016, 7, 1))  # the next evening
+    assert recorded() == 1
+
+
+def test_a_champion_that_does_not_fit_changes_nothing(svc, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.startup()
+    old = service.sleeves[0]
+    state = ChampionState("gone", tmp_path / "gone.yaml", date(2016, 6, 29))
+    assert not service._change_champion(old, state, "promoted gone")
+    assert service.sleeves == [old]
+    assert old.startup()  # still in use
+    assert not service.paper.promotion.state_file.exists()
+    assert "[critical]" in alerts(service).lower() or '"critical"' in alerts(service)
+    assert "champion not changed" in alerts(service)
+
+
 def test_a_broken_cost_table_stops_promotions_but_not_a_demotion(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
     service, clock, broker = svc
     service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
@@ -591,6 +676,186 @@ def test_service_starts_with_the_saved_champion(tmp_path: Path) -> None:
         system, KEYS, ctx, alerter, broker_factory=lambda k, s: SimLiveBroker(), environ={}, root=tmp_path
     )
     assert service.sleeves[0].run.name == "bh2"
+
+
+@pytest.fixture
+def unfit(tmp_path: Path):  # type: ignore[no-untyped-def]
+    """Two sleeves; `start(broker)` starts the service while the saved champion's config is missing."""
+    system = system_with(tmp_path)
+    [first] = system.paper.sleeves
+    second = first.model_copy(update={"name": "other", "keys": "ALPACA_INTRADAY"})
+    paper = system.paper.model_copy(update={"promotion": promoting(tmp_path), "sleeves": [first, second]})
+    system = system.model_copy(update={"paper": paper})
+    clock = Clock(utc(date(2016, 6, 29), 9, 0))
+    ctx = make_context(tmp_path / "data", MockApi(), now=clock)
+    names = [f"{k}_{n}" for k in ("alpaca", "alpaca_intraday") for n in ("api_key", "secret_key")]
+
+    def start(broker: SimLiveBroker | None = None, system: SystemConfig = system) -> PaperService:
+        accounts = {"alpaca": broker or SimLiveBroker(now=clock.now)}
+        alerter = Alerter(FileSink(tmp_path / "logs" / "alerts.log"), dedupe_minutes=0, now=clock)
+        return PaperService(
+            system, Secrets.model_validate({n: n.rsplit("_", 2)[0] for n in names}), ctx, alerter, now=clock,
+            environ={}, root=tmp_path,
+            broker_factory=lambda k, s: accounts.get(k) or SimLiveBroker(now=clock.now),
+        )  # fmt: skip
+
+    ChampionState("gone", tmp_path / "gone.yaml", date(2016, 6, 1)).save(paper.promotion.state_file)
+    yield start, system, clock
+    ctx.close()
+
+
+def test_an_unfit_saved_champion_halts_only_its_own_sleeve(unfit, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    start, system, clock = unfit
+    saved = system.paper.promotion.state_file.read_bytes()
+    broker = SimLiveBroker(now=clock.now)
+    service = start(broker)
+    bh, other = service.sleeves
+    service.startup()
+    assert "the saved champion can't run in it" in str(bh.halted())
+    assert not other.halted()
+    assert "bh: the saved champion can't run in this sleeve" in alerts(service)
+    beat = json.loads((tmp_path / "logs" / "heartbeat" / "runner.json").read_text(encoding="utf-8"))
+    assert beat["sleeves"] == {"bh": "halted", "other": "ready"}
+
+    bh.resume()  # by hand, before the correction: cash would sell everything this evening
+    at(clock, broker, utc(date(2016, 6, 29), 16, 20))
+    service.decide()
+    assert bh.halted()
+    assert bh.oms.get_value(LAST_TICK_KEY) is None
+    assert other.oms.get_value(LAST_TICK_KEY) is not None
+    at(clock, broker, utc(date(2016, 6, 29), 16, 30))
+    out = service.end_of_day()
+    assert "not compared with a replay: the saved champion can't run" in out
+    assert "promotion: nobody is judged, the saved champion can't run" in out
+    # cash only stands in: it is neither saved nor recorded as the champion
+    assert system.paper.promotion.state_file.read_bytes() == saved
+    assert service.desk.registry.champion() is None
+    assert not (system.paper.state_dir / "journal.md").exists()
+    service.close()
+
+    write_config(tmp_path, "gone")  # corrected: the saved champion is back, halted until `paper resume`
+    service = start(broker)
+    service.startup()
+    [bh, _] = service.sleeves
+    assert (service.unfit, bh.run.name, bool(bh.halted())) == ({}, "gone", True)
+    bh.resume()
+    at(clock, broker, utc(date(2016, 6, 30), 9, 0))
+    service.submit()
+    assert bh.ready
+    service.close()
+
+
+def test_an_unfit_sleeve_is_still_looked_after(unfit) -> None:  # type: ignore[no-untyped-def]
+    """An open purchase is cancelled, the loss limit still sells, and `flatten` works."""
+    start, _, clock = unfit
+    broker = SimLiveBroker(now=clock.now)
+    service = start(broker)
+    [bh, _] = service.sleeves
+
+    def buy(symbol: str) -> None:
+        now = clock.now
+        bh.oms.submit(
+            OrderIntent(now.date(), now, symbol, Side.BUY, 5, LiveOrderKind.LIMIT, LiveTif.DAY, 200.0, 201.0)
+        )
+
+    at(clock, broker, utc(date(2016, 6, 29), 9, 31))
+    buy("SPY")
+    broker.process({"SPY": 200.0})  # held; the next one is still open at the start
+    buy("QQQ")
+    assert [o.symbol for o in broker.open_orders()] == ["QQQ"]
+    service.startup()
+    assert broker.open_orders() == []
+    broker.last_equity = 1e9
+    for minute in (0, 15, 16):
+        at(clock, broker, utc(date(2016, 6, 29), 14, minute))
+        service.intraday()
+    [exit_] = broker.open_orders()
+    assert (exit_.symbol, exit_.side) == ("SPY", Side.SELL)
+    assert "can't run" in str(bh.halted())
+    service.close()
+
+
+def test_the_fill_check_leaves_an_unfit_sleeves_exits_alone(unfit) -> None:  # type: ignore[no-untyped-def]
+    """Cash makes the sleeve a daily one, whose day orders end at 09:45: also an intraday champion's stop."""
+    start, system, clock = unfit
+    sleeves = [
+        s.model_copy(update={"order_type": LiveOrderType.MARKETABLE_LIMIT}) for s in system.paper.sleeves
+    ]
+    paper = system.paper.model_copy(update={"sleeves": sleeves})
+    broker = SimLiveBroker(now=clock.now)
+    service = start(broker, system.model_copy(update={"paper": paper}))
+    [bh, _] = service.sleeves
+
+    def send(side: Side, limit: float) -> None:
+        now = clock.now
+        bh.oms.submit(
+            OrderIntent(now.date(), now, "SPY", side, 5, LiveOrderKind.LIMIT, LiveTif.DAY, 200.0, limit)
+        )
+
+    at(clock, broker, utc(date(2016, 6, 29), 9, 31))
+    send(Side.BUY, 201.0)
+    broker.process({"SPY": 200.0})
+    send(Side.SELL, 250.0)
+    service.startup()
+    assert "aren't closed before the close" in alerts(service)
+    at(clock, broker, utc(date(2016, 6, 29), 9, 45))
+    service.fill_check()
+    assert [o.side for o in broker.open_orders()] == [Side.SELL]
+    service.unfit = {}
+    service.fill_check()  # as for any daily sleeve
+    assert broker.open_orders() == []
+    service.close()
+
+
+def test_without_even_cash_the_unfit_sleeve_is_left_out(unfit, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    start, system, _ = unfit
+    system.paper.promotion.cash_config.unlink()
+    service = start()
+    service.startup()
+    assert [s.cfg.name for s in service.sleeves] == ["other"]
+    assert "bh: NOT started" in alerts(service)
+    assert "Alpaca's website" in alerts(service)
+    beat = json.loads((tmp_path / "logs" / "heartbeat" / "runner.json").read_text(encoding="utf-8"))
+    assert beat["sleeves"] == {"other": "ready", "bh": "not started"}
+    assert "promotion: nobody is judged" in service._promotion(date(2016, 6, 29))
+    service.close()
+
+
+def test_a_disabled_sleeve_says_nothing_about_an_unfit_champion(unfit, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    start, system, _ = unfit
+    first, second = system.paper.sleeves
+    sleeves = [first.model_copy(update={"enabled": False}), second]
+    paper = system.paper.model_copy(update={"sleeves": sleeves})
+    service = start(system=system.model_copy(update={"paper": paper}))
+    service.startup()
+    assert (service.unfit, [c.name for c in service.shadow_only]) == ({}, ["bh"])
+    assert "can't run" not in alerts(service)
+    service.close()
+    system.paper.promotion.state_file.unlink()  # a sleeve's own config that can't be read stops the start
+    (tmp_path / "bh.yaml").unlink()
+    with pytest.raises(FileNotFoundError):
+        start()
+
+
+def test_a_file_unreadable_for_a_moment_sends_nobody_to_cash(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg = service.paper.promotion
+    service.startup()
+    before = [{"name": "older", "strategy_config": write_config(tmp_path, "older").as_posix()}]
+    ChampionState("bh", tmp_path / "bh.yaml", date(2016, 6, 1), before).save(service.desk.cfg.state_file)
+    monkeypatch.setattr(service.desk, "review", lambda champion, judge: DEMOTED)
+
+    def busy(path: Path) -> RunConfig:
+        raise PermissionError("in use")
+
+    with monkeypatch.context() as m:
+        m.setattr(fits, "load_run_config", busy)
+        with pytest.raises(PermissionError):
+            service._promotion(date(2016, 6, 30))
+    assert (service.sleeves[0].run.name, service.sleeves[0].halted()) == ("bh", None)
+    assert service.desk.registry.champion() is None
+    assert "DEMOTED bh -> older" in service._promotion(date(2016, 7, 1))  # the next evening
 
 
 def test_parity_refreshes_the_cache_first(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
@@ -1332,6 +1597,24 @@ def test_the_replay_counts_purchases_as_configured(svc, monkeypatch) -> None:  #
     )
     service._tracking(service.sleeves[0], date(2016, 6, 2))
     assert seen == [False, True]
+
+
+def test_challengers_can_buy_like_the_champion(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc
+    s = service.sleeves[0]
+    seen: list[object] = []
+
+    def recorded(*a, buys_like=None, **kw):  # type: ignore[no-untyped-def]
+        seen.append(buys_like)
+        return replay(*a, buys_like=buys_like, **kw)
+
+    monkeypatch.setattr(scheduler, "replay", recorded)
+    day = date(2016, 6, 2)
+    service._shadow("x", s.run, s.cfg.feed, day, day)  # off by default
+    service.desk.cfg = promoting(tmp_path, same_purchase_rule=True)
+    service._shadow("x", s.run, s.cfg.feed, day, day)
+    service._shadow("x", s.run, s.cfg.feed, day, day, s.cfg)  # a sleeve without keys is no challenger
+    assert seen == [None, s.cfg, None]
 
 
 def _decision(service: PaperService, day: str, kind: str = "decision") -> None:

@@ -10,18 +10,20 @@ Forward records:
 - model shadows: the forward simulation's daily returns and trade count (`models/<name>/`).
 Backtest references: the newest research backtest of the same config name in the registry (its
 `daily_equity.parquet`), for a challenger with a research pass the run that passed, or for a model version
-its walk-forward `daily_returns.csv` at 1x costs.
+its walk-forward `daily_returns.csv` at 1x costs. The champion's can be pinned to one run (`demotion_runs`).
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import math
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import date
 from functools import partial
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 
@@ -29,14 +31,17 @@ from walkforward.config import (
     ModelShadowConfig,
     RunConfig,
     ShadowConfig,
+    SleeveConfig,
     SystemConfig,
     config_hash,
     load_run_config,
 )
 from walkforward.data.bars import Timeframe
 from walkforward.labels.forward_returns import BLENDED_LABELS, INTRADAY_HORIZONS
+from walkforward.live.fits import misfit
 from walkforward.live.promotion import (
     INTRADAY,
+    MIN_REFERENCE_RETURNS,
     SWING,
     ChampionState,
     Track,
@@ -62,19 +67,45 @@ def horizon_of(run: RunConfig) -> str:
     return SWING if run.timeframe is Timeframe.DAY1 else INTRADAY
 
 
+def unfit_champion(sleeve: SleeveConfig, system: SystemConfig) -> tuple[str, bool] | None:
+    """Why `sleeve` can't run the saved champion, and whether `cash_config` can stand in for it. None if it
+    can, if none is saved, or if this isn't the champion's sleeve."""
+    cfg = system.paper.promotion
+    if sleeve.name != cfg.champion_sleeve or (state := ChampionState.load(cfg.state_file)) is None:
+        return None
+    why = misfit(sleeve, state.strategy_config, system)
+    if why is None:
+        return None
+    return f"{state.strategy_config.as_posix()}: {why}", misfit(sleeve, cfg.cash_config, system) is None
+
+
+def _unlike(stored: dict[str, Any], run: RunConfig) -> str | None:
+    """Why a stored run's config can't stand for `run`: another strategy, or not at 1x costs."""
+    theirs, costs = stored.get("run"), stored.get("costs")
+    if not isinstance(theirs, dict) or not isinstance(costs, dict) or "multiplier" not in costs:
+        return "its config can't be read"
+    ours = run.model_dump(mode="json")
+    for key in ("strategy", "params", "symbols", "timeframe", "feed"):
+        if theirs.get(key) != ours[key]:
+            return f"another {key} than {run.name}'s"
+    multiplier = float(costs["multiplier"])
+    return None if math.isclose(multiplier, 1.0) else f"made at {multiplier:g}x costs"
+
+
 @dataclass
 class Review:
     champion: Verdict
     challengers: list[Verdict] = field(default_factory=list)
     looks: list[tuple[Track, Verdict]] = field(default_factory=list)  # judged tonight; to be recorded
     winner: Track | None = None  # the best strategy challenger that passed its look tonight
+    note: str = ""  # about the champion's pinned backtest reference
 
     @property
     def demote(self) -> bool:
         return not self.champion.ok
 
     def lines(self) -> list[str]:
-        out = [f"champion {self.champion.line()}"]
+        out = [f"champion {self.champion.line()}", *([f"  {self.note}"] if self.note else [])]
         out += [f"  challenger {v.line()}" for v in self.challengers]
         return out
 
@@ -98,19 +129,67 @@ class ChampionDesk:
         state = self.state()
         return default if state is None else state.strategy_config
 
+    def champion_sleeve(self) -> SleeveConfig | None:
+        return next((s for s in self.paper.sleeves if s.name == self.cfg.champion_sleeve), None)
+
+    def rule_sleeve(self) -> SleeveConfig | None:
+        """The champion's sleeve if challengers are to buy by its rule (`same_purchase_rule`)."""
+        return self.champion_sleeve() if self.cfg.same_purchase_rule else None
+
     # ---------------------------------------------------------------- references
+    def _backtests(self) -> pd.DataFrame:
+        """The research backtests made by people, oldest first."""
+        runs = self.registry.runs()
+        if runs.empty:
+            return pd.DataFrame(columns=["run_id", "name", "created_at"])
+        mine = runs[(runs["kind"] == "backtest") & ~runs["holdout"].astype(bool)]
+        return mine[mine["author"] != "agent"].sort_values("created_at", kind="stable")
+
     def research_run(self, name: str) -> tuple[str, pd.Series]:
         """Newest research backtest of the config `name`: run ID and daily returns (empty if none). The
         research agent's runs don't count: this is what the champion's demotion is judged against."""
-        runs = self.registry.runs()
-        if runs.empty:
-            return "", pd.Series(dtype=float)
-        mine = runs[(runs["name"] == name) & (runs["kind"] == "backtest") & ~runs["holdout"].astype(bool)]
-        mine = mine[mine["author"] != "agent"]
+        runs = self._backtests()
+        mine = runs[runs["name"] == name]
         if mine.empty:
             return "", pd.Series(dtype=float)
-        run_id = str(mine.sort_values("created_at")["run_id"].iloc[-1])
+        run_id = str(mine["run_id"].iloc[-1])
         return run_id, self._run_returns(run_id)
+
+    def demotion_reference(self, run: RunConfig) -> tuple[str, pd.Series, str]:
+        """What a champion that trades `run` is judged against: its pinned run (`demotion_runs`), else the
+        newest one. Run ID, daily returns and, with pins, a note. A pin that can't be used falls back to the
+        newest run: another strategy's losses, or no reference at all, would loosen the floor."""
+        newest, returns = self.research_run(run.name)
+        pins = self.cfg.demotion_runs
+        if not pins:
+            return newest, returns, ""
+        used = f"judged by the newest run: {newest if len(returns) > 1 else 'none with results, so no floor'}"
+        pin = pins.get(run.name)
+        if pin is None:
+            missing = f"demotion_runs has no entry for {run.name} (only {', '.join(sorted(pins))})"
+            return newest, returns, f"WARNING: {missing}; {used}"
+        runs, pinned = self._backtests(), self._run_returns(pin)
+        row = runs[runs["run_id"] == pin]
+        stored = self.registry.get_run(pin).config if len(row) else {}
+        why = "not a research backtest made by a person" if row.empty else _unlike(stored, run)
+        if why is None and len(pinned) < MIN_REFERENCE_RETURNS:
+            why = f"{len(pinned)} daily returns, at least {MIN_REFERENCE_RETURNS} are needed"
+        if why is not None:
+            note = f"WARNING: the pinned demotion reference {pin} can't be used ({why}); {used}"
+            return newest, returns, note
+        its_name, made = str(row["name"].iloc[0]), row["created_at"].iloc[0]
+        note = f"demotion reference: pinned run {pin} ({its_name})"
+        sleeve, portfolio = self.champion_sleeve(), stored.get("portfolio")
+        if sleeve is not None and isinstance(portfolio, dict):
+            options = sleeve.purchase_options(run.timeframe)
+            if any(bool(portfolio.get(k)) != on for k, on in options.items()):
+                note += "; WARNING: it was made with another purchase rule than the sleeve's "
+                note += f"({sleeve.purchase_rule})"
+        newer = runs[runs["name"].isin([run.name, its_name]) & (runs["created_at"] > made)]
+        if len(newer):
+            last = newer.iloc[-1]
+            note += f"; WARNING: newer run {last['run_id']} ({last['name']}) is not used"
+        return pin, pinned, note
 
     def _run_returns(self, run_id: str) -> pd.Series:
         path = self.system.research.runs_dir / run_id / "daily_equity.parquet"
@@ -126,10 +205,10 @@ class ChampionDesk:
         if state is not None:  # it took over after that session's close: its equity is the starting point
             equity = equity[[str(s) >= state.since.isoformat() for s in equity.index]]
             sold = [d for d in sold if d > state.since]
-        run_id, backtest = self.research_run(run.name)
+        run_id, backtest, note = self.demotion_reference(run)
         return Track(
             name, horizon_of(run), returns_from_equity(equity), len(sold), backtest, config, None, run_id,
-            account=account,
+            account=account, note=note,
         )  # fmt: skip
 
     def shadow_track(self, shadow: ShadowConfig) -> Track:
@@ -152,6 +231,9 @@ class ChampionDesk:
         else:
             run_id, backtest = passed, self._run_returns(passed)
             key = "|".join((digest, shadow.feed.value, shadow.start.isoformat(), passed))
+            # The replay recounts its whole past by a new rule, but the champion's account traded by the old.
+            champion = self.rule_sleeve()
+            key += f"|{champion.purchase_rule}" if champion is not None else ""
         return Track(
             shadow.name, horizon_of(run), forward, len(sold), backtest, shadow.strategy_config, None, run_id,
             clock_key=key, sold=sold,
@@ -188,7 +270,7 @@ class ChampionDesk:
     def review(self, champion: Track, *, judge: bool = False) -> Review:
         """The champion's verdict and each challenger's progress. With `judge` (the evening job), a challenger
         whose fixed session has come is judged, and the caller must record the look."""
-        out = Review(judge_champion(champion, self.cfg))
+        out = Review(judge_champion(champion, self.cfg), note=champion.note)
         judge = judge and not out.demote  # the look waits for the next review, on the same fixed sessions
         tracks: list[tuple[str, Callable[[], Track]]] = [
             *((s.name, partial(self.shadow_track, s)) for s in self.paper.shadows),
@@ -197,7 +279,7 @@ class ChampionDesk:
         for name, load in tracks:
             try:
                 track = load()
-                verdict = self.progress(track)
+                verdict = self._if_it_fits(track, self.progress(track))
                 clock = self.registry.clock(name)
                 twin = clock_config(track.clock_key) in {clock_config(t.clock_key) for t, _ in out.looks}
                 if judge and clock is not None and verdict.status == "due" and not twin:
@@ -212,11 +294,24 @@ class ChampionDesk:
         out.winner = next((t for t, v in out.looks if v is winner), None)
         return out
 
+    def _if_it_fits(self, track: Track, verdict: Verdict) -> Verdict:
+        """A challenger that the champion's sleeve can't run isn't judged; its look stays unused."""
+        sleeve = self.champion_sleeve()
+        if sleeve is None or track.strategy_config is None or verdict.status not in ("due", "not yet"):
+            return verdict
+        why = misfit(sleeve, track.strategy_config, self.system)
+        if why is None:
+            return verdict
+        reasons = [f"can't run in the champion's sleeve ({why})", *verdict.reasons]
+        return Verdict(track.name, False, reasons, verdict.metrics, status="not yet")
+
     def progress(self, track: Track) -> Verdict:
         """How far a challenger is, compared with nothing. Models have no studies, so no clock."""
         clock = self.registry.clock(track.name) if track.clock_key else None
         look = self.registry.judged(track.clock_key) if track.clock_key else None
         verdict = progress(track, clock, self.cfg)
+        if clock is not None and not clock.judged_at and (n := self.registry.clock_restarts(track.name)):
+            verdict.reasons.append(f"clock restarted {n}x")
         if look is None or (clock is not None and clock.key == track.clock_key and clock.judged_at):
             return verdict
         reason = f"its strategy config was judged as {look.name} on {look.look_session}: no second look"

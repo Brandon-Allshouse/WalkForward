@@ -326,6 +326,10 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
     bootstrap_samples: 2000
     block_days: 5
     seed: 7
+    # Two options, off (SPEC §8.3): challengers buy by the rule of the champion's sleeve, and one fixed backtest
+    # as the demotion reference instead of the newest of that name
+    # same_purchase_rule: true
+    # demotion_runs: {xs_reversal_long: <run id>}
   model_shadows:           # registered models on forward data: nightly features + predictions, scored
                            # by forward IC and the research trade simulation (counts toward max_challengers)
     - name: ridge_15m_lean_shadow   # strongest 15-minute ranking signal (IC +0.019); positive at <= 4 bps round trip

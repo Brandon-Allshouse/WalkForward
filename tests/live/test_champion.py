@@ -6,6 +6,7 @@ import json
 import shutil
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -15,8 +16,10 @@ import yaml
 from tests.research.test_registry import passing
 from tests.research.test_registry import run as record
 from walkforward.config import (
+    BuyAfterSells,
     ModelShadowConfig,
     ShadowConfig,
+    SleeveConfig,
     SystemConfig,
     config_hash,
     load_run_config,
@@ -25,6 +28,7 @@ from walkforward.config import (
 from walkforward.data.bars import Feed
 from walkforward.live.champion import ChampionDesk, is_intraday_label
 from walkforward.live.promotion import INTRADAY, SWING, ChampionState, Track
+from walkforward.monitoring.review import DailyReview
 from walkforward.research.registry import Registry
 
 REPO = Path(__file__).resolve().parents[2]
@@ -270,6 +274,153 @@ def test_a_changed_config_or_shadow_restarts_the_clock(desk: ChampionDesk, tmp_p
     assert "of 30 sessions since 2027-02-10" in desk.review(champ, judge=True).challengers[0].reasons[0]
     strategy(tmp_path, "vwap", "1Day")  # other rules under the same name: the research pass isn't theirs
     assert "no research pass" in desk.review(champ, judge=True).challengers[0].reasons[0]
+
+
+def champion_sleeve(tmp_path: Path) -> SleeveConfig:
+    return SleeveConfig.model_validate(
+        {"name": "xs_reversal_long", "strategy_config": tmp_path / "champ.yaml", "feed": "sip",
+         "start": "2027-01-04", "order_type": "marketable_limit"}
+    )  # fmt: skip
+
+
+def test_a_changed_purchase_rule_restarts_the_clock(desk: ChampionDesk, tmp_path: Path) -> None:
+    """The replay recounts its whole past by the new rule, the champion's account did not trade by it."""
+    give_pass(desk, tmp_path)
+    old = desk.shadow_track(desk.paper.shadows[0]).clock_key
+    champion = champion_sleeve(tmp_path)
+    desk.paper = desk.paper.model_copy(update={"sleeves": [champion]})
+    assert desk.shadow_track(desk.paper.shadows[0]).clock_key == old  # off: the clocks run on
+    desk.start_clocks(BEFORE)
+    desk.cfg = desk.cfg.model_copy(update={"same_purchase_rule": True})
+    assert desk.shadow_track(desk.paper.shadows[0]).clock_key == f"{old}|sales_still_count"
+    waits = champion.model_copy(update={"buy_after_sells": BuyAfterSells()})
+    desk.paper = desk.paper.model_copy(update={"sleeves": [waits]})
+    track = desk.shadow_track(desk.paper.shadows[0])
+    assert track.clock_key == f"{old}|buy_after_sells"
+    assert "starts with the next" in desk.progress(track).reasons[0]
+    assert "restarted" not in desk.progress(track).line()
+    desk.start_clocks(date(2027, 2, 10))
+    clock = desk.registry.clock("vwap_shadow")
+    assert clock is not None
+    assert clock.since == "2027-02-10"
+    assert desk.progress(track).reasons[1] == "clock restarted 1x"  # each one gives it a fresh year
+
+
+def backtest_run(
+    desk: ChampionDesk, run_id: str, mean: float, second: int, *, days: int = 253,
+    run: dict[str, object] | None = None, costs: float = 1.0, portfolio: dict[str, object] | None = None,
+    **kw: object,
+) -> None:  # fmt: skip
+    """A backtest of the champion's config with `days` equities, unless told otherwise."""
+    [champ] = desk.system.research.runs_dir.parent.glob("champ.yaml")
+    stored = load_run_config(champ).model_dump(mode="json") | (run or {})
+    config = {"run": stored, "costs": {"multiplier": costs}, "portfolio": portfolio or {}}
+    fields = {"name": "champ", "created_at": f"2026-12-16T00:00:{second:02}+00:00", "config": config, **kw}
+    desk.registry.record_run(record(run_id, **fields))  # type: ignore[arg-type]
+    folder = desk.system.research.runs_dir / run_id
+    folder.mkdir(parents=True)
+    r = np.random.default_rng(second).normal(mean, 0.01, days)
+    pd.DataFrame({"strategy": 100_000 * np.cumprod(1 + r)}).to_parquet(folder / "daily_equity.parquet")
+
+
+def pin(desk: ChampionDesk, run_id: str, config: str = "champ") -> None:
+    desk.cfg = desk.cfg.model_copy(update={"demotion_runs": {config: run_id}})
+
+
+def test_a_pinned_demotion_reference(desk: ChampionDesk, tmp_path: Path) -> None:
+    backtest_run(desk, "r-pinned", 0.001, 1, name="champ_other_rule")  # an explicit choice: any name
+    pin(desk, "r-pinned")
+    review = desk.review(sleeve(desk, tmp_path))
+    assert review.note == "demotion reference: pinned run r-pinned (champ_other_rule)"
+    backtest_run(desk, "r-newer", 0.02, 2)  # without the pin this would be the new reference
+    champ = sleeve(desk, tmp_path)
+    assert champ.run_id == "r-pinned"
+    assert len(champ.backtest) == 252  # just enough
+    review = desk.review(champ)
+    assert review.note.endswith("WARNING: newer run r-newer (champ) is not used")
+    assert f"  {review.note}" in review.lines()
+    paper = desk.system.paper.model_copy(update={"promotion": desk.cfg})
+    daily = DailyReview(desk.system.model_copy(update={"paper": paper}), registry=desk.registry)
+    run = load_run_config(tmp_path / "champ.yaml")
+    assert daily._backtest(run).mean() == pytest.approx(champ.backtest.mean())  # the same reference
+
+
+def test_a_pin_for_another_config_is_pointed_out(desk: ChampionDesk, tmp_path: Path) -> None:
+    """A typo in the name would otherwise leave the newest run in use without a word."""
+    assert sleeve(desk, tmp_path).note == ""  # no pins: nothing to say
+    backtest_run(desk, "r-pinned", 0.001, 1, name="other")
+    pin(desk, "r-pinned", "chmap")
+    champ = sleeve(desk, tmp_path)
+    assert champ.run_id == "r-champ"
+    assert champ.note == (
+        "WARNING: demotion_runs has no entry for champ (only chmap); judged by the newest run: r-champ"
+    )
+
+
+@pytest.mark.parametrize(
+    ("change", "why"),
+    [
+        (None, "not a research backtest made by a person"),
+        ({"author": "agent"}, "not a research backtest made by a person"),
+        ({"holdout": True}, "not a research backtest made by a person"),
+        ({"kind": "walk_forward"}, "not a research backtest made by a person"),
+        ({"run": {"strategy": "rsi2"}}, "another strategy"),
+        ({"run": {"params": {"weight": 0.4}}}, "another params"),
+        ({"run": {"symbols": "QQQ"}}, "another symbols"),
+        ({"run": {"timeframe": "1Min"}}, "another timeframe"),
+        ({"costs": 2.0}, "2x costs"),
+        ({"costs": 0.5}, "0.5x costs"),
+        ({"config": {}}, "its config can't be read"),
+        ({"days": 252}, "251 daily returns, at least 252 are needed"),
+        ({"days": 0}, "0 daily returns"),
+    ],
+)
+def test_an_unusable_pin_never_loosens_the_floor(
+    desk: ChampionDesk, tmp_path: Path, change: dict[str, Any] | None, why: str
+) -> None:
+    """It falls back to the newest run, as without a pin, and says so: no reference would mean no floor."""
+    if change is not None:
+        backtest_run(desk, "r-pinned", -0.05, 1, **{"name": "other", **change})
+    pin(desk, "r-pinned")
+    champ = sleeve(desk, tmp_path)
+    assert (champ.run_id, len(champ.backtest)) == ("r-champ", 39)
+    assert "WARNING: the pinned demotion reference r-pinned can't be used" in champ.note
+    assert why in champ.note
+    assert "judged by the newest run: r-champ" in champ.note
+    shutil.rmtree(desk.system.research.runs_dir / "r-champ")
+    assert sleeve(desk, tmp_path).note.endswith("none with results, so no floor")
+
+
+def test_a_pin_with_another_purchase_rule_warns(desk: ChampionDesk, tmp_path: Path) -> None:
+    champion = champion_sleeve(tmp_path)
+    desk.paper = desk.paper.model_copy(update={"sleeves": [champion]})
+    backtest_run(desk, "r-default", 0.001, 1)
+    backtest_run(desk, "r-net", 0.001, 2, portfolio={"net_pending_sells": True})
+    warning = "WARNING: it was made with another purchase rule than the sleeve's (sales_still_count)"
+    pin(desk, "r-default")
+    assert warning in sleeve(desk, tmp_path).note
+    pin(desk, "r-net")
+    assert warning in sleeve(desk, tmp_path).note
+    waits = champion.model_copy(update={"buy_after_sells": BuyAfterSells()})
+    desk.paper = desk.paper.model_copy(update={"sleeves": [waits]})
+    champ = sleeve(desk, tmp_path)
+    assert (champ.run_id, champ.note) == ("r-net", "demotion reference: pinned run r-net (champ)")
+
+
+def test_a_challenger_that_cannot_run_in_the_sleeve_keeps_its_look(
+    desk: ChampionDesk, tmp_path: Path
+) -> None:
+    give_pass(desk, tmp_path)
+    desk.start_clocks(BEFORE)
+    champion = champion_sleeve(tmp_path)
+    waits = champion.model_copy(update={"buy_after_sells": BuyAfterSells()})  # not for minute bars
+    desk.paper = desk.paper.model_copy(update={"sleeves": [waits]})
+    review = desk.review(sleeve(desk, tmp_path), judge=True)
+    assert (review.looks, review.winner, review.challengers[0].label) == ([], None, "not yet")
+    assert "can't run in the champion's sleeve" in review.challengers[0].line()
+    assert "daily sleeves only" in review.challengers[0].line()
+    desk.paper = desk.paper.model_copy(update={"sleeves": [champion]})  # it fits: the look was not used up
+    assert len(desk.review(sleeve(desk, tmp_path), judge=True).looks) == 1
 
 
 def test_nobody_is_judged_on_the_evening_of_a_demotion(desk: ChampionDesk, tmp_path: Path) -> None:

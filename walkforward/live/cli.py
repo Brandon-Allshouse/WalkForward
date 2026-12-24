@@ -43,6 +43,7 @@ from walkforward.data.sources.alpaca import AlpacaBarSource
 from walkforward.engine.orders import Side
 from walkforward.live import correct as corrections
 from walkforward.live.brokers.base import Broker, BrokerError
+from walkforward.live.champion import unfit_champion
 from walkforward.live.guards import ModeGuardError
 from walkforward.live.jobs import ServiceScheduler, grace_until
 from walkforward.live.oms import Correction, OrderManager, in_force
@@ -125,6 +126,24 @@ def _containers_only(command: str) -> None:
     raise typer.Exit(1)
 
 
+def _not_started(system: SystemConfig) -> dict[str, str]:
+    """The champion's sleeve, if it can run neither the saved champion nor `cash`: it is left out."""
+    out = {}
+    for cfg in system.paper.sleeves:
+        try:
+            unfit = unfit_champion(cfg, system) if cfg.enabled else None
+        except Exception as exc:  # a damaged file must not stop `status` or `halt`
+            file = system.paper.promotion.state_file.name
+            typer.echo(f"{file} can't be read ({type(exc).__name__}): the runner can't start", err=True)
+            continue
+        if unfit is not None and not unfit[1]:
+            out[cfg.name] = (
+                f"{cfg.name}: NOT started, the saved champion can't run in it, nor can cash ({unfit[0]}). "
+                "For its orders and positions use Alpaca's website"
+            )
+    return out
+
+
 def _sleeve_names(system: SystemConfig) -> list[str]:
     return [s.name for s in system.paper.sleeves]
 
@@ -195,6 +214,8 @@ def check() -> None:
                 f"{len(positions)} positions, {len(orders)} open orders, market {market}"
                 + (", TRADING BLOCKED" if acct.trading_blocked else "")
             )
+        for text in _not_started(system).values():
+            typer.echo(text)
         for cfg in svc.shadow_only:
             typer.echo(f"{cfg.name}: shadow only (no {cfg.keys} keys or disabled)")
         svc.close()
@@ -210,9 +231,14 @@ def status() -> None:
     typer.echo(f"heartbeat: {'none' if age is None else f'{age:.0f} s ago'}")
     if (p.state_dir / "STOP").exists():
         typer.echo("KILL SWITCH ON (all sleeves)")
+    not_started = _not_started(system)
     for name in _sleeve_names(system):
         db = p.state_dir / name / "oms.sqlite"
-        if not db.exists():
+        if name in not_started:
+            typer.echo(not_started[name])
+            if not db.exists():
+                continue
+        elif not db.exists():
             typer.echo(f"{name}: no state yet")
             continue
         oms = OrderManager(db, cast(Broker, None), sleeve=name, strategy_version="-")
@@ -221,7 +247,8 @@ def status() -> None:
         positions = oms.expected_positions()
         held = ", ".join(f"{s} {q:g}" for s, q in sorted(positions.items())) or "flat"
         typer.echo(
-            f"{name}: {'HALTED (' + halted + ')' if halted else 'running'}{', STOP' if stop else ''}; "
+            f"{name}: {'HALTED (' + halted + ')' if halted else 'off' if name in not_started else 'running'}"
+            f"{', STOP' if stop else ''}; "
             f"{len(oms.orders(open_only=True))} open orders; {held}"
         )
         oms.close()
@@ -245,6 +272,9 @@ def halt(sleeve: SleeveOpt = None) -> None:
         "entries are cancelled at the runner's next check. Stops and exits already at Alpaca keep working; "
         "nothing new is sent. To cancel those too, use Alpaca's website"
     )
+    for name, text in _not_started(system).items():
+        if sleeve in (None, name):
+            typer.echo(f"no effect on {text}", err=True)
 
 
 @paper_app.command("resume")
@@ -319,7 +349,9 @@ def flatten(sleeve: Annotated[str, typer.Argument(help="Sleeve to flatten.")]) -
             svc.refuse_entries(problem, alert=False)
         runner = next((s for s in svc.sleeves if s.cfg.name == sleeve), None)
         if runner is None:
-            raise ValueError(f"no active sleeve {sleeve!r} (unknown, or no keys)")
+            raise ValueError(
+                _not_started(system).get(sleeve, f"no active sleeve {sleeve!r} (unknown, or no keys)")
+            )
         runner.oms.sync()
         sent = runner.flatten("flattened by hand", by_hand=True)
         svc.close()

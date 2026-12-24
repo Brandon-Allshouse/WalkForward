@@ -36,6 +36,7 @@ from walkforward.research.registry import Clock
 from walkforward.research.robustness import block_bootstrap_indices
 
 PERIODS = 252
+MIN_REFERENCE_RETURNS = PERIODS  # a pinned backtest needs a year of daily results to be a demotion reference
 INTRADAY, SWING = "intraday", "swing"
 
 
@@ -54,6 +55,7 @@ class Track:
     clock_key: str = ""  # config and research pass its clock belongs to; empty without a research pass
     sold: tuple[str, ...] = ()  # the session of every sale (ISO dates), to count trades inside a window
     account: pd.Series | None = None  # champion only: its paper account's returns under every champion
+    note: str = ""  # champion only: where its pinned backtest reference comes from, and what is wrong with it
 
     @property
     def sessions(self) -> int:

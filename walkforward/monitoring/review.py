@@ -35,7 +35,14 @@ from zoneinfo import ZoneInfo
 import numpy as np
 import pandas as pd
 
-from walkforward.config import ModelShadowConfig, ReviewConfig, SleeveConfig, SystemConfig, load_run_config
+from walkforward.config import (
+    ModelShadowConfig,
+    ReviewConfig,
+    RunConfig,
+    SleeveConfig,
+    SystemConfig,
+    load_run_config,
+)
 from walkforward.costs.fills import load_fills
 from walkforward.live.champion import ChampionDesk
 from walkforward.models.registry import resolve_version
@@ -297,12 +304,13 @@ class DailyReview:
         self.paper = system.paper
         self.cfg = system.review
         self.models_dir = models_dir
-        self.registry = registry  # for backtest references (ChampionDesk.research_run); None skips P&L bands
+        self.registry = registry  # for backtest references (`ChampionDesk`); None skips P&L bands
 
-    def _backtest(self, run_name: str) -> pd.Series:
+    def _backtest(self, run: RunConfig) -> pd.Series:
         if self.registry is None:
             return pd.Series(dtype=float)
-        return ChampionDesk(self.system, self.registry, models_dir=self.models_dir).research_run(run_name)[1]
+        desk = ChampionDesk(self.system, self.registry, models_dir=self.models_dir)
+        return desk.demotion_reference(run)[1]
 
     def _summary(self, version_spec: str) -> dict[str, object]:
         path = self.models_dir / resolve_version(self.models_dir, version_spec) / "summary.json"
@@ -345,7 +353,7 @@ class DailyReview:
         if len(mine):
             out.anomalies += slippage_anomalies(cfg.name, mine, self.cfg)
         run = load_run_config(cfg.strategy_config)
-        band = pnl_anomaly(cfg.name, day, self._backtest(run.name), self.cfg) if day is not None else None
+        band = pnl_anomaly(cfg.name, day, self._backtest(run), self.cfg) if day is not None else None
         gap = tracking_anomaly(cfg.name, folder / "tracking" / "sessions.csv", session, self.cfg)
         out.anomalies += [a for a in (band, gap) if a is not None]
         signals = folder / "signals" / f"{session.isoformat()}.parquet"

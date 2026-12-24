@@ -136,11 +136,14 @@ def replay(
     starting_cash: float | None = None,
     sleeve: SleeveConfig | None = None,
     gross_counts_pending: bool = False,
+    buys_like: SleeveConfig | None = None,
 ) -> BacktestResult:
     """The strategy over `[start, end]` on `feed`, from the cache (offline), with research's runner.
     `sleeve`: the paper sleeve it is compared with, whose holding exception (if any) then applies.
     `gross_counts_pending`: that portfolio option, unless the run has `net_pending_sells`. A sleeve with
-    `buy_after_sells` gets `net_pending_sells` instead: its purchases wait for the sales."""
+    `buy_after_sells` gets `net_pending_sells` instead: its purchases wait for the sales.
+    `buys_like`: for a challenger, the champion's sleeve, whose purchase rule replaces the run's own
+    (`SleeveConfig.purchase_options`)."""
     run.trading_portfolio(system.portfolio)  # refuses research-only holds: a shadow can be promoted
     portfolio = dict(run.portfolio)
     if starting_cash is not None:
@@ -149,6 +152,8 @@ def replay(
         portfolio |= {"net_pending_sells": True, "gross_counts_pending": False}
     elif gross_counts_pending and not run.resolved_portfolio(system.portfolio).net_pending_sells:
         portfolio["gross_counts_pending"] = True
+    if buys_like is not None:
+        portfolio |= buys_like.purchase_options(run.timeframe)
     r = run.model_copy(update={"start": start, "end": end, "feed": feed, "portfolio": portfolio})
     resolved = resolve(r, system, today=end, include_holdout=True)
     if sleeve is not None and sleeve.holding_exception is not None:

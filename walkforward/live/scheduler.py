@@ -68,7 +68,8 @@ from walkforward.engine.orders import Side
 from walkforward.features.ablation import journal
 from walkforward.live.brokers.alpaca_paper import AlpacaPaperBroker
 from walkforward.live.brokers.base import Broker, BrokerError, OrderState
-from walkforward.live.champion import ChampionDesk
+from walkforward.live.champion import ChampionDesk, unfit_champion
+from walkforward.live.fits import misfit
 from walkforward.live.guards import check_paper_environment
 from walkforward.live.inputs import EXTRA_SESSIONS, CacheData
 from walkforward.live.jobs import GRACE_SECONDS, ServiceScheduler, grace_until
@@ -169,6 +170,7 @@ class PaperService:
         self._mornings: dict[str, MorningTry] = {}  # by sleeve, see `submit_again`
         self.sleeves: list[SleeveRunner] = []
         self.shadow_only: list[SleeveConfig] = []
+        self.unfit: dict[str, str] = {}  # the champion's sleeve, if it can't run the saved champion: why
         self.desk = ChampionDesk(system, Registry(system.research.registry))
         self.broker_factory = broker_factory
         for cfg in self.paper.sleeves:
@@ -177,11 +179,17 @@ class PaperService:
                 config = self.desk.champion_config(
                     config
                 )  # a promotion/demotion overrides the sleeve's config
-            run = load_run_config(config)
             keys = secrets.alpaca_keys(cfg.keys)
             if not cfg.enabled or keys is None:
+                load_run_config(cfg.strategy_config)  # what its shadow runs: a mistake shows now
                 self.shadow_only.append(cfg)
                 continue
+            if (unfit := unfit_champion(cfg, system)) is not None:  # the other sleeves must start
+                self.unfit[cfg.name], cash_fits = unfit
+                if not cash_fits:
+                    continue
+                config = self.paper.promotion.cash_config  # stands in, halted: see `_keep_halted`
+            run = load_run_config(config)
             broker = broker_factory(*keys)
             self.sleeves.append(
                 SleeveRunner(cfg, run, system, broker, self.data, alerter, self.calendar, now=now)
@@ -204,16 +212,25 @@ class PaperService:
         write_heartbeat(
             self.paper.logs_dir / "heartbeat" / "runner.json",
             self.now(),
-            sleeves={
+            sleeves=dict.fromkeys(self.unfit, "not started")
+            | {
                 s.cfg.name: ("halted" if s.halted() else "ready" if s.ready else "not ready")
                 for s in self.sleeves
             },
         )
 
+    def _keep_halted(self, s: SleeveRunner) -> None:
+        """The champion's sleeve that can't run the saved champion has `cash` instead, only to be looked
+        after: reconciled, its loss limit, STOP, `flatten`. It must not decide, or cash would sell everything:
+        halted before every job, also after a `paper resume` that came before the correction."""
+        if self.unfit and s.cfg.name in self.unfit and not s.halted():
+            s.halt(f"the saved champion can't run in it ({self.unfit[s.cfg.name]})")
+
     def _each(self, job: str, sleeves: list[SleeveRunner], act: Callable[[SleeveRunner], object]) -> None:
         """`act` on every sleeve that is up; one sleeve's error is alerted and the others still run."""
         for s in sleeves:
             try:
+                self._keep_halted(s)
                 s.recover()
                 act(s)
             except Exception as exc:
@@ -243,12 +260,33 @@ class PaperService:
         lines = []
         for s in self.sleeves:
             try:
+                self._keep_halted(s)
                 ok = s.startup()
             except Exception as exc:  # it tries again before its next job
                 ok = False
                 log.exception("startup failed for %s", s.cfg.name)
                 self.alerter.critical(f"{s.cfg.name}: startup failed", f"{type(exc).__name__}: {exc}")
             lines.append(f"{s.cfg.name} ({s.version}): {'ready' if ok else 'NOT ready'}")
+        running = {s.cfg.name for s in self.sleeves}
+        for name, why in self.unfit.items():
+            text = (
+                "The sleeve is halted: purchases are cancelled, its positions stay. The account is still "
+                "checked, and the loss limit, STOP and `paper flatten` work. An intraday champion's "
+                "positions aren't closed before the close: "
+                f"`docker compose run --rm cli paper flatten {name}` does it"
+            )
+            if name not in running:
+                lines.append(f"{name}: NOT started ({why})")
+                text = (
+                    "NOT started, as cash can't run in it either: nothing is checked, sent or cancelled "
+                    "there. For its orders and positions use Alpaca's website"
+                )
+            self.alerter.critical(
+                f"{name}: the saved champion can't run in this sleeve",
+                f"{why}\n{text}. The other sleeves run. Correct the sleeve's options, that strategy config "
+                f"or {self.paper.promotion.state_file.as_posix()}, restart the runner, and only then "
+                f"`docker compose run --rm cli paper resume {name}`.",
+            )
         for cfg in self.shadow_only:
             why = "disabled" if not cfg.enabled else f"no {cfg.keys}_API_KEY/{cfg.keys}_SECRET_KEY in .env"
             lines.append(f"{cfg.name}: shadow only ({why})")
@@ -568,7 +606,9 @@ class PaperService:
 
     def fill_check(self) -> None:
         if self.is_session():
-            self._each("fill_check", self.daily(), SleeveRunner.check_fills)
+            # Not for `cash` as a stand-in: an intraday champion's stop is a day order too, and must stay
+            sleeves = [s for s in self.daily() if not (self.unfit and s.cfg.name in self.unfit)]
+            self._each("fill_check", sleeves, SleeveRunner.check_fills)
 
     def intraday(self) -> None:
         if not self.is_session():
@@ -599,7 +639,8 @@ class PaperService:
         if start > session:
             return f"{name} (shadow): starts {start}"
         self.data.refresh(run, feed, start, session)
-        result = replay(self.ctx, self.system, run, feed, start, session, sleeve=sleeve)
+        like = self.desk.rule_sleeve() if sleeve is None else None  # a challenger may buy like the champion
+        result = replay(self.ctx, self.system, run, feed, start, session, sleeve=sleeve, buys_like=like)
         save_result(self.paper.state_dir / "shadows" / name, result)
         return summarize(name, result).line()
 
@@ -626,6 +667,8 @@ class PaperService:
         """§8.3 each evening: judge the champion, and a challenger whose one look is due. Its verdict is
         recorded; the best that passes is promoted. On an evening with a demotion nobody is judged: the look
         is taken at the next review, on the same fixed sessions."""
+        if unfit := self.unfit.get(self.paper.promotion.champion_sleeve):  # cash only stands in for it
+            return f"promotion: nobody is judged, the saved champion can't run ({unfit})"
         runner = self._champion_runner()
         if runner is None:
             return "promotion: champion sleeve not running"
@@ -648,9 +691,18 @@ class PaperService:
         if review.demote:
             new = state.demoted(session, self.paper.promotion.cash_config)
             reason = "; ".join(review.champion.reasons)
-            fallback, _ = self.desk.research_run(load_run_config(new.strategy_config).name)
+            cash = self.paper.promotion.cash_config
+            # `retry`: a file that can't be read now sends nobody to cash; the next review tries again
+            if why := misfit(runner.cfg, new.strategy_config, self.system, retry=True):
+                lines.append(f"{new.name} can't take over: {why}")
+                new = ChampionState("cash", cash, session)
+            if why := misfit(runner.cfg, new.strategy_config, self.system, retry=True):
+                runner.halt(f"{state.name} is demoted, but cash can't take over: {why}")
+                return "\n".join([*lines, f"{state.name} HALTED instead of demoted: {why}"])
+            fallback = self.desk.demotion_reference(load_run_config(new.strategy_config))[0]
+            if not self._change_champion(runner, new, f"demoted {state.name} -> {new.name}: {reason}"):
+                return "\n".join([*lines, f"NOT demoted (see the alert): {state.name}"])
             self.desk.registry.record_promotion("demote", champion.run_id, fallback, reason)
-            self._change_champion(runner, new, f"demoted {state.name} -> {new.name}: {reason}")
             lines.append(f"DEMOTED {state.name} -> {new.name}")
             return "\n".join(lines)
         registry, w = self.desk.registry, review.winner
@@ -670,17 +722,21 @@ class PaperService:
             )
             registry.record_promotion("promote", w.run_id, champion.run_id, reason)
             registry.record_look(w.name, w.clock_key, str(w.forward.index[-1]), True, reason)
-            self._change_champion(runner, new, f"promoted {w.name} over {state.name}: {reason}")
-            lines.append(f"PROMOTED {w.name}")
+            changed = self._change_champion(runner, new, f"promoted {w.name} over {state.name}: {reason}")
+            lines.append(f"{'PROMOTED' if changed else 'NOT promoted (see the alert):'} {w.name}")
         return "\n".join(lines)
 
     def _start_clocks(self, session: date) -> str:
         self.desk.start_clocks(max(session, self.today()))  # an old session rerun by hand can't backdate one
         return ""
 
-    def _change_champion(self, runner: SleeveRunner, state: ChampionState, why: str) -> None:
+    def _change_champion(self, runner: SleeveRunner, state: ChampionState, why: str) -> bool:
         """Swap the champion sleeve's strategy now (jobs run one at a time); positions carry over and the
-        new strategy's targets rebalance them at its next decision."""
+        new strategy's targets rebalance them at its next decision. False, with nothing changed or saved, if
+        the sleeve can't run it: a saved champion that doesn't fit would stop the sleeve at every start."""
+        if problem := misfit(runner.cfg, state.strategy_config, self.system):
+            self.alerter.critical("champion not changed", f"{why}\nThe sleeve can't run it: {problem}")
+            return False
         state.save(self.paper.promotion.state_file)
         journal(why, self.paper.state_dir / "journal.md", self.now())
         self.alerter.warn("champion changed", why)
@@ -695,6 +751,7 @@ class PaperService:
         new.risk.no_entries = runner.risk.no_entries
         new.startup()
         self.sleeves[self.sleeves.index(runner)] = new
+        return True
 
     def _tracking(self, s: SleeveRunner, session: date) -> str:
         cfg = s.cfg
@@ -804,6 +861,9 @@ class PaperService:
         for s in self.sleeves:
             report = partial(s.end_of_day, session, self._opens, self._closes)
             lines.append(self._safe(lambda r=report: r().line(), f"{s.cfg.name} end of day"))  # type: ignore[misc]
+            if s.cfg.name in self.unfit:
+                lines.append("  not compared with a replay: the saved champion can't run")
+                continue
             lines.append("  " + self._safe(partial(self._tracking, s, session), f"{s.cfg.name} tracking"))
             lines.append("  " + self._safe(partial(self._parity, s, session), f"{s.cfg.name} parity"))
         shadows: list[tuple[SleeveConfig | ShadowConfig, SleeveConfig | None]] = [

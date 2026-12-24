@@ -345,6 +345,27 @@ def test_no_sleeve_buys_after_its_sells_yet() -> None:
     assert all(s.buy_after_sells is None for s in load_system_config().paper.sleeves)
 
 
+def test_fair_promotion_options_are_opt_in_and_change_no_hash() -> None:
+    from walkforward.config import PaperConfig, PromotionConfig, SleeveConfig
+
+    off = PromotionConfig().model_dump()
+    assert not {"same_purchase_rule", "demotion_runs"} & set(off)
+    on = PromotionConfig(same_purchase_rule=True, demotion_runs={"xs": "r-1"})
+    assert PromotionConfig.model_validate(on.model_dump()) == on
+    assert on.model_dump()["demotion_runs"] == {"xs": "r-1"}
+    configured = load_system_config().paper.promotion
+    assert (configured.same_purchase_rule, configured.demotion_runs) == (False, {})
+    with pytest.raises(ValueError, match="same_purchase_rule needs the champion's sleeve"):
+        PaperConfig(promotion=on)
+
+    base = {"name": "x", "strategy_config": "x.yaml", "feed": "sip", "start": "2026-12-17"}
+    base["order_type"] = "marketable_limit"
+    rules: list[dict[str, Any]] = [{}, {"risk": {"net_pending_sells": True}}, {"buy_after_sells": {}}]
+    assert [SleeveConfig.model_validate({**base, **r}).purchase_rule for r in rules] == [
+        "sales_still_count", "net_pending_sells", "buy_after_sells"
+    ]  # fmt: skip
+
+
 def _tiers(**changes: object) -> dict[str, Any]:
     return {
         "price_floors": [10, 0],
