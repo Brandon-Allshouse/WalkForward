@@ -4,7 +4,7 @@
 
 ## The bottom line
 
-- **What the night found:** no idea is ready for a test, one is still alive (a preferred share behind its siblings), and a flaw turned up in the plan of our SPAC study. None of the ideas is likely to beat SPY; most died on costs or on too few cases.
+- **What the night found:** no idea is ready for a test, one is still alive (a preferred share behind its siblings), and a flaw turned up in the plan of our SPAC study (repaired the same day, before any price). None of the ideas is likely to beat SPY; most died on costs or on too few cases.
 - **Every style was searched:** holding 5 to 7 days, trading within the day, very aggressive trades within the day, options, holding for three weeks to twelve months, the calm core (through combinations, then on long history), and gains only a small account can take.
 - **The later searches changed nothing** ([below](#later-the-same-night)): holds of months have about 1 to 2% at best, the calm core about 2%. A look at how the market reacts to company filings was stopped by its own rule before any return.
 - **Read every finder's chance as two to three times too high.** Our record says so: of 70 finished ideas none became a proven strategy. (Two passed their own test, but neither is confirmed.) That suggests about 1.4% for the next idea, not 3 to 8%. The factor is a judgement.
@@ -420,7 +420,7 @@ One line each, for the searches before "Later the same night" (that part has its
 |---|---|---|
 | Calls that income funds sell every week | 1 to 2% | Effect smaller than the spread; two to three years of data |
 | Thirteenth day on the failed-delivery list | 1% | 4.7% a trade needed; can't be proven |
-| SPAC below its trust value, for the jump on a deal | under 1% for 20% a year | Safe but small. The study of 2027-01-09 comes first; a flaw in the order of its verdicts is being repaired before that day, and its entry will hold the details |
+| SPAC below its trust value, for the jump on a deal | under 1% for 20% a year | Safe but small. The study of 2027-01-09 comes first; a flaw in the order of its verdicts was repaired on 2026-12-24, before any price; its entry has the details; a lead there would be no proof |
 | Twice the index only in calm, rising markets | under 2% | More market risk, not an edge |
 | Takeover target above the offer, for a higher bid | - | The premium is a fair guess; a failed deal costs 25% |
 | Resting orders 20% below, for flash crashes | - | One day in many years |

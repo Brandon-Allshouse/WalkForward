@@ -8,13 +8,19 @@ Run with the main checkout as the working directory (it holds `data/` and `exper
     python <this script> sample     # 30 random events with the sentences they were read from
     python <this script> doubts     # refused and unusual trust values with their sentences, for the eye
     python <this script> coverage   # builds the event list and prints the table for the entry
+                                    # and whether the line of the reading check is accepted
+    python <this script> symbols    # SEC only: asks once more for the symbols that weren't found
+    python <this script> redemption # reading check: 100 trust values against what was paid later, from stored
+                                    # filings; a number skips that many events of the drawn order
+    python <this script> later 5,14 # SEC only: reports for those of the 100 whose places aren't named here
     python <this script> quotes     # after the commit: quotes of the events; stores them, prints only counts;
                                     # resumable; stops at the clock time given and in quiet hours
     python <this script> study      # once: gaps, trades, verdict; three trials and one run in the registry
     python <this script> register   # only if the registry was locked during `study`
     python <this script> report     # prints the stored result
 
-Order: commit, collect, sample, coverage, put the table into the entry, commit, quotes, study.
+Order: commit, collect, sample, symbols, coverage, put the table into the entry, commit, redemption, later,
+put the line into the entry, commit, quotes, study.
 No orders. The rules are the constants below, part of the pre-registration.
 """
 
@@ -23,7 +29,9 @@ import gzip
 import hashlib
 import html
 import importlib.util
+import inspect
 import io
+import itertools
 import json
 import math
 import re
@@ -40,7 +48,7 @@ from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import Path
 from types import ModuleType
-from typing import Any
+from typing import Any, NoReturn, cast
 from unittest.mock import patch
 
 import httpx
@@ -63,6 +71,8 @@ BILLS = Path("data/reference/bill_rates.parquet")
 START, END = date(2016, 2, 1), date(2026, 6, 22)  # last session on which an event is sold
 AGENT = "research-client/0.1 (automated EDGAR client)"
 SEC_PER_SECOND, SEC_THREADS, SEC_BYTES = 4, 3, 3_000_000  # the letter at the start holds what we need
+SEC_PAUSE = 5  # seconds before the second and last try
+SEC_REFUSES = (b"Request Rate Threshold Exceeded", b"Undeclared Automated Tool")
 QUOTES = "https://data.alpaca.markets/v2/stocks/quotes"
 ARCHIVE = "https://www.sec.gov/Archives/edgar/data"
 SEARCH = "https://efts.sec.gov/LATEST/search-index"
@@ -78,56 +88,144 @@ AHEAD = {"vote": 90, "end": 60}  # calendar days from the filing to the last day
 FALL = 0.99  # trust money a share doesn't shrink: a value further below the last one is misread
 AGREE = 0.995  # trust money over public shares, as a part of the stated value: below it the value is unsure
 RISE = (0.02, 0.10)  # it grows by interest and payments: at most 2% at once and 10% a year
-# Read by eye on 2026-12-23, before any price: filing and reason
+# Read by eye on 2026-12-23, before any price: number of the filing and reason
 # Rises faster than the rule allows, but trust money / public shares in the same filing confirm it: few
 # shares are left there, and payments for an extension are large for each of them.
 READ = {
-    "0001829126-22-018109:venusacquisitioncor_def14a.htm": "48,043,262 / 4,600,000",
-    "0001213900-25-065815:ea0249285-01.htm": "2,759,408 / 224,413",
-    "0001104659-23-057181:tm232148-2_def14a.htm": "5,773,022 / about 508,600 (612,456 less 103,800)",
-    "0001104659-23-087807:tm2321877-2_def14a.htm": "5,938,305 / about 494,000 (598,050 less 104,000)",
-    "0001213900-22-073565:def14a1122_viveonhealth.htm": "53.2 million / 5,032,874",
-    "0001213900-25-052159:ea0243329-02.htm": "23,733,625 / 1,930,267",
-    "0001193125-23-185354:d411450d424b3.htm": "4,765,290 / 441,302",
-    "0001477932-25-002648:haia_def14a.htm": "4,762,994 / 399,187",
-    "0001213900-23-055536:def14a0723_cloverleaf.htm": "18,710,120 / 1,627,158",
-    "0001683168-23-003377:frac_def14a.htm": "56,608,804 / 5,281,032",
-    "0001104659-23-118701:tm2320950-18_defm14a.htm": "12,675,982 / 1,113,021",
-    "0001104659-23-078776:tm2318801-2_def14a.htm": "33.9 million / 3,050,335",
-    "0001213900-23-036016:f424b30523_minorityeq.htm": "10.7 million / 958,897",
-    "0001213900-26-048141:ea0286233-02.htm": "1.48 million / 107,987",
-    "0001214659-24-001192:z118245def14a.htm": "2,207,546 / 188,875",
-    "0001104659-23-109613:tm2327497-5_defr14a.htm": "8.13 million / 694,123",
-    "0001213900-23-065871:def14a0823_genesisgrowth.htm": "1,272,764 / 101,039",
-    "0001140361-23-029868:ny20009228x3_def14a.htm": "2,917,007 / 256,984",
-    "0001213900-25-096176:ea0260292-def14a_cslmacq.htm": "12,307,009 / 901,955",
-    "0001104659-23-126223:tm2332707-1_defm14a.htm": "50,255,428 / 4,537,829",
-    "0001213900-25-115777:ea0265954-02.htm": "60.5 million / 5,750,000",
+    "0001829126-22-018109": "48,043,262 / 4,600,000",
+    "0001213900-25-065815": "2,759,408 / 224,413",
+    "0001104659-23-057181": "5,773,022 / about 508,600 (612,456 less 103,800)",
+    "0001104659-23-087807": "5,938,305 / about 494,000 (598,050 less 104,000)",
+    "0001213900-22-073565": "53.2 million / 5,032,874",
+    "0001213900-25-052159": "23,733,625 / 1,930,267",
+    "0001193125-23-185354": "4,765,290 / 441,302",
+    "0001477932-25-002648": "4,762,994 / 399,187",
+    "0001213900-23-055536": "18,710,120 / 1,627,158",
+    "0001683168-23-003377": "56,608,804 / 5,281,032",
+    "0001104659-23-118701": "12,675,982 / 1,113,021",
+    "0001104659-23-078776": "33.9 million / 3,050,335",
+    "0001213900-23-036016": "10.7 million / 958,897",
+    "0001213900-26-048141": "1.48 million / 107,987",
+    "0001214659-24-001192": "2,207,546 / 188,875",
+    "0001104659-23-109613": "8.13 million / 694,123",
+    "0001213900-23-065871": "1,272,764 / 101,039",
+    "0001140361-23-029868": "2,917,007 / 256,984",
+    "0001213900-25-096176": "12,307,009 / 901,955",
+    "0001104659-23-126223": "50,255,428 / 4,537,829",
+    "0001213900-25-115777": "60.5 million / 5,750,000",
 }
 # Not the trust money of a share today, and no rule finds it
 MISREAD = {
-    "0001929980-26-000113:hspo_def14a.htm": "$11.66, corrected by the company to $12.725 on 2026-04-06",
-    "0001929980-26-000135:hspo_8k.htm": "names $11.66 as the number that was wrong",
+    "0001929980-26-000113": "$11.66, corrected by the company to $12.725 on 2026-04-06",
+    "0001929980-26-000135": "names $11.66 as the number that was wrong",
 }
 # The filing says that this number is before taxes, or leaves them out, in a place the rules don't reach
 UNSURE = {
-    "0001193125-21-096067:d22937d424b3.htm": "DMYD $10.00, less any owed but unpaid taxes",
-    "0001193125-21-227412:d102215d424b3.htm": "RMGB $10.00, less any owed but unpaid taxes",
-    "0001213900-21-038586:f424b30721_caprilistco.htm": "AJAX $10.00, less any owed but unpaid taxes",
-    "0001193125-22-008307:d218743d424b3.htm": "SEAH $10.00, less any owed but unpaid taxes",
-    "0001104659-21-003464:tm2034650-10_424b3.htm": "PCPL $10.00, assuming no more tax payments",
-    "0001193125-21-155080:d107336d424b3.htm": "JWS $10.00, assuming no more tax payments",
-    "0001193125-23-041144:d360583ddef14a.htm": "INAQ $10.21, minus taxes payable",
-    "0001104659-23-074828:tm2319638d1_def14a.htm": "WAVS $10.29, without interest and tax estimates",
-    "0001140361-23-044760:ny20010313x2_def14a.htm": "LCW $10.58, without later withdrawals for taxes",
+    "0001193125-21-096067": "$10.00, less any owed but unpaid taxes",
+    "0001193125-21-227412": "$10.00, less any owed but unpaid taxes",
+    "0001213900-21-038586": "$10.00, less any owed but unpaid taxes",
+    "0001193125-22-008307": "$10.00, less any owed but unpaid taxes",
+    "0001104659-21-003464": "$10.00, assuming no more tax payments",
+    "0001193125-21-155080": "$10.00, assuming no more tax payments",
+    "0001193125-23-041144": "$10.21, minus taxes payable",
+    "0001104659-23-074828": "$10.29, without interest and tax estimates",
+    "0001140361-23-044760": "$10.58, without later withdrawals for taxes",
 }
 STATED = 200  # calendar days: a day further back in the text isn't the day of the number
 OLD_VALUE = 60  # calendar days: an older statement of the trust value isn't used
 SAME_VOTE = 30  # calendar days: a second deadline that close to the first is the same vote, moved
 KEEP = 0.79  # part of the bill rate that reaches the holders (21% corporate tax)
 HOLD = 5  # sessions
+FIRST_DAY = date(2027, 1, 9)  # no quote and no run before
 MIN_GAP = 0.005  # buy at this distance below the known trust value or more
 MAX_MEDIAN = 0.003  # the stop line for the sale
+CHECK_EVENTS, CHECK_SEED = 100, 20270106  # reading check: events and the draw of their order
+MAX_TOO_HIGH = 5  # of these events: more, and the reader is corrected and the day postponed
+# Events whose later price was read on 2026-12-24, before the last rule was made: they can't check it.
+# The first ten characters of the SHA-256 of "company number:end of the right"
+READ_BEFORE = {
+    "001f31b84a",
+    "01fd5cef2d",
+    "034aa5ef64",
+    "03507199af",
+    "060318a2d3",
+    "14295de5f3",
+    "1a627bf94f",
+    "1c6774d8d5",
+    "1c75eb2b26",
+    "1d17bdd9e3",
+    "2560495714",
+    "2f39f46d8f",
+    "2f4a8e9955",
+    "346e9ffbe6",
+    "3663e3ebcb",
+    "3c991d6ecb",
+    "44ffd234ec",
+    "45f46ac2c2",
+    "4800d6c87e",
+    "50673d4fdc",
+    "5182748056",
+    "530e56ca37",
+    "566c9fb0dc",
+    "571cdee920",
+    "571d900b2f",
+    "57ebab8273",
+    "5fedf71d72",
+    "6154666b38",
+    "62f17517ff",
+    "64bab84931",
+    "664846c439",
+    "6d2d8f770f",
+    "6e19a37907",
+    "703ed37328",
+    "72577c8e6e",
+    "73aa4ccaa5",
+    "7579d74dfc",
+    "7d0f5f173e",
+    "83861f6c54",
+    "869e5499c4",
+    "8a8646ade3",
+    "8dee78229d",
+    "8eae5a0500",
+    "956fbf1391",
+    "98ff5edffa",
+    "a40ed229dc",
+    "a61e14658f",
+    "b22c21b31a",
+    "b7dd477732",
+    "b87a0c042b",
+    "bc4b63938f",
+    "c200d286d8",
+    "c286b6ea11",
+    "c4eca14c89",
+    "c8c80caccb",
+    "cc3db2d126",
+    "ceb59f73df",
+    "d079069770",
+    "d33d5df6ac",
+    "d448b47f04",
+    "d48d6737ab",
+    "d552953496",
+    "e192d051eb",
+    "e8dcb80028",
+    "f3d852a116",
+    "f9adb0fd7d",
+    "fb2c2e267e",
+    "fdf2078bde",
+}
+LATER_FILED = 120  # days after the end of the right in which `later` looks for a report of the company
+PAID_WITHIN, NEAR_END = 540, 45  # days from the sale to the filing, and from the end to the vote
+REDEEMED = re.compile(
+    r"(?i)exercised (?:their|the|its) (?:\w+ )?(?:right|option)|(?:elected|elect) to redeem"
+    r"|(?:were|was) (?:redeemed|tendered)|properly (?:tendered|exercised|redeemed)"
+    r"|tendered for redemption|redeemed "
+)
+GAP_CLOSES = "median_sale_within_0.3%"  # answers whether the gap closes; no part of a lead
+NO_PROOF = (  # stands in the first line of a lead
+    "No proof, only a reason to test the rule on new cases: the study in its first form is void, as its "
+    "rules were changed on 2026-12-24, before any quote but after 49 trust values had been compared with "
+    "what was paid later"
+)
 MUCH_ADDED = 0.005  # values that carry more interest of our own than this are left out in a second reading
 MAX_REFUSED = 20  # requests refused in one run: more isn't about single shares, so the fetch stops
 MAX_NEVER = 0.20  # share of events without any quote: above it the study is unusable
@@ -265,7 +363,7 @@ def record_date(text: str, filed: date) -> date | None:
         near = [(n, d) for n, d in near if d and 0 <= (filed - d).days <= 100]
         if near:
             found.append(min(near)[1])
-    return most_common(found)
+    return cast("date | None", most_common(found))
 
 
 @dataclass(frozen=True)
@@ -280,6 +378,12 @@ class Mention:
     before_tax: bool
     words: str
     at: int  # position in the text
+    forecast: bool  # for the meeting, also if it repeats the trust money of a past day
+
+    @property
+    def meant(self) -> date:
+        """The day the number is meant for: a forecast is for a later day than any other number."""
+        return date.max if self.forecast or self.since is None else self.since
 
 
 CURRENT = re.compile(r"(?i)current (?:redemption|conversion) (?:price|amount) of (?:approximately )?$")
@@ -296,6 +400,114 @@ PAID = re.compile(
 )
 # a risk named in every report: what holders would get if the SPAC had to give up, often the first deposit
 RISK = re.compile(r"(?i)only receive|receive only|under the terms of our current|upon our dissolution")
+
+
+# money that isn't in the trust yet: "assuming one three-month extension", "including the contributions"
+TO_BE_PAID = re.compile(
+    r"(?i)\b(assum\w+|includ\w+|giving effect|taking into account|accounting for|after|plus|reflect\w*"
+    r"|together with|increased by)\b[^.;$]{0,120}?\b(?:extensions?|contributions?|deposits?)\b"
+)
+# "if the sponsor makes the monthly contributions, the price would be"
+IF_PAID = re.compile(
+    r"(?i)\b(?:if|assuming) [^.]{0,400}\b(?:makes?|made|deposits?|contributes?)\b[^.]{0,60}"
+    r"\b(?:contributions?|deposits?|payments?)\b"
+)
+# interest still to come is in the number already
+INTEREST_INSIDE = re.compile(
+    r"(?i)(?:includ\w+|plus|assum\w+)[^.;$]{0,60}(?:accrued|anticipated|expected|estimated|future|additional)"
+    r"[^.;$]{0,30}\binterest|assum\w+[^.;$]{0,20}interest accrues|amount expected to be in"
+)
+# the same in words that no remark in brackets needs: "which was $42.8 million and estimated interest income"
+COMING = re.compile(
+    r"(?i)\b(?:estimated|anticipated|expected|projected|forecast\w*|future|additional)\b[^.;$]{0,30}\binterest"
+    r"|\bestimates for interest|\binterest\b[^.;$]{0,40}\bto be (?:earned|accrued)"
+)
+# "interest earned through the meeting", "through March 20, 2023", "through that date"
+INTEREST_UNTIL = re.compile(
+    r"(?i)\binterest\b[^.;$]{0,60}?\b(?:through|until|up to) (?:"
+    r"(?P<that>that|such) (?:date|time|day)|(?:the|our) (?:(?:date|time|day) of (?:the |our )?)?(?:\w+ ){0,3}"
+    r"(?:meeting|closing|redemption|consummation|combination|merger)|" + DATE.pattern + ")"
+)
+MEETING = re.compile(
+    r"(?i)\b(?:the|our) (?:\w+ ){0,3}(?:meeting|closing|redemption|consummation|combination)\b"
+)
+# "without additional interest", "net of any additional interest"
+LEFT_OUT = re.compile(
+    r"(?i)\b(?:without|not|no|exclud\w+|exclusive|net of|before|prior to|less|remov\w+|deduct\w+)\b"
+    r"[^.;$()]{0,60}$"
+)
+# "on or around March 10, 2023 at a redemption price of $", "$10.30 a share as of March 10, 2023"
+DAY_AHEAD = re.compile(
+    r"(?i)\b(?:as of|at|by|on(?: or (?:around|about))?) " + DATE.pattern + r"(?P<gap>[^.$]{0,80})$"
+)
+DAY_BEHIND = re.compile(r"(?i)^[^$.]{0,60}?\b(?:as of|at|by|on(?: or (?:around|about))?) " + DATE.pattern)
+# "based on the approximate amount of $42.8 million held in the trust account as of March 31, 2019"
+BASIS = re.compile(
+    r"(?i)(?:as of|\bon|\bat)(?: the close of business on)?(?: the record date,?(?: which was)?)? "
+    + DATE.pattern
+)
+BASIS_NOW = re.compile(r"(?i)based (?:up)?on the (?:current|amount currently)")
+
+
+def holds_unpaid_money(left: str, right: str) -> bool:
+    """The words of the number itself, before it or in its remark behind, name a payment still to come."""
+    if IF_PAID.search(left):
+        return True
+    for words in (left.rsplit("$", maxsplit=1)[-1][-160:], right.split("$", maxsplit=1)[0]):
+        for m in TO_BE_PAID.finditer(words):
+            if not re.search(
+                r"(?i)\b(?:without|before|not|excluding|prior to)\s+(?:\w+\s+)?$", words[: m.start()]
+            ):
+                return True
+    return False
+
+
+def holds_coming_interest(words: str, filed: date) -> bool:
+    """Interest that wasn't earned yet on the day of the filing is in the number."""
+    for m in [*COMING.finditer(words), *INTEREST_UNTIL.finditer(words)]:
+        if LEFT_OUT.search(words[: m.start()]):
+            continue
+        if m.re is INTEREST_UNTIL:
+            days = list(DATE.finditer(words[: m.end()]))
+            named = m["that"] or DATE.search(m[0])
+            last = day_of(days[-1]) if days else None
+            # "that date" is the meeting's if the meeting is named after the last day
+            meeting = m["that"] and days and MEETING.search(words, days[-1].end(), m.start())
+            if named and last and last <= filed and not meeting:
+                continue  # earned already
+        return True
+    return False
+
+
+def for_a_later_day(left: str, right: str, filed: date) -> bool:
+    """The number is tied to a day after the filing. A forecast for a meeting that names its day isn't meant
+    here: it can repeat the trust money of a past day (`basis`)."""
+    ahead, behind = DAY_AHEAD.search(left), DAY_BEHIND.search(right)
+    forecast = FORECAST.search(left + "$" + right)
+    if ahead and (not forecast or len(ahead["gap"]) <= 20):
+        d = day_of(cast("re.Match[str]", DATE.search(ahead[0])))
+        if d and d > filed:
+            return True
+    d = day_of(cast("re.Match[str]", DATE.search(behind[0]))) if behind and not forecast else None
+    return bool(d and d > filed)
+
+
+def basis(own: str, filed: date, record: date | None) -> date | None:
+    """The past day of the trust money from which a forecast for the meeting is worked out. A forecast
+    without one, or with the interest to come inside, has none and doesn't grow."""
+    if INTEREST_INSIDE.search(own) or not re.search(r"(?i)trust", own):
+        return None
+    past = [d for d in map(day_of, BASIS.finditer(own)) if d and 0 <= (filed - d).days <= STATED]
+    if record and re.search(r"(?i)\b(?:on|as of|at) (?:the |such )?record date", own):
+        past.append(record)
+    if BASIS_NOW.search(own):
+        past.append(filed)
+    return max(past, default=None)
+
+
+FORECAST = re.compile(
+    r"(?i)at the time of|will be (?:approximately|redeemed)|(?:expected|anticipated) to be approx"
+)
 
 
 def another_day(left: str, right: str, filed: date, last: date) -> bool:
@@ -346,12 +558,16 @@ def mention(
         not re.search(r"(?i)per[- ](?:\w+ ){0,5}(?:share|unit)", wide + after[:40])
         or another_day(left, right, filed, meeting or filed)
         or not_ours(left, right, wide, near)
+        or holds_unpaid_money(left, right)
     ):
         return None
     own, current = left + "$" + right, bool(CURRENT.search(near))
     since, dated = value_date(own, wide + "$" + after[:180], filed, record)
     if current:  # the same sentence often names a forecast for a later meeting as well
         since, dated = filed, True
+    beside = right.split("$", maxsplit=1)[0]
+    if holds_coming_interest(beside if current else own, filed) or for_a_later_day(left, right, filed):
+        since = None
     if RISK.search(own) and (current or not dated):
         return None
     # what the trust would hold after payments still to come, or at a closing later than the vote
@@ -376,17 +592,19 @@ def mention(
         or (is_before_tax(ahead) and not re.search(r"(?i)\b(?:after|net of)\b[^.;]{0,60}\btax", behind)),
         before[-260:] + f"${value:g}" + after[:180],
         at,
+        not current and bool(FORECAST.search(own)),
     )
 
 
 def value_date(own: str, wide: str, filed: date, record: date | None) -> tuple[date | None, bool]:
     """The day a stated trust value belongs to, and whether the words name it. The newest day in the
     number's own sentence counts, the record date and "current" included; then the words around it; else
-    the day of the filing. None for a forecast for the meeting or the payout."""
+    the day of the filing. None for a forecast for the meeting or the payout, unless it only repeats the
+    trust money of a past day."""
     if re.search(r"(?i)at the time of", own):
-        return None, True
+        return basis(own, filed, record), True
     if re.search(r"(?i)will be (?:approximately|redeemed)|(?:expected|anticipated) to be approx", own):
-        return None, False
+        return basis(own, filed, record), False
     for words in (own, wide):
         fine = [d for d in (day_of(m) for m in DATE.finditer(words)) if d and 0 <= (filed - d).days <= STATED]
         if record and re.search(r"(?i)\b(?:on|as of|at) (?:the |such )?record date", words):
@@ -419,19 +637,22 @@ def trust_value(text: str, filed: date, meeting: date | None = None) -> Mention 
     return best_mention([m for m in found if m])
 
 
+TWO_PRICES = 0.99  # two numbers for one day at most this far apart are two answers to the same question
+
+
 def best_mention(found: list[Mention]) -> Mention | None:
     taxed = {m.value for m in found if m.before_tax and m.value != 10.0}
     # the same number without the remark elsewhere in the filing is still the number before taxes
     clean = [m for m in found if all(abs(m.value - v) > 0.006 for v in taxed)]
     if taxed:
         # a number after taxes is a little lower, and not from an older report
-        day = max(m.since or date.max for m in found if m.before_tax)
+        day = max(m.meant for m in found if m.before_tax)
         clean = [
             m
             for m in clean
             if m.dated
             and 0.97 * max(taxed) <= m.value < max(taxed)
-            and (m.since or date.max).toordinal() > day.toordinal() - 31
+            and m.meant.toordinal() > day.toordinal() - 31
         ]
     pool = clean or [m for m in found if m.before_tax]
     pool = [m for m in pool if m.current] or [m for m in pool if not m.weak] or pool
@@ -441,12 +662,25 @@ def best_mention(found: list[Mention]) -> Mention | None:
         return None
     value = most_common([m.value for m in pool])
     # a number for a later day beats the one named most often
-    newest = max((m.since or date.max for m in pool if m.dated), default=None)
-    own = [m.since or date.max for m in pool if m.dated and m.value == value]
+    newest = max((m.meant for m in pool if m.dated), default=None)
+    own = [m.meant for m in pool if m.dated and m.value == value]
     if newest and own and newest > max(own):
-        value = most_common([m.value for m in pool if m.dated and (m.since or date.max) == newest])
+        value = most_common([m.value for m in pool if m.dated and m.meant == newest])
+    # two numbers for the same named day: the lower one counts, so that a discount isn't read into a price.
+    # Further below stand other things: the first deposit, what was paid at an earlier vote. "10.2" beside
+    # "10.26" is the same number cut short
+    days = {m.since for m in pool if m.dated and m.value == value}
+    close = [
+        m.value
+        for m in pool
+        if m.dated
+        and m.since in days
+        and m.value >= TWO_PRICES * value
+        and not f"{value:g}".startswith(f"{m.value:g}")
+    ]
+    value = min([value, *close])
     mine = [m for m in pool if m.value == value]
-    return max(mine, key=lambda m: (m.dated, m.since or date.max))
+    return max(mine, key=lambda m: (m.dated, m.meant, m.since or date.max))
 
 
 MONEY = re.compile(r"\$\s?(\d{1,3}(?:,\d{3}){2,3}(?:\.\d\d?)?|\d{1,4}(?:\.\d+)?\s(?:million|billion))")
@@ -617,51 +851,68 @@ class OutOfTimeError(Exception):
 
 
 class Sec:
-    """GET from EDGAR with a generic name, at most four requests a second over all threads."""
+    """GET from EDGAR with a generic name, one request at a time over all threads. A refusal (403, 429 or the
+    page about too many requests) ends the program after that one request: asking on makes it last longer,
+    and it must never look like "there is no such filing". Other faults are tried once more."""
 
-    def __init__(self, until: pd.Timestamp) -> None:
+    def __init__(self, until: pd.Timestamp, per_second: float = SEC_PER_SECOND) -> None:
         self.client = httpx.Client(headers={"User-Agent": AGENT}, timeout=60, follow_redirects=True)
-        self.limiter, self.lock, self.until = IntervalLimiter(SEC_PER_SECOND), threading.Lock(), until
+        self.limiter, self.lock, self.until = IntervalLimiter(per_second), threading.Lock(), until
+        self.stopped = ""
 
-    def wait(self) -> None:
-        if pd.Timestamp.now(tz=NY) >= self.until:
-            raise OutOfTimeError
+    def stop(self, why: str) -> NoReturn:
+        self.stopped = why
+        raise SystemExit(why)
+
+    def get(self, url: str, ask: dict[str, Any] | None = None) -> tuple[int, bytes]:
+        """Status and content, at most SEC_BYTES of it. The lock is held until the answer is there, so no
+        other thread asks while one is being refused."""
         with self.lock:
-            self.limiter.acquire()
-
-    def search(self, ask: dict[str, Any]) -> dict[str, Any]:
-        for attempt in range(8):
-            self.wait()
-            try:
-                r = self.client.get(SEARCH, params=ask)
-                if r.status_code == 200 and "hits" in r.json():
-                    found: dict[str, Any] = r.json()["hits"]
-                    return found
-            except (httpx.TransportError, ValueError):
-                pass
-            time.sleep(1 + attempt)
-        raise SystemExit("the search at the SEC doesn't answer")
-
-    def document(self, cik: int, name: str) -> str | None:
-        number, file = name.split(":")
-        url = f"{ARCHIVE}/{cik}/{number.replace('-', '')}/{file}"
-        for attempt in range(5):
-            self.wait()
-            try:
-                with self.client.stream("GET", url) as r:
-                    if r.status_code == 404:
-                        return None
-                    if r.status_code == 200:
+            for pause in (SEC_PAUSE, 0):
+                if self.stopped:
+                    raise SystemExit(self.stopped)
+                if pd.Timestamp.now(tz=NY) >= self.until:
+                    raise OutOfTimeError
+                self.limiter.acquire()
+                try:
+                    with self.client.stream("GET", url, params=ask) as r:
                         got = b""
                         for part in r.iter_bytes():
                             got += part
                             if len(got) >= SEC_BYTES:
                                 break
-                        return got.decode("utf-8", errors="replace")
-            except httpx.TransportError:
-                pass
-            time.sleep(2 + 3 * attempt)
-        return None
+                        if r.status_code in (403, 429) or any(words in got for words in SEC_REFUSES):
+                            self.stop(f"the SEC refuses requests ({r.status_code}): try another day")
+                        if r.status_code in (200, 404):
+                            return r.status_code, got
+                except httpx.TransportError:
+                    pass
+                time.sleep(pause)
+            self.stop("the SEC doesn't answer: nothing is concluded from that; start again later")
+
+    def search(self, ask: dict[str, Any]) -> dict[str, Any]:
+        status, got = self.get(SEARCH, ask)
+        try:
+            answer = json.loads(got)
+            found: dict[str, Any] = answer["hits"]
+        except (ValueError, KeyError, TypeError):
+            self.stop(f"the search at the SEC gave no list ({status})")
+        if answer.get("timed_out") or (answer.get("_shards") or {}).get("failed"):
+            self.stop("the list from the SEC's search is not whole: start again later")
+        return found
+
+    def document(self, cik: int, name: str) -> str | None:
+        """None only if the SEC says that there is no such document."""
+        filing, file = name.split(":")
+        status, got = self.get(f"{ARCHIVE}/{cik}/{filing.replace('-', '')}/{file}")
+        if status == 404:
+            return None
+        raw = got.decode("utf-8", errors="replace")
+        # each filing was found by the words "trust account"; the pages of the SEC itself are small
+        words = re.sub(r"(?is)<(script|style)\b.*?</\1>|<[^>]*>", " ", raw) if len(raw) < 200_000 else "trust"
+        if "trust" not in words.lower() or re.search(r"(?i)<title>[^<]*\bSEC\.gov\b", raw[:20_000]):
+            self.stop("the SEC sent a page that isn't a filing: not stored, start again later")
+        return raw
 
 
 def rows_of(kind: str, found: dict[str, Any]) -> list[dict[str, Any]]:
@@ -820,14 +1071,18 @@ def collect(until: str) -> None:
         print("stopped by the clock; run collect again to go on")
 
 
-def fill_symbols(sec: Sec) -> None:
-    """Symbols that a proxy statement leaves out: from the company's own newest earlier 8-K, 10-Q or 10-K."""
-    path = OWN / "symbols.json"
+def fill_symbols(sec: Sec, *, again: bool = False) -> None:
+    """Symbols that a proxy statement leaves out: from the company's own newest earlier 8-K, 10-Q or 10-K.
+    With `again`, those that weren't found are asked for once more: until 2026-12-24 a document that the SEC
+    refused looked like one without a symbol."""
+    path, asked_path = OWN / "symbols.json", OWN / "symbols_asked.json"
     known: dict[str, str | None] = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    asked = json.loads(asked_path.read_text(encoding="utf-8")) if asked_path.exists() else []
+    before = sum(v is None for v in known.values())
     e = events(read_filings(OWN), *calendars())
     for r in e[e["symbol"].isna()].to_dict("records"):
         key = f"{r['cik']}:{r['end']}"
-        if key in known:
+        if key in known and not (again and known[key] is None and key not in asked):
             continue
         ask = {
             "q": '"trust account"',
@@ -847,7 +1102,12 @@ def fill_symbols(sec: Sec) -> None:
             if found:
                 break
         known[key] = found
-        path.write_text(json.dumps(known), encoding="utf-8")
+        write(path, json.dumps(known))
+        if again:
+            asked.append(key)
+            write(asked_path, json.dumps(asked))
+    if again:
+        print(f"without a symbol: {before} before, {sum(v is None for v in known.values())} now")
 
 
 def parser_hash() -> str:
@@ -870,6 +1130,11 @@ def read_filings(folder: Path) -> pd.DataFrame:
     for c in ("filed", "end", "meeting", "since"):
         x[c] = [date.fromisoformat(d) if isinstance(d, str) else None for d in x[c]]
     return x.sort_values(["filed", "id"]).reset_index(drop=True)
+
+
+def number(name: Any) -> str:
+    """The SEC's number of a filing, without the name of its file; nothing if there is no filing."""
+    return name.split(":")[0] if isinstance(name, str) else ""
 
 
 def settlement(d: date) -> int:
@@ -936,7 +1201,7 @@ def events(x: pd.DataFrame, back: Back, bank: Back) -> pd.DataFrame:
     # makes the value unsure: no purchase on it, as with a value before taxes
     ratio = pd.to_numeric(e["ratio"]).fillna(math.inf)
     e["unsure"] = e["before_tax"].astype(bool) | (ratio < AGREE * pd.to_numeric(e["value"]))
-    e["unsure"] |= e["value_id"].isin(UNSURE)
+    e["unsure"] |= e["value_id"].map(number).isin(UNSURE)
     e["tax_open"] = False  # needs the texts: see event_list
     symbols = []
     for c, d in zip(e["cik"], decided, strict=True):
@@ -970,12 +1235,12 @@ def accepted(x: pd.DataFrame) -> pd.DataFrame:
         for i, r in mine.iterrows():
             now = (float(r["value"]), r["since"] or r["filed"])
             again = refused is not None and r["filed"] > doubted and fits(*now, *refused)
-            good[i] = r["id"] not in MISREAD and (
-                r["id"] in READ or last is None or again or fits(*now, *last)
+            good[i] = number(r["id"]) not in MISREAD and (
+                number(r["id"]) in READ or last is None or again or fits(*now, *last)
             )
             if good[i]:
                 last, refused = (now if last is None or again or now[1] >= last[1] else last), None
-            elif r["id"] not in MISREAD:
+            elif number(r["id"]) not in MISREAD:
                 refused, doubted = now, r["filed"]
     return out.assign(good=pd.Series(good, dtype=bool))
 
@@ -983,7 +1248,7 @@ def accepted(x: pd.DataFrame) -> pd.DataFrame:
 def known_value(stated: pd.DataFrame, cik: int, day: date) -> dict[str, Any]:
     """The newest trust value a share that the company filed on an earlier day, at most 60 days old. None if
     that one is refused: an older one isn't used against a newer doubt."""
-    mine = stated[(stated["cik"] == cik) & ~stated["id"].isin(MISREAD)]
+    mine = stated[(stated["cik"] == cik) & ~stated["id"].map(number).isin(MISREAD)]
     mine = mine[np.array([0 < (day - f).days <= OLD_VALUE for f in mine["filed"]], dtype=bool)]
     if mine.empty or not mine["good"].iloc[-1]:
         return {"before_tax": False, "value_words": ""}
@@ -1030,8 +1295,9 @@ def tax_open(text: str, value: float) -> bool:
     return any(STILL_INSIDE.search(w) for w in near) and not any(TAX_SETTLED.search(w) for w in near)
 
 
-def mark_open_taxes(e: pd.DataFrame, folder: Path) -> list[bool]:
-    """True if the value at the purchase or the one at the sale is of that kind. The value stays sure."""
+def leave_out_open_taxes(e: pd.DataFrame, folder: Path) -> pd.DataFrame:
+    """Values that may still hold tax money count like values before taxes: an event with such a value at the
+    purchase isn't bought, and a newer one at the sale isn't used. Known at the purchase, each at its time."""
 
     def is_open(name: Any, value: Any) -> bool:
         if not isinstance(name, str):
@@ -1039,16 +1305,19 @@ def mark_open_taxes(e: pd.DataFrame, folder: Path) -> list[bool]:
         packed = (folder / "text" / (name.replace(":", "_") + ".gz")).read_bytes()
         return tax_open(gzip.decompress(packed).decode("utf-8"), float(value))
 
-    return [
-        is_open(r["value_id"], r["value"])
-        or (r["sale_value_id"] != r["value_id"] and is_open(r["sale_value_id"], r["sale_value"]))
-        for r in e.to_dict("records")
-    ]
+    def marks(ids: str, values: str) -> pd.Series:
+        return pd.Series([is_open(n, v) for n, v in zip(e[ids], e[values], strict=True)], index=e.index)
+
+    at_purchase, at_sale = marks("value_id", "value"), marks("sale_value_id", "sale_value")
+    return e.assign(
+        tax_open=at_purchase,
+        unsure=e["unsure"].astype(bool) | at_purchase,
+        sale_before_tax=e["sale_before_tax"].astype(bool) | at_sale,
+    )
 
 
 def event_list(folder: Path) -> pd.DataFrame:
-    e = events(read_filings(folder), *calendars())
-    e["tax_open"] = mark_open_taxes(e, folder)
+    e = leave_out_open_taxes(events(read_filings(folder), *calendars()), folder)
     path = folder / "symbols.json"
     if path.exists():
         extra = json.loads(path.read_text(encoding="utf-8"))
@@ -1087,8 +1356,8 @@ def coverage(e: pd.DataFrame, x: pd.DataFrame) -> list[str]:
             f"{int((~timely['unsure']).sum()):,} |"
         )
     good = usable(e)
-    sure = good[good["buy"].notna() & ~good["unsure"]]
-    lines += ["", f'Sure values marked "taxes open": {int(sure["tax_open"].sum()):,} of {len(sure):,}.']
+    timely = good[good["buy"].notna()]
+    lines += ["", f'Not sure because of "taxes open": {int(timely["tax_open"].sum()):,} of {len(timely):,}.']
     return lines
 
 
@@ -1301,12 +1570,12 @@ def tables(e: pd.DataFrame, q: pd.DataFrame, bills: pd.Series, back: Back) -> pd
                 "name": r["name"],
                 "kind": r["kind"],
                 "sell": str(r["sell"]),
+                "trust_value": v,  # at the sale
                 "gap": v / bid - 1,
                 "gap_two_before": v2 / bid2 - 1,
                 "gap_buy": v0 / ask0 - 1,
                 "unsure": bool(r["unsure"]),
                 "much_added": max(added) > MUCH_ADDED,
-                "tax_open": bool(r["tax_open"]),
                 "quotes": len(used),
                 "old_quotes": sum(k in old for k in used),
                 "never": all(math.isnan(b) for b in (bid, bid0, bid2)),
@@ -1356,6 +1625,8 @@ def describe(d: pd.DataFrame) -> dict[str, float]:
         "first_half_pct": 100 * one.iloc[: n // 2].mean(),
         "second_half_pct": 100 * one.iloc[n // 2 :].mean(),
         "worst_pct": 100 * one.min(),
+        # a sample can happen to miss the rare share that can't be sold: one more of them must not decide
+        "after_one_more_loss_pct": 100 * (d["2x"].sum() + min(WORST, d["2x"].min())) / (n + 1),
         "noise_pct": 100 * one.std(),
     }
 
@@ -1376,14 +1647,6 @@ def experiment(t: pd.DataFrame) -> tuple[dict[str, dict[str, float]], pd.DataFra
         daily[name] = parts[name].groupby("sell")["1x"].mean().reindex(days, fill_value=0.0)
     solid = bought[~bought["much_added"]]
     fresh = bought[bought["old_quotes"] == 0]
-    closed, settled = t[~t["tax_open"]], bought[~bought["tax_open"]]
-    without = {
-        **describe(settled),
-        "never_quoted_share": float(closed["never"].mean()),
-        "median_gap_pct": 100 * median_gap(settled["gap"]),
-        "median_gap_quoted_only_pct": 100 * float(settled["gap"].median()),
-    }
-    without_open_taxes = {**without, "verdict": verdict(limits(without, without))}
     extra: dict[str, Any] = {
         "events": len(t),
         "never_quoted_share": float(t["never"].mean()),
@@ -1397,7 +1660,6 @@ def experiment(t: pd.DataFrame) -> tuple[dict[str, dict[str, float]], pd.DataFra
         "all_events_median_gap_quoted_only_pct": 100 * float(t["gap"].median()),
         "value_unsure": int(t["unsure"].sum()),
         "without_much_added_interest": {**describe(solid), "median_gap_pct": 100 * median_gap(solid["gap"])},
-        "without_open_taxes": without_open_taxes,
         "old_quotes_share": float(t["old_quotes"].sum() / max(t["quotes"].sum(), 1)),
         "without_old_quotes": {**describe(fresh), "median_gap_pct": 100 * median_gap(fresh["gap"])},
         "median_gap_two_before_pct": 100 * median_gap(t["gap_two_before"]),
@@ -1413,19 +1675,27 @@ def experiment(t: pd.DataFrame) -> tuple[dict[str, dict[str, float]], pd.DataFra
 
 
 def judge(rows: dict[str, dict[str, float]], extra: dict[str, Any]) -> dict[str, bool]:
-    checks = limits(rows["all"], extra)
-    same = verdict(checks) == extra["without_open_taxes"]["verdict"]
-    return {**checks, "same_verdict_without_open_taxes": same}
+    return limits(rows["all"], extra)
 
 
 def limits(trades: dict[str, float], extra: dict[str, Any]) -> dict[str, bool]:
     r = {
-        **dict.fromkeys(("net_t", "net2_pct", "without_best_pct", "first_half_pct", "second_half_pct"), -1.0),
+        **dict.fromkeys(
+            (
+                "net_t",
+                "net2_pct",
+                "without_best_pct",
+                "first_half_pct",
+                "second_half_pct",
+                "after_one_more_loss_pct",
+            ),
+            -1.0,
+        ),
         **trades,
     }
     checks = {
         "usable": extra["never_quoted_share"] <= MAX_NEVER,
-        "median_sale_within_0.3%": extra["median_gap_pct"] <= 100 * MAX_MEDIAN,
+        GAP_CLOSES: extra["median_gap_pct"] <= 100 * MAX_MEDIAN,
         # false if the median is too wide only because of shares without a quote, or nothing can be judged
         "missing_quotes_dont_decide": extra["median_gap_pct"] <= 100 * MAX_MEDIAN
         or extra["median_gap_quoted_only_pct"] > 100 * MAX_MEDIAN,
@@ -1434,20 +1704,259 @@ def limits(trades: dict[str, float], extra: dict[str, Any]) -> dict[str, bool]:
         "cost_stress": r["net2_pct"] > 0,
         "both_halves": r["first_half_pct"] > 0 and r["second_half_pct"] > 0,
         "without_best_5%": r["without_best_pct"] > 0,
+        "one_more_loss": r["after_one_more_loss_pct"] > 0,
     }
     return {name: bool(good) for name, good in checks.items()}
 
 
-def verdict(checks: dict[str, bool]) -> str:
+def for_a_lead(checks: dict[str, bool]) -> dict[str, bool]:
+    """What a lead needs. The median isn't part of it: it answers whether the gap closes, while the trades
+    are paid from real quotes, so a trust value read too high can widen the median but can't earn anything."""
+    return {name: good for name, good in checks.items() if name != GAP_CLOSES}
+
+
+def verdict(checks: dict[str, bool], *, median_first: bool = False) -> str:
+    """With `median_first` in the order before the second amendment, for the report alone."""
     if not checks["usable"]:
         return "UNUSABLE: TOO MANY EVENTS WITHOUT ANY QUOTE"
     if not checks["missing_quotes_dont_decide"]:
         return "UNDECIDED: MISSING QUOTES DECIDE"
-    if not checks.get("same_verdict_without_open_taxes", True):
-        return "UNDECIDED: ANOTHER VERDICT WITHOUT THE VALUES WITH OPEN TAXES"
-    if not checks["median_sale_within_0.3%"]:
-        return "CLOSED: THE GAP STAYS OPEN"
-    return "LEAD" if all(checks.values()) else "THE GAP CLOSES, NO SHORT TRADE"
+    if all((checks if median_first else for_a_lead(checks)).values()):
+        return "LEAD"
+    return "THE GAP CLOSES, NO SHORT TRADE" if checks[GAP_CLOSES] else "CLOSED: THE GAP STAYS OPEN"
+
+
+# ---------------------------------------------------------------- the reading check
+def values_at_sale(e: pd.DataFrame, bills: pd.Series, back: Back) -> pd.DataFrame:
+    """Every event that could be bought, with the trust value that `study` will use at its sale. No quote."""
+    none = pd.DataFrame(columns=["symbol", "day", "bid", "ask", "age_s"])
+    good = usable(e).reset_index(drop=True)
+    good["at_sale"] = tables(e, none, bills, back)["trust_value"].to_numpy()
+    return good[good["buy"].notna() & ~good["unsure"]].reset_index(drop=True)
+
+
+def paid(text: str, sell: date, end: date) -> list[tuple[float, str]]:
+    """Prices a share that a later filing says were paid at the redemption around `end`, with their words."""
+    found = []
+    for m in re.finditer(r"\$\s?(\d{1,2}\.\d{1,6})(?![\d,]|\s?[mb]illion)", text):
+        before, after = text[max(0, m.start() - 700) : m.start()], text[m.end() : m.end() + 200]
+        days = [d for d in map(day_of, DATE.finditer(before + after)) if d]
+        if (
+            VALUE[0] <= float(m[1]) <= VALUE[1]
+            and REDEEMED.search(before[-400:] + after)
+            and re.search(
+                r"(?i)per[- ](?:\w+ ){0,5}share|price of (?:approximately )?$", before[-80:] + after[:60]
+            )
+            and any(sell <= d <= end + timedelta(days=NEAR_END) for d in days)
+        ):
+            found.append((float(m[1]), f"{before[-420:]}[[${m[1]}]]{after[:120]}"))
+    return found
+
+
+def sums(text: str, sell: date, end: date) -> list[str]:
+    """Passages of a later filing with a number of shares and the money paid for them, without a price."""
+    out = []
+    for m in REDEEMED.finditer(text):
+        words = text[max(0, m.start() - 350) : m.end() + 350]
+        after = text[m.start() : m.end() + 350]
+        days = [d for d in map(day_of, DATE.finditer(words)) if d]
+        if (
+            re.search(r"\$\s?[\d,.]{4,}", after)
+            and re.search(r"[\d,]{6,}", text[max(0, m.start() - 150) : m.end() + 350])
+            and any(sell <= d <= end + timedelta(days=NEAR_END) for d in days)
+        ):
+            out.append(words)
+    return out
+
+
+def event_key(cik: int, end: date) -> str:
+    return hashlib.sha256(f"{cik}:{end}".encode()).hexdigest()[:10]
+
+
+def value_hash() -> str:
+    """SHA-256 of all that decides a trust value: the functions as they stand, and their constants. A reading
+    check holds for this version alone."""
+    parts = (
+        read_one,
+        calendars,
+        bank_holiday,
+        sessions_back,
+        read_filings,
+        number,
+        settlement,
+        last_covered,
+        events,
+        fits,
+        accepted,
+        known_value,
+        one_per_symbol,
+        tax_open,
+        leave_out_open_taxes,
+        event_list,
+        usable,
+        grown,
+        tables,
+        values_at_sale,
+        trust_value,
+    )
+    constants = [READ, MISREAD, UNSURE, FALL, AGREE, RISE, KEEP, OLD_VALUE, SAME_VOTE, HOLD, START, END, SANE]
+    constants += [STILL_INSIDE.pattern, TAX_SETTLED.pattern]
+    text = "\n".join([parser_hash(), *(inspect.getsource(part) for part in parts), repr(constants)])
+    return hashlib.sha256(text.replace("\r\n", "\n").encode()).hexdigest()
+
+
+def to_check(e: pd.DataFrame) -> pd.DataFrame:
+    """The events of the reading check in the drawn order: can be bought, value sure, not read before."""
+    good = e[e["buy"].notna() & ~e["unsure"].astype(bool)]
+    fresh = [event_key(c, d) not in READ_BEFORE for c, d in zip(good["cik"], good["end"], strict=True)]
+    good = good[np.array(fresh, dtype=bool)]
+    return good.iloc[np.random.default_rng(CHECK_SEED).permutation(len(good))]
+
+
+def draw_hash(e: pd.DataFrame) -> str:
+    """SHA-256 of the keys in the drawn order, for the line of the entry."""
+    d = to_check(usable(e))
+    keys = [event_key(c, day) for c, day in zip(d["cik"], d["end"], strict=True)]
+    return hashlib.sha256(" ".join(keys).encode()).hexdigest()
+
+
+def check_line(e: pd.DataFrame, compared: str, high: str) -> str:
+    """The line for the entry: it names the draw and the version it was made with."""
+    return (
+        f"Reading check done (seed {CHECK_SEED}, draw {draw_hash(e)[:12]}, values {value_hash()[:12]}): "
+        f"{compared} values compared, {high} more than 0.3% too high."
+    )
+
+
+def reading_fault(e: pd.DataFrame, entry: str) -> str:
+    """Why the entry's line with the result of the reading check isn't accepted; nothing if it is. It must
+    stand there once, for this draw and this version, with enough values and few enough too high. A second
+    result in any form refuses it, and so does a comment or a code block around it."""
+    results = len(re.findall(r"(?i)reading[\s*_`]+check[\s*_`]+done(?:.|\n){0,80}?\d", entry))
+    if results != 1:
+        return (
+            f"{results} results stand in the entry, one is needed" if results else "no line in the entry yet"
+        )
+    said = re.sub(r"(?s)<!--.*?(?:-->|\Z)|<(pre|code)\b.*?(?:</\1>|\Z)", "", entry)
+    said = re.sub(r"(?ms)^ {0,3}(```|~~~).*?(?:^ {0,3}\1|\Z)", "", said)
+    m = re.search(
+        r"(?m)^Reading check done \(seed (\d+), draw (\w+), values (\w+)\): "
+        r"(\d+) values compared, (\d+) more than 0\.3% too high\.\s*$",
+        said,
+    )
+    if not m:
+        return "the line stands in a comment, in a code block or not in the form that `redemption` prints"
+    faults = {
+        "it is for another seed": m[1] != str(CHECK_SEED),
+        "it is for another draw: the events or the list of those read before have changed": m[2]
+        != draw_hash(e)[:12],
+        "it was made with another version of the rules that decide a value": m[3] != value_hash()[:12],
+        f"only {int(m[4])} values compared, {CHECK_EVENTS} are needed": int(m[4]) < CHECK_EVENTS,
+        f"{int(m[5])} values too high, at most {MAX_TOO_HIGH} may be": int(m[5]) > MAX_TOO_HIGH,
+    }
+    return next((why for why, wrong in faults.items() if wrong), "")
+
+
+def drawn(folder: Path, first: int, n: int) -> tuple[pd.DataFrame, int]:
+    """The events of the reading check from place `first` on, and how many it is drawn from."""
+    bills = pd.read_parquet(BILLS)["bill_13w"].rename(index=str)
+    e = to_check(values_at_sale(event_list(folder), bills, calendars()[0]))
+    return e.iloc[first : first + n], len(e)
+
+
+def later_filings(folder: Path) -> pd.DataFrame:
+    """Every filing whose text is stored with its company number: the collected ones and the fetched ones."""
+    x = pd.read_parquet(folder / "filings.parquet")[["cik", "id", "filed"]]
+    rows = [
+        {"cik": r["cik"], "id": i, "filed": day}
+        for r in whole_lines(folder / "later.jsonl")[0]
+        for i, day in r["reports"]
+    ]
+    if rows:
+        x = pd.concat([x, pd.DataFrame(rows)]).drop_duplicates("id")
+    x["filed"] = [date.fromisoformat(str(d)[:10]) for d in x["filed"]]
+    return x.sort_values(["filed", "id"])
+
+
+def passages(folder: Path, later: pd.DataFrame, r: dict[Any, Any]) -> tuple[dict[float, str], list[str]]:
+    """What the company's later stored filings say was paid at this event: prices, and shares with money."""
+    prices: dict[float, str] = {}
+    without: list[str] = []
+    mine = later[
+        (later["cik"] == r["cik"])
+        & (later["filed"] > r["sell"])
+        & (later["filed"] <= r["sell"] + timedelta(days=PAID_WITHIN))
+    ]
+    for f in mine.to_dict("records"):
+        path = folder / "text" / (f["id"].replace(":", "_") + ".gz")
+        if path.exists():
+            text, source = gzip.decompress(path.read_bytes()).decode("utf-8"), f"{f['filed']} {f['id']}"
+            for price, words in paid(text, r["sell"], r["end"]):
+                prices.setdefault(price, f"{source}: {words}")
+            without += [f"{source}: {words}" for words in sums(text, r["sell"], r["end"])]
+    return prices, without
+
+
+def redemption(folder: Path, first: int = 0, n: int = CHECK_EVENTS) -> None:
+    """Reading check: trust values at the sale against what was paid later, from stored filings only. The
+    order is drawn once; whoever checks reads the words, since a passage can speak about another vote."""
+    events_, size = drawn(folder, first, n)
+    later, have = later_filings(folder), 0
+    for place, r in enumerate(events_.to_dict("records"), first + 1):
+        prices, without = passages(folder, later, r)
+        have += bool(prices or without)
+        print(
+            f"\n{place}. {r['name']} | cik {r['cik']} | {r['kind']} | right ends {r['end']}, sale {r['sell']}"
+            f" | value {r['at_sale']:.4f}"
+        )
+        for price, words in prices.items():
+            print(f"  {100 * (r['at_sale'] / price - 1):+.2f}% against ${price}: {words}")
+        for words in without[:3]:
+            print(f"  shares and money, to be divided by hand: {words}")
+    asked = {(int(r["cik"]), r["end"]): r["reports"] for r in whole_lines(folder / "later.jsonl")[0]}
+    here = [asked.get((c, str(d))) for c, d in zip(events_["cik"], events_["end"], strict=True)]
+    print(f"\n{have} of {len(events_)} with a passage in a stored filing, to be read; drawn from {size}")
+    print(f"{sum(a is not None for a in here)} asked before, {here.count([])} of them without a report")
+    print(
+        "when 100 are compared, the entry gets this line, once: "
+        + check_line(event_list(folder), "<n>", "<n>")
+    )
+
+
+def fetch_later(folder: Path, sec: Sec, compared: set[int], first: int = 0, n: int = CHECK_EVENTS) -> None:
+    """For the events of the reading check that aren't compared yet (by their place): one search and at most
+    three reports of the company from the weeks after the vote. SEC only, no price. Stops at the clock time
+    of `sec`, and at the first refusal. An event is stored in one line after its last report, also if there
+    was none, and isn't asked for again; one that was cut off is."""
+    path, calls = folder / "later.jsonl", 0
+    fetched, size = whole_lines(path)
+    if path.exists() and path.stat().st_size > size:  # the cut line is asked for again
+        with path.open("r+b") as f:
+            f.truncate(size)
+    have = {(int(r["cik"]), r["end"]) for r in fetched}
+    try:
+        for place, r in enumerate(drawn(folder, first, n)[0].to_dict("records"), first + 1):
+            if place in compared or (r["cik"], str(r["end"])) in have:
+                continue
+            ask = {
+                "q": '"trust account"',
+                "ciks": f"{r['cik']:010d}",
+                "forms": "8-K,10-Q,10-K",
+                "startdt": str(r["sell"] + timedelta(days=1)),
+                "enddt": str(r["end"] + timedelta(days=LATER_FILED)),
+            }
+            hits = sorted(sec.search(ask)["hits"], key=lambda h: str(h["_source"]["file_date"]))
+            calls += 1
+            reports = []
+            for h in [h for h in hits if h["_source"].get("file_type") in {"8-K", "10-Q", "10-K"}][:3]:
+                calls += 1
+                if stored_text(sec, folder, r["cik"], h["_id"]) is not None:
+                    reports.append([h["_id"], h["_source"]["file_date"]])
+            with path.open("a", encoding="utf-8") as f:
+                f.write(json.dumps({"cik": r["cik"], "end": str(r["end"]), "reports": reports}) + "\n")
+    except OutOfTimeError:
+        print("stopped by the clock; start it again to go on")
+    print(calls, "calls")
 
 
 # ---------------------------------------------------------------- the one run
@@ -1470,12 +1979,15 @@ def committed() -> str:
 
 
 def ready(e: pd.DataFrame, x: pd.DataFrame, entry: str) -> None:
-    """Stops unless this version read the filings and the entry holds their coverage table."""
+    """Stops unless this version read the filings, and the entry holds their coverage table and the result
+    of the reading check."""
     if set(x["parser"]) != {parser_hash()}:
         raise SystemExit("the filings were read by another version of this script")
     written = {line.strip() for line in entry.splitlines()}
     if not all(line in written for line in coverage(e, x)):
         raise SystemExit("the entry doesn't hold the coverage table: add it and commit")
+    if fault := reading_fault(e, entry):
+        raise SystemExit(f"the reading check isn't accepted: {fault}")
 
 
 def checked_events() -> tuple[str, pd.DataFrame]:
@@ -1555,8 +2067,11 @@ def result(commit: str, rows: dict[str, dict[str, float]], extra: dict[str, Any]
         "commit": commit,
         "config": config,
         "verdict": verdict(checks),
+        "old_order": verdict(checks, median_first=True),
         "rows": rows,
-        "checks": checks,
+        # what the registry judges a lead by; the median stands beside it
+        "checks": for_a_lead(checks),
+        GAP_CLOSES: checks[GAP_CLOSES],
         "extra": extra,
     }
     return json.dumps(content, indent=1, default=float)
@@ -1583,7 +2098,7 @@ def finish(folder: Path, made_up_registry: Path | None = None) -> None:
                     MAIN,
                     "spac:trust_value",
                     r["config"],
-                    {"rows": r["rows"], **r["extra"]},
+                    {"rows": r["rows"], "verdict": r["verdict"], "old_order": r["old_order"], **r["extra"]},
                     r["checks"],
                     daily[["1x", "2x"]],
                     names,
@@ -1606,11 +2121,19 @@ def report(folder: Path) -> None:
         started = (folder / "ran.txt").exists()
         raise SystemExit("the run was started but has no result" if started else "no result yet")
     r = json.loads(path.read_text(encoding="utf-8"))
+    if r["verdict"] == "LEAD":
+        only = (
+            ""
+            if r["old_order"] == "LEAD"
+            else " ONLY BY THE NEW ORDER (median first: " + r["old_order"] + ")"
+        )
+        print(f"LEAD{only}. {NO_PROOF}")
     print(pd.DataFrame(r["rows"]).T.round(3).to_string())
     print(json.dumps(r["extra"], indent=1))
     for name, good in r["checks"].items():
         print(f"{'holds' if good else 'FAILS':6} {name}")
-    print(f"without the values with open taxes: {r['extra']['without_open_taxes']['verdict']}")
+    print(f"{'yes' if r[GAP_CLOSES] else 'NO':6} {GAP_CLOSES} (no part of a lead)")
+    print(f"in the old order (median first): {r['old_order']}")
     print(f"run {r['run_id']}: {r['verdict']}")
     if not r["registered"]:
         print("NOT IN THE REGISTRY YET: run `register` before anything is written about this result")
@@ -1810,6 +2333,110 @@ def made_up_filings() -> pd.DataFrame:
     )
 
 
+def check_corrected_values() -> None:
+    """The kinds of misreading found on 2026-12-24 by comparing 25 values with what was paid later."""
+    filed, march = date(2023, 3, 2), date(2023, 3, 1)
+    asof = "As of March 1, 2023, the pro rata portion of the Trust Account was approximately "
+    # money not yet paid in: the number doesn't count, whatever word says so, and "before" isn't such a word
+    now = asof + "$10.30 per share"
+    for remark in (
+        " (assuming one three-month extension).",
+        ", including the contributions for the first month.",
+        ", after giving effect to the deposit of $0.05 per share.",
+    ):
+        assert stated(now + remark) is None, remark
+        assert stated(now + remark + " " + asof + "$10.25 per share.") == (10.25, march, False)
+    full = "If the sponsor makes monthly contributions totaling $2,000,000, the trust account will pay "
+    assert stated(full + "approximately $10.40 per share at the time of the meeting.") is None
+    for remark in (", before giving effect to any deposits.", ", without taking into account any extension."):
+        assert stated(now + remark) == (10.30, march, False), remark
+    # two numbers for the same day: the lower one, even if the other is named more often
+    assert stated(now + ". " + now + ". " + asof + "$10.28 per share.") == (10.28, march, False)
+    assert stated(now + ". " + now + ". " + asof + "$10.15 per share.") == (10.30, march, False)
+    assert stated(asof.replace("March 1", "February 1") + "$10.28 per share. " + now + ".") == (
+        10.30,
+        march,
+        False,
+    )
+    # a forecast for the meeting that repeats the trust money of a past day grows from that day
+    ask = "we estimate that the per-share price will be approximately $10.30 at the time of the meeting"
+    held = ", based on the $42.8 million held in the trust account as of March 1, 2023"
+    assert stated(ask + " from the trust account" + held + ".") == (10.30, march, False)
+    assert stated("Based on the current amount in the trust account, " + ask + ".") == (10.30, filed, False)
+    # a forecast stays one: the first deposit, forecast without a day, doesn't push it aside
+    first = " The per-share liquidation price from the trust account will be approximately $10.10."
+    assert stated(ask + " from the trust account" + held + "." + first) == (10.30, march, False)
+    twice = now + ". " + now + ". " + asof
+    assert stated(twice + "$11.30 per share.") == (10.30, march, False)  # and never a higher one
+    assert stated(asof + "$10.26 per share. " + asof + "$10.2 per share.") == (10.26, march, False)
+    assert stated(ask + " from the trust account.") == (10.30, None, False)
+    assert stated(ask + held + " and including anticipated interest.") == (10.30, None, False)
+
+
+def check_coming_interest() -> None:
+    """A number that holds the interest still to come, or is for a later day, doesn't grow (2026-12-24)."""
+    filed, march = date(2023, 3, 2), date(2023, 3, 1)
+
+    def read(text: str) -> tuple[float, date | None, bool] | None:
+        m = trust_value(text, filed, date(2023, 3, 20))
+        return (m.value, m.since, m.before_tax) if m else None
+
+    asof = "As of March 1, 2023, the pro rata portion of the Trust Account was approximately $10.30 per share"
+    ask = "we estimate that the per-share price will be approximately $10.30 at the time of the meeting"
+    held = "Based on the amount in the Trust Account as of March 1, 2023, which was $42,800,000"
+    for remark in (
+        " (including estimated interest income)",
+        ", including interest earned through the date of the meeting",
+        ", including interest earned through March 20, 2023",
+        " and interest through the special meeting",
+        ", together with projected interest income",
+    ):
+        assert read(asof + remark + ".") == (10.30, None, False), remark
+    for remark in (
+        " and estimated interest income and taxes post-March 1, 2023, ",
+        ", and taking into account estimated interest income and taxes following that date, ",
+        " and interest earned through the meeting, ",
+    ):
+        assert read(held + remark + ask + ".") == (10.30, None, False), remark
+    # "that date" is the last one named: here the meeting's, there a past one
+    until = ", including interest earned through that date"
+    assert read("At the meeting on March 20, 2023, " + ask + until + ".") == (10.30, None, False)
+    assert read(asof + until + ".") == (10.30, march, False)
+    # a past day is named, but the meeting stands closer to "that date"
+    assert read(held + ", " + ask + until + ".") == (10.30, None, False)
+    assert read(asof + " at the time of the special meeting, including interest through that date.") == (
+        10.30,
+        None,
+        False,
+    )
+    # interest that isn't in the number, or was earned already: it grows as before
+    for remark in (
+        " (without taking into account any additional interest)",
+        ", excluding additional interest earned on the funds",
+        " (net of any additional interest that may accrue)",
+        ", including interest earned through March 1, 2023",
+        ", including interest earned on the funds held in the Trust Account",
+    ):
+        assert read(asof + remark + ".") == (10.30, march, False), remark
+    assert read(held + ", without estimated interest, " + ask + ".") == (10.30, march, False)
+    # "current" price: only the words next to the number count
+    ours = ", in comparison to the current redemption price of approximately $10.30 per share"
+    other = "The Trust Account at the liquidation will be approximately $10.40 per share"
+    inside = " (including estimated interest income)"
+    assert read(other + inside + ours + inside + ".") == (10.30, None, False)
+    assert read(other + inside + ours + ".") == (10.30, filed, False)
+    # a day after the filing: the money of that day
+    for words in (
+        "The redemption price from the Trust Account is approximately $10.30 per share as of March 10, 2023.",
+        "We expect to redeem the public shares from the Trust Account on or around March 10, 2023 at a "
+        "per-share redemption price of approximately $10.30.",
+        "The redemption price from the Trust Account as of March 10, 2023 of approximately $10.30 per share.",
+    ):
+        assert read("As of March 1, 2023, there was cash. " + words) == (10.30, None, False), words
+    later = " to be held on March 20, 2023"
+    assert read(held + ", " + ask + later + ".") == (10.30, march, False)
+
+
 def check_chain() -> None:
     """Which stated values are accepted: against the last accepted one, on both sides."""
     d = date
@@ -1917,16 +2544,6 @@ def check_trades() -> None:
     aging = tables(e, q.assign(age_s=np.where(q["day"] == "2023-03-16", 3601.0, 0.0)), bills, back)
     assert aging.set_index("cik")["old_quotes"].to_dict() == {1: 1, 2: 0}
     assert aging.drop(columns="old_quotes").equals(t.reset_index()[aging.columns.drop("old_quotes")])
-    # interest not yet released for taxes: marked, but the value stays sure and is bought
-    assert not t["tax_open"].any()
-    marked = tables(e.assign(tax_open=True), q, bills, back).set_index("cik")
-    assert marked["tax_open"].all()
-    assert marked.loc[1, "bought"]
-    inside = "The Trust Account, including interest not previously released to us to pay taxes, is $10.30 "
-    assert tax_open(inside + "per share.", 10.30)
-    assert not tax_open(inside + "per share.", 10.40)
-    assert not tax_open(inside + "per share, net of taxes payable.", 10.30)
-    assert not tax_open("The Trust Account is $10.30 per share.", 10.30)
     # trust money over public shares says 10.10, the filing 10.20: unsure, 10.16 would be near enough
     low = made_up_filings().assign(ratio=[10.10, *[10.16] * 6])
     assert one_per_symbol(events(low, back, bank)).set_index("cik")["unsure"].to_dict()[1]
@@ -1948,6 +2565,45 @@ def check_trades() -> None:
     assert np.isclose(month_t(r, m), 1.5 / math.sqrt(12.5 * 1.5 / 16))
 
 
+def check_open_taxes() -> None:
+    back, bank = calendars()
+    bills = pd.Series([4.0, 5.0], index=["2022-01-03", "2023-03-16"])
+    q = pd.DataFrame(
+        [
+            ("ABCD", "2023-03-09", 10.10, 10.12),
+            ("ABCD", "2023-03-14", 10.15, 10.17),
+            ("ABCD", "2023-03-16", 10.18, 10.20),
+        ],
+        columns=["symbol", "day", "bid", "ask"],
+    ).assign(age_s=0.0)
+    # interest not yet released for taxes: no purchase on such a value, and at the sale it isn't used
+    inside = "The Trust Account, including interest not previously released to us to pay taxes, is $10.30 "
+    assert tax_open(inside + "per share.", 10.30)
+    assert not tax_open(inside + "per share.", 10.40)
+    assert not tax_open(inside + "per share, net of taxes payable.", 10.30)
+    assert not tax_open("The Trust Account is $10.30 per share.", 10.30)
+    newer = one_per_symbol(events(made_up_filings().drop(index=2), back, bank))
+    bought_on, sold_on = map(str, newer.set_index("cik").loc[1, ["value_id", "sale_value_id"]])
+    assert bought_on != sold_on
+    with tempfile.TemporaryDirectory() as name:
+        (Path(name) / "text").mkdir()
+
+        def left(open_one: str) -> pd.DataFrame:
+            for n in {i for i in (*newer["value_id"], *newer["sale_value_id"]) if isinstance(i, str)}:
+                v = {bought_on: 10.20, sold_on: 10.25}.get(n, 10.0)
+                words = (inside if n == open_one else "The Trust Account is $10.30 ") + "per share."
+                path = Path(name) / "text" / (n.replace(":", "_") + ".gz")
+                path.write_bytes(gzip.compress(words.replace("10.30", f"{v:.2f}").encode()))
+            return tables(leave_out_open_taxes(newer, Path(name)), q, bills, back).set_index("cik")
+
+        assert left("none").loc[1, "bought"]
+        assert np.isclose(left("none").loc[1, "trust_value"], 10.25 * (1 + 0.79 * 0.04 * 8 / 365))
+        assert not left(bought_on).loc[1, "bought"]
+        # only known after the purchase: it stays, and the older value grows on
+        assert left(sold_on).loc[1, "bought"]
+        assert np.isclose(left(sold_on).loc[1, "trust_value"], 10.213246, atol=1e-6)
+
+
 def made_up_table(gap: float, gain: float) -> pd.DataFrame:
     rng, n = np.random.default_rng(1), 600
     days = [str(d.date()) for d in pd.bdate_range("2021-01-04", periods=n)]
@@ -1966,7 +2622,6 @@ def made_up_table(gap: float, gain: float) -> pd.DataFrame:
             "never": False,
             "unsure": False,
             "much_added": np.arange(n) % 5 == 0,
-            "tax_open": np.arange(n) % 6 == 0,
             "spread": 0.002,
             "1x": one,
             "2x": one - 0.002,
@@ -1984,7 +2639,8 @@ def check_verdicts() -> None:
 
     good = made_up_table(0.001, 0.004)
     assert said(good) == "LEAD"
-    assert said(made_up_table(0.004, 0.004)) == "CLOSED: THE GAP STAYS OPEN"
+    assert said(made_up_table(0.004, 0.004)) == "LEAD"  # the trades decide, not the median
+    assert said(made_up_table(0.004, 0.0)) == "CLOSED: THE GAP STAYS OPEN"
     assert said(made_up_table(0.001, 0.0)) == "THE GAP CLOSES, NO SHORT TRADE"
     assert said(good.assign(never=np.arange(600) % 4 == 0)).startswith("UNUSABLE")
     assert said(good.assign(bought=np.arange(600) < 99)) == "THE GAP CLOSES, NO SHORT TRADE"
@@ -1996,7 +2652,7 @@ def check_verdicts() -> None:
     # 60% of the purchases without a quote at the sale: they alone can't close the study
     lost = np.arange(600) % 10 < 6
     assert said(good.assign(gap=good["gap"].mask(lost))) == "UNDECIDED: MISSING QUOTES DECIDE"
-    open_too = made_up_table(0.004, 0.004)
+    open_too = made_up_table(0.004, 0.0)
     assert said(open_too.assign(gap=open_too["gap"].mask(lost))) == "CLOSED: THE GAP STAYS OPEN"
     # of 300 purchases every fifth carries much of our own interest
     assert experiment(good)[2]["without_much_added_interest"]["trades"] == 240
@@ -2006,22 +2662,279 @@ def check_verdicts() -> None:
     aged = good.assign(old_quotes=2)
     assert experiment(aged)[2]["without_old_quotes"]["trades"] == 0
     assert said(aged) == "LEAD"
-    # every third purchase has open taxes. If they alone carry the trades, there is no lead
-    assert experiment(good)[2]["without_open_taxes"]["trades"] == 200
-    assert experiment(good)[2]["without_open_taxes"]["verdict"] == "LEAD"
-    other = "UNDECIDED: ANOTHER VERDICT WITHOUT THE VALUES WITH OPEN TAXES"
-    flat = made_up_table(0.001, 0.0)
-    carried = flat.assign(**{k: flat[k] + 0.03 * flat["tax_open"] for k in ("1x", "2x")})
-    assert verdict(limits(experiment(carried)[0]["all"], experiment(carried)[2])) == "LEAD"
-    assert said(carried) == other
-    # and if they alone keep the gap open (here 60% of the purchases), the idea isn't closed either
-    most = np.arange(600) % 10 < 6
-    held = good.assign(tax_open=most, gap=good["gap"] + 0.02 * most)
-    assert experiment(held)[2]["median_gap_pct"] > 0.3
-    assert said(held) == other
+    # by hand: 300 trades with 0.03% each at 2x are 9%, less than the 10% of one further loss; 0.04% are 12%
+    for gain, enough in ((0.0003, False), (0.0004, True)):
+        steady = good.copy()
+        steady["1x"], steady["2x"] = gain + 0.001 + 0.0001 * (np.arange(600) % 4 - 1), gain
+        rows, _, extra = experiment(steady)
+        assert np.isclose(rows["all"]["after_one_more_loss_pct"], 100 * (300 * gain - 0.10) / 301)
+        lead = judge(rows, extra)
+        assert [k for k, fine in lead.items() if not fine] == ([] if enough else ["one_more_loss"])
+        assert said(steady) == ("LEAD" if enough else "THE GAP CLOSES, NO SHORT TRADE")
+    # the worst trade counts if it is worse than -10%: 300 x 0.04% + 0.04% x 250 more, less 15% twice
+    bad = pd.Series(0.0012, index=range(300))
+    bad.iloc[0] = -0.15
+    one = pd.DataFrame({"sell": "2023-01-02", "cik": range(300), "stuck": False, "1x": bad, "2x": bad})
+    assert np.isclose(describe(one)["after_one_more_loss_pct"], 100 * (299 * 0.0012 - 0.30) / 301)
     few = good.copy()
     few["1x"] = np.where(np.arange(600) % 100 == 0, 0.5, -0.0001)  # a few jumps carry everything
     assert said(few) == "THE GAP CLOSES, NO SHORT TRADE"
+
+
+def check_redemption() -> None:
+    sell, end = date(2023, 3, 16), date(2023, 3, 20)
+    old = "On May 3, 2022, holders of 100,000 shares exercised their right to redeem at $10.05 per share. "
+    vote = "On March 22, 2023, the holders of 1,000,000 public shares exercised their right to redeem "
+    text = old + "x" * 700 + vote + "at a redemption price of approximately $10.31 per share."
+    assert [price for price, _ in paid(text, sell, end)] == [10.31]
+    assert not paid(text.replace("March 22, 2023", "May 22, 2023"), sell, end)  # another vote
+    assert not paid("On March 22, 2023, we signed a merger at $10.31 per share.", sell, end)
+    whole = vote + "their shares for $10,310,000 in cash."
+    assert not paid(whole, sell, end)
+    assert sums(whole, sell, end) == [whole]
+    assert not sums(whole.replace("2023", "2022"), sell, end)
+    # the value the study uses at the sale, by hand as in check_trades
+    back, bank = calendars()
+    e = one_per_symbol(events(made_up_filings(), back, bank))
+    bills = pd.Series([4.0, 5.0], index=["2022-01-03", "2023-03-16"])
+    v = values_at_sale(e, bills, back).set_index("cik")
+    assert np.isclose(v.loc[1, "at_sale"], 10.213246, atol=1e-6)
+    assert 1 not in values_at_sale(e.assign(unsure=True), bills, back)["cik"].tolist()
+
+
+def check_later() -> None:
+    """The whole way with a made-up SEC: one search and one report for each event without a passage."""
+    back, bank = calendars()
+    end = date(2023, 3, 20)
+    e = one_per_symbol(events(made_up_filings(), back, bank))
+    bills = pd.Series([4.0, 5.0], index=["2022-01-03", "2023-03-16"])
+    v = values_at_sale(e, bills, back)
+    vote = "On March 22, 2023, the holders of 1,000,000 public shares exercised their right to redeem "
+
+    class MadeUp:
+        asked = 0
+
+        def search(self, ask: dict[str, Any]) -> dict[str, Any]:
+            MadeUp.asked += 1
+            cik = int(ask["ciks"])
+            source = {"file_type": "8-K", "file_date": ask["enddt"]}
+            return {"hits": [{"_id": f"{cik}-1:a.htm", "_source": source}]}
+
+        def document(self, cik: int, _: str) -> str:
+            MadeUp.asked += 1
+            return vote + "at $10.31 per share. The closing price was $9.99." if cik == 1 else "nothing"
+
+    with tempfile.TemporaryDirectory() as name:
+        folder, sec, said = Path(name), cast("Sec", MadeUp()), io.StringIO()
+        pd.DataFrame({"bill_13w": bills}).to_parquet(folder / "bills.parquet")
+        pd.DataFrame({"cik": [], "id": [], "filed": []}).to_parquet(folder / "filings.parquet")
+        world = {"BILLS": folder / "bills.parquet", "event_list": lambda _: e}
+        with patch.dict(globals(), world), contextlib.redirect_stdout(said):
+            fetch_later(folder, sec, {1})
+            assert MadeUp.asked == 2 * (len(v) - 1)
+            path = folder / "later.jsonl"
+            path.write_bytes(
+                path.read_bytes() + b'{"cik": 1, "end": "2023-'
+            )  # a stop in the middle of a line
+            assert len(later_filings(folder)) == len(v) - 1  # `redemption` reads past it
+            fetch_later(folder, sec, set())
+            assert MadeUp.asked == 2 * len(v)
+            fetch_later(folder, sec, set())
+            redemption(folder)
+            assert MadeUp.asked == 2 * len(v)
+            stored = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+            assert len(stored) == len(v)  # the cut line is gone, and each event has one
+
+            # an event without a report is remembered as well, one that a refusal cut off isn't
+            path.write_bytes(b"")
+            asked = MadeUp.asked
+            with patch.object(MadeUp, "search", lambda *_: {"hits": []}):
+                fetch_later(folder, sec, set())
+            fetch_later(folder, sec, set())
+            redemption(folder)
+            assert MadeUp.asked == asked
+            assert later_filings(folder).empty
+            path.write_bytes(b"")
+
+            def refuse(*_: Any) -> str:
+                raise SystemExit("the SEC refuses")
+
+            with patch.dict(globals(), {"stored_text": refuse}):
+                assert "refuses" in refusal(lambda: fetch_later(folder, sec, set()))
+            assert not path.read_bytes()
+            assert f"{len(v)} asked before, {len(v)} of them without a report" in said.getvalue()
+            assert check_line(e, "<n>", "<n>") in said.getvalue()
+        assert f"{100 * (10.213246 / 10.31 - 1):+.2f}% against $10.31" in said.getvalue()
+        assert f"1 of {len(v)} with a passage" in said.getvalue()
+        assert "9.99" not in gzip.decompress((folder / "text" / "1-1_a.htm.gz").read_bytes()).decode("utf-8")
+        with patch.dict(globals(), {**world, "READ_BEFORE": {event_key(1, end)}}):
+            assert 1 not in drawn(folder, 0, 100)[0]["cik"].tolist()
+
+
+def check_sec() -> None:
+    """A refusal by the SEC ends everything after one request, and never looks like "nothing found"."""
+    asked: list[str] = []
+    answers: list[httpx.Response | Exception] = []
+
+    def server(request: httpx.Request) -> httpx.Response:
+        asked.append(str(request.url))
+        answer = answers.pop(0) if len(answers) > 1 else answers[0]
+        if isinstance(answer, Exception):
+            raise answer
+        return httpx.Response(answer.status_code, content=answer.content)
+
+    def sec() -> Sec:
+        made = Sec(pd.Timestamp.now(tz=NY) + pd.Timedelta(hours=1), 1e6)
+        made.client = httpx.Client(transport=httpx.MockTransport(server))
+        return made
+
+    def tried(answer: list[httpx.Response | Exception], action: Callable[[Sec], object]) -> tuple[str, int]:
+        asked.clear()
+        answers[:] = answer
+        return refusal(lambda: action(sec())), len(asked)
+
+    search, document = lambda x: x.search({"q": "a"}), lambda x: x.document(1, "1-1:a.htm")
+    block = httpx.Response(200, content=b"<title>SEC.gov | Request Rate Threshold Exceeded</title>")
+    down, lost = httpx.Response(503), httpx.ConnectError("no network")
+    found = httpx.Response(200, json={"hits": {"hits": []}, "timed_out": False, "_shards": {"failed": 0}})
+    with tempfile.TemporaryDirectory() as name, patch.object(time, "sleep", lambda _: None):
+        folder = Path(name)
+
+        def store(x: Sec) -> str | None:
+            return stored_text(x, folder, 1, "1-1:a.htm")
+
+        for action in (search, document, store):
+            for no in (httpx.Response(403), httpx.Response(429), block):
+                said, n = tried([no, found], action)
+                assert "refuses" in said
+                assert n == 1
+            for error in (down, lost):
+                said, n = tried([error], action)
+                assert "doesn't answer" in said
+                assert n == 2
+        assert not list(folder.iterdir())  # nothing is stored
+        assert tried([down, found], search) == ("", 2)
+        for part in ({"timed_out": True}, {"_shards": {"failed": 1}}):  # a list that isn't whole
+            cut_short = httpx.Response(200, json={"hits": {"hits": []}, **part})
+            assert "not whole" in tried([cut_short], search)[0]
+        for page in (b"text", b"<title>SEC.gov | File Unavailable</title> Trust", b""):
+            assert "isn't a filing" in tried([httpx.Response(200, content=page)], store)[0]
+        assert not list(folder.iterdir())
+        assert tried([lost, httpx.Response(200, content=b"the trust account")], document) == ("", 2)
+        assert tried([httpx.Response(404)], document) == ("", 1)
+        answers[:] = [httpx.Response(404)]
+        assert sec().document(1, "1-1:a.htm") is None  # the one case in which there is no document
+
+        # through the threads of `collect`: one request in all, and no filing counts as read
+        x = [{"id": f"{i}-1:a.htm", "cik": i, "kind": "vote", "filed": "2023-03-02"} for i in range(40)]
+        pd.DataFrame(x).to_parquet(folder / "filings.parquet")
+        made = sec()
+        asked.clear()
+        answers[:] = [httpx.Response(403)]
+        with (
+            patch.dict(globals(), {"OWN": folder, "Sec": lambda _: made}),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            assert "refuses" in refusal(lambda: collect("23:59"))
+        assert len(asked) == 1
+        assert not (folder / "read.jsonl").read_text(encoding="utf-8")
+        assert not (folder / "text").exists()
+
+
+def check_symbols() -> None:
+    """Shares without a symbol are asked for once more, each once; a refusal leaves them to be asked again."""
+    back, bank = calendars()
+    x = made_up_filings().assign(symbol=None)
+    e = events(x, back, bank)
+    keys = sorted(f"{c}:{d}" for c, d in zip(e["cik"], e["end"], strict=True))
+
+    class MadeUp:
+        asked = 0
+        found: str | None = None
+
+        def search(self, _: dict[str, Any]) -> dict[str, Any]:
+            MadeUp.asked += 1
+            return {
+                "hits": [{"_id": "1-1:a.htm", "_source": {"file_type": "8-K", "file_date": "2023-01-01"}}]
+            }
+
+    with tempfile.TemporaryDirectory() as name:
+        world = {
+            "OWN": Path(name),
+            "read_filings": lambda _: x,
+            "stored_text": lambda *_: "text",
+            "share_symbol": lambda _: MadeUp.found,
+        }
+        path, sec = Path(name) / "symbols.json", cast("Sec", MadeUp())
+
+        def refuse(*_: Any) -> str:
+            raise SystemExit("the SEC refuses")
+
+        with patch.dict(globals(), world), contextlib.redirect_stdout(io.StringIO()):
+            fill_symbols(sec)
+            fill_symbols(sec)
+            assert MadeUp.asked == len(keys)  # what was looked up before isn't asked for by `collect`
+            assert json.loads(path.read_text(encoding="utf-8")) == dict.fromkeys(keys)
+            with patch.dict(globals(), {"stored_text": refuse}):
+                assert "refuses" in refusal(lambda: fill_symbols(sec, again=True))
+            assert json.loads(path.read_text(encoding="utf-8")) == dict.fromkeys(keys)
+            MadeUp.found, MadeUp.asked = "ABCD", 0
+            fill_symbols(sec, again=True)
+            assert json.loads(path.read_text(encoding="utf-8")) == dict.fromkeys(keys, "ABCD")
+            path.write_text(json.dumps(dict.fromkeys(keys)), encoding="utf-8")
+            fill_symbols(sec, again=True)  # each was asked again once: that was all
+            assert MadeUp.asked == len(keys)
+
+
+def check_every_combination() -> None:
+    """Every answer of the nine checks, against the verdicts as the entry words them."""
+    trades = (
+        "at_least_100_trades",
+        "net_t_at_least_2.5",
+        "cost_stress",
+        "both_halves",
+        "without_best_5%",
+        "one_more_loss",
+    )
+    quoted = "missing_quotes_dont_decide"
+    names = ("usable", quoted, GAP_CLOSES, *trades)
+    rows, _, extra = experiment(made_up_table(0.001, 0.004))
+    assert set(judge(rows, extra)) == set(names)
+    seen: dict[str, int] = {}
+    for answers in itertools.product((True, False), repeat=len(names)):
+        c = dict(zip(names, answers, strict=True))
+        earns = all(c[name] for name in trades)
+        said = verdict(c)
+        seen[said] = seen.get(said, 0) + 1
+        assert said.startswith("UNUSABLE") == (not c["usable"])
+        assert (said == "UNDECIDED: MISSING QUOTES DECIDE") == (c["usable"] and not c[quoted])
+        settled = c["usable"] and c[quoted]
+        # the median changes nothing about a lead, and only the name of what is none
+        assert (said == "LEAD") == (settled and earns) == all(for_a_lead(c).values())
+        assert (said == "CLOSED: THE GAP STAYS OPEN") == (settled and not earns and not c[GAP_CLOSES])
+        assert (said == "THE GAP CLOSES, NO SHORT TRADE") == (settled and not earns and c[GAP_CLOSES])
+        # the old order: the same but for an open gap, which came before the trades
+        old = verdict(c, median_first=True)
+        assert (old != said) == (said == "LEAD" and not c[GAP_CLOSES])
+        assert old in (said, "CLOSED: THE GAP STAYS OPEN")
+    assert sorted(seen.values()) == [1 + 1, 63, 63, 128, 256]
+
+    # the same with real tables: gap closed, open, or open through missing quotes only; trades that earn
+    # or not
+    lost = np.arange(600) % 10 < 6
+    for gain, median in itertools.product((0.004, 0.0), ("closed", "open", "missing")):
+        t = made_up_table(0.004 if median == "open" else 0.001, gain)
+        if median == "missing":
+            t["gap"] = t["gap"].mask(lost)
+        rows, _, extra = experiment(t)
+        said = verdict(judge(rows, extra))
+        if median == "missing":
+            assert said == "UNDECIDED: MISSING QUOTES DECIDE"
+        elif gain:
+            assert said == "LEAD"
+        else:
+            name = "CLOSED: THE GAP STAYS OPEN" if median == "open" else "THE GAP CLOSES, NO SHORT TRADE"
+            assert said == name
 
 
 def check_limits() -> None:
@@ -2034,12 +2947,33 @@ def check_limits() -> None:
 
     assert not fails(good)
     dear = good.assign(**{"2x": good["1x"] - 0.006})
-    assert fails(dear) == ["cost_stress"]
+    assert fails(dear) == ["cost_stress", "one_more_loss"]  # a mean below zero fails both
     late = good.assign(**{k: good[k] + np.where(np.arange(600) < 300, -0.006, 0.008) for k in ("1x", "2x")})
     assert fails(late) == ["both_halves"]
     for t in (dear, late):
         rows, _, extra = experiment(t)
         assert verdict(judge(rows, extra)) == "THE GAP CLOSES, NO SHORT TRADE"
+
+    # an open gap alone fails nothing that the registry judges
+    rows, daily, extra = experiment(made_up_table(0.004, 0.004))
+    stored = json.loads(result("abc", rows, extra))
+    assert stored["verdict"] == "LEAD"
+    assert all(stored["checks"].values())
+    assert GAP_CLOSES not in stored["checks"]
+    assert not stored[GAP_CLOSES]
+    # and the report says in its first line that the old order would have given none
+    first = {}
+    for gap in (0.004, 0.001):
+        rows_, daily_, extra_ = experiment(made_up_table(gap, 0.004))
+        with tempfile.TemporaryDirectory() as name, contextlib.redirect_stdout(io.StringIO()) as shown:
+            save(Path(name), daily_, result("abc", rows_, extra_))
+            report(Path(name))
+        first[gap] = shown.getvalue()
+    assert first[0.004].startswith("LEAD ONLY BY THE NEW ORDER")
+    assert "in the old order (median first): CLOSED: THE GAP STAYS OPEN" in first[0.004]
+    assert first[0.001].startswith("LEAD. No proof")
+    assert all(NO_PROOF in text.splitlines()[0] for text in first.values())
+    assert "in the old order (median first): LEAD" in first[0.001]
 
     rows, daily, extra = experiment(good)
     with tempfile.TemporaryDirectory() as name:
@@ -2281,15 +3215,84 @@ def check_order() -> None:
     x = made_up_filings().assign(parser=parser_hash())
     e = one_per_symbol(events(x, back, bank))
     lines = coverage(e, x)
-    assert lines[7:] == ["", 'Sure values marked "taxes open": 0 of 2.']
+    assert lines[7:] == ["", 'Not sure because of "taxes open": 0 of 2.']
     assert lines[4:7] == [
         "| 2022 | 0 | 1 | 1 | 1 | 1 |",
         "| 2023 | 2 | 0 | 1 | 1 | 1 |",
         "| All | 2 | 1 | 2 | 2 | 2 |",
     ]
-    entry = "text\n" + "\n".join(lines)
+    passed = check_line(e, "100", "5")
+    assert passed == (
+        f"Reading check done (seed {CHECK_SEED}, draw {draw_hash(e)[:12]}, values {value_hash()[:12]}): "
+        "100 values compared, 5 more than 0.3% too high."
+    )
+    entry = "text\n" + "\n".join([*lines, "", passed, ""])
     assert not refusal(lambda: ready(e, x, entry))
     assert "coverage table" in refusal(lambda: ready(e, x, entry.replace("| 2022 | 0 | 1 | 1 | 1 | 1 |", "")))
+    hidden = "in a comment, in a code block or not in the form"
+    for other, why in (
+        ("", "no line"),
+        (passed.replace("100 values", "99 values"), "99 values compared"),
+        (passed.replace("5 more", "6 more"), "6 values too high"),
+        (passed.replace("5 more", "N more"), hidden),
+        ("- " + passed, hidden),
+        (passed + "\n" + passed, "2 results"),
+        (passed.replace(str(CHECK_SEED), str(CHECK_SEED + 1)), "another seed"),
+        (passed.replace(draw_hash(e)[:12], "0" * 12), "another draw"),
+        (passed.replace(value_hash()[:12], "0" * 12), "another version of the rules"),
+        ("Reading check done: 100 values compared, 5 more than 0.3% too high.", hidden),
+        # a second result in any form
+        (passed + "\n\n- **Reading check** *done:* 100 values compared, 9 more than 0.3% high.", "2 results"),
+        (passed + "\n\nReading\ncheck done, first try: 31 values", "2 results"),
+        # not said, only shown or hidden
+        ("```\n" + passed + "\n```", hidden),
+        ("~~~text\n" + passed + "\n~~~", hidden),
+        ("```\n" + passed, hidden),
+        ("    " + passed, hidden),
+        ("`" + passed + "`", hidden),
+        ("<!--\n" + passed + "\n-->", hidden),
+        ("<!-- " + "\n" + passed, hidden),
+        ("<pre>\n" + passed + "\n</pre>", hidden),
+    ):
+        assert why in reading_fault(e, entry.replace(passed, other)), other
+    assert reading_fault(e, entry) == ""
+    assert "reading check" in refusal(lambda: ready(e, x, entry.replace(passed, "")))
+    # another list to draw from needs a new line: an event read before, or one that came or left
+    with patch.dict(globals(), {"READ_BEFORE": {event_key(1, date(2023, 3, 20))}}):
+        assert "another draw" in reading_fault(e, entry)
+    assert "another draw" in reading_fault(e[e["cik"] != 1], entry)
+    # everything that decides a value is in the fingerprint, and nothing about the draw or the trades
+    before = value_hash()
+    changes: tuple[dict[str, Any], ...] = (
+        {"READ": {}},
+        {"MISREAD": {}},
+        {"UNSURE": {}},
+        {"FALL": 0.5},
+        {"AGREE": 0.5},
+        {"RISE": (0.1, 0.1)},
+        {"KEEP": 1.0},
+        {"OLD_VALUE": 1},
+        {"SAME_VOTE": 1},
+        {"HOLD": 1},
+        {"STATED": 1},
+        {"VALUE": (1.0, 2.0)},
+        {"STILL_INSIDE": re.compile("x")},
+        {"TAX_SETTLED": re.compile("x")},
+        {"accepted": events},
+        {"known_value": events},
+        {"grown": events},
+        {"tables": events},
+        {"tax_open": events},
+        {"leave_out_open_taxes": events},
+        {"values_at_sale": events},
+        {"trust_value": events},
+        {"read_one": events},
+    )
+    for changed in changes:
+        with patch.dict(globals(), changed):
+            assert value_hash() != before, changed
+    with patch.dict(globals(), {"CHECK_SEED": 1, "MIN_T": 9.0, "MIN_GAP": 0.1, "READ_BEFORE": set()}):
+        assert value_hash() == before
     assert "another version" in refusal(lambda: ready(e, x.assign(parser="old"), entry))
     with (
         tempfile.TemporaryDirectory() as name,
@@ -2305,19 +3308,62 @@ def check_order() -> None:
         assert "already run" in refusal(study)
 
 
+def check_lock() -> None:
+    """Before the first day the two commands stop at once, whatever else is there."""
+
+    class Today(date):
+        now = date(2027, 1, 8)
+
+        @classmethod
+        def today(cls) -> "Today":
+            return cls(cls.now.year, cls.now.month, cls.now.day)
+
+    def never(*_: Any) -> Any:
+        raise AssertionError
+
+    for command in ("quotes", "study"):
+        with (
+            patch.dict(globals(), {"date": Today, "checked_events": never, "study": never}),
+            patch.object(sys, "argv", ["x", command]),
+        ):
+            assert "on hold until 2027-01-09" in refusal(main)
+            with patch.object(Today, "now", date(2027, 1, 9)):
+                try:
+                    main()
+                except AssertionError:
+                    continue
+                raise AssertionError(command)
+
+
 def check() -> None:
     check_reading()
     check_values()
+    check_corrected_values()
+    check_coming_interest()
     check_chain()
     check_events()
     check_trades()
+    check_open_taxes()
     check_verdicts()
+    check_sec()
+    check_symbols()
+    check_every_combination()
+    check_redemption()
+    check_later()
     check_limits()
     check_moments()
     check_quotes()
     check_refused()
     check_one_run()
     check_order()
+    check_lock()
+
+
+def show_coverage(folder: Path) -> None:
+    e, x = event_list(folder), read_filings(folder)
+    print("This table goes into the entry, word for word:\n\n" + "\n".join(coverage(e, x)))
+    fault = reading_fault(e, Path(__file__).resolve().parents[1].joinpath(f"{ENTRY}.md").read_text("utf-8"))
+    print(f"\nReading check: {'NOT accepted: ' + fault if fault else 'the line in the entry is accepted'}")
 
 
 def main() -> None:
@@ -2327,23 +3373,24 @@ def main() -> None:
         print("ok")
     elif command == "collect":
         collect(sys.argv[2] if len(sys.argv) > 2 else "08:30")
-    elif command == "sample":
-        sample(OWN)
-    elif command == "doubts":
-        doubts(OWN)
-    elif command == "coverage":
-        e, x = event_list(OWN), read_filings(OWN)
-        print("This table goes into the entry, word for word:\n\n" + "\n".join(coverage(e, x)))
-    elif command in ("quotes", "study") and date.today() < date(2027, 1, 1):
-        raise SystemExit("on hold until 2027-01-01 (entry, HOLD)")
+    elif command in ("sample", "doubts", "coverage"):
+        {"sample": sample, "doubts": doubts, "coverage": show_coverage}[command](OWN)
+    elif command == "symbols":  # one request a second, for at most half an hour
+        fill_symbols(Sec(new_york() + pd.Timedelta(minutes=30), 1), again=True)
+    elif command == "redemption":
+        redemption(OWN, int(sys.argv[2]) if len(sys.argv) > 2 else 0)
+    elif command == "later":  # one request a second, for at most half an hour
+        places = {int(n) for n in sys.argv[2].split(",")} if len(sys.argv) > 2 else set()
+        fetch_later(OWN, Sec(new_york() + pd.Timedelta(minutes=30), 1), places, *map(int, sys.argv[3:4]))
+    elif command in ("quotes", "study") and date.today() < FIRST_DAY:
+        raise SystemExit(f"on hold until {FIRST_DAY} (entry, HOLD)")
     elif command == "quotes":
         fetch_quotes(checked_events()[1], sys.argv[2] if len(sys.argv) > 2 else "08:30")
     elif command == "study":
         study()
-    elif command == "register":
-        finish(OWN)
-        report(OWN)
-    elif command == "report":
+    elif command in ("register", "report"):
+        if command == "register":
+            finish(OWN)
         report(OWN)
     else:
         raise SystemExit(__doc__)
