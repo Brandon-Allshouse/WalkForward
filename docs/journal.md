@@ -69,6 +69,7 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
   filings. The trades of up to five sessions decide; the median gap at the sale (line at 0.3%) only says whether the gap stays open. Events are collected; its first form is void, its rules were changed by amendments of 2026-12-24, before any price. Exploration due 2027-01-09, after a reading check of 100 trust values; chance of a lead about 15%, and a lead would be no proof.
 - 2026-12-23 [do the two model shadows still rank stocks?](research_journal/2026-12-23-model-shadows-reading.md): one reading of the 15- and 30-minute shadows' ranking before costs, over the 252 sessions from
   2026-12-24, one look on 2028-01-10. Bar: t of at least 2.0 each, one value a day. No claim about money, no promotion; the daily figures on the dashboard are not evidence.
+  Every change of the running code is compared first. So far all equal, but the comparison for the deployment of 2026-12-23 came a day late (noted in the entry).
 
 **Shelved, not run** (ruled out by its costs, or closed by another study's result, before any return was looked at; neither waiting nor finished):
 - 2026-12-23 [five ideas dropped after counting](research_journal/2026-12-23-dropped-ideas.md): earnings gaps with and without a filing, several insiders buying within ten sessions, dividend increases from the ex-date, a cost column by volatility for the intraday models,

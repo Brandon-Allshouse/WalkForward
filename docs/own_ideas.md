@@ -6,7 +6,7 @@
 
 - **What the night found:** no idea is ready for a test, one is still alive (a preferred share behind its siblings), and a flaw turned up in the plan of our SPAC study (repaired the same day, before any price). None of the ideas is likely to beat SPY; most died on costs or on too few cases.
 - **Every style was searched:** holding 5 to 7 days, trading within the day, very aggressive trades within the day, options, holding for three weeks to twelve months, the calm core (through combinations, then on long history), and gains only a small account can take.
-- **The later searches changed nothing** ([below](#later-the-same-night)): holds of months have about 1 to 2% at best, the calm core about 2%. A look at how the market reacts to company filings was stopped by its own rule before any return.
+- **The later searches changed nothing** ([below](#later-the-same-night)): holds of months have about 1 to 2% at best, the calm core about 2%. A look at how the market reacts to company filings was stopped by its own rule before any return. A search that started from the data we hold found nothing above 1 to 2%.
 - **Read every finder's chance as two to three times too high.** Our record says so: of 70 finished ideas none became a proven strategy. (Two passed their own test, but neither is confirmed.) That suggests about 1.4% for the next idea, not 3 to 8%. The factor is a judgement.
 - **A skeptic reviewed the six ideas that looked best and cut all six.** Five of them are dropped. No idea that got a second reader kept its chance.
 - **The one still alive** passed a first check of its trading costs, but only as a best case. The finder gave it 8%. The skeptic says 2 to 3% as written, about 5% after repairs.
@@ -35,7 +35,7 @@
 | **Bids below exercise value** (options) | Buy a put for less than it is worth when used at once, and use it | Holders who sell at any price | 3% / not reviewed | $0 to 50 | $0 to 600 | About 1% | Count past trades of this kind. Stop under 20 a day |
 | **The lonely fall** (within an hour, very aggressive) | Buy a liquid stock that drops 4% within an hour for no visible reason, once its quote is calm; sell after an hour | One hurried seller | 3% / not reviewed | $12 | $117 | 5%, in bad luck 11% (simulated) | Read the reasons, measure spreads. Expected to stop |
 | **The home market is closed** (2 to 7 days) | Buy a foreign share that falls in New York while its home exchange is on holiday | US holders who want out that day | 3%, 1.5% for the part still tradable / not reviewed | $43 | $425 | 10 to 15% | Count cases, then spreads. Low priority |
-| **The cheaper door** (days) | Buy a closed-end fund on its last day before it is merged into a dearer one | Holders who leave without comparing | 3% / not reviewed | $5 | $50 | Not estimated, called small | Count mergers. Stop under 50 separate dates since 2016 |
+| **The cheaper door** (days) | Buy a closed-end fund on its last day before it is merged into a dearer one | Holders who leave without comparing | 3% / not reviewed | $5 | $50 | Not estimated, called small | Count mergers. Stop under 50 separate dates since 2016. A first count found 11 dates since 2020, an undercount but far from 50: expected to stop |
 | **SPY through a look-alike** (months) | Hold a closed-end fund that owns much the same as SPY while it is unusually cheap, else SPY | Private holders who sell the fund | 2% / not reviewed | $8 | $80 | SPY's own plus 5 to 10 points | Not worth its first check now |
 | **Promised $25** (cash substitute) | Buy a preferred share or small bond whose repayment is already promised in another document | Holders who haven't read it | 3%, only against bills / not reviewed | $8 | $75 | Not estimated | None planned. It can never beat SPY |
 | **Air pocket in a closed-end fund** (intraday) | Buy a fund that falls 1% behind similar funds within 30 minutes | A private seller with one large order | 3% / not reviewed | Expected: a loss. At best $30 | Expected: a loss. At best $300 | Not estimated; worst day about 8% | Count signals, measure spreads. Expected to stop |
@@ -207,7 +207,7 @@ A large company sometimes offers its shareholders about $107.50 in shares of a s
 
 ## Later the same night
 
-Four more notes followed: rules held for months, rules for the calm core on long history, a plan to look through our own data, and a check of our costs. **None of them led to an idea worth a test.** The best chance is about 2%. The twelve well-known approaches from the owner's list have a page of their own: [known approaches](known_approaches.md).
+Five more notes followed: rules held for months, rules for the calm core on long history, a plan to look through our own data, a check of our costs, and a search that started from the data we hold. **None of them led to an idea worth a test.** The best chance is about 2%. The twelve well-known approaches from the owner's list have a page of their own: [known approaches](known_approaches.md).
 
 ### Holding for three weeks to twelve months
 
@@ -322,6 +322,33 @@ The plan: 15 to 20 "pictures" of data that we store but have hardly used, such a
 - **Only 1 of 13 kinds passed, and it is uncertain:** the notice that a registration of new shares takes effect (EFFECT): +14.9% volume, range 8.9 to 21.2, where 10 was asked for. It has 516 cases, and the middle case shows only +6%.
 - **With fewer than three kinds the rule fixed beforehand says stop. The programme is closed.** No return was computed. The one kind left would need about 60 bps a trade after costs for an even chance.
 - *What it means:* routine filings hardly move trading, so nobody seems forced to trade. That doesn't prove that prices don't drift. The bursts of 41 to 72% on some filing days come from results published the same day.
+
+### Starting from the data we hold
+
+The question: which stored data have we hardly used, and does somebody have to trade behind them? **Nothing good enough: the best has 1 to 2%.** Counts, reading and arithmetic only; no price after an event was looked at. No second reader.
+
+| Idea | Who has to trade | Events counted | Needed / plausible after costs | Chance | Why not |
+|---|---|---|---|---|---|
+| **Closed-end fund after a payout cut,** held three months | Private holders who want the income and leave whatever the value | 186 since 2016, 76 of them in funds that trade $1M a day or more | 1.3 to 1.5% / 0.3 to 0.5% a trade | 1 to 2% | A lower payout may deserve a lasting wider discount. About $28 a year on $10,000, with falls of 30% and more possible |
+| **Thrown out of the dividend funds,** held for weeks | Dividend index funds, on fixed dates | 474 cuts or missed payments since 2017, perhaps a third in such funds (guess) | not calculated / about 0 | 1% | The cut is public long before the funds sell; close relatives are closed |
+| **The capped sector fund,** 5 days | Funds that must stay under legal weight limits | 4 dates a year, 42 since 2016 | 65 bps / about 0 | under 1% | Brokers publish the trades beforehand |
+| **Large year-end payout of a closed-end fund,** days | Reinvestment plans that buy after it | 24 on 15 dates | too few | under 1% | Published: the rise reverses within days ([study](https://ideas.repec.org/a/cup/jfinqa/v52y2017i04p1765-1795_00.html), extract) |
+| **A member of the Dow index splits its shares,** 1 to 2 days | Funds on an index weighted by price | 2 since 2016 (from memory) | too few | about 0 | No test possible |
+
+- **The plausible gains are guesses,** beyond similar holdings and only if the idea works. The $28 rests on one of them (about 7 cases a year, 10% of the account each, 0.4% a trade). The falls are judgements from memory. The gains needed rest on assumed noise (4% a trade in the first idea), and are higher in truth, because the holds overlap.
+- **The first idea's own check already says stop:** at most 0.6% a trade may be needed, and by this count it is 1.3%.
+- *Limits of the counts:* funds were picked by name, and most of the names have no payouts in our data. We store the ex-date, not the announcement.
+
+**Dropped at once**
+
+| Idea | Why not |
+|---|---|
+| Unusual trade size, number of trades or average price | Nobody is forced |
+| Staff share plans that sell on fixed dates | A sister idea's volume check failed |
+| Selling once a gain is a year old | Published, known to all |
+| Bank holidays with open exchanges | Two dates a year |
+| Foreign shares while their conversion is suspended | No free home prices |
+| New round-lot sizes | Saves costs at most; history only from late 2025 |
 
 ### What this part taught us
 

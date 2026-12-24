@@ -6,6 +6,7 @@ Type the commands in **PowerShell**, in the project folder (`cd C:\Repos\WalkFor
 
 - [Set up the backup](#set-up-the-backup)
 - [Restore after a lost disk](#restore-after-a-lost-disk)
+- [Before every deployment: the model shadows](#before-every-deployment-the-model-shadows)
 - [Deploy the added corporate actions (once)](#deploy-the-added-corporate-actions-once)
 - [What to do at a critical alert](#what-to-do-at-a-critical-alert)
 
@@ -91,7 +92,32 @@ Take your time, and don't start the services early. The order matters: an old or
 10. **Start the rest:** `docker compose --profile services up -d --build`. Then make a new backup (`docker compose run --rm cli backup run`). It reports once that `state.json` is missing and that it compared with the newest backup; that is right after a restore.
 11. Download the market prices again (README, "Download history"), and delete `C:\WalkForwardRestore`.
 
+## Before every deployment: the model shadows
+
+Two model shadows are being watched for one reading on 2028-01-10. If a deployment changes their predictions, that reading is worthless, and only a comparison beforehand can rule it out. Claude normally does this; it changes nothing and sends no order. So before every deployment, until the reading is done:
+
+1. Run `git fetch origin`, then `git diff --name-only OLD origin/main -- walkforward configs uv.lock pyproject.toml Dockerfile`, with the running version in place of `OLD` (the last deployment in `docs/progress.md`; the shadows' logs hold only a hash of the code, no commit).
+2. Nothing listed, and no step of the deployment changes stored data: go on. Otherwise compare predictions and labels of both versions on the five latest sessions, in Git Bash, while no evening job runs (about 10 minutes; Docker must be running). `NEW` is the version to be deployed; give both as commit numbers, for example `8c8be8d b894fe2`:
+
+   ```
+   bash docs/research_journal/scripts/2026-12-24-shadow-comparison.sh OLD NEW
+   ```
+
+   It must end with `ALL EQUAL: True`. Two special cases:
+
+   - **`uv.lock`, `pyproject.toml` or the `Dockerfile` is listed:** pull the new version (`git pull`), build its image under another name (`docker build --target prod -t walkforward:next .`), and write `NEW,image=walkforward:next` instead of `NEW`.
+   - **A step changes files in `data/`:** before the step, copy the files it will change into a folder, with the same paths as below `data/`. After the step, and before the next evening job, which writes the first rows with the new data, compare old and new data:
+
+     ```
+     bash docs/research_journal/scripts/2026-12-24-shadow-comparison.sh NEW,data=FOLDER NEW
+     ```
+
+     A file that the step adds can't be compared this way, and neither can a changed `manifest.sqlite`: ask Claude first.
+3. Add the result to the [entry](research_journal/2026-12-23-model-shadows-reading.md), "Changes of the running code". **Deploy only if they are equal.** If it ends with `ALL EQUAL: False` or stops with an error, ask Claude. Before the deployment: don't deploy, the running version simply goes on. After a data step: ask before the next evening job runs, and keep the folder with the old files.
+
 ## Deploy the added corporate actions (once)
+
+**First** the comparison above, "Before every deployment: the model shadows".
 
 *Built 2026-12-23, not deployed yet.* Keep this order: an older retrainer copies the actions that a new run used into the agent's registry, and they can name reserved companies.
 

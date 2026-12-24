@@ -1895,6 +1895,8 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
 
 The one place that says what the services run. Sections below and in the runbook point here.
 
+**Before every deployment, until 2028-01-10:** compare the two model shadows ([runbook](runbook.md#before-every-deployment-the-model-shadows)). Results so far, all equal: [entry](research_journal/2026-12-23-model-shadows-reading.md), "Changes of the running code". The comparison for 8c8be8d was only made after its deployment, on 2026-12-24.
+
 | Version | What is new for the services | State |
 |---|---|---|
 | a564773 (PR #48) | paper fills never lower costs, heartbeat of the retrainer | ran on 2026-12-23 from 05:28 to 17:45 ET |

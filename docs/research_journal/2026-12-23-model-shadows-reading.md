@@ -77,6 +77,26 @@ The spread of the daily values follows from the published figures: mean / t x sq
 - **Registry:** two counted trials at the look, one a model, with the Sharpe left empty because this isn't a return. None now. No points: models can't be main tests.
 - **Daily displays stay, for operations only:** the runner's evening line, the dashboard's "Forward IC", the weekly digest, and the review's warnings (drift, and the last 20 sessions clearly negative). They also include the sessions before this entry. A warning is a reason to check the data and the job, not to stop, retrain or praise a model. **None of them is evidence, and none may be quoted as a result.**
 
+## Changes of the running code
+
+Each row was compared as the table above asks: both models, all 115 stocks and funds, the five sessions 2026-12-17 to 2026-12-23, the same bars and model versions. Equal means every prediction, label and end time, to the last bit (14,375 rows a model). No correlation or other result was computed.
+
+| Compared | From | To | Files in the code hash that differ | Result |
+|---|---|---|---|---|
+| 2026-12-24 | a564773 | 8c8be8d, deployed 2026-12-23, 17:45 ET | `models/cli.py` | equal, both models. **Compared too late, see below** |
+| 2026-12-24 | 8c8be8d | b894fe2, for the deployment of 2026-12-24 | `models/cli.py` | equal, both models |
+| 2026-12-24 | b894fe2 | 95c6847, for a later deployment | `features/store.py`, `models/forward.py`, `models/train.py` | equal, both models |
+| 2026-12-24 | b894fe2, data of that morning | the same with the data as after the deployment's steps, on copies | none | equal, both models; no adjustment factor changes |
+
+- **Data steps of the deployment of 2026-12-24.** The shadows' job reads five things below `data/`: IEX bars, corporate actions, the top-100 list, the reserve's added actions and the manifest. Run with only these and the reserve list there, it gave the same rows. So the rebuilt table of dead tickers and the reserve's known losses can't reach it.
+  - *Added actions:* one of them, a public one, belongs to a stock of the calculation (132 symbols over 25 sessions, about 115 a day). It lies before those sessions and changes no factor, like every active row of both files. The reserve's file adds none.
+  - *Corporate actions fetched by the new code* differ only in the text of name changes. On a copy, all 3,309 name changes were rewritten that way, and nothing else changed: equal.
+  - *Not known before:* what the first evening with the new code, 2026-12-28, will fetch. A second comparison, old image and data against new, follows after the deployment and is added here.
+- **The rule was not kept for the first row.** 8c8be8d was deployed on 2026-12-23 at 17:45 ET without the comparison, which was made up for on 2026-12-24, before the open of the first session that counts. At that time 8c8be8d had not yet written a row: the last evening's rows came from a564773. The entry calls the reading broken if the predictions differ. They don't, so it goes on. The lateness is our error, and is noted here so that the look on 2028-01-10 can name it.
+- *What ran:* the whole code and all configs of each commit, not only the files listed; features were built anew each time.
+- *What it can't show:* all versions ran in the same image, the one of 8c8be8d, so a change of libraries isn't covered. `uv.lock` gained only a test tool in the first row and is unchanged in the other two comparisons of code. The comparison reads stored bars, so changes in how the evening's new bars are fetched aren't covered. The comparison holds for these five sessions and the corporate actions known then.
+- *Against the job itself:* a564773 run again gives exactly the rows that the job stored on the evening of 2026-12-23, for both models (five sessions for the 15-minute model; four, or 11,500 rows, for the 30-minute model, which started on 2026-12-18), if each model starts on its own first day. The script is [2026-12-24-shadow-comparison.sh](scripts/2026-12-24-shadow-comparison.sh), with its Python part beside it. With one more session in the same calculation, predictions of the 30-minute model changed in the last bit (at most 1.1e-19). The comparison noticed that. As a control, a made-up split in one stock was noticed too: one adjustment factor, the model inputs and the predictions of both models came out unequal.
+
 ## Proof of origin, and work
 
 - **The predictions file alone doesn't prove its origin.** A row holds only prediction, result and the result's end time.
