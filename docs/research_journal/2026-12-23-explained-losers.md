@@ -57,8 +57,10 @@ Daily differences in bps, Newey-West t in brackets:
 - **What is ruled out:** the 95% range is about -0.8 to +1.4 bps a day. For a swapped name over three sessions that is about -20 to +35 bps (arithmetic: three days, 12% of the book). So an effect as large as the published one after its usual decay (34 bps) sits at the edge of the range; the 15 bps seen in mid and small caps are neither shown nor ruled out.
 - All five runs fail against SPY at 1x and lose at 2x, with a beta of about 1.3.
 
-**Decision.** Closed. The champion's losers don't need a results filter, and no other window or kind of filing is tried. No holdout candidate.
+**Decision.** Closed. The reversal at the close, the champion's staggered sister, gains nothing provable from a results filter, and no other window or kind of filing is tried. No holdout candidate.
 
 **Afterwards.** One line of the strategy was rewritten for the type checker after the runs; `wf reproduce` of the 1x filter run gave identical fills and equity. The five runs are five trials (the registry counts 32,457). `wf phases` got the paired difference used above.
 
 **Weaknesses known before the runs.** Foreign companies file on other forms and are never passed over. A press release can come days before its 8-K. Other news (guidance, downgrades, lawsuits) isn't seen. The top 100 and this signal have been studied for weeks, so this isn't clean evidence.
+
+**Found afterwards (2026-12-23, audit).** The filings store was built for the older top-100 list (`configs/earnings.yaml`, 475 names), while the runs use `us_broad:large` (498 names over time). Counted directly, 114 of the band's 12,300 monthly slots (0.93%, 31 tickers) belong to tickers the store lacks; ROKU, X, VIAC, NKLA and EMC make up 81 of them. Their filings counted as "no filing", so they were never passed over. That is too little to change the verdict. A later study on this band needs a store that covers it.

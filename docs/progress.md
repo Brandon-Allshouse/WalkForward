@@ -24,11 +24,11 @@
   and paper orders need changes in protected live files and a decision on the holding limit. Municipal closed-end funds at New Year passed too (2026-12-22-forced-sellers), but not significantly net of the funds' leverage:
   approved by the owner for paper only, to collect data, once a year, as the one exception to the five-session limit; measured spreads are fine (7.7 bps a side). Its sleeve `muni_new_year` is deployed and decides for the first time on Thu 2026-12-24, 16:20 ET ("Municipal New Year sleeve" below). `docs/roadmap.md` lists what works, waits and failed. Older leads: the volatility-rank gate on the reversal (switched off or at half
   gross in the top fifth of SPY volatility), market-relative gap-ups, and buying the reversal at 09:45 (falsified, t 1.70, mostly the open rebalance's
-  under-investment). Sells-first rebalance (2026-12-19): opt-in `portfolio.net_pending_sells` (engine) and
+  under-investment; at measured costs its Sharpe is 0.86 against SPY's 1.14). Sells-first rebalance (2026-12-19): opt-in `portfolio.net_pending_sells` (engine) and
   `risk.net_pending_sells` (paper) fix the ~70% invested rebalance (0.92 invested) but lower the walk-forward
   Sharpe (0.55 vs 0.67, t -0.23): falsified, both flags off, paper unchanged (a lead at fixed 3/3 only).
   The day-by-day account with the trial counts is under "Research log" below.
-- Research agent: Sun, Mon, Wed and Thu 20:00 ET on Opus ($8 and 100 turns a run, $150 a month; next run Wed 2026-12-23) ("Research agent, more often" below).
+- Research agent: Sun, Mon, Wed and Thu 20:00 ET on Opus ($8 and 100 turns a run, $150 a month; next run Thu 2026-12-24) ("Research agent, more often" below).
   The budget is notional, it runs on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high.
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.356 since 2026-12-22),
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
@@ -138,6 +138,9 @@ One item a batch of studies, with the registry's trial count after it (a lower b
 - 2026-12-23, 04:01 ET: the day's losers in the last half hour: both versions falsified. The ten worst +1.6 bps before 5.8 of costs, the two worst +0.7; the gate was 5. Rules committed before the run. Registry trial count 32,447.
 - 2026-12-23, 04:17 ET: SPY's last half hour after negative dealer gamma: closed. +0.80 bps before 2 of costs (t 0.80), purchases alone -2.37 after costs; the published effect (6.63% of the day's move) is ruled out for these funds, 95% range -1.6 to 5.2%. Rules committed before the run. Registry trial count 32,452.
 - 2026-12-23, 05:23 ET: filing gaps, costs only: stop, closed without running the study. Rule A's average round trip at real quotes is 29.9 bps (SE 0.53, 2,832 events, 18 without a quote), 15 were allowed; large companies 13.3, mid 18.6, small 37.8. No return computed. Rule committed before the run (57a128d). No trials: the count stays 32,452.
+- 2026-12-23, evening (research agent): the reversal without losers that fell on results: falsified. +0.29 bps a day (t 0.51), a placebo +0.30. Rules committed before the run. Registry trial count 32,457.
+- 2026-12-23, evening (research agent): the leaderboard's first place, the reversal bought at 09:45, measured again on the corrected list at measured costs: it doesn't stand. Sharpe 0.86 instead of 0.99 on its own years (SPY 1.14), 0.57 since July 2020 (SPY 1.01). Rules committed before the runs. Registry trial count 32,478.
+- 2026-12-23, evening (research agent): five ideas dropped after counting, not run, no trials (2026-12-23-dropped-ideas).
 
 The sections below are the build log, oldest first.
 
@@ -1868,7 +1871,7 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
 ## The day of 2026-12-23
 
 - **PR #49 merged at 05:53 ET** (678defc), by the coordinating agent with the administrator override; all six checks green, no person reviewed it.
-- **PRs #54 to #57 merged on 2026-12-23,** in one step with #57, which contains the others; also with the administrator override, all automatic checks green, no person reviewed them.
+- **PRs #54 to #57 merged on 2026-12-23,** in one step with #57, which contains the others; also with the administrator override, all automatic checks green, no person reviewed them. PR #60 (the second try for the morning's orders) followed at 21:04 the same way.
 - **PRs #50 to #53 merged between 13:05 and 13:43 ET** in the same way: all automatic checks green each time, no person reviewed them.
 - **Permission to commit and merge:** the one for the night ended in the morning. The owner gave it again at about 11:45 ET, ended it at 14:34 ET, and gave it once more at 15:57 ET.
 - **Market open:** no alerts at 09:20 and 09:45 ET, all four sleeves ready.
@@ -1889,12 +1892,12 @@ The one place that says what the services run. Sections below and in the runbook
 | a564773 (PR #48) | paper fills never lower costs, heartbeat of the retrainer | ran on 2026-12-23 from 05:28 to 17:45 ET |
 | 8c8be8d (PRs #49 to #53) | broken cost table, fixed poll second, missed sessions, positions held over a close, resent alerts | **running** since 2026-12-23, 17:45 ET |
 | PRs #54 to #57 | late orders at the newest close, check for splits, a halt that keeps the stops, loss limit all day, fractions and blocked account, `paper correct`, added corporate actions | merged 2026-12-23, **not deployed**. Rehearsed together with the row below on 2026-12-23: passed, with open points (see below) |
-| no PR yet (branch `research/docs-1223e`) | the morning's orders are tried again until 09:27, a cut-off alert is sent again | **built, not merged** |
+| PR #60 | the morning's orders are tried again until 09:27, a cut-off alert is sent again | merged 2026-12-23, **not deployed** |
 
 - **Before the deployment of 8c8be8d** a rehearsal with a simulated broker and made-up later prices passed: the normal course up to 2027-01-12, a computer asleep over Thursday's close, a short sleep and a restart. With a network outage it showed the two faults below. Alpaca itself was not part of it.
 - **After it:** all services healthy, four sleeves ready, positions unchanged, no alert except `paper runner started`.
 - **Break in `orb_probe`'s series:** Thu 2026-12-24, a short day, is the first session with it. From then on the polls come at second 8 of each minute ("A fixed second for the intraday polls").
-- **Two faults found in the rehearsal,** neither a reason to wait. A fix is built and not merged ("A second try for the morning's orders"):
+- **Two faults found in the rehearsal,** neither a reason to wait. A fix is in PR #60, merged and not deployed ("A second try for the morning's orders"):
   - orders due at 09:20 aren't sent if Alpaca can't be reached then;
   - an alert can be lost if a restart cuts off its second sending.
 - **Rehearsal for the next deployment (2026-12-23, evening): passed, with open points.** PRs #54 to #57 and the second try together, on copies of the order books, with a fake clock, a simulated broker and made-up later prices. It shows the steps, not the results.
@@ -1904,6 +1907,7 @@ The one place that says what the services run. Sections below and in the runbook
   - *Found, not fixed:* `muni_new_year` doesn't convert its planned share counts after a split. After a made-up 1:5 reverse split of DSM it ordered 6 shares for about $156 instead of 1; the order limit of $60 refused it. After a forward split it would buy too few. Only funds not bought yet are affected.
   - *Seen, not explained or not read:* in the long run three purchases of the champion were refused for lack of buying power (short by about 550 to 800 dollars of 80,000 to 90,000; the earlier rehearsal had four). Why is not known. The outage until 09:40 left 20 tracebacks, counted by the script. Not all were read; those printed are "no network".
   - *Not part of it:* Alpaca itself (every fill and answer came from the simulated broker), a connection that hangs, the containers, the earnings download, and in the long run the end-of-day jobs after 12-28.
+- **First evening session of the research agent on 8c8be8d:** 2026-12-23, 20:00 to about 20:58 ET, 26 trials, three pull requests: #58 (explained losers), #61 (entry at 09:45) and #59 (dropped ideas). The titles of #58 and #61 first stated the hypothesis as if it were the result, because its instructions asked for that; the instructions were changed on 2026-12-23.
 - **No new backtests on this computer until the retrainer runs the new version.** An older one would copy the added corporate actions of such a run into the agent's registry, reserved companies among them ("Corporate actions that Alpaca doesn't list").
 
 ## Faster checks on GitHub (2026-12-23): merged with PR #51
@@ -2090,7 +2094,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **What the agent can still find out:** Older public versions of this repo and some files of the research journal still name some of these breaks, so the separation isn't airtight. On the few days when a reserved company is open to the agent because it was large, the agent sees the break without the action.
 - **Tested** with new unit tests. On the final code, joined with the sections above, in five parts: 2,500 passed, 2 skipped (data and backup 638; agent, tooling, monitoring, costs and the top-level tests 551; models, the research runner and its commands 134; engine, strategies, features and events 550; live 627). The full test suite with coverage and the image tests are green on GitHub (PR #57). Not run: integration tests, a real rebuild or backtest.
 
-## A second try for the morning's orders (2026-12-23): built, not merged, not deployed
+## A second try for the morning's orders (2026-12-23): merged with PR #60, not deployed
 
 - **Why:** two gaps found in a rehearsal with a simulated broker. The network was down from 09:15 to 09:25, and the 43 orders due at 09:20 were not sent, although five minutes were left before the open. And a critical alert was lost because the restart came while it was being sent again.
 - **Now** (`submit_again` in `live/scheduler.py`, `submit_pending` in `live/runner.py`): a sleeve that can't reach the broker at 09:20 tries again every minute, the last time at 09:26. From 09:27 a later try begins no further order, also in the middle of a basket; the first one, of 09:20, is not cut off. Each try is a job run of its own, so the intraday polls and the heartbeat get their turn in between. A restart between 09:20 and 09:27 goes on with the orders that are still stored; before, it only alerted.

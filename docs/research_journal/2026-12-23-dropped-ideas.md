@@ -10,14 +10,14 @@ Two ideas from the same session were tested, each in its own pull request: `expl
 | 1. Earnings gaps with a filing against gaps without one | about 0 to 10 bps | 13.2 (mid caps) | about 42 | dropped; one part tested |
 | 2. Several insiders buying within ten sessions | 0 to 20 bps (a guess) | 18.2 | 66 to 101 | dropped |
 | 3. Volatility gate on the corrected list | - | - | - | already run |
-| 4. Dividend increases and first dividends from the ex-date | about 0 (a guess) | about 15 | about 50 for increases, 165 for first dividends | dropped |
+| 4. Dividend increases and first dividends from the ex-date | about 0 (a guess) | about 15 (assumed) | about 50 for increases, 165 for first dividends | dropped |
 | 5. Cost column by volatility for the intraday models | 5.0 to 8.1 bps | 9.8 at real quotes | - | dropped; the question is answered |
 | 6. The 15-minute model, last half hour only | 4 to 11 bps | 5.6 to 7.5 | about 16 to 18 | dropped |
 
 ## Why
 
 **1. Earnings gaps, held 1 to 5 sessions.** Most of it has been run.
-- Good results bought one day later, against the average stock over four sessions: top 100 +9.6 bps (t 0.52), mid caps -0.6 (t -0.06, 2,901 events; `2026-12-21-small-cap-earnings-drift`). For mid caps that is a standard error of 10 and an upper end of about +19, against 13.2 of costs.
+- Good results bought one day later, against the average stock over four sessions: top 100 +9.6 bps (t 0.52), mid caps -0.6 (t -0.06, 2,901 events; `2026-12-21-small-cap-earnings-drift`). For mid caps that is a standard error of 10 and an upper end of about +19, against 13.2 of costs. Small caps: +9.6 (t 1.42, 7,406 events), against 22.6 of costs.
 - Gaps without a filing: a fall in mid and small caps earned +14.8 beyond its control (t 1.39; `2026-12-22-frequent-stock-rules`). A rise without news would have to be shorted, which is off.
 - Buying near the open costs 29.9 bps a round trip in the study of such gaps, 13.3 in large companies alone (`2026-12-22-filing-gaps`).
 - *Not covered so far:* whether the champion's own losers behave differently when they fell on results. That needs no extra trading, so it was tested: falsified (`explained-losers`).
@@ -38,4 +38,4 @@ Two ideas from the same session were tested, each in its own pull request: `expl
 - *To reopen:* quotes at the model's own trades for other model versions, or a model whose earnings before costs keep rising with its prediction.
 
 **6. The 15-minute model from 15:30 on** (own idea: spreads are lowest then, and a 15-minute trade still fits). The table's 75th percentile makes 5.6 bps a round trip (3.0 at 15:31, 2.6 at 15:46), about 7.5 for the volatile stocks a model picks.
-The model earned 3.7 to 4.5 bps at bars of 2 and 3 bps and 10.7 at 4 bps, over all times of day. Two of about 25 decision times leave about 120 of those 1,454 trades: with 0.4% of noise (assumed) a standard error of 3.7, so 16 to 18 bps would be needed. At the lower bars it doesn't cover its costs.
+The model earned 3.7 and 4.5 bps before costs where costs of 2 and 3 bps were assumed (bars of 4 and 6), and 10.7 at 4 bps (a bar of 8), over all times of day. Two of about 25 decision times leave about 120 of the 1,454 trades at the highest bar: with 0.4% of noise (assumed) a standard error of 3.7, so 16 to 18 bps would be needed. At the two lower bars it earns less than the round trip.

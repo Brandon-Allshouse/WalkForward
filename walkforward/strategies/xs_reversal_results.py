@@ -7,8 +7,9 @@ before the deciding close. The next-worst stocks refill the book, so it keeps `n
 fall without news is a price concession and comes back, a fall on news is information and doesn't.
 
 `offset_sessions` moves the filing window that many bars into the past: a placebo that passes over the same
-kind of companies about as often, for a filing that has nothing to do with the fall. Companies without
-filings in the store (foreign ones report on other forms) are never passed over.
+kind of companies (less than half as often: 0.5 against 1.2 for every ten picks), for a filing that has
+nothing to do with the fall. Companies without filings in the store (foreign ones report on other forms)
+are never passed over.
 
 Point in time: `prepare` reads the store as of the last bar it is given, and a bar's flag counts only filings
 available at that bar's close.

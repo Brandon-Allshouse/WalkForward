@@ -92,6 +92,7 @@ def test_backtest_compare_reproduce(env: SystemConfig, tmp_path: Path) -> None:
     assert board.exit_code == 0
     assert "cli_test" in board.output
     assert "trials logged:" in board.output
+    assert "A high place is not a pass" in board.output
     rep = runner.invoke(app, ["reproduce", run[:20]])
     assert rep.exit_code == 0, rep.output
     assert "result: identical" in rep.output
