@@ -19,13 +19,22 @@ import pandas as pd
 import typer
 import yaml
 
-from walkforward.config import SystemConfig, config_hash, load_run_config, load_system_config
+from walkforward.config import (
+    TRADING_MAX_HOLDING_DAYS,
+    SystemConfig,
+    config_hash,
+    load_run_config,
+    load_system_config,
+)
 from walkforward.data import service
 from walkforward.data.corporate_actions import CacheMissError
 from walkforward.research.evaluator import EvaluatorError, evaluate
 from walkforward.research.phases import format_report, load_run, phase_average
 from walkforward.research.registry import CALENDAR, CASH, MainTest, Registry
 from walkforward.research.runner import (
+    LONG_HOLD_NOTE,
+    NO_LONG_MAIN_TEST,
+    NO_LONG_WALK_FORWARD,
     Evaluation,
     Experiment,
     bill_returns,
@@ -125,6 +134,7 @@ def summary_text(ev: Evaluation) -> str:
         f"{'costs paid':16}{_f(m.total_costs, ',.0f'):>12}{_f(b.total_costs, ',.0f'):>12}",
         f"deflated Sharpe {_f(ev.dsr.probability, '.3f')} ({ev.dsr.trials} trials logged; information only)",
     ]
+    lines.extend(note for note in ev.notes if note.startswith(LONG_HOLD_NOTE))
     verdicts = []
     for c in ev.checks:
         word = {True: "pass", False: "FAIL", None: "n/a"}[c.passed]
@@ -148,6 +158,10 @@ def _evaluate(
 ) -> None:
     system = _system()
     resolved = resolve(load_run_config(config), system, _today(), include_holdout)
+    if walk:  # `Experiment` refuses both too, but only after loading the data
+        resolved.run.refuse_long_hold("a walk-forward run", NO_LONG_WALK_FORWARD)
+    if study:
+        resolved.run.refuse_long_hold("a main test", NO_LONG_MAIN_TEST)
     ctx = service.bind_universe(_data(system), resolved.run.symbols)
     registry = Registry(system.research.registry)
     registered = registry.registration(study) if study else None
@@ -220,6 +234,9 @@ def leaderboard_text(board: pd.DataFrame, limit: int) -> str:
         "Sharpe, is information only; passes are in `wf study list`. A high place is not a pass, and older "
         "runs may rest on data or costs corrected since: read the study's verdict in docs/journal.md."
     )
+    if len(long := board[board["max_hold"] > TRADING_MAX_HOLDING_DAYS]):
+        held = ", ".join(f"{r['name']} ({r['max_hold']})" for r in long.head(limit).to_dict("records"))
+        lines.append(f"Held for more sessions than may be traded, research only: {held}")
     return "\n".join(lines)
 
 
@@ -350,6 +367,7 @@ def study_register(study: StudyArg, author: AuthorOpt = None) -> None:
                 raise ValueError("the config's name, start and end must be the main test's")
             if main.benchmark not in (system.research.benchmark, CASH):
                 raise ValueError(f"`wf backtest` tests against {system.research.benchmark} or {CASH}")
+            run.refuse_long_hold("a main test", NO_LONG_MAIN_TEST)
             digest = config_hash(run)
             # before the points are spent: are there bond returns and bill yields for every session?
             ctx = _data(system)

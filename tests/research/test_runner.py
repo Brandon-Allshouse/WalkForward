@@ -1629,3 +1629,156 @@ def test_band_runs_settle_dead_tickers_and_reproduce(tmp_path: Path) -> None:
     assert runner.reproduce(registry.get_run(ev.run_id), band, commit="abc").identical
     write(0.0)
     assert runner.load_inputs(band, resolved).data_hash != inp.data_hash
+
+
+# ---------------------------------------------------------------- holds of weeks to months (SPEC 4)
+HOLD = {"max_holding_days": 20}
+
+
+def holding(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The run's strategy becomes: hold 100 A and 50 B all the time; the holding limit sells them."""
+    from tests.engine.conftest import Scripted
+    from walkforward.engine.orders import Order, Side
+
+    def hold(ctx: Context, data: object) -> list[Order]:
+        want = {"A": 100, "B": 50}
+        return [Order(s, Side.BUY, n) for s, n in want.items() if not ctx.position(s)]
+
+    monkeypatch.setattr(runner, "build_strategy", lambda *a: Scripted(hold))
+
+
+def long_inputs(*rows: tuple[object, ...]) -> runner.RunInputs:
+    return dataclasses.replace(
+        inputs(), endings={}, actions=pd.DataFrame(list(rows), columns=list(ACTION_COLUMNS))
+    )
+
+
+def test_a_long_hold_is_checked_before_anything_is_loaded(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sys_cfg = system(tmp_path)
+    resolved = runner.resolve(run_config(long_hold=HOLD), sys_cfg, TODAY)
+    assert resolved.portfolio.max_holding_days == 5  # what everything but the engine reads
+    assert resolved.limits.max_holding_days == 20
+    assert runner.ResolvedRun.model_validate(resolved.model_dump(mode="json")) == resolved
+    plain = runner.resolve(run_config(), sys_cfg, TODAY)
+    assert plain.limits is plain.portfolio
+    assert plain.hash != resolved.hash
+    with pytest.raises(ValueError, match="long_hold 127 is above the 126 sessions"):
+        runner.resolve(run_config(long_hold={"max_holding_days": 127}), sys_cfg, TODAY)
+    # D[30] to D[-1] are 270 sessions: ten rounds of 27, not of 28
+    runner.resolve(run_config(long_hold={"max_holding_days": 27}), sys_cfg, TODAY)
+    with pytest.raises(ValueError, match="270 sessions are too few for holds of 28: at least 280"):
+        runner.resolve(run_config(long_hold={"max_holding_days": 28}), sys_cfg, TODAY)
+    with pytest.raises(ValueError, match="a run on the holdout can't take a long_hold"):
+        runner.resolve(run_config(long_hold=HOLD), sys_cfg, TODAY, include_holdout=True)
+    monkeypatch.setattr(runner, "LONG_HOLDS", tmp_path / "gone.yaml")
+    runner.resolve(run_config(), sys_cfg, TODAY)  # no other run reads the file
+    with pytest.raises(ValueError, match="a long_hold needs"):
+        runner.resolve(run_config(long_hold=HOLD), sys_cfg, TODAY)
+
+
+def test_a_long_run_by_hand(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    holding(monkeypatch)
+    paid = ("d", "A", D[40], "dividend", 1.0, 0.25, "")
+    ev = experiment(tmp_path, run_config(long_hold=HOLD), long_inputs(paid)).backtest(report=False)
+    first = ev.trades[ev.trades["symbol"] == "A"].iloc[0]
+    assert (first["entry_session"], first["exit_session"]) == (D[31], D[51])  # 20 sessions later
+    assert ev.metrics.dividends == pytest.approx(100 * 0.25)
+    checks = {c.name: c for c in ev.checks}
+    # the default cost is 4 bps of the traded value; at 2x the sale of what is left costs 8
+    value = sum(
+        n * float(inputs().bars.xs(s, level="symbol")["close"].iloc[-1]) for s, n in (("A", 100), ("B", 50))
+    )
+    assert ev.stress is not None
+    held = ev.metrics.open_positions
+    assert held == 2
+    assert checks["cost_stress"].value == pytest.approx(ev.stress.net_pnl - value * 0.0008, rel=1e-3)
+    assert "still open" in checks["cost_stress"].detail
+    assert checks["random_entry"].passed is None
+    assert ev.random_entry is None
+    assert ev.bootstrap is not None
+    assert ev.bootstrap.block == 20
+    notes = [n for n in ev.notes if n.startswith(runner.LONG_HOLD_NOTE)]
+    assert len(notes) == 3
+    assert "up to 20 sessions, research only" in notes[0]
+    assert "2 still open at the end" in notes[1]
+    assert "$25 of dividends" in notes[2]
+    assert all(n in summary_text(ev) for n in notes)
+
+
+def test_a_normal_run_keeps_its_checks_and_notes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    holding(monkeypatch)
+    ev = experiment(tmp_path, run_config(), long_inputs()).backtest(report=False)
+    assert {c.name: c for c in ev.checks}["cost_stress"].value == ev.stress.net_pnl  # type: ignore[union-attr]
+    assert ev.random_entry is not None
+    assert ev.bootstrap is not None
+    assert ev.bootstrap.block == 5
+    assert not [n for n in ev.notes if n.startswith(runner.LONG_HOLD_NOTE)]
+
+
+def test_a_long_run_refuses_what_would_be_wrong(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    holding(monkeypatch)
+    cfg = run_config(long_hold=HOLD)
+    spin = ("s", "B", D[60], "spinoff", 1.0, 0.0, "spin_offs new=C rate=1/4")
+    exp = experiment(tmp_path, cfg, long_inputs(spin))
+    with pytest.raises(ValueError, match=f"{D[60]} B spin-off"):
+        exp.backtest(report=False)
+    with pytest.raises(ValueError, match="a walk-forward run can't take a long_hold"):
+        exp.walk_forward(report=False)
+    exp.study = "some-study"
+    with pytest.raises(ValueError, match="a main test can't take a long_hold"):
+        exp.backtest(report=False)
+    with pytest.raises(ValueError, match="needs the endings table"):
+        experiment(tmp_path, cfg, inputs()).backtest(report=False)
+    assert exp.registry.trial_count() == 0
+    assert exp.registry.runs().empty
+
+
+def test_a_dead_stock_in_a_long_run_is_settled_and_named(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    holding(monkeypatch)
+    inp = long_inputs()
+    of_bar = pd.DatetimeIndex(inp.bars.index.get_level_values("timestamp")).tz_convert(NY).date
+    dead = (inp.bars.index.get_level_values("symbol") == "A") & (of_bar > D[60])
+    inp = dataclasses.replace(inp, bars=inp.bars[~dead], endings={"A": [Ending(D[60], 0.3)]})
+    ev = experiment(tmp_path, run_config(long_hold=HOLD), inp).backtest(report=False)
+    assert any("1 ended early" in n for n in ev.notes)
+    settled = ev.fills[ev.fills["reason"] == "delisted"]
+    assert len(settled) == 1
+    # settling is free, so it must not dilute the cost rate
+    result = runner.run_backtest(runner.resolve(run_config(long_hold=HOLD), system(tmp_path), TODAY), inp)
+    assert runner.unsold_cost(result) == pytest.approx(result.portfolio.gross_exposure() * 0.0004, rel=1e-3)
+
+
+def test_without_trades_nothing_is_left_to_sell(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    from tests.engine.conftest import Scripted
+
+    monkeypatch.setattr(runner, "build_strategy", lambda *a: Scripted(lambda c, d: None))
+    ev = experiment(tmp_path, run_config(long_hold=HOLD), long_inputs()).backtest(report=False)
+    assert {c.name: c for c in ev.checks}["cost_stress"].value == 0
+
+
+def test_a_long_run_reproduces(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Also after the limit in configs/ was lowered: a stored run stays what it was."""
+    from tests.engine.conftest import Scripted
+    from walkforward.engine.orders import Order, Side
+
+    def hold(ctx: Context, data: object) -> list[Order] | None:
+        return None if ctx.position("AAPL") else [Order("AAPL", Side.BUY, 10)]
+
+    monkeypatch.setattr(runner, "build_strategy", lambda *a: Scripted(hold))
+    ctx = cached_context(tmp_path)
+    write_endings(tmp_path, [("OTHER", date(2016, 3, 1), 0.3)])
+    sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+    cfg = run_config(
+        symbols="AAPL,MSFT", start=date(2016, 2, 1), end=date(2016, 6, 30), long_hold={"max_holding_days": 10}
+    )
+    resolved = runner.resolve(cfg, sys_cfg, TODAY)
+    registry = Registry(sys_cfg.research.registry)
+    exp = runner.Experiment(resolved, runner.load_inputs(ctx, resolved), registry, commit="abc")
+    ev = exp.backtest(robustness=False, report=False)
+    assert "forced_holding_limit" in set(ev.fills["reason"])
+    monkeypatch.setattr(runner, "LONG_HOLDS", tmp_path / "gone.yaml")
+    assert runner.reproduce(registry.get_run(ev.run_id), ctx, commit="abc").identical

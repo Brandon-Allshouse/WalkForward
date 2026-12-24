@@ -406,3 +406,34 @@ def test_register_refuses_a_wrong_declaration(repo: Path, old: str, new: str, me
     (repo / cli.JOURNAL / "gaps.md").write_text(ENTRY.replace(old, new), encoding="utf-8")
     commit()
     assert message in register()
+
+
+def test_a_long_hold_is_refused_before_data_or_points(
+    repo: Path, env: SystemConfig, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (repo / "configs").mkdir(exist_ok=True)
+    (repo / "configs" / "long_holds.yaml").write_text(
+        "{max_holding_days: 20, min_rounds: 10}", encoding="utf-8"
+    )
+    write_config(repo, long_hold={"max_holding_days": 10})
+    commit()
+    assert "a main test can't take a long_hold" in register()
+    assert Registry(env.research.registry).studies().empty
+    monkeypatch.setattr(cli, "_data", lambda s: pytest.fail("loaded data"))
+    for command, message in (
+        (["run", "-c", "cfg.yaml"], "a walk-forward run can't take"),
+        (["backtest", "-c", "cfg.yaml", "--study", "gaps"], "a main test can't take"),
+        (["backtest", "-c", "cfg.yaml", "--include-holdout"], "a run on the holdout can't take"),
+    ):
+        out = runner.invoke(app, command)
+        assert out.exit_code == 1
+        assert message in out.output
+
+
+def test_the_leaderboard_names_runs_that_held_longer_than_trading_may() -> None:
+    row = {"name": "months", "kind": "backtest", "checks_passed": 1, "checks_failed": 0, "run_id": "r",
+           "sharpe": 1.0, "spy_sharpe": 1.0, "total_return": 0.1, "spy_return": 0.1, "max_drawdown": -0.1,
+           "trades": 3, "deflated_sharpe": 0.1}  # fmt: skip
+    long = cli.leaderboard_text(pd.DataFrame([{**row, "max_hold": 60}]), 30)
+    assert "research only: months (60)" in long
+    assert "research only" not in cli.leaderboard_text(pd.DataFrame([{**row, "max_hold": 5}]), 30)
