@@ -680,7 +680,6 @@ One line each, for the searches before "Later the same night" (that part has its
 11. **Combine only what has passed alone.**
 12. **A usual gap must be estimated in the simulation too,** as the real rule would have to.
 13. **With a hard loss limit, wild trades stay small,** and so does their profit.
-
 14. **New rules make single dates, not series, and new products have professional dealers from the first day.** A new kind of public report is the better place to look: many cases, free, no old studies.
 
 *Already built because of this:* `research/placebo.py`, which estimates how often a useless rule would pass a study's own bars ([SPEC](SPEC.md) 7.2).
