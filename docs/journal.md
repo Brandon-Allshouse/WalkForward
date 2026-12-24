@@ -55,7 +55,7 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 | Options | | `options-second-batch` (hedged skew, weak, before costs) | `options`, `options-strategies`, `options-to-expiry`, `options-third-batch`, `weekend-spread-to-expiry`, `hedged-skew-longer`, `dealer-gamma` | | `options-term-structure` |
 | Combinations | | | `weak-lead-portfolio` | | |
 
-Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `small-cap-costs`, `opening-auction-cost`, `daily-closes`, `execution-rescue`.
+Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `small-cap-costs`, `opening-auction-cost`, `daily-closes`, `execution-rescue`, `entry-0945-measured-costs`.
 
 ### Every study
 
@@ -79,6 +79,8 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 - 2026-12-23 [the reversal without losers that fell on results](research_journal/2026-12-23-explained-losers.md): falsified. Passing over losers whose company had just reported changes the top-100 reversal by +0.29 bps a day (t 0.51), negative in the earlier half;
   a placebo that uses the filing of 20 sessions earlier gains as much (+0.30). Sharpe 0.40 against 0.38 without the filter and SPY's 0.89; at 2x costs all lose.
+- 2026-12-23 [the leaderboard's first place, the reversal bought at 09:45, at measured costs](research_journal/2026-12-23-entry-0945-measured-costs.md): the lead doesn't stand. On the corrected list and over three start dates its Sharpe is 0.86 on the leaderboard's sessions, not 0.99 (SPY 1.14), and 0.57 since July 2020 (SPY 1.01; 0.25 at 2x).
+  09:45 beats the open by 1.38 bps a day (t 2.04), but only because the table charges the open more: at equal costs +0.53 (t 0.77).
 - 2026-12-23 [the last half hour when option dealers are short](research_journal/2026-12-23-dealer-gamma.md): closed. SPY from 15:30 to 15:59 in the day's direction, after negative dealer gamma: +0.80 bps before costs (t 0.80), -1.20 after; purchases alone -2.37.
   The slope on the day's move is 1.8% (95% range -1.6 to 5.2), so the published 6.63% is ruled out for these funds and years. QQQ +1.90 and IWM +0.91 before 2 bps of costs.
 - 2026-12-22 [the champion's volatility gate on the cleaned list](research_journal/2026-12-22-volatility-gate-clean-list.md): fails at 1x over 15 start dates. The Sharpe gain is +0.09 (0.15 needed), at 10 of 15 starts (12 needed), and gone without 2021. With the gate 0.69, without 0.59, SPY 0.85.
