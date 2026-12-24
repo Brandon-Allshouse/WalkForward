@@ -1,6 +1,6 @@
 # Our own ideas (searches of 2026-12-24)
 
-**None of these ideas was backtested.** They come from one night, and the morning after it, of reading, counting, arithmetic and simulations on made-up numbers. No profit was computed from our data, nothing was registered, no money was used. One check looked at the *size* of past price moves, without direction or trade ([the wild earnings season](#the-dropped-ideas-and-why)). This page keeps every idea, also the bad ones, so that nobody has to search twice.
+**None of these ideas was backtested.** They come from one night, and the morning after it, of reading, counting, arithmetic and simulations on made-up numbers. No profit was computed from our data, nothing was registered, no money was used. Two checks used past price moves, but no gain after a signal: the preferred shares (falls up to the moment of a purchase) and [the wild earnings season](#the-dropped-ideas-and-why) (size of moves only). This page keeps every idea, also the bad ones, so that nobody has to search twice.
 
 ## The bottom line
 
@@ -9,7 +9,7 @@
 - **The later searches changed nothing** ([below](#later-the-same-night)): holds of months have about 1 to 2% at best, the calm core about 2%. A look at how the market reacts to company filings was stopped by its own rule before any return. A search that started from the data we hold found nothing above 1 to 2%.
 - **Read every finder's chance as two to three times too high.** Our record says so: of 70 finished ideas none became a proven strategy. (Two passed their own test, but neither is confirmed.) That suggests about 1.4% for the next idea, not 3 to 8%. The factor is a judgement.
 - **A skeptic reviewed the six ideas that looked best and cut all six.** All of them are dropped now. No idea that got a second reader kept its chance.
-- **The last one of them, a preferred share behind its siblings, is dropped too.** Its trading costs passed two checks, but it probably has too few cases, and the gain would be about $80 a year on $10,000. Its chance fell from 8% to under 1%.
+- **The last one of them, a preferred share behind its siblings, is dropped too.** Its trading costs passed two checks, but it probably has too few cases, and the gain would be about $80 a year on $10,000. That was a judgement: its own line of 800 cases is just inside the estimated range. Its chance fell from 8% to under 1%.
 - **The money would be small.** Even where an idea works as hoped, most bring a few dollars to a few hundred a year on $10,000. Their worth would be a first proven rule, not an income.
 - No category is closed. What is rejected here is one idea in one form.
 
@@ -53,13 +53,13 @@ The shelf's dollars are our arithmetic from its 1 to 2% a year.
 
 | Idea | The rule in one line | Chance: finder / skeptic | A year on $1,000, if it works | A year on $10,000, if it works | Likely deepest fall | Deciding reason |
 |---|---|---|---|---|---|---|
-| **Preferred share behind its siblings** (5 sessions) | Buy the series offered 1% below what its siblings imply | 8% / **2 to 3%**; after the case count **under 1%** (finder) | about $8 | about $80, before the count $330 to 370 | 20 to 35% | Costs passed, but probably too few cases: about 318 of the 800 needed (range 121 to 816) |
+| **Preferred share behind its siblings** (5 sessions) | Buy the series offered 1% below what its siblings imply | 8% / **2 to 3%**; after the case count **under 1%** (finder) | about $8 | about $80, before the count $330 to 370 | 20 to 35% | Dropped by judgement. Costs passed, but probably too few cases: about 318 of the 800 needed (range 121 to 816) |
 | **Forgotten dividend** (options) | Own a share, sell a call on it the day before the dividend, where professionals are absent | 6% / **1 to 2%** | $0 to 30 | $0 to 500 | 3 to 10% | In the newer version of the study the quiet contract had only 7% unused calls |
 | **Youngest sibling** (5 sessions) | Buy a new preferred share that is cheaper than its older siblings, in its first days | 4% / **about 1%** | $4 | $38; skeptic $15 to 25 | One position 20% or more, about 3% of the account | Too few cases |
 | **Insuring the insured** (options) | Sell a $10 put on a SPAC whose trust holds more than $10 | 4% / **1%** | $0 to 50 | $0 to 400 | About 1% if the rule holds (finder); nothing for years, then 5% or more in a day (skeptic). At $1,000 one bad case could cost half the money | Handing back the shares costs $100, the premium is $10 |
 | **Insider report during the session** (intraday) | Buy three minutes after an insider's purchase is reported, sell at the close | 4% / **1%** | $9; at best about $80 | $85; at best about $800 | 15 to 25% (skeptic, with half the account a trade); worst day 7 to 8% | A published test says no; our own cost table is above the stop line. No cost check either |
 | **Last-day claim ticket** (event, aggressive) | Buy a takeover target on its last day, when an extra later payment is nearly free | 6% / **1% or less** | $100 *including* interest; skeptic: hardly anything | $1,000 *including* interest; skeptic $0 to 150 | 23% (finder); usually 2 to 4%, but 11 to 13% in a day (skeptic) | A slip in the simulation, and too few deals |
-| **Wild earnings season** (options, aggressive) | Buy call and put on companies still to report when early reporters moved far more than usual | 2 to 3%, after the check **about 1%** (finder) / not reviewed | Not possible | About $0; perhaps $1,000 *including* interest | 40 to 50% | The link looks too small to pay: 10.7% more movement, 13% needed |
+| **Wild earnings season** (options, aggressive) | Buy call and put on companies still to report when early reporters moved far more than usual | 2 to 3%, after the check **about 1%** (our judgement) / not reviewed | Not possible | About $0; perhaps $1,000 *including* interest | 40 to 50% | The link is probably too small to pay: 10.7% more movement, about 13% needed by our estimate |
 | **Closing funds, last day** (event) | Rest an order 0.4% below the last official value of a fund that is already all cash | 5%, after a count **1%** in one year, 3% in three / not reviewed | $2 to 19 | $23 to 188 | Not estimated; one fund that keeps 4% costs 13 good trades | Too few usable days, no past values |
 
 The dollars are again the finder's, "if it works". The skeptic expects little or nothing from those it reviewed.
@@ -79,14 +79,14 @@ Many banks, insurers and property companies have several nearly equal *preferred
   - *The spread eats the rebound.* At 40 bps a third of the gap must close just to break even.
   - *It isn't new as a trade.* A newsletter even publishes self-chosen results. A measured test over many companies with real spreads wasn't found.
 - **Repairs:** test the trades against their siblings, from ask to bid; keep every series until its last trade, not only while a later list shows it; two sources for dividend dates.
-- **Cost check, done and audited independently.** On ordinary days in 2017-2026, the median quoted round trip in preferred shares of 15 very large issuers was 16.5 bps at 15:55 (mean 37; median 22 since 2022). That passes the 25 bps line but is a best case: spreads after the falls the rule buys, and at smaller issuers, weren't measured.
+- **Cost check, done and audited independently.** On ordinary days in 2017-2026, the median quoted round trip in preferred shares of 15 very large issuers was 16.5 bps at 15:55 (mean 37; median 22 since 2022). That passes the 25 bps line but is a best case: spreads after the falls the rule buys, and at smaller issuers, weren't measured in this first check.
 - **The line was moved during the check.** It was tightened from 40 to 25 bps at 02:59:46 on 2026-12-24, about three quarters through the collection, after two rows of results had been seen. The result passes both.
 - **Second cost check, at the moments the rule buys: passed** (2026-12-24). 159 signals of 12 large issuers: mean round trip 21.2 bps, 20.7 since 2022 (line 25), median 16.0; no valid quote in 1.3%. Two things helped: the rule refuses spreads above 30 bps at the purchase, and only very large issuers were measured.
 - **Why the shares fell: passed.** 19 of 100 falls had an ordinary reason (line 30). Reasons were sorted by program, and call notices given only as a press release weren't searched.
-- **Too few cases, probably.** Reserved companies stay out, unclear ones too; that leaves half of the series-days. Scaled up, about 318 signals remain, range 121 to 816, and 800 were needed. The upper end assumes that smaller issuers give signals twice as often, which nobody has measured. Early repayment could be checked for only 39 of the 159 signals, a coming rate reset for none.
-- **Double costs are the harder condition.** With the larger number of 834 signals, a true gain of 15 bps after costs would pass in about 8% of simulated cases, 20 bps in 41%, 30 bps in 96%.
-- **Dropped on 2026-12-24, by judgement, not by its line.** 800 is just inside the range, so the rule itself asked for a full count. That could take two nights, for a chance under 1% and about $80 a year on $10,000. Before anybody takes it up again: count the days with a possible signal in all open series first (about eight minutes).
-- **A slip:** a working file held daily closing prices, also of days after the signals, although the rules said none would be stored. The finder reports that no return was computed; the file is deleted.
+- **Too few cases, probably.** Companies we keep back for later tests stay out, and so do unclear ones. That leaves about half of the data (series times days). Projected from the 159 signals, about 318 remain, range 121 to 816, and 800 were needed. The estimate may be too low: every share above $25.25 was taken out, not only those that can be repaid early, and some unclear companies may turn out to be open. The upper end assumes that smaller issuers give signals twice as often, which nobody has measured. Early repayment could be checked for only 39 of the 159 signals, a coming rate reset for none.
+- **Double costs are the harder condition.** Even with 834 signals (the estimate for all companies, before the reserved ones were taken out), a true gain of 15 bps after costs would pass in about 8% of simulated cases, 20 bps in 41%, 30 bps in 96%.
+- **Dropped on 2026-12-24, by judgement, not by its line.** 800 is just inside the range, so the estimate didn't close it, and a full count would have been next. That could take two nights, for a chance under 1% and about $80 a year on $10,000. Before anybody takes it up again: count the days with a possible signal in all open series first (about eight minutes).
+- **A slip:** a working file held daily closing prices, also of days after the signals, although the rules said none would be stored. The later days were used only to see whether and when a series stopped trading. The finder reports that no return was computed; the file is deleted.
 - **Another doubt, from the search for yardsticks:** "cheap against its usual gap" needs a usual gap, and that can only be estimated. In a similar idea this alone cut the pass rate from 27 to 4% (simulated).
 
 ### 2. Bids below exercise value (3%, not reviewed)
@@ -142,11 +142,11 @@ A large company sometimes offers its shareholders about $107.50 in shares of a s
 - Only about 25 deals would fit; the draft asks for 30. And the trade is known ([blog](https://www.yetanothervalueblog.com/p/a-quick-guide-to-cvrs-through-the), summary).
 
 **The wild earnings season (2 to 3%, after the check about 1%).** When early reporters of a season move far more than usual, buy call and put on companies still to report.
-- **Checked on 2026-12-24, size of moves only:** no direction, trade, option price or profit. Rules and stop line were written and hashed first; one run.
-- **Result: not passed.** When early reporters moved 30% more than expected, late ones moved 10.7% more (range 3.8 to 16.8%). The line was 13%. "Expected" means a company's own last eight reports, adjusted for how much SPY and the share had been moving lately.
-- **Data:** 6,495 reports (1,310 early, 5,185 late) in 32 seasons, 2018 to June 2026, open companies among the 500 most traded.
+- **Checked on 2026-12-24, size of moves only:** no direction, trade, option price or profit. Rules and stop line were fixed first, with a digital fingerprint; one run.
+- **Result: not passed.** By a line fitted through all seasons, late reporters move 10.7% more when early ones move 30% more (range 3.8 to 16.8%). 13% was needed. The range doesn't rule 13% out, but the best estimate is below it, and on made-up prices without any link the method still showed about 2%. "Expected" means a company's own last eight reports, adjusted for how much SPY and the share had been moving lately.
+- **Data:** 6,495 reports (1,310 early, 5,185 late) in 32 seasons, 2018 to June 2026, companies among the 500 most traded that weren't kept back for later tests at the time.
 - **The line rests on estimates:** 7% spread, 2% that options cost too much on average, and a conversion from option price to size of move. The spread alone needs 10%; the idea's own draft had asked for 25%.
-- **Weaker than the range suggests.** The four wildest seasons are the four quarters of 2022, so closer to one case than four. No season reached the 30%.
+- **Weaker than the range suggests.** The four wildest seasons are the four quarters of 2022, so closer to one case than four. Neighbouring seasons are alike too, so the true range is wider. Measured against the expected level, none reached 30% (highest 28%); against the average season, 2022 was 25 to 39% higher.
 - **About 10% of the reports were left out** because the day before was busier, which hints at a wrong time. That filter may have shifted the result; the direction isn't known.
 - **Not shown:** whether options were already dearer in those seasons. Only past option quotes around reports could reopen the idea. The same seasons aren't tested with a second definition.
 
@@ -693,7 +693,7 @@ One line each, for the searches before "Later the same night" (that part has its
 
 ## What was not checked
 
-- **No profit of any idea.** Every gain above is an estimate or comes from somebody else's text. Only the size of price moves was measured, once, for the wild earnings season.
+- **No profit of any idea.** Every gain above is an estimate or comes from somebody else's text. Price moves were used twice: to find the falls of preferred shares, and to measure the size of moves for the wild earnings season.
 - **Most ideas had no second reader.** Only six did.
 - For the ideas themselves, real spreads were measured only for the closing funds and the preferred shares. Other figures called "measured" come from earlier studies, not from the moments these ideas would trade. Only the preferred shares were also measured at their own signals.
 - Many numbers of cases are guesses: insider events, new preferred series, exchange offers and closing funds were counted, most others weren't.

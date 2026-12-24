@@ -574,7 +574,7 @@ These are single ideas, not categories: don't scout the same one again without a
   - Single-stock leveraged funds' trading at the close: no effect in US stocks.
   - Weekly reversal of lottery-like stocks: needs shorting and trade-level data.
   - Retail order imbalance: about 3% a year.
-  - Preferred shares around the rebalance of the PFF fund and on ex-dividend days: no measured effect found, and no data. Preferred shares against their own siblings are a different idea: [`own_ideas.md`](own_ideas.md).
+  - Preferred shares around the rebalance of the PFF fund and on ex-dividend days: no measured effect found, and no data. Preferred shares against their own siblings are a different idea, dropped on 2026-12-24: [`own_ideas.md`](own_ideas.md).
 - **Mid and small caps, screening of the untouched data** (2026-12-22; counts, published evidence and arithmetic, no returns): **no idea is worth it.** In brackets, in bps after costs per trade of five sessions: what is needed for a 50% chance
   at 10 points on all companies / half the published size.
   - Insider sales followed by a purchase (22 / negative): prices keep falling, no rebound found. Officers and directors sold on 123,726 days in the two bands.
