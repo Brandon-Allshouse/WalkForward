@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sqlite3
 import threading
 from collections.abc import Callable
 from dataclasses import replace
@@ -620,6 +621,72 @@ def test_a_demotion_that_did_not_work_is_not_recorded(svc, monkeypatch, tmp_path
     assert recorded() == 0
     assert "DEMOTED bh -> cash" in service._promotion(date(2016, 7, 1))  # the next evening
     assert recorded() == 1
+
+
+def test_a_demotion_missing_in_the_registry_is_reported(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg = service.paper.promotion
+    service.startup()
+    monkeypatch.setattr(service.desk, "review", lambda champion, judge: DEMOTED)
+
+    def locked(*args: object) -> None:
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(service.desk.registry, "record_promotion", locked)
+    out = service._promotion(date(2016, 6, 30))
+    assert "DEMOTED bh -> cash" in out  # it holds: the account already trades cash
+    state = ChampionState.load(tmp_path / "live" / "champion.yaml")
+    assert state is not None
+    assert state.name == "cash"
+    assert "demoted, but not in the registry: bh -> cash" in alerts(service)
+    assert "database is locked" in alerts(service)
+    assert "[critical]" in alerts(service).lower() or '"critical"' in alerts(service)
+
+
+def test_a_winner_that_no_longer_fits_keeps_its_look(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    """Its config can change or be in use between the review and the promotion."""
+    service, *_ = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg = service.paper.promotion
+    service.startup()
+    challenger = write_config(tmp_path, "bh2")
+    empty = pd.Series(dtype=float)
+    won = Track("bh2_shadow", SWING, pd.Series({"2016-06-28": 0.01}), 0, empty, challenger, None, "r-2")
+    won, other = replace(won, clock_key="key won"), replace(won, name="other", clock_key="key other")
+    verdicts = [
+        Verdict(t.name, True, [], {"p_pnl": 0.95, "p_sharpe": 0.93, "sessions": 45.0}) for t in (won, other)
+    ]
+    review = Review(
+        Verdict("bh", True, [], {}, champion=True), verdicts, [(other, verdicts[1]), (won, verdicts[0])], won
+    )
+    monkeypatch.setattr(service.desk, "review", lambda champion, judge: review)
+    monkeypatch.setattr(service.desk, "start_clocks", lambda on: None)
+    registry = service.desk.registry
+    for track in (won, other):
+        registry.start_clock(track.name, track.clock_key, "r", date(2016, 6, 1))
+
+    def untouched() -> bool:
+        clocks = [registry.clock(t.name) for t in (won, other)]
+        return registry.champion() is None and not any(c is None or c.judged_at for c in clocks)
+
+    def busy(*args: object, **kw: object) -> str | None:
+        assert kw == {"retry": True}
+        raise PermissionError("in use")
+
+    with monkeypatch.context() as m:
+        m.setattr(scheduler, "misfit", busy)
+        with pytest.raises(PermissionError):  # the next review tries again
+            service._promotion(date(2016, 6, 30))
+    assert untouched()
+    with monkeypatch.context() as m:
+        m.setattr(scheduler, "misfit", lambda *args, **kw: "ValueError: no")
+        out = service._promotion(date(2016, 6, 30))
+    assert "NOT promoted, bh2_shadow can't run in this sleeve: ValueError: no" in out
+    assert untouched()
+    assert not service.paper.promotion.state_file.exists()
+    assert "PROMOTED bh2_shadow" in service._promotion(date(2016, 7, 1))
+    assert not untouched()
 
 
 def test_a_champion_that_does_not_fit_changes_nothing(svc, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]

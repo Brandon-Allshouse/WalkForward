@@ -1,0 +1,47 @@
+# 2026-12-24: the champion's demotion reference when sales are counted first
+
+**Status: rules written, not run.** A measurement for the paper account, not a new chance for the strategy.
+
+## Why
+
+The champion is demoted if its paper return falls below the 5th percentile of its backtest (SPEC §8.3). Its paper sleeve will buy after the morning's sales (`buy_after_sells`), so its book no longer swings between full and empty.
+The stored backtest swings (2026-12-19-sells-first-rebalance, corrections of 2026-12-23), so its losses are those of a book that is often empty. A fuller book moves more, both ways. The reference should buy the way the account does.
+
+## Pre-registration (written before the run)
+
+- **One run,** `configs/strategies/rebalance/xs_reversal_long_demotion.yaml`: the champion's parameters (3 sessions back, 10 names, held 3 sessions), the top-100 list its paper sleeve trades (`universe`; a run on `us_broad:large` is refused as its reference), 2016-05-02 to 2026-06-18, warm-up 10, seed 7, 1x costs, `net_pending_sells`, no sweep and no walk-forward.
+  One counted trial. `wf backtest` adds a run at 2x costs and one with a delay as diagnostics; they aren't counted and decide nothing.
+- **When:** only after the deployment and after the table of tickers that stopped trading is rebuilt.
+- **Known when written, so not blind:** the same rules with sales counted first were run on the same list on 2026-12-19 (`20261219-043708-20875bcb`: Sharpe 0.69, largest loss -46%, SPY 0.90; the default rule had 0.48 and -48%). That study failed, and this run can't reopen it. With the script below, the stored runs of that day give:
+
+  | Purchases | Run | Invested | Days under 25% | Floor after 10 / 21 / 63 / 252 sessions |
+  |---|---|---|---|---|
+  | sales counted first | `20261219-043708-20875bcb` | 90% | 0% | -9.8 / -13.5 / -20.3 / -30.5% |
+  | default, the reference used until now | `20261219-043606-670c3b17` | 63% | 29% | -7.6 / -10.8 / -17.6 / -27.8% |
+
+  Invested is counted at purchase prices; the runs' own exposure figure is 96% and 70%.
+
+  So the floor will probably be 2 to 3 points lower, because a full book moves more. The rule keeps its 5th percentile, but the champion may lose more before it applies. The 15% limit on the largest loss doesn't move and will more often decide first.
+  **So this change makes a demotion by the floor less likely than keeping the old reference.** In a resampling of the two stored runs, a full book without any fault falls below the old floors in 6 to 9% of cases instead of 5%. That is the reason for the change, not a wish to keep the champion.
+  The 15% limit stays the sharper one: the same full book loses more than that at some point in about 39% of 63-session and 91% of one-year stretches.
+- **Reported, whatever comes out:** Sharpe, return and largest loss at 1x and 2x beside SPY; the average share invested and the share of days under 25% invested (from the stored trades, at purchase prices); and the floor (5th percentile) and median after 10, 21, 42, 63, 126 and 252 sessions, beside those of the reference used until now
+  (`scripts/2026-12-24-demotion-reference.py`).
+
+**What happens for any result**
+
+| Result | Consequence |
+|---|---|
+| Better than the old reference, even better than SPY | Used as the reference. No pass, no lead, no promotion, no new test of the strategy |
+| Worse, even a loss over the whole period | Used as the reference all the same. The floor is then lower and a demotion less likely; that is said in the result. Whether the champion should stay is a question for the owner |
+| Floors nearly the same | Used all the same: it is the run that buys like the account |
+| The run is faulty: it stops with an error, a `warning:` about stale holdings, under 252 daily returns or dates other than those above | Not used. The fault is found and corrected first, then the same config runs once more; both runs stay in the registry and are named here. An unwelcome result is not a fault |
+
+*Used* means: its run ID is entered in `paper.promotion.demotion_runs` in the same deployment that switches on `buy_after_sells`, not before and not without it. If the switch isn't turned on, today's reference stays, whatever this run shows. After that it changes only if the way the account buys changes again.
+
+No parameter, date, list or threshold is changed after the result, and no second variant is run. The demotion rule itself (5th percentile, 15% largest loss, 10 sessions) stays.
+
+**Limits.** This list lacks 0.85% of its places (docs/broad_universe.md), like the paper sleeve's. The run buys at the open, paper from 09:31, and paper misses names more than 3% above the last close. The champion's paper sessions before the switch were traded by the old rule and are still counted.
+
+## Result
+
+*Not run yet.*

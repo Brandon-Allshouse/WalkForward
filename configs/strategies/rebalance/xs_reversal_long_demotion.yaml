@@ -1,0 +1,20 @@
+# The champion's demotion reference (journal 2026-12-24-demotion-reference): its rules, with purchases that count the
+# same decision's sales, as its paper sleeve buys with `buy_after_sells`. One run at 1x costs, no sweep.
+name: xs_reversal_long_demotion
+description: "The champion's rules with sales counted first: the reference its paper losses are judged against."
+strategy: xs_reversal
+params:
+  lookback_sessions: 3
+  n_long: 10
+  hold_sessions: 3
+  gross: 1.0
+  min_price: 10.0
+symbols: universe         # the list the paper sleeve trades: another one can't be pinned (live/champion.py)
+timeframe: 1Day
+feed: sip
+start: 2016-05-02
+end: 2026-06-18           # as in the clean-list runs, pinned
+warmup_sessions: 10
+seed: 7
+costs: {multiplier: 1.0}
+portfolio: {net_pending_sells: true}

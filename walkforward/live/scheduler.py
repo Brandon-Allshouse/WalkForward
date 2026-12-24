@@ -689,23 +689,13 @@ class PaperService:
         if self.cost_problem is not None:
             lines.append("no challenger is judged while the cost table is broken")
         if review.demote:
-            new = state.demoted(session, self.paper.promotion.cash_config)
             reason = "; ".join(review.champion.reasons)
-            cash = self.paper.promotion.cash_config
-            # `retry`: a file that can't be read now sends nobody to cash; the next review tries again
-            if why := misfit(runner.cfg, new.strategy_config, self.system, retry=True):
-                lines.append(f"{new.name} can't take over: {why}")
-                new = ChampionState("cash", cash, session)
-            if why := misfit(runner.cfg, new.strategy_config, self.system, retry=True):
-                runner.halt(f"{state.name} is demoted, but cash can't take over: {why}")
-                return "\n".join([*lines, f"{state.name} HALTED instead of demoted: {why}"])
-            fallback = self.desk.demotion_reference(load_run_config(new.strategy_config))[0]
-            if not self._change_champion(runner, new, f"demoted {state.name} -> {new.name}: {reason}"):
-                return "\n".join([*lines, f"NOT demoted (see the alert): {state.name}"])
-            self.desk.registry.record_promotion("demote", champion.run_id, fallback, reason)
-            lines.append(f"DEMOTED {state.name} -> {new.name}")
-            return "\n".join(lines)
+            return "\n".join([*lines, *self._demote(runner, state, session, champion.run_id, reason)])
         registry, w = self.desk.registry, review.winner
+        theirs = w.strategy_config if w is not None else None
+        # Checked again before anything is recorded: a look can't be repeated. The next review judges anew.
+        if w and theirs and (why := misfit(runner.cfg, theirs, self.system, retry=True)):
+            return "\n".join([*lines, f"NOT promoted, {w.name} can't run in this sleeve: {why}"])
         for track, verdict in review.looks:
             if track is w:
                 continue  # after its promotion is recorded, so that a crash can't lose it
@@ -725,6 +715,31 @@ class PaperService:
             changed = self._change_champion(runner, new, f"promoted {w.name} over {state.name}: {reason}")
             lines.append(f"{'PROMOTED' if changed else 'NOT promoted (see the alert):'} {w.name}")
         return "\n".join(lines)
+
+    def _demote(
+        self, runner: SleeveRunner, state: ChampionState, session: date, run_id: str, reason: str
+    ) -> list[str]:
+        """To the previous champion, or to cash. `run_id`: the demoted strategy's reference run."""
+        lines: list[str] = []
+        new = state.demoted(session, self.paper.promotion.cash_config)
+        cash = self.paper.promotion.cash_config
+        # `retry`: a file that can't be read now sends nobody to cash; the next review tries again
+        if why := misfit(runner.cfg, new.strategy_config, self.system, retry=True):
+            lines.append(f"{new.name} can't take over: {why}")
+            new = ChampionState("cash", cash, session)
+        if why := misfit(runner.cfg, new.strategy_config, self.system, retry=True):
+            runner.halt(f"{state.name} is demoted, but cash can't take over: {why}")
+            return [*lines, f"{state.name} HALTED instead of demoted: {why}"]
+        fallback = self.desk.demotion_reference(load_run_config(new.strategy_config))[0]
+        if not self._change_champion(runner, new, f"demoted {state.name} -> {new.name}: {reason}"):
+            return [*lines, f"NOT demoted (see the alert): {state.name}"]
+        try:
+            self.desk.registry.record_promotion("demote", run_id, fallback, reason)
+        except Exception as exc:  # the demotion holds; the registry lacks its entry
+            log.exception("demotion of %s", state.name)
+            missing = f"demoted, but not in the registry: {state.name} -> {new.name}"
+            self.alerter.critical(missing, f"{type(exc).__name__}: {exc}")
+        return [*lines, f"DEMOTED {state.name} -> {new.name}"]
 
     def _start_clocks(self, session: date) -> str:
         self.desk.start_clocks(max(session, self.today()))  # an old session rerun by hand can't backdate one
