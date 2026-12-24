@@ -1139,6 +1139,7 @@ def test_a_refused_order_that_has_filled_is_named(daily, monkeypatch, filled: in
         runner.check(clock.now)
     [text] = critical(runner, "refused order was filled")
     assert f"buy 5 BBB: {filled} shares" in text
+    assert ("Any rest is being cancelled" in text) == (filled < 5)
     assert broker.open_orders() == []
     assert states(runner) == {"BBB": OrderState.CANCELLED if filled < 5 else OrderState.FILLED}
     assert runner.halted() is None
@@ -1159,6 +1160,47 @@ def test_a_refused_order_whose_cancel_fails_is_cancelled_a_minute_later(daily, m
     assert len(critical(runner, "")) == 2  # the split and the failed cancel
     runner.watch(clock.now)
     assert broker.open_orders() == []
+    runner.close()
+
+
+@pytest.mark.parametrize("restart", [False, True])
+def test_a_cancel_that_keeps_failing_is_told_once_an_order(daily, monkeypatch, restart: bool) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, order = refused(daily, monkeypatch)
+    broker.submit(order.request())
+    tries: list[str] = []
+
+    def fails(broker_id: str) -> Any:
+        tries.append(broker_id)
+        return down()
+
+    with monkeypatch.context() as m:
+        m.setattr(broker, "cancel", fails)
+        runner.watch(clock.now)
+        if restart:
+            runner.close()
+            runner = daily[0]()
+            runner.startup()
+        runner.watch(clock.now)
+        runner.watch(clock.now)
+    assert len(tries) >= 3
+    assert len(critical(runner, "cancel failed")) == 1
+    runner.watch(clock.now)
+    assert broker.open_orders() == []
+    runner.close()
+
+
+def test_an_error_in_the_search_for_refused_orders_does_not_skip_the_stop_file(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """It is not hidden either: the scheduler alerts it."""
+    runner, clock, *_ = refused(daily, monkeypatch)
+    (runner.paper.state_dir / "STOP").write_text("")
+
+    def locked() -> None:
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(runner.oms, "cancel_refused", locked)
+    with pytest.raises(sqlite3.OperationalError, match="locked"):
+        runner.watch(clock.now)
+    assert len(critical(runner, "kill switch")) == 1
     runner.close()
 
 

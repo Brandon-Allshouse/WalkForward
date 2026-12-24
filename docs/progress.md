@@ -1416,8 +1416,12 @@ Study: `docs/research_journal/2026-12-19-delayed-reversal-entry.md`.
 - For a human: the engine checks a rebalance's buys against gross exposure before that rebalance's sells
   fill (and the holding limit drops re-picked names at hold 5), so the champion is under-invested in
   research. Engine is protected; not changed. Live paper does the same (`live/risk.py` counts current
-  positions in gross, without netting the same rebalance's pending sells, and vetoes rather than reduces),
-  so research matches how the sleeve trades; a sells-first rebalance would change both (a proposal, not a bug).
+  positions in gross, without netting the same rebalance's pending sells, and vetoes rather than reduces);
+  a sells-first rebalance would change both (a proposal, not a bug). *Corrected 2026-12-23:* research does not match how
+  the sleeve trades. The backtest checks each purchase alone against
+  the room and trims it; paper adds the purchases up and refuses whole orders. Counted along each rule's own path at 3/3
+  (holdings only, no returns, 2016-04 to 2026-06, three start dates): paper refuses about 47% of the purchases (backtest 5 to 8%)
+  and is invested 54 to 55% on average (backtest 73 to 76%).
 
 ## Earnings dates from SEC 8-K Item 2.02 (2026-12-20)
 
@@ -1905,7 +1909,8 @@ The one place that says what the services run. Sections below and in the runbook
   - *Faults:* a halt that keeps the stops, the loss limit during the session, STOP files, splits on the day of the orders and of the exits, `paper correct` for a split and a sale by hand, network outages, a sleeping computer, a restart.
   - *Going back to 8c8be8d* worked without a correction in the book. **Once a `paper correct` has been entered, don't go back:** the old version ignores corrections and halted that sleeve at its start (position mismatch). The new version read a second copy of the same book without a halt. The new version after the old one, on one book, was not rehearsed; the halt would stay until `paper resume`.
   - *Found, not fixed:* `muni_new_year` doesn't convert its planned share counts after a split. After a made-up 1:5 reverse split of DSM it ordered 6 shares for about $156 instead of 1; the order limit of $60 refused it. After a forward split it would buy too few. Only funds not bought yet are affected.
-  - *Seen, not explained or not read:* in the long run three purchases of the champion were refused for lack of buying power (short by about 550 to 800 dollars of 80,000 to 90,000; the earlier rehearsal had four). Why is not known. The outage until 09:40 left 20 tracebacks, counted by the script. Not all were read; those printed are "no network".
+  - *Explained afterwards:* in the long run three purchases of the champion were refused for lack of buying power (short by about 550 to 800 dollars of 80,000 to 90,000; the earlier rehearsal had four). The simulated broker lends nothing, and purchases count at their limit, 3% above the close. Alpaca's paper account lends: on 2026-12-17 it took orders for $102,247 with $100,000 in cash.
+  - *Not read in full:* the outage until 09:40 left 20 tracebacks, counted by the script. Not all were read; those printed are "no network".
   - *Not part of it:* Alpaca itself (every fill and answer came from the simulated broker), a connection that hangs, the containers, the earnings download, and in the long run the end-of-day jobs after 12-28.
 - **First evening session of the research agent on 8c8be8d:** 2026-12-23, 20:00 to about 20:58 ET, 26 trials, three pull requests: #58 (explained losers), #61 (entry at 09:45) and #59 (dropped ideas). The titles of #58 and #61 first stated the hypothesis as if it were the result, because its instructions asked for that; the instructions were changed on 2026-12-23.
 - **No new backtests on this computer until the retrainer runs the new version.** An older one would copy the added corporate actions of such a run into the agent's registry, reserved companies among them ("Corporate actions that Alpaca doesn't list").
