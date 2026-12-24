@@ -213,7 +213,7 @@ The points below up to "Payouts are incomplete" describe the reading of 2026-12-
 
 In the main checkout, on the Windows host, in this order:
 1. `check`, then `collect` (SEC only, about 25 minutes, resumable), `sample`, `doubts` and `coverage`. No price. Done; it needs no repeat unless a reading rule changes.
-2. Commit this entry and the script. Then the reading check with `redemption` (second amendment).
+2. Commit this entry and the script. Then `symbols` and `coverage`, and only after them the reading check with `redemption` and `later` (order: "Steps before 2027-01-09").
 3. `quotes 08:30` (on the day itself `quotes 10:55`, see the checklist): about 6,000 calls, two hours at 50 a minute. It stores them and prints counts, never a price. It stops at the next 08:30 (or the time given) and can be started again; a line cut off by a stop is asked for again. It refuses, and stops, from 09:00 to 17:45 ET on trading days and every day from 20:00 to 22:00 and 01:45 to 02:30.
 4. `study`, once, **when no container writes the registry:** not from 16:15 to 17:45, 20:00 to 22:00 or 01:45 to 02:30 ET, and not in the minutes :45 to :55 of any hour, and not while the monthly retraining runs (from 06:00 on the first Saturday of the month, up to 12 hours; so not on 2027-01-02). A good time is another Saturday between 11:00 and 11:35. Everything is worked out before the run counts as used. If the registry is locked, it tries 20 times, 15 seconds apart.
 5. `register`, only if the registry stayed locked; at the same times.
@@ -269,7 +269,7 @@ By Friday evening:
 |---|---|
 | 07:30 | Copy the registry, not in the minutes :45 to :55 |
 | 07:45 | Computer awake and sleep switched off; no other job that calls Alpaca, no research agent running |
-| 08:00 | `quotes 10:55`. It should say 0 stored, 5,673 to fetch. Look at it every 15 minutes: a network outage of over a minute stops it, and stored quotes are kept. Starting from zero works until about 09:00. Never start it after 10:54: it would then run on into the next day |
+| 08:00 | `quotes 10:55`. It should say 0 stored, 5,673 to fetch. **If `symbols` added events, it is the number noted in this entry with the new coverage table** (at most three more for each added event). Look at it every 15 minutes: a network outage of over a minute stops it, and stored quotes are kept. Starting from zero works until about 09:00. Never start it after 10:54: it would then run on into the next day |
 | about 10:00 | Finished. If it stopped, start the same command again; stored quotes are kept |
 | 10:50 | `quotes 10:55` once more. It must say 0 to fetch, or few enough to finish before 10:54. If any are left: no `study` that day, go on the next Saturday |
 | 11:00 to 11:35 | `study`, once |
@@ -521,12 +521,12 @@ That no price had been seen at any of them rests on our word; git shows only the
 ### Could refused requests be hidden in the stored data?
 
 Counted on 2026-12-24 in the stored files, without a request:
-- *Filings: no.* None of the 4,922 rows lacks its document, all texts are there, and none looks like an error page (the shortest has 2,390 characters).
-- *Symbols: possibly.* 1,130 votes and payouts name no symbol, so it was looked up in the company's other filings. For **44** none was found. For 20 of them no such filing is stored; there the SEC may have refused, or had none. For the other 24 one is stored, but it named no symbol.
+- *Filings: no.* None of the 4,922 rows lacks its document, all texts are there, and none looks like an error page (the shortest of all 6,232 stored texts has about 2,400 characters).
+- *Symbols: possibly.* 1,130 votes and payouts name no symbol, so it was looked up in the company's other filings. For **44** none was found. For about 20 of them no such filing is stored; there the SEC may have refused, or had none. For the other 24 or so one is stored, but it named no symbol.
 - *What this does to the sample.* Without a symbol an event is left out. 28 of the 44 have a sure value and time to buy, so at most 28 events are missing beside the 1,374, about 2%. 25 of the 44 are from 2024 to 2026.
 - *Not to be known:* whether a list from the SEC's search was cut short while the filings were collected. The old script didn't look at that mark.
 
-**The 44 are asked for once more,** each once, with the command `symbols`. This is decided before any price and before any passage of the new draw was read. It can only add events. They change the list the check is drawn from, so it comes before the check, and the new coverage table goes into this entry.
+**The 44 are asked for once more,** each once, with the command `symbols`. This is decided before any price and before any passage of the new draw was read. It can add events, or replace the later filing of the same vote by the earlier one: the first filing counts, as always, so no rule changes. **If `symbols` or `later` stops at the same event on two different days for another reason than a refusal,** `later` skips it by its place and counts it as not compared; for `symbols` the state reached so far counts, and the check goes on. If the SEC keeps refusing, the day moves; `symbols` isn't dropped. They change the list the check is drawn from, so it comes before the check, and the new coverage table goes into this entry.
 
 **Checked with made-up data:** all cases above, and once more every step from the filings to the registry. A second calculation gave the same 187 trades, mean and t.
 
@@ -537,7 +537,7 @@ One agent at a time. No price, no `quotes` and no `study` in any of these steps.
 | When | Step |
 |---|---|
 | Right after the merge | In the main checkout: rename `data/spac_trust/read.jsonl` to `read_old_1224.jsonl` and copy the new table there (SHA-256 begins `94978fec362e`). `check` says ok; `coverage` prints the table above word for word. If the new table is lost: `collect` reads the stored filings again, but it asks the SEC as well |
-| Once the SEC answers our computer again, **before any passage is read** | `symbols`: asks again for the 44 symbols, at most 176 requests, one a second, about three minutes. Then `coverage`. If its table has changed, the new one goes into this entry, with a commit and merge |
+| Once the SEC answers our computer again, **before any passage is read** | `symbols`: asks again for the 44 symbols, at most 176 requests, one a second, about three minutes. Then `coverage`. If its table has changed, the new one replaces the table under "Coverage", and the new number of quotes and of events in the draw is noted here, with a commit and merge |
 | Then, no network | `redemption`. One agent reads the events with passages (31 of 100, if no symbol was added) and notes place, value and price paid. The places that could be compared go into the next command |
 | Then | `later` with those places, for example `later 5,14`. At most four requests an event, so about 300 in all, one a second, about five minutes. No other job may ask the SEC meanwhile. The script ends at the first refusal; try the next day then, not in a loop |
 | Then | `redemption` again, and read the new passages. If fewer than 100 are compared, go on in the drawn order: `redemption 100`, and `later` with the skip after the places. Expect two or three rounds |
