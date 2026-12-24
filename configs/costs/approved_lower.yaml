@@ -1,12 +1,9 @@
 # Run configs that may charge less than the cost rules (SPEC 3.3), each with its reason. Meant to be a person's decision.
-# The two entries below were written by an AI agent on 2026-12-24, so that two existing configs keep running;
-# the owner has not confirmed them yet. Once they do, write the date into the reason.
+# An AI agent wrote two entries on 2026-12-24. The owner decided the same day: `month_end_switch` confirmed,
+# `weakest_funds` refused until its real costs are measured (removed; its config charges the normal cost now).
 # An entry covers exactly the config with this hash (`walkforward.config.config_hash`): any change to it,
 # also to its parameters or dates, needs a new entry. A run that isn't listed is refused.
 approved:
   - name: month_end_switch
     config_hash: 0f3adcefa4c11c23e2af6dc46a240f2f0651e133407503a28557a9d7d196724c
-    reason: "Not yet confirmed by the owner. SPY 1 and TLT 2 bps a side, as in journal 2026-12-22-month-end-tradable; full-market quotes of 2026-12-21 to 23 showed 0.1 to 0.2 and 0.6 (data/costs/spreads_sip)"
-  - name: weakest_funds
-    config_hash: 891ac132e2f94bdcbe5e1c58bc33f11cd63ff670a4d131992ba56c14a6df8f95
-    reason: "Not yet confirmed by the owner. 2.3 bps a side, the average of the study's formula for the opening auction at $1,000, not a measured cost (journal 2026-12-22-losers-in-the-auction; at $10,000 it was 5.6)"
+    reason: "Confirmed by the owner on 2026-12-24. SPY 1 and TLT 2 bps a side, as in journal 2026-12-22-month-end-tradable; full-market quotes of 2026-12-21 to 23 showed 0.1 to 0.2 and 0.6 (data/costs/spreads_sip)"

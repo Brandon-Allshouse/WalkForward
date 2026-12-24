@@ -522,14 +522,14 @@ def test_every_config_in_the_repository_charges_enough_or_is_approved() -> None:
             approved.add(path.stem)
             assert low.approved
     listed = [e["name"] for e in load_yaml(REPO_ROOT / "configs/costs/approved_lower.yaml")["approved"]]
-    assert sorted(approved) == sorted(listed) == ["month_end_switch", "weakest_funds"]  # no leftovers
+    assert sorted(approved) == sorted(listed) == ["month_end_switch"]  # no leftovers
 
 
 def test_an_approval_covers_exactly_one_config() -> None:
     from walkforward.config import CostConfig, load_run_config, low_costs
 
-    run = load_run_config(REPO_ROOT / "configs/strategies/weakest_funds.yaml")
-    other = run.model_copy(update={"params": {**run.params, "n_funds": 1}})
+    run = load_run_config(REPO_ROOT / "configs/strategies/month_end_switch.yaml")
+    other = run.model_copy(update={"seed": run.seed + 1})
     assert low_costs(run, CostConfig()).allowed
     assert not low_costs(other, CostConfig()).allowed
 
@@ -539,7 +539,7 @@ def test_without_the_approval_file_nothing_is_approved(
 ) -> None:
     from walkforward.config import CostConfig, load_run_config, low_costs
 
-    run = load_run_config(REPO_ROOT / "configs/strategies/weakest_funds.yaml")
+    run = load_run_config(REPO_ROOT / "configs/strategies/month_end_switch.yaml")
     monkeypatch.chdir(tmp_path)
     low = low_costs(run, CostConfig())
     assert (low.approved, low.allowed) == ("", False)
@@ -562,8 +562,8 @@ def test_costs_of_a_stored_run() -> None:
     odd = stored_low_costs({"run": {"name": "x", "costs": {"multiplier": 0}}})
     assert (odd.approved, odd.allowed) == ("", False)  # no whole config, so no approval
     assert "can't be read" in stored_low_costs({**stored(costed({})), "costs": {"multiplier": "free"}}).what
-    fund = load_run_config(REPO_ROOT / "configs/strategies/weakest_funds.yaml")
-    assert stored_low_costs(stored(fund)).allowed
+    approved = load_run_config(REPO_ROOT / "configs/strategies/month_end_switch.yaml")
+    assert stored_low_costs(stored(approved)).allowed
 
 
 def test_tiered_costs_are_opt_in_and_out_of_default_dumps(tmp_path: Path) -> None:
