@@ -7,7 +7,8 @@ Dated entries: ablations, experiments, decisions.
 Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one item each here, newest first; [`roadmap.md`](roadmap.md) sorts them by
 what works, waits and failed. Results are after costs unless marked gross, and end at or before the research cutoff.
-`python -m walkforward.docs_check` finds studies missing here.
+Every study also has a row in the README's tables, with the same outcome.
+`python -m walkforward.docs_check` finds studies missing here or there, and outcomes that differ.
 
 **Commit before running** (since 2026-12-22): a study's entry, with its rules, and its script are committed before the study runs, so git can show that the rules came first. Earlier entries mostly can't show it: for 22 studies of 2026-12-22
 the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. Three studies are waiting; `demotion-reference` is committed before its run. `spac-trust-value` was committed in ea32bd8, before any price was fetched; that first form is void, and its four amendments of 2026-12-24 also came before any price. `model-shadows-reading` was committed in 39be4ef (made stricter in c866a58, its chances corrected in 41882a8), before its first counted day. `filing-gaps` was committed in 70a1014 and the cost-only check that closed it in 57a128d. Already run, and committed before their runs: `expiry-morning` (43114ff), `ml-small-caps` (1689f20), `dealer-gamma` (a94f17c, its coverage before any return in 34c526b), `insider-real-costs` and `volatility-gate-clean-list` (b9b195e) and `last-half-hour` (70a1014, with a dated amendment in b9b195e and its data coverage, before any return, in 0585e5e), `explained-losers` (f568c07) and `entry-0945-measured-costs` (bc5c144, its follow-up in 047ac46). `insider-forward` was committed in 210cee8 (tightened in b428393) before the check that closed it.
@@ -168,7 +169,7 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
   night and bond auctions don't survive costs or time; month-end rebalancing misses by a little.
 - 2026-12-22 [weekly market timing](research_journal/2026-12-22-weekly-market-timing.md): the US market since 1927 and SPY since 2000, held by volatility,
   by 200-day trend, or by trend at 2x. None beats the market (Sharpe 0.54 / 0.58 / 0.55 vs 0.45, paired t at most 1.96). The first two pass as "only lowers
-  risk": on SPY a worst fall of -25% and -24% against -55%, for 0.5 to 2 points less return a year.
+  risk": on SPY a worst fall of -25% and -24% against -55%, for 2.1 (volatility) and 0.6 (trend) points less return a year.
 - 2026-12-22 [index funds after a weak close](research_journal/2026-12-22-weak-close-etfs.md): falsified. Sharpe 0.63 vs SPY 0.89; nothing beyond its
   market exposure (intercept t 0.11).
 - 2026-12-22 [company insiders buying their own stock](research_journal/2026-12-22-insider-purchases.md): 5,414 purchases of $100,000 or more in mid and
@@ -310,8 +311,8 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
   0.54 -> 0.99 but paired t 1.70 (< 2), mostly from exposure (the open rebalance runs ~70% invested); without
   hold 5 the gain is t 0.63. Model skips lose to plain 09:45. All falsified; trial count 12,571.
 - 2026-12-18 [regime filters](research_journal/2026-12-18-regime-filters.md): 8 fixed risk-on gates
-  (`gated_<strategy>`) on the champion and ORB, 36 walk-forward runs at 1x and 2x costs. 7 of 8 lower the
-  reversal's Sharpe; none rescues ORB. Only `volrank80` passed (Sharpe 0.88 vs 0.67, max DD -32% vs -55%),
+  (`gated_<strategy>`) on the champion and ORB, 36 walk-forward runs at 1x and 2x costs. At normal costs 6 of 8 lower the
+  reversal's Sharpe, at 2x 7 of 8 (market breadth: 0.74 vs 0.67, then 0.45 vs 0.71); 7 of 8 fail and none rescues ORB. Only `volrank80` passed (Sharpe 0.88 vs 0.67, max DD -32% vs -55%),
   weakly: the gain sits in 2018-2021, bootstrap P(no gain) 0.23. The Hurst trade-state filter carries no
   information on ORB (t 0.9). No champion change. Trial count 7,597.
 - 2026-12-18 [relative gaps](research_journal/2026-12-18-relative-gaps.md): gap-and-go on gaps net of the

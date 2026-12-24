@@ -1313,7 +1313,7 @@ Pre-registered before any gated run; journal `docs/research_journal/2026-12-18-r
 
 ### Results
 - 36 walk-forward runs (ungated + 8 gates, x 2 strategies, x 1x/2x costs), registry trial count 7,597.
-- Reversal: 7 of 8 gates lower the Sharpe (0.42-0.56 vs 0.67). Only **volrank80** (off when SPY's 20-day
+- Reversal: 7 of 8 gates lower the Sharpe (0.42-0.56 vs 0.67) (*corrected 2026-12-24:* at 1x six do; breadth50 has 0.74, but 0.45 vs 0.71 at 2x, and fails). Only **volrank80** (off when SPY's 20-day
   volatility is in the top fifth of its trailing year) passes the pre-registered rules: Sharpe 0.88 / 0.92 at
   1x / 2x vs 0.67 / 0.71, max drawdown -31.6% vs -55.0%, off 21% of sessions. Weak: the gain sits in
   2018-2021 (it trails in 2022-2025), paired bootstrap P(no gain) 0.23, deflated Sharpe 0, Sharpe equal to SPY's.
@@ -2226,3 +2226,13 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Before the first quote:** 100 trust values are compared with what was paid later. More than 5 too high, or fewer than 100 compared by Thu 2027-01-07: the run moves from 01-09 to 01-16 or later. The script refuses before 01-09 and without the result. First the SEC is asked once more for 44 missing symbols.
 - **Frozen after the merge.** Only the reader of the trust values may still change, after a failed check; technical failures have rules of their own. Every step with its date: end of the [entry](research_journal/2026-12-23-spac-trust-value.md).
 - **Nothing to deploy.** No service uses the script.
+
+## README: an overview of everything tested (2026-12-24)
+
+- **Why:** the owner couldn't tell from the README that ideas such as trend following across asset classes had already been tested.
+- **README, "Results so far":** the bottom line, what runs now and why, a short table of quick answers ("was X tested?"), a table row for every study by theme (all 86 entries, plus the baselines and first models without one), the well-known approaches and the ideas without a test, and which document answers which question. Verdicts and numbers come from the entries.
+- **[Results in detail](results.md)** keeps the former text word for word, with notes above it where it is unclear or differs from the entries. It isn't updated any more.
+- **`docs_check`** now also fails when a study has no row in the README's tables, when its verdict there differs from the journal's index, when a study has no outcome or several in that index, or when the number of studies per verdict is wrong. The dashboard now reads the journal's table with the functions of `docs_check`. So a new study needs a journal line *and* a README row. The numbers inside the rows aren't checked.
+- **Corrected in the older documents,** each against its entry or config: how many regime gates lower the reversal's Sharpe, the champion's three sessions (not five), what market timing costs a year, the earnings drift after its rerun, and in `2026-12-22-options-strategies` two dated notes (seven strategies, and options stay open as a category).
+- **Agent instructions not changed:** `agent/AGENT.md` tells the research agent only about the journal; it should also name the README row. That file is protected and not in git.
+- **No deployment needed.** One file of the dashboard changed (`dashboard_research.py`), without a change in what it shows; it arrives with the next deployment. No backtest was run; no cost, limit or verdict changed.

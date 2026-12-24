@@ -4,7 +4,8 @@ The journal (`docs/journal.md`) sorts every study by type and outcome and descri
 roadmap (`docs/roadmap.md`) says what works, waits, runs and comes next. Study scripts register their runs
 with the study's file name in the run's config (`journal`), which ties a run to its verdict. Nothing about
 a study is written down here, so the page follows the documents. A missing document or section reads as
-empty: the dashboard says so instead of failing.
+empty: the dashboard says so instead of failing. The reader of the journal's table lives in
+`walkforward.docs_check`, which checks the same table.
 """
 
 from __future__ import annotations
@@ -20,22 +21,20 @@ import yaml
 from pydantic import Field
 
 from walkforward.config import StrictModel, SystemConfig
+from walkforward.docs_check import MEASURED, SHELVED, WAITING, base_outcome, section, study_index
 from walkforward.monitoring.dashboard_data import Paths, _query
 from walkforward.research.registry import at_1x
 
-INDEX_HEADING = "Index by type and outcome"
+# The page and its tests use these from here; mypy wants imported names that are passed on to be listed.
+__all__ = ["MEASURED", "SHELVED", "WAITING", "base_outcome", "section", "study_index"]
+
 STUDIES_HEADING = "Every study"
-WAITING = "Waiting"
-SHELVED = "Shelved, not run"  # ruled out by its costs or power before any result was looked at
-MEASURED = "Measured"
 UNSORTED = "Not in the index"
 STUDY_COLUMNS = ["date", "study", "outcome", "type", "title", "summary", "file"]
 
 _DATED = re.compile(r"^(\d{4}-\d{2}-\d{2})-(.+)$")
-_NAME = re.compile(r"`([^`]+)`(?:\s*\(([^)]*)\))?")
 _LINK = re.compile(r"(?<!!)\[((?:[^\]\[]|\[[^\]]*\])*)\]\(([^)\s]+)\)")
 _STUDY_LINE = re.compile(r"^- (\d{4}-\d{2}-\d{2}) \[(.+?)\]\(research_journal/([^)]+)\.md\):?\s*(.*)$")
-_HEADING = re.compile(r"^(#+)\s+(.*)$")
 
 
 # ---------------------------------------------------------------- reserved accounts
@@ -63,20 +62,6 @@ def reserved_accounts(config: Path, system: SystemConfig) -> pd.DataFrame:
 # ---------------------------------------------------------------- markdown
 def read_text(path: Path) -> str:
     return path.read_text(encoding="utf-8") if path.exists() else ""
-
-
-def section(text: str, heading: str) -> str:
-    """The body under the first heading that starts with `heading`, up to the next of its level or above."""
-    level, body = 0, []
-    for line in text.splitlines():
-        found = _HEADING.match(line)
-        if level and found and len(found[1]) <= level:
-            break
-        if level:
-            body.append(line)
-        elif found and found[2].startswith(heading):
-            level = len(found[1])
-    return "\n".join(body).strip()
 
 
 def entry_url(stem: str) -> str:
@@ -114,26 +99,6 @@ def plain(text: str) -> str:
 
 
 # ---------------------------------------------------------------- studies
-def _cells(row: str) -> list[str]:
-    return [c.strip() for c in row.strip().strip("|").split("|")]
-
-
-def study_index(journal: str) -> dict[str, tuple[str, str]]:
-    """Study name (without its date) -> (type, outcome), from the journal's table and its line of
-    measurements. The outcomes are the table's own column titles."""
-    body = section(journal, INDEX_HEADING)
-    rows = [_cells(line) for line in body.splitlines() if line.startswith("|")]
-    out: dict[str, tuple[str, str]] = {}
-    for cells in rows[2:]:
-        for outcome, cell in zip(rows[0][1:], cells[1:], strict=False):
-            for name, note in _NAME.findall(cell):
-                out[name] = (cells[0], f"{outcome} ({note})" if note else outcome)
-    for line in body.splitlines():
-        if line.startswith("Measurements"):
-            out |= {name: ("Measurement", MEASURED) for name, _ in _NAME.findall(line)}
-    return out
-
-
 def study_lines(journal: str) -> dict[str, dict[str, str]]:
     """Study file name -> its title and one-line summary in the journal's list."""
     out: dict[str, dict[str, str]] = {}
@@ -170,11 +135,6 @@ def studies(paths: Paths) -> pd.DataFrame:
         )  # fmt: skip
     df = pd.DataFrame(rows, columns=STUDY_COLUMNS)
     return df.sort_values(["date", "study"], ascending=[False, True]).reset_index(drop=True)
-
-
-def base_outcome(outcome: str) -> str:
-    """The outcome without its note: "Lead (only lowers risk)" -> "Lead"."""
-    return outcome.split(" (", maxsplit=1)[0]
 
 
 def finished(outcomes: pd.Series) -> int:
