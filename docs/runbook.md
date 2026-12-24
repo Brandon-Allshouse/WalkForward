@@ -8,6 +8,7 @@ Type the commands in **PowerShell**, in the project folder (`cd C:\Repos\WalkFor
 - [Restore after a lost disk](#restore-after-a-lost-disk)
 - [Deploy the added corporate actions (once)](#deploy-the-added-corporate-actions-once)
 - [What to do at a critical alert](#what-to-do-at-a-critical-alert)
+- [A run is refused: costs below the rules](#a-run-is-refused-costs-below-the-rules)
 
 ## Set up the backup
 
@@ -285,3 +286,29 @@ No old backup is deleted while something is wrong, so there is no hurry of hours
 | nothing wrong, it works | The computer was off or asleep at 18:15, or the retrainer was down: `docker compose --profile services up -d retrainer` |
 
 If the retrainer doesn't start at all, Docker can't find the backup folder's drive. Connect it, or switch backups off (above). The runner doesn't need the folder and keeps trading.
+
+## A run is refused: costs below the rules
+
+*Built 2026-12-24, not deployed yet.* `wf backtest`, `wf run` or `wf study register` stops with `costs below the rules: ...`. This isn't a fault and paper trading isn't affected: the run would have looked better than it could be in real trading. Nothing was run or counted as a trial.
+
+| The message says | What to do |
+|---|---|
+| `... below ...`, for example `half_spread_bps 2 below 4` | Take the cost out of the run config. The normal one then counts |
+| `... without a cost table` | Mid and small companies need a table: `costs: {tiers_file: configs/costs/us_stocks.yaml}`, for minute bars `us_stocks_intraday.yaml` |
+| `the table by time of day on daily bars`, or `a run on minute bars needs a table by time of day` | Name the other table |
+| Anything else | Ask Claude |
+
+**To allow an exception** (only you decide this, never an agent, and only with a measured reason such as real full-market spreads):
+
+1. Get the config's hash, with its file name in place of `NAME`:
+
+   ```
+   uv run python -c "from pathlib import Path; from walkforward.config import config_hash, load_run_config; print(config_hash(load_run_config(Path('configs/strategies/NAME.yaml'))))"
+   ```
+
+2. Add an entry with `name`, `config_hash` and `reason` to `configs/costs/approved_lower.yaml`. Write the date and where the lower cost was measured into the reason.
+3. Commit it yourself. The containers have their own copy of the file, so they know the entry only after the next rebuild.
+
+The entry covers exactly this config: after any change to it, a new hash is needed. Its runs carry a note about the lower costs in the report, the summary and the leaderboard.
+
+**To confirm an entry that an agent wrote:** write the date into its reason and leave the hash alone. **To withdraw one:** delete it. New runs of that config are then refused, and its stored runs rank last. A shadow of it goes on, because shadows aren't checked: decide about that separately.

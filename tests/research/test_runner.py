@@ -16,6 +16,7 @@ import time
 from concurrent.futures.process import BrokenProcessPool
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -26,6 +27,8 @@ import pytest
 from tests.data.mock_api import MockApi, config_for, make_context
 from tests.engine.conftest import CAL, daily, sessions
 from walkforward.config import (
+    NO_LOW_COSTS,
+    LowCosts,
     RunConfig,
     StudyBudgetConfig,
     SystemConfig,
@@ -1536,7 +1539,77 @@ def tiers_file(tmp_path: Path, spreads: tuple[float, float] = (10.0, 10.0)) -> P
     return path
 
 
-def test_tiered_costs_load_volumes_price_fills_and_reproduce(tmp_path: Path) -> None:
+CHEAP: dict[str, object] = {"half_spread_bps": 0.5}
+
+
+@pytest.mark.parametrize("kind", ["backtest", "walk_forward"])
+def test_a_run_below_the_cost_rules_is_refused_before_it_is_seen(tmp_path: Path, kind: str) -> None:
+    exp = experiment(tmp_path, run_config(costs=CHEAP))
+    with pytest.raises(ValueError, match=r"half_spread_bps 0\.5 below 4.*approved_lower"):
+        getattr(exp, kind)(report=False)
+    assert exp.registry.runs().empty
+    assert exp.registry.trials().empty
+
+
+def test_an_experiment_is_measured_by_the_system_costs(tmp_path: Path) -> None:
+    """Also when a script builds it: an approved cost by symbol may be repeated, not undercut."""
+    base = system(tmp_path)
+    costs = base.costs.model_copy(update={"half_spread_by_symbol": {"A": 1.0, "B": 7.0}})
+    approved = base.model_copy(update={"costs": costs})
+
+    def run(own: dict[str, object], resolved_costs: dict[str, float] | None = None) -> str:
+        resolved = runner.resolve(run_config(costs=own), approved, TODAY)
+        if resolved_costs is not None:
+            changed = resolved.costs.model_copy(update={"half_spread_by_symbol": resolved_costs})
+            resolved = resolved.model_copy(update={"costs": changed})
+        registry = Registry(tmp_path / "r.db")
+        return runner.Experiment(resolved, inputs(), registry, commit="abc", base_costs=costs).low_costs.what
+
+    assert run({}) == ""
+    assert run({"half_spread_by_symbol": {"A": 1.0, "B": 7.0}}) == ""
+    assert "B 4 below 7" in run({"half_spread_by_symbol": {"A": 1.0}})
+    assert "A 0 below 1" in run({}, {"A": 0.0, "B": 7.0})
+    assert "A 0.5 below 1" in run({}, {"A": 0.5, "B": 7.0})
+    assert "B 4 below 7" in run({}, {})
+
+
+def old_run(tmp_path: Path, kind: str, monkeypatch: pytest.MonkeyPatch) -> RunRecord:
+    """A run below today's cost rules, stored before they existed."""
+    wf = {"train_months": 3, "test_months": 1}
+    with monkeypatch.context() as before:
+        before.setattr(runner, "stored_low_costs", lambda *a, **k: NO_LOW_COSTS)
+        exp = experiment(tmp_path, run_config(costs=CHEAP, walk_forward=wf))
+        ev = exp.backtest(robustness=False) if kind == "backtest" else exp.walk_forward()
+    return ev.record
+
+
+@pytest.mark.parametrize("kind", ["backtest", "walk_forward"])
+def test_an_old_run_below_the_cost_rules_still_reproduces(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str
+) -> None:
+    stored = old_run(tmp_path, kind, monkeypatch)
+    monkeypatch.setattr(runner, "load_inputs", lambda *a, **k: inputs())
+    actions = SimpleNamespace(replace_added=lambda *a: None)
+    monkeypatch.setattr(runner, "replace", lambda ctx, **k: ctx)
+    monkeypatch.setattr(runner, "_ended", lambda *a: [])
+    ctx = SimpleNamespace(actions=actions, calendar=CAL, universe=None)
+    assert runner.reproduce(stored, ctx, commit="abc").identical  # type: ignore[arg-type]
+
+
+def test_approved_low_costs_are_named_in_the_report(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    low = LowCosts("half_spread_bps 0.5 below 4", "measured, see journal")
+    monkeypatch.setattr(runner, "stored_low_costs", lambda *a, **k: low)
+    ev = experiment(tmp_path, run_config(costs=CHEAP)).backtest(robustness=False)
+    [note] = [n for n in ev.notes if "half_spread_bps" in n]
+    assert note == "Costs below the rules, approved: half_spread_bps 0.5 below 4 (measured, see journal)"
+    assert f"warning: {note}" in summary_text(ev)
+    assert "half_spread_bps 0.5 below 4" in Path(ev.record.report_path).read_text(encoding="utf-8")
+
+
+def test_tiered_costs_load_volumes_price_fills_and_reproduce(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("walkforward.config.COST_TABLES", tmp_path)  # where this test's table lies
     ctx = cached_context(tmp_path)
     sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
     dates = {"start": date(2016, 2, 1), "end": date(2016, 6, 30), "warmup_sessions": 5}
@@ -1568,6 +1641,7 @@ def test_tiered_costs_load_volumes_price_fills_and_reproduce(tmp_path: Path) -> 
 def test_random_entries_pay_the_tiered_cost_of_the_real_trades(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr("walkforward.config.COST_TABLES", tmp_path)
     seen: list[float] = []
     real = robustness.random_entry_benchmark
 
@@ -1592,7 +1666,7 @@ def test_band_runs_settle_dead_tickers_and_reproduce(tmp_path: Path) -> None:
     members = {"effective_date": [date(2016, 2, 1)] * 2, "decision_date": [date(2016, 1, 29)] * 2}
     pd.DataFrame(
         {**members, "rank": [1, 2], "symbol": ["AAPL", "MSFT"], "dollar_volume": 1e9, "close": 50.0}
-    ).to_parquet(folder / "mid.parquet")
+    ).to_parquet(folder / "large.parquet")
     empty_actions().to_parquet(folder / "inherited_actions.parquet")
     pd.DataFrame(columns=list(FIX_COLUMNS)).to_parquet(folder / "action_fixes.parquet")
 
@@ -1607,12 +1681,12 @@ def test_band_runs_settle_dead_tickers_and_reproduce(tmp_path: Path) -> None:
         ).to_parquet(folder / "endings.parquet")
 
     write(0.5)
-    band = service.bind_universe(ctx, "us_broad:mid")
+    band = service.bind_universe(ctx, "us_broad:large")
     sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
     cfg = run_config(
         strategy="buy_hold",
         params={"symbol": "AAPL"},
-        symbols="us_broad:mid",
+        symbols="us_broad:large",
         start=date(2016, 2, 1),
         end=date(2016, 6, 30),
     )

@@ -93,7 +93,7 @@ A measurement without returns, on the stored quote samples up to the research cu
 - **New:** in the top 100 volatility matters. Calm stocks cost about a third of what the intraday table charges, volatile ones all of it. In smaller stocks this failed its check.
 - **Missing:** market impact. Quotes only show what a tiny order pays, and nothing about auction fills.
 - **No verdict changes.** Ten finished studies charged clearly too much at their main fills. The closest, the overlay before Fed statements (`2026-12-21-calendar-effects`), would nominally reach t 2.04 against 2. That is the best of three, and 1.88 at 1 bp a side, so it stays closed.
-- **Not a reason to rerun anything:** no finished study is run again at lower costs, and no config may charge less than the tables or defaults because of this map. New studies use the costs in force.
+- **Not a reason to rerun anything:** no finished study is run again at lower costs, and no config may charge less than the tables or defaults because of this map. New studies use the costs in force. For run configs the code now enforces this (built 2026-12-24, not deployed; SPEC §3.3, with the exceptions and with what it can't check, such as costs that a study script calculates itself).
 - **Proposed, not built** (protected code, needs its own review): a multiplier for the open per dollar-volume tier and a column for the close in the daily table, a volatility column for the top 100 that at first may only raise costs, a row of their own for core funds after a larger sample, and no flat 4 bps for single stocks outside the top 100 or near the open.
 
 ## Labels and models

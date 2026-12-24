@@ -45,7 +45,7 @@ from walkforward.features.registry import FeatureSet, load_feature_set
 from walkforward.features.store import DatasetBuilder, FeatureStore
 from walkforward.models.base import Model
 from walkforward.models.registry import ModelConfig, load_model, resolve_version
-from walkforward.models.train import COST_LEVELS, compound, daily_ic
+from walkforward.models.train import COST_LEVELS, compound, daily_ic, trade_cost
 from walkforward.research.metrics import sharpe_ratio
 from walkforward.research.runner import git_commit
 from walkforward.research.walk_forward import WalkForwardResult, simulate
@@ -329,8 +329,9 @@ class ForwardModel:
             float(ic.mean() / (ic.std(ddof=1) / np.sqrt(len(ic)))) if len(ic) > 1 and ic.std() > 0 else 0.0
         )
         periods = self.system.research.periods_per_year
+        paid = trade_cost(self.label_cost, self.system)
         sims = {
-            k: simulate(p, self.config.trades, self.label_cost, days, extra_cost=(k - 1) * self.label_cost)
+            k: simulate(p, self.config.trades, self.label_cost, days, extra_cost=k * paid - self.label_cost)
             for k in COST_LEVELS
         }
         return ForwardSummary(

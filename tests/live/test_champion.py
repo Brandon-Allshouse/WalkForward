@@ -328,6 +328,21 @@ def pin(desk: ChampionDesk, run_id: str, config: str = "champ") -> None:
     desk.cfg = desk.cfg.model_copy(update={"demotion_runs": {config: run_id}})
 
 
+def test_a_reference_below_the_cost_rules_cannot_be_pinned(desk: ChampionDesk, tmp_path: Path) -> None:
+    backtest_run(desk, "r-newest", 0.001, 2)
+    backtest_run(desk, "r-cheap", 0.001, 1, run={"costs": {"half_spread_bps": 0.5}})
+    pin(desk, "r-cheap")
+    champ = sleeve(desk, tmp_path)
+    assert champ.run_id == "r-newest"
+    assert "can't be used (costs below the rules: half_spread_bps 0.5 below 4)" in champ.note
+
+
+def test_the_newest_run_is_no_reference_if_it_paid_too_little(desk: ChampionDesk, tmp_path: Path) -> None:
+    backtest_run(desk, "r-honest", 0.001, 2)
+    backtest_run(desk, "r-cheap", 0.02, 3, run={"costs": {"half_spread_bps": 0.5}})  # newer, nothing pinned
+    assert sleeve(desk, tmp_path).run_id == "r-honest"
+
+
 def test_a_pinned_demotion_reference(desk: ChampionDesk, tmp_path: Path) -> None:
     backtest_run(desk, "r-pinned", 0.001, 1, name="champ_other_rule")  # an explicit choice: any name
     pin(desk, "r-pinned")

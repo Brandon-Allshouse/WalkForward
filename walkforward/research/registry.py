@@ -31,7 +31,7 @@ import numpy as np
 import pandas as pd
 from pydantic import Field, model_validator
 
-from walkforward.config import StrictModel, StudyBudgetConfig
+from walkforward.config import CostConfig, StrictModel, StudyBudgetConfig, stored_low_costs, system_costs
 from walkforward.data.calendar import MarketCalendar
 from walkforward.research.deflated_sharpe import (
     GainTest,
@@ -40,6 +40,8 @@ from walkforward.research.deflated_sharpe import (
     without_exposure,
     without_rounding,
 )
+
+NOT_ALLOWED = "NOT ALLOWED"  # start of `low_costs` for a run that paid less than the cost rules allow
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS runs (
@@ -201,6 +203,14 @@ def at_1x(value: Any) -> Any:
     if isinstance(value, dict):
         return value.get("1.0", value.get(1.0))
     return value
+
+
+def _low_costs(config_json: str, base: CostConfig) -> str:
+    """What a stored run paid less than the cost rules, for lists; empty for all others."""
+    low = stored_low_costs(json.loads(config_json), base)
+    if not low.what:
+        return ""
+    return f"{'approved' if low.approved else NOT_ALLOWED}: {low.what}"
 
 
 def _dumps(value: Any) -> str:
@@ -600,7 +610,7 @@ class Registry:
         """All runs, newest first, with their headline metrics as columns."""
         with self._connect() as con:
             rows = con.execute("SELECT * FROM runs ORDER BY created_at DESC, run_id DESC").fetchall()
-        out = []
+        out, base = [], system_costs()  # read once, not for every run
         for r in rows:
             m = json.loads(r["metrics_json"])
             checks = [c for c in json.loads(r["checks_json"]) if c.get("name") != OLD_CHECK]
@@ -629,18 +639,22 @@ class Registry:
                     "checks_passed": sum(1 for c in checks if c.get("passed") is True),
                     "checks_failed": sum(1 for c in checks if c.get("passed") is False),
                     "report_path": r["report_path"],
+                    "low_costs": _low_costs(r["config_json"], base),
                 }
             )
         return pd.DataFrame(out)
 
     def leaderboard(self) -> pd.DataFrame:
-        """Latest research run (backtest or walk-forward) per config name and kind, best Sharpe first."""
+        """Latest research run (backtest or walk-forward) per config name and kind, best Sharpe first.
+        Runs that paid less than the cost rules allow come last."""
         runs = self.runs()
         if runs.empty:
             return runs
         runs = runs[runs["kind"].isin(["backtest", "walk_forward"]) & ~runs["holdout"]]
         latest = runs.drop_duplicates(["name", "kind"], keep="first")
-        return latest.sort_values("sharpe", ascending=False, na_position="last").reset_index(drop=True)
+        latest = latest.sort_values("sharpe", ascending=False, na_position="last")
+        refused = latest["low_costs"].str.startswith(NOT_ALLOWED)
+        return pd.concat([latest[~refused], latest[refused]], ignore_index=True)
 
     def export_csv(self, path: Path) -> Path:
         """`runs.csv` for spreadsheets."""
@@ -870,6 +884,8 @@ class Registry:
             bars = [f"{b} not met" for b in main.bars if found.get(b) is not True]
             bars += [f"{c} failed" for c, ok in found.items() if ok is False and c not in main.bars]
             bars += doubts
+            if not (low := stored_low_costs(run.config)).allowed:
+                bars.append(low.refusal())
             sample = []
             if test.sessions < rules.min_sessions:
                 sample.append(f"{test.sessions} of {rules.min_sessions} sessions")

@@ -12,9 +12,12 @@ import itertools
 import json
 import logging
 import os
+import re
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from datetime import date, time
 from enum import StrEnum
+from functools import lru_cache
 from pathlib import Path
 from typing import Annotated, Any, Literal, TypeVar
 
@@ -1038,6 +1041,160 @@ def load_config(path: Path, model: type[M]) -> M:
 def load_run_config(path: Path) -> RunConfig:
     """Load a strategy run config (`configs/strategies/*.yaml`)."""
     return load_config(path, RunConfig)
+
+
+# ---------------------------------------------------------------- costs below the rules (SPEC 3.3)
+COST_TABLES = Path("configs/costs")  # protected: the only tables a run may name
+APPROVED_LOWER = COST_TABLES / "approved_lower.yaml"
+# A band of a universe with several (`us_broad:mid`, `us_broad:mid+core`), as `normal_symbols` writes it
+BAND_SPEC = re.compile(r"^(?P<band>(?P<name>[a-z][a-z0-9_]*):(?P<key>[a-z][a-z0-9_]*))(?P<core>\+core)?$")
+LIQUID_BAND = "large"  # every other band needs a table: the flat half-spread is only fair for the most liquid
+AUCTION_MINUTES = 2  # an `intraday_entry` this short is there for the open and close points
+
+
+class _ApprovedLower(StrictModel):
+    name: str
+    config_hash: str
+    reason: str = Field(min_length=1)
+
+
+class _ApprovedLowerFile(StrictModel):
+    approved: list[_ApprovedLower]
+
+
+@dataclass(frozen=True)
+class LowCosts:
+    """What a run charges less than the rules (`what`), and why a person allowed it (`approved`)."""
+
+    what: str = ""
+    approved: str = ""
+
+    @property
+    def allowed(self) -> bool:
+        return not self.what or bool(self.approved)
+
+    def refusal(self) -> str:
+        return f"costs below the rules: {self.what}"
+
+
+NO_LOW_COSTS = LowCosts()
+LOW_COSTS_HINT = f"raise them, or have a person add this exact config to {APPROVED_LOWER.as_posix()}"
+
+
+def normal_symbols(spec: str) -> str:
+    """A run's `symbols` as they are compared everywhere: the data service and the cost rules must agree."""
+    return spec.strip().lower()
+
+
+def system_costs() -> CostConfig:
+    """The system's costs with the approved table by symbol: the floor for every run. The code's defaults
+    without a system config here."""
+    return system_or_defaults()[0].costs if DEFAULT_SYSTEM_CONFIG.exists() else CostConfig()
+
+
+@lru_cache(maxsize=32)
+def _table_by_time(file: Path, changed: int) -> bool:
+    """`changed`: the file's time stamp, so that an edited table is read again."""
+    return load_config(file, TieredCosts).time_of_day is not None
+
+
+def _wrong_table(run: Mapping[str, Any], file: Path, tiered: Mapping[str, Any] | None) -> str:
+    """Why this table doesn't belong to the run's bars; empty if it does. `tiered`: its stored contents.
+
+    A daily bar has no time and would pay the first bucket, which is cheaper than the daily table's opening
+    price. Minute bars after the open would pay the daily table's plain spread, which is too low there."""
+    if tiered is not None:
+        by_time = tiered.get("time_of_day") is not None
+    else:
+        by_time = _table_by_time(file, file.stat().st_mtime_ns)
+    entry = run.get("intraday_entry")
+    minutes = Timeframe(run.get("timeframe") or Timeframe.DAY1).is_intraday or (
+        entry is not None and entry["minutes"] > AUCTION_MINUTES
+    )
+    if by_time and not minutes and entry is None:
+        return f"the table by time of day on daily bars ({file.as_posix()})"
+    if minutes and not by_time:
+        return f"a run on minute bars needs a table by time of day, not {file.as_posix()}"
+    return ""
+
+
+def _below(
+    costs: Mapping[str, Any],
+    run: Mapping[str, Any],
+    base: CostConfig,
+    tiered: Mapping[str, Any] | None = None,
+) -> list[str]:
+    """Where a run's `costs` charge less than `base`. A NaN counts as less."""
+    own = CostConfig.model_validate({**base.model_dump(), **costs})
+    out = []
+    for name in (
+        "half_spread_bps", "multiplier", "participation_penalty_bps", "commission_per_share",
+        "borrow_fee_annual",
+    ):  # fmt: skip
+        if not getattr(own, name) >= getattr(base, name):
+            out.append(f"{name} {getattr(own, name):g} below {getattr(base, name):g}")
+    if own.participation_threshold > base.participation_threshold:
+        out.append(
+            f"participation_threshold {own.participation_threshold:g} above {base.participation_threshold:g}"
+        )
+    if "half_spread_by_symbol" in costs:
+        for symbol in sorted({*base.half_spread_by_symbol, *own.half_spread_by_symbol}):
+            if not own.half_spread_for(symbol) >= base.half_spread_for(symbol):
+                out.append(f"{symbol} {own.half_spread_for(symbol):g} below {base.half_spread_for(symbol):g}")
+        if own.tiers_file is not None and own.half_spread_by_symbol != base.half_spread_by_symbol:
+            out.append("own costs by symbol beside a cost table, which they override")
+    if own.tiers_file is not None and own.tiers_file.resolve().parent != COST_TABLES.resolve():
+        out.append(f"cost table {own.tiers_file.as_posix()} isn't in {COST_TABLES.as_posix()}")
+    elif own.tiers_file is not None and (wrong := _wrong_table(run, own.tiers_file, tiered)):
+        out.append(wrong)
+    if "tiered" in costs:
+        out.append("a cost table written into the run config")
+    band = BAND_SPEC.match(normal_symbols(str(run.get("symbols") or "")))
+    if band and band["key"] != LIQUID_BAND and own.tiers_file is None:
+        out.append(f"{band['band']} without a cost table")
+    return out
+
+
+def _approval(run: Callable[[], RunConfig]) -> str:
+    """The reason a person gave for exactly this run config; empty if there is none."""
+    if not APPROVED_LOWER.exists():
+        return ""
+    try:
+        digest = config_hash(run())
+    except ValidationError:
+        return ""
+    entries = load_config(APPROVED_LOWER, _ApprovedLowerFile).approved
+    return next((e.reason for e in entries if e.config_hash == digest), "")
+
+
+def low_costs(run: RunConfig, base: CostConfig) -> LowCosts:
+    """Does a run config charge less than `base` (the system's costs) or name a table of its own?"""
+    what = "; ".join(_below(run.costs, run.model_dump(mode="json"), base))
+    return LowCosts(what, _approval(lambda: run)) if what else NO_LOW_COSTS
+
+
+def stored_low_costs(config: Any, base: CostConfig | None = None, *, by_symbol: bool = False) -> LowCosts:
+    """`low_costs` for a run's stored config, by `base` (default: `system_costs`; pass it for many runs). The
+    resolved costs count too, so a run whose config looks right but was charged less is found. `by_symbol`:
+    also the resolved costs by symbol, for a run about to be made; a stored one may be from before a change
+    of the approved table. Runs without a strategy config (models, study scripts) store no cost that could
+    be checked."""
+    if not isinstance(config, dict) or not isinstance(run := config.get("run"), dict):
+        return NO_LOW_COSTS
+    base = system_costs() if base is None else base
+    try:
+        costs, resolved = dict(run.get("costs") or {}), dict(config.get("costs") or {})
+        left_out = {"tiered"} if by_symbol else {"tiered", "half_spread_by_symbol"}
+        paid = {k: v for k, v in resolved.items() if k not in left_out}
+        table = resolved.get("tiered")
+        found = [*_below(costs, run, base, table), *_below({**costs, **paid}, run, base, table)]
+        for symbol, cost in dict(resolved.get("half_spread_by_symbol") or {}).items():
+            if not float(cost) > 0:
+                found.append(f"{symbol} {float(cost):g} is no cost")
+        what = "; ".join(dict.fromkeys(found))
+    except (ValidationError, TypeError, ValueError, KeyError, OSError):
+        what = "the stored costs can't be read"
+    return LowCosts(what, _approval(lambda: RunConfig.model_validate(run))) if what else NO_LOW_COSTS
 
 
 _Bps = Annotated[float, Field(strict=True, gt=0, allow_inf_nan=False)]

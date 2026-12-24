@@ -383,7 +383,8 @@ def leaderboard() -> None:
     shown = shown.assign(run_at=shown["created_at"].map(dd.et))
     cols = [
         "name", "outcome", "sharpe", "spy_sharpe", "deflated_sharpe", "total_return", "max_drawdown",
-        "trades", "checks_passed", "checks_failed", "kind", "study", "run_at", "start", "end", "run_id",
+        "trades", "checks_passed", "checks_failed", "low_costs", "kind", "study", "run_at", "start",
+        "end", "run_id",
     ]  # fmt: skip
     table(
         shown[cols],
@@ -398,6 +399,7 @@ def leaderboard() -> None:
             "trades": st.column_config.NumberColumn("Trades", format="%d"),
             "checks_passed": st.column_config.NumberColumn("Checks passed", format="%d"),
             "checks_failed": st.column_config.NumberColumn("Checks failed", format="%d"),
+            "low_costs": st.column_config.TextColumn("Costs below the rules"),
             "run_at": st.column_config.TextColumn("Run at"),
         },
     )

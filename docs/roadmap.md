@@ -141,6 +141,7 @@ Why it is hard, and what follows for new ideas:
 
 ## Needs a human decision
 
+- **Two run configs that charge less than the cost rules:** `month_end_switch` and `weakest_funds`. An agent entered both as exceptions on 2026-12-24 so that they keep running; the owner confirms or removes them ([runbook](runbook.md#a-run-is-refused-costs-below-the-rules); figures in [progress](progress.md), "A run may not charge less than the cost rules"). Built, not deployed.
 - **Options on single stocks around earnings** (a short iron fly over the report, top 100). *Closed 2026-12-24, not run, nothing to decide* ([backlog](ideas_backlog.md), "One search per trading style"). It comes back only if a published result shows at least 8% of the straddle's price after real costs, or if past quotes are bought for another reason. The older reckoning: costs money: paid quotes (Alpha Vantage, about $50 for one month,
   daily bid and ask from 2008; not verified for delisted tickers; the free quotes on DoltHub may be used for a rough check only, never for a pass), as our notes say that Alpaca's option history has no quotes (tried on 2026-12-24: 404). Expected to fail or be marginal: published returns after
   the spread are about zero for buyers and sellers. About 3,400 events since 2016 can only detect an edge of about 3% of the straddle's price. One contract at 2%

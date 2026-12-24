@@ -31,7 +31,7 @@ from walkforward.features.base import Family
 from walkforward.features.registry import FeatureSet, load_feature_set
 from walkforward.features.selection import clustered_importance
 from walkforward.features.store import FeatureStore
-from walkforward.labels.forward_returns import BLENDED_LABELS, blend_labels
+from walkforward.labels.forward_returns import BLENDED_LABELS, blend_labels, round_trip_cost
 from walkforward.models.registry import ModelConfig, save_model
 from walkforward.research.deflated_sharpe import deflated_sharpe
 from walkforward.research.metrics import max_drawdown, moments, sharpe_ratio
@@ -119,6 +119,12 @@ class TrainingRun:
         )
 
 
+def trade_cost(label_cost: float, system: SystemConfig) -> float:
+    """The round-trip cost of a simulated trade: a feature set may give its labels a lower cost, but its
+    trades pay at least the system's (SPEC 3.3)."""
+    return max(label_cost, round_trip_cost(system.costs.half_spread_bps, system.costs.multiplier))
+
+
 class Trainer:
     def __init__(
         self,
@@ -173,11 +179,12 @@ class Trainer:
         self.log(f"{len(panel):,} rows, {len(features)} features, {start}..{end}")
         result = walk_forward(panel, features, config, start, end, log=self.log)
         cost = float(str(manifest["label_cost"]))
+        paid = trade_cost(cost, self.system)
         first_test = min(w.window.test_start for w in result.windows)
         last_test = max(w.window.test_end for w in result.windows)
         sessions = self.ctx.calendar.sessions(first_test, last_test)
         sims = {
-            k: simulate(result.predictions, config.trades, cost, sessions, extra_cost=(k - 1) * cost)
+            k: simulate(result.predictions, config.trades, cost, sessions, extra_cost=k * paid - cost)
             for k in COST_LEVELS
         }
         evaluation = self._evaluate(result, sims, sessions)
@@ -185,8 +192,8 @@ class Trainer:
         run_id = new_run_id(content)
         version = f"{config.name}-{run_id}"
         folder = self.models_dir / version
-        self._save(folder, config, fset, result, sims, evaluation, features, cost)
-        report = self._report(version, config, fset, result, evaluation, panel, features)
+        self._save(folder, config, fset, result, sims, evaluation, features, cost, paid)
+        report = self._report(version, config, fset, result, evaluation, panel, features, cost, paid)
         self._record(
             run_id, version, config, fset, manifest, result, sims, evaluation, start, end, folder, report
         )
@@ -227,6 +234,7 @@ class Trainer:
     def _save(
         self, folder: Path, config: ModelConfig, fset: FeatureSet, result: WalkForwardResult,
         sims: dict[float, Simulation], ev: Evaluation, features: list[str], label_cost: float,
+        paid: float,
     ) -> None:  # fmt: skip
         folder.mkdir(parents=True, exist_ok=True)
         save_model(result.windows[-1].model, folder)
@@ -237,12 +245,12 @@ class Trainer:
         (folder / "config.json").write_text(config.model_dump_json(indent=2), encoding="utf-8")
         summary = {"evaluation": ev.as_dict(), "feature_set": fset.name, "feature_set_hash": fset.hash,
                    "features": features, "windows": [w.window.__dict__ for w in result.windows],
-                   "label_cost": label_cost}  # fmt: skip
+                   "label_cost": label_cost, "trade_cost": paid}  # fmt: skip
         (folder / "summary.json").write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
 
     def _report(
         self, version: str, config: ModelConfig, fset: FeatureSet, result: WalkForwardResult,
-        ev: Evaluation, panel: pd.DataFrame, features: list[str],
+        ev: Evaluation, panel: pd.DataFrame, features: list[str], label_cost: float, paid: float,
     ) -> Path:  # fmt: skip
         imp = result.importances.mean().sort_values(ascending=False)
         clusters = clusters_for(
@@ -255,6 +263,8 @@ class Trainer:
             f"- feature set: {fset.name} ({fset.hash[:12]}), {len(features)} features; label {config.label}",
             f"- walk-forward: {len(result.windows)} windows "
             f"({config.walk_forward.train_months} months train / {config.walk_forward.test_months} test)",
+            f"- costs: labels net of {label_cost * 1e4:.1f} bps round trip; "
+            f"each simulated trade pays {paid * 1e4:.1f} bps",
             "", "## Out of sample", "", *[f"- {line}" for line in ev.lines()], "",
             "## Clustered importance (mean over windows)", "", "| share | features |", "|---|---|",
             *[f"| {row.share:.1%} | {row.members} |" for row in table.itertuples()], "",
