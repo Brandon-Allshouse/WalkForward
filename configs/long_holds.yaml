@@ -1,0 +1,4 @@
+# Research runs that ask for holds of more than seven sessions (`long_hold:` in a run config, SPEC §4).
+# Research only: paper, live and shadows refuse such a config whatever stands here. Protected (SPEC §9.4).
+max_holding_days: 126   # the most a run may ask for, in sessions: about six months
+min_rounds: 10          # the run must last at least this many times its own limit, or it shows too few rounds

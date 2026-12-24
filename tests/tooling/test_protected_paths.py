@@ -49,6 +49,7 @@ PROTECTED = [
     "walkforward/data/reserve.py",
     "walkforward/data/added_actions.py",
     "configs/added_actions.yaml",
+    "configs/long_holds.yaml",
     "tests/data/test_added_actions.py",
     "tests/data/test_reserve.py",
     ".github/workflows/ci.yml",

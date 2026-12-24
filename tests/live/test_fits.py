@@ -38,6 +38,9 @@ def test_what_does_not_fit(daily: RunConfig) -> None:
         check_fit(sleeve(order_type=LiveOrderType.LIMIT_ON_OPEN), fractions, system)
     with pytest.raises(ValueError, match="research only"):
         check_fit(waits, daily.model_copy(update={"portfolio": {"max_holding_days": 7}}), system)
+    long = RunConfig.model_validate({**daily.model_dump(), "long_hold": {"max_holding_days": 60}})
+    with pytest.raises(ValueError, match=r"trading can't take a long_hold \(60 sessions\): research only"):
+        check_fit(waits, long, system)
 
 
 def test_misfit_says_why(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
