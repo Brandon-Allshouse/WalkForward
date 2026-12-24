@@ -37,7 +37,7 @@ In bps a trade, options in $ a contract. *Half* = half of the best gain on recor
 - **No class reaches its need,** and none would with the whole record either, except large stocks over 3 sessions if the lower error of 5.9 holds (21 against 20).
 
 **The rule** (our choice, not part of the main test)
-1. **Find the class.** A new class needs its round trip (quotes of the stocks it would pick, not of the average stock) and its error: the swing of one trade divided by the square root of the number of separate trades; trades on the same day count as one. First guesses for the swing are in the next section.
+1. **Find the class.** A new class needs its round trip (quotes of the stocks it would pick, not of the average stock) and its error: **the swing of the average of all trades opened on the same day**, divided by the square root of the number of such days (for trades that overlap, the number of separate holding periods). First guesses for the swing are in the next section.
 2. **Name a source for the gain:** from after 2015, buying only, before costs. Halve it, unless it was measured on days nobody chose from.
 3. **Below "needed":** no main test, and no backtest of a known effect or of another variant of a tested idea.
    - *An idea of our own without a source* may be explored once: one rule fixed beforehand, few trials, to measure its gain, error and cost. Write down first the gain it would need, why someone would pay that much, and which measurement without returns comes first.
@@ -57,7 +57,7 @@ In bps a trade, options in $ a contract. *Half* = half of the best gain on recor
 - *Bitcoin:* `2026-12-22-bitcoin-etf-nights`. *Closed-end funds:* cost under "Calendar, flows and funds"; the error comes from random baskets of ten funds (a note outside the repo).
 - *Event day:* insider purchases, `2026-12-22-insider-real-costs`: 31.7 bps, less SPY's 2.3 in the same minutes. *Five sessions:* sharp falls without a filing, beyond similar stocks, t 1.39 (`2026-12-22-frequent-stock-rules`, with the cost it charged).
 - *Funds for one session:* `2026-12-22-yesterdays-losers`, +13.0% (t 3.26) and +3.4% a year (t 1.34) beyond the funds' average and SPY, divided by 252 days. The 2.6 are our average of the nine quoted spreads there.
-- *Large stocks, 15 minutes:* gain from `2026-12-17-cost-edge` (all day, priced at 2 bps; higher bars earned more a trade on few trades). The 5.6 hold from 15:30 on, about 7.5 for the volatile stocks a model picks (`2026-12-23-dropped-ideas`). At midday the table charges 6 to 12 by share price, 18 above $400.
+- *Large stocks, 15 minutes:* gain from `2026-12-17-cost-edge` (all day, priced at 2 bps; higher bars earned more a trade on few trades). The 5.6 hold from 15:30 on, about 7.5 for the volatile stocks a model picks (`2026-12-23-dropped-ideas`). At midday the table charges the most traded stocks 6 to 12 between $10 and $400 a share, 18 above.
 - *30 minutes:* `2026-12-22-passive-orders`. *Core funds:* `2026-12-21-etf-intraday`, best tenth only.
 - *Night:* `2026-12-21-overnight-persistence`; the cost is the average half-spread at 15:57 plus the one at 09:31 ("Cost map" below). *Last half hour:* `2026-12-22-last-half-hour`, gain above the average stock, error of the account.
 - *Options:* `2026-12-22-options-third-batch`, `2026-12-22-options-second-batch` (after its correction for interest).
