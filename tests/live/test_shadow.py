@@ -70,6 +70,11 @@ def test_replay_refuses_a_research_only_hold(ctx) -> None:  # type: ignore[no-un
     run = buy_hold_run(portfolio={"max_holding_days": 7})
     with pytest.raises(ValueError, match="research only"):
         replay(ctx, ctx.config, run, Feed.SIP, date(2016, 6, 1), date(2016, 6, 30))
+    with pytest.raises(ValueError, match="trading can't take a long_hold"):
+        replay(
+            ctx, ctx.config, buy_hold_run(long_hold={"max_holding_days": 60}), Feed.SIP,
+            date(2016, 6, 1), date(2016, 6, 30),
+        )  # fmt: skip
 
 
 def test_replay_can_add_purchases_up_like_paper(ctx, monkeypatch) -> None:  # type: ignore[no-untyped-def]

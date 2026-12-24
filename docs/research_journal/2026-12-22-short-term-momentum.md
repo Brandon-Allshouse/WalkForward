@@ -104,3 +104,4 @@ trading).
   negative excess is not significant and was not predicted, so it is no case for trading the opposite.
   Runs: 20261222-063506-b9bb5588, 20261222-073558-cc91a542 (2x).
   *Added 2026-12-23:* both booked a 30% loss on one stock that only changed its ticker after a spin-off: 1 to 3% of equity once, at most about 0.01 of Sharpe. The verdict stays.
+  *Added 2026-12-24:* a known engine error touches both runs: after a stock dividend a fraction of a share was never sold, so one stock couldn't be bought again for the last 54 sessions of a test window. The effect on returns was not measured. The verdict stays, as far as can be judged; the runs aren't repeated, because that would add trials for a failed idea.

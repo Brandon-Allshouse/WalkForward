@@ -83,6 +83,9 @@ HOLDING_EXCEPTION_NAME = "muni_new_year"  # the sleeve, its run config and its s
 HOLDING_EXCEPTION_KEYS = "ALPACA_WEEK"
 HOLDING_EXCEPTION_DAYS = 9
 
+# How long a research run with a `long_hold` may hold. Protected; read only when a run asks for one.
+LONG_HOLDS = Path("configs/long_holds.yaml")
+
 
 class PortfolioConfig(StrictModel):
     """Portfolio limits shared by every mode (§4)."""
@@ -92,7 +95,8 @@ class PortfolioConfig(StrictModel):
     max_gross_exposure: float = Field(default=1.0, gt=0, le=1)
     shorting_enabled: bool = False
     fractional_shares: bool = False
-    # up to RESEARCH_MAX_HOLDING_DAYS in a run config; system.yaml, paper and live: TRADING_MAX_HOLDING_DAYS
+    # up to RESEARCH_MAX_HOLDING_DAYS in a run config; system.yaml, paper and live: TRADING_MAX_HOLDING_DAYS.
+    # More is never valid here: a research run asks for it with `RunConfig.long_hold`
     max_holding_days: int = Field(default=5, ge=1, le=RESEARCH_MAX_HOLDING_DAYS)
     intraday_flatten_minutes_before_close: int = Field(default=5, ge=1)
     # Target weights: skip resizing a held position (same side) by less than this fraction of equity.
@@ -935,6 +939,20 @@ class IntradayEntry(StrictModel):
     scale_lookback: int = Field(default=20, ge=1)
 
 
+class LongHold(StrictModel):
+    """A research run's request to hold longer than RESEARCH_MAX_HOLDING_DAYS (§4). Never traded."""
+
+    max_holding_days: int = Field(gt=RESEARCH_MAX_HOLDING_DAYS)  # at most what LONG_HOLDS allows
+
+
+class LongHoldLimits(StrictModel):
+    """`configs/long_holds.yaml`."""
+
+    max_holding_days: int = Field(gt=RESEARCH_MAX_HOLDING_DAYS)
+    note_below_blocks: int = Field(ge=2)  # fewer bootstrap blocks than this get a note
+    min_rounds: int = Field(ge=2)  # with one round, resampling blocks as long as the hold changes nothing
+
+
 class RunConfig(StrictModel):
     """One strategy experiment: a file in `configs/strategies/` (§10)."""
 
@@ -955,13 +973,14 @@ class RunConfig(StrictModel):
     walk_forward: WalkForwardConfig = WalkForwardConfig()
     events: EventFilter | None = None  # opening-event runs: only candidate sessions are loaded
     intraday_entry: IntradayEntry | None = None  # daily signal, intraday entries (minute bars at entries)
+    long_hold: LongHold | None = None  # research only: holds of weeks to months
 
     @model_serializer(mode="wrap")
     def _drop_unset_events(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
-        """Leave `events` and `intraday_entry` out when unset, so configs from before them keep their
-        hashes (strategy versions, run IDs)."""
+        """Leave `events`, `intraday_entry` and `long_hold` out when unset, so configs from before them keep
+        their hashes (strategy versions, run IDs)."""
         data: dict[str, Any] = handler(self)
-        for key in ("events", "intraday_entry"):
+        for key in ("events", "intraday_entry", "long_hold"):
             if data.get(key) is None:
                 data.pop(key, None)
         return data
@@ -973,18 +992,39 @@ class RunConfig(StrictModel):
         empty = [k for k, v in self.sweep.items() if not v]
         if empty:
             raise ValueError(f"sweep values must be non-empty: {empty}")
+        days = self.portfolio.get("max_holding_days")
+        if isinstance(days, int) and days > RESEARCH_MAX_HOLDING_DAYS:
+            raise ValueError(
+                f"portfolio.max_holding_days is at most {RESEARCH_MAX_HOLDING_DAYS}: a research run asks for "
+                f"more with long_hold: {{max_holding_days: {days}}}"
+            )
         PortfolioConfig.model_validate(self.portfolio)  # unknown keys / bad values fail here
         CostConfig.model_validate(self.costs)
         daily_only = self.events is None and self.timeframe is Timeframe.DAY1
         if self.intraday_entry is not None and not daily_only:
             raise ValueError("intraday_entry runs use daily bars (timeframe 1Day) and no events block")
+        if self.long_hold is not None:
+            if "max_holding_days" in self.portfolio:
+                raise ValueError("set the holding limit once: long_hold or portfolio.max_holding_days")
+            if not daily_only or self.intraday_entry is not None:
+                # event runs load single sessions only, so a hold would have no prices in between
+                raise ValueError(
+                    "long_hold is for daily bars (timeframe 1Day), without events or intraday_entry"
+                )
         return self
+
+    def refuse_long_hold(self, what: str, why: str) -> None:
+        """For everything that can't handle a `long_hold` yet."""
+        if self.long_hold is not None:
+            days = self.long_hold.max_holding_days
+            raise ValueError(f"{self.name}: {what} can't take a long_hold ({days} sessions): {why}")
 
     def resolved_portfolio(self, base: PortfolioConfig) -> PortfolioConfig:
         return PortfolioConfig.model_validate({**base.model_dump(), **self.portfolio})
 
     def trading_portfolio(self, base: PortfolioConfig) -> PortfolioConfig:
         """`resolved_portfolio` for paper sleeves, live and shadows: refuses a hold only research may test."""
+        self.refuse_long_hold("trading", f"research only, trading holds at most {TRADING_MAX_HOLDING_DAYS}")
         portfolio = self.resolved_portfolio(base)
         if portfolio.max_holding_days > TRADING_MAX_HOLDING_DAYS:
             raise ValueError(

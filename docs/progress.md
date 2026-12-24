@@ -2221,14 +2221,43 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 ## Longer holds: what is allowed and what is missing (2026-12-24)
 
 - **Decided by the owner:** research may hold for longer than a week, in addition to all the shorter horizons.
-- **Unchanged:** paper, live and shadows keep five sessions (the one written exception stays). The code still stops research runs at seven sessions (SPEC §4), so a longer rule can't be backtested by the engine yet.
-- **To be built before a longer rule can run,** in protected files, so with the owner's OK:
-  1. A holding limit above seven sessions for a single strategy (up to seven can be set for each research run).
+- **Unchanged:** paper, live and shadows keep five sessions (the one written exception stays). Research runs stopped at seven sessions; the first point below changes that.
+- **What was missing,** in protected files. Point 1 is built, see the next section; 2 to 5 are open or only partly built. A run stops at a spin-off, rights issue or dead stock it can't book; it doesn't stop for missing interest, taxes or a long pause (weak spots below):
+  1. A holding limit above seven sessions for a single strategy: **built 2026-12-24, merged, not deployed.**
   2. A test for events with overlapping holds, against similar shares *and* against an account that waits in SPY.
   3. Another yardstick for the promotion clock: a six-month hold gives two rounds a year.
-  4. Dividends, interest and tax lots booked on both sides. Alpaca's paper account books no dividends.
-  5. Takeovers, spin-offs, new tickers and delistings. They are rare in five sessions and routine in six months; mergers and spin-offs can't be entered in the order book yet.
+  4. Dividends, interest and tax lots booked on both sides. Alpaca's paper account books no dividends. *Partly built:* research runs book dividends; interest and tax lots are missing.
+  5. Takeovers, spin-offs, new tickers and delistings. They are rare in five sessions and routine in six months; mergers and spin-offs can't be entered in the order book yet. *Partly built:* research runs settle delistings and takeovers, and end a holding at a new ticker; spin-offs stop the run, and share exchanges aren't booked.
 - **No tested rule is waiting for it.** The storm rule would need it too, but it isn't being run. The best idea for months has about 1 to 2%.
+
+## Research runs may hold for months (2026-12-24): merged, not deployed
+
+- **Now possible:** a research run asks for it with `long_hold: {max_holding_days: N}`, up to 126 sessions (`configs/long_holds.yaml`). Rules: SPEC §4.
+- **Nothing else changes.** All 199 run configs have the same two hashes as on `main`, and four made-up runs have the same fills, equity and checks. A test guards the hashes of all configs.
+- **Refused by paper, shadows and a new champion;** the municipal New Year sleeve stays as it was. A long run is never what a champion is judged by (`live/champion.py`). A test reads every config that paper uses.
+- **A long run can't prove anything yet.** Main tests, walk-forward runs and the holdout refuse it, so its result is an exploration.
+- **It often won't finish on many stocks:** it stops if a holding has a spin-off or rights issue, because the new shares aren't in our data. Over ten years and hundreds of companies that is likely. Funds and short lists are the practical use until point 5 is built.
+- **No strategy uses it.** The stock strategies limit their own holds to six sessions or fewer, so a longer rule needs a new strategy.
+- **Known weak spots that don't stop a run:**
+  - Idle cash earns no interest, while SPY is always fully invested and its dividends are reinvested. A rule that waits in cash for long looks worse than it is, and the first months, while the book fills, count too.
+  - The trade list (win rate, average gain) leaves out dividends and what is still open; the account has both.
+  - A holding that stops trading for more than ten sessions and then goes on is only named in the notes. That may be a halt, or another company under the same ticker.
+  - In a share exchange where the ticker goes on, the exchange isn't booked and nothing warns, because the merger data don't say which company was bought. 214 of 417 stock mergers concern a ticker still on our lists 40 days later; most are probably buyers, for whom nothing is missing.
+  - A split or dividend that the vendor doesn't list isn't noticed by the run. Taxes aren't counted.
+  - The dashboard's leaderboard doesn't mark long runs; `wf compare` does.
+- **Found on the way:** in normal runs a 3:2 split also left half a share that was never sold. Fixed in a change of its own, see the next section.
+- **Tested** with made-up data and temporary registries only. No backtest on real data.
+- **After the merge:** run `uv run wf agent settings` and renew the agent's image, because `configs/long_holds.yaml` is a new protected path.
+
+## Fractions of a share after a split are paid out (2026-12-24): merged, not deployed
+
+- **The error:** in whole-share accounts a split could leave a fraction of a share. It was never sold, and the stock couldn't be bought again in that run or test window.
+- **Now** the engine pays the fraction in cash on the split's day, at the last price and without costs; a short pays it. It pays once, after all of the day's splits and dividends, and takes the day's dividends off that price, or they would be paid twice. This holds for long holds too. Accounts with fractional shares are unchanged.
+- **Past results:** 12 of 271 stored runs with fills have the error, 14 cases with 4 stocks. The champion's current reference (about 0.59) doesn't rest on them. Some quoted study results do: short-term momentum in mid caps (Sharpe 0.05), the reversal in mid caps, the reversal beside its sector, the staggered reversal at 2x, and the old phase averages at 2x. In 8 of the 14 the last sale was an ordinary one, in 6 the one at the holding limit. The five journal entries have a note. The effect on returns was not measured, and the runs aren't repeated. The champion's new demotion reference (run `20261224-232633-8982885f`, 2026-12-24) was also made with the old engine and doesn't have the error.
+- **Runs without such a split are identical:** 60 made-up runs with the old and the new engine. All 45 without a fraction to pay (no split, a 2:1 split, or fractional shares) have the same fills and equity; the 15 others differ, and no fraction is left.
+- **`wf reproduce` of the 12 runs** will say "DIFFERENT from the recorded run" and show the two commits, but not why. *Proposed, not built:* if a result differs, print the commits that touched `walkforward/engine` since the recorded one, and say so if the new fills contain `cash_in_lieu` and the stored ones don't.
+- **Shadows and evening replays use this engine.** None of their stored fills up to 2026-12-23 has a split during a hold or a fraction of a share, by our table of actions (latest split 2026-12-15), so nothing should change on the day it is deployed. **Before the deployment,** the replays must be run with the old and the new code and compared.
+- **After that,** a split that leaves a fraction adds a small sale to the replay that paper doesn't have. The evening comparison counts it as an unmatched simulated fill, or adds it to a sale of the same stock on the same day. In reports the fraction is one more line in the trade list and one more forced exit. It doesn't count towards the trades a shadow needs before it is judged (`live/champion.py`).
 
 ## The SPAC study, amended before its run (2026-12-24)
 

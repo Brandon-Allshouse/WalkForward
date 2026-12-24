@@ -151,6 +151,21 @@ def test_leaderboard_and_csv(tmp_path: Path) -> None:
     assert len(pd.read_csv(path)) == 6
 
 
+def test_runs_show_the_holding_limit(tmp_path: Path) -> None:
+    reg = Registry(tmp_path / "r.db")
+    configs: list[dict[str, object]] = [
+        {"run": {}, "portfolio": {"max_holding_days": 5}},
+        {"run": {"long_hold": {"max_holding_days": 60}}, "portfolio": {"max_holding_days": 5}},
+        {"model": "ridge"},
+        {"run": "a study script"},
+    ]
+    for i, config in enumerate(configs):
+        reg.record_run(run(f"20261215-000000-run0000{i}", name=str(i), config=config))
+    assert dict(zip(reg.runs()["name"], reg.runs()["max_hold"], strict=True)) == {
+        "0": 5, "1": 60, "2": 0, "3": 0,
+    }  # fmt: skip
+
+
 def test_champion_from_promotions(tmp_path: Path) -> None:
     reg = Registry(tmp_path / "r.db")
     assert reg.champion() is None

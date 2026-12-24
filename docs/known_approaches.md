@@ -215,7 +215,7 @@ The last three columns show what $10,000 typically becomes, and what one decade 
 **The test:**
 - **First comparison, against SPY:** the daily gain of the whole account, with idle money in SPY, so overlapping holds aren't counted twice. Counting each trade as a separate result is wrong: useless rules then passed in up to 28% of samples instead of 0.5%.
 - **Second comparison, required too:** the same test against similar shares. A whole kind of share can do well for years by luck.
-- **Today neither can be run:** main tests refuse long holds, and the second comparison isn't built. Until then every long run is an exploration, never a pass.
+- **Today neither can be run as a proof:** the engine can hold for up to 126 sessions since 2026-12-24, but main tests, walk-forward runs and the holdout refuse such runs ([SPEC](SPEC.md) §4), and the second comparison isn't built. Until then every long run is an exploration, never a pass.
 
 **What a rule must earn above its yardstick to have an even chance** (always invested, evenly spread entries). *Noise* = yearly swing of the difference; only published figures are measured. The test is set at 10 points of our yearly error budget: not a gain, but its strictness. A useless rule may pass in 0.5% of cases.
 

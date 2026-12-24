@@ -227,7 +227,7 @@ Six more notes followed: rules held for months, rules for the calm core on long 
 
 ### Holding for three weeks to twelve months
 
-Since 2026-12-24 the owner allows research on longer holds, *in addition* to all the shorter ones. Paper and live trading keep their limit of five sessions ([progress](progress.md), "Longer holds: what is allowed and what is missing").
+Since 2026-12-24 the owner allows research on longer holds, *in addition* to all the shorter ones: up to 126 sessions, as an exploration only (built, not deployed). Paper and live trading keep their limit of five sessions ([progress](progress.md), "Longer holds: what is allowed and what is missing").
 
 **None deserves a test; the best have about 1 to 2%** (the bar was 5%). Longer holds do remove most of the cost. They uncover a bigger problem:
 
