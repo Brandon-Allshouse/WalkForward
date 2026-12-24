@@ -9,7 +9,9 @@ same strategy at different phases (their stored daily equity, read-only) and rep
 - the mean, min, max and spread (max - min) of Sharpe, CAGR and max drawdown across the runs;
 - the **phase-averaged book**: on each session the mean of the runs' daily returns, i.e. an equal-weight
   book of the phases rebalanced to equal weights daily. Its statistics are the phase-free reference;
-- the benchmark (buy and hold SPY, stored with every run) on the same sessions.
+- the benchmark (buy and hold SPY, stored with every run) on the same sessions;
+- with an even number of runs, the book of the first half of them minus that of the second half (paired by
+  session, Newey-West t): give a variant's phases first, then its control's.
 
 Conventions match `research/metrics.py`: daily returns with the first session measured against the run's
 starting equity, Sharpe annualized with 252 sessions and a zero risk-free rate, CAGR from the compounded
@@ -27,7 +29,7 @@ import json
 import math
 import sys
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -39,6 +41,7 @@ DEFAULT_RUNS_DIR = Path("experiments/runs")
 EQUITY_FILE = "daily_equity.parquet"
 CONFIG_FILE = "resolved_config.json"
 SUMMARY_FIELDS = ("sharpe", "cagr", "max_drawdown")
+NW_LAGS = 5  # sessions of dependence allowed for: the longest hold of the daily strategies
 
 
 @dataclass(frozen=True)
@@ -70,6 +73,7 @@ class PhaseResult:
     benchmark: SeriesStats
     book_returns: pd.Series  # the phase-averaged daily returns
     benchmark_returns: pd.Series
+    differences: dict[str, PairedDifference] = field(default_factory=dict)  # `group_differences`
 
 
 def series_stats(returns: pd.Series, benchmark: pd.Series, periods: int = 252) -> SeriesStats:
@@ -147,7 +151,56 @@ def phase_average(runs: Mapping[str, pd.DataFrame], periods: int = 252) -> Phase
         benchmark=series_stats(bench, bench, periods),
         book_returns=book,
         benchmark_returns=bench,
+        differences=group_differences(runs),
     )
+
+
+@dataclass(frozen=True)
+class PairedDifference:
+    """Mean daily difference of two return series on the same sessions."""
+
+    mean_bps: float
+    tstat: float  # Newey-West, `NW_LAGS` lags
+    sessions: int
+
+
+def paired_difference(a: pd.Series, b: pd.Series, lags: int = NW_LAGS) -> PairedDifference:
+    """`a` minus `b` (daily returns, same sessions): the mean in bps a day and its Newey-West t."""
+    if not a.index.equals(b.index):
+        raise ValueError("paired returns must share their sessions")
+    d = (a.astype(float) - b.astype(float)).to_numpy()
+    n = len(d)
+    if n < 2:
+        return PairedDifference(math.nan, math.nan, n)
+    e = d - d.mean()
+    total = float(e @ e) + 2 * sum(
+        (1 - k / (lags + 1)) * float(e[k:] @ e[:-k]) for k in range(1, min(lags, n - 1) + 1)
+    )
+    error = math.sqrt(max(total, 0.0) / (n * (n - 1)))
+    t = float(d.mean()) / error if error > 0 else math.nan
+    return PairedDifference(float(d.mean()) * 1e4, t, n)
+
+
+def group_differences(runs: Mapping[str, pd.DataFrame]) -> dict[str, PairedDifference]:
+    """The equal-weight book of the first half of `runs` minus that of the second half (variant phases first,
+    then the control's): all sessions, and the earlier and later half of them. Empty for an odd number."""
+    items = [df["strategy"].astype(float) for df in runs.values()]
+    if len(items) % 2:
+        return {}
+    half = len(items) // 2
+    a, b = (pd.concat(part, axis=1).mean(axis=1) for part in (items[:half], items[half:]))
+    mid = len(a) // 2
+    return {
+        "all sessions": paired_difference(a, b),
+        "earlier half": paired_difference(a.iloc[:mid], b.iloc[:mid]),
+        "later half": paired_difference(a.iloc[mid:], b.iloc[mid:]),
+    }
+
+
+def format_differences(differences: Mapping[str, PairedDifference]) -> str:
+    lines = ["", f"{'first half of runs - second':28}{'bps/day':>9}{'t (NW)':>9}{'sessions':>9}"]
+    lines += [f"{k:28}{d.mean_bps:>+9.2f}{d.tstat:>9.2f}{d.sessions:>9,}" for k, d in differences.items()]
+    return "\n".join(lines)
 
 
 def _row(label: str, s: SeriesStats) -> str:
@@ -167,6 +220,8 @@ def format_report(result: PhaseResult) -> str:
     for name, sp in result.spread.items():
         fmt = ">9.2f" if name == "sharpe" else ">+9.1%"
         lines.append(f"{name:28}{sp.mean:{fmt}}{sp.min:{fmt}}{sp.max:{fmt}}{sp.spread:{fmt}}")
+    if result.differences:
+        lines.append(format_differences(result.differences))
     return "\n".join(lines)
 
 
