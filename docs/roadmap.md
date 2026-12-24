@@ -8,7 +8,7 @@ Every idea runs under the same rules (SPEC §2): hypothesis and falsification ru
 costs, no holdout, every run in the registry, a journal entry even when it fails.
 
 **Not provable so far:** for 22 studies of 2026-12-22, both passes below included, the first trial was logged 3 to 107 seconds after the time stated for the written rules, and no entry was in git before its results.
-That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; all three studies under "Waiting" are (`2026-12-24-demotion-reference` before its run; `2026-12-23-model-shadows-reading` in 39be4ef, c866a58 and 41882a8, before its first counted day; `2026-12-23-spac-trust-value` in ea32bd8, before any price was fetched), and so were `2026-12-22-expiry-morning` (43114ff), `2026-12-23-ml-small-caps` (1689f20), `2026-12-23-dealer-gamma` (a94f17c), `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` (b9b195e) and `2026-12-22-last-half-hour` (70a1014, dated amendment in b9b195e), `2026-12-23-explained-losers` (f568c07) and `2026-12-23-entry-0945-measured-costs` (bc5c144, its follow-up in 047ac46).
+That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; all three studies under "Waiting" are (`2026-12-24-demotion-reference` before its run; `2026-12-23-model-shadows-reading` in 39be4ef, c866a58 and 41882a8, before its first counted day; `2026-12-23-spac-trust-value` in ea32bd8, before any price was fetched; changed by four amendments on 2026-12-24, also before any price, so its first form is void), and so were `2026-12-22-expiry-morning` (43114ff), `2026-12-23-ml-small-caps` (1689f20), `2026-12-23-dealer-gamma` (a94f17c), `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` (b9b195e) and `2026-12-22-last-half-hour` (70a1014, dated amendment in b9b195e), `2026-12-23-explained-losers` (f568c07) and `2026-12-23-entry-0945-measured-costs` (bc5c144, its follow-up in 047ac46).
 
 **Count (2026-12-23): 77 finished studies**, 70 of them ideas put to a test and 7 measurements or corrections (marked "measured" below).
 *Definition:* one file in `docs/research_journal/` is one study, however many rules it holds, and it is finished once its results are
@@ -60,11 +60,21 @@ No category is closed by this. Nearly all of these are known effects, and known 
 
 | Study | Note |
 |---|---|
-| Do SPAC shares reach their trust value before the right to redeem ends? (`2026-12-23-spac-trust-value`) | Exploration, no points (decided 2026-12-24). Runs on Saturday 2027-01-09, spare day 01-16; checklist in the entry. Chance of a lead about 10%, as a main test 2 to 4%; at most about $60 a year on $1,000. The quotes take about two hours at 50 calls a minute. Stopped if the median sale of the shares bought at a discount is more than 0.3% below the trust value |
+| Do SPAC shares reach their trust value before the right to redeem ends? (`2026-12-23-spac-trust-value`) | Exploration, no points (decided 2026-12-24). Runs on Saturday 2027-01-09, spare day 01-16; checklist in the entry. Before it, by 2027-01-07: a reading check of 100 trust values; more than 5 too high postpone the day to 01-16 or later (chance to pass about 75%, since values that may still hold tax money are no longer bought, third amendment). Chance of a lead about 15%, and a lead would be no proof: the rules were changed four times on 2026-12-24, before any price, and are frozen since; at most about $60 a year on $1,000. The quotes take about two hours at 50 calls a minute. Closed if the trades fail and the median sale is more than 0.3% below the trust value |
 | The champion's demotion reference with sales counted first (`2026-12-24-demotion-reference`) | One run after the next deployment, a measurement for the paper account, not a new test of the strategy |
 | Do the two model shadows still rank stocks? (`2026-12-23-model-shadows-reading`) | One reading on 2028-01-10 of the 252 sessions from 2026-12-24, ranking before costs only. No claim about money, no promotion |
 
 **Our own ideas** ([`own_ideas.md`](own_ideas.md); reading and arithmetic, none backtested, not in the count above): none is ready for a test. A skeptic cut the chances of all six ideas it reviewed; five are dropped. One is still alive, preferred shares that fall behind their siblings (about 5% at best). Their trading costs passed a first check, but only as a best case (very large issuers, ordinary days). Next, before any return: spreads at 200 real signals, stop above a mean of 25 bps. Holds of three weeks to twelve months have 1 to 2% at best, the calm core on long history about 2%. Twelve well-known approaches were checked too ([known approaches](known_approaches.md)): good for losing less, unlikely to beat SPY.
+
+**Fixed dates**
+
+| Day (New York time) | What |
+|---|---|
+| Sat 2027-01-02, spare day Tue 01-05 | Second step of the switch `buy_after_sells` |
+| Thu 2027-01-07 | Last day to decide whether the SPAC study runs on 01-09 |
+| Fri 2027-01-08, 16:20, to Mon 01-11, 09:50 | No deployment |
+| Sat 2027-01-09, spare day 01-16 | SPAC study: quotes and the one run, only after a passed reading check |
+| Thu 2027-01-14 | If postponed: last day to decide on 01-16 |
 
 ## Running (paper and forward data, no real money)
 
@@ -106,7 +116,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
    **What to spend points on** (a calculation of 2026-12-22, no returns looked at): no present lead deserves a main test in 2027. The filing gaps, then on hold, are closed too since 2026-12-23. With estimates shrunk for luck, none has more than a few percent chance of passing within five years.
    One fixed combination of the leads is at best twice as good and still useless in that time: an 80% chance takes 54 to 92 years. The municipal New Year trade has 19 dates and needs 30, so no verdict before 2037.
    So for new ideas: set part of the data aside *before* looking at it. For mid and small caps that is decided: half of the companies are kept for main tests (the company reserve, SPEC §9.4; in force since 2026-12-23). Always pay 10 points as long as points aren't scarce, and never spend them just to use them up.
-10. **SPACs below their trust value:** still open, not a lead yet. A study, written but not run, asks whether the price reaches the trust value before the right to redeem ends (`2026-12-23-spac-trust-value`). It runs on 2027-01-09 as an exploration, so it can't prove a winner; no past quote has been fetched. Reasons and doubts: [`ideas_backlog.md`](ideas_backlog.md), "SPACs below trust value".
+10. **SPACs below their trust value:** still open, not a lead yet. A study, written but not run, asks whether the price reaches the trust value before the right to redeem ends (`2026-12-23-spac-trust-value`). It runs on 2027-01-09 as an exploration, if a reading check passes before, so it can't prove a winner; no past quote has been fetched. Reasons and doubts: [`ideas_backlog.md`](ideas_backlog.md), "SPACs below trust value".
 
 Decided on 2026-12-23, nothing open:
 - **Shorting stays off.** Market-neutral versions (pairs, for example) need it. The reversal at volatility peaks was closed on 2026-12-23 without a run: too few cases, and it loses when volatility jumps. Alpaca asks for at least $2,000 of equity and whole shares, so it can't start with $1,000; from $2,000 it would be possible, but it stays off. Near twins (one fund bought, its twin sold short) aren't worth building it for ([our own ideas](own_ideas.md)). Shorting on bad news was rejected on 2026-12-22 (see the [backlog](ideas_backlog.md)).
