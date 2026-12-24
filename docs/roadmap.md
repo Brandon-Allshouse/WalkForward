@@ -151,7 +151,7 @@ Why it is hard, and what follows for new ideas:
 
 ## Needs a human decision
 
-- **How much SPY?** First choose the loss in dollars that is bearable, then read the share of SPY from [the table](known_approaches.md#how-much-spy-a-table-for-the-owner), by its bold column. This is advice about dividing the owner's own money; it changes no trading limit.
+- **How much SPY?** First choose the loss in dollars that is bearable, then read the share of SPY from [the table](known_approaches.md#how-much-spy-a-table-for-the-owner), by its bold column. This is a calculation to help the owner divide their own money; it changes no trading limit.
 - **Options on single stocks around earnings** (a short iron fly over the report, top 100). *Closed 2026-12-24, not run, nothing to decide* ([backlog](ideas_backlog.md), "One search per trading style"). It comes back only if a published result shows at least 8% of the straddle's price after real costs, or if past quotes are bought for another reason. The older reckoning: costs money: paid quotes (Alpha Vantage, about $50 for one month,
   daily bid and ask from 2008; not verified for delisted tickers; the free quotes on DoltHub may be used for a rough check only, never for a pass), as our notes say that Alpaca's option history has no quotes (tried on 2026-12-24: 404). Expected to fail or be marginal: published returns after
   the spread are about zero for buyers and sellers. About 3,400 events since 2016 can only detect an edge of about 3% of the straddle's price. One contract at 2%

@@ -130,7 +130,7 @@ Rules that own less of the market in bad times did make the falls smaller, for a
 | Holding stocks for 1 to 6 months | **No** (at most 20 sessions, as a side check in two studies) | Allowed for research since 2026-12-24, but the engine can't run it yet; [no candidate yet](docs/own_ideas.md#holding-for-three-weeks-to-twelve-months) |
 
 - **The seven directions:** [what we know about each](docs/known_approaches.md#the-owners-seven-directions-2026-12-24) on the owner's list (longer holds, trend, strongest asset classes, adapting, weights by volatility, combining, original strategies).
-- **How much SPY?** [A table](docs/known_approaches.md#how-much-spy-a-table-for-the-owner) shows how far each share of SPY could fall, and what $10,000 might become.
+- **How much SPY?** [A table](docs/known_approaches.md#how-much-spy-a-table-for-the-owner) shows how far $10,000 could fall with 100%, 80%, 60% and so on of it in SPY, and what it might become in ten years.
 
 | Section | What it answers |
 |---|---|
@@ -372,7 +372,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | Approach | In short |
 |---|---|
 | Volatility targeting* | Smaller falls, no proven gain. A version that acts only in storms was not run: a fixed 90% in SPY does about as well |
-| Several trend speeds together (fast and slow) | Later: our data couldn't show it even if it were true |
+| Several trend speeds together (fast and slow) | Later: our data would probably miss it even if it were true |
 | Longer holding (weeks to months) | Allowed for research since 2026-12-24; no candidate among stocks |
 | Adaptive position sizes* | By volatility yes, as a building block; by recent results no |
 | Combining strategies* | Only after each has passed alone, and none has |

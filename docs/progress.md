@@ -2238,7 +2238,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 
 ## The owner's seven directions, and how much SPY (2026-12-24)
 
-- **New sections** in [known approaches](known_approaches.md#the-owners-seven-directions-2026-12-24), linked from the README: what was tested in each of the seven directions, why no new test is planned, and a table of how far each share of SPY could fall.
+- **New sections** in [known approaches](known_approaches.md#the-owners-seven-directions-2026-12-24), linked from the README: what was tested in each of the seven directions, why no new test is planned, and a table of how far $10,000 could fall with 100%, 80%, 60% and so on of it in SPY, and what it might become in ten years.
 - **How it was made:** by reading, arithmetic and simulations on made-up numbers, then corrected by a skeptic. The figures of our own studies were checked against their entries. No backtest was run, no return was computed from real prices, nothing was registered.
 - **One set of numbers:** the typical worst fall on $10,000 is now $3,300 in SPY alone and $1,900 with 60% SPY, over ten years. The older $3,800 and $2,300 were for 20 years.
 - **For the owner to decide:** the bearable loss in dollars, then the share of SPY ([roadmap](roadmap.md#needs-a-human-decision)). No trading limit changes.
