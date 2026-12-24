@@ -2,11 +2,24 @@
 
 from __future__ import annotations
 
+import subprocess
+import sys
 from pathlib import Path
 
 import pytest
 
-from walkforward.docs_check import check, exists_exactly, main, relative_links, repo_path, trial_counts
+from walkforward.docs_check import (
+    base_outcome,
+    check,
+    exists_exactly,
+    main,
+    relative_links,
+    repo_path,
+    section,
+    study_index,
+    trial_counts,
+)
+from walkforward.monitoring import dashboard_research
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
@@ -93,12 +106,39 @@ def test_entry_missing_from_the_table(root: Path) -> None:
         DOCUMENTS["README.md"].replace(ROW, ROW + ROW.replace("first", "2026-01-02-fourth")),
     )
     (problem,) = check(root)
-    assert "does not name `fourth` (docs/research_journal/2026-01-02-fourth.md)" in problem
+    assert problem == (
+        "docs/journal.md: `fourth` has no outcome in the index table (docs/research_journal/2026-01-02-fourth.md)"
+    )
+
+
+def test_a_name_in_a_note_is_no_outcome(root: Path) -> None:
+    text = DOCUMENTS["docs/journal.md"].replace("| `first` |", "| `third` (closed by `first`) |")
+    write(root, "docs/journal.md", text)
+    assert (
+        "docs/journal.md: `first` has no outcome in the index table (docs/research_journal/first.md)"
+        in check(root)
+    )
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "several"),
+    [
+        ("| `third` (weak) |", "| `third`, `first` (weak) |", ["Failed; Lead"]),
+        ("### Every", "Measurements: `first`.\n\n### Every", ["Failed; Measured"]),
+        ("### Every", "| Funds | | | `first` | | |\n\n### Every", []),  # two types, one outcome
+    ],
+)
+def test_study_with_two_outcomes(root: Path, old: str, new: str, several: list[str]) -> None:
+    table = TABLE.replace("| |\n\n### Every", "| |\n### Every").replace(old, new)
+    write(root, "docs/journal.md", DOCUMENTS["docs/journal.md"].replace(TABLE, table))
+    problems = [p for p in check(root) if "several outcomes" in p]
+    start = "docs/journal.md: `first` has several outcomes in the index table: "
+    assert problems == [start + outcomes for outcomes in several]
 
 
 def test_missing_table(root: Path) -> None:
     write(root, "docs/journal.md", DOCUMENTS["docs/journal.md"].removeprefix(TABLE))
-    assert check(root)[0] == 'docs/journal.md: no section "### Index by type and outcome"'
+    assert check(root)[0] == 'docs/journal.md: no section "Index by type and outcome"'
 
 
 def test_study_without_a_row_in_the_overview(root: Path) -> None:
@@ -120,9 +160,7 @@ def test_a_link_outside_the_overview_is_not_a_row(root: Path) -> None:
 
 def test_missing_overview(root: Path) -> None:
     write(root, "README.md", DOCUMENTS["README.md"].removeprefix(OVERVIEW))
-    problems = check(root)
-    assert sum("no row for" in p for p in problems) == 2
-    assert sum("counts no studies" in p for p in problems) == 2
+    assert check(root) == ['README.md: no section "Everything we have tested"']  # not one line a study
 
 
 @pytest.mark.parametrize(
@@ -144,9 +182,37 @@ def test_verdict_against_the_journal(root: Path, verdicts: list[str], agrees: bo
     assert all('but "Failed" in the index of docs/journal.md' in p for p in problems)
 
 
-def test_unknown_verdict(root: Path) -> None:
-    write(root, "README.md", DOCUMENTS["README.md"].replace("Failed (twice)", "Winner"))
-    assert check(root)[0].startswith('README.md: verdict "Winner" is none of: Passed, not proven; Lead;')
+@pytest.mark.parametrize("verdict", ["Winner", ""])
+def test_unknown_verdict_names_the_row_once(root: Path, verdict: str) -> None:
+    write(root, "README.md", DOCUMENTS["README.md"].replace("Failed (twice)", verdict))
+    (problem,) = check(root)
+    assert problem.startswith(
+        f'README.md: row "One": verdict "{verdict}" is none of: Passed, not proven; Lead;'
+    )
+
+
+def test_verdict_counted_twice(root: Path) -> None:
+    line = "| Failed | 1 |\n"
+    write(root, "README.md", DOCUMENTS["README.md"].replace(line, line * 2))
+    assert check(root) == ['README.md: the table of counts has "Failed" twice']
+
+
+def test_needs_only_the_standard_library() -> None:
+    """The check also runs where the project's libraries aren't installed."""
+    code = (
+        "import sys, walkforward.docs_check; "
+        "print(*sorted({'pandas', 'yaml', 'pydantic', 'walkforward.monitoring'} & set(sys.modules)))"
+    )
+    done = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, check=True, cwd=REPO_ROOT
+    )
+    assert done.stdout.strip() == ""
+
+
+def test_the_dashboard_reads_the_journal_with_the_same_functions() -> None:
+    assert dashboard_research.study_index is study_index
+    assert dashboard_research.section is section
+    assert dashboard_research.base_outcome is base_outcome
 
 
 @pytest.mark.parametrize(("line", "said"), [("| Failed | 2 |\n", "2"), ("", "no")])
