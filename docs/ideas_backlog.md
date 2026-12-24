@@ -416,7 +416,7 @@ Four desk studies: reading and arithmetic, no return computed from our data, no 
 - "(extract)": seen only as a search result or page summary. "The usual loss": 58% less after publication.
 - No category is closed. For dropped ideas without a condition in the reports, "Reopen" was worked out from the reason when this list was written.
 
-**Our own ideas** (later the same night) have a page of their own: [`own_ideas.md`](own_ideas.md), with the best ones, all rejected ones and the reason for each. None was backtested. A skeptic cut all six chances it reviewed; one is still alive, preferred shares behind their siblings (about 5% at best, a judgement). Holds of months and the calm core on long history were searched too: 2% at best. Twelve well-known approaches: [`known_approaches.md`](known_approaches.md).
+**Our own ideas** (later the same night) have a page of their own: [`own_ideas.md`](own_ideas.md), with the best ones, all rejected ones and the reason for each. None was backtested. A skeptic cut all six chances it reviewed, and all six are dropped, the last one (preferred shares behind their siblings) for probably too few cases. Holds of months and the calm core on long history were searched too: 2% at best. Twelve well-known approaches: [`known_approaches.md`](known_approaches.md).
 
 **Open, no result yet**
 

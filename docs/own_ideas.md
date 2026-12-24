@@ -4,12 +4,12 @@
 
 ## The bottom line
 
-- **What the night found:** no idea is ready for a test, one is still alive (a preferred share behind its siblings), and a flaw turned up in the plan of our SPAC study (repaired the same day, before any price). None of the ideas is likely to beat SPY; most died on costs or on too few cases.
+- **What the night found:** no idea is ready for a test, and a flaw turned up in the plan of our SPAC study (repaired the same day, before any price). None of the ideas is likely to beat SPY; most died on costs or on too few cases.
 - **Every style was searched:** holding 5 to 7 days, trading within the day, very aggressive trades within the day, options, holding for three weeks to twelve months, the calm core (through combinations, then on long history), and gains only a small account can take.
 - **The later searches changed nothing** ([below](#later-the-same-night)): holds of months have about 1 to 2% at best, the calm core about 2%. A look at how the market reacts to company filings was stopped by its own rule before any return. A search that started from the data we hold found nothing above 1 to 2%.
 - **Read every finder's chance as two to three times too high.** Our record says so: of 70 finished ideas none became a proven strategy. (Two passed their own test, but neither is confirmed.) That suggests about 1.4% for the next idea, not 3 to 8%. The factor is a judgement.
-- **A skeptic reviewed the six ideas that looked best and cut all six.** Five of them are dropped. No idea that got a second reader kept its chance.
-- **The one still alive** passed a first check of its trading costs, but only as a best case. The finder gave it 8%. The skeptic says 2 to 3% as written, about 5% after repairs.
+- **A skeptic reviewed the six ideas that looked best and cut all six.** All of them are dropped now. No idea that got a second reader kept its chance.
+- **The last one of them, a preferred share behind its siblings, is dropped too.** Its trading costs passed two checks, but it probably has too few cases, and the gain would be about $80 a year on $10,000. Its chance fell from 8% to under 1%.
 - **The money would be small.** Even where an idea works as hoped, most bring a few dollars to a few hundred a year on $10,000. Their worth would be a first proven rule, not an income.
 - No category is closed. What is rejected here is one idea in one form.
 
@@ -31,7 +31,6 @@
 
 | Idea | The rule in one line | Who pays | Chance: finder / skeptic | A year on $1,000, if it works | A year on $10,000, if it works | Likely deepest fall | State and next check |
 |---|---|---|---|---|---|---|---|
-| **Preferred share behind its siblings** (5 sessions) | Buy the series offered 1% below what its siblings imply | Private sellers in a thin market | 8% / **2 to 3%, about 5% repaired** | about $37 | about $330 to 370 | 20 to 35% | First cost check passed as a best case. Next: spreads at 200 real signals. Stop above a mean of 25 bps |
 | **Bids below exercise value** (options) | Buy a put for less than it is worth when used at once, and use it | Holders who sell at any price | 3% / not reviewed | $0 to 50 | $0 to 600 | About 1% | Count past trades of this kind. Stop under 20 a day |
 | **The lonely fall** (within an hour, very aggressive) | Buy a liquid stock that drops 4% within an hour for no visible reason, once its quote is calm; sell after an hour | One hurried seller | 3% / not reviewed | $12 | $117 | 5%, in bad luck 11% (simulated) | Read the reasons, measure spreads. Expected to stop |
 | **The home market is closed** (2 to 7 days) | Buy a foreign share that falls in New York while its home exchange is on holiday | US holders who want out that day | 3%, 1.5% for the part still tradable / not reviewed | $43 | $425 | 10 to 15% | Count cases, then spreads. Low priority |
@@ -49,12 +48,13 @@
 | **Depositor's priority** (event) | Hold small savings at banks that may go public; depositors may buy shares first | The bank, through a low issue price | 45% to earn anything in three years / not reviewed | $30 | $180 | A few percent; 15 to 25% if the market crashes meanwhile | Not a trading strategy. A count could settle it |
 | **Paid to leave** (event) | Hold fewer shares than a limit when a company pays out small holders | The company | 45% that it isn't a loss / not reviewed | about $10, could be $0 | about $105, could be $0 | About 45% of a position | Not a study |
 
-$1,000 for the preferred shares is the finder's figure, $10,000 shows the skeptic's and the finder's rate. The shelf's dollars are our arithmetic from its 1 to 2% a year.
+The shelf's dollars are our arithmetic from its 1 to 2% a year.
 
 ### Decided: dropped after a second look
 
 | Idea | The rule in one line | Chance: finder / skeptic | A year on $1,000, if it works | A year on $10,000, if it works | Likely deepest fall | Deciding reason |
 |---|---|---|---|---|---|---|
+| **Preferred share behind its siblings** (5 sessions) | Buy the series offered 1% below what its siblings imply | 8% / **2 to 3%**; after the case count **under 1%** (finder) | about $8 | about $80, before the count $330 to 370 | 20 to 35% | Costs passed, but probably too few cases: about 318 of the 800 needed (range 121 to 816) |
 | **Forgotten dividend** (options) | Own a share, sell a call on it the day before the dividend, where professionals are absent | 6% / **1 to 2%** | $0 to 30 | $0 to 500 | 3 to 10% | In the newer version of the study the quiet contract had only 7% unused calls |
 | **Youngest sibling** (5 sessions) | Buy a new preferred share that is cheaper than its older siblings, in its first days | 4% / **about 1%** | $4 | $38; skeptic $15 to 25 | One position 20% or more, about 3% of the account | Too few cases |
 | **Insuring the insured** (options) | Sell a $10 put on a SPAC whose trust holds more than $10 | 4% / **1%** | $0 to 50 | $0 to 400 | About 1% if the rule holds (finder); nothing for years, then 5% or more in a day (skeptic). At $1,000 one bad case could cost half the money | Handing back the shares costs $100, the premium is $10 |
@@ -68,7 +68,7 @@ The dollars are again the finder's, "if it works". The skeptic expects little or
 
 ## The ideas worked out
 
-### 1. The preferred share behind its siblings (8%; skeptic 2 to 3%, about 5% repaired)
+### 1. The preferred share behind its siblings (dropped; 8%, skeptic 2 to 3%, at the end under 1%)
 
 Many banks, insurers and property companies have several nearly equal *preferred shares*: shares with a fixed payout, issued at $25. If one falls and the others don't, probably only a seller was in a hurry. Buy it, sell after five sessions.
 
@@ -81,9 +81,13 @@ Many banks, insurers and property companies have several nearly equal *preferred
 - **Repairs:** test the trades against their siblings, from ask to bid; keep every series until its last trade, not only while a later list shows it; two sources for dividend dates.
 - **Cost check, done and audited independently.** On ordinary days in 2017-2026, the median quoted round trip in preferred shares of 15 very large issuers was 16.5 bps at 15:55 (mean 37; median 22 since 2022). That passes the 25 bps line but is a best case: spreads after the falls the rule buys, and at smaller issuers, weren't measured.
 - **The line was moved during the check.** It was tightened from 40 to 25 bps at 02:59:46 on 2026-12-24, about three quarters through the collection, after two rows of results had been seen. The result passes both.
-- **Next gate, before any return is looked at:** spreads at 200 real signals. Stop if the mean is above 25 bps, overall or since 2022. The mean on ordinary days was already 37, so this is a hard gate.
+- **Second cost check, at the moments the rule buys: passed** (2026-12-24). 159 signals of 12 large issuers: mean round trip 21.2 bps, 20.7 since 2022 (line 25), median 16.0; no valid quote in 1.3%. Two things helped: the rule refuses spreads above 30 bps at the purchase, and only very large issuers were measured.
+- **Why the shares fell: passed.** 19 of 100 falls had an ordinary reason (line 30). Reasons were sorted by program, and call notices given only as a press release weren't searched.
+- **Too few cases, probably.** Reserved companies stay out, unclear ones too; that leaves half of the series-days. Scaled up, about 318 signals remain, range 121 to 816, and 800 were needed. The upper end assumes that smaller issuers give signals twice as often, which nobody has measured. Early repayment could be checked for only 39 of the 159 signals, a coming rate reset for none.
+- **Double costs are the harder condition.** With the larger number of 834 signals, a true gain of 15 bps after costs would pass in about 8% of simulated cases, 20 bps in 41%, 30 bps in 96%.
+- **Dropped on 2026-12-24, by judgement, not by its line.** 800 is just inside the range, so the rule itself asked for a full count. That could take two nights, for a chance under 1% and about $80 a year on $10,000. Before anybody takes it up again: count the days with a possible signal in all open series first (about eight minutes).
+- **A slip:** a working file held daily closing prices, also of days after the signals, although the rules said none would be stored. The finder reports that no return was computed; the file is deleted.
 - **Another doubt, from the search for yardsticks:** "cheap against its usual gap" needs a usual gap, and that can only be estimated. In a similar idea this alone cut the pass rate from 27 to 4% (simulated).
-- **Open:** whether these shares fall under the rule that reserves half of the companies for later tests.
 
 ### 2. Bids below exercise value (3%, not reviewed)
 
@@ -657,7 +661,7 @@ One line each, for the searches before "Later the same night" (that part has its
 
 | Point | One note | Another | How to treat it |
 |---|---|---|---|
-| Siblings: chance | 8% | 2 to 3%, about 5% repaired | Skeptic, once repaired |
+| Siblings: chance | 8% | 2 to 3%, about 5% repaired | Under 1% after the case count, dropped |
 | Siblings: spread that ends the idea | 40 bps (fixed before the check) | 25 bps | Decided: 25 |
 | Siblings: is there a track record? | "None given" | A newsletter shows self-chosen, unaudited results | Second is right |
 | Siblings: can a wide spread create a signal? | No | Yes, through yesterday's price | Second is right |
@@ -682,7 +686,7 @@ One line each, for the searches before "Later the same night" (that part has its
 
 - **No return of any idea.** Every gain above is an estimate or comes from somebody else's text.
 - **Most ideas had no second reader.** Only six did.
-- For the ideas themselves, real spreads were measured only for the closing funds and the preferred shares. Other figures called "measured" come from earlier studies, not from the moments these ideas would trade.
+- For the ideas themselves, real spreads were measured only for the closing funds and the preferred shares. Other figures called "measured" come from earlier studies, not from the moments these ideas would trade. Only the preferred shares were also measured at their own signals.
 - Many numbers of cases are guesses: insider events, new preferred series, exchange offers and closing funds were counted, most others weren't.
 - Alpaca's practice: late elections, and how it books rare company events. Other brokers' fees come from a comparison page.
 - Legal questions. Nothing here is legal or tax advice.
