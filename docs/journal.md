@@ -50,7 +50,7 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 | Within the day | | `relative-gaps` | `opening-gaps`, `intraday-momentum`, `big-move-close`, `tug-of-war`, `intraday-aggressive`, `nasdaq-breakout`, `breakout-follow-up`, `six-intraday-ideas`, `first-half-hour`, `lead-lag`, `insider-real-costs`, `last-half-hour` | | `stocks-in-play`, `insider-same-day`, `insider-forward`, `filing-gaps` |
 | Overnight | | | `overnight-persistence`, `bitcoin-etf-nights` | | |
 | Funds, daily or weekly | | `yesterdays-losers`, `losers-in-the-auction` | `frequent-etf-rules`, `weak-close-etfs` | | |
-| Stocks over days, events | | | `insider-purchases` (its lead was closed by `insider-real-costs`), `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | `spac-trust-value` | |
+| Stocks over days, events | | | `insider-purchases` (its lead was closed by `insider-real-costs`), `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | `spac-trust-value` | `dropped-ideas` (five at once) |
 | Calendar, flows, timing | `month-end-abroad` (not confirmed since 2016), `forced-sellers` | `seven-flow-ideas`, `flow-follow-ups`, `weekly-market-timing` (only lowers risk) | `month-end-rebalancing`, `month-end-tradable`, `calendar-effects`, `ten-odd-ideas`, `combined-effects`, `diversified-core`, `crypto-trend`, `expiry-morning` | | |
 | Options | | `options-second-batch` (hedged skew, weak, before costs) | `options`, `options-strategies`, `options-to-expiry`, `options-third-batch`, `weekend-spread-to-expiry`, `hedged-skew-longer`, `dealer-gamma` | | `options-term-structure` |
 | Combinations | | | `weak-lead-portfolio` | | |
@@ -66,6 +66,8 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
   2026-12-24, one look on 2028-01-10. Bar: t of at least 2.0 each, one value a day. No claim about money, no promotion; the daily figures on the dashboard are not evidence.
 
 **Shelved, not run** (ruled out by its costs, or closed by another study's result, before any return was looked at; neither waiting nor finished):
+- 2026-12-23 [five ideas dropped after counting](research_journal/2026-12-23-dropped-ideas.md): earnings gaps with and without a filing, several insiders buying within ten sessions, dividend increases from the ex-date, a cost column by volatility for the intraday models,
+  and the 15-minute model in the last half hour. Expected gains are below the costs or too small to be seen; no trials, no new return looked at.
 - 2026-12-22 [overnight gaps with and without a filing](research_journal/2026-12-22-filing-gaps.md): closed on its costs, no return computed, no trials. Rule A (gap-ups with a non-earnings 8-K, bought at 09:35) costs 29.9 bps a round trip, measured on all 2,832 events; above 15 meant stop.
   Large companies alone cost 13.3, but picking them now is choosing after the fact and needs a new entry with its own sample.
 - 2026-12-23 [insider purchases on later days](research_journal/2026-12-23-insider-forward.md): closed unread by its own first condition, because `insider-real-costs` said stop. There is no look in January 2029.
