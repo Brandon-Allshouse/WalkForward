@@ -63,7 +63,8 @@ from walkforward.live.driver import (
     strategy_version,
     to_intent,
 )
-from walkforward.live.fractions import check_order_type, in_fractions, refusal, under_minimum
+from walkforward.live.fits import check_fit
+from walkforward.live.fractions import refusal, under_minimum
 from walkforward.live.inputs import SleeveData, Window
 from walkforward.live.oms import (
     EPS,
@@ -273,14 +274,10 @@ class SleeveRunner:
             on_cancel_failed=self._cancel_failed,
         )  # fmt: skip
         self.risk = RiskManager(cfg.risk)
-        self.pcfg = run.sleeve_portfolio(system.portfolio, cfg)  # refuses research-only holds
-        if in_fractions(run, self.pcfg):
-            check_order_type(cfg.name, cfg.order_type)
+        self.pcfg = check_fit(cfg, run, system)
         if cfg.holding_exception is not None and broker.name not in PAPER_BROKERS:
             raise ValueError(f"{cfg.name}: a holding_exception is for paper only, not for {broker.name}")
         self.intraday = run.timeframe.is_intraday
-        if cfg.buy_after_sells is not None and self.intraday:
-            raise ValueError(f"{cfg.name}: buy_after_sells is for daily sleeves only")
         self.ready = False
         self._last_reconcile: datetime | None = None
         self.unclear: list[StoredOrder] = []  # after `flatten`: sent, but the broker doesn't know them

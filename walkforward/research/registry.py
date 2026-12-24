@@ -941,6 +941,11 @@ class Registry:
         rows = self._rows("SELECT * FROM challenger_clocks WHERE name = ? ORDER BY id DESC LIMIT 1", (name,))
         return _clock(rows[0]) if rows else None
 
+    def clock_restarts(self, name: str) -> int:
+        """How often the challenger's clock has started anew: each time gives it a fresh year."""
+        rows = self._rows("SELECT COUNT(*) FROM challenger_clocks WHERE name = ?", (name,))
+        return max(int(rows[0][0]) - 1, 0)
+
     def judged(self, key: str) -> Clock | None:
         """The one look of the strategy config in `key` (its first part), under any name, feed or start."""
         rows = self._rows("SELECT * FROM challenger_clocks WHERE judged_at != '' ORDER BY id", ())

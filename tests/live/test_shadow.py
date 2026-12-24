@@ -113,6 +113,30 @@ def test_replay_of_a_sleeve_that_buys_after_its_sells_counts_them_first(ctx, mon
     ]  # fmt: skip
 
 
+def test_a_challengers_replay_buys_like_the_champions_sleeve(ctx, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    used = []
+
+    def recorded(resolved, inputs):  # type: ignore[no-untyped-def]
+        used.append((resolved.portfolio.gross_counts_pending, resolved.portfolio.net_pending_sells))
+        return used
+
+    monkeypatch.setattr(shadow, "run_backtest", recorded)
+    monkeypatch.setattr(shadow, "load_inputs", lambda ctx, resolved: None)
+    monkeypatch.setattr(shadow, "one_venue", lambda run, feed: False)
+    base = {"name": "x", "strategy_config": "x.yaml", "feed": "sip", "start": "2016-06-01"}
+    base["order_type"] = "marketable_limit"
+    rules: list[dict[str, object]] = [{}, {"buy_after_sells": {}}, {"risk": {"net_pending_sells": True}}]
+    refuses, waits, nets = (SleeveConfig.model_validate({**base, **rule}) for rule in rules)
+    span = (Feed.SIP, date(2016, 6, 1), date(2016, 6, 30))
+    plain = buy_hold_run()
+    own = buy_hold_run(portfolio={"net_pending_sells": True})  # the paper account doesn't know this option
+    minutes = plain.model_copy(update={"timeframe": Timeframe.MIN1})  # nothing waits in an intraday sleeve
+    replay(ctx, ctx.config, own, *span)
+    for run, champion in ((plain, refuses), (own, refuses), (plain, waits), (plain, nets), (minutes, waits)):
+        replay(ctx, ctx.config, run, *span, buys_like=champion)
+    assert used == [(False, True), (True, False), (True, False), (False, True), (False, True), (True, False)]
+
+
 def test_replay_and_summary(ctx, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
     result = replay(
         ctx, ctx.config, buy_hold_run(), Feed.SIP, date(2016, 6, 1), date(2016, 6, 30), starting_cash=50_000

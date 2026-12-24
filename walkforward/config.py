@@ -565,6 +565,21 @@ class SleeveConfig(StrictModel):
     # (`PortfolioConfig.net_pending_sells`). No risk limit changes.
     buy_after_sells: BuyAfterSells | None = None
 
+    @property
+    def purchase_rule(self) -> str:
+        """How its account treats purchases that need the room of shares being sold."""
+        if self.buy_after_sells is not None:
+            return "buy_after_sells"
+        return "net_pending_sells" if self.risk.net_pending_sells else "sales_still_count"
+
+    def purchase_options(self, timeframe: Timeframe) -> dict[str, bool]:
+        """`purchase_rule` as `PortfolioConfig` options for a replay. An account that counts shares being
+        sold gets `gross_counts_pending`. So does a strategy on minute bars under `buy_after_sells`, which
+        only daily sleeves can use."""
+        rule = self.purchase_rule
+        net = rule == "net_pending_sells" or (rule == "buy_after_sells" and not timeframe.is_intraday)
+        return {"net_pending_sells": net, "gross_counts_pending": not net}
+
     @model_serializer(mode="wrap")
     def _drop_unset_options(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
         """Leave the two options out when unset, so configs without them keep their hashes."""
@@ -679,6 +694,21 @@ class PromotionConfig(StrictModel):
     bootstrap_samples: int = Field(default=2000, ge=100)
     block_days: int = Field(default=5, ge=1)
     seed: int = 7
+    # Opt-in: the strategy shadows' replays check purchases by the rule of the champion's paper sleeve
+    # (`SleeveConfig.purchase_rule`). The rule is then part of a challenger's clock: a change restarts it.
+    same_purchase_rule: bool = False
+    # Opt-in: strategy config name -> run ID of the backtest its demotion is judged against; else the newest
+    # human backtest of that name
+    demotion_runs: dict[str, str] = Field(default_factory=dict)
+
+    @model_serializer(mode="wrap")
+    def _drop_options_that_are_off(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Leave the two options out when off, so configs from before them keep their hashes."""
+        data: dict[str, Any] = handler(self)
+        for option in ("same_purchase_rule", "demotion_runs"):
+            if not data.get(option):
+                data.pop(option, None)
+        return data
 
 
 class PaperConfig(StrictModel):
@@ -762,6 +792,8 @@ class PaperConfig(StrictModel):
         champion = self.promotion.champion_sleeve
         if any(s.holding_exception is not None and s.name == champion for s in self.sleeves):
             raise ValueError(f"{champion}: the champion sleeve can't have a holding_exception")
+        if self.promotion.same_purchase_rule and champion not in [s.name for s in self.sleeves]:
+            raise ValueError(f"same_purchase_rule needs the champion's sleeve: {champion} isn't configured")
         return self
 
 

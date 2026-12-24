@@ -14,7 +14,7 @@ from typer.testing import CliRunner
 
 from tests.data.mock_api import MockApi, make_context
 from tests.live.conftest import Clock, utc
-from tests.live.test_scheduler import KEYS, system_with
+from tests.live.test_scheduler import KEYS, system_with, write_config
 from walkforward.cli import app
 from walkforward.config import CostTableError
 from walkforward.engine.orders import Side
@@ -23,6 +23,7 @@ from walkforward.live.brokers.base import BrokerUnavailableError, LiveOrderKind,
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
 from walkforward.live.inputs import CacheData
 from walkforward.live.oms import OrderIntent
+from walkforward.live.promotion import ChampionState
 from walkforward.live.runner import LOSS_KEY
 from walkforward.live.scheduler import PaperService
 from walkforward.monitoring.alerts import Alerter, FileSink
@@ -81,6 +82,58 @@ def test_check(env) -> None:  # type: ignore[no-untyped-def]
     result = runner.invoke(app, ["paper", "check"])
     assert result.exit_code == 0, result.output
     assert "bh: equity 100,000.00, cash 100,000.00, 0 positions, 0 open orders, market open" in result.output
+
+
+def _unfit(env, monkeypatch, tmp_path: Path) -> Path:  # type: ignore[no-untyped-def]
+    """The saved champion's config is missing; returns the cash config."""
+    system, *_ = env
+    cash = write_config(tmp_path, "cash_cfg", "cash")
+    changes = {"champion_sleeve": "bh", "state_file": tmp_path / "champion.yaml", "cash_config": cash}
+    promotion = system.paper.promotion.model_copy(update=changes)
+    paper = system.paper.model_copy(update={"promotion": promotion})
+    monkeypatch.setattr(cli, "_system", lambda: system.model_copy(update={"paper": paper}))
+    ChampionState("gone", Path("gone.yaml"), date(2016, 6, 1)).save(promotion.state_file)
+    return cash
+
+
+def test_an_unfit_champions_sleeve_can_be_flattened(env, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    _unfit(env, monkeypatch, tmp_path)
+    svc = cli._service(cli._system(), KEYS)
+    svc.startup()
+    svc.close()
+    assert "bh: HALTED (the saved champion can't run" in runner.invoke(app, ["paper", "status"]).output
+    broker = env[2]
+    broker.quantities["SPY"], broker.prices["SPY"] = 5, 200.0
+    result = runner.invoke(app, ["paper", "flatten", "bh"])
+    assert "bh: 1 closing orders sent" in result.output
+
+
+def test_a_sleeve_that_is_not_started_points_to_the_broker(env, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    _unfit(env, monkeypatch, tmp_path).unlink()
+    says = "bh: NOT started, the saved champion can't run in it, nor can cash"
+    for command in (["check"], ["status"], ["halt"], ["halt", "--sleeve", "bh"], ["flatten", "bh"]):
+        result = runner.invoke(app, ["paper", *command])
+        assert result.exit_code == (1 if command[0] == "flatten" else 0), result.output
+        assert says in result.output
+        assert "use Alpaca's website" in result.output
+    assert "running" not in runner.invoke(app, ["paper", "status"]).output
+
+
+@pytest.mark.parametrize("command", [["status"], ["halt"]])
+def test_a_damaged_champion_file_stops_neither_status_nor_halt(  # type: ignore[no-untyped-def]
+    env, monkeypatch, tmp_path: Path, command: list[str]
+) -> None:
+    _unfit(env, monkeypatch, tmp_path)
+    svc = cli._service(env[0], KEYS)  # an order book for `status`
+    svc.close()
+    (tmp_path / "champion.yaml").write_text("name: [damaged", encoding="utf-8")
+    result = runner.invoke(app, ["paper", *command])
+    assert result.exit_code == 0, result.output
+    assert "champion.yaml can't be read (ParserError)" in result.output
+    if command == ["halt"]:
+        assert (env[0].paper.state_dir / "STOP").exists()
+    else:
+        assert "bh: running; 0 open orders; flat" in result.output
 
 
 def test_check_reports_broker_errors(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
