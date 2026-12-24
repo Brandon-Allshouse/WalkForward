@@ -80,6 +80,22 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - Cap or drop the extreme tail of predictions (predicted gross > 12 bps, or < -8 bps): those rows
   reverse (15-minute model: realized -8 / +12 bps). Must be chosen inside the training windows.
 
+## Cost map: what we charge against real quotes (2026-12-24)
+A measurement without returns, on the stored quote samples up to the research cutoff; rules written down before any spread was compared. An auditor recomputed the figures. The script's hash was taken after the run, not before. It is not a finished study and has no journal entry.
+
+| Half-spread a side, average | Real | Charged by the daily table |
+|---|---|---|
+| Top 100 at 09:31 | 8.7 bps | 27 bps |
+| Top 100 at 15:57 | 1.6 bps | 6 bps |
+
+- **The daily table is a deliberate reserve,** not a mistake: it takes the 75th percentile and rounds up. Most of this was known from `2026-12-21-small-cap-costs` and `2026-12-22-opening-auction-cost`.
+- **The flat 4 bps are too low for smaller stocks** (the real average at midday was 8.5 bps a side at $10M a day and more, on about 160 stock-days, and far more below that) and too high for core funds (about 0.6, but only six days). No config on mid or small stocks uses them.
+- **New:** in the top 100 volatility matters. Calm stocks cost about a third of what the intraday table charges, volatile ones all of it. In smaller stocks this failed its check.
+- **Missing:** market impact. Quotes only show what a tiny order pays, and nothing about auction fills.
+- **No verdict changes.** Ten finished studies charged clearly too much at their main fills. The closest, the overlay before Fed statements (`2026-12-21-calendar-effects`), would nominally reach t 2.04 against 2. That is the best of three, and 1.88 at 1 bp a side, so it stays closed.
+- **Not a reason to rerun anything:** no finished study is run again at lower costs, and no config may charge less than the tables or defaults because of this map. New studies use the costs in force.
+- **Proposed, not built** (protected code, needs its own review): a multiplier for the open per dollar-volume tier and a column for the close in the daily table, a volatility column for the top 100 that at first may only raise costs, a row of their own for core funds after a larger sample, and no flat 4 bps for single stocks outside the top 100 or near the open.
+
 ## Labels and models
 - Meta-labeling: a classifier that decides whether to take the primary model's trade.
 - ~~Hurst trade-state filter ("Petri Dish", external unreviewed write-up)~~: tested 2026-12-18 as a post-hoc
@@ -400,13 +416,13 @@ Four desk studies: reading and arithmetic, no return computed from our data, no 
 - "(extract)": seen only as a search result or page summary. "The usual loss": 58% less after publication.
 - No category is closed. For dropped ideas without a condition in the reports, "Reopen" was worked out from the reason when this list was written.
 
-**Our own ideas** (later the same night) have a page of their own: [`own_ideas.md`](own_ideas.md), with the best ones, all rejected ones and the reason for each. None was backtested. A skeptic cut all six chances it reviewed; one is still alive, preferred shares behind their siblings (about 5% at best, a judgement).
+**Our own ideas** (later the same night) have a page of their own: [`own_ideas.md`](own_ideas.md), with the best ones, all rejected ones and the reason for each. None was backtested. A skeptic cut all six chances it reviewed; one is still alive, preferred shares behind their siblings (about 5% at best, a judgement). Holds of months and the calm core on long history were searched too: 2% at best. Twelve well-known approaches: [`known_approaches.md`](known_approaches.md).
 
 **Open, no result yet**
 
 | Idea | Style | Chance | State |
 |---|---|---|---|
-| **Own less only in a storm:** once a month, if the market's volatility is in the top fifth of all earlier months, cut the holding to long-run / current volatility, the rest in bills; no borrowing | calm core | 30% as a rule that lowers losses, under 2% as a winner | Published for ten countries, 1982-2019: largest fall 6.6 points smaller on average ([paper](https://static1.squarespace.com/static/531afe04e4b0b17f973f5962/t/5f55fc89f7214e5c42a46baf/1599470734276/Bongaerts%2C+Kang+%26+van+Dijk+-+Conditional+volatility+targeting+2020+FAJ.pdf), read in part; it also borrows in calm months). Draft written, not registered. **Not on the stored Yahoo files** (decision of 2026-12-23 on their terms); waits for the French library's permission. Would hold for months, so it needs an exception to the five-session limit |
+| **Own less only in a storm:** once a month, if the market's volatility is in the top fifth of all earlier months, cut the holding to long-run / current volatility, the rest in bills; no borrowing | calm core | 30% as a rule that lowers losses, under 2% as a winner | Published for ten countries, 1982-2019: largest fall 6.6 points smaller on average ([paper](https://static1.squarespace.com/static/531afe04e4b0b17f973f5962/t/5f55fc89f7214e5c42a46baf/1599470734276/Bongaerts%2C+Kang+%26+van+Dijk+-+Conditional+volatility+targeting+2020+FAJ.pdf), read in part; it also borrows in calm months). Draft written, not registered. **Not on the stored Yahoo files** (decision of 2026-12-23 on their terms); waits for the French library's permission. Would hold for months, so it needs an exception to the five-session limit. **Later on 2026-12-24:** **not run.** Chance of smaller falls 15 to 20%, by the skeptic about 12%; its worst fall was only 0 to 3 points smaller than that of a fixed 90% SPY (simulated), which needs no proof. What would reopen it: [`known_approaches.md`](known_approaches.md), draft A |
 
 **Ranked, but closed or not testable**
 

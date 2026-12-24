@@ -1,0 +1,145 @@
+# Twelve known approaches: what they are worth for us (2026-12-24)
+
+The twelve approaches on the owner's list, checked by reading, arithmetic and simulations on made-up numbers. **No backtest was run for this page, no return was computed from our data, and nothing was registered.** Results marked with a study's name are older and stand in the [journal](journal.md). Ideas of our own are on [another page](own_ideas.md).
+
+## The short answer
+
+- **The list is good, but mostly for losing less, not for earning more.** Nearly every approach has serious research behind it.
+- **None is likely to be shown better than SPY.** The best has about 1% on its own. Combining strategies has 3%, but only if a new strategy passes first.
+- **The simple mix is the yardstick.** Part SPY and part Treasury bills lowers gain and risk together, for free. Each approach has to beat that, and most don't.
+- **About half was already tested here** in some form. None beat SPY. Volatility targeting and trend did make the worst falls clearly smaller.
+- **New to us:** cutting the holding *only* in storms, a fast and a slow trend signal together on the market itself, and holding for months.
+- **The honest tool for smaller falls is the share of SPY.** Nothing here replaces SPY with as much in bills as lets the owner sleep. On $10,000 a typical worst fall is about $3,800 in SPY alone and $2,300 with 60% SPY and 40% bills, for about two points a year less (simulated).
+
+## How to read it
+
+- **Better** = chance to be shown better than SPY after costs. **Smaller falls** = chance to be shown to have a smaller worst fall than SPY with bills, at about the same gain. Both are judgements.
+- **Sharpe** = gain above bills divided by its yearly swing. SPY with bills has SPY's Sharpe, so a higher one means "better than the simple mix".
+- **t** = how clearly a result differs from luck; we ask for 2.5 or more. **bp** = 0.01%.
+- *(read)* = the relevant tables were read, no paper in full; *(extract)* = abstract, summary or search result only. Some sources have no link, because the address names a company.
+
+## The twelve in order
+
+| Rank | Approach | Verdict | Better | Smaller falls |
+|---|---|---|---|---|
+| 1 | **Volatility targeting,** only in storms | Not run: its worst fall was only 0 to 3 points smaller than that of a fixed 90% SPY (simulated) (draft A below) | under 1% | 15 to 20%; skeptic about 12% |
+| 2 | **Several trend speeds together** | Later: our data couldn't show it even if true. Draft B | 1% | 10% |
+| 3 | **Longer holding** | Allowed for research since 2026-12-24. No candidate among stocks | 1% | - |
+| 4 | **Adaptive position sizes** | Building block: by volatility yes, by recent results no | - | - |
+| 5 | **Combining strategies** | Building block, after each has passed alone | 3%, only through a new rule that passes | - |
+| 6 | **Averaging several models** | Building block; claim nothing | under 1% | - |
+| 7 | **An asset's own trend** (time-series momentum) | Answered for the US market; the rest belongs to rank 2 | under 1% | in rank 2 |
+| 8 | **Risk parity** | Answered | under 1% | 5% |
+| 9 | **Drawdown management** | Answered as a way to earn for the reversal, otherwise by simulation; kept as an emergency brake | under 1% | 3% |
+| 10 | **Minimum variance** | No, by reading and judgement; never tested here: much effort for what bills do | under 1% | 5% |
+| 11 | **Quality and low volatility** | No, closed on 2026-12-23 | under 1% | 5% |
+| 12 | **Sector rotation** | No, by reading; monthly rotation never tested here | 1% | 2% |
+
+A verdict closes one form of an idea, never the whole approach.
+
+## One by one
+
+### 1. Volatility targeting
+Hold less of the market when it swings more.
+- **Tested here:** scaling the market at all times: Sharpe 0.54 against 0.45 since 1927 (t 1.96), but 0.65 against 0.72 since 2017; worst fall -49% against -74% for the same average holding (`2026-12-22-weekly-market-timing`). On our reversal strategy 0.61 against 0.67 (`2026-12-19-vol-scaled-reversal`).
+- **For:** cutting only in storms made the worst fall 6.6 points smaller on average in ten countries, 1982 to 2019, after costs ([paper](https://static1.squarespace.com/static/531afe04e4b0b17f973f5962/t/5f55fc89f7214e5c42a46baf/1599470734276/Bongaerts%2C+Kang+%26+van+Dijk+-+Conditional+volatility+targeting+2020+FAJ.pdf), read).
+- **Against:** that version also borrows in calm months. Scaling at all times helped in 53 of 103 cases, a coin toss ([paper](https://www.lehigh.edu/~xuy219/research/COWY.pdf), read).
+
+### 2. Several trend speeds together
+Half the money follows the last 12 months, the other half the last month.
+- **Tested here:** never on the market itself.
+- **For:** our conversion of [published tables](https://benny.aeaweb.org/conference/2021/preliminary/paper/492Ds6fk) (read) to buying only, before costs: Sharpe 0.59 against the market's 0.42 in 1927 to 2018.
+- **Against:** in 2004 to 2018 the fast signal added nothing to the slow one, and the lead over the market has a t of about 1.0 there.
+
+### 3. Longer holding
+- **It cuts costs a lot:** at 10 bps a round trip, 5.0% a year with weekly trades, 1.2% with monthly ones, 0.1% with yearly ones.
+- **It doesn't make the proof easier.** A book of 30 large stocks strays about 6% a year from SPY however long each is held. So about 6% a year must be earned on top to be seen in ten years, 4% in 25 (estimate).
+- **No gain in our finished studies was clearly still growing when we sold,** where an entry shows several holding times.
+- **Tax:** the lower rate needs more than one year. One or three months bring nothing.
+- Our own ideas for months: [here](own_ideas.md#holding-for-three-weeks-to-twelve-months).
+
+### 4. Adaptive position sizes
+- **By volatility: use it.** It lowers the noise of stock books by 10 to 30%, so tests need fewer years. It adds no gain.
+- **By confidence in the signal:** not until a model passes (`2026-12-17-cost-edge`).
+- **By recent results: no.** Breakout trades after a winner did worse, -9.3 against -6.7 bps (`2026-12-18-regime-filters`).
+
+### 5. Combining strategies
+- **Tested here:** four leads in one portfolio: Sharpe 0.16 against SPY's 0.76 (`2026-12-21-weak-lead-portfolio`). One account switching between calendar effects failed too (`2026-12-22-combined-effects`).
+- **For:** ten *real* unrelated strategies with small gains would be excellent together. **Against:** we have none, and useless ones don't become good by mixing.
+- **Our rule: prove singly, combine afterwards.**
+
+### 6. Averaging several models
+- **Tested here:** ridge and LightGBM side by side. In mid and small companies 5.6% and 4.2% a year against SPY's 15.2% (`2026-12-23-ml-small-caps`); no signal in large stocks (`2026-12-17-lgbm-daily`). Averaging their finished predictions was never tested.
+- **For:** averaging forecasts [beats picking one](https://ideas.repec.org/a/oup/rfinst/v23y2010i2p821-862.html) (extract). **Against:** it can't create a signal that no member has.
+- **Use:** if a model is built again, average both instead of choosing. That saves a choice, and each choice counts as a trial.
+
+### 7. An asset's own trend
+- **Tested here:** the market above its 200-day average, otherwise bills: Sharpe 0.58 against 0.45 since 1927 (t 1.52); worst fall -37% against -72% for the same average holding (`2026-12-22-weekly-market-timing`). Bitcoin over four weeks: t 2.17, needed 2.39 (`2026-12-22-crypto-trend`).
+- **For:** gains on average in 67 markets since 1880 ([paper](https://fairmodel.econ.yale.edu/ec439/hurst.pdf), read in part; the authors sell such funds). That needs futures and short sales. **Against:** [little sign](https://econpapers.repec.org/RePEc:eee:jfinec:v:135:y:2020:i:3:p:774-794) that one asset's past predicts it (extract).
+- **Expected:** 0.5 to 2 points a year less than SPY, about half its worst fall in slow slumps.
+
+### 8. Risk parity
+Give each asset class the same share of the risk, not of the money.
+- **Tested here:** Sharpe 0.67 against 0.55 since 2005 (t 0.80), but 0.63 against 0.75 since 2016. Without gold's rise 0.46 (`2026-12-22-diversified-core`).
+- **Against:** real funds [fell more than a plain 60/40 mix in 2022](https://caia.org/node/7312) (extract), and reaching SPY's gain needs borrowing.
+
+### 9. Drawdown management
+Hold less after losses.
+- **Tested here:** only on our reversal strategy: no new purchases while SPY is 10 or 20% below its high, Sharpe 0.56 and 0.52 against 0.67 without the rule (`2026-12-18-regime-filters`). Never tested on the market itself or on an account's own losses; there the "no" rests on simulation and one extract.
+- **Against:** without trends it always lowers the expected gain ([study](https://dspace.mit.edu/handle/1721.1/114876), extract). In our simulated markets it passed in 0 to 9% of cases, even with long slumps.
+- **Kept** as protection against faults and broken strategies (loss limits in [SPEC](SPEC.md)), not as a source of profit.
+
+### 10. Minimum variance
+Choose the mix of stocks that swings least.
+- **Tested here:** never. **For:** about [three quarters of the market's risk](https://scilit.com/publications/7f394c2d80bc941117252261721349f0) with higher average gains since 1968 (extract).
+- **Against:** [errors in the estimates eat the benefit](https://econpapers.repec.org/RePEc:oup:rfinst:v:22:y:2009:i:5:p:1915-1953) (extract), and in practice it buys low-volatility stocks. The funds that do this don't beat SPY with some bills.
+
+### 11. Quality and low volatility
+- **Closed by reading on 2026-12-23** ([backlog](ideas_backlog.md), "Company accounts"): no large fund of this kind is ahead of SPY by 2% a year since 2013.
+- **For:** profitable companies beat unprofitable ones by 0.37% a month after costs, 1963 to 2013 ([paper](https://mysimon.rochester.edu/novy-marx/research/ToAatTC.pdf), read). That needs short sales.
+- *To reopen:* a buy-only rule that beats SPY by 2% a year after its publication.
+
+### 12. Sector rotation
+- **Tested here:** only short forms; the weakest sectors for a day gained 2.9% a year after costs (t 0.74) and faded (`2026-12-22-frequent-etf-rules`). Monthly rotation by strength was never tested.
+- **For:** the strongest industries beat the market from 2000 to 2021, says a seller of such indexes (extract). **Against:** with stocks, 1963 to 2013, +0.93% a month becomes -0.29% after costs ([paper](https://mysimon.rochester.edu/novy-marx/research/ToAatTC.pdf), read). [No momentum in sector funds after 2000](https://experts.nau.edu/en/publications/market-states-and-momentum-in-sector-exchange-traded-funds/) (extract).
+- Only about 7% a year would be visible in ten years. Nobody claims that much.
+
+## Two drafts, in short
+
+Neither is registered. Passing would never mean "beats SPY".
+
+### Draft A: own less only in a storm
+**State: not run (2026-12-24), after a skeptic's review.** The deciding reason: the answer would change nothing. The rule holds about 93% SPY on average, and its worst fall was only 0 to 3 points smaller than that of a fixed 90% SPY (simulated), which needs no proof and no monthly decisions. It clearly helps only in a lasting slump; after a sharp crash with a quick rebound it is worse than the mix. The skeptic gives it about 12% to pass and under 0.5% to be shown better than SPY.
+
+$10,000 after ten **made-up** years, with the worst fall on the way (the slow crash was built with lasting slumps, which favours the rule):
+
+| | Calm | Slow crash | Fast crash |
+|---|---|---|---|
+| SPY | $27,500, 17% | $10,600, 52% | $23,300, 30% |
+| Storm rule | $27,400, 17% | $13,000, 44% | $22,300, 29% |
+| 90% SPY, 10% bills | $25,800, 15% | $11,000, 47% | $22,300, 28% |
+| 70% SPY, 30% bills | $22,600, 12% | $11,800, 38% | $20,200, 21% |
+
+- **Why the test would be weak:** only about nine storms shared by all countries since 1996, three of them with deep falls (from memory). A real effect passes in 8 to 38% of simulated cases, a useless rule in 2%, and in panics with a quick rebound a real effect in 1%.
+- **The deepest fall is the wrong measure:** in 29 to 52% of simulated samples with a real effect, the advantage vanished without the three years around the worst fall.
+- *To reopen:* somebody publishes the rule without borrowing on years after 2019 in several countries, or draft B gets its data and runs anyway. *Then with these repairs:* count shared storms once, stop below 12, or if the median storm lasts only one month; judge one measure, the yearly gain at equal risk, above 95% of common date shifts and above zero at doubled costs; the sign must hold with each storm left out; test it together with draft B at 97.5% each, because both need the same unused foreign history; settle the data terms before real money.
+
+The draft as it stood (its simulation used longer storms, a shorter learning time and left out the check since April 2019):
+- **Rule, one version, from the paper:** at each month's end, a storm is a month whose volatility is in the top fifth of all earlier months (after ten years of them). In a storm hold less, in proportion to how far volatility is above normal; otherwise everything. Never borrow.
+- **Judged against** a constant mix of the market and bills *of equal risk*, averaged over five foreign markets: worst fall at least 2 points smaller; smaller than in 95% of 1,000 runs with shifted storm months; gain not lower at doubled costs; no deeper fall since April 2019, after the paper.
+- **Data:** Global Factor Data instead of the stored Yahoo files, which are to be deleted. Its licence allows non-commercial research, as we read it. The years to judge shrink to about 30, and the US since 1926 would become a second check.
+- **First step, without returns:** count the storms. Stop with fewer than 15 separate ones, or if the median storm lasts only one month.
+- **Its enemy is a quick panic** like March 2020: there it passes in 2% of simulated cases, in lasting storms in 31 to 83%.
+- **A pass** could size a SPY holding on paper, once the five-session limit allows it.
+
+### Draft B: two trend speeds, parked
+- **Rule:** half the money is in the market if the last 12 months rose, the other half if the last month rose. Yardstick and bars as in draft A.
+- **Why parked:** even a real effect would be seen in only 37% of simulated cases, and a useless version passes in 8%.
+- *To reopen:* monthly returns with dividends of ten or more countries over 50 years or more, under terms that allow our use, and at least 60% of the simulated cases found.
+
+## What was not checked
+
+- No return of any rule. The figures for buying only in approach 2 are our conversion of published tables.
+- No paper was read in full; many sources only as extracts. Results after 2018 for the two trend speeds and after 2019 for the storm rule were not found.
+- Some fund comparisons and search results run past our research cutoff. No rule or number in the drafts uses them.
+- Personal tax questions.
