@@ -39,13 +39,14 @@ from walkforward.data.bars import NY, Feed, Timeframe, daily_timestamp
 from walkforward.data.corporate_actions import FIX_COLUMNS, CacheMissError
 from walkforward.data.earnings import TICKER_COLUMNS, EarningsStore, SessionMapper
 from walkforward.data.sources.base import ACTION_COLUMNS, empty_actions
-from walkforward.engine.backtest import Ending
+from walkforward.engine.backtest import STALE_NOTE, Ending
 from walkforward.engine.costs import DollarVolume
 from walkforward.engine.orders import ExitReason
 from walkforward.research import robustness, runner
+from walkforward.research.cli import summary_text
 from walkforward.research.deflated_sharpe import gain_test, without_exposure
 from walkforward.research.holding import always_holding, positions
-from walkforward.research.registry import MainTest, Registry
+from walkforward.research.registry import MainTest, Registry, RunRecord
 from walkforward.research.splits import HoldoutError, walk_forward_windows
 from walkforward.strategies.base import ADJ_FACTOR, Context
 
@@ -1057,6 +1058,74 @@ def test_reproduce_uses_the_added_actions_of_the_run(tmp_path: Path) -> None:
             assert rep.same_data
 
 
+def write_endings(root: Path, rows: list[tuple[str, date, float]]) -> None:
+    folder = root / "universe" / "us_broad"
+    folder.mkdir(parents=True, exist_ok=True)
+    table = pd.DataFrame(rows, columns=["symbol", "last_session", "loss"]).assign(cause="calm")
+    table.to_parquet(folder / "endings.parquet")
+
+
+def test_runs_outside_a_band_settle_dead_tickers_and_old_ones_reproduce(tmp_path: Path) -> None:
+    ctx = cached_context(tmp_path)
+    sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+    held = {"strategy": "buy_hold", "params": {"symbol": "AAPL"}, "symbols": "AAPL,MSFT"}
+    cfg = run_config(**held, start=date(2016, 2, 1), end=date(2016, 6, 30))
+    resolved = runner.resolve(cfg, sys_cfg, TODAY)
+    registry = Registry(sys_cfg.research.registry)
+
+    def record() -> RunRecord:
+        inp = runner.load_inputs(ctx, resolved)
+        ev = runner.Experiment(resolved, inp, registry, commit="abc").backtest(robustness=False, report=False)
+        return registry.get_run(ev.run_id)
+
+    old = record()  # as every run before the top-100 list had endings
+    assert "endings" not in old.metrics
+    # nothing of ours ended (MSFT later than the run): not even the data hash changes
+    write_endings(tmp_path, [("OTHER", date(2016, 3, 1), 0.3), ("MSFT", date(2016, 7, 1), 0.3)])
+    assert runner.load_inputs(ctx, resolved).data_hash == old.data_hash
+    write_endings(tmp_path, [("AAPL", date(2016, 4, 29), 0.3)])
+    inp = runner.load_inputs(ctx, resolved)
+    assert inp.endings == {"AAPL": [Ending(date(2016, 4, 29), 0.3)]}
+    assert runner.load_inputs(ctx, resolved, endings=False).data_hash == old.data_hash
+    new = record()
+    assert new.metrics["endings"] is True
+    assert new.data_hash != old.data_hash
+    assert new.fingerprint != old.fingerprint
+    for run, left_out in ((old, True), (new, False)):
+        rep = runner.reproduce(run, ctx, commit="abc")
+        assert rep.identical
+        assert rep.same_data
+        assert rep.endings_left_out is left_out
+
+
+def test_a_position_stuck_without_trades_is_a_note_of_the_run(tmp_path: Path) -> None:
+    inp = inputs()
+    days = pd.DatetimeIndex(inp.bars.index.get_level_values("timestamp")).tz_convert("America/New_York").date
+    dead = (inp.bars.index.get_level_values("symbol") == "A") & (days > D[60])
+    inp = dataclasses.replace(inp, bars=inp.bars[~dead])
+    cfg = run_config(strategy="buy_hold", params={"symbol": "A"})
+    ev = experiment(tmp_path, cfg, inp).backtest(robustness=False, report=False)
+    (note,) = [n for n in ev.notes if STALE_NOTE in n]
+    assert f"A {STALE_NOTE} since {D[60]}" in note
+    assert f"warning: {note}" in summary_text(ev)
+    walk_cfg = run_config(
+        strategy="buy_hold", params={"symbol": "A"}, start=D[0], end=D[140],
+        walk_forward={"train_months": 1, "test_months": 6},
+    )  # fmt: skip
+    ev = experiment(tmp_path, walk_cfg, inp).walk_forward(report=False)
+    assert [n for n in ev.notes if STALE_NOTE in n] == [note]
+
+
+def test_the_warning_setting_is_not_part_of_the_config_hash(tmp_path: Path) -> None:
+    """It changes no result, and configs from before it must keep their hashes."""
+    a = runner.resolve(run_config(), system(tmp_path), TODAY)
+    research = a.research.model_copy(update={"stale_after_sessions": 3})
+    assert a.model_copy(update={"research": research}).hash == a.hash
+    dump = a.model_dump(mode="json")
+    del dump["research"]["stale_after_sessions"]
+    assert runner.ResolvedRun.model_validate(dump).research.stale_after_sessions == 10
+
+
 def test_load_inputs_with_universe_and_hedges(tmp_path: Path) -> None:
     ctx = cached_context(tmp_path)
     path = service.universe_path(ctx)
@@ -1245,7 +1314,8 @@ def test_hash_unchanged_for_runs_without_events(tmp_path: Path) -> None:
     plain = runner.resolve(run_config(), system, date(2027, 12, 31))
     assert plain.events is None
     payload = plain.model_dump(
-        mode="json", exclude={"research": {"registry", "runs_dir", "reports_dir"}, "events": True}
+        mode="json",
+        exclude={"research": {"registry", "runs_dir", "reports_dir", "stale_after_sessions"}, "events": True},
     )
     assert "events" not in payload["run"]  # unset: left out of the dump (RunConfig's serializer)
     old = hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()

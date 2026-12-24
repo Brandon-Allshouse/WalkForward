@@ -163,6 +163,7 @@ research:                  # evaluation and robustness thresholds (SPEC §7, §1
   top_days_max_share: 0.5           # flag if the best 5 days make over half the profit
   min_positive_month_share: 0.5
   plateau_min_ratio: 0.5            # neighbouring parameters keep at least half the best Sharpe
+  stale_after_sessions: 10          # note a holding that hasn't traded for longer (halted, or a dead ticker)
   min_deflated_sharpe: 0.95         # not used any more: the deflated Sharpe is information only (SPEC §7.2)
 
 study_budget:              # one named main test a study, paid before it runs (SPEC §7.2; owner, 2026-12-22)

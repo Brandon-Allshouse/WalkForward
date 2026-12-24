@@ -217,6 +217,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - ~~Closed-end funds after a sudden widening of the discount, without municipal funds~~: dropped 2026-12-22 without a return test, because they cost too much. Published (Hughen, Mathew, Ragan 2005): about 96 bps over five sessions beyond the net asset value, 24 funds, data to 2003.
   *Measured* on 115 event days, 2016-2026: 34.0 bps a round trip (standard error 2.2, median 28); the limit fixed beforehand was 20. Ordinary days cost 32.6, so these funds are simply expensive near the open. Selling at the next open: 51.0.
   Quoted spreads; events found by comparing similar funds, not by net asset values. Read after the fact: buying at the following close cost 17.7, funds above $5M a day 18.5 (19 events). Either would need a new registration and is at best a coin-flip test.
+  - *Looked at again 2026-12-23, bought at the next close instead:* withdrawn before any return was looked at, for lack of power. Error about 16 bps, so the gain would have to be about 73 bps before costs, the full published size; 21 to 31 are expected (a judgement). Cost about 21 bps, measured on only 14 cases. Chance of a lead about 5%. *To reopen:* published evidence from after 2015 of at least 50 bps before costs over five sessions, or a measured round trip of 10 bps or less.
 - Closed-end funds after a liquidation announcement (low priority): probably under 30 events a year.
 
 ## Time of day

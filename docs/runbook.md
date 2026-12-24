@@ -95,10 +95,12 @@ Take your time, and don't start the services early. The order matters: an old or
 
 *Built 2026-12-23, not deployed yet.* Keep this order: an older retrainer copies the actions that a new run used into the agent's registry, and they can name reserved companies.
 
-1. First pull the merged version on this computer: the older `reserve check` doesn't look for the second file and would pass without it. Then put the second file in place: `data/reserve/added_actions.yaml`. It never goes into git.
+1. First pull the merged version on this computer: the older `reserve check` doesn't look for these files and would pass without them. Then put the two files for reserved companies in place: `data/reserve/added_actions.yaml` and `data/reserve/known_losses.yaml`. They never go into git.
 2. `uv run python -m walkforward.data.reserve check` must end without `error`.
 3. Rebuild and restart the retrainer: `docker compose --profile services up -d --build --force-recreate retrainer`.
-4. Only now start the first new backtest, study or training.
+4. Rebuild the table of tickers that stopped trading: `uv run wf universe broad endings`. A red warning about `known_losses`: ask Claude. With the old table a run books losses that nobody had, and they stay in the registry. (It needs the change of 2026-12-23; without it the command changes nothing.)
+5. Renew the research agent's copy, before its next evening: `docker compose run --rm cli agent snapshot`.
+6. Only now start the first new backtest, study or training.
 
 ## What to do at a critical alert
 
@@ -189,6 +191,14 @@ An intraday sleeve holds a stock over a close and can't sell it, for example bec
 2. **It trades, but the sleeve doesn't sell:** read the newest alerts of the sleeve, then `docker compose run --rm cli paper flatten <sleeve>`.
 3. **Close it on Alpaca's website only if that fails too.** Run `docker compose run --rm cli paper halt --sleeve <sleeve>` first, cancel its open orders for this stock on the website, then sell. Our order book doesn't know that sale, so the sleeve halts with "reconciliation mismatch".
 4. **After that, don't `resume` yet:** it would halt again at its next check. Write down the time, shares and price, and enter the sale (next section, *built 2026-12-23, not deployed yet*; until then ask Claude). Until then only this sleeve stands still.
+
+### A held stock was delisted or taken over
+
+Alpaca's staff say that paper accounts don't carry out corporate actions ([forum, 2026-07-15](https://forum.alpaca.markets/t/corporate-actions-handeling/19325)), so the shares probably stay in the account and can't be sold. Our book and Alpaca then agree and nothing halts, but every sale is refused (`not_tradable`), and the position takes up room for purchases. **What to do: ask Claude.**
+
+If Alpaca removes the shares, the sleeve halts with "reconciliation mismatch". Then enter a sale at the price holders got (next section, "You sold or bought on the website"). A price of 0 is refused, so a total loss needs a tiny price.
+
+This comes from reading the code and that page; it was not tried. The staff's answer names splits and dividends as examples, not mergers. None of our four paper accounts has ever booked a dividend or a split (checked 2026-12-23), but that proves nothing: we don't know that a position was held over such a day.
 
 ### Correct the order book
 

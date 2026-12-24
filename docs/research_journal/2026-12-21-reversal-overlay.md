@@ -68,6 +68,8 @@ C runs' own SPY benchmark matches those runs' SPY on every session (checked). An
 | B hedged overlay (analysis) | 2x | from the above | 0.82 | 0.82 | +17.2% | -39.5% | 0.84 | 1.00 | -0.05 (-0.03, 0.52) | +1.07 (+0.63, 0.26) |
 | **C sectors 50/50 (engine)** | 2x | 20261221-035054-db6b7bfc | 0.59 | 0.86 | +11.3% | -42.4% | 0.82 | 0.96 | -2.30 (-1.24, 0.91) | -1.17 (-0.66, 0.76) |
 
+*Added 2026-12-23:* these runs use the old top-100 list, which never settled tickers that stopped trading. In the runs checked that is worth at most 0.02 of Sharpe and changes no verdict (note in [2026-12-19-vol-scaled-reversal](2026-12-19-vol-scaled-reversal.md)).
+
 B uses 1,983 sessions (the first 60 have no beta yet); its SPY column is SPY on those sessions. P is the
 share of 4,000 10-day-block bootstrap means at or below zero. C: exposure 0.78 at both costs (the
 rebalance's buys are still checked against gross before its sells fill, and a market ETF closed by the

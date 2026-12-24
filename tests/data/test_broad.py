@@ -93,7 +93,9 @@ def test_plan_fetch_build_and_report(ctx: service.DataContext, cfg: BroadConfig,
     where = swept(ctx, cfg)
     untouched = {p: p.read_bytes() for p in (ctx.root / "reference").iterdir()}
     top100 = service.universe_path(ctx)
-    top100.write_bytes(b"live file")
+    top_list = {"effective_date": [date(2016, 4, 1)] * 2, "symbol": ["AAPL", "OLD"], "rank": [1, 2]}
+    pd.DataFrame(top_list).to_parquet(top100)
+    live = top100.read_bytes()
     aapl = ctx.cache.partition_path(Feed.SIP, Timeframe.DAY1, "AAPL", "all").read_bytes()
 
     plan = broad.fetch_plan(ctx, where, cfg)
@@ -139,8 +141,34 @@ def test_plan_fetch_build_and_report(ctx: service.DataContext, cfg: BroadConfig,
     assert "Unresolved: " in text
     # what the live services read is as it was
     assert {p: p.read_bytes() for p in (ctx.root / "reference").iterdir()} == untouched
-    assert top100.read_bytes() == b"live file"
+    assert top100.read_bytes() == live
     assert ctx.cache.partition_path(Feed.SIP, Timeframe.DAY1, "AAPL", "all").read_bytes() == aapl
+
+
+def test_a_top_100_ticker_dropped_as_a_rename_gets_its_ending(
+    ctx: service.DataContext, cfg: BroadConfig
+) -> None:
+    """The bands keep a renamed company's later ticker only; the top-100 list still names the earlier one."""
+    where = swept(ctx, cfg)
+    plan = broad.fetch_plan(ctx, where, cfg)
+    broad.fetch(ctx, plan, cfg)
+    broad.build(ctx, where, cfg, broad.fetch_plan(ctx, where, cfg))
+    renamed = [("OLD", date(2016, 4, 20)), ("GONE", date(2016, 4, 15)), ("LATE", date(2016, 4, 20))]
+    renamed.append(("HALT", cfg.sweep.end))  # may only be halted
+    lives = [(s, "NEW", date(2016, 1, 4), end) for s, end in renamed]
+    lives.append(("TWIN", "GONE", date(2016, 1, 4), date(2016, 4, 15)))  # its later ticker died the same day
+    pd.DataFrame(lives, columns=["dropped", "kept", "start", "end"]).to_parquet(where.table("renames"))
+    before = broad.endings(ctx, where, cfg)  # no top-100 list here: members only
+    assert before["symbol"].tolist() == ["GONE"]
+    top = service.universe_path(ctx)
+    pd.DataFrame({"symbol": ["OLD", "GONE", "HALT", "OLD", "TWIN"]}).to_parquet(top)
+    table = broad.endings(ctx, where, cfg)
+    pd.testing.assert_frame_equal(table[table["symbol"] == "GONE"], before)  # its own row wins
+    assert table.to_dict("records")[1:] == [
+        {"symbol": "OLD", "last_session": date(2016, 4, 20), "cause": "rename", "loss": 0.0},
+        {**before.iloc[0], "symbol": "TWIN"},  # what its holders lost, not a free exit
+    ]  # LATE was never in the list
+    assert not list(where.folder.glob("endings*.tmp"))
 
 
 def test_listing_evidence(ctx: service.DataContext, cfg: BroadConfig) -> None:

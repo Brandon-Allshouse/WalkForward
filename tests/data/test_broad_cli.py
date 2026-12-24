@@ -46,9 +46,39 @@ def test_all_steps(config: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert "2 to fetch" in invoke("fetch", config, "--plan")
     assert "done:" in invoke("fetch", config)
     assert "distinct members, bands top, rest" in invoke("build", config)
-    assert "1 finished lives" in invoke("endings", config)
+    done = invoke("endings", config)
+    assert "1 finished lives" in done
+    assert "WARNING" not in done
+    known = "    GONE: {last_session: 2016-04-15, loss: 1.0, note: right}\n    TYPO: {last_session: 2016-04-14, loss: 0, note: x}\n"
+    listed = tmp_path / "known.yaml"
+    listed.write_text(
+        Path(config).read_text(encoding="utf-8") + "\nendings:\n  known_losses:\n" + known, encoding="utf-8"
+    )
+    done = invoke("endings", str(listed))
+    assert (
+        "WARNING: 1 known_losses entries match no finished life, so they have no effect: TYPO 2016-04-14"
+        in done
+    )
     assert "## Members" in invoke("report", config)
     assert "0 breaks without an action" in invoke("missing", config)
+    beside = tmp_path / "reserve" / "known_losses.yaml"
+    beside.parent.mkdir()
+    rows = [f"  {s}: {{last_session: 2016-04-15, loss: 0.5, note: made up}}\n" for s in ("GONE", "SHUT")]
+    beside.write_text("known_losses:\n" + rows[1], encoding="utf-8")
+    done = invoke("endings", config)
+    assert "WARNING: 1 known_losses entries of the reserve match no finished life" in done
+    assert "SHUT" not in done
+    beside.write_text("known_losses:\n" + rows[0], encoding="utf-8")
+    assert "WARNING" not in invoke("endings", config)
+    table = pd.read_parquet(tmp_path / "universe" / "tb" / "endings.parquet")
+    assert table[["cause", "loss"]].to_numpy().tolist() == [["known_loss", 0.5]]
+    (beside.parent / "assignment.parquet").write_bytes(b"")
+    (beside.parent / "added_actions.yaml").write_text("actions: []\n", encoding="utf-8")
+    beside.unlink()
+    stopped = runner.invoke(app, ["universe", "broad", "endings", "-c", config])
+    assert stopped.exit_code == 1
+    assert "known_losses.yaml is missing" in stopped.output
+    (beside.parent / "assignment.parquet").unlink()
     halved = pd.DataFrame(
         [("GONE", date(2016, 4, 15), 0.5, 0.5, 1.0)], columns=["symbol", "day", "opened", "held", "shares"]
     )

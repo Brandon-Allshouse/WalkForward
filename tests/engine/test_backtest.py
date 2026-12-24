@@ -14,7 +14,7 @@ from tests.engine.conftest import CAL, Scripted, bars_from, daily, minutes, once
 from walkforward.config import CostConfig, ExecutionConfig, PortfolioConfig
 from walkforward.data.bars import Timeframe
 from walkforward.data.sources.base import ACTION_COLUMNS
-from walkforward.engine.backtest import Backtest, BacktestResult, Ending
+from walkforward.engine.backtest import STALE_NOTE, Backtest, BacktestResult, Ending
 from walkforward.engine.costs import DefaultCostModel
 from walkforward.engine.dataview import DataView, LookaheadError
 from walkforward.engine.orders import ExitReason, Order, OrderStatus, OrderType, Side, TimeInForce
@@ -708,6 +708,34 @@ def test_endings_before_the_run_or_without_a_position_change_nothing() -> None:
     ).run()
     pd.testing.assert_frame_equal(plain.equity, ended.equity)
     assert plain.portfolio.fills_frame().equals(ended.portfolio.fills_frame())
+
+
+def stale(volume: float | None = None, held: int = 100, **kw: Any) -> list[str]:
+    """The warnings of a run that holds X, whose last trade is on the 4th of 8 sessions. `volume`: X has
+    bars of this volume on the 5th to 8th, as Alpaca repeats a dead ticker's last price."""
+    bars = dying()
+    if volume is not None:
+        bars = pd.concat([bars, daily("X", DAYS[4:8], [20.0] * 4, volume=volume)]).sort_index()
+    trade = once(Order("X", Side.BUY, held)) if held else once(Order("SPY", Side.BUY, 1))
+    messages = Backtest(Scripted(trade), bars, cost_model=FREE, **kw).run().messages
+    return [m for m in messages if STALE_NOTE in m]
+
+
+def test_a_position_without_a_trade_for_long_is_named_once() -> None:
+    # before the 7th session X has missed the 5th and 6th: more than one
+    (note,) = stale(stale_after_sessions=1)
+    assert note.startswith(str(DAYS[6]))
+    assert f"X {STALE_NOTE} since {DAYS[3]}" in note
+    assert stale(volume=0.0, stale_after_sessions=1) == [note]  # a bar without volume is no trade
+    assert stale(volume=5000.0, stale_after_sessions=1) == []
+    assert len(stale(stale_after_sessions=2)) == 1
+    assert stale(stale_after_sessions=3) == []  # three missed before the last session: not more than three
+
+
+def test_no_warning_without_the_setting_a_position_or_after_a_settled_ending() -> None:
+    assert stale() == []
+    assert stale(held=0, stale_after_sessions=1) == []
+    assert stale(stale_after_sessions=1, endings={"X": [Ending(DAYS[3], 0.0)]}) == []
 
 
 # ---------------------------------------------------------------- holds of up to seven sessions (research only)

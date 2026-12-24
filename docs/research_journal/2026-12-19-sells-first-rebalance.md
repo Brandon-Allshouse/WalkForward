@@ -96,6 +96,8 @@ So the default path is unchanged, and the stored 2x run is a valid baseline.
 SPY over the same sessions: Sharpe 0.86, CAGR +15.5%, max DD -33.7%. Invested fraction = 1 - cash/equity at
 the close, rebuilt from each test window's fills (it matches the runner's exposure metric to 0.003).
 
+*Added 2026-12-23:* Runs on the old top-100 list never settled tickers that stopped trading; at least 77 of 271 stored runs carry such a position. The largest case is Support.com: holders got 0.115 Greenidge shares, 58% below the last close, and 53 runs never booked that loss. Booked on 2021-09-15, it lowers the Sharpe by at most 0.02: champion 0.67 to 0.66, volrank80 0.88 to 0.86, volrank80_half 0.86 to 0.85, SPY 0.86. No verdict changes. This is an estimate from stored runs: only this loss was subtracted, and later trades were not rerun.
+
 Paired daily return differences (same 2,043 sessions; t naive; P from a 10-day block bootstrap, 4,000
 samples):
 

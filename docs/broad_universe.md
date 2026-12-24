@@ -36,7 +36,7 @@ holdout budget. The research agent's nightly snapshot gets the band files, cut a
   shell companies are out; a shell becomes eligible after its merger. Unknown types stay in.
 - **Lives:** zero-volume bars are dropped (Alpaca repeats a dead ticker's last price until the ticker is
   reused), and a gap of more than 20 sessions starts a new life with new history.
-- **Renames:** two tickers with the same bars count once, under the one that lasts longest (HFC is DINO).
+- **Renames:** two tickers with the same bars count once, under the one that lasts longest.
 - **Actions of renamed companies:** Alpaca files bars under the latest ticker but actions under the ticker of the
   day (BALL's 2:1 split of 2017 is under BLL). `build` writes them to `inherited_actions.parquet` (401 splits,
   2,980 dividends) and band runs read them. A split is taken only if the bars show it.
@@ -95,18 +95,91 @@ things: ours include old tickers of renamed companies, the SEC's include notes, 
    |---|---|---|
    | merger near the end | 672 | 0 |
    | hardly moved over the last 20 sessions | 308 | 0 |
-   | name change to a ticker that trades on | 42 | 0 |
+   | name change to a ticker that trades on | 46 | 0 |
    | completed deal by the company's own 8-Ks | 138 | 0 |
    | bankruptcy by its own 8-Ks | 112 | 100% |
-   | unexplained, or renamed to a ticker without bars | 241 | 30% |
-   | known loss, listed with its reason: SIVB, SBNY, FRC, OZON | 4 | 100% |
-   | the same: LFIN, SPRT, LK, RDBX | 4 | 77%, 58%, 43%, 26% |
+   | unexplained, or renamed to a ticker without bars | 198 | 30% |
+   | known, listed with its reason: SIVB, FRC and two reserved | 4 | 100% |
+   | the same: SPRT, LK, TTM and two reserved | 5 | 20% to 77% |
+   | the same, nothing lost: a new ticker, or a payment worth the last close (one is reserved) | 42 | 0 |
+
+   These 1,525 lives are the state **after the next `wf universe broad endings`** (computed on a copy, 2026-12-23).
+   The stored table still has 1,521, with 241 unexplained and 42 renames, and none of the cases without a loss.
 
    Alpaca lists almost no mergers before 2020, so 491 lives were "unexplained" at first and most of the 145 that ended
    while a member were plainly stock-for-stock deals (Aetna, Rockwell Collins). Since 2026-12-22 the company's 8-Ks
    around the last session decide where they can (`configs/universe/us_broad_filed_endings.csv`, one filing named per
-   row; rule in `docs/research_journal/scripts/2026-12-22-filed-endings.py`). What is left loses 30%: mostly foreign
-   companies, too harsh on average, on purpose.
+   row; rule in `docs/research_journal/scripts/2026-12-22-filed-endings.py`).
+
+   **Second pass, 2026-12-23.** An audit found that many of the 241 left were ticker changes or deals. The rule was fixed
+   before looking at values: what a holder of one share received, at the first close after the last session, against the
+   last close; under 5% counts as nothing lost, a pure ticker change always does; every change needs a source; the rest
+   keeps 30%. 43 of the 241 were changed (42 to 0, TTM to 20%). Not searched: rows that closed under $3, and 119 rows
+   that were not checkable in the copy used. Looked at and left at 30%: 28, because no price was found (LNW, now only
+   in Sydney, and shares that went over the counter), on purpose (YNDX), or because they are other companies' and
+   shells' lives far from any membership. So the 30% left is still too harsh for some.
+   In the other direction, 20 of the lives booked at 0 were drawn at random, and all 22 of the 601 checkable ones with a
+   wild last week were looked at. Nothing to change, but most were judged from known deal terms without looking up a
+   source for each. Two were bought out with an extra right to later payments (FLXN, MTSR) and closed about 7% above the
+   cash; what that right was worth is unknown.
+   Of 95 stored band runs 11 booked a 30% loss, seven of them wrongly, with 0.01 of Sharpe or less. Among the studies
+   that read this table directly no verdict can change through these rows (from stored files and upper limits, not run
+   again).
+
+   Renamed, the same share (loss 0): ABY, BSTI, CLNS, CMN, COOL, DDR, ESV, FRAC, GOV, HOL, HPT, HWAY, IIVI, MFS, MRKT,
+   NCS, SNPR, SSS, SVMK, SYRG, TCB, TEGP, VNTV.
+
+   Deals, conversions and one move over the counter (loss 0):
+
+   | ticker | last session | what holders got, against the last close |
+   |---|---|---|
+   | CYBR | 2026-02-10 | Bought: cash and shares worth 408.74; last 408.85 |
+   | FCAM | 2016-12-14 | Converted into shares worth 72.53; last 70.68 |
+   | GG | 2019-04-17 | Bought: cash and shares worth 10.86; last 11.19 |
+   | LION | 2019-06-28 | Bought: shares worth 31.35; last 30.97 |
+   | LN | 2020-12-24 | Bought out: about 51.9 a share; last 51.98 |
+   | ORBK | 2019-02-19 | Bought: cash and shares worth 65.93; last 65.77 |
+   | QIHU | 2016-07-15 | Bought out: $77.00 an ADS, last 76.92 |
+   | QUNR | 2017-02-28 | Bought out: $30.39 an ADS, last 30.41 |
+   | RIC | 2017-11-22 | Bought: shares worth 9.21; last 9.60 |
+   | SCOR | 2017-02-07 | Over the counter from 2017-02-08, first close 22.98; last 22.86 |
+   | SGY | 2018-05-09 | Merged: one share of the new company, trades from 2018-05-10 |
+   | SWFT | 2017-09-08 | Merged: shares worth 29.30; last 29.49 |
+   | VALE.P | 2017-11-24 | Converted into shares worth 10.19; last 10.24 |
+   | VECT | 2023-07-07 | Bought out: $17.00 a share, last 16.85 |
+
+   TTM keeps a loss of 20%: $20.09 paid on 2023-09-27 after 43.68% Indian tax ($35.96 before it), last 25.14. The loss
+   is that tax; it could be reclaimed in part or not at all, so we keep it.
+
+   The source of every row is kept outside the repo, because successors and buyers can be companies of the reserve
+   (SPEC §9.4).
+
+   Four more ended while a large company and are listed with their arithmetic (a fifth is reserved):
+
+   | ticker | last session, close | what holders got | source |
+   |---|---|---|---|
+   | TWC | 2016-05-17, 209.56 | $100 and new Charter shares worth 0.5409 old ones at 203.36: 210.00 | [Charter](https://corporate.charter.com/newsroom/charter-communications-time-warner-cable-and-bright-house-networks-complete-transactions) |
+   | BXLT | 2016-06-02, 46.02 | $18 and 0.1482 Shire ADS at 190.04: 46.16 | [Shire's 8-K](https://www.sec.gov/Archives/edgar/data/0000936402/000110465916125387/a16-12719_2ex99d1.htm) |
+   | YHOO | 2017-06-16, 52.58 | the same share, as AABA; opened at 54.00 on 2017-06-19 | [Altaba's 8-K](https://www.sec.gov/Archives/edgar/data/0001011006/000119312517206955/d389206d8k.htm) |
+   | AABA | 2019-10-02, 19.63 | $22.74 in twelve payments from November 2020 to 2026 (17.02 by the end of 2021). Discounted at 5, 7 or 10% a year 20.6, 19.9 or 18.9. Not sellable in between | [Altaba](https://www.altaba.com/) |
+
+   Still 30%, on purpose: YNDX (filed under NBIS; halted 2022-02-28 at 18.94, first close 20.00 on 2024-10-21) and
+   SMCI (left Nasdaq on 2018-08-22, back in 2020). Neither was in the top-100 list then. By the rule above YNDX would lose nothing; it keeps 30% because holders could not sell for more than two years. SMCI went over the counter; what a holder could get there was not looked up. A fixed list that holds SMCI
+   over August 2018, or YNDX/NBIS over February 2022, now books that 30%; before, it kept the shares through the gap.
+   **Rebuild the table before any new run** (`wf universe broad endings`): with one from before 2026-12-23, runs outside
+   a band would book 30% on these companies, and that would stay in the registry. An entry in `known_losses` counts
+   only if its `last_session` is exactly the life's last session; the rebuild warns about entries that match none.
+   **Two files** (built 2026-12-23): `known_losses` in `configs/universe/us_broad.yaml` is public. A company that is
+   reserved on its last session (SPEC §9.4) goes into `data/reserve/known_losses.yaml`, never into git
+   (`configs/universe/known_losses.example.yaml` shows the form). The rebuild reads both. It stops if the second is
+   missing or damaged where the reserve list is, or if a ticker is in both.
+   `python -m walkforward.data.reserve check` checks that every row is in the right file.
+   The table also serves the top-100 list, which still names four companies by a ticker that the bands drop as an earlier one:
+   CCE ([CCEP](https://www.miaxglobal.com/alerts/2018/11/06/miax-options-and-miax-pearl-corporate-action-alert-coca-cola-european-partners)),
+   DPS ([KDP](https://www.sec.gov/Archives/edgar/data/0001418135/000110465918044357/a18-16509_3ex99d1.htm); the $103.75 paid the next day is still in its last close, 123.66),
+   DWDP ([DD](https://www.investors.dupont.com/news-and-media/press-release-details/2019/DowDuPont-Stockholders-Approve-Reverse-Stock-Split-Board-of-Directors-Determines-Reverse-Stock-Split-Ratio/default.aspx)) and one more, reserved.
+   `wf universe broad endings` adds them as renames, loss 0, or with the ending of the later ticker if it stopped the same day.
+   Of the 59 tickers of that list that had ended by May 2026, the other 55 were in the table.
    Report how much of a study's result comes from `delisted` exits.
 2. **Missing splits.** A missing 2:1 split is a false -50% day, which a reversal strategy buys.
 3. **Costs.** The default 4 bps a side is an assumption for far more liquid names, so band runs should use a cost table

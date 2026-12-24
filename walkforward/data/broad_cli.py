@@ -17,6 +17,7 @@ from walkforward.config import load_system_config
 from walkforward.data import broad, service
 from walkforward.data.added_actions import ADDED_ACTIONS
 from walkforward.data.broad_universe import DEFAULT_BROAD_CONFIG, BroadConfig, load_broad_config
+from walkforward.data.endings import load_known_losses
 from walkforward.data.sources.base import SourceError
 from walkforward.data.sources.listings import PoliteWeb, download_directories
 from walkforward.secrets import MissingSecretError, load_secrets
@@ -108,6 +109,16 @@ def endings(config: ConfigOpt = DEFAULT_BROAD_CONFIG) -> None:
         table = broad.endings(ctx, where, cfg)
         counts = table.groupby("cause").size().to_dict()
         typer.echo(f"{len(table):,} finished lives: {counts}. Saved {where.table('endings')}")
+        ended = set(zip(table["symbol"], table["last_session"], strict=True))
+        known = load_known_losses(cfg.endings, ctx.root / ctx.config.reserve.table)
+        lost = {s: k.last_session for s, k in known.items() if (s, k.last_session) not in ended}
+        public = [f"{s} {day}" for s, day in lost.items() if s in cfg.endings.known_losses]
+        what = "match no finished life, so they have no effect"
+        if public:
+            text = f"WARNING: {len(public)} known_losses entries {what}: {', '.join(public)}"
+            typer.secho(text, fg="red", bold=True)
+        if hidden := len(lost) - len(public):  # a number, never a name
+            typer.secho(f"WARNING: {hidden} known_losses entries of the reserve {what}", fg="red", bold=True)
 
 
 @broad_app.command("missing")

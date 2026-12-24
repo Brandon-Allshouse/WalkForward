@@ -530,7 +530,7 @@ def historical_features(
     """Bars + strategy features over `[start, end]` from the cache: what research would have computed."""
     r = run.model_copy(update={"start": start, "end": end, "feed": feed, "warmup_sessions": 0})
     resolved = resolve(r, system, today=end, include_holdout=True)
-    inputs = load_inputs(ctx, resolved)
+    inputs = load_inputs(ctx, resolved, endings=False)
     strategy = build_strategy(r.strategy, r.params, strategy_env(resolved, inputs))
     features = strategy.prepare(inputs.bars)
     return inputs.bars if features is None else inputs.bars.join(features)

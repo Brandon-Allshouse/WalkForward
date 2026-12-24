@@ -3,12 +3,15 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
 import pytest
+import yaml
 
+from tests.data.mock_api import REPO_ROOT
 from walkforward.config import ReserveConfig, load_system_config
 from walkforward.data import reserve
 from walkforward.data.reserve import (
@@ -272,6 +275,11 @@ def test_command(root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.Cap
     (root / "configs").mkdir()
     public = root / "configs" / "added_actions.yaml"
     public.write_text("actions: []\n", encoding="utf-8")
+    losses = '{"known_losses": {}}'
+    (root / "configs" / "universe").mkdir()
+    text = (REPO_ROOT / "configs/universe/us_broad.yaml").read_text(encoding="utf-8")
+    broad = json.dumps(yaml.safe_load(text) | {"endings": json.loads(losses)}, default=str)
+    (root / "configs" / "universe" / "us_broad.yaml").write_text(broad, encoding="utf-8")
     assert reserve.main(["check"]) == 2
     assert "no reserve table" in capsys.readouterr().out
     assert reserve.main(["freeze", "--root", str(root)]) == 0
@@ -288,6 +296,7 @@ def test_command(root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.Cap
     assert reserve.main(["check"]) == 2
     assert "SHUX" not in capsys.readouterr().out
     second.write_text("actions:\n" + row % "SHUX", encoding="utf-8")
+    second.with_name("known_losses.yaml").write_text(losses, encoding="utf-8")
     assert reserve.main(["check"]) == 0
     public.write_text("actions:\n" + row % "OPEN" + row % "SHUX" + row % "NEW", encoding="utf-8")
     capsys.readouterr()
@@ -295,3 +304,47 @@ def test_command(root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.Cap
     out = capsys.readouterr().out
     assert "2 tickers in configs/added_actions.yaml belong to the reserve" in out
     assert "SHUX" not in out  # a number, never a name
+
+
+def test_the_known_losses_of_a_company_belong_to_its_half(
+    root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A row is public if its company was open on the last session (SHUT: from 2020-04, large then)."""
+    system = load_system_config()
+    data = system.data.model_copy(update={"root": root})
+    system = system.model_copy(update={"reserve": CONFIG, "data": data})
+    monkeypatch.setattr(reserve, "load_system_config", lambda: system)
+    monkeypatch.chdir(root)
+    folder = (root / CONFIG.table).parent
+    broad = root / "configs" / "universe" / "us_broad.yaml"
+    broad.parent.mkdir(parents=True)
+    (root / "configs" / "added_actions.yaml").write_text("actions: []\n", encoding="utf-8")
+    row = "%s: {last_session: %s, loss: 0, note: n}"
+
+    def check(public: list[tuple[str, str]], second: list[tuple[str, str]]) -> tuple[int, str]:
+        known = {"known_losses": yaml.safe_load("\n".join(row % r for r in public)) or {}}
+        text = (REPO_ROOT / "configs/universe/us_broad.yaml").read_text(encoding="utf-8")
+        config = yaml.safe_load(text) | {"endings": known}
+        broad.write_text(yaml.safe_dump(config, sort_keys=False), encoding="utf-8")
+        own = yaml.safe_load("\n".join(row % r for r in second)) or {}
+        text = yaml.safe_dump({"known_losses": own}, sort_keys=False)
+        (folder / "known_losses.yaml").write_text(text, encoding="utf-8")
+        capsys.readouterr()
+        return reserve.main(["check"]), capsys.readouterr().out
+
+    broad.write_text("", encoding="utf-8")
+    assert reserve.main(["freeze"]) == 0
+    (folder / "added_actions.yaml").write_text("actions: []\n", encoding="utf-8")
+    closed, opened = ("SHUT", "2020-03-31"), ("SHUT", "2020-04-01")
+    assert check([("OPEN", "2020-03-02"), opened], [("SHUX", "2020-03-31")])[0] == 0
+    code, out = check([("OPEN", "2020-03-02"), closed, ("NEW", "2020-03-02")], [])
+    assert code == 2
+    assert "2 known_losses in configs/universe/us_broad.yaml belong to the reserve (rows 2, 3)" in out
+    assert "SHUT" not in out
+    code, out = check([], [closed, ("OPEN", "2020-03-02"), ("SHUX", "2020-04-01")])
+    assert code == 2
+    assert "2 known_losses beside the reserve list are of open companies (rows 2, 3)" in out
+    assert "OPEN" not in out
+    (folder / "known_losses.yaml").unlink()
+    assert reserve.main(["check"]) == 2
+    assert "known_losses.yaml is missing" in capsys.readouterr().out

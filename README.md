@@ -127,7 +127,7 @@ All of these are after costs, on research data (2016 to mid-2026). Failures stay
 | Opening range breakout, core ETFs | −2.40 | −81% | −82% | no edge |
 | VWAP reversion, core ETFs | −6.13 | −98% | −98% | no edge |
 
-This table shows 1x costs only.
+This table shows 1x costs only. The 0.67 leaves out a loss on one delisted stock; with it, it would be about 0.66.
 
 **Our own models** (milestone 5):
 - **15-minute models** rank stocks better than chance, and the signal is stable. The lean
@@ -685,7 +685,7 @@ the retrainer has merged the registries in the last 24 hours (when it starts and
 | `wf fetch` | Download bars and corporate actions into the cache (only what's missing) |
 | `wf data status` / `wf data quality` | What's cached / a quality report over it |
 | `wf universe build` / `wf universe show --date D` | Point-in-time stock universe |
-| `wf universe broad sweep`, `listings`, `fetch`, `build`, `endings`, `report`, `missing` | Mid and small-cap universe with delisted names, in that order (`fetch --plan` only estimates; `missing` lists price breaks that no corporate action explains); a run selects a band with `symbols: us_broad:mid` ([`docs/broad_universe.md`](docs/broad_universe.md)) |
+| `wf universe broad sweep`, `listings`, `fetch`, `build`, `endings`, `report`, `missing` | Mid and small-cap universe with delisted names, in that order (`fetch --plan` only estimates; `endings` settles tickers that stopped trading, from the change of 2026-12-23 on also for the top-100 list; `missing` lists price breaks that no corporate action explains); a run selects a band with `symbols: us_broad:mid` ([`docs/broad_universe.md`](docs/broad_universe.md)) |
 | `wf news fetch` / `wf news status` | Download point-in-time news (resumable) / its coverage per month and symbol |
 | `wf earnings fetch` / `wf earnings status` | Download SEC 8-K Item 2.02 earnings filings (resumable, incremental) / coverage per year and ticker |
 | `wf earnings broad map \| fetch \| status` | The same for mid and small caps, delisted ones included, in a separate store ([`docs/earnings_coverage.md`](docs/earnings_coverage.md)) |

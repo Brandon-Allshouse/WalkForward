@@ -34,6 +34,7 @@ from walkforward.research.runner import (
     reproduce,
     research_workers,
     resolve,
+    stale_notes,
 )
 from walkforward.research.splits import HoldoutError, research_cutoff
 
@@ -130,6 +131,7 @@ def summary_text(ev: Evaluation) -> str:
         verdicts.append(f"{c.name}={word}")
     lines.append("checks: " + ", ".join(verdicts))
     lines.append(ev.main_test.line() if ev.main_test else "main test: none (exploration: never a pass)")
+    lines.extend(f"warning: {note}" for note in stale_notes(ev.notes))
     if rec.report_path:
         lines.append(f"report: {rec.report_path}")
     return "\n".join(lines)
@@ -259,6 +261,10 @@ def reproduce_cmd(run_id: Annotated[str, typer.Argument(help="Run ID (or a uniqu
         typer.echo(f"code: {'same commit' if rep.same_code else f'{original.git_commit} -> {rep.commit}'}")
         changed = "CHANGED since the run (vendor revision or refetch)"
         typer.echo(f"data: {'same snapshot' if rep.same_data else changed}")
+        if rep.endings_left_out:
+            typer.echo(
+                "dead tickers: not settled, as in the run (made before that rule); a new run settles them"
+            )
         if rep.identical:
             typer.echo("result: identical (fills and equity curve match exactly)")
             return

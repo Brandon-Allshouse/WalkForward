@@ -390,8 +390,13 @@ def market(tmp_path: Path) -> Path:
         ),
         "universe/us_broad/endings.parquet": pd.DataFrame(
             {
-                "symbol": ["DEAD", "HALT", GOES],
-                "last_session": [date(2026, 4, 1), BEFORE, AFTER],
+                "symbol": [
+                    "DEAD",
+                    "HALT",
+                    GOES,
+                    "BACK",
+                ],  # BACK: in the top 100 only, under an earlier ticker
+                "last_session": [date(2026, 4, 1), BEFORE, AFTER, date(2026, 4, 1)],
                 "cause": "deal",
                 "loss": 0.0,
             }
@@ -523,7 +528,7 @@ def test_files_tell_nothing_of_a_comeback_a_halt_or_a_reused_ticker(market: Path
     assert read_sessions(dest / "bars" / "sip" / "1Day" / "symbol=BACK" / "all.parquet")[-1] == "2026-06-17"
     # HALT may only be halted on the cutoff; DEAD and the given-up FIRST were over
     endings = pd.read_parquet(dest / "universe" / "us_broad" / "endings.parquet")
-    assert endings["symbol"].tolist() == ["DEAD", "FIRST"]
+    assert endings["symbol"].tolist() == ["BACK", "DEAD", "FIRST"]
     tickers = pd.read_parquet(dest / "earnings" / "tickers.parquet")
     assert set(tickers["ticker"]) == {STAYS, GOES, "OLD"}  # the top 100's own store
     broad = pd.read_parquet(dest / "earnings_broad" / "tickers.parquet").set_index("ticker")

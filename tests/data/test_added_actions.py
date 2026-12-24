@@ -159,7 +159,7 @@ def test_git_and_the_agents_container_never_get_the_reserve_folder() -> None:
     services = yaml.safe_load((REPO_ROOT / "docker-compose.yml").read_text(encoding="utf-8"))["services"]
     mounts = [v.split(":")[0] for v in services["agent"]["volumes"]]
     assert [m for m in mounts if m.startswith("./data")] == ["./data/research"]
-    assert "reserve" not in snapshot.MANAGED
+    assert "reserve" not in snapshot.MANAGED  # so neither its actions nor its known losses
 
 
 def test_the_real_table_names_no_company_of_the_reserve() -> None:

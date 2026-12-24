@@ -4,6 +4,7 @@ Per clock tick (bar timestamp):
 1. New session: apply that session's corporate actions to holdings (splits, dividends) and
    charge borrow fees on shorts held overnight. With `endings` (opt-in), first settle holdings
    whose ticker stopped trading, and cancel its orders: without it they stay at the last price.
+   With `stale_after_sessions`, a message names a holding that hasn't traded for longer than that.
 2. Fill orders submitted on earlier ticks against this tick's bars (`SimBroker`).
 3. Mark the portfolio at this tick's closes.
 4. Show the strategy everything up to this bar and ask for a decision; apply its cancel requests.
@@ -35,10 +36,11 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 from typing import NamedTuple
 
+import numpy as np
 import pandas as pd
 
 from walkforward.config import CostConfig, ExecutionConfig, PortfolioConfig
-from walkforward.data.bars import BAR_COLUMNS
+from walkforward.data.bars import BAR_COLUMNS, NY
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.sources.base import ActionKind
 from walkforward.engine.broker import SimBroker
@@ -49,6 +51,9 @@ from walkforward.engine.orders import ExitReason, Order, Rejection, Side, TimeIn
 from walkforward.engine.portfolio import QTY_EPSILON, Portfolio
 from walkforward.engine.sizing import clip_targets, rebalance_orders
 from walkforward.strategies.base import Context, Decision, Strategy
+
+# In the message about a position in a stock that stopped trading
+STALE_NOTE = "held without a trade in the market"
 
 
 class Ending(NamedTuple):
@@ -116,6 +121,7 @@ class Backtest:
         actions: pd.DataFrame | None = None,
         params: dict[str, object] | None = None,
         endings: Mapping[str, Sequence[Ending]] | None = None,
+        stale_after_sessions: int | None = None,
     ) -> None:
         self.strategy = strategy
         self.calendar = calendar or MarketCalendar()
@@ -165,6 +171,9 @@ class Backtest:
             self._session_index = {d: i for i, d in enumerate(all_days)}
         else:
             self._session_index = {}
+        self._stale_after = stale_after_sessions
+        self._traded: dict[str, np.ndarray] = {}  # symbol -> times of its bars with volume, once needed
+        self._named_stale: set[tuple[str, date]] = set()
 
     # ---------------------------------------------------------------- main loop
     def run(self) -> BacktestResult:
@@ -247,8 +256,32 @@ class Backtest:
                 price = self.portfolio.last_price[symbol] * (1 - loss)
                 self.portfolio.apply_fill(self.broker.settle(symbol, held, price, now), session)
 
+    def _note_stale(self, session: date) -> None:
+        """Say once if a held stock had no trade in more sessions than `stale_after_sessions`.
+        Bars without volume don't count: Alpaca repeats a dead ticker's last price in them."""
+        if self._stale_after is None:
+            return
+        for symbol in self.portfolio.positions:
+            if symbol not in self._traded:
+                rows = self.store.rows[symbol]
+                self._traded[symbol] = self.store.ts[rows[self.store.values["volume"][rows] > 0]]
+            times = self._traded[symbol]
+            seen = int(np.searchsorted(times, self.view._now, side="right"))
+            if not seen:
+                continue
+            last = pd.Timestamp(int(times[seen - 1]), tz="UTC").tz_convert(NY).date()
+            missed = self._session_index[session] - self._session_index.get(last, 0) - 1
+            if missed > self._stale_after and (symbol, last) not in self._named_stale:
+                self._named_stale.add((symbol, last))
+                price = self.portfolio.last_price[symbol]
+                self.ctx.messages.append(
+                    f"{session} {symbol} {STALE_NOTE} since {last}, still counted at {price:.2f}: "
+                    "halted, or the ticker ended and the endings table doesn't have it"
+                )
+
     def _new_session(self, session: date, now: pd.Timestamp) -> None:
         self._settle_endings(session, now)
+        self._note_stale(session)
         # Overnight borrow fee on shorts carried into this session.
         short = abs(self.portfolio.short_value())
         if short > 0:

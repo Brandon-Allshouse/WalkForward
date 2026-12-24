@@ -1,0 +1,9 @@
+# Example of data/reserve/known_losses.yaml, with made-up tickers. The real file is never in git.
+#
+# It has the form of `known_losses` in us_broad.yaml and holds the rows of companies that are reserved on their
+# last session (SPEC 9.4). `wf universe broad endings` reads both and stops if this one is missing or damaged
+# while the reserve list is there. `python -m walkforward.data.reserve check` checks that each row is in the
+# right file. A loss counts only if `last_session` is exactly the last session with a trade.
+known_losses:
+  XMPLA: {last_session: 2021-03-01, loss: 0.0, note: "Renamed: trades under a new ticker from 2021-03-02"}
+  XMPLB: {last_session: 2019-08-30, loss: 0.4, note: "0.5 shares of the buyer: 6.00 at its first close, last 10.00"}
