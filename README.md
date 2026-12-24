@@ -757,7 +757,8 @@ walkforward/        the package (the `wf` command line is walkforward/cli.py)
   labels/           forward returns net of cost, triple barrier
   models/           ridge/logistic/LightGBM, training, forward (shadow) runs, retraining
   research/         runner, walk-forward, purged CV, metrics, robustness, deflated Sharpe, registry, evaluator,
-                    intraday entries, phase averages, intraday costs, spread estimates, trade-state diagnostic
+                    intraday entries, phase averages, intraday costs, spread estimates, trade-state diagnostic,
+                    placebo (how often luck clears a study's bars)
   costs/            fills, quoted spreads, comparison with the cost model, break-even
   live/             paper trading: orders, risk, reconciliation, runner, scheduler, shadows, promotion
   monitoring/       alerts, heartbeat, daily review, weekly digest, dashboard
