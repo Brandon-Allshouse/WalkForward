@@ -941,7 +941,7 @@ def test_a_stock_can_be_bought_again_after_an_odd_split(exit_by: str) -> None:
 @pytest.mark.parametrize("dividend_first", [True, False])
 def test_a_fraction_is_never_paid_the_days_dividend_twice(dividend_first: bool, side: Side) -> None:
     """101 shares at $30, then a 3:2 split and $3 for each old share ($2 for each new one) on one day: $18.
-    Dividend first: $303 and half a share at 20 - 2 = $18. Split first: half a share at $20 and $302."""
+    In both orders $303 of dividends (101 x 3 = 151.5 x 2) and half a share at 20 - 2 = $18."""
     split = event("X", LONG[4], "split", ratio=1.5)
     paid = event("X", LONG[4], "dividend", amount=3.0 if dividend_first else 2.0)
     r = Backtest(
@@ -952,10 +952,36 @@ def test_a_fraction_is_never_paid_the_days_dividend_twice(dividend_first: bool, 
         actions=frame(*((paid, split) if dividend_first else (split, paid))),
     ).run()
     half = r.portfolio.fills[1]
-    assert (half.quantity, half.price) == pytest.approx((0.5, 18.0 if dividend_first else 20.0))
-    assert r.portfolio.dividends == pytest.approx(side.sign * (303 if dividend_first else 302))
+    assert (half.quantity, half.price) == pytest.approx((0.5, 18.0))
+    assert r.portfolio.dividends == pytest.approx(side.sign * 303)
     borrowed = r.portfolio.costs_paid  # a short's fee
     assert r.portfolio.cash == pytest.approx(100_000 - borrowed)
+
+
+@pytest.mark.parametrize("dividend_at", [0, 1, 2])
+def test_two_splits_on_one_day_pay_one_fraction(dividend_at: int) -> None:
+    """101 shares at $30, a 3:2 and a 5:4 split: 189.375 shares at $16. $3.75 for each old share is $2 for each
+    new one ($2.50 between the splits): $378.75, and 0.375 of a share at 16 - 2 = $14. 189 stay, at $14."""
+    rows = [event("X", LONG[4], "split", ratio=q) for q in (1.5, 1.25)]
+    rows.insert(dividend_at, event("X", LONG[4], "dividend", amount=(3.75, 2.5, 2.0)[dividend_at]))
+    bars = daily("X", LONG, [30.0] * 4 + [14.0] * 26)
+    r = Backtest(Scripted(once(Order("X", Side.BUY, 101))), bars, cost_model=FREE, actions=frame(*rows)).run()
+    _, part, out = r.portfolio.fills
+    assert (part.quantity, part.price) == pytest.approx((0.375, 14.0))
+    assert part.reason is ExitReason.CASH_IN_LIEU
+    assert out.quantity == 189
+    assert r.portfolio.dividends == pytest.approx(378.75)
+    assert r.portfolio.cash == pytest.approx(100_000)
+
+
+def test_two_splits_that_make_whole_shares_pay_nothing() -> None:
+    """101 shares, 3:2 and then 2:1: 151.5 on the way, 303 at the end."""
+    actions = frame(*(event("X", LONG[4], "split", ratio=q) for q in (1.5, 2.0)))
+    bars = daily("X", LONG, [30.0] * 4 + [10.0] * 26)
+    r = Backtest(Scripted(once(Order("X", Side.BUY, 101))), bars, cost_model=FREE, actions=actions).run()
+    assert [(f.quantity, f.reason.value) for f in r.portfolio.fills] == [
+        (101, "strategy"), (303, "forced_holding_limit")
+    ]  # fmt: skip
 
 
 def test_splits_that_leave_whole_shares_and_fractional_accounts_pay_nothing() -> None:

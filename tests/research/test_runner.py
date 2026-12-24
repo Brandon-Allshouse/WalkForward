@@ -362,6 +362,8 @@ def test_positions_match_the_engines_books_through_a_split_and_an_ending(
     held = runner.run_backtest(experiment(tmp_path).resolved, inp).fills
     first = held.index[0].tz_convert(NY).date()  # split on the evening after the first purchase
     rows = [{"symbol": s, "ex_date": D[D.index(first) + 1], **split} for s in ("A", "B")]
+    if ratio != 2.0:  # a second split on the same day
+        rows.append({**rows[0], "ratio": 1.25})
     rows += [{"symbol": "A", "ex_date": d, **paid} for d in D[60:200:20]]
     actions = pd.DataFrame(rows).reindex(columns=list(ACTION_COLUMNS))
     inp = dataclasses.replace(inp, actions=actions, endings={"B": [Ending(D[150], 0.3)]})
@@ -374,7 +376,13 @@ def test_positions_match_the_engines_books_through_a_split_and_an_ending(
     assert w.max() > 0
     with pytest.raises(ValueError, match="don't match the account"):
         positions(
-            result.fills, inp.bars, actions.iloc[2:], book["equity"], book["cash"], inp.endings, gap=252
+            result.fills,
+            inp.bars,
+            actions[actions["kind"] != "split"],
+            book["equity"],
+            book["cash"],
+            inp.endings,
+            gap=252,
         )
 
 

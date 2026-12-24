@@ -103,7 +103,7 @@ def desk(tmp_path: Path) -> ChampionDesk:
     (100_000 * (1 + better).cumprod()).rename("equity").rename_axis("session").to_frame().to_csv(
         shadow / "equity.csv"
     )
-    fills = [{"timestamp": f"{d}T{t}-05:00", "side": side} for d in SESSIONS[1:9]
+    fills = [{"timestamp": f"{d}T{t}-05:00", "side": side, "reason": "strategy"} for d in SESSIONS[1:9]
              for t, side in (("09:31:00", "buy"), ("15:59:00", "sell"))]  # fmt: skip
     pd.DataFrame(fills).to_csv(shadow / "fills.csv", index=False)
     # the model shadow and its version
@@ -151,6 +151,19 @@ def test_a_long_hold_is_never_a_yardstick(desk: ChampionDesk, tmp_path: Path) ->
     used, _, note = desk.demotion_reference(run)
     assert used == "r-champ"
     assert "r-long can't be used" in note
+
+
+def test_a_paid_fraction_of_a_share_is_no_trade(desk: ChampionDesk) -> None:
+    before = desk.shadow_track(desk.paper.shadows[0])
+    path = desk.paper.state_dir / "shadows" / "vwap_shadow" / "fills.csv"
+    fills = pd.read_csv(path)
+    more = [{"timestamp": f"{SESSIONS[12]}T09:31:00-05:00", "side": "sell", "reason": reason}
+            for reason in ("cash_in_lieu", "forced_holding_limit")]  # fmt: skip
+    pd.concat([fills, pd.DataFrame(more[:1])]).to_csv(path, index=False)
+    assert desk.shadow_track(desk.paper.shadows[0]).sold == before.sold
+    pd.concat([fills, pd.DataFrame(more)]).to_csv(path, index=False)
+    after = desk.shadow_track(desk.paper.shadows[0])
+    assert (after.trades, after.sold) == (before.trades + 1, (*before.sold, SESSIONS[12]))
 
 
 def test_tracks(desk: ChampionDesk, tmp_path: Path) -> None:

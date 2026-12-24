@@ -331,8 +331,8 @@ class Backtest:
             )
 
     def _pay_fraction(self, symbol: str, session: date, now: pd.Timestamp, paid: float) -> None:
-        """Cash for the fraction of a share a split left, at the last price, without costs. `paid`: the
-        day's dividends already booked, per new share; the last price still contains them."""
+        """Cash for the fraction of a share the day's splits left, at the last price, without costs. `paid`:
+        the day's dividends for each new share, booked already; the last price still contains them."""
         held = self.portfolio.quantity(symbol)
         part = abs(held) - math.floor(abs(held) + QTY_EPSILON)
         if part > QTY_EPSILON:
@@ -375,17 +375,20 @@ class Backtest:
         if short > 0:
             self.portfolio.charge(self.cost_model.borrow_fee(short))
         paid: dict[str, float] = defaultdict(float)  # today's dividends so far, for each share held now
+        split: dict[str, None] = {}  # today's split symbols, in order
         for symbol, kind, ratio, amount in self._actions.get(session, []):
             if kind == ActionKind.SPLIT.value and ratio > 0:
                 self.portfolio.apply_split(symbol, ratio)
                 paid[symbol] /= ratio
+                split[symbol] = None
                 for o in self.broker.open_orders(symbol):  # prices/quantities are stale after a split
                     self.broker.cancel(o.id)
-                if not self.pcfg.fractional_shares:
-                    self._pay_fraction(symbol, session, now, paid[symbol])
             elif kind == ActionKind.DIVIDEND.value:
                 self.portfolio.apply_dividend(symbol, amount)
                 paid[symbol] += amount
+        if not self.pcfg.fractional_shares:
+            for symbol in split:  # after all of the day's splits and dividends, whatever their order
+                self._pay_fraction(symbol, session, now, paid[symbol])
 
     # ---------------------------------------------------------------- decisions -> orders
     def _last_price(self, symbol: str) -> float | None:

@@ -38,6 +38,7 @@ from walkforward.config import (
     load_run_config,
 )
 from walkforward.data.bars import Timeframe
+from walkforward.engine.orders import ExitReason
 from walkforward.labels.forward_returns import BLENDED_LABELS, INTRADAY_HORIZONS
 from walkforward.live.ex_dates import inside, read_splits, returns_without
 from walkforward.live.fits import misfit
@@ -236,6 +237,7 @@ class ChampionDesk:
             fills = pd.read_csv(folder / "fills.csv")
             if len(fills):
                 sells = fills[fills["side"].astype(str).str.lower() == "sell"]
+                sells = sells[sells["reason"] != ExitReason.CASH_IN_LIEU.value]  # paid out, not a trade
                 at = pd.to_datetime(sells["timestamp"], utc=True, format="ISO8601")
                 sold = tuple(at.dt.tz_convert("America/New_York").dt.strftime("%Y-%m-%d"))
         key, digest = "", config_hash(run)
