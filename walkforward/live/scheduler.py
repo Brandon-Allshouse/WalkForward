@@ -72,6 +72,7 @@ from walkforward.live.champion import ChampionDesk
 from walkforward.live.guards import check_paper_environment
 from walkforward.live.inputs import EXTRA_SESSIONS, CacheData
 from walkforward.live.jobs import GRACE_SECONDS, ServiceScheduler, grace_until
+from walkforward.live.oms import REFUSED_KEY
 from walkforward.live.promotion import ChampionState
 from walkforward.live.runner import EQUITY_START_KEY, LAST_SUBMIT, LAST_TICK_KEY, SleeveRunner
 from walkforward.live.shadow import (
@@ -320,6 +321,7 @@ class PaperService:
                 if o.session < session
                 and (o.state is not OrderState.NEW) is sent
                 and o.client_order_id not in waiting
+                and s.oms.get_value(REFUSED_KEY + o.client_order_id) is None  # never sent again, or cancelled
             ]
             if orders:
                 out.append(f"{s.cfg.name} ({len(orders)})")
@@ -558,7 +560,8 @@ class PaperService:
             count = str(len(orders)) if orders else "none waiting, but its morning checks did not run"
             if silent:
                 count += (
-                    f", of which {silent} without an answer: looked for after the open, and sent if missing"
+                    f", of which {silent} without an answer: looked for after the open, and sent until "
+                    f"{self.paper.fill_check_time:%H:%M} if missing"
                 )
             texts.append(f"{s.cfg.name} ({count}) after {m.tries} tries: {m.problem}")
         self.alerter.critical(f"orders not sent for {session}", "\n".join([*texts, MISSED["submit"]]))

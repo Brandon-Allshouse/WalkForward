@@ -16,7 +16,8 @@ only on the New York day it was first sent, and only if the runner's `hold` has 
 day a day order is closed in our book: had it arrived, the broker would know it, and it can't trade any more.
 A good-till-cancelled order would still trade if it did arrive, so it stays open and halts the sleeve.
 All this relies on the broker refusing a used id also when that order has long been filled. Our simulated
-broker does; for Alpaca it is assumed, not verified.
+broker does. Alpaca's paper account refused the id of an open and of a cancelled order (2026-12-23); a
+filled one was not tried.
 
 Fills are recorded from increases in the broker's filled quantity (price from the change in the
 average fill price), each with the decision-time price, so slippage can be measured per fill. A fill's time
@@ -773,6 +774,10 @@ class OrderManager:
     def _is_refused(self, order: StoredOrder) -> bool:
         return self.get_value(REFUSED_KEY + order.client_order_id) is not None
 
+    def allow_again(self, order: StoredOrder) -> None:
+        """Take back a refusal: the order may be sent again, under its own id."""
+        self._db.execute("DELETE FROM kv WHERE key = ?", (REFUSED_KEY + order.client_order_id,))
+
     def cancel_refused(self) -> None:
         """Look for the orders that a check refused after a try without an answer; cancel one that did reach
         the broker."""
@@ -797,7 +802,7 @@ class OrderManager:
                 self.set_value(CANCEL_TOLD_KEY + order.client_order_id, "yes")
             return self._require(order.client_order_id)
 
-    def _first_sent(self, cid: str) -> datetime:
+    def first_sent(self, cid: str) -> datetime:
         """When the order became `submitted`; `session` is the decision's day, often the one before."""
         row = self._db.execute(
             "SELECT at FROM transitions WHERE client_order_id = ? AND to_state = ? ORDER BY id LIMIT 1",
@@ -808,7 +813,7 @@ class OrderManager:
     def resolve(self, order: StoredOrder) -> StoredOrder:
         """A `submitted` order that the broker doesn't know: send it again, hold it back or close it."""
         cid, now = order.client_order_id, self.now()
-        sent = self._first_sent(cid)
+        sent = self.first_sent(cid)
         if sent.astimezone(NY).date() == now.astimezone(NY).date():
             why = HELD_REFUSED if self._is_refused(order) else self.hold(order)
             return self.send(cid) if why is None else self._hold_back(order, why)  # `send` looks once more
