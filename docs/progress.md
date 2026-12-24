@@ -34,7 +34,7 @@
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.356 since 2026-12-22),
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
 - **Search per trading style (2026-12-24):** four desk studies, no returns looked at. Nothing for 5 to 7 days or intraday that our tests could show; one idea was left open (owning less in a storm), as a way to lower losses, not as a winner; it was dropped later the same night (`docs/roadmap.md`, "Best idea per trading style"). Iron flies over earnings were closed the same night without a run. Original strategies of our own come first from now on (the owner's wish); the searches of that night found none ready for a test ([own ideas](own_ideas.md)).
-- Written, not run yet: SPAC shares against their trust value before the right to redeem ends (2026-12-23-spac-trust-value, an exploration, runs on 2027-01-09 if a reading check passes by 01-07, otherwise on 01-16 or later), and one reading of the two model shadows, on 2028-01-10 (`docs/journal.md`, "Waiting"), and one run of the champion's rules as its new demotion reference (2026-12-24-demotion-reference). Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
+- Written, not run yet: SPAC shares against their trust value before the right to redeem ends (2026-12-23-spac-trust-value, an exploration, runs on 2027-01-09 if a reading check passes by 01-07, otherwise on 01-16 or later), and one reading of the two model shadows, on 2028-01-10 (`docs/journal.md`, "Waiting"). Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
 - Open question: what our own orders cost (paper fills can't tell, they are simulated and since 2026-12-23 never change a cost; `wf costs calibrate` only compares them, from 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
   `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
 - News dataset (2026-12-20): `wf news fetch|status`, `data/news/` (point-in-time by `created_at`,
@@ -143,6 +143,7 @@ One item a batch of studies, with the registry's trial count after it (a lower b
 - 2026-12-23, evening (research agent): the reversal without losers that fell on results: falsified. +0.29 bps a day (t 0.51), a placebo +0.30. Rules committed before the run. Registry trial count 32,457.
 - 2026-12-23, evening (research agent): the leaderboard's first place, the reversal bought at 09:45, measured again on the corrected list at measured costs: it doesn't stand. Sharpe 0.86 instead of 0.99 on its own years (SPY 1.14), 0.57 since July 2020 (SPY 1.01). Rules committed before the runs. Registry trial count 32,478.
 - 2026-12-23, evening (research agent): five ideas dropped after counting, not run, no trials (2026-12-23-dropped-ideas).
+- 2026-12-24, 18:26 ET: the champion's demotion reference with sales counted first, one run (`20261224-232633-8982885f`), valid. The floor is 2.6 to 4.9 points lower than with today's reference (after 63 sessions -21.2% instead of -17.6%), more than the 2 to 3 expected, so a demotion by it becomes less likely; the 15% limit stays. No pass and no lead: Sharpe 0.69 (SPY 0.89), 0.52 at 2x, no better than random entries. Nothing changes on paper until `buy_after_sells` is switched on (planned for 2027-01-02); the run's ID is entered in the same deployment. Rules committed before the run (bdf7dc0). Registry trial count 32,479.
 
 The sections below are the build log, oldest first.
 
@@ -2183,7 +2184,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **No threshold or limit changed,** and no gate was loosened; the fit check above is new. Config hashes are the same.
 - **Still not comparable:** the champion's sessions from before a rule change, real paper fills against modelled ones, paper's dollar limits and buying power, a backtest range from a study run with another purchase rule, and model shadows.
 - **Tested** with made-up data and a simulated broker only: no backtest on real data, not on Alpaca.
-- **Before switching on:** one reference run with `net_pending_sells` under its own name, fixed beforehand (one trial), and pinned. Then `buy_after_sells` and `same_purchase_rule` in the same deployment. To go back, roll back image and config together.
+- **Before switching on:** one reference run with `net_pending_sells` under its own name, fixed beforehand (one trial), and pinned. *Run on 2026-12-24* ([entry](research_journal/2026-12-24-demotion-reference.md)), not pinned yet. Then `buy_after_sells` and `same_purchase_rule` in the same deployment. To go back, roll back image and config together.
 
 ## Splits and dividends in paper accounts (2026-12-24): merged with PR #70 (running since: "Deployments")
 

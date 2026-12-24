@@ -1,6 +1,6 @@
 # 2026-12-24: the champion's demotion reference when sales are counted first
 
-**Status: rules written, not run.** A measurement for the paper account, not a new chance for the strategy.
+**Status: run once on 2026-12-24, 18:26 ET; result below. Not in use yet.** A measurement for the paper account, not a new chance for the strategy.
 
 ## Why
 
@@ -48,4 +48,43 @@ The fix changes old results and comes in a change of its own. If it is merged an
 
 ## Result
 
-*Not run yet.*
+**Run once, 2026-12-24, 18:26 ET, run `20261224-232633-8982885f`:** valid, so it becomes the reference, but only when the switch `buy_after_sells` is turned on. Until then nothing changes on paper.
+Rules committed before the run (bdf7dc0, note on the split error in 429fdf7). It ran with the deployed version 791ee63, after the deployment and after the table of tickers that stopped trading was rebuilt.
+
+**Floor and median of the paper return**
+
+| Sessions | Floor, new | Floor, old reference | Difference, points | Median, new | Median, old |
+|---|---|---|---|---|---|
+| 10 | -10.2% | -7.6% | -2.6 | +1.0% | +0.5% |
+| 21 | -14.1% | -10.8% | -3.3 | +1.6% | +0.6% |
+| 42 | -19.5% | -15.1% | -4.4 | +2.9% | +1.2% |
+| 63 | -21.2% | -17.6% | -3.7 | +4.3% | +1.7% |
+| 126 | -27.0% | -22.4% | -4.6 | +8.8% | +4.8% |
+| 252 | -32.7% | -27.8% | -4.9 | +18.7% | +9.1% |
+
+Old reference: `20261219-043606-670c3b17`. The differences are taken before rounding.
+
+- **The floor is 2.6 to 4.9 points lower, more than the 2 to 3 expected.** That guess came from the stored run of 2026-12-19 with the same purchase rule; the new floors are 0.4 to 2.2 points below that run's. Why wasn't examined.
+- **So a demotion by the floor becomes less likely.** The 15% limit on the largest loss stays as it is. From 42 sessions on it always comes first: a loss of 19.5% since the start is also a fall of more than 15%. That already held for the old floor (-15.1%), but only just.
+- **Invested** (at purchase prices): 95% on average, under 25% on 0% of days. The old reference: 63% and 29%.
+
+**The strategy itself: no pass, no lead, no new test**
+
+| 2016-05-02 to 2026-06-18 | 1x costs | 2x costs | One session later | SPY |
+|---|---|---|---|---|
+| Sharpe | 0.69 | 0.52 | 0.74 | 0.89 |
+| Total return | +513.6% | +239.0% | +624.1% | +325.1% |
+| A year | +19.7% | not stored | not stored | +15.4% |
+| Largest loss | -49.0% | -52.5% | -46.2% | -33.7% |
+
+- 7,898 trades, $118,645 of costs on $100,000 at the start.
+- **It loses to SPY for its risk, and it doesn't beat random entries:** $501,842 of trade profit against $960,768 needed (the 95th percentile of 500 random draws of dates in the same stocks). It beat 56% of the draws. The other five checks passed.
+- **The higher Sharpe than the old reference's 0.48 is no evidence for anything.** The same rule already had 0.69 on 2026-12-19, and that study failed. The run was an exploration with no main test, so it can't be a pass.
+- The higher total return than SPY's comes with twice SPY's ups and downs (34.8% a year against 17.8%).
+
+**Is the run valid?** Yes, by the list above: no error, no warning about stale holdings, 2,547 daily returns, the dates as fixed.
+The known split error isn't in it: three splits fell on stocks it held, none left a fraction of a share (counted in the stored trades).
+
+**What follows,** as written beforehand: its ID goes into `paper.promotion.demotion_runs` in the deployment that switches on `buy_after_sells` (planned for Saturday 2027-01-02), not before and not without it. If the switch stays off, today's reference stays. It isn't run again.
+
+One counted trial; the registry counts 32,479. The runs at 2x costs and one session later are diagnostics and aren't counted.
