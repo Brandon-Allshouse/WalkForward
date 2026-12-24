@@ -14,6 +14,7 @@ Per clock tick (bar timestamp):
    are checked first and count as filled, as do pending orders; at the fill (step 2) buys may
    then only spend the gross room left before that tick's fills plus what its filled sells
    raised, so a sell that does not fill (halt, missing bar, volume cap) frees nothing.
+   `portfolio.gross_counts_pending` (opt-in) checks purchases as the paper risk check does.
 6. Engine-forced exits: flatten intraday strategies before the session's close (5 minutes
    by default, from the calendar so half-days are right; their pending orders are cancelled
    too) and close any position about to exceed the maximum holding period. Both are market
@@ -319,8 +320,16 @@ class Backtest:
 
         Default: each order is checked against the current portfolio. With `net_pending_sells`, orders
         that reduce exposure are checked first, and the gross room of each order that adds exposure
-        counts pending orders and this decision's already-accepted orders as filled.
+        counts pending orders and this decision's already-accepted orders as filled. With
+        `gross_counts_pending`, see `_refused_as_on_paper`.
         """
+        if self.pcfg.gross_counts_pending:
+            working = self.broker.open_orders()
+            taken: list[Order] = []
+            for order in orders:
+                if (checked := self._check_order(order, tick, working=working + taken)) is not None:
+                    taken.append(checked)
+            return taken
         if not self.pcfg.net_pending_sells:
             return [c for o in orders if (c := self._check_order(o, tick)) is not None]
         projected = {s: p.quantity for s, p in self.portfolio.positions.items()}
@@ -350,10 +359,41 @@ class Backtest:
             self._reject(tick, issue.symbol, issue.detail, issue.requested, issue.allowed)
         return weights
 
-    def _check_order(self, order: Order, tick: Tick, gross: float | None = None) -> Order | None:
+    def _refused_as_on_paper(self, order: Order, price: float, working: list[Order]) -> str | None:
+        """Why the paper risk check (`live/risk.py`, without its `net_pending_sells`) would refuse the order.
+
+        Every held share counts until its sell has filled, `working` orders that add exposure count as filled,
+        all at the last close (not at a limit). Only the rules on short positions,
+        position size and gross: paper's limits in dollars, its buying power, a sleeve's own
+        `max_position_fraction` and `max_gross_exposure`, and the account's value at 09:20 aren't known here.
+        At the fill a purchase is still cut to the cash that is left, while paper may borrow.
+        `tests/live/test_risk.py` compares the two.
+        """
+        held = {s: p.quantity for s, p in self.portfolio.positions.items()}
+        pending = [(o.symbol, o.side.sign * o.remaining) for o in working]
+        before = held.get(order.symbol, 0.0) + sum(q for s, q in pending if s == order.symbol)
+        after = before + order.side.sign * order.quantity
+        if after < -QTY_EPSILON and not self.pcfg.shorting_enabled:
+            return "order refused whole: would go short"
+        if abs(after) <= abs(before) + QTY_EPSILON:
+            return None  # reduces exposure
+        equity = self.portfolio.equity()
+        if abs(after) * price > (self.pcfg.max_position_fraction + QTY_EPSILON) * equity:
+            return "order refused whole: position limit"
+        added = [(s, q) for s, q in pending if abs(held.get(s, 0.0) + q) > abs(held.get(s, 0.0))]
+        others = [(s, q) for s, q in [*held.items(), *added] if s != order.symbol]
+        gross = sum(abs(q) * (self._last_price(s) or 0.0) for s, q in others) + abs(after) * price
+        if gross > self.pcfg.max_gross_exposure * equity + QTY_EPSILON:
+            return "order refused whole: gross limit, with the purchases before it"
+        return None
+
+    def _check_order(
+        self, order: Order, tick: Tick, gross: float | None = None, working: list[Order] | None = None
+    ) -> Order | None:
         """Enforce limits on one strategy order; may reduce its quantity. None if rejected.
 
         `gross`: the gross exposure its room is measured against (default: the current portfolio's).
+        `working` (`gross_counts_pending`): checked on top of these, and refused whole instead of reduced.
         """
         symbol = order.symbol
         if symbol not in self.store.rows:
@@ -371,7 +411,11 @@ class Backtest:
         if order.side is Side.SELL and not self.pcfg.shorting_enabled:
             qty = min(qty, max(current, 0.0))
         price = self._last_price(symbol)
-        if increases and price and not self.strategy.benchmark:
+        if working is not None and price and not self.strategy.benchmark:
+            if why := self._refused_as_on_paper(order, price, working):
+                self._reject(tick, symbol, why, order.quantity, 0.0)
+                return None
+        elif increases and price and not self.strategy.benchmark:
             equity = self.portfolio.equity()
             room = self.pcfg.max_position_fraction * equity / price - abs(current)
             now = self.portfolio.gross_exposure() if gross is None else gross

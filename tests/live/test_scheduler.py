@@ -1316,6 +1316,24 @@ def test_tracking_starts_from_the_equity_before_the_start(svc, monkeypatch) -> N
     assert "(gap -10)" in line
 
 
+def test_the_replay_counts_purchases_as_configured(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc
+    seen: list[bool] = []
+
+    def recorded(*a, gross_counts_pending, **kw):  # type: ignore[no-untyped-def]
+        seen.append(gross_counts_pending)
+        return replay(*a, gross_counts_pending=gross_counts_pending, **kw)
+
+    monkeypatch.setattr(scheduler, "replay", recorded)
+    service._tracking(service.sleeves[0], date(2016, 6, 2))
+    assert not service.paper.replay_gross_counts_pending  # off by default
+    monkeypatch.setattr(
+        service, "paper", service.paper.model_copy(update={"replay_gross_counts_pending": True})
+    )
+    service._tracking(service.sleeves[0], date(2016, 6, 2))
+    assert seen == [False, True]
+
+
 def _decision(service: PaperService, day: str, kind: str = "decision") -> None:
     """A decision without orders (or, `stale_bar`, one made too late to buy) on a daily bar."""
     bar = pd.Timestamp(day, tz="America/New_York")
