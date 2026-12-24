@@ -215,7 +215,8 @@ def leaderboard_text(board: pd.DataFrame, limit: int) -> str:
         )
     lines.append(
         "Latest run per config, research data only, costs on. Failures stay on the board. DSR, the deflated "
-        "Sharpe, is information only; passes are in `wf study list`."
+        "Sharpe, is information only; passes are in `wf study list`. A high place is not a pass, and older "
+        "runs may rest on data or costs corrected since: read the study's verdict in docs/journal.md."
     )
     return "\n".join(lines)
 

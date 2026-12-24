@@ -158,7 +158,8 @@ gross in the top fifth instead of off is the same weak lead (Sharpe 0.86, max dr
 the gate per training window helps only at 1x costs. Buying the reversal's picks at 09:45 instead of the
 open lifts its Sharpe (0.99 vs 0.54 over 2022–2026) but is not significant (t 1.70) and comes mostly from
 exposure: at a rebalance the buys are checked before that rebalance's sells fill, so the open entry runs
-~70% invested (paper trading does the same). Skipping the intraday models' bottom picks does not help.
+~70% invested (paper trading does the same). Re-measured on the corrected list at measured costs, over all three
+start dates, its Sharpe is 0.86 on the same years against SPY's 1.14, and 0.57 against 1.01 since July 2020. Skipping the intraday models' bottom picks does not help.
 
 **The champion's reference** is the average over 15 start dates, because one run depends on the session its
 rebalance cycle starts on (`wf phases`). On the original top-100 list that was a Sharpe of 0.68 at 1x costs. On a
@@ -248,7 +249,7 @@ costs, not significantly, and lost after them.
 Owning bitcoin only while it trends up (aggressive) failed too. The closest of three rules beat a constant mix of equal average exposure, but not significantly enough (t 2.17, 2.39 needed), fell deeper than that mix, and since 2021
 scores below SPY per unit of risk. It is undecided rather than disproved, and not tracked.
 
-Registry trial count: 32,452 at the last finished study (2026-12-23), a lower bound: at least one engine run was never logged, and diagnostic reruns are not counted. Every study is in
+Registry trial count: 32,478 at the last finished study (2026-12-23), a lower bound: at least one engine run was never logged, and diagnostic reruns are not counted. Every study is in
 [`docs/research_journal/`](docs/research_journal/),
 indexed in [`docs/journal.md`](docs/journal.md).
 

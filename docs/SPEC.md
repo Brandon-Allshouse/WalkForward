@@ -797,7 +797,7 @@ walkforward/
   costs/       fills.py  quotes.py  calibration.py  breakeven.py  service.py  cli.py
   models/      base.py  linear.py  lgbm.py  registry.py  train.py  cli.py  retrain.py  forward.py
   strategies/  base.py  registry.py  buy_hold.py  orb.py  vwap_reversion.py  rsi2.py  overnight.py
-               xs_reversal.py  xs_reversal_{blend,entry,moc,residual,staggered,volume}.py  earnings_drift.py
+               xs_reversal.py  xs_reversal_{blend,entry,moc,residual,results,staggered,volume}.py  earnings_drift.py
                earnings_drift_moc.py  overnight_persistence.py  overnight_reversal.py  calendar_window.py
                intraday_momentum.py  big_move_momentum.py  model_strategy.py  live_model.py  opening_gap.py
                regime_gate.py  cash.py  close_book.py  short_term_momentum.py  range_breakout.py

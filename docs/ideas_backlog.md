@@ -64,7 +64,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   first decision is 09:45. ~~Open variant: delay the reversal's entry to 09:45 and skip names the model
   ranks bottom~~: tested 2026-12-19 (journal 2026-12-19-delayed-reversal-entry): 09:45 entry Sharpe 0.99 vs
   0.54 but paired t 1.70, mostly an exposure effect (the open-entry rebalance is under-invested); the
-  15/30-minute skips do worse than plain 09:45. Falsified.
+  15/30-minute skips do worse than plain 09:45. Falsified. The 0.99 is outdated: 0.86 against SPY's 1.14 at measured costs (journal 2026-12-23-entry-0945-measured-costs).
 - ~~Net a rebalance's sells before checking its buys against gross exposure~~: built opt-in
   (`portfolio.net_pending_sells`, `risk.net_pending_sells`, both off) and tested 2026-12-19 (journal
   2026-12-19-sells-first-rebalance): invested 0.75 -> 0.92 but Sharpe 0.67 -> 0.55 (1x). Falsified.
@@ -512,6 +512,7 @@ These are single ideas, not categories: don't scout the same one again without a
   - Outflows of sector funds (-4 / 14) and of broad funds, without leveraged ones (-4 / 7).
   - *Data:* we store no declaration dates, and fund flows have no reliable publication time.
   - *To reopen:* before costs over five sessions, at least 300 bps for special dividends in stocks above $25M a day, or 105 for increases. For flows: a permitted source with publication times, and a long side that beats the market by 25 to 35 bps.
+- **Dropped after counting, not run** (2026-12-23, journal 2026-12-23-dropped-ideas): earnings gaps with and without a filing, several insiders buying within ten sessions, dividend increases from the ex-date, a cost column by volatility for the intraday models, and the 15-minute model in the last half hour. What would be needed for each is in the entry.
 - **Search for new ideas** (2026-12-23; reading, arithmetic, 209 quotes for spreads and one noise check): **no candidate.** No average gain or direction of any idea was looked at in this search, and no trial was logged. Three ideas were new here and had a published source.
   Chances are judgements; "after the usual loss" means less 58% after publication. That they are new rests on a word search through our notes.
   - ~~Speculative funds (IWM, XBI, XRT) on Fridays, 09:45 to 15:58~~: **closed on its noise.** [Birru 2018](http://www.aeaweb.org/conference/2017/preliminary/paper/fNkhhEd6) (conference version, read in part; data to 2013): risky and small shares do better on Fridays than on Mondays, all of it within the day. Our guess for funds: 6 bps before costs, 3.6 after (0.1 after the usual loss).

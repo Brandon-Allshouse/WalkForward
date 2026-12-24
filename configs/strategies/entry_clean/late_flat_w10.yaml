@@ -1,0 +1,14 @@
+# Follow-up after the 1x results (declared as such): docs/research_journal/2026-12-23-entry-0945-measured-costs.md
+name: entry_clean_late_flat_w10
+description: "Reversal bought at 09:45, corrected top 100, the same flat 4 bps a side as the open, start 1 of 3."
+strategy: xs_reversal_entry
+params: {lookback_sessions: 3, n_long: 10, hold_sessions: 3, gross: 1.0, min_price: 10.0, action_exclusion: 3, entry_minutes: 15}
+symbols: us_broad:large
+timeframe: 1Day
+feed: sip
+start: 2020-07-27
+end: 2026-06-18
+warmup_sessions: 10
+seed: 7
+intraday_entry: {minutes: 30, feed: iex, clock_symbol: SPY}
+portfolio: {shorting_enabled: false, net_pending_sells: true}
