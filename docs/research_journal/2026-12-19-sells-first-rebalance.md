@@ -22,6 +22,8 @@ paths; approved for this task only) adds an opt-in fix, and this study measures 
    change it; it matters only in windows where the walk-forward picks hold 5.
 3. **Paper does the same.** `walkforward/live/risk.py` counts every held share in gross until its sell fills,
    so on a fully invested account a rebalance's buys are vetoed ("gross") while its sells are still working.
+   *Corrected 2026-12-23:* not the same. The backtest checks each purchase alone and trims it; paper adds them up and refuses
+   whole orders, so it is invested less (about 55% against 74% on average at 3/3).
 
 ## The change (opt-in, default off)
 

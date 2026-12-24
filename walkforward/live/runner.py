@@ -376,11 +376,12 @@ class SleeveRunner:
         )
 
     def _refused_filled(self, order: StoredOrder) -> None:
+        rest = "Any rest is being cancelled; the" if order.remaining > EPS else "The"
         self.alerter.critical(
             f"{self.cfg.name}: refused order was filled",
             f"{order.side.value} {order.quantity:g} {order.symbol}: {order.filled_quantity:g} shares traded. "
-            "The order had got no answer, then a check refused it, but it had reached Alpaca. The rest is "
-            "cancelled; the shares are in our book",
+            "The order had got no answer, then a check refused it, but it had reached Alpaca. "
+            f"{rest} shares are in our book",
         )
 
     def _being_sent(self, order: StoredOrder) -> bool:
@@ -551,11 +552,15 @@ class SleeveRunner:
         """A daily sleeve, every minute between two checks, from the time its orders go out: a new STOP file
         cancels the entries; a loss seen by the last check is confirmed, an unfinished loss exit goes on.
         Until the fill check an order that a check has refused is looked for: it may arrive late."""
-        if now.astimezone(ZoneInfo(self.paper.timezone)).time() < self.paper.fill_check_time:
-            try:
+        try:
+            if now.astimezone(ZoneInfo(self.paper.timezone)).time() < self.paper.fill_check_time:
                 self.oms.cancel_refused()
-            except BrokerError as exc:  # a minute later again
-                log.warning("%s: refused orders not looked for: %s", self.cfg.name, exc)
+        except BrokerError as exc:  # a minute later again
+            log.warning("%s: refused orders not looked for: %s", self.cfg.name, exc)
+        finally:  # any other error is raised after the checks
+            self._watch_limits(now)
+
+    def _watch_limits(self, now: datetime) -> None:
         self.can_trade()
         open_, close = self.calendar.open_close(now.astimezone(ZoneInfo(self.paper.timezone)).date())
         if open_ <= pd.Timestamp(now) < close and (self._loss_seen is not None or self._loss_pending()):

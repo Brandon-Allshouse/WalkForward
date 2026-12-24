@@ -158,7 +158,7 @@ gross in the top fifth instead of off is the same weak lead (Sharpe 0.86, max dr
 the gate per training window helps only at 1x costs. Buying the reversal's picks at 09:45 instead of the
 open lifts its Sharpe (0.99 vs 0.54 over 2022–2026) but is not significant (t 1.70) and comes mostly from
 exposure: at a rebalance the buys are checked before that rebalance's sells fill, so the open entry runs
-~70% invested (paper trading does the same). Re-measured on the corrected list at measured costs, over all three
+~70% invested (paper invests even less, about 55%: it adds a rebalance's purchases up and refuses what no longer fits). Re-measured on the corrected list at measured costs, over all three
 start dates, its Sharpe is 0.86 on the same years against SPY's 1.14, and 0.57 against 1.01 since July 2020. Skipping the intraday models' bottom picks does not help.
 
 **The champion's reference** is the average over 15 start dates, because one run depends on the session its

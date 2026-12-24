@@ -371,6 +371,7 @@ HELD_ENTRY = "not sent again: no new positions while the cost table is broken or
 # For these two not even that: the next try sends the order, or a check has refused it and said so.
 HELD_FOR_CHECKS = "not sent again before this morning's checks"
 HELD_REFUSED = "not sent again: refused by a check after a try without an answer"
+CANCEL_TOLD_KEY = "cancel_failed:"  # + client order id: its failed cancel has been alerted
 REFUSED_KEY = "refused:"  # + client order id: such an order
 
 
@@ -393,7 +394,7 @@ class OrderManager:
         """`hold(order)`: why an order that the broker doesn't know must not be sent again now (None: it may).
         It then stays `submitted`, and reconciliation reports it. `on_never_arrived` hears of every
         order that is closed because it never reached the broker, `on_refused_filled` of every new fill of
-        an order that a check had refused, `on_cancel_failed` if such an order could not be cancelled."""
+        an order that a check had refused, `on_cancel_failed` of the first failed cancel of each of them."""
         db_path.parent.mkdir(parents=True, exist_ok=True)
         self.db_path = db_path
         self.broker = broker
@@ -790,7 +791,10 @@ class OrderManager:
         try:
             return self.cancel(order.client_order_id)
         except BrokerError as exc:
-            self.on_cancel_failed(exc)
+            log.warning("%s: refused order %s not cancelled: %s", self.sleeve, order.client_order_id, exc)
+            if self.get_value(CANCEL_TOLD_KEY + order.client_order_id) is None:
+                self.on_cancel_failed(exc)
+                self.set_value(CANCEL_TOLD_KEY + order.client_order_id, "yes")
             return self._require(order.client_order_id)
 
     def _first_sent(self, cid: str) -> datetime:
