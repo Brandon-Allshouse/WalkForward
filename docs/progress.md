@@ -2254,8 +2254,9 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 
 ## Entry check for new ideas (2026-12-24)
 
-- **New section** at the top of the [ideas backlog](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): how large a gain must be, for 14 kinds of trades, before a main test has an even chance. It counts the rule that a main test must also earn money at 2x costs. Half of our best gain covers at most about 40% of the need.
+- **New section** at the top of the [ideas backlog](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): how large a gain must be, for 14 kinds of trades, before a main test has an even chance. It counts the rule that the account must also earn money at 2x costs. Half of our best gain covers about 40 to 50% of the need at best.
 - **Named in** the README (for people, and for AI agents before they propose anything) and in SPEC §8.3: passing the paper comparison means "not refuted". No gate, cost or limit changes.
+- **Below the need:** no main test, and no backtest of a known effect or of another variant of a tested idea. An idea of our own without a source may be explored once, with conditions. No category is closed. The rule is our choice; exploration stays unlimited in SPEC §7.2.
 - **Corrected while checking the figures:** the error of the three-session trades in large stocks is 7.9 bps by its entry, not 5.9, so the need is 26 bps, not 20.
 - **The search behind it** rejected three ideas ([own ideas](own_ideas.md#short-trades-starting-from-what-a-test-can-show)). Arithmetic only: no study, no trial, no journal entry. Reviewed by a skeptic.
 - **Nothing to deploy.** `agent/AGENT.md` should tell the research agent to do the check; that file is protected and not in git.
