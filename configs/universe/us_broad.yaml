@@ -38,13 +38,54 @@ endings:                        # what a holder gets when a ticker stops trading
   filed_endings: configs/universe/us_broad_filed_endings.csv  # deals and bankruptcies shown by the companies' 8-Ks
   known_losses:                 # halted at a price no holder could sell at, or paid far less than the last close
     SIVB: {last_session: 2023-03-09, loss: 1.0, note: "Silicon Valley Bank: halted 2023-03-10, receivership"}
-    SBNY: {last_session: 2023-03-10, loss: 1.0, note: "Signature Bank: closed by its regulator 2023-03-12"}
     FRC: {last_session: 2023-04-28, loss: 1.0, note: "First Republic: receivership 2023-05-01"}
-    LFIN: {last_session: 2018-04-06, loss: 0.77, note: "Longfin: halted at 28.19, about 6.62 over the counter in May"}
     LK: {last_session: 2020-04-06, loss: 0.43, note: "Luckin Coffee: halted at 4.39, reopened 2020-05-20 at 2.52"}
-    OZON: {last_session: 2022-02-25, loss: 1.0, note: "Halted 2022-02-28 and delisted: US holders could not sell"}
     SPRT: {last_session: 2021-09-14, loss: 0.58, note: "0.115 GREE a share: 4.99 at GREE's first close, last 11.80"}
-    RDBX: {last_session: 2022-08-10, loss: 0.26, note: "0.087 CSSE a share: 1.23 at the next close, last 1.65"}
+    TTM: {last_session: 2023-01-23, loss: 0.2, note: "Tata ADS ended: $20.09 after Indian tax on 2023-09-27, last 25.14"}
+    # Loss 0: a new ticker for the same share, or a payment worth the last close, that Alpaca doesn't list.
+    # More in docs/broad_universe.md. Companies that are reserved on their last session (SPEC 9.4)
+    # belong in known_losses.yaml beside the reserve list instead (known_losses.example.yaml shows its form).
+    TWC: {last_session: 2016-05-17, loss: 0.0, note: "Charter: $100 and 0.5409 CHTR a share, 210.00; last 209.56"}
+    BXLT: {last_session: 2016-06-02, loss: 0.0, note: "Shire: $18 and 0.1482 SHPG a share, 46.16; last 46.02"}
+    YHOO: {last_session: 2017-06-16, loss: 0.0, note: "Renamed: the same share trades as AABA from 2017-06-19"}
+    AABA: {last_session: 2019-10-02, loss: 0.0, note: "Altaba, wound up: 22.74 a share paid 2020-26, last 19.63"}
+    ABY: {last_session: 2017-11-13, loss: 0.0, note: "Renamed, trades on from 2017-11-14"}
+    BSTI: {last_session: 2019-02-15, loss: 0.0, note: "Renamed, trades on from 2019-02-19"}
+    CLNS: {last_session: 2018-06-22, loss: 0.0, note: "Renamed, trades on from 2018-06-25"}
+    CMN: {last_session: 2016-12-02, loss: 0.0, note: "Renamed, trades on from 2016-12-05"}
+    COOL: {last_session: 2018-09-17, loss: 0.0, note: "Renamed, trades on from 2018-09-18"}
+    CYBR: {last_session: 2026-02-10, loss: 0.0, note: "Bought: cash and shares worth 408.74; last 408.85"}
+    DDR: {last_session: 2018-10-11, loss: 0.0, note: "Renamed, trades on from 2018-10-12"}
+    ESV: {last_session: 2019-07-30, loss: 0.0, note: "Renamed, trades on from 2019-07-31"}
+    FCAM: {last_session: 2016-12-14, loss: 0.0, note: "Converted into shares worth 72.53; last 70.68"}
+    FRAC: {last_session: 2019-10-30, loss: 0.0, note: "Renamed, trades on from 2019-10-31"}
+    GG: {last_session: 2019-04-17, loss: 0.0, note: "Bought: cash and shares worth 10.86; last 11.19"}
+    GOV: {last_session: 2018-12-31, loss: 0.0, note: "Renamed, trades on from 2019-01-02, 1 for 4"}
+    HOL: {last_session: 2021-06-30, loss: 0.0, note: "Renamed, trades on from 2021-07-01"}
+    HPT: {last_session: 2019-09-24, loss: 0.0, note: "Renamed, trades on from 2019-09-25"}
+    HWAY: {last_session: 2017-01-10, loss: 0.0, note: "Renamed, trades on from 2017-01-11"}
+    IIVI: {last_session: 2022-09-07, loss: 0.0, note: "Renamed, trades on from 2022-09-08"}
+    LION: {last_session: 2019-06-28, loss: 0.0, note: "Bought: shares worth 31.35; last 30.97"}
+    LN: {last_session: 2020-12-24, loss: 0.0, note: "Bought out: about 51.9 a share; last 51.98"}
+    MFS: {last_session: 2017-03-03, loss: 0.0, note: "Renamed, trades on from 2017-03-06"}
+    MRKT: {last_session: 2016-07-12, loss: 0.0, note: "Renamed, trades on from 2016-07-13"}
+    NCS: {last_session: 2019-05-23, loss: 0.0, note: "Renamed, trades on from 2019-05-24"}
+    ORBK: {last_session: 2019-02-19, loss: 0.0, note: "Bought: cash and shares worth 65.93; last 65.77"}
+    QIHU: {last_session: 2016-07-15, loss: 0.0, note: "Bought out: $77.00 an ADS, last 76.92"}
+    QUNR: {last_session: 2017-02-28, loss: 0.0, note: "Bought out: $30.39 an ADS, last 30.41"}
+    RIC: {last_session: 2017-11-22, loss: 0.0, note: "Bought: shares worth 9.21; last 9.60"}
+    SCOR: {last_session: 2017-02-07, loss: 0.0, note: "Over the counter from 2017-02-08, first close 22.98; last 22.86"}
+    SGY: {last_session: 2018-05-09, loss: 0.0, note: "Merged: one share of the new company, trades from 2018-05-10"}
+    SNPR: {last_session: 2021-08-26, loss: 0.0, note: "Renamed, trades on from 2021-08-27"}
+    SSS: {last_session: 2016-08-12, loss: 0.0, note: "Renamed, trades on from 2016-08-15"}
+    SVMK: {last_session: 2021-06-14, loss: 0.0, note: "Renamed, trades on from 2021-06-15"}
+    SWFT: {last_session: 2017-09-08, loss: 0.0, note: "Merged: shares worth 29.30; last 29.49"}
+    SYRG: {last_session: 2017-03-03, loss: 0.0, note: "Renamed, trades on from 2017-03-06"}
+    TCB: {last_session: 2017-05-05, loss: 0.0, note: "Renamed, trades on from 2017-05-08"}
+    TEGP: {last_session: 2018-06-29, loss: 0.0, note: "Renamed, trades on from 2018-07-02"}
+    VALE.P: {last_session: 2017-11-24, loss: 0.0, note: "Converted into shares worth 10.19; last 10.24"}
+    VECT: {last_session: 2023-07-07, loss: 0.0, note: "Bought out: $17.00 a share, last 16.85"}
+    VNTV: {last_session: 2018-01-12, loss: 0.0, note: "Renamed, trades on from 2018-01-16"}
 
 quality:
   returns_end: 2026-06-18       # nothing about prices after this is reported (holdout)

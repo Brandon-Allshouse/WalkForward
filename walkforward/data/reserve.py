@@ -40,8 +40,9 @@ backtest` on the host don't.
 
     python -m walkforward.data.reserve freeze     draw the halves once
     python -m walkforward.data.reserve extend     add new companies and numbers (after a rebuilt universe)
-    python -m walkforward.data.reserve check      verify the table and its `added_actions.yaml`, count, and
-                                                  look for reserved companies in the public table
+    python -m walkforward.data.reserve check      verify the table and the two files beside it
+                                                  (`added_actions.yaml`, `known_losses.yaml`), count, and look
+                                                  for reserved companies in the public tables
 """
 
 from __future__ import annotations
@@ -62,7 +63,9 @@ import pyarrow.parquet as pq  # type: ignore[import-untyped]
 
 from walkforward.config import ReserveConfig, load_system_config
 from walkforward.data.added_actions import AddedActionsError, load_added_actions, read_rows
+from walkforward.data.broad_universe import DEFAULT_BROAD_CONFIG, load_broad_config
 from walkforward.data.calendar import MarketCalendar
+from walkforward.data.endings import RESERVED_LOSSES, KnownLoss, KnownLossesError, load_known_losses
 
 TICKER, CIK = "ticker", "cik"
 Name = tuple[str, str]  # (TICKER or CIK, value)
@@ -421,6 +424,29 @@ def shown(assignment: Assignment, symbols: Iterable[str], funds: Iterable[str]) 
     return len(set(symbols) - known_open)
 
 
+def check_known_losses(half: OpenHalf, public: Path, table: Path, funds: Iterable[str]) -> None:
+    """Every known loss belongs to the half its company is in on its last session: closed ones only beside the
+    reserve list, open ones only in the config. Errors give the row's place in its file, never a ticker."""
+    config = load_broad_config(public).endings
+    ours, both = config.known_losses, load_known_losses(config, table)
+
+    def places(rows: Mapping[str, KnownLoss], *, is_open: bool) -> list[int]:
+        days = [(s in funds or half.window(s).holds(k.last_session)) for s, k in rows.items()]
+        return [i for i, day in enumerate(days, 1) if day == is_open]
+
+    beside = table.with_name(RESERVED_LOSSES)
+    if wrong := places(ours, is_open=False):
+        raise ReserveError(
+            f"{len(wrong)} known_losses in {public.as_posix()} belong to the reserve (rows "
+            f"{', '.join(map(str, wrong))}): move them to {beside} before any commit"
+        )
+    if wrong := places({s: k for s, k in both.items() if s not in ours}, is_open=True):
+        raise ReserveError(
+            f"{len(wrong)} known_losses beside the reserve list are of open companies (rows "
+            f"{', '.join(map(str, wrong))}): they belong in {public.as_posix()}"
+        )
+
+
 # ---------------------------------------------------------------- command
 def freeze(root: Path, config: ReserveConfig, today: date) -> Assignment:
     """Draw and store the first table. Refused if there is one, or if it isn't the one the config names."""
@@ -462,8 +488,10 @@ def main(argv: Sequence[str] | None = None) -> int:
                     f"{(root / system.reserve.table).with_name('added_actions.yaml')} before any commit"
                 )
         if args.command == "check":  # research stops without the second file
-            load_added_actions(MarketCalendar(), reserve_table=root / system.reserve.table)
-    except (ReserveError, AddedActionsError) as error:
+            table = root / system.reserve.table
+            load_added_actions(MarketCalendar(), reserve_table=table)
+            check_known_losses(half, DEFAULT_BROAD_CONFIG, table, system.universe.core)
+    except (ReserveError, AddedActionsError, KnownLossesError) as error:
         print(f"error: {error}")
         return 2
     n, batches = half.counts(), half.assignment.batches

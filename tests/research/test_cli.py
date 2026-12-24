@@ -119,6 +119,22 @@ def test_a_run_selects_a_broad_universe_band(env: SystemConfig, tmp_path: Path) 
     assert "result: identical" in runner.invoke(app, ["reproduce", run]).output
 
 
+def test_reproduce_says_when_a_run_left_dead_tickers_open(env: SystemConfig, tmp_path: Path) -> None:
+    out = runner.invoke(app, ["backtest", "-c", str(write_config(tmp_path)), "--fast", "--no-report"])
+    assert out.exit_code == 0, out.output
+    (run,) = Registry(env.research.registry).runs()["run_id"]
+    assert "dead tickers" not in runner.invoke(app, ["reproduce", run]).output
+    record = Registry(env.research.registry).get_run(run)
+    symbol, last = record.config["run"]["symbols"].split(",")[0], date.fromisoformat(str(record.start))
+    folder = tmp_path / "universe" / "us_broad"
+    folder.mkdir(parents=True)
+    ended = {"symbol": [symbol], "last_session": [last], "cause": ["calm"], "loss": [0.0]}
+    pd.DataFrame(ended).to_parquet(folder / "endings.parquet")
+    again = runner.invoke(app, ["reproduce", run]).output
+    assert "dead tickers: not settled, as in the run" in again
+    assert "result: identical" in again
+
+
 def test_existing_configs_keep_their_hashes() -> None:
     """Selecting a broad universe added no config field: strategy versions and run IDs are unchanged."""
     root = Path(__file__).resolve().parents[2] / "configs"
@@ -130,13 +146,13 @@ def test_existing_configs_keep_their_hashes() -> None:
         assert config_hash(load_run_config(root / "strategies" / f"{name}.yaml")) == expected
     system = load_config(root / "system.yaml", SystemConfig)
     # This one changes with every edit of system.yaml: update it then, after checking that the hashes above
-    # and the resolved one below stay the same (last: 2026-12-23, the replays' `replay_gross_counts_pending`).
+    # and the resolved one below stay the same (last: 2026-12-23, `research.stale_after_sessions`).
     # The system config holds paths, which are written with the platform's separator
     windows = os.name == "nt"
     assert config_hash(system) == (
-        "f4f7fa1cf26e5884c9b622931735296b8571e88c32d4a940d63db4f93df40ace"
+        "f278894d2076ee2ac434084ac7ffabd2f8058b975bf099ee0ee3e30f721b0c31"
         if windows
-        else "eb5ab73339f59f028eea7c90e023067533df638fad0adec20bd8c52c29edf72c"
+        else "ceea9196b5e34585333121178ab7fc43ac3082d9c2aa87ed313a8128bafa606d"
     )
     resolved = resolve(load_run_config(root / "strategies" / "xs_reversal.yaml"), system, date(2026, 12, 21))
     assert resolved.hash == (

@@ -155,6 +155,9 @@ def open_data(
 BAND_SPEC = re.compile(r"^(?P<band>(?P<name>[a-z][a-z0-9_]*):(?P<key>[a-z][a-z0-9_]*))(?P<core>\+core)?$")
 
 
+ENDINGS_FOLDER = "us_broad"  # whose endings table serves runs outside a band
+
+
 def _bound(ctx: DataContext) -> str | None:
     """The bound band. Callers also pass stand-ins with only a root: those read the top-100 universe."""
     band: str | None = getattr(ctx, "universe", None)
@@ -172,11 +175,16 @@ def universe_path(ctx: DataContext) -> Path:
 
 
 def load_endings(ctx: DataContext) -> pd.DataFrame | None:
-    """How the bound band's finished tickers ended (`data/endings.py`); None for the top-100 universe."""
-    if _bound(ctx) is None:
-        return None
-    path = universe_path(ctx).with_name("endings.parquet")
+    """How finished tickers ended (`data/endings.py`): one table for bands, the top 100 and fixed lists.
+
+    Without the table a band is refused; the others go on as before it (None), and a run then notes a
+    position in a dead ticker (`research.stale_after_sessions`).
+    """
+    folder = ctx.root / "universe" / ENDINGS_FOLDER if _bound(ctx) is None else universe_path(ctx).parent
+    path = folder / "endings.parquet"
     if not path.exists():
+        if _bound(ctx) is None:
+            return None
         raise FileNotFoundError("no endings table: run `wf universe broad endings`")
     return pd.read_parquet(path)
 

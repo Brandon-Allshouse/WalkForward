@@ -81,6 +81,8 @@ block-bootstrap means at or below zero). Deflated Sharpe 0.00 for every run. Sta
 | residual, market (primary) | 2x | 20261221-050943-780b7b78 | 0.56 | +13.8% | -53.0% | 1.13 | 0.65 | 4,516 | +1.88 (t 0.57, P 0.29) | +1.97 (t 0.60, P 0.28) |
 | residual, sector (variant) | 2x | 20261221-052321-8fe445cb | 0.52 | +12.4% | -62.4% | 1.13 | 0.66 | 4,653 | +1.40 (t 0.47, P 0.29) | +1.40 (t 0.47, P 0.30) |
 
+*Added 2026-12-23:* these runs use the old top-100 list, which never settled tickers that stopped trading. In the runs checked that is worth at most 0.02 of Sharpe and changes no verdict (note in [2026-12-19-vol-scaled-reversal](2026-12-19-vol-scaled-reversal.md)).
+
 Chosen lookback/hold per test window (1x): champion 1/5 1/1 5/5 1/3 1/5 3/5 3/5 3/5 1/5 5/3 3/5 3/3 5/5 5/1
 3/1 1/5 1/5; residual market 1/5 1/5 1/5 5/3 5/3 5/3 3/5 5/5 3/3 5/3 3/5 3/3 5/5 3/1 5/5 5/3 3/5; residual
 sector 1/5 5/5 3/5 5/3 3/5 5/3 3/5 1/5 1/5 3/1 1/3 3/3 5/5 3/1 3/1 5/3 3/5.

@@ -16,8 +16,8 @@ only on the New York day it was first sent, and only if the runner's `hold` has 
 day a day order is closed in our book: had it arrived, the broker would know it, and it can't trade any more.
 A good-till-cancelled order would still trade if it did arrive, so it stays open and halts the sleeve.
 All this relies on the broker refusing a used id also when that order has long been filled. Our simulated
-broker does. Alpaca's paper account refused the id of an open and of a cancelled order (2026-12-23); a
-filled one was not tried.
+broker does. Alpaca's paper account refused the id of an open and of a cancelled order (2026-12-23); also
+refused for two filled orders (2026-12-23, paper).
 
 Fills are recorded from increases in the broker's filled quantity (price from the change in the
 average fill price), each with the decision-time price, so slippage can be measured per fill. A fill's time

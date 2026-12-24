@@ -81,6 +81,8 @@ cycle. Output of `wf phases <15 run ids>` per cost level.
 | 23 | 20261221-083056-38f39132 | 0.44 | +9.3% | -34.5% | 0.98 | 20261221-083338-e65f093d | -0.01 | -4.7% | -65.2% |
 | 24 | 20261221-083616-64839aec | 0.82 | +22.9% | -38.9% | 1.08 | 20261221-083854-9a241e62 | 0.63 | +16.0% | -44.6% |
 
+*Added 2026-12-23:* these runs use the old top-100 list, which never settled tickers that stopped trading. In the runs checked that is worth at most 0.02 of Sharpe and changes no verdict (note in [2026-12-19-vol-scaled-reversal](2026-12-19-vol-scaled-reversal.md)).
+
 **Across the 15 phases**
 
 | | 1x mean | min | max | spread | 2x mean | min | max | spread |

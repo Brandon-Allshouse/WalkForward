@@ -424,6 +424,9 @@ class ResearchConfig(StrictModel):
     # No longer read: the deflated Sharpe is information only (SPEC §7.2). Kept so that stored run configs
     # still load for `wf reproduce` and configs keep their hashes.
     min_deflated_sharpe: float = Field(default=0.95, gt=0, lt=1)
+    # A run notes a holding without a trade in the market for more sessions than this (halted or delisted).
+    # It changes no result, so it isn't part of a run's config hash.
+    stale_after_sessions: int = Field(default=10, ge=1)
 
 
 class StudyBudgetConfig(StrictModel):

@@ -132,6 +132,9 @@ def test_replay_and_summary(ctx, tmp_path: Path) -> None:  # type: ignore[no-unt
 
 
 def test_historical_features_and_parity(ctx) -> None:  # type: ignore[no-untyped-def]
+    damaged = ctx.root / "universe" / "us_broad" / "endings.parquet"
+    damaged.parent.mkdir(parents=True, exist_ok=True)
+    damaged.write_bytes(b"not a table")  # the parity check doesn't need how tickers ended
     run = RunConfig.model_validate(
         {"name": "rsi", "strategy": "rsi2", "params": {"trend_sma": 5, "exit_sma": 0}, "symbols": "SPY,QQQ",
          "start": date(2016, 5, 2)}

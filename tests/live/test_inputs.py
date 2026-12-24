@@ -155,6 +155,16 @@ def test_warm_loads_the_history_before_the_first_poll(ctx, monkeypatch) -> None:
     assert loads == [DAY]  # the poll reuses it
 
 
+def test_a_decision_never_reads_the_endings_table(ctx) -> None:  # type: ignore[no-untyped-def]
+    """It is for backtests: a damaged file must not stop a sleeve."""
+    table = ctx.root / "universe" / "us_broad" / "endings.parquet"
+    table.parent.mkdir(parents=True, exist_ok=True)
+    table.write_bytes(b"damaged")
+    data = CacheData(ctx, ctx.config)
+    after_close = pd.Timestamp(DAY.isoformat() + " 16:20", tz="America/New_York").to_pydatetime()
+    assert not data.window(run(), Feed.SIP, DAY, after_close).bars.empty
+
+
 def test_empty_history_needs_no_adjustment(ctx, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     data = CacheData(ctx, ctx.config)
     marker = StrategyEnv(symbols=("X",))

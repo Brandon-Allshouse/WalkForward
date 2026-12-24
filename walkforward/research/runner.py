@@ -64,7 +64,7 @@ from walkforward.data.calendar import MarketCalendar
 from walkforward.data.earnings import EarningsStore, load_earnings_config
 from walkforward.data.service import DataContext, load_endings, resolve_symbols, universe_path
 from walkforward.data.universe import index_members
-from walkforward.engine.backtest import Backtest, BacktestResult, Ending
+from walkforward.engine.backtest import STALE_NOTE, Backtest, BacktestResult, Ending
 from walkforward.engine.costs import DollarVolume, build_cost_model, trailing_dollar_volume
 from walkforward.engine.dataview import MARKET_VOLUME, DataView
 from walkforward.events.opening import context_columns
@@ -210,9 +210,11 @@ class ResolvedRun(StrictModel):
 
     @property
     def hash(self) -> str:
-        """Hash of everything that can change results (output locations excluded). Unset event settings
-        are left out, so runs from before opening-event research keep their hashes."""
-        payload = self.model_dump(mode="json", exclude={"research": {"registry", "runs_dir", "reports_dir"}})
+        """Hash of everything that can change results (output locations and the warning about stale
+        holdings excluded). Unset event settings are left out, so runs from before opening-event research
+        keep their hashes."""
+        no_effect = {"registry", "runs_dir", "reports_dir", "stale_after_sessions"}
+        payload = self.model_dump(mode="json", exclude={"research": no_effect})
         if payload["run"].get("events") is None:
             payload["run"].pop("events", None)
         if payload.get("events") is None:
@@ -255,7 +257,7 @@ class RunInputs:
     universe: pd.DataFrame | None = None
     action_dates: dict[str, set[date]] = field(default_factory=dict)
     dollar_volume: DollarVolume | None = None  # for tiered costs only
-    endings: dict[str, list[Ending]] | None = None  # broad-universe bands only
+    endings: dict[str, list[Ending]] | None = None  # None: no table (or left out)
     added_actions: list[list[object]] = field(default_factory=list)  # hand-kept rows used (`added_actions`)
 
     def __post_init__(self) -> None:
@@ -452,7 +454,15 @@ def _event_bars(
     return bars, symbols, candidates
 
 
-def load_inputs(ctx: DataContext, resolved: ResolvedRun) -> RunInputs:
+def _ended(ctx: DataContext, symbols: Sequence[str], end: date) -> pd.DataFrame | None:
+    """The rows of the endings table for `symbols` before `end`; None without a table."""
+    table = load_endings(ctx)
+    if table is None:
+        return None
+    return table[table["symbol"].isin(symbols) & (table["last_session"] < end)].reset_index(drop=True)
+
+
+def load_inputs(ctx: DataContext, resolved: ResolvedRun, *, endings: bool = True) -> RunInputs:
     """Load a run's data from the cache (offline: raises if anything is missing)."""
     run = resolved.run
     cache, calendar = ctx.cache, ctx.calendar
@@ -508,14 +518,14 @@ def load_inputs(ctx: DataContext, resolved: ResolvedRun) -> RunInputs:
         volume = load_dollar_volume(ctx, [*symbols, bench], start, end, lookback)
         for s in sorted(volume.days):
             parts.append(f"dollar_volume:{s}:{frame_hash(pd.Series(volume.means[s], volume.days[s]))}")
-    table = load_endings(ctx)
-    endings: dict[str, list[Ending]] | None = None
+    table = _ended(ctx, symbols, end) if endings else None
+    ended: dict[str, list[Ending]] | None = None
     if table is not None:
-        table = table[table["symbol"].isin(symbols) & (table["last_session"] < end)].reset_index(drop=True)
-        parts.append(f"endings:{frame_hash(table)}")
-        endings = {}
+        if len(table) or ctx.universe is not None:  # outside a band, a run without a dead ticker is as before
+            parts.append(f"endings:{frame_hash(table)}")
+        ended = {}
         for symbol, last, loss in zip(table["symbol"], table["last_session"], table["loss"], strict=True):
-            endings.setdefault(str(symbol), []).append(Ending(last, float(loss)))
+            ended.setdefault(str(symbol), []).append(Ending(last, float(loss)))
     return RunInputs(
         bars=bars,
         actions=actions,
@@ -528,7 +538,7 @@ def load_inputs(ctx: DataContext, resolved: ResolvedRun) -> RunInputs:
         universe=universe,
         action_dates=action_dates,
         dollar_volume=volume,
-        endings=endings,
+        endings=ended,
         added_actions=to_records(added_rows[added_rows["ex_date"] <= end]),
     )
 
@@ -605,6 +615,11 @@ def _trim(result: BacktestResult, first_session: date) -> BacktestResult:
     return dataclasses.replace(result, equity=eq[keep])
 
 
+def stale_notes(messages: Sequence[str]) -> list[str]:
+    """The messages about holdings that stopped trading, for a run's notes."""
+    return [m for m in messages if STALE_NOTE in m]
+
+
 def _first_bar_session(resolved: ResolvedRun, inputs: RunInputs, first: date) -> date:
     """The session a run that starts on session `first` reads its first bar from (its warm-up)."""
     warmup = resolved.run.warmup_sessions
@@ -649,6 +664,7 @@ def run_backtest(
         cost_model=build_cost_model(costs, inputs.dollar_volume, inputs.calendar),
         actions=inputs.actions,
         endings=inputs.endings,
+        stale_after_sessions=resolved.research.stale_after_sessions,
     ).run()
     return _trim(result, sessions[0])
 
@@ -688,6 +704,7 @@ class WindowRun:
     equity: pd.DataFrame
     fills: pd.DataFrame
     trades: pd.DataFrame
+    notes: list[str] = field(default_factory=list)  # holdings that stopped trading
 
 
 def run_window(
@@ -711,7 +728,7 @@ def run_window(
     test = run_backtest(resolved, inputs, params=best, start=window.test_start, end=window.test_end)
     test_m, trades = measure(test)
     log("walk_forward_test", best, test_m)
-    return WindowRun(best, train_m, test_m, test.equity, test.fills, trades)
+    return WindowRun(best, train_m, test_m, test.equity, test.fills, trades, stale_notes(test.messages))
 
 
 def research_workers(workers: int) -> int:
@@ -1149,6 +1166,8 @@ class Experiment:
         }
         if self.inputs.added_actions:  # what `reproduce` replays, whatever the table says by then
             metrics["added_actions"] = self.inputs.added_actions
+        if self.inputs.endings:  # `reproduce`: outside a band, a run without this mark settled no dead ticker
+            metrics["endings"] = True
         record = RunRecord(
             run_id=run_id,
             kind=kind,
@@ -1335,7 +1354,7 @@ class Experiment:
         champ, champ_daily = self._champion(daily)
         checks: list[Check] = []
         parts: dict[str, Any] = {}
-        notes: list[str] = []
+        notes: list[str] = stale_notes(result.messages)
         if robustness:
             stressed, _ = self._metrics(
                 run_backtest(self.resolved, self.inputs, cost_multiplier=r.cost_stress_multiplier)
@@ -1443,6 +1462,7 @@ class Experiment:
         equity_parts: list[pd.DataFrame] = []
         trade_parts: list[pd.DataFrame] = []
         fill_parts: list[pd.DataFrame] = []
+        stale: list[str] = []
         capital = self.resolved.portfolio.starting_cash
         log = functools.partial(self._trial, run_id)
         if self.workers > 1 and len(windows) > 1:
@@ -1463,6 +1483,7 @@ class Experiment:
                         t[col] = t[col] * scale
                     trade_parts.append(t)
                 fill_parts.append(test.fills)
+                stale.extend(test.notes)
                 rows.append(
                     {
                         "train": f"{w.train_start}..{w.train_end}",
@@ -1500,6 +1521,7 @@ class Experiment:
             "Stitched out-of-sample result: each test window starts from the previous window's ending "
             "equity; trade sizes and P&L are scaled to match.",
             "Cost stress and delay reruns are run by `wf backtest`, not per window.",
+            *stale,
         ]
         if champ is None:
             notes.append("No champion yet (promotions start in milestone 6).")
@@ -1544,6 +1566,7 @@ class Reproduction:
     fingerprint: str
     data_hash: str
     commit: str
+    endings_left_out: bool = False  # there are some, but the run is from before they counted outside a band
 
     @property
     def identical(self) -> bool:
@@ -1563,11 +1586,13 @@ def reproduce(original: RunRecord, ctx: DataContext, *, commit: str | None = Non
 
     Logs nothing to the registry: re-running isn't a new trial. The hand-kept corporate actions are those the
     run recorded: none for a run from before that table (2026-12-23), so it still gives its old result.
+    In the same way a run outside a band settles dead tickers only if it did so then.
     """
     used = from_records(original.metrics.get("added_actions", []))
     ctx = replace(ctx, actions=ctx.actions.replace_added(used, ctx.calendar))
     resolved = ResolvedRun.model_validate(original.config)
-    inputs = load_inputs(ctx, resolved)
+    settled = ctx.universe is not None or bool(original.metrics.get("endings"))
+    inputs = load_inputs(ctx, resolved, endings=settled)
     current = commit if commit is not None else git_commit()
     if original.kind == "walk_forward":
         ev = _quiet_experiment(resolved, inputs, current).walk_forward(report=False)
@@ -1575,7 +1600,10 @@ def reproduce(original: RunRecord, ctx: DataContext, *, commit: str | None = Non
     else:
         result = run_backtest(resolved, inputs)
         fp = fingerprint(result.fills, result.equity)
-    return Reproduction(original, fp, inputs.data_hash, current)
+    left_out = None if settled else _ended(ctx, inputs.symbols, resolved.end)
+    return Reproduction(
+        original, fp, inputs.data_hash, current, endings_left_out=left_out is not None and len(left_out) > 0
+    )
 
 
 def _quiet_experiment(resolved: ResolvedRun, inputs: RunInputs, commit: str) -> Experiment:

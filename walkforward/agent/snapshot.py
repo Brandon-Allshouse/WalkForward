@@ -796,7 +796,9 @@ class ResearchSnapshot:
             return
         limit = self._settled
         over = _days(table["last_session"]) < pd.Timestamp(limit)
-        table = self._open(table[over & table["symbol"].isin(self.broad)], "endings", "last_session", report)
+        table = self._open(
+            table[over & table["symbol"].isin(self.top | self.broad)], "endings", "last_session", report
+        )
         # a member put back under a ticker its company gave up before the cutoff needs that ticker's end
         there = set(zip(table["symbol"], table["last_session"], strict=True))
         rows = [

@@ -181,7 +181,7 @@ def test_broad_bands_need_a_bound_context(tmp_path: Path) -> None:
     for spec in ("core", "universe", "SPY,QQQ", "members+core"):
         assert service.bind_universe(ctx, spec).universe is None
     assert service.resolve_symbols(ctx, "universe") == ["BIG"]
-    assert service.load_endings(ctx) is None
+    assert service.load_endings(ctx) is None  # no table, no error: the top-100 list worked before it
     with pytest.raises(FileNotFoundError, match="wf universe broad endings"):
         service.load_endings(band)
     ended = pd.DataFrame(
@@ -191,6 +191,9 @@ def test_broad_bands_need_a_bound_context(tmp_path: Path) -> None:
     loaded = service.load_endings(band)
     assert loaded is not None
     pd.testing.assert_frame_equal(loaded, ended)
+    top100 = service.load_endings(ctx)  # the same table: a ticker ends once, whatever list names it
+    assert top100 is not None
+    pd.testing.assert_frame_equal(top100, ended)
 
 
 def test_progress_covers_the_whole_universe_refresh(tmp_path: Path) -> None:

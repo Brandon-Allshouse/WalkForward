@@ -43,7 +43,7 @@ from walkforward.data.broad_universe import (
 )
 from walkforward.data.cache import BYTES_PER_ROW
 from walkforward.data.corporate_actions import FIX_COLUMNS, InheritedActionStore, with_fixes
-from walkforward.data.endings import endings_table, load_filed, settle
+from walkforward.data.endings import endings_table, load_filed, load_known_losses, settle
 from walkforward.data.service import DataContext
 from walkforward.data.sources.alpaca import DATA_URL, AlpacaHttp
 from walkforward.data.sources.base import ActionKind
@@ -478,6 +478,9 @@ def endings(ctx: DataContext, where: BroadPaths, config: BroadConfig) -> pd.Data
     """How every finished life of a ticker ever a member ended, from cached data; writes the table.
 
     A life that stopped within `max_gap_sessions` of the build's end may only be halted: it isn't finished.
+    The table also serves the top-100 list, which still names some companies by a ticker that is dropped here
+    as an earlier one (CCE, now CCEP): each gets a `rename`, without a loss, or the ending of its later ticker
+    if that one stopped the same day.
     """
     members, table = (pd.read_parquet(where.table(n)) for n in ("members", "lives"))
     inherited = pd.read_parquet(where.table("inherited_actions"))
@@ -492,6 +495,8 @@ def endings(ctx: DataContext, where: BroadPaths, config: BroadConfig) -> pd.Data
     partners = changes.groupby("id")["symbol"].apply(set).to_dict()  # both tickers of a change share its ID
     lasts = table.groupby("symbol")["end"].max().to_dict()
     filed = load_filed(config.endings.filed_endings)
+    known = load_known_losses(config.endings, ctx.root / ctx.config.reserve.table)
+    rules = config.endings.model_copy(update={"known_losses": known})
     rows = {}
     for symbol, start, end in zip(ended["symbol"], ended["start"], ended["end"], strict=True):
         daily = traded(_daily(ctx, symbol, start, end, config))
@@ -500,9 +505,18 @@ def endings(ctx: DataContext, where: BroadPaths, config: BroadConfig) -> pd.Data
         others = {s for i in mine.loc[near, "id"] for s in partners.get(i, ())} - {symbol}
         goes_on = any(lasts.get(s, end) > end for s in others)
         shown = filed.get((symbol, end))
-        rows[symbol, end] = settle(symbol, end, daily, mine, config.endings, goes_on=goes_on, filed=shown)
+        rows[symbol, end] = settle(symbol, end, daily, mine, rules, goes_on=goes_on, filed=shown)
+    top100 = ctx.root / "universe" / "universe.parquet"
+    if top100.exists():
+        renames = pd.read_parquet(where.table("renames"))
+        renames = renames[renames["dropped"].isin(set(pd.read_parquet(top100, columns=["symbol"])["symbol"]))]
+        for symbol, kept, end in zip(renames["dropped"], renames["kept"], renames["end"], strict=True):
+            if end < cutoff:  # if the later ticker ended the same day, holders fared as its holders did
+                rows.setdefault((str(symbol), end), rows.get((str(kept), end), ("rename", 0.0)))
     out = endings_table(rows)
-    out.to_parquet(where.table("endings"), index=False)
+    tmp = where.table("endings").with_suffix(".tmp")
+    out.to_parquet(tmp, index=False)
+    tmp.replace(where.table("endings"))  # the nightly replays may be reading it
     return out
 
 

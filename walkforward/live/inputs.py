@@ -124,7 +124,7 @@ class CacheData:
         self.refresh(run.model_copy(update={"warmup_sessions": 0}), feed, start, end)
         r = run.model_copy(update={"start": start, "end": end, "feed": feed, "warmup_sessions": 0})
         resolved = resolve(r, self.system, today=end, include_holdout=True)
-        inputs = load_inputs(self.ctx, resolved)
+        inputs = load_inputs(self.ctx, resolved, endings=False)  # for backtests only: a decision needs none
         return inputs.bars, strategy_env(resolved, inputs)
 
     def _prior_for(self, run: RunConfig, feed: Feed, session: date) -> tuple[pd.DataFrame, StrategyEnv]:

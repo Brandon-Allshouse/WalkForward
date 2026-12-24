@@ -107,6 +107,8 @@ the `ungated_w300` control at 1x / 2x.
 | B1 `select_vr80` | 19-003303-31b8901f / 19-004834-80505d16 | 0.82 | 0.70 | +330.5% | -34.2% / -28.4% | 6,429 | chosen 11/17 | 0.58 | +0.07 (2021) | 0.32 / 0.53 | +0.24 / +0.24 | **inconclusive** (2x below) |
 | B2 `select_all` | 19-010350-986faa76 / 19-015809-97f4f8ff | 0.84 | 0.63 | +307.0% | -38.6% / -52.4% | 3,848 | gated 17/17 | 0.44 | +0.05 (2020) | 0.28 / 0.61 | +0.26 / +0.18 | **inconclusive** (2x below) |
 
+*Added 2026-12-23:* Runs on the old top-100 list never settled tickers that stopped trading; at least 77 of 271 stored runs carry such a position. The largest case is Support.com: holders got 0.115 Greenidge shares, 58% below the last close, and 53 runs never booked that loss. Booked on 2021-09-15, it lowers the Sharpe by at most 0.02: champion 0.67 to 0.66, volrank80 0.88 to 0.86, volrank80_half 0.86 to 0.85, SPY 0.86. No verdict changes. This is an estimate from stored runs: only this loss was subtracted, and later trades were not rerun.
+
 Per-year Sharpe (1x):
 
 | | 2018 | 2019 | 2020 | 2021 | 2022 | 2023 | 2024 | 2025 | 2026 (to June) |
