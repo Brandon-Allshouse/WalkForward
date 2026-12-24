@@ -9,7 +9,8 @@ The twelve approaches on the owner's list, checked by reading, arithmetic and si
 - **The simple mix is the yardstick.** Part SPY and part Treasury bills lowers gain and risk together, for free. Each approach has to beat that, and most don't.
 - **About half was already tested here** in some form. None beat SPY. Volatility targeting and trend did make the worst falls clearly smaller.
 - **New to us:** cutting the holding *only* in storms, a fast and a slow trend signal together on the market itself, and holding for months.
-- **The honest tool for smaller falls is the share of SPY.** Nothing here replaces SPY with as much in bills as lets the owner sleep. On $10,000 a typical worst fall is about $3,800 in SPY alone and $2,300 with 60% SPY and 40% bills, for about two points a year less (simulated).
+- **The honest tool for smaller falls is the share of SPY.** Nothing here replaces SPY with as much in bills as lets the owner sleep. On $10,000 a typical worst fall in ten years is about $3,300 in SPY alone and $1,900 with 60% SPY and 40% bills, for about two points a year less (simulated); if 2007 to 2009 came again, about $5,500 and $3,700 ([table](#how-much-spy-a-table-for-the-owner)). This page first said $3,800 and $2,300: those were for made-up periods of 20 years, in which a deep crash has more time to come.
+- **The owner's other list,** seven directions for longer holds and for dividing the money, has [a section of its own](#the-owners-seven-directions-2026-12-24).
 
 ## How to read it
 
@@ -136,6 +137,62 @@ The draft as it stood (its simulation used longer storms, a shorter learning tim
 - **Rule:** half the money is in the market if the last 12 months rose, the other half if the last month rose. Yardstick and bars as in draft A.
 - **Why parked:** even a real effect would be seen in only 37% of simulated cases, and a useless version passes in 8%.
 - *To reopen:* monthly returns with dividends of ten or more countries over 50 years or more, under terms that allow our use, and at least 60% of the simulated cases found.
+
+## The owner's seven directions (2026-12-24)
+
+Seven directions for longer holds and for dividing the money, checked against our own studies, by reading and on made-up numbers. **No new backtest was run and no return was computed from real prices for this section.**
+
+- **Most of it had already been tested, and nothing was shown to beat SPY.** Some rules did fall less.
+- **No new test is planned.** The data we may use can't tell a real gain of the published size from luck, whether we judge the gain or the fall.
+- **The sure way to smaller falls is to own less SPY** and keep the rest in Treasury bills (second table).
+
+*Sharpe* = gain above bills divided by its yearly swing; SPY with bills has SPY's. *Mix* = SPY and bills with the same swings as the rule. *t* = how clearly a result differs from luck; we ask for 2 to 2.5 or more.
+
+| # | Direction | Tested here | Result after costs | Verdict |
+|---|---|---|---|---|
+| 1 | Holding 1 to 6 months | Not in stocks. The longest rule held 6 sessions ([short-term momentum](research_journal/2026-12-22-short-term-momentum.md)); 20 sessions only as a side check after [insider purchases](research_journal/2026-12-22-insider-purchases.md) and [buybacks](research_journal/2026-12-22-buyback-announcements.md). Rules that often hold for months: rows 2, 4 and 5 | 6 sessions: Sharpe 0.05, SPY 0.86. 20 sessions, before costs, against similar stocks: +0.8 and -29.6 bps a trade, with 17.7 bps of costs | **Open for stocks.** Our own [ideas for months](own_ideas.md#holding-for-three-weeks-to-twelve-months) have 1 to 2% at best |
+| 2 | Trend across asset classes | [Five funds](research_journal/2026-12-22-diversified-core.md), 2005 to 2026; [bitcoin](research_journal/2026-12-22-crypto-trend.md) | Sharpe 0.58, SPY 0.55 (t 0.12); since 2016 0.65 against 0.75. 6.1% a year, SPY 11.1%, mix 5.9%. Worst fall 13%, SPY 55%, mix 24%. **Without gold's gain 0.39.** Bitcoin: t 2.17, needed 2.39; it fell 70%, a constant smaller holding 61% | **Failed.** The small fall is a hint, not proof |
+| 3 | Strongest asset classes | [The 5 best of 53 funds](research_journal/2026-12-22-frequent-etf-rules.md) over 20 sessions, held 5 | Beyond the funds' average and SPY +0.1% a year to 2015 (t 0.02), +2.7% since (t 0.80) | **Failed.** Strength over 12 months: never tested, our data are too short |
+| 4 | Adapting to volatility, market or results | [How much of the market to hold](research_journal/2026-12-22-weekly-market-timing.md), 1927 to 2026; [filters](research_journal/2026-12-18-regime-filters.md) and [volatility sizing](research_journal/2026-12-19-vol-scaled-reversal.md) on the reversal; [switching between calendar effects](research_journal/2026-12-22-combined-effects.md) | By volatility: Sharpe 0.54, market 0.45 (t 1.96), but 0.65 against 0.72 since 2017. By trend: 0.58 against 0.45 (t 1.52). Worst falls 49% and 37%; market 84%, a constant holding of the same average size 74% and 72%. Switching in five other countries: 0.77, their index 0.51, but not significant since 2007 (t 1.27, needed 1.65); in the US 0.40, SPY 0.52 | **Lowers risk, no proven gain.** Moving money between strategies towards recent winners: never tested. Choosing the reversal's size by past results: inconclusive |
+| 5 | Weights by volatility | [The same five funds](research_journal/2026-12-22-diversified-core.md) | Sharpe 0.67, SPY 0.55 (t 0.80); since 2016 0.63 against 0.75; without gold's gain 0.46. Worst fall 22%, mix 27% | **Failed as a gain,** useful for position sizes |
+| 6 | Combining strategies | [Four weak leads](research_journal/2026-12-21-weak-lead-portfolio.md); [half reversal, half SPY](research_journal/2026-12-21-reversal-overlay.md) | Four leads: Sharpe 0.16, SPY 0.76; at doubled costs -0.85. Without the worst one, removed afterwards, 0.84 (0.60 at doubled costs). Half and half: 0.81, SPY 0.86, calculated on an older stock list, not tradable under our limits | **Wait** until one strategy has passed alone |
+| 7 | Original strategies | [Our own ideas](own_ideas.md); [31 signals in one model](research_journal/2026-12-23-ml-small-caps.md) | The model: 4.2% a year, SPY 15.2% | **Goes on.** No candidate now |
+
+**Why not test the fall itself?** We simulated it: a trend rule judged by its deepest fall, its worst years or its Sharpe. The bar was set so that a rule without skill passes in 5% of cases.
+
+| Made-up data | A real effect (Sharpe about 0.1 to 0.2 better than without skill): deepest fall shows it | Worst years show it | Sharpe shows it |
+|---|---|---|---|
+| Our five asset classes, 21 years | 9 to 16% | 8 to 15% | not simulated with this bar |
+| One market, 99 years | 7 to 13% | 10 to 20% | 20 to 49% |
+| Five countries, 37 years | 10 to 19% | 13 to 20% | 15 to 38% |
+| Twelve countries, 50 years | 10 to 21% | 10 to 21% | 22 to 56% |
+
+- **The fall is the weaker measure,** because one or two crashes decide it.
+- **A lead as large as our trend mix's (11 points) appears in 10% of samples without any skill,** and in 17 to 26% with a real effect. In the simulations a trend rule on one market without skill also cost about 0.1 of Sharpe, roughly 1% a year.
+- *To reopen:* as for draft B above: ten or more countries over 50 years or more, under terms that allow our use, and a rule we haven't judged on them before.
+
+### How much SPY? A table for the owner
+
+For $10,000, the rest in Treasury bills. At $1,000 divide the dollars by ten. **Decide by the bold column.**
+
+| SPY | **Fall if 2007 to 2009 came again** | Typical worst fall in ten years | One decade in ten falls more than | $10,000 after ten years: typical if SPY earns about 9% a year | the same if SPY earns about 6% | One decade in ten ends below (9% / 6%) |
+|---|---|---|---|---|---|---|
+| 100% | **55%** | 33% | 50% | $23,600 | $17,700 | $11,400 / $8,400 |
+| 80% | **47%** | 26% | 41% | $21,800 | $17,400 | $12,200 / $9,600 |
+| 60% | **37%** | 19% | 30% | $19,900 | $16,800 | $12,900 / $10,700 |
+| 50% | **31%** | 16% | 25% | $18,900 | $16,400 | $13,200 / $11,300 |
+| 40% | **25%** | 12% | 20% | $18,000 | $16,000 | $13,400 / $11,900 |
+| 20% | **12%** | 5% | 9% | $16,100 | $15,200 | $13,900 / $13,100 |
+
+**Read this with it:**
+1. **It is a calculation, not a forecast or a promise.** Every column but the bold one comes from made-up decades. The bold one is calculated from the real fall of 55.25% with dividends ([table](https://portfolioslab.com/symbol/%5ESP500TR), extract); it reproduces two mixes from our own record (69% SPY fell 41%, 73% fell 43%).
+2. **It isn't the worst case.** From 1929 to 1932 the US market fell by more than 80%.
+3. **Large crashes are too rare in the made-up decades.** A fall of 45% or more comes in 16% of them. Of the calendar decades that began in 1950 to 2016, about 40% had one (price falls from memory; only three separate crashes, so this is rough).
+4. **SPY may earn less than 9%.** Two fund houses expect 5.2% and 5.9% a year for large US companies over ten years (extracts; no links, because the addresses name companies). Hence the columns for 6%. The falls in the table assume 9%; at 6% the made-up ones are up to 3 points deeper (typical) and up to 5 (one decade in ten).
+5. **Bills are assumed to pay 3.5% a year for ten years.** They pay about [4.3% now](https://fedratecalc.com/3-month-treasury-bill-rate/) (early December 2026) and paid almost nothing for much of 2009 to 2021. If they paid 1%, 40% SPY would typically end near $14,100, not $18,000.
+6. **Falls count from the highest value reached,** not from the money paid in. After growth to $20,000, a fall of 25% is $5,000.
+7. **It can take years to recover.** With dividends SPY's index needed until 2006 to regain its high of 2000 and until 2012 for that of 2007. From 2000 to 2009 it lost about 1% a year (from memory).
+8. **Left out:** taxes, and inflation: at 2.5% a year, $23,600 in ten years buys what $18,400 buys today.
 
 ## What was not checked
 

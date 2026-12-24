@@ -129,6 +129,9 @@ Rules that own less of the market in bad times did make the falls smaller, for a
 | Our own prediction models | Yes | [Over the next 15 to 60 minutes they rank stocks better than chance, but not by enough to pay for trading; over days they don't. None beat SPY](#our-own-prediction-models) |
 | Holding stocks for 1 to 6 months | **No** (at most 20 sessions, as a side check in two studies) | Allowed for research since 2026-12-24, but the engine can't run it yet; [no candidate yet](docs/own_ideas.md#holding-for-three-weeks-to-twelve-months) |
 
+- **The seven directions:** [what we know about each](docs/known_approaches.md#the-owners-seven-directions-2026-12-24) on the owner's list (longer holds, trend, strongest asset classes, adapting, weights by volatility, combining, original strategies).
+- **How much SPY?** [A table](docs/known_approaches.md#how-much-spy-a-table-for-the-owner) shows how far each share of SPY could fall, and what $10,000 might become.
+
 | Section | What it answers |
 |---|---|
 | [Running now](#running-now) | What trades on paper today, and why |
