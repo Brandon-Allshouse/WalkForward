@@ -31,6 +31,7 @@ def test_every_strategy_builds_with_defaults() -> None:
         "xs_reversal_entry",
         "xs_reversal_moc",
         "xs_reversal_residual",
+        "xs_reversal_results",
         "xs_reversal_staggered",
         "xs_reversal_volume",
         "model",
