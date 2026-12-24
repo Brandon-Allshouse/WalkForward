@@ -1,6 +1,6 @@
 # Our own ideas (searches of 2026-12-24)
 
-**None of these ideas was backtested.** They come from one night of reading, counting, arithmetic and simulations on made-up numbers. No return from our data was computed, nothing was registered, no money was used. This page keeps every idea, also the bad ones, so that nobody has to search twice.
+**None of these ideas was backtested.** They come from one night, and the morning after it, of reading, counting, arithmetic and simulations on made-up numbers. No profit was computed from our data, nothing was registered, no money was used. One check looked at the *size* of past price moves, without direction or trade ([the wild earnings season](#the-dropped-ideas-and-why)). This page keeps every idea, also the bad ones, so that nobody has to search twice.
 
 ## The bottom line
 
@@ -27,7 +27,7 @@
 
 ## The best ideas
 
-**The dollar columns are not forecasts.** They show a year *if the idea works as hoped*. For several ideas the finder's own expectation is about zero, for example the home market, the lonely fall and the wild earnings season. SPY has brought roughly 10% a year over the long run: about **$100 on $1,000 and $1,000 on $10,000**, with falls of 25 to 50% on the way. Unless marked, the ideas' dollars come on top of the interest on idle cash. "Not reviewed" means that only the finder has judged the idea.
+**The dollar columns are not forecasts.** They show a year *if the idea works as hoped*. For several ideas the finder's own expectation is about zero, for example the home market and the lonely fall. SPY has brought roughly 10% a year over the long run: about **$100 on $1,000 and $1,000 on $10,000**, with falls of 25 to 50% on the way. Unless marked, the ideas' dollars come on top of the interest on idle cash. "Not reviewed" means that only the finder has judged the idea.
 
 | Idea | The rule in one line | Who pays | Chance: finder / skeptic | A year on $1,000, if it works | A year on $10,000, if it works | Likely deepest fall | State and next check |
 |---|---|---|---|---|---|---|---|
@@ -40,7 +40,6 @@
 | **Air pocket in a closed-end fund** (intraday) | Buy a fund that falls 1% behind similar funds within 30 minutes | A private seller with one large order | 3% / not reviewed | Expected: a loss. At best $30 | Expected: a loss. At best $300 | Not estimated; worst day about 8% | Count signals, measure spreads. Expected to stop |
 | **After a stock offering** (3 to 5 sessions) | Buy when the share closes below the price of a new issue, sell when index funds have bought | Underwriter and index funds | 3% / not reviewed | Not worked out | Not worked out | Not worked out | Waits. Stop under 800 cases; the finder expects about 500, so it would probably stop |
 | **One shelf for known end values** (cash substitute) | Idle cash goes to whatever known payout pays most per day | Holders who don't want to wait | 3%, probably too high / not reviewed | $10 to 20 | $100 to 200 | Not estimated | Waits for the SPAC study of 2027-01-09 |
-| **Wild earnings season** (options, aggressive) | Buy call and put on companies still to report when early reporters moved far more than usual | Option sellers who look only at each company's past | 2 to 3% / not reviewed | Not possible | About $0; perhaps $1,000 *including* interest | 40 to 50% | Do late reporters really move more? Free to check |
 | **Cash shells** (months, aggressive) | Buy failed biotech companies below their cash once they announce a sale or wind-down | Specialist funds that leave | 2 to 3% / not reviewed | $50 to 120 *including* interest | Up to $1,200 *including* interest | 35 to 50% | Count cases. Stop under 150 or above 2% a round trip |
 | **Exchange offers** (event) | Swap under 100 shares of a parent for shares of the company it splits off | The parent, on purpose | under 1% to prove, about 40% to earn something / not reviewed | **-$40** at Alpaca, $30 at a broker without a fee | $245 at Alpaca, up to $315 without a fee | One known case lost about a third of the money | Not a study, the owner's decision |
 | **A third for the market** (frame, not a rule) | A third of the money in a fund that moves three times as much as SPY, the rest free for quiet trades | Nobody; it needs a quiet rule that has passed | 3% / not reviewed | $7 to 20 | $65 to 200 | SPY's own fall, about 39% typically (simulated) | Waits until a quiet rule passes its own test |
@@ -60,6 +59,7 @@ The shelf's dollars are our arithmetic from its 1 to 2% a year.
 | **Insuring the insured** (options) | Sell a $10 put on a SPAC whose trust holds more than $10 | 4% / **1%** | $0 to 50 | $0 to 400 | About 1% if the rule holds (finder); nothing for years, then 5% or more in a day (skeptic). At $1,000 one bad case could cost half the money | Handing back the shares costs $100, the premium is $10 |
 | **Insider report during the session** (intraday) | Buy three minutes after an insider's purchase is reported, sell at the close | 4% / **1%** | $9; at best about $80 | $85; at best about $800 | 15 to 25% (skeptic, with half the account a trade); worst day 7 to 8% | A published test says no; our own cost table is above the stop line. No cost check either |
 | **Last-day claim ticket** (event, aggressive) | Buy a takeover target on its last day, when an extra later payment is nearly free | 6% / **1% or less** | $100 *including* interest; skeptic: hardly anything | $1,000 *including* interest; skeptic $0 to 150 | 23% (finder); usually 2 to 4%, but 11 to 13% in a day (skeptic) | A slip in the simulation, and too few deals |
+| **Wild earnings season** (options, aggressive) | Buy call and put on companies still to report when early reporters moved far more than usual | 2 to 3%, after the check **about 1%** (finder) / not reviewed | Not possible | About $0; perhaps $1,000 *including* interest | 40 to 50% | The link looks too small to pay: 10.7% more movement, 13% needed |
 | **Closing funds, last day** (event) | Rest an order 0.4% below the last official value of a fund that is already all cash | 5%, after a count **1%** in one year, 3% in three / not reviewed | $2 to 19 | $23 to 188 | Not estimated; one fund that keeps 4% costs 13 good trades | Too few usable days, no past values |
 
 The dollars are again the finder's, "if it works". The skeptic expects little or nothing from those it reviewed.
@@ -140,6 +140,15 @@ A large company sometimes offers its shareholders about $107.50 in shares of a s
 - *The simulation had a slip:* it bought expensive claims at a capped price instead of leaving them out. Corrected, the gain is $0.10 to $1.10 per $100, and about $2.90 is needed.
 - *What claims pay is disputed.* A law firm's count: of 30 finished claims 4 paid in full, 6 in part, 20 nothing ([paper](https://www.clearygottlieb.com/-/media/files/clearys-pharma-bites/clearys-pharma-bites-contingent-value-rights-in-pharma-deals.pdf), read). That is about 21 cents per dollar, if a part means 40%. A newsletter says 54 cents, on data it calls "fairly spotty" ([page](https://accelerateshares.com/research/alpharank-merger-spac-monitor-cvrs-unlocking-hidden-upside-in-ma-deals/), summary).
 - Only about 25 deals would fit; the draft asks for 30. And the trade is known ([blog](https://www.yetanothervalueblog.com/p/a-quick-guide-to-cvrs-through-the), summary).
+
+**The wild earnings season (2 to 3%, after the check about 1%).** When early reporters of a season move far more than usual, buy call and put on companies still to report.
+- **Checked on 2026-12-24, size of moves only:** no direction, trade, option price or profit. Rules and stop line were written and hashed first; one run.
+- **Result: not passed.** When early reporters moved 30% more than expected, late ones moved 10.7% more (range 3.8 to 16.8%). The line was 13%. "Expected" means a company's own last eight reports, adjusted for how much SPY and the share had been moving lately.
+- **Data:** 6,495 reports (1,310 early, 5,185 late) in 32 seasons, 2018 to June 2026, open companies among the 500 most traded.
+- **The line rests on estimates:** 7% spread, 2% that options cost too much on average, and a conversion from option price to size of move. The spread alone needs 10%; the idea's own draft had asked for 25%.
+- **Weaker than the range suggests.** The four wildest seasons are the four quarters of 2022, so closer to one case than four. No season reached the 30%.
+- **About 10% of the reports were left out** because the day before was busier, which hints at a wrong time. That filter may have shifted the result; the direction isn't known.
+- **Not shown:** whether options were already dearer in those seasons. Only past option quotes around reports could reopen the idea. The same seasons aren't tested with a second definition.
 
 **The youngest sibling (4%, skeptic about 1%).** Buy a new preferred share that is cheaper than its older siblings.
 - Counted: 248 new series with an older sibling. The skeptic expects only about 60 usable trades instead of 150 to 220. A cheaper new series usually has a reason, and a gap closes over weeks, not days.
@@ -684,7 +693,7 @@ One line each, for the searches before "Later the same night" (that part has its
 
 ## What was not checked
 
-- **No return of any idea.** Every gain above is an estimate or comes from somebody else's text.
+- **No profit of any idea.** Every gain above is an estimate or comes from somebody else's text. Only the size of price moves was measured, once, for the wild earnings season.
 - **Most ideas had no second reader.** Only six did.
 - For the ideas themselves, real spreads were measured only for the closing funds and the preferred shares. Other figures called "measured" come from earlier studies, not from the moments these ideas would trade. Only the preferred shares were also measured at their own signals.
 - Many numbers of cases are guesses: insider events, new preferred series, exchange offers and closing funds were counted, most others weren't.
