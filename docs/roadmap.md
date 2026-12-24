@@ -94,6 +94,13 @@ Decided on 2026-12-23, nothing open:
 - **Shorting stays off.** Market-neutral versions (pairs, for example) need it. The reversal at volatility peaks was closed on 2026-12-23 without a run: too few cases, and it loses when volatility jumps. Alpaca asks for at least $2,000 of equity and whole shares, so it can't start with $1,000. Shorting on bad news was rejected on 2026-12-22 (see the [backlog](ideas_backlog.md)).
 - **Remaining Yahoo files: delete in January 2027.** 108 files in `data/odd_ideas` stay until the `muni_new_year` trade has ended, because both passed studies rest on them; then they are deleted. Nothing new is downloaded from Yahoo ([backlog](ideas_backlog.md), "Yahoo's data").
 
+What our tests can show (audited 2026-12-24):
+- **What our data can show.** Ten years of prices can prove an extra return only if it is large for its risk: a Sharpe of about 1.0 or more (t 2.5, 80% chance of seeing it), more after many trials. Twenty years lower that to about 0.75. Smaller gains can be real, but we could not tell them from luck.
+- **Paper trading finds faults and shows the quoted spread we would pay.** Real slippage shows only with real money. It does not prove a strategy: even with a true Sharpe of 1.0 it would take about 11 years. A strategy may go to paper on weaker evidence, if we say so.
+- **Wider books are easier to judge.** With 10 large stocks changed weekly we can see a gain of about 17 bps a trade after costs, with 50 about 9 (random books; real picks are wilder). So new stock ideas are tested on 30 to 50 names, sized by volatility and measured against the market and sectors. This makes a gain easier to see, not more likely.
+- **A retest on data already seen** must state its chance to pass *given the old result*, for a useless rule too, not as if the data were fresh. Rules are closed, categories never.
+  Example: the reversal at 15:57, withdrawn on 2026-12-24 ([backlog](ideas_backlog.md), "Regime gates").
+
 Why it is hard, and what follows for new ideas:
 - **Large caps and ETFs are the most efficient corner of the market.** Mid and small caps should be easier, and a $1,000 account has no capacity limit, but
   nothing tried there so far passed (reversal, earnings drift, momentum, breakouts, insider purchases, buybacks, sharp moves with and without a filing, lagging small caps, a model on 31 weak signals).
@@ -116,7 +123,7 @@ Why it is hard, and what follows for new ideas:
 ## Needs a human decision
 
 - **Options on single stocks around earnings** (a short iron fly over the report, top 100). Costs money: paid quotes (Alpha Vantage, about $50 for one month,
-  daily bid and ask from 2008; not verified for delisted tickers; the free quotes on DoltHub may be used for a rough check only, never for a pass), as our notes say that Alpaca's option history has no quotes (a summary of its documentation says it has, from February 2024: to be tested with one call). Expected to fail or be marginal: published returns after
+  daily bid and ask from 2008; not verified for delisted tickers; the free quotes on DoltHub may be used for a rough check only, never for a pass), as our notes say that Alpaca's option history has no quotes (tried on 2026-12-24: 404). Expected to fail or be marginal: published returns after
   the spread are about zero for buyers and sellers. About 3,400 events since 2016 can only detect an edge of about 3% of the straddle's price. One contract at 2%
   risk needs roughly $35,000.
 - **May a live account send auction orders? Ask Alpaca, before any live step that needs them.** Alpaca's [plan page](https://alpaca.markets/elite) (read 2026-12-22) lists orders for the opening and closing auction, and IOC orders, as "Not included" in the

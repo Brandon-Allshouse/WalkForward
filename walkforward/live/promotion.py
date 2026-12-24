@@ -56,6 +56,8 @@ class Track:
     sold: tuple[str, ...] = ()  # the session of every sale (ISO dates), to count trades inside a window
     account: pd.Series | None = None  # champion only: its paper account's returns under every champion
     note: str = ""  # champion only: where its pinned backtest reference comes from, and what is wrong with it
+    hold: str = ""  # champion only: splits that Alpaca didn't book and nobody has confirmed (`ex_dates.py`)
+    doubt: pd.Series | None = None  # with `hold`: its forward returns without the unconfirmed amounts
 
     @property
     def sessions(self) -> int:
@@ -201,7 +203,23 @@ def judge_challenger(ch: Track, champ: Track, cfg: PromotionConfig) -> Verdict:
 
 
 def judge_champion(champ: Track, cfg: PromotionConfig) -> Verdict:
-    """`ok` False means demote: forward return below its backtest's low percentile, or a deep drawdown."""
+    """`ok` False means demote: forward return below its backtest's low percentile, or a deep drawdown.
+
+    With an unconfirmed split it is judged with its amount and without. If only one of them demotes, it stays
+    until a person has confirmed the amount; a champion that fails both ways is demoted all the same."""
+    verdict = _judge_champion(champ, cfg)
+    if champ.doubt is None:
+        return verdict
+    other = _judge_champion(replace(champ, forward=champ.doubt), cfg)
+    if verdict.ok == other.ok:
+        return verdict
+    why = "; ".join(verdict.reasons or other.reasons)
+    which = "with" if other.ok else "without"
+    reason = f"not demoted while a split is unconfirmed: {which} its amount, {why}"
+    return Verdict(champ.name, True, [reason], verdict.metrics, champion=True)
+
+
+def _judge_champion(champ: Track, cfg: PromotionConfig) -> Verdict:
     if champ.sessions < cfg.min_sessions_demotion:
         return Verdict(champ.name, True, [], {"sessions": float(champ.sessions)}, champion=True)
     reasons: list[str] = []

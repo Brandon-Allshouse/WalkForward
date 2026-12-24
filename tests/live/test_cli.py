@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import sqlite3
 from datetime import UTC, date, datetime, timedelta
 from functools import partial
@@ -21,6 +22,7 @@ from walkforward.engine.orders import Side
 from walkforward.live import cli, correct
 from walkforward.live.brokers.base import BrokerUnavailableError, LiveOrderKind, LiveTif, OrderRequest
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
+from walkforward.live.ex_dates import MissedSplit, read_splits, write_split
 from walkforward.live.inputs import CacheData
 from walkforward.live.oms import OrderIntent
 from walkforward.live.promotion import ChampionState
@@ -886,3 +888,26 @@ def test_correct_says_so_too_if_the_order_book_is_busy_at_the_start(wrong_count,
     result = runner.invoke(app, SPLIT)
     assert result.exit_code == 1
     assert "nothing written, try again" in result.output
+
+
+def test_correct_equity_shows_first_and_writes_only_with_the_flag(env) -> None:  # type: ignore[no-untyped-def]
+    system, *_ = env
+    folder = system.paper.state_dir / "bh"
+    folder.mkdir(parents=True, exist_ok=True)
+    command = ["paper", "correct", "equity", "bh", "SPY", "--ex-date", "2016-06-29", "--reason", "seen"]
+    result = runner.invoke(app, command)
+    assert result.exit_code == 1
+    assert "no split of SPY on 2016-06-29 is waiting" in result.output
+    write_split(folder, MissedSplit("SPY", "2016-06-29", 4.0, 10.0, 1515.0, 1515.0), datetime.now(UTC))
+    assert "a false loss of $1,515.00\n" in runner.invoke(app, command).output
+    rows = [{"session": f"2016-06-{d}", "equity": e} for d, e in ((28, 100_000), (29, 98_000))]
+    (folder / "equity.jsonl").write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+    shown = runner.invoke(app, command)
+    assert "a false loss of $1,515.00, 1.5% of the account before" in shown.output
+    assert runner.invoke(app, [*command, "--amount", "1000000000", "--write"]).exit_code == 1
+    assert "Nothing written" in shown.output
+    assert not read_splits(folder)[("SPY", "2016-06-29")].confirmed
+    done = runner.invoke(app, [*command, "--amount", "1500", "--write"])
+    assert done.exit_code == 0, done.output
+    split = read_splits(folder)[("SPY", "2016-06-29")]
+    assert (split.confirmed, split.amount, split.reason) == (True, 1500.0, "seen")

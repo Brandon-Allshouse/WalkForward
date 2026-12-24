@@ -69,6 +69,7 @@ from walkforward.features.ablation import journal
 from walkforward.live.brokers.alpaca_paper import AlpacaPaperBroker
 from walkforward.live.brokers.base import Broker, BrokerError, OrderState
 from walkforward.live.champion import ChampionDesk, unfit_champion
+from walkforward.live.ex_dates import dividend_lines, held_into, note_splits, read_splits
 from walkforward.live.fits import misfit
 from walkforward.live.guards import check_paper_environment
 from walkforward.live.inputs import EXTRA_SESSIONS, CacheData
@@ -117,6 +118,7 @@ MISSED = {
     "intraday": "The intraday sleeves skipped at least one poll.",
 }
 
+BLIND_KEY = "ex_dates_unknown_since"  # the first session whose ex-dates could not be checked
 NO_ENTRIES_WHY = "the approved cost table is broken: no new positions"
 
 
@@ -683,12 +685,16 @@ class PaperService:
         champion = self.desk.champion_track(runner.cfg.name, config, equity, sold)
         clocks = self._safe(lambda: self._start_clocks(session), "challenger clocks")
         # At the default costs, not the approved ones, nobody is judged: a look can't be repeated.
-        review = self.desk.review(champion, judge=self.cost_problem is None)
+        blind = self._blind(runner, session)
+        review = self.desk.review(champion, judge=self.cost_problem is None and not blind)
         state = self.desk.state() or ChampionState(runner.run.name, config, runner.cfg.start)
         lines = [*review.lines(), *([clocks] if clocks else [])]
         if self.cost_problem is not None:
             lines.append("no challenger is judged while the cost table is broken")
-        if review.demote:
+        if blind:
+            days = self.paper.split_stop_sessions
+            lines.append(f"nobody is judged or demoted: ex-dates not known (for {days} sessions at most)")
+        if review.demote and not blind:
             reason = "; ".join(review.champion.reasons)
             return "\n".join([*lines, *self._demote(runner, state, session, champion.run_id, reason)])
         registry, w = self.desk.registry, review.winner
@@ -767,6 +773,35 @@ class PaperService:
         new.startup()
         self.sleeves[self.sleeves.index(runner)] = new
         return True
+
+    def _ex_dates(self, s: SleeveRunner, session: date) -> str:
+        """Dividends and unbooked splits of a daily sleeve's stocks (`ex_dates.py`), from the stored actions:
+        no request. A split is told every evening until a person confirms its amount. While this fails, or a
+        held stock's actions aren't stored, `_blind` holds demotions back."""
+        s.oms.set_value(BLIND_KEY, s.oms.get_value(BLIND_KEY) or session.isoformat())
+        store, paper, there = self.ctx.actions, "live" not in s.broker.name, s.broker.positions()
+        actions = store.read({x.symbol for f in s.oms.fills() for x in (f, f.as_traded())})
+        unknown = sorted(store.missing(list(there), session, session))
+        lines = [f"ex-dates not known yet: {', '.join(unknown)}"] if unknown else []
+        events = held_into(s.oms, actions, session)
+        lines += dividend_lines(events, session, paper)
+        note_splits(s.oms, there, events, s.dir, self._opens, self.now())
+        champion = s.cfg.name == self.paper.promotion.champion_sleeve
+        for split in read_splits(s.dir).values():
+            if not split.confirmed:
+                lines.append(f"split not booked: {split.text()}")
+                body = split.alert(s.cfg.name, paper=paper, champion=champion)
+                self.alerter.critical(f"{s.cfg.name}: split not booked by Alpaca", body)
+        if not unknown:
+            s.oms.set_value(BLIND_KEY, "")
+        return "\n  ".join(lines)
+
+    def _blind(self, s: SleeveRunner, session: date) -> bool:
+        """A split may be unknown since a few sessions. Not longer: a lasting fault must protect nobody."""
+        since = s.oms.get_value(BLIND_KEY)
+        first = date.fromisoformat(since) if since else None
+        limit = self.paper.split_stop_sessions
+        return first is not None and len(self.calendar.sessions(first, session)) <= limit
 
     def _tracking(self, s: SleeveRunner, session: date) -> str:
         cfg = s.cfg
@@ -876,6 +911,8 @@ class PaperService:
         for s in self.sleeves:
             report = partial(s.end_of_day, session, self._opens, self._closes)
             lines.append(self._safe(lambda r=report: r().line(), f"{s.cfg.name} end of day"))  # type: ignore[misc]
+            if not s.intraday and (text := self._safe(partial(self._ex_dates, s, session), "ex-dates")):
+                lines.append(f"  {text}")
             if s.cfg.name in self.unfit:
                 lines.append("  not compared with a replay: the saved champion can't run")
                 continue
@@ -891,7 +928,7 @@ class PaperService:
             lines.append(self._safe(shadow, name))
         for m in self.paper.model_shadows:
             lines.append(self._safe(partial(self._model_shadow, m, session), m.name))
-        lines.append(self._safe(partial(self._promotion, session), "promotion"))
+        lines.append(self._safe(partial(self._promotion, session), "promotion", critical=True))
         lines.append(
             self._safe(partial(costs_end_of_day, self.system, self.calendar, session, self.now()), "costs")
         )
@@ -961,13 +998,15 @@ class PaperService:
         self.alerter.info("stock universe refreshed", f"{len(result.universe)} rows through {session}")
         return "universe refreshed"
 
-    def _safe(self, fn: Callable[[], str], what: str) -> str:
+    def _safe(self, fn: Callable[[], str], what: str, critical: bool = False) -> str:
+        """`critical`: without `what` no demotion works that evening."""
         self.progress()  # the evening reports take longer than the heartbeat may be old
         started = clock.perf_counter()
         try:
             return fn()
         except Exception as exc:  # one failing report must not stop the others
-            self.alerter.warn(f"{what} failed", f"{type(exc).__name__}: {exc}")
+            tell = self.alerter.critical if critical else self.alerter.warn
+            tell(f"{what} failed", f"{type(exc).__name__}: {exc}")
             log.exception("%s failed", what)
             return f"{what}: failed ({type(exc).__name__})"
         finally:

@@ -189,3 +189,19 @@ def test_champion_state_round_trip_promote_demote(tmp_path: Path) -> None:
     assert (gone.name, gone.strategy_config) == ("cash", cash)
     odd = ChampionState("x", Path("a.yaml"), date(2027, 1, 4), [{"name": "y", "strategy_config": ""}])
     assert odd.demoted(date(2027, 2, 1), cash).strategy_config == cash
+
+
+def test_an_unconfirmed_split_stops_only_a_demotion_that_depends_on_it() -> None:
+    def judge(total: float, doubt: float) -> Verdict:
+        days = [f"2027-01-{d:02d}" for d in range(1, 21)]
+        with_it, without = (pd.Series([x, *[0.0] * 19], index=days) for x in (total, doubt))
+        flat = pd.Series(np.random.default_rng(1).normal(0, 0.001, 500))
+        track = Track("c", SWING, with_it, 0, flat, hold="AAA", doubt=without)
+        return pm.judge_champion(track, PromotionConfig())
+
+    held = judge(0.0, -0.2)  # a false loss
+    assert held.ok
+    assert "not demoted while a split is unconfirmed: without its amount, forward return" in held.reasons[0]
+    assert "with its amount" in judge(-0.2, 0.0).reasons[0]  # a false gain hides a loss
+    assert not judge(-0.2, -0.3).ok  # it fails both ways: no shield
+    assert judge(0.0, 0.0).reasons == []

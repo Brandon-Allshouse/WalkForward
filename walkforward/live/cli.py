@@ -44,6 +44,7 @@ from walkforward.engine.orders import Side
 from walkforward.live import correct as corrections
 from walkforward.live.brokers.base import Broker, BrokerError
 from walkforward.live.champion import unfit_champion
+from walkforward.live.ex_dates import confirm, read_splits, write_split
 from walkforward.live.guards import ModeGuardError
 from walkforward.live.jobs import ServiceScheduler, grace_until
 from walkforward.live.oms import Correction, OrderManager, in_force
@@ -53,6 +54,7 @@ from walkforward.monitoring.alerts import Alerter, build_alerter
 from walkforward.monitoring.health import MAX_AGE_SECONDS
 from walkforward.monitoring.health import check as check_health
 from walkforward.monitoring.heartbeat import JobBeat, heartbeat_age_seconds, write_heartbeat
+from walkforward.monitoring.review import equity_series
 from walkforward.secrets import MissingSecretError, Secrets, load_secrets
 
 paper_app = typer.Typer(
@@ -509,6 +511,40 @@ def correct_undo(
 ) -> None:
     """Undo a correction with a second entry."""
     _correct("undo", sleeve, lambda runner: corrections.undo(runner.oms, number, reason), write)
+
+
+@correct_app.command("equity")
+def correct_equity(
+    sleeve: SleeveArg,
+    symbol: Annotated[str, typer.Argument(help="The stock that split.")],
+    ex_date: Annotated[str, typer.Option("--ex-date", help="The split's day, as in the alert.")],
+    reason: ReasonOpt,
+    amount: Annotated[
+        float | None,
+        typer.Option(
+            "--amount", help="Dollars missing (below 0: too many), up to 1.5 times the computed ones."
+        ),
+    ] = None,
+    write: WriteOpt = False,
+) -> None:
+    """Confirm the false loss or gain of a split that Alpaca didn't book: the gates then leave it out."""
+    _containers_only(f"correct equity {sleeve} ...")
+    system, _ = _system_anyway()
+    with _errors():
+        folder = system.paper.state_dir / sleeve
+        split = read_splits(folder).get((symbol, ex_date)) if sleeve in _sleeve_names(system) else None
+        if split is None:
+            raise ValueError(f"{sleeve}: no split of {symbol} on {ex_date} is waiting (see the alert)")
+        entry = confirm(split, amount, reason)
+        equity = equity_series(folder / "equity.jsonl")
+        before = equity[[d.isoformat() < ex_date for d in equity.index]]
+        share = f", {abs(entry.amount) / before.iloc[-1]:.1%} of the account before" if len(before) else ""
+        typer.echo(entry.text() + share)
+        if not write:
+            typer.echo("Nothing written. If this is right, repeat the command with --write")
+            return
+        write_split(folder, entry, datetime.now(UTC))
+        typer.echo("written: the gates leave it out from the next evening on")
 
 
 @correct_app.command("list")

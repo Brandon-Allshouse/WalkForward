@@ -36,6 +36,7 @@ from walkforward.live import fits, scheduler
 from walkforward.live.brokers.base import BrokerUnavailableError, LiveOrderKind, LiveTif, OrderState
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
 from walkforward.live.champion import Review
+from walkforward.live.ex_dates import confirm, read_splits, write_split
 from walkforward.live.guards import ModeGuardError
 from walkforward.live.jobs import ServiceScheduler
 from walkforward.live.oms import FillRecord, OrderIntent
@@ -621,6 +622,19 @@ def test_a_demotion_that_did_not_work_is_not_recorded(svc, monkeypatch, tmp_path
     assert recorded() == 0
     assert "DEMOTED bh -> cash" in service._promotion(date(2016, 7, 1))  # the next evening
     assert recorded() == 1
+
+
+def test_a_failed_promotion_job_is_critical(svc) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc
+    seen: list[str] = []
+    service.alerter.critical = lambda title, text="": seen.append(title)
+
+    def broken() -> str:
+        raise ValueError("a damaged file")
+
+    assert service._safe(broken, "promotion", critical=True) == "promotion: failed (ValueError)"
+    service._safe(broken, "digest")
+    assert seen == ["promotion failed"]
 
 
 def test_a_demotion_missing_in_the_registry_is_reported(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
@@ -1992,3 +2006,118 @@ def test_a_restart_does_not_ask_for_a_fill_check_of_an_order_given_up(svc) -> No
     assert "without an answer" in alerts(service)
     assert "no fill check" not in alerts(service)
     assert sleeve.halted() is None
+
+
+def held_spy(svc, monkeypatch, *actions: tuple[str, date, float]):  # type: ignore[no-untyped-def]
+    """bh bought 10 SPY on 06-28; it is the evening of 06-29."""
+    service, clock, broker = svc
+    service.startup()
+    at(clock, broker, utc(date(2016, 6, 28), 10, 0))
+    [sleeve] = service.sleeves
+    order = sleeve.oms.submit(
+        OrderIntent(
+            clock.now.date(), clock.now, "SPY", Side.BUY, 10, LiveOrderKind.LIMIT, LiveTif.DAY, 200, 201
+        )
+    )
+    broker.fill(order.client_order_id, 10, 200.0)
+    sleeve.oms.sync()
+    at(clock, broker, utc(date(2016, 6, 29), 16, 30))
+    rows = [{"symbol": "SPY", "ex_date": d, "kind": k, "ratio": v, "amount": v} for k, d, v in actions]
+    store = service.ctx.actions
+    monkeypatch.setattr(store, "read", lambda symbols: pd.DataFrame(rows))
+    monkeypatch.setattr(store, "missing", lambda *a: {})
+    monkeypatch.setattr(store, "ensure", lambda *a: pytest.fail("no request"))
+    return service, sleeve, broker
+
+
+def test_the_evening_names_a_dividend_paper_does_not_book(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    day = date(2016, 6, 29)
+    service, sleeve, broker = held_spy(svc, monkeypatch, ("dividend", day, 0.15))
+    line = service._ex_dates(sleeve, day)
+    assert line == "ex-dividend: 10 SPY x 0.15 = $1.50 (not booked by paper, $1.50 since the start)"
+    monkeypatch.setattr(broker, "name", "alpaca_live")
+    assert "due on the pay date" in service._ex_dates(sleeve, day)
+    assert service._ex_dates(sleeve, date(2016, 6, 30)) == ""
+    monkeypatch.setattr(service.ctx.actions, "missing", lambda *a: {"SPY": []})
+    assert "ex-dates not known yet: SPY" in service._ex_dates(sleeve, date(2016, 6, 30))
+
+
+def test_the_evening_repeats_a_split_until_confirmed(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    day = date(2016, 6, 29)
+    service, sleeve, broker = held_spy(svc, monkeypatch, ("split", day, 4.0))
+    opens: dict[str, float] = {}
+    monkeypatch.setattr(service, "_opens", lambda symbols, session: opens)
+    assert "(estimated)" in service._ex_dates(sleeve, day)
+    opens["SPY"] = 50.5
+    assert "a false loss of $1,515.00" in service._ex_dates(sleeve, day)
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    monkeypatch.setattr(broker, "name", "alpaca_live")
+    service._ex_dates(sleeve, day)
+    told = [json.loads(line) for line in alerts(service).splitlines()]
+    told = [a for a in told if a["title"] == "bh: split not booked by Alpaca"]
+    assert [a["level"] for a in told] == ["critical"] * 3
+    assert "paper correct equity bh SPY --ex-date 2016-06-29" in told[1]["body"]
+    assert "paper accounts don't book splits" in told[1]["body"]
+    assert "no challenger is judged" not in told[1]["body"]  # not the champion's sleeve
+    assert "no challenger is judged" in told[2]["body"]
+    assert "should have booked it" in told[2]["body"]
+    path = sleeve.dir / "splits.jsonl"
+    assert len(path.read_text(encoding="utf-8").splitlines()) == 2  # the estimate, then the amount; no third
+    [split] = read_splits(sleeve.dir).values()
+    write_split(sleeve.dir, confirm(split, None, "seen"), service.now())
+    assert service._ex_dates(sleeve, day) == ""
+
+
+def test_a_split_that_alpaca_booked_is_not_reported(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    day = date(2016, 6, 29)
+    service, sleeve, broker = held_spy(svc, monkeypatch, ("split", day, 4.0))
+    broker.quantities["SPY"] = 40
+    assert service._ex_dates(sleeve, day) == ""
+    assert not (sleeve.dir / "splits.jsonl").exists()
+
+
+def test_the_summary_has_the_ex_dates(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, *_ = svc
+    service.startup()
+    monkeypatch.setattr(service, "_ex_dates", lambda s, session: "ex-dividend: a line")
+    monkeypatch.setattr(service, "_safe", lambda fn, what, **_: fn() if what == "ex-dates" else "")
+    assert "\n  ex-dividend: a line\n" in service.end_of_day(date(2016, 6, 28))
+
+
+def test_unknown_ex_dates_hold_a_demotion_only_for_a_while(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    days = [date(2016, 6, 28), date(2016, 6, 29), date(2016, 6, 30), date(2016, 7, 1)]
+    service, _, broker = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg = service.paper.promotion
+    service.startup()
+    [sleeve] = service.sleeves
+    asked: list[bool] = []
+
+    def review(champion: Track, judge: bool) -> Review:
+        asked.append(judge)
+        return DEMOTED
+
+    monkeypatch.setattr(service.desk, "review", review)
+
+    def down() -> None:
+        raise BrokerUnavailableError("silent")
+
+    with monkeypatch.context() as m:
+        m.setattr(broker, "positions", down)
+        with pytest.raises(BrokerUnavailableError):
+            service._ex_dates(sleeve, days[0])
+        assert "nobody is judged or demoted: ex-dates not known" in service._promotion(days[0])
+        for day in days[1:]:
+            with pytest.raises(BrokerUnavailableError):
+                service._ex_dates(sleeve, day)
+        assert service._blind(sleeve, days[2])
+        assert not service._blind(sleeve, days[3])  # the fourth evening: the figures count as they are
+    service._ex_dates(sleeve, days[1])
+    assert not service._blind(sleeve, days[1])
+    with monkeypatch.context() as m:
+        m.setattr(service.ctx.actions, "missing", lambda *a: {"SPY": []})
+        service._ex_dates(sleeve, days[1])
+        assert service._blind(sleeve, days[1])
+    service._ex_dates(sleeve, days[1])
+    assert asked == [False]
+    assert "DEMOTED bh -> cash" in service._promotion(days[1])

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import shutil
-from datetime import date
+from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -27,6 +27,7 @@ from walkforward.config import (
 )
 from walkforward.data.bars import Feed
 from walkforward.live.champion import ChampionDesk, is_intraday_label
+from walkforward.live.ex_dates import MissedSplit, confirm, write_split
 from walkforward.live.promotion import INTRADAY, SWING, ChampionState, Track
 from walkforward.monitoring.review import DailyReview
 from walkforward.research.registry import Registry
@@ -470,3 +471,39 @@ def test_a_new_champion_starts_with_a_clean_record(desk: ChampionDesk, tmp_path:
 )
 def test_intraday_labels(label: str, intraday: bool) -> None:
     assert is_intraday_label(label) is intraday
+
+
+def test_the_champion_answers_for_a_split_only_as_confirmed(desk: ChampionDesk, tmp_path: Path) -> None:
+    """A false loss of 20% in session 20: on hold until confirmed, then left out; the look waits meanwhile."""
+    give_pass(desk, tmp_path)
+    desk.start_clocks(BEFORE)
+    folder, config = desk.paper.state_dir / "sleeve", tmp_path / "champ.yaml"
+    folder.mkdir(parents=True)
+    real = equity(0.0005, 11)
+    amount = 0.2 * real.iloc[20]
+    shown = pd.Series([e * (0.8 if i >= 20 else 1) for i, e in enumerate(real)], index=real.index)
+    assert not desk.review(desk.champion_track("sleeve", config, shown, SOLD)).champion.ok
+
+    split = MissedSplit("AAA", SESSIONS[20], 10.0, 10.0, amount, amount)
+    write_split(folder, split, datetime(2027, 2, 1, tzinfo=UTC))
+    track = desk.champion_track("sleeve", config, shown, SOLD)
+    review = desk.review(track, judge=True)
+    assert review.champion.ok
+    assert "unconfirmed" in review.champion.reasons[0]
+    assert review.looks == []
+    assert "HOLD, no challenger is judged" in review.lines()[1]
+
+    write_split(folder, confirm(split, None, "seen"), datetime(2027, 2, 1, tzinfo=UTC))
+    track = desk.champion_track("sleeve", config, shown, SOLD)
+    review = desk.review(track, judge=True)
+    assert (review.champion.ok, review.champion.reasons, len(review.looks)) == (True, [], 1)
+    assert "confirmed: seen" in review.lines()[1]
+    true = desk.champion_track("other", config, real, SOLD)
+    assert track.account is not None
+    assert true.account is not None
+    pd.testing.assert_series_equal(track.account, true.account)
+    ChampionState("sleeve", config, date.fromisoformat(SESSIONS[25])).save(desk.cfg.state_file)
+    later = desk.champion_track("sleeve", config, shown, SOLD)  # it took over after the split
+    pd.testing.assert_series_equal(
+        later.forward, desk.champion_track("other", config, real, SOLD).forward, check_exact=False
+    )
