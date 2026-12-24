@@ -212,6 +212,7 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
   late_price_low: 0.75     # a late order gets a new limit only if the new close is 0.75 to 1.33 times the old
   late_price_high: 1.33    # one; beyond that it may be a split, and its number of shares would be wrong
   eod_time: "16:30"        # reconciliation, shadow comparison, parity check, daily summary
+  replay_gross_counts_pending: false   # true: the sleeves' replays add purchases up like the paper risk check
   reconcile_minutes: 15
   poll_second: 8           # intraday loop: second of every minute at which the newest IEX bars are fetched. They
                            # are there within 1 s; the clock may be up to 5 s ahead, the rest is reserve

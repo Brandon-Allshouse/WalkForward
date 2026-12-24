@@ -98,17 +98,27 @@ class PortfolioConfig(StrictModel):
     # pending ones) as already done; at the fill, buys only get the room the sells that actually filled
     # freed. Off: the room is the current portfolio's, before that rebalance's sells (the original rule).
     net_pending_sells: bool = False
+    # Purchases checked as on paper (opt-in, `live/risk.py`): one after the other in the decision's order,
+    # each on top of the working and already accepted ones; shares being sold still count, and an order that
+    # doesn't fit is refused whole. Off: each purchase alone against today's portfolio, cut to what fits.
+    # Not modelled: paper's limits in dollars and orders per minute, its buying power, a sleeve's own position
+    # and gross limits (11% and 1x for the champion), and the account's value at 09:20 (here everything is
+    # valued at the last close). At the fill a purchase is still cut to the cash left; paper may borrow.
+    gross_counts_pending: bool = False
 
     @model_serializer(mode="wrap")
-    def _drop_default_net_pending_sells(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
-        """Leave `net_pending_sells` out when off, so resolved configs from before it keep their hashes."""
+    def _drop_options_that_are_off(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Leave the two options out when off, so resolved configs from before them keep their hashes."""
         data: dict[str, Any] = handler(self)
-        if not data.get("net_pending_sells"):
-            data.pop("net_pending_sells", None)
+        for option in ("net_pending_sells", "gross_counts_pending"):
+            if not data.get(option):
+                data.pop(option, None)
         return data
 
     @model_validator(mode="after")
     def _check_net_pending_sells(self) -> PortfolioConfig:
+        if self.net_pending_sells and self.gross_counts_pending:
+            raise ValueError("either net_pending_sells or gross_counts_pending: they count sells differently")
         if self.net_pending_sells and self.shorting_enabled:
             raise ValueError("net_pending_sells is long-only: it needs shorting_enabled false")
         return self
@@ -665,6 +675,9 @@ class PaperConfig(StrictModel):
     late_price_low: float = Field(default=0.75, gt=0, lt=1)
     late_price_high: float = Field(default=1.33, gt=1)
     eod_time: time = time(16, 30)  # reconciliation, shadow comparison, daily summary
+    # The replay a paper sleeve is compared with checks its purchases as the risk check does
+    # (`PortfolioConfig.gross_counts_pending`), unless its run config has `net_pending_sells`.
+    replay_gross_counts_pending: bool = False
     reconcile_minutes: int = Field(default=15, ge=1)
     # Intraday loop: poll at this second of every minute. The bar that has just ended counts as complete 5 s
     # after its end (`LiveBars`): any earlier, and it would wait for the next poll.

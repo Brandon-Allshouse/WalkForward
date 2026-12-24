@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
+import hashlib
 from datetime import date
+from typing import Any
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -516,6 +519,112 @@ def test_net_pending_sells_ignored_by_benchmarks_and_needs_long_only() -> None:
     assert r.portfolio.quantity("SPY") > 0
     with pytest.raises(ValueError, match="long-only"):
         PortfolioConfig(net_pending_sells=True, shorting_enabled=True)
+
+
+# ---------------------------------------------------------------- purchases added up as on paper
+def _reshuffle(**portfolio: Any) -> BacktestResult:
+    """Made-up data: every second day another four of eight names, a quarter of the equity each."""
+    rng = np.random.default_rng(3)
+    names = list("ABCDEFGH")
+    paths = {s: 50 * np.exp(np.cumsum(rng.normal(0, 0.02, len(DAYS)))) for s in names}
+    bars = pd.concat([daily(s, DAYS, [round(float(p), 2) for p in paths[s]]) for s in names])
+    picks = {d: sorted(rng.choice(names, 4, replace=False)) for d in DAYS[::2]}
+
+    def script(ctx: Context, data: DataView) -> Decision:
+        return {str(s): 0.25 for s in picks[ctx.session]} if ctx.session in picks else None
+
+    pcfg = PortfolioConfig.model_validate({"max_position_fraction": 0.25, **portfolio})
+    return Backtest(Scripted(script), bars, cost_model=FREE, portfolio=pcfg).run()
+
+
+def test_the_default_fills_are_those_from_before_the_option() -> None:
+    """Pinned with the code before `gross_counts_pending`."""
+    fills = [
+        f"{f.timestamp:%m%d} {f.symbol} {f.side.value} {f.quantity:g}" for f in _reshuffle().portfolio.fills
+    ]
+    assert (len(fills), hashlib.sha256("|".join(fills).encode()).hexdigest()[:16]) == (33, "ab40ed93b5f89c76")
+    off = _reshuffle(gross_counts_pending=False).portfolio.fills
+    assert [(f.symbol, f.quantity, f.price) for f in off] == [
+        (f.symbol, f.quantity, f.price) for f in _reshuffle().portfolio.fills
+    ]
+
+
+# The champion's rebalance of 2026-12-21 (closes) that was sent on 2026-12-22: BABA and BKNG held.
+CLOSES = {
+    "ACN": 218.71, "BABA": 84.72, "BKNG": 151.25, "CRM": 155.35, "HD": 327.56, "INSM": 170.12, "KO": 92.78,
+    "LLY": 1314.47, "MU": 800.0, "PG": 173.06, "SNDK": 91.85, "TJX": 136.33,
+}  # fmt: skip
+SENT = {"ACN": 45, "CRM": 64, "HD": 30, "INSM": 59, "KO": 108, "LLY": 7, "MU": 12, "PG": 58}
+
+
+def _rebalance_of_1222(**portfolio: Any) -> BacktestResult:
+    def script(ctx: Context, data: DataView) -> Decision:
+        if ctx.session == DAYS[0]:
+            return [Order("BABA", Side.BUY, 61), Order("BKNG", Side.BUY, 68)]
+        if ctx.session == DAYS[1]:
+            return {s: 0.1 for s in CLOSES if s not in ("BABA", "BKNG")}
+        return None
+
+    bars = pd.concat([daily(s, DAYS[:4], [p] * 4) for s, p in CLOSES.items()])
+    pcfg = PortfolioConfig(starting_cash=100_392.06, max_position_fraction=0.11, **portfolio)
+    return Backtest(Scripted(script), bars, cost_model=FREE, portfolio=pcfg).run()
+
+
+def test_gross_counts_pending_refuses_what_paper_refused_on_2026_12_22() -> None:
+    """BABA and BKNG ($15,453, 15.4%) count until they are sold; eight purchases fit up to 93.6%; SNDK would
+    make it 1.036x, and after it TJX 1.035x: refused whole."""
+    r = _rebalance_of_1222(gross_counts_pending=True)
+    assert {s: p.quantity for s, p in r.portfolio.positions.items()} == SENT
+    assert [(x.symbol, x.requested, x.allowed) for x in r.rejections] == [
+        ("SNDK", 109, 0.0),
+        ("TJX", 73, 0.0),
+    ]
+    assert "gross" in r.rejections[0].detail
+    # By default each purchase is checked alone, against 85% of free room.
+    held = {s: p.quantity for s, p in _rebalance_of_1222().portfolio.positions.items()}
+    assert held == {**SENT, "SNDK": 109, "TJX": 73}
+
+
+def test_gross_counts_pending_never_trims_and_skips_only_what_does_not_fit() -> None:
+    def script(ctx: Context, data: DataView) -> Decision:
+        if ctx.session == DAYS[0]:
+            return [Order("A", Side.BUY, 500)]
+        if ctx.session == DAYS[1]:
+            return [Order("B", Side.BUY, 400), Order("A", Side.SELL, 500), Order("C", Side.BUY, 200),
+                    Order("D", Side.BUY, 100)]  # fmt: skip
+        return None
+
+    bars = pd.concat([daily(s, DAYS[:4], [100.0] * 4) for s in "ABCD"])
+    pcfg = PortfolioConfig(max_position_fraction=1.0, gross_counts_pending=True)
+    r = Backtest(Scripted(script), bars, cost_model=FREE, portfolio=pcfg).run()
+    # 50% held (the sale changes nothing) + 40%: C's 20% doesn't fit, D's 10% makes exactly 100%.
+    assert {s: p.quantity for s, p in r.portfolio.positions.items()} == {"B": 400, "D": 100}
+    assert [(x.symbol, x.requested, x.allowed) for x in r.rejections] == [("C", 200, 0.0)]
+
+
+def test_gross_counts_pending_counts_older_working_orders_and_the_position_limit() -> None:
+    def script(ctx: Context, data: DataView) -> Decision:
+        if ctx.session == DAYS[0]:  # never fills, but claims its room at the last price, as on paper
+            return [Order("A", Side.BUY, 300, OrderType.LIMIT, limit_price=50.0, tif=TimeInForce.GTC)]
+        if ctx.session == DAYS[1]:
+            return [Order("A", Side.BUY, 300), Order("B", Side.BUY, 500), Order("C", Side.BUY, 210)]
+        return None
+
+    bars = pd.concat([daily(s, DAYS[:4], [100.0] * 4) for s in "ABC"])
+    pcfg = PortfolioConfig(max_position_fraction=0.5, gross_counts_pending=True)
+    r = Backtest(Scripted(script), bars, cost_model=FREE, portfolio=pcfg).run()
+    assert [(x.symbol, x.requested, x.allowed) for x in r.rejections] == [("A", 300, 0.0), ("C", 210, 0.0)]
+    assert "position" in r.rejections[0].detail  # 30% waiting + 30% > 50%
+    assert "gross" in r.rejections[1].detail
+    assert r.portfolio.quantity("B") == 500
+
+
+def test_gross_counts_pending_ignored_by_benchmarks() -> None:
+    bars = daily("SPY", DAYS[:3], [100.0] * 3)
+    r = Backtest(
+        BuyAndHold("SPY"), bars, cost_model=FREE, portfolio=PortfolioConfig(gross_counts_pending=True)
+    ).run()
+    assert r.portfolio.quantity("SPY") == 1000
 
 
 # ---------------------------------------------------------------- tickers that stop trading

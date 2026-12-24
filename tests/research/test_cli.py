@@ -130,13 +130,13 @@ def test_existing_configs_keep_their_hashes() -> None:
         assert config_hash(load_run_config(root / "strategies" / f"{name}.yaml")) == expected
     system = load_config(root / "system.yaml", SystemConfig)
     # This one changes with every edit of system.yaml: update it then, after checking that the hashes above
-    # and the resolved one below stay the same (last: 2026-12-23, split check and late orders).
+    # and the resolved one below stay the same (last: 2026-12-23, the replays' `replay_gross_counts_pending`).
     # The system config holds paths, which are written with the platform's separator
     windows = os.name == "nt"
     assert config_hash(system) == (
-        "456b21d01b828ce049526388a69813f6dc01ffac5db8a4f989db9ab5a925aefa"
+        "f4f7fa1cf26e5884c9b622931735296b8571e88c32d4a940d63db4f93df40ace"
         if windows
-        else "2046dc247a2832f0d11bd90beb22dcdd36cdd73e120e325145fe607fb1fa4c1b"
+        else "eb5ab73339f59f028eea7c90e023067533df638fad0adec20bd8c52c29edf72c"
     )
     resolved = resolve(load_run_config(root / "strategies" / "xs_reversal.yaml"), system, date(2026, 12, 21))
     assert resolved.hash == (

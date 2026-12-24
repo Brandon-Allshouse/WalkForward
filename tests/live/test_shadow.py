@@ -18,6 +18,7 @@ from walkforward.data.bars import Feed, Timeframe
 from walkforward.engine.backtest import Backtest, BacktestResult
 from walkforward.engine.dataview import MARKET_VOLUME
 from walkforward.engine.orders import Rejection, Side
+from walkforward.live import shadow
 from walkforward.live.brokers.base import LiveOrderKind, LiveTif, OrderState
 from walkforward.live.oms import FillRecord, StoredOrder
 from walkforward.live.shadow import (
@@ -36,6 +37,7 @@ from walkforward.live.shadow import (
     split_early,
     summarize,
 )
+from walkforward.research.runner import run_backtest
 from walkforward.strategies.base import StrategyEnv
 from walkforward.strategies.buy_hold import BuyAndHold, BuyAndHoldParams
 
@@ -68,6 +70,24 @@ def test_replay_refuses_a_research_only_hold(ctx) -> None:  # type: ignore[no-un
     run = buy_hold_run(portfolio={"max_holding_days": 7})
     with pytest.raises(ValueError, match="research only"):
         replay(ctx, ctx.config, run, Feed.SIP, date(2016, 6, 1), date(2016, 6, 30))
+
+
+def test_replay_can_add_purchases_up_like_paper(ctx, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    used = []
+
+    def recorded(resolved, inputs):  # type: ignore[no-untyped-def]
+        used.append(resolved.portfolio)
+        return run_backtest(resolved, inputs)
+
+    monkeypatch.setattr(shadow, "run_backtest", recorded)
+    span = (Feed.SIP, date(2016, 6, 1), date(2016, 6, 30))
+    replay(ctx, ctx.config, buy_hold_run(), *span)
+    replay(ctx, ctx.config, buy_hold_run(), *span, gross_counts_pending=True)
+    net = buy_hold_run(portfolio={"net_pending_sells": True})  # its own rule stays
+    replay(ctx, ctx.config, net, *span, gross_counts_pending=True)
+    assert [(p.gross_counts_pending, p.net_pending_sells) for p in used] == [
+        (False, False), (True, False), (False, True)
+    ]  # fmt: skip
 
 
 def test_replay_and_summary(ctx, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]

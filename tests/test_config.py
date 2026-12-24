@@ -288,6 +288,31 @@ def test_net_pending_sells_is_opt_in_and_out_of_default_dumps() -> None:
         )
 
 
+def test_gross_counts_pending_is_opt_in_and_changes_no_hash() -> None:
+    from walkforward.config import PortfolioConfig
+
+    # the dump of before the option, so that resolved configs keep their hashes
+    assert PortfolioConfig().model_dump() == {
+        "starting_cash": 100_000.0,
+        "max_position_fraction": 0.10,
+        "max_gross_exposure": 1.0,
+        "shorting_enabled": False,
+        "fractional_shares": False,
+        "max_holding_days": 5,
+        "intraday_flatten_minutes_before_close": 5,
+        "min_rebalance_fraction": 0.0,
+    }
+    assert (
+        config_hash(PortfolioConfig()) == "12711e7d66d0fbe1b0ac85499ef5b82b5778cce70c2e6bc205728acd5aea2e00"
+    )
+    on = PortfolioConfig(gross_counts_pending=True)
+    assert on.model_dump()["gross_counts_pending"] is True
+    assert PortfolioConfig.model_validate(on.model_dump()) == on
+    assert "gross_counts_pending" not in PortfolioConfig(net_pending_sells=True).model_dump()
+    with pytest.raises(ValueError, match="either"):
+        PortfolioConfig(gross_counts_pending=True, net_pending_sells=True)
+
+
 def _tiers(**changes: object) -> dict[str, Any]:
     return {
         "price_floors": [10, 0],

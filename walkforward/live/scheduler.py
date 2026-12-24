@@ -705,6 +705,7 @@ class PaperService:
         sim = replay(
             self.ctx, self.system, s.run, cfg.feed, cfg.start, session,
             starting_cash=start_equity, sleeve=cfg,
+            gross_counts_pending=self.paper.replay_gross_counts_pending,
         )  # fmt: skip
         fills, orders = s.oms.fills(), s.oms.orders()
         kept, early = split_early(fills, orders, cfg.start)
