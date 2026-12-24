@@ -1,0 +1,15 @@
+# Pre-registered (fixed parameters, no sweep): docs/research_journal/2026-12-23-entry-0945-measured-costs.md
+name: entry_clean_late_w10_2x
+description: "Reversal bought at 09:45, corrected top 100, measured costs by time of day, 2x, start 1 of 3."
+strategy: xs_reversal_entry
+params: {lookback_sessions: 3, n_long: 10, hold_sessions: 3, gross: 1.0, min_price: 10.0, action_exclusion: 3, entry_minutes: 15}
+symbols: us_broad:large
+timeframe: 1Day
+feed: sip
+start: 2020-07-27
+end: 2026-06-18
+warmup_sessions: 10
+seed: 7
+intraday_entry: {minutes: 30, feed: iex, clock_symbol: SPY}
+portfolio: {shorting_enabled: false, net_pending_sells: true}
+costs: {tiers_file: configs/costs/us_stocks_intraday.yaml, multiplier: 2.0}
