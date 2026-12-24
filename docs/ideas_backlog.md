@@ -308,7 +308,7 @@ The gaps with file, line and example: [`live_readiness.md`](live_readiness.md). 
 - **First, small:** invest about 95% of the account.
 - **Then, medium:** exits that didn't fill get a new price the same day. A command enters splits and sales by hand. The split check of `flatten`, the loss limit and shares held over a night (built 2026-12-23) also covers the days after a split's first, and new symbols. The approved amount of money, a weekly loss limit and a daily limit on orders are enforced. Fractions are used in backtest and paper alike.
 - **Last, large:** a computer that is always on, an outside check that it is alive, and a stop button on the phone.
-- **After that** the four weeks of rehearsal at $1,000 begin, with one sleeve and exactly the live settings. The gates of SPEC 12.3 stay: three months on paper, chaos tests, a written note.
+- **After that** the four weeks of rehearsal at the stage-1 capital (about $1,000) begin, with one sleeve and exactly the live settings. The gates of SPEC 12.3 stay: three months on paper, chaos tests, a written note.
 - **Can wait:** booking dividends, the tax export.
 - **For the owner:** the numbers for the live limits, among them one for the loss since the account's high.
 - **Ask Alpaca:** may this account send auction orders? When does a split show in the account? Does the equity of the last close change with deposits?
@@ -365,7 +365,7 @@ Reading, small queries and arithmetic, no return computed. "Chance" is our guess
 | Call against put volume to time SPY | 0.4% | Same |
 | Put spreads of 1 to 7 days, weekly calendars, same-day iron flies | under 0.1% each | Costs. Calendars aren't allowed on index options, same-day trades need quotes within the day |
 | Straddles before earnings, iron flies over them | about 0; iron flies looked at again 2026-12-24: 5% as a lead, **closed, not run** | +3.34% published before costs, against about 5% of the premium in costs. That figure is for *buying*, from 3 days before to the announcement date ([Gao, Xing, Zhang 2018](https://ideas.repec.org/a/cup/jfinqa/v53y2018i06p2587-2617_00.html), abstract). Selling over the report is published at 8% (7 to 18% by group) before costs, but at quoted prices neither side earns on average ("One search per trading style" below) |
-| Pinning at strikes, early exercise around dividends, fall in volatility traded with shares | about 0 | Too small or already gone |
+| Pinning at strikes, early exercise around dividends, fall in volatility traded with shares | about 0 | Too small or already gone. Early exercise was looked at again on 2026-12-24 with newer studies, and dropped again: [`own_ideas.md`](own_ideas.md), "The dropped ideas" |
 
 **What remains open in options:** nothing that is ready to test. The nearest, iron flies over earnings, was closed on 2026-12-24 without a run ("One search per trading style" below); no other idea found so far has a chance above 3%. Things that could change that:
 - quotes of single-stock options, for trades around earnings (paid; the DoltHub source below only for a rough check);
@@ -399,6 +399,8 @@ Four desk studies: reading and arithmetic, no return computed from our data, no 
 - **Every chance is a judgement,** and so are expected gains and noise unless marked *measured* or *published*. "Chance" means t 2.5 after costs, or the idea's own written rule where it has one.
 - "(extract)": seen only as a search result or page summary. "The usual loss": 58% less after publication.
 - No category is closed. For dropped ideas without a condition in the reports, "Reopen" was worked out from the reason when this list was written.
+
+**Our own ideas** (later the same night) have a page of their own: [`own_ideas.md`](own_ideas.md), with the best ones, all rejected ones and the reason for each. None was backtested. A skeptic cut all six chances it reviewed; one is still alive, preferred shares behind their siblings (about 5% at best, a judgement).
 
 **Open, no result yet**
 
@@ -491,7 +493,7 @@ These are single ideas, not categories: don't scout the same one again without a
 - **First 13D filings, five sessions:** probably too few events (roughly 80 a year), and most of the rise comes before the filing.
 - **Closing-auction dislocations:** too small. Looked at again 2026-12-24: [about 9 bps into the close](https://www.dimensional.com/us-en/insights/measuring-the-costs-of-index-reconstitution-a-global-perspective) for stocks added to an index (extract), a few dates a year, no free imbalance feed. **Trading halts:** obscure stocks. In large stocks 83 to 87% of pauses reverse ([SEC staff](https://www.sec.gov/files/marketstructure/research/luld-white-paper.pdf), extract), but they are rare and cluster in two or three crashes. **Short interest:** 0.1-0.2% a quarter.
 - **Analyst upgrades:** the drift is gone, and there is no free history. **S&P additions:** mostly gone since 2010. **Splits.**
-- **Index changes and company events:** S&P and Russell deletions, spin-offs, reverse splits, lock-up expiries, secondary offerings. (Small cash mergers: closed 2026-12-23, see "Calendar, flows and funds".)
+- **Index changes and company events:** S&P and Russell deletions, spin-offs, reverse splits, lock-up expiries, secondary offerings (with a reason in [`own_ideas.md`](own_ideas.md), "The best ideas"). (Small cash mergers: closed 2026-12-23, see "Calendar, flows and funds".)
 - **Funds and flows:** leveraged-fund flows, commodity rolls, CFTC positions, bitcoin fund flows, volatility funds.
 - **Odd-lot tenders** (holders of under 100 shares are bought out in full): Alpaca charges $100 per voluntary election (fee schedule revised 2026-12-11). In 20 completed offers from March 2023
   to December 2026 (so partly after the research cutoff) the mean gain was +2.7%, about -0.1% without one outlier; after the fee one of the 20 made money.
@@ -556,7 +558,7 @@ These are single ideas, not categories: don't scout the same one again without a
   - Single-stock leveraged funds' trading at the close: no effect in US stocks.
   - Weekly reversal of lottery-like stocks: needs shorting and trade-level data.
   - Retail order imbalance: about 3% a year.
-  - Preferred shares around the rebalance of the PFF fund and on ex-dividend days: no measured effect found, and no data.
+  - Preferred shares around the rebalance of the PFF fund and on ex-dividend days: no measured effect found, and no data. Preferred shares against their own siblings are a different idea: [`own_ideas.md`](own_ideas.md).
 - **Mid and small caps, screening of the untouched data** (2026-12-22; counts, published evidence and arithmetic, no returns): **no idea is worth it.** In brackets, in bps after costs per trade of five sessions: what is needed for a 50% chance
   at 10 points on all companies / half the published size.
   - Insider sales followed by a purchase (22 / negative): prices keep falling, no rebound found. Officers and directors sold on 123,726 days in the two bands.
