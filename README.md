@@ -181,8 +181,8 @@ The first number in a row is the strategy's Sharpe after normal costs, against S
 | Passed, not proven | Met the rules written for it, but isn't confirmed | 2 |
 | Lead | Promising in some part; not good enough to trade, and several failed their own test | 9 |
 | Failed | This version doesn't work. The idea's category stays open | 59 |
-| Measured | A measurement or correction, not a strategy | 7 |
-| Waiting | Rules are written, the result isn't in | 3 |
+| Measured | A measurement or correction, not a strategy | 8 |
+| Waiting | Rules are written, the result isn't in | 2 |
 | Not run | Closed before a test, mostly because of its costs | 6 |
 
 #### Long-term trend and asset allocation
@@ -358,9 +358,9 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | What the opening auction costs | n/a | About 5.5 bps a side for $10,000 in a large stock, by a formula | Measured | [opening-auction-cost](docs/research_journal/2026-12-22-opening-auction-cost.md) |
 | Wrong closing prices in our data | n/a | 779 corrected; no verdict changed | Measured | [daily-closes](docs/research_journal/2026-12-22-daily-closes.md) |
 | Can cheaper trading rescue a failed idea? | n/a | No, by arithmetic on finished studies | Measured | [execution-rescue](docs/research_journal/2026-12-22-execution-rescue.md) |
-| The champion's limit for demotion, once sales are counted first | n/a | Rules written, no result yet | Waiting | [demotion-reference](docs/research_journal/2026-12-24-demotion-reference.md) |
+| The champion's limit for demotion, once sales are counted first | n/a | 2.6 to 4.9 points lower than today's (after 63 sessions a loss of 21.2% instead of 17.6%), so a demotion by it is less likely; not in use yet. The run itself: 0.69 against SPY's 0.89 | Measured | [demotion-reference](docs/research_journal/2026-12-24-demotion-reference.md) |
 
-Registry trial count: 32,478 at the last finished study (2026-12-23): every version ever tried, a lower bound, because at least one run was never logged. With so many tries some good-looking results are luck,
+Registry trial count: 32,479 at the last finished study (2026-12-24): every version ever tried, a lower bound, because at least one run was never logged. With so many tries some good-looking results are luck,
 which is why a single good number here proves nothing.
 For 22 studies of 2026-12-22, both passes among them, git can't show that the rules were written before the result ([details](docs/results.md)).
 
