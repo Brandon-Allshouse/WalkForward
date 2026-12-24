@@ -433,7 +433,7 @@ def test_a_long_hold_is_refused_before_data_or_points(
 def test_the_leaderboard_names_runs_that_held_longer_than_trading_may() -> None:
     row = {"name": "months", "kind": "backtest", "checks_passed": 1, "checks_failed": 0, "run_id": "r",
            "sharpe": 1.0, "spy_sharpe": 1.0, "total_return": 0.1, "spy_return": 0.1, "max_drawdown": -0.1,
-           "trades": 3, "deflated_sharpe": 0.1}  # fmt: skip
+           "trades": 3, "deflated_sharpe": 0.1, "low_costs": ""}  # fmt: skip
     long = cli.leaderboard_text(pd.DataFrame([{**row, "max_hold": 60}]), 30)
     assert "research only: months (60)" in long
     assert "research only" not in cli.leaderboard_text(pd.DataFrame([{**row, "max_hold": 5}]), 30)

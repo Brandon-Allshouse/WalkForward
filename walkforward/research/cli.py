@@ -234,7 +234,7 @@ def leaderboard_text(board: pd.DataFrame, limit: int) -> str:
         "Sharpe, is information only; passes are in `wf study list`. A high place is not a pass, and older "
         "runs may rest on data or costs corrected since: read the study's verdict in docs/journal.md."
     )
-    if len(long := board[board["max_hold"] > TRADING_MAX_HOLDING_DAYS]):
+    if "max_hold" in board and len(long := board[board["max_hold"] > TRADING_MAX_HOLDING_DAYS]):
         held = ", ".join(f"{r['name']} ({r['max_hold']})" for r in long.head(limit).to_dict("records"))
         lines.append(f"Held for more sessions than may be traded, research only: {held}")
     return "\n".join(lines)
