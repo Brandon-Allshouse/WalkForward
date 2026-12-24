@@ -6,7 +6,65 @@ up in `docs/research_journal/<date>-<slug>.md` (hypothesis, what was tried, resu
 when it failed, add a line to `docs/journal.md` and a row to the README's tables, and strike the idea through here with the result and
 the entry's name.
 
+## Entry check for new ideas: what could be shown (2026-12-24)
+**Do this first, before any rules are written.** Arithmetic on our published figures; no return was computed and no trial logged. It can stop an idea, never support one. Checked by a skeptic and two reviewers, then corrected.
+
+**Needed** = the average gain a trade, before costs, for about an even chance in a main test bought with 10 points, the easiest of three strictness levels (SPEC §7.2). It is the larger of two figures:
+- **Noise:** 2.83 standard errors plus one round trip.
+- **Doubled costs:** two round trips, because the account itself must also earn money at 2x costs. The market's own rise counts there, so where the gain is measured beyond SPY or similar securities, what the market earns during the trade is taken off.
+
+In bps a trade, options in $ a contract. *Half* = half of the best gain on record, divided by the need.
+
+| Class | Round trip | Error (years of data) | Market meanwhile | **Needed** | Best on record | Half |
+|---|---|---|---|---|---|---|
+| Large stocks, 3 sessions, at 15:57 | 3.4 | 7.9 (8) | 15 *e* | **26** | 21 | 0.4 |
+| Closed-end funds against similar funds, weekly | 17.7 | 2.9 *e* (9.7) | 25 *e* | **26** | none (20 assumed) | 0.4 |
+| Bitcoin fund, night | 4.0 *a* | 7.3 (4.7) | in the gain | **25** | 14.5 | 0.3 |
+| Mid and small stocks, event day, 09:31 to close | 28.3 | 4.6 *e* (10) | 2.3 | **54** | 29.4 | 0.3 |
+| 16 sector and industry funds, 1 session, at the open | 5.0 | 1.6 (10) | 5 *e* | **9.5** | 5.2 | 0.3 |
+| Core funds, 15 minutes | 1.2 | 0.3 *e* (4.9) | in the gain | **2.4** | 0.9 | 0.2 |
+| Large stocks, 15 minutes | 5.6 *t*, often more | 1.1 *e* (4.9) | in the gain | **11** or more | 3.7 | 0.2 |
+| Large stocks, 30 minutes | 9.8 | 4.8 (4.9) | in the gain | **23** | 8.1 | 0.2 |
+| Mid and small stocks, 5 sessions after an event | 6.7 *t* | 11 (10) | 25 *e* | **37** | 14.8 | 0.2 |
+| Large stocks, over night | 10.3 | 2.2 (8) | 5.7 | **17** | 4.8 | 0.1 |
+| Nine core sector funds, 1 session, at the open | 2.6 | 1.0 (10) | 5 *e* | **5.5** | 1.3 | 0.1 |
+| Large stocks, 15:30 to the close | 5.8 *t* | 0.95 (10) | about 0 | **12** | 1.8 | 0.1 |
+| Index options, weekend spread | $6.39 | $1.18 (18) | in the gain | **$13** | $3.06 | 0.1 |
+| Index options, hedged skew | $11.97 | $0.62 (18) | in the gain | **$24** | $1.20 | 0.03 |
+
+- ***a*** = assumed. ***e*** = estimated, at least in part; for the market roughly 5 bps a session. ***t*** = charged from our cost table, not measured on these trades. The other costs are measured quotes. *Error* = standard error of the average gain, mostly the published gain divided by its t.
+- *Why half:* the records are the best of many tries, and published gains lose about 58% after publication.
+- **No class reaches its need,** and none would with the whole record either, except large stocks over 3 sessions if the lower error of 5.9 holds (21 against 20).
+
+**The rule** (our choice, not part of the main test)
+1. **Find the class.** A new class needs its round trip (quotes of the stocks it would pick, not of the average stock) and its error: **the swing of the average of all trades opened on the same day**, divided by the square root of the number of such days (for trades that overlap, the number of separate holding periods). First guesses for the swing are in the next section.
+2. **Name a source for the gain:** from after 2015, buying only, before costs. Halve it, unless it was measured on days nobody chose from.
+3. **Below "needed":** no main test, and no backtest of a known effect or of another variant of a tested idea.
+   - *An idea of our own without a source* may be explored once: one rule fixed beforehand, few trials, to measure its gain, error and cost. Write down first the gain it would need, why someone would pay that much, and which measurement without returns comes first.
+   - This stops an idea in this form, never its category. Write one line here with the reason and what would reopen it.
+4. *Stricter:* for an 80% chance add 0.9 errors to both figures. With 3 points use 3.26 errors instead of 2.83, with 1 point 3.62.
+
+*Example:* a source says 30 bps in five sessions after an event in small stocks. Halved that is 15; the class needs 37: no test.
+
+**Limits**
+- Main tests judge the account by day, not by trade. With overlapping trades, few events or idle money the real need is higher. A rule must also beat always holding the same positions (SPEC §7.2).
+- Quoted spreads are what tiny orders pay, without market impact. Fees come on top: about 0.2 bps a sale, and 2 to 4 cents a day from rounding (as we read the broker's fee page, in part).
+- Less noise (a hedge, more names) helps only where noise sets the need. Doubled costs set it for the 15-minute trades, the event day, the last half hour and options. A hedge also takes away the market's help, and a short side adds a second round trip; the account can't sell short.
+- **Paper trading can't prove such a gain.** No gain measured here would reach t 3 as money in two years, even without costs. Rankings can: the two 15-minute ones would reach about t 4 to 7 in one year if they held up. So paper is for faults, real costs and whether a ranking survives.
+
+**Where the figures come from** (entries in `research_journal/`)
+- *Large stocks, 3 sessions:* 21 beyond the average stock at t 2.66 (`2026-12-21-small-cap-reversal`), so the error is 7.9; cost under "Regime gates" below, which also names 5.9 as the upper estimate for a retest.
+- *Bitcoin:* `2026-12-22-bitcoin-etf-nights`. *Closed-end funds:* cost under "Calendar, flows and funds"; the error comes from random baskets of ten funds (a note outside the repo).
+- *Event day:* insider purchases, `2026-12-22-insider-real-costs`: 31.7 bps, less SPY's 2.3 in the same minutes. *Five sessions:* sharp falls without a filing, beyond similar stocks, t 1.39 (`2026-12-22-frequent-stock-rules`, with the cost it charged).
+- *Funds for one session:* `2026-12-22-yesterdays-losers`, +13.0% (t 3.26) and +3.4% a year (t 1.34) beyond the funds' average and SPY, divided by 252 days. The 2.6 are our average of the nine quoted spreads there.
+- *Large stocks, 15 minutes:* gain from `2026-12-17-cost-edge` (all day, priced at 2 bps; higher bars earned more a trade on few trades). The 5.6 hold from 15:30 on, about 7.5 for the volatile stocks a model picks (`2026-12-23-dropped-ideas`). At midday the table charges the most traded stocks 6 to 12 between $10 and $400 a share, 18 above.
+- *30 minutes:* `2026-12-22-passive-orders`. *Core funds:* `2026-12-21-etf-intraday`, best tenth only.
+- *Night:* `2026-12-21-overnight-persistence`; the cost is the average half-spread at 15:57 plus the one at 09:31 ("Cost map" below). *Last half hour:* `2026-12-22-last-half-hour`, gain above the average stock, error of the account.
+- *Options:* `2026-12-22-options-third-batch`, `2026-12-22-options-second-batch` (after its correction for interest).
+
 ## How big must an edge be? (idea search, 2026-12-22)
+**Use the [entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) above first:** it has mostly measured costs and the rule on doubled costs, which this older table leaves out. This one still helps for shapes of trades that are missing there.
+
 **Planning figures, not measurements:** mostly assumed volatilities, independent bets, 10.5 years of data and a one-sided t of 3.26, what a main test bought with 3 points needs (3.62 with 1 point, 2.83 with 10; `docs/progress.md`, "Main tests").
 The table holds for a main test against `cash` (SPEC §7.2), and the edge must be beyond what the trade's exposure to SPY earns. Judged against SPY, a rule that is often out of the market needs far more: the first and the sixth row then pass under 1% of the time.
 *Assumed, in the table's order (volatility of one bet, basket where several; round trip):* 1.0%, 2 bps; 0.54%, 7; 0.95%, 7; 1.1%, 2; 2.0%, 14; 2.0%, 4; 6%, 14.

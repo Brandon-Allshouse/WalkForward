@@ -407,6 +407,16 @@ The question: which securities with a contractual end value could be shown to be
 - **Cash mergers.** Funds that do this kept about 0.6 to 1.8% a year above bills after fees over ten years (summaries), and part of that is market risk. One break costs about 1.6% of an account with 15 places.
 - The [SPAC trust study](research_journal/2026-12-23-spac-trust-value.md) stays the only one planned; it isn't judged here.
 
+### Short trades, starting from what a test can show
+
+The question: in which kinds of short trades could a gain be shown at all, and is there an idea for them? **None is proposed for a test.** Arithmetic on our published figures and a few web searches; no return was computed. *Reviewed by the skeptic: table corrected, conclusion holds.* The table is now the [entry check for new ideas](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
+
+| Idea | Who pays | Chance | Why not |
+|---|---|---|---|
+| **Core funds only when a move is large against the spread:** the known 15-minute ranking, only on the wildest fifth of days | People in a hurry on wild days | under 1% | About 1.7 bps before costs, -0.1 to +0.5 after them (estimates): at best a third of the need. The gain was known when the condition was chosen |
+| **Insider purchases only where the quote is already narrow,** bought at 09:31 | Holders who sell into the news | under 1% | From 09:31 to 09:45 gain and cost fell together, so probably here too. The idea is closed by its own rule, and all its events are used |
+| **Less SPY after a long run of strong nights** | Private optimists who pay up over night | under 1% | Published Sharpe 0.5 to 0.7, 2000 to 2023 ([paper](https://personal.lse.ac.uk/POLK/research/LPS_ClientelePerspectiveOnEquityPremium_20260603.pdf), read in part). Its average has a half-life of seven years, so there are only a handful of independent cases, and the effect is weaker in the second half (t -4.8, then -2.1) |
+
 ### What this part taught us
 
 - **Months remove costs, not doubt.** Instead of the spread, the movement of small companies against SPY decides.

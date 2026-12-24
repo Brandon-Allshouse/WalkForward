@@ -131,6 +131,7 @@ Rules that own less of the market in bad times did make the falls smaller, for a
 
 - **The seven directions:** [what we know about each](docs/known_approaches.md#the-owners-seven-directions-2026-12-24) on the owner's list (longer holds, trend, strongest asset classes, adapting, weights by volatility, combining, original strategies).
 - **How much SPY?** [A table](docs/known_approaches.md#how-much-spy-a-table-for-the-owner) shows how far $10,000 could fall with 100%, 80%, 60% and so on of it in SPY, and what it might become in ten years.
+- **How big must an idea's gain be?** [The entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) shows it for 14 kinds of trades. Half of the best gain we have seen covers about 40 to 50% of what a proof needs at best.
 
 | Section | What it answers |
 |---|---|
@@ -150,6 +151,7 @@ Rules that own less of the market in bad times did make the falls smaller, for a
 ### Running now
 
 All on paper accounts, with fake money. None of these is a proven strategy: they run to measure real costs or to collect results on days nobody has seen.
+Paper trading finds faults and real costs, and shows whether a ranking survives. It can't prove a gain of the size we have measured within two years.
 "Since" is the first day that counts; the services and the probe's first fills began a day earlier, on 2026-12-16.
 
 | Name | What it does | Since | Orders? | Why it runs |
@@ -400,7 +402,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | What are the rules of the project? | [`docs/SPEC.md`](docs/SPEC.md) |
 
 **For AI agents**
-- *Before proposing anything,* search this page and the three idea pages (`own_ideas.md`, `known_approaches.md`, `ideas_backlog.md`).
+- *Before proposing anything,* search this page and the three idea pages (`own_ideas.md`, `known_approaches.md`, `ideas_backlog.md`). Then do the [entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): if half of the gain a source supports is below "needed", run no main test and no backtest of a known effect or of another variant of a tested idea. An idea of our own without a source may be explored once, under the conditions written there.
 - *Which document counts:* for the rules [`docs/SPEC.md`](docs/SPEC.md); for a study its entry, which outranks every summary; for what is deployed [`docs/progress.md`](docs/progress.md), "Deployments since the night of 2026-12-23".
 - *After a study:* its entry, its line and its place in the index of `docs/journal.md`, its row and the counts on this page, the idea struck through in `docs/ideas_backlog.md`, its place in `docs/roadmap.md`, and the trial count here and in `docs/progress.md`.
 - *After an idea dropped without a test:* one line with the reason in `docs/own_ideas.md` or `docs/ideas_backlog.md`.
