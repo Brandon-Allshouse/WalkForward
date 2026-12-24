@@ -23,5 +23,6 @@ seed: 7
 portfolio: {starting_cash: 1000.0, max_position_fraction: 0.34, net_pending_sells: true, fractional_shares: true}
 # Costs: the system's normal ones (no `costs:` here). Until 2026-12-24 this config charged 2.3 bps a side, the
 # study's average at $1,000. That was a formula for the opening auction, not a measurement (at $10,000 it gave 5.6),
-# so the owner refused the exception until real costs are measured (configs/costs/approved_lower.yaml). An order
-# after the open pays the spread instead: 2.5 bps on average, 7 for XRT and XHB.
+# so the exception was refused, with the owner's agreement, until the real cost of an order in the opening auction is
+# measured (configs/costs/approved_lower.yaml). An order after the open pays the spread instead: 2.5 bps a side on
+# average, about 7 for XRT and XHB (journal 2026-12-22-yesterdays-losers).

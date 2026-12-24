@@ -311,4 +311,4 @@ If the retrainer doesn't start at all, Docker can't find the backup folder's dri
 
 The entry covers exactly this config: after any change to it, a new hash is needed. Its runs carry a note about the lower costs in the report, the summary and the leaderboard.
 
-**To confirm an entry that an agent wrote:** write the date into its reason and leave the hash alone. **To withdraw one:** delete it. New runs of that config are then refused, and its stored runs rank last. A shadow of it goes on, because shadows aren't checked: decide about that separately.
+**To confirm an entry that an agent wrote:** write the date into its reason and leave the hash alone. **To withdraw one:** delete it. New runs of that config are then refused (unless you also take the lower cost out of it, which makes it a new config with the normal cost), and its stored runs rank last. A shadow of it goes on, because shadows aren't checked: decide about that separately.
