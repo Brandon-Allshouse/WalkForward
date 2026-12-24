@@ -42,6 +42,10 @@ No parameter, date, list or threshold is changed after the result, and no second
 
 **Limits.** This list lacks 0.85% of its places (docs/broad_universe.md), like the paper sleeve's. The run buys at the open, paper from 09:31, and paper misses names more than 3% above the last close. The champion's paper sessions before the switch were traded by the old rule and are still counted.
 
+**Added 2026-12-24, before the run: a known error of the engine that this run will contain.** After a split that isn't a whole number (3:2, small stock dividends, most reverse splits) a whole-share run can keep a fraction of a share that is never sold, and it then can't buy that stock again.
+On the top-100 list 8 such splits in 5 companies fall into 2016 to June 2026; by chance the champion would hold about one of them. The two stored runs in the table above and the 15 runs behind today's 0.59 don't have the error, by their stored trades. If this run has it, the effect is small (estimated, not measured): up to about 0.05 of Sharpe, and 0.1 to 0.2 points of a floor of about -20%.
+The fix changes old results and comes in a change of its own. If it is merged and deployed before the run, the run uses it, because the paper account doesn't have this block; otherwise the run goes ahead without it. **The error is no reason for a second run.**
+
 ## Result
 
 *Not run yet.*
