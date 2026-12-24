@@ -144,7 +144,7 @@ Seven directions for longer holds and for dividing the money, checked against ou
 
 - **Most of it had already been tested, and nothing was shown to beat SPY.** Some rules did fall less.
 - **No new test is planned.** On our five asset classes a gain of the published size can't be told from luck. On 99 years of one market it could, but there we have already looked: trend had t 1.52, 2 was needed. The fall is a weak measure everywhere.
-- **The sure way to smaller falls is to own less SPY** and keep the rest in Treasury bills (second table).
+- **The sure way to smaller falls is to own less SPY** and keep the rest in Treasury bills ([table](#how-much-spy-a-table-for-the-owner)).
 
 *Sharpe* = gain above bills divided by its yearly swing; SPY with bills has SPY's. *Mix* = SPY and bills with the same swings as the rule. *t* = how clearly a result differs from luck; we ask for 2 to 2.5 or more.
 
@@ -170,7 +170,7 @@ Seven directions for longer holds and for dividing the money, checked against ou
 | Twelve countries, 50 years | small | 10 to 21% | 10 to 21% | 22 to 56% |
 | | strong | 47% | 50% | **90%** |
 
-- **Small** means: with countries or one market, Sharpe about 0.05 to 0.12 better than the no-skill rule that sets the bar, only 0.01 to 0.08 better than SPY with bills; with our five asset classes about 0.1 to 0.2 better than both.
+- **Small** means: with countries or one market, Sharpe about 0.05 to 0.12 better than the no-skill rule that sets the bar, only 0.01 to 0.08 better than SPY with bills; with our five asset classes about 0.1 to 0.2 better than both, so for the asset classes this already includes the published size.
 - **Strong** means: Sharpe 0.15 to 0.17 better than SPY with bills, about the published size.
 - **The fall is the weaker measure,** because one or two crashes decide it.
 - **A lead as large as our trend mix's (11 points) appears in 10% of samples without any skill,** and in 17 to 26% with a small real effect. On one market over 99 years a trend rule without skill also cost 0.03 to 0.1 of Sharpe, roughly 0.3 to 1% a year.
@@ -191,7 +191,7 @@ Seven directions for longer holds and for dividing the money, checked against ou
 | 40% | **25%** | 12% | 20% | $18,000 | $16,000 | $13,400 / $11,900 |
 | 20% | **12%** | 5% | 9% | $16,100 | $15,200 | $13,900 / $13,100 |
 
-The last three columns show what $10,000 typically becomes, and what one decade in ten ends below.
+The last three columns show what $10,000 typically becomes, and what one decade in ten ends below. The falls are measured from the highest value reached, so in dollars they can be larger than the example once the money has grown.
 
 **Read this with it:**
 1. **Where it comes from.** Every column but the bold one comes from made-up decades. The bold one is calculated from the real fall of 55.25% with dividends ([table](https://portfolioslab.com/symbol/%5ESP500TR), extract); it reproduces two mixes from our own record (69% SPY fell 41%, 73% fell 43%).
