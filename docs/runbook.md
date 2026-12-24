@@ -328,7 +328,7 @@ If the retrainer doesn't start at all, Docker can't find the backup folder's dri
 
 ## A run is refused: costs below the rules
 
-*Built 2026-12-24, not deployed yet.* `wf backtest`, `wf run` or `wf study register` stops with `costs below the rules: ...`. This isn't a fault and paper trading isn't affected: the run would have looked better than it could be in real trading. Nothing was run or counted as a trial.
+*Built 2026-12-24. Commands started with "uv run" refuse such a run as soon as the merged version is pulled; the containers only after the next deployment.* `wf backtest`, `wf run` or `wf study register` stops with `costs below the rules: ...`. This isn't a fault and paper trading isn't affected: the run would have looked better than it could be in real trading. Nothing was run or counted as a trial.
 
 | The message says | What to do |
 |---|---|
