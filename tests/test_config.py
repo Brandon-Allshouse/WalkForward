@@ -313,6 +313,38 @@ def test_gross_counts_pending_is_opt_in_and_changes_no_hash() -> None:
         PortfolioConfig(gross_counts_pending=True, net_pending_sells=True)
 
 
+def test_buy_after_sells_is_opt_in_and_changes_no_hash() -> None:
+    from walkforward.config import BuyAfterSells, SleeveConfig
+
+    base = {"name": "x", "strategy_config": "x.yaml", "feed": "sip", "start": "2026-12-17"}
+    off = SleeveConfig.model_validate({**base, "order_type": "marketable_limit"})
+    assert "buy_after_sells" not in off.model_dump()
+    assert "buy_after_sells" not in off.model_dump_json()
+    on = SleeveConfig.model_validate({**base, "order_type": "marketable_limit", "buy_after_sells": {}})
+    assert on.buy_after_sells == BuyAfterSells(first_minute=1, last_minute=10)
+    assert SleeveConfig.model_validate(on.model_dump()) == on
+    assert "holding_exception" not in on.model_dump()
+    with pytest.raises(ValueError, match="marketable_limit"):
+        SleeveConfig.model_validate({**base, "order_type": "limit_on_open", "buy_after_sells": {}})
+    with pytest.raises(ValueError, match="net_pending_sells"):
+        SleeveConfig.model_validate(
+            {
+                **base,
+                "order_type": "marketable_limit",
+                "buy_after_sells": {},
+                "risk": {"net_pending_sells": True},
+            }
+        )
+    with pytest.raises(ValueError, match="first_minute"):
+        BuyAfterSells(first_minute=5, last_minute=4)
+
+
+def test_no_sleeve_buys_after_its_sells_yet() -> None:
+    from walkforward.config import load_system_config
+
+    assert all(s.buy_after_sells is None for s in load_system_config().paper.sleeves)
+
+
 def _tiers(**changes: object) -> dict[str, Any]:
     return {
         "price_floors": [10, 0],

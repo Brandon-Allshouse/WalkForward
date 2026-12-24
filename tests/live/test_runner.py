@@ -6,6 +6,7 @@ import json
 import os
 import sqlite3
 from collections.abc import Iterable
+from contextlib import suppress
 from dataclasses import replace
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -17,7 +18,7 @@ import pandas as pd
 import pytest
 
 from tests.live.conftest import CAL, Clock, FakeData, alerter_for, daily_frame, minute_frame, system_for, utc
-from walkforward.config import LiveOrderType, RunConfig, SystemConfig
+from walkforward.config import BuyAfterSells, LiveOrderType, RunConfig, SystemConfig
 from walkforward.engine.dataview import DataView
 from walkforward.engine.orders import Order, OrderType, Side
 from walkforward.live import correct
@@ -4094,3 +4095,584 @@ def test_after_a_split_and_a_sale_on_the_website_the_rest_is_protected(daily) ->
     broker.last_equity = broker.account().equity / 0.94
     trip(service, clock)
     assert working(broker) == {"AAA", "CCC"}
+
+
+# ---------------------------------------------------------------- purchases that wait for the sales
+SWAP: list[Order] = [
+    Order("AAA", Side.SELL, 212), Order("CCC", Side.SELL, 495), Order("BBB", Side.BUY, 120), Order("DDD", Side.BUY, 99),
+]  # fmt: skip
+SOLD_AT = {"AAA": 48.0, "CCC": 19.5}
+WAITS = {"BBB": OrderState.NEW, "DDD": OrderState.NEW}
+
+
+def another(
+    runner: SleeveRunner, broker: SimLiveBroker, clock: Clock, *, switch: bool = True
+) -> SleeveRunner:
+    """The runner after a restart, with a 20% gross limit that the two stocks held fill."""
+    cfg = runner.cfg.model_copy(
+        update={
+            "buy_after_sells": BuyAfterSells() if switch else None,
+            "risk": runner.cfg.risk.model_copy(update={"max_gross_exposure": 0.2}),
+        }
+    )
+    runner.close()
+    new = SleeveRunner(
+        cfg, runner.run, runner.system, broker, runner.data, runner.alerter, CAL,
+        now=clock, sleep=lambda _: None,
+    )  # fmt: skip
+    new.startup()
+    return new
+
+
+def full_book(daily, monkeypatch, *, switch: bool = True, orders: list[Order] = SWAP):  # type: ignore[no-untyped-def]
+    """09:20 of session 4 has sent the sales; two purchases don't fit beside what is still held."""
+    runner, clock, broker, script = holding(daily, monkeypatch, {SESSIONS[3]: orders})
+    assert evening(runner, clock, broker, 3) == len(orders)
+    broker.last_equity = broker.account().equity
+    at(clock, broker, utc(SESSIONS[4], 9, 20))
+    runner = another(runner, broker, clock, switch=switch)
+    runner.submit_pending()
+    assert runner.unfinished is None
+    return runner, clock, broker, script
+
+
+def poll(
+    runner: SleeveRunner, clock: Clock, broker: SimLiveBroker, hour: int, minute: int, day: int = 4
+) -> None:
+    """The scheduler's minute job for a daily sleeve."""
+    at(clock, broker, utc(SESSIONS[day], hour, minute, 8))
+    last = runner._last_reconcile
+    if (hour, minute) >= (9, 30) and (last is None or clock.now - last >= timedelta(minutes=15)):
+        runner.check(clock.now)
+    else:
+        runner.watch(clock.now)
+
+
+def bought(broker: SimLiveBroker) -> list[str]:
+    return [o.request.symbol for o in broker.orders.values() if o.request.side is Side.BUY][
+        2:
+    ]  # after the first two
+
+
+def not_bought(runner: SleeveRunner) -> list[str]:
+    return [line for line in alerts(runner).splitlines() if " not made" in line]
+
+
+def test_without_the_switch_a_purchase_that_does_not_fit_is_refused_at_once(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = full_book(daily, monkeypatch, switch=False)
+    assert states(runner) == {
+        "AAA": OrderState.ACCEPTED, "CCC": OrderState.ACCEPTED,
+        "BBB": OrderState.CANCELLED, "DDD": OrderState.CANCELLED,
+    }  # fmt: skip
+    broker.process(SOLD_AT)
+    for minute in range(30, 45):
+        poll(runner, clock, broker, 9, minute)
+    runner.check_fills()
+    assert bought(broker) == []
+    assert not not_bought(runner)
+    runner.close()
+
+
+def test_purchases_wait_for_the_sales_and_go_out_from_0931(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    assert states(runner) == {"AAA": OrderState.ACCEPTED, "CCC": OrderState.ACCEPTED, **WAITS}
+    assert runner.unsent(SESSIONS[4]) == []  # no reason for another try before the open
+    assert {o.symbol for o in runner.waiting()} == {"BBB", "DDD"}
+    assert len(runner.oms.events("waits")) == 2
+    broker.process(SOLD_AT)
+    poll(runner, clock, broker, 9, 30)
+    assert bought(broker) == []
+    poll(runner, clock, broker, 9, 31)
+    assert bought(broker) == ["BBB", "DDD"]  # the decision's order
+    assert broker.orders[
+        next(o.client_order_id for o in runner.oms.orders() if o.symbol == "BBB")
+    ].request.limit_price
+    broker.process({"BBB": 82.0, "DDD": 100.0})
+    at(clock, broker, utc(SESSIONS[4], 9, 45))
+    runner.check_fills()
+    assert broker.quantities == {"BBB": 120, "DDD": 99}
+    assert runner.halted() is None
+    assert not not_bought(runner)
+    assert runner.oms.events("veto") == []
+    runner.close()
+
+
+def test_a_waiting_purchase_uses_only_the_room_that_filled_sales_made(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """And never goes above the limit as the risk check measures it."""
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    submit = broker.submit
+
+    def measured(request: OrderRequest) -> BrokerOrder:
+        closes = closes_on(3)
+        held = sum(q * closes[s] for s, q in broker.quantities.items())
+        working = sum(
+            (o.quantity - o.filled_quantity) * closes[o.symbol]
+            for o in broker.open_orders()
+            if o.side is Side.BUY
+        )
+        assert held + working + request.quantity * closes[request.symbol] <= 0.2 * broker.account().equity
+        view: BrokerOrder = submit(request)
+        return view
+
+    monkeypatch.setattr(broker, "submit", measured)
+    sale = next(o for o in runner.oms.orders() if o.symbol == "AAA" and o.side is Side.SELL)
+    ccc = next(o for o in runner.oms.orders() if o.symbol == "CCC" and o.side is Side.SELL)
+    broker.fill(sale.client_order_id, 100, 48.0)
+    poll(runner, clock, broker, 9, 31)
+    assert bought(broker) == []  # 4,800 freed, 9,840 wanted
+    broker.fill(sale.client_order_id, 112, 48.0)
+    poll(runner, clock, broker, 9, 32)
+    assert bought(broker) == ["BBB"]
+    broker.process({"BBB": 82.0})
+    broker.fill(ccc.client_order_id, 200, 19.5)
+    poll(runner, clock, broker, 9, 33)
+    assert bought(broker) == ["BBB"]
+    broker.fill(ccc.client_order_id, 295, 19.5)
+    poll(runner, clock, broker, 9, 34)
+    assert bought(broker) == ["BBB", "DDD"]
+    runner.close()
+
+
+def test_the_last_new_purchase_is_at_0940_and_0945_cancels_the_rest(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    poll(runner, clock, broker, 9, 31)
+    broker.process({"AAA": 48.0})
+    poll(runner, clock, broker, 9, 40)
+    assert bought(broker) == ["BBB"]
+    broker.process({"BBB": 82.0, "CCC": 19.5})
+    for minute in (41, 44):
+        poll(runner, clock, broker, 9, minute)
+    assert bought(broker) == ["BBB"]
+    assert not not_bought(runner)
+    at(clock, broker, utc(SESSIONS[4], 9, 45))
+    runner.check_fills()
+    assert states(runner)["DDD"] is OrderState.CANCELLED
+    [line] = not_bought(runner)
+    assert "WARN" in line.upper()
+    assert "buy 99 DDD" in alerts(runner)
+    assert "BBB" not in alerts(runner)[alerts(runner).index("1 purchase not made") :]
+    [(_, _, veto)] = runner.oms.events("veto")  # for the daily summary
+    assert veto["rule"] == "gross"
+    poll(runner, clock, broker, 9, 46)
+    assert bought(broker) == ["BBB"]
+    assert len(not_bought(runner)) == 1
+    runner.close()
+
+
+def test_an_order_for_the_last_minutes_sends_nothing_after_them(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """A slow first order: the second would go out after the last minute."""
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    broker.process(SOLD_AT)
+    submit = broker.submit
+
+    def slow(request: OrderRequest) -> BrokerOrder:
+        clock.now += timedelta(seconds=55)
+        view: BrokerOrder = submit(request)
+        return view
+
+    monkeypatch.setattr(broker, "submit", slow)
+    poll(runner, clock, broker, 9, 40)
+    assert bought(broker) == ["BBB"]
+    assert states(runner)["DDD"] is OrderState.NEW
+    runner.close()
+
+
+@pytest.mark.parametrize("what", ["position", "price_collar", "not_tradable", "order_value"])
+def test_only_the_limits_that_sales_relieve_make_an_order_wait(daily, monkeypatch, what: str) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: [Order("BBB", Side.BUY, 120)]})
+    evening(runner, clock, broker, 3)
+    at(clock, broker, utc(SESSIONS[4], 9, 20))
+    runner = another(runner, broker, clock)
+    if what == "not_tradable":
+        broker.untradable.add("BBB")
+    elif what == "price_collar":
+        runner._prices["BBB"] = 60.0
+    else:
+        limit = {"position": {"max_position_fraction": 0.05}, "order_value": {"max_order_value": 100.0}}[what]
+        runner.risk.limits = runner.risk.limits.model_copy(update=limit)
+    assert runner.submit_pending() == 0
+    assert states(runner) == {"BBB": OrderState.CANCELLED}
+    assert f"order vetoed ({what})" in alerts(runner)
+    runner.close()
+
+
+def test_a_purchase_waits_for_buying_power(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = holding(daily, monkeypatch, {SESSIONS[3]: [Order("BBB", Side.BUY, 5)]})
+    evening(runner, clock, broker, 3)
+    at(clock, broker, utc(SESSIONS[4], 9, 20))
+    runner = another(runner, broker, clock)
+    runner.risk.limits = runner.risk.limits.model_copy(update={"max_gross_exposure": 1.0})
+    account = broker.account
+    with monkeypatch.context() as m:
+        m.setattr(broker, "account", lambda: replace(account(), buying_power=100.0))
+        assert runner.submit_pending() == 0
+        assert states(runner) == {"BBB": OrderState.NEW}
+        assert "vetoed" not in alerts(runner)  # it is not refused yet
+        poll(runner, clock, broker, 9, 31)
+        assert states(runner) == {"BBB": OrderState.NEW}
+    poll(runner, clock, broker, 9, 32)
+    assert states(runner) == {"BBB": OrderState.ACCEPTED}
+    runner.close()
+
+
+@pytest.mark.parametrize("what", ["stop", "halt", "blocked", "split", "no_entries", "resumed"])
+def test_every_check_runs_again_before_a_waiting_purchase(daily, monkeypatch, what: str) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    broker.process(SOLD_AT)
+    account = broker.account
+    if what == "stop":
+        (runner.paper.state_dir / "STOP").write_text("")
+    elif what in ("halt", "resumed"):
+        runner.halt("test")
+        if what == "resumed":
+            runner.resume()
+    elif what == "blocked":
+        monkeypatch.setattr(broker, "account", lambda: replace(account(), trading_blocked=True))
+    elif what == "no_entries":
+        runner.risk.no_entries = "the cost table is broken"
+    else:
+        runner.data.actions = [split(s, SESSIONS[4], 0.1) for s in ("BBB", "DDD")]
+    for minute in range(31, 41):
+        poll(runner, clock, broker, 9, minute)
+    assert bought(broker) == []
+    assert states(runner)["BBB"] is states(runner)["DDD"] is OrderState.CANCELLED
+    if what == "split":
+        assert "order not sent: split or new symbol" in alerts(runner)
+    if what == "blocked":
+        assert "Alpaca has blocked the account" in alerts(runner)
+    runner.close()
+
+
+def test_a_stop_file_between_two_waiting_purchases_stops_the_second(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    broker.process(SOLD_AT)
+    submit = broker.submit
+
+    def then_stop(request: OrderRequest) -> BrokerOrder:
+        (runner.paper.state_dir / "STOP").write_text("")
+        view: BrokerOrder = submit(request)
+        return view
+
+    monkeypatch.setattr(broker, "submit", then_stop)
+    poll(runner, clock, broker, 9, 31)
+    assert bought(broker) == ["BBB"]
+    poll(runner, clock, broker, 9, 32)
+    assert bought(broker) == ["BBB"]
+    assert states(runner)["DDD"] is OrderState.CANCELLED
+    runner.close()
+
+
+def test_a_loss_beyond_the_limit_stops_waiting_purchases_at_the_first_look(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    poll(runner, clock, broker, 9, 30)
+    broker.process(SOLD_AT)
+    broker.last_equity = 200_000
+    poll(runner, clock, broker, 9, 31)
+    assert bought(broker) == []
+    assert runner.halted() is None  # confirmed a minute later, as always
+    poll(runner, clock, broker, 9, 32)
+    assert "daily loss limit" in (runner.halted() or "")
+    assert bought(broker) == []
+    assert states(runner)["DDD"] is OrderState.CANCELLED
+    runner.close()
+
+
+def test_splits_without_an_answer_hold_the_waiting_purchases_back(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    broker.process(SOLD_AT)
+    runner.data.actions_fail = TimeoutError("no answer in 10 s")
+    poll(runner, clock, broker, 9, 31)
+    assert bought(broker) == []
+    assert "split check failed" not in alerts(runner)
+    runner.data.actions_fail = None
+    poll(runner, clock, broker, 9, 32)
+    assert bought(broker) == ["BBB", "DDD"]
+    runner.close()
+
+
+@pytest.mark.parametrize("arrives", [True, False])
+def test_no_answer_stops_the_waiting_purchases_until_resolved(daily, monkeypatch, arrives: bool) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    broker.process(SOLD_AT)
+    with monkeypatch.context() as m:
+        lost(broker, m, arrives=arrives)
+        poll(runner, clock, broker, 9, 31)
+        assert states(runner)["BBB"] is OrderState.SUBMITTED
+        poll(runner, clock, broker, 9, 32)
+        assert states(runner)["DDD"] is OrderState.NEW
+        assert "failed" not in alerts(runner)
+    get = broker.get_order
+    bbb = next(o.client_order_id for o in runner.oms.orders() if o.symbol == "BBB")
+    with monkeypatch.context() as m:  # Alpaca answers, but doesn't take the order either
+        m.setattr(broker, "get_order", lambda cid: None if cid == bbb else get(cid))
+        m.setattr(broker, "submit", lambda _: down())
+        poll(runner, clock, broker, 9, 33)
+    assert states(runner)["DDD"] is OrderState.NEW
+    poll(runner, clock, broker, 9, 34)
+    assert bought(broker) == ["BBB", "DDD"]  # one each
+    runner.close()
+
+
+def test_an_order_without_an_answer_counts_as_working(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    broker.process({"AAA": 48.0})
+    broker.fail_next = [Failure.UNAVAILABLE]
+    poll(runner, clock, broker, 9, 31)
+    order = next(o for o in runner.oms.orders() if o.symbol == "DDD")
+    assert [o.symbol for o in runner._risk_ctx(order.client_order_id).open_orders] == ["CCC", "BBB"]
+    runner.close()
+
+
+def test_a_restart_before_the_deadline_goes_on(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    broker.process({"AAA": 48.0})
+    poll(runner, clock, broker, 9, 31)
+    broker.process({"BBB": 82.0, "CCC": 19.5})
+    at(clock, broker, utc(SESSIONS[4], 9, 33))
+    runner = another(runner, broker, clock)
+    assert [o.symbol for o in runner.waiting()] == ["DDD"]
+    poll(runner, clock, broker, 9, 33)
+    assert bought(broker) == ["BBB", "DDD"]
+    assert "vetoed" not in alerts(runner)
+    runner.close()
+
+
+@pytest.mark.parametrize("switch", [True, False])
+@pytest.mark.parametrize("back", [(4, 9, 45), (4, 11, 0), (4, 16, 20), (5, 9, 20), (5, 9, 35), (6, 9, 20)])
+def test_after_the_deadline_a_waiting_purchase_never_goes_out(daily, monkeypatch, back, switch: bool) -> None:  # type: ignore[no-untyped-def]
+    """A restart then, with the switch still on or not."""
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    broker.process(SOLD_AT)
+    day, *when = back
+    at(clock, broker, utc(SESSIONS[day], *when))
+    runner = another(runner, broker, clock, switch=switch)
+    assert states(runner)["BBB"] is states(runner)["DDD"] is OrderState.CANCELLED
+    assert len(not_bought(runner)) == 1
+    runner.submit_pending()
+    poll(runner, clock, broker, 9, 35, day=day)
+    assert bought(broker) == []
+    runner.close()
+
+
+@pytest.mark.parametrize("job", ["watch", "check", "decide", "submit"])
+def test_a_computer_asleep_over_the_deadline_sends_nothing_old(daily, monkeypatch, job: str) -> None:  # type: ignore[no-untyped-def]
+    """The same process wakes up: whichever job comes first cancels them, also under a halt."""
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    broker.process(SOLD_AT)
+    if job == "watch":
+        at(clock, broker, utc(SESSIONS[4], 10, 0))
+        runner.watch(clock.now)
+    elif job == "check":
+        at(clock, broker, utc(SESSIONS[4], 10, 0))
+        monkeypatch.setattr(broker, "account", down)
+        with pytest.raises(BrokerUnavailableError):
+            runner.check(clock.now)
+    elif job == "decide":
+        evening(runner, clock, broker, 4)
+    else:
+        at(clock, broker, utc(SESSIONS[5], 9, 20))
+        assert runner.submit_pending() == 0
+    assert waiting(runner) == []
+    assert bought(broker) == []
+    assert len(not_bought(runner)) == 1
+    runner.close()
+
+
+def test_a_network_down_until_after_the_fill_check_buys_nothing(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    broker.process(SOLD_AT)
+    poll(runner, clock, broker, 9, 30)
+    for name in ("get_order", "account", "positions", "open_orders", "submit"):
+        monkeypatch.setattr(broker, name, down)
+    for minute in range(31, 45):
+        with suppress(BrokerUnavailableError):  # the quarter-hour check, alerted by the scheduler
+            poll(runner, clock, broker, 9, minute)
+    at(clock, broker, utc(SESSIONS[4], 9, 45))
+    with pytest.raises(BrokerUnavailableError):
+        runner.check_fills()
+    assert waiting(runner) == []
+    assert "no network" in alerts(runner)  # why
+    assert len(not_bought(runner)) == 1
+    runner.close()
+
+
+def test_a_second_try_before_the_open_keeps_what_waits(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    at(clock, broker, utc(SESSIONS[4], 9, 22))
+    assert runner.submit_pending(again=True) == 0
+    assert runner.unfinished is None
+    assert {o.symbol for o in runner.waiting()} == {"BBB", "DDD"}
+    assert len(runner.oms.events("waits")) == 2  # noted once
+    runner.close()
+
+
+def test_a_shortened_session_and_a_late_open_follow_the_calendar(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, _, _, _ = full_book(daily, monkeypatch)
+    short = date(2026, 12, 24)  # closes at 13:00, opens as always
+    assert [m for m in range(20, 60) if runner._buying_time(utc(short, 9, m, 8))] == list(range(31, 41))
+    assert not runner._buying_time(utc(date(2026, 12, 25), 9, 35))
+    real = CAL.open_close(SESSIONS[4])
+    late = (real[0] + pd.Timedelta(minutes=5), real[1])
+    monkeypatch.setattr(runner.calendar, "open_close", lambda _: late)
+    # the fill check at 09:45 ends it in any case
+    assert [m for m in range(20, 60) if runner._buying_time(utc(SESSIONS[4], 9, m, 8))] == list(range(36, 45))
+    runner.close()
+
+
+def test_waiting_purchases_stay_far_below_the_request_limit(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Alpaca allows 200 a minute for an account, we allow ourselves 190."""
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    count, inside = [0], [False]
+    for name in ("get_order", "account", "positions", "open_orders", "submit", "asset", "clock", "cancel"):
+        real = getattr(broker, name)
+
+        def counted(*a: Any, real: Any = real) -> Any:
+            if inside[0]:  # the simulated broker calling itself
+                return real(*a)
+            count[0], inside[0] = count[0] + 1, True
+            try:
+                return real(*a)
+            finally:
+                inside[0] = False
+
+        monkeypatch.setattr(broker, name, counted)
+    poll(runner, clock, broker, 9, 30)
+    count[0] = 0
+    asked = len(runner.data.asked)
+    poll(runner, clock, broker, 9, 31)  # nothing filled: both checked and refused again
+    assert count[0] == 2 + 2 + 2 * 3  # two open sales, equity and positions, three for each purchase
+    assert len(runner.data.asked) == asked + 1
+    broker.process(SOLD_AT)
+    count[0] = 0
+    poll(runner, clock, broker, 9, 32)
+    assert count[0] == 2 + 1 + 2 * 4  # sent as well; splits are known by now
+    assert 10 + 2 + 10 * 4 < 190 / 3  # the champion's ten sales and ten purchases, by the same count
+    runner.close()
+
+
+def silent_at_0940(daily, monkeypatch, *, arrives: bool = False):  # type: ignore[no-untyped-def]
+    """BBB goes out in the last minute, and neither the answer nor a look for it gets through."""
+    runner, clock, broker, script = full_book(daily, monkeypatch)
+    broker.process(SOLD_AT)
+    with monkeypatch.context() as m:
+        lost(broker, m, arrives=arrives)
+        poll(runner, clock, broker, 9, 40)
+    assert states(runner)["BBB"] is OrderState.SUBMITTED
+    assert states(runner)["DDD"] is OrderState.NEW
+    return runner, clock, broker, script
+
+
+@pytest.mark.parametrize("restart", [True, False])
+@pytest.mark.parametrize("back", [(9, 41), (9, 44), (9, 45), (10, 0), (14, 0)])
+def test_a_waiting_purchase_without_an_answer_is_not_sent_again_after_the_deadline(  # type: ignore[no-untyped-def]
+    daily, monkeypatch, back: tuple[int, int], restart: bool
+) -> None:
+    runner, clock, broker, _ = silent_at_0940(daily, monkeypatch)
+    calls = broker.submit_calls
+    if restart:
+        at(clock, broker, utc(SESSIONS[4], *back))
+        runner = another(runner, broker, clock)
+    poll(runner, clock, broker, *back)
+    runner.reconcile(clock.now)
+    at(clock, broker, utc(SESSIONS[4], 14, 30))
+    runner.check(clock.now)
+    assert broker.submit_calls == calls
+    assert runner.halted() is None
+    assert states(runner)["BBB"] is OrderState.SUBMITTED  # it may still turn up
+    assert states(runner)["DDD"] is OrderState.CANCELLED
+    [line] = not_bought(runner)  # one alert for both
+    assert "2 purchases not made" in line
+    assert "buy 120 BBB (no answer" in line
+    runner.close()
+
+
+@pytest.mark.parametrize("arrives", [True, False])
+def test_an_outage_over_the_fill_check_sends_nothing_afterwards(daily, monkeypatch, arrives: bool) -> None:  # type: ignore[no-untyped-def]
+    """What did reach Alpaca is cancelled when it turns up."""
+    runner, clock, broker, _ = silent_at_0940(daily, monkeypatch, arrives=arrives)
+    calls = broker.submit_calls
+    with monkeypatch.context() as m:
+        for name in ("get_order", "account", "positions", "open_orders", "submit"):
+            m.setattr(broker, name, down)
+        at(clock, broker, utc(SESSIONS[4], 9, 45))
+        with pytest.raises(BrokerUnavailableError):
+            runner.check_fills()
+    poll(runner, clock, broker, 10, 0)
+    assert broker.submit_calls == calls
+    assert broker.open_orders() == []
+    assert states(runner)["BBB"] is (OrderState.CANCELLED if arrives else OrderState.SUBMITTED)
+    assert runner.halted() is None
+    assert len(not_bought(runner)) == 1
+    runner.close()
+
+
+def test_a_purchase_that_did_arrive_in_the_last_minute_is_an_ordinary_one(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Found at 09:41: no false alarm about a refused order."""
+    runner, clock, broker, _ = silent_at_0940(daily, monkeypatch, arrives=True)
+    broker.process({"BBB": 82.0})
+    poll(runner, clock, broker, 9, 41)
+    at(clock, broker, utc(SESSIONS[4], 9, 45))
+    runner.check_fills()
+    assert broker.quantities == {"BBB": 120}
+    assert "refused order was filled" not in alerts(runner)
+    [line] = not_bought(runner)
+    assert "1 purchase not made" in line
+    runner.close()
+
+
+def test_flatten_by_hand_does_not_send_a_silent_purchase_again(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """`wf paper flatten` syncs in a process of its own, which starts no job."""
+    runner, clock, broker, _ = silent_at_0940(daily, monkeypatch)
+    calls = broker.submit_calls
+    at(clock, broker, utc(SESSIONS[4], 11, 0))
+    runner.flatten("by hand", by_hand=True)
+    runner.oms.sync()
+    assert broker.submit_calls == calls
+    runner.close()
+
+
+def test_a_refused_order_without_an_answer_does_not_block_the_basket(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    broker.process(SOLD_AT)
+
+    other = OrderIntent(
+        SESSIONS[3], utc(SESSIONS[3], 0, 0), "AAA", Side.BUY, 1, LiveOrderKind.LIMIT, LiveTif.DAY, 48.0, 49.0, None,
+    )  # fmt: skip
+    stored = runner.oms.create(other)
+    broker.fail_next = [Failure.UNAVAILABLE]
+    runner.oms.send(stored.client_order_id)
+    runner._refuse(next(o for o in runner.oms.orders() if o.client_order_id == stored.client_order_id))
+    poll(runner, clock, broker, 9, 31)
+    assert bought(broker) == ["BBB", "DDD"]
+    assert other.symbol in [o.symbol for o in runner._risk_ctx("").open_orders]  # still counted
+    runner.close()
+
+
+def test_splits_are_asked_once_after_the_open_and_again_after_a_failure(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, _ = full_book(daily, monkeypatch)
+    asked = len(runner.data.asked)
+    runner.data.actions_fail = TimeoutError("no answer in 10 s")
+    poll(runner, clock, broker, 9, 31)
+    poll(runner, clock, broker, 9, 32)
+    assert len(runner.data.asked) == asked + 2
+    runner.data.actions_fail = None
+    poll(runner, clock, broker, 9, 33)
+    assert len(runner.data.asked) == asked + 3
+    broker.process({"AAA": 48.0})
+    poll(runner, clock, broker, 9, 34)
+    broker.process({"BBB": 82.0, "CCC": 19.5})
+    poll(runner, clock, broker, 9, 35)  # fewer stocks than were asked about
+    assert bought(broker) == ["BBB", "DDD"]
+    assert len(runner.data.asked) == asked + 3
+    runner.close()
+
+
+def test_the_switch_is_for_daily_sleeves(tmp_path: Path, orb_run: RunConfig) -> None:
+    system = system_for(tmp_path)
+    cfg = sleeve_cfg(system, "orb_probe").model_copy(update={"buy_after_sells": BuyAfterSells()})
+    clock = Clock(utc(SESSIONS[0], 9, 0))
+    data = FakeData(daily_frame(CLOSES, SESSIONS), StrategyEnv(symbols=("AAA",), calendar=CAL), clock)
+    with pytest.raises(ValueError, match="daily"):
+        SleeveRunner(
+            cfg, orb_run, system, SimLiveBroker(), data, alerter_for(tmp_path, clock), CAL, now=clock
+        )

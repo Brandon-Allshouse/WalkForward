@@ -527,6 +527,21 @@ class HoldingException(StrictModel):
     approved: date  # when the owner approved it
 
 
+class BuyAfterSells(StrictModel):
+    """Purchases that at `paper.submit_time` don't fit beside the shares still held wait for the sales. Once a
+    minute after the open each goes through every risk check again; `paper.fill_check_time` cancels the rest.
+    """
+
+    first_minute: int = Field(default=1, ge=1, le=60)  # minutes after the open; the calendar gives the open
+    last_minute: int = Field(default=10, ge=1, le=60)  # nothing new is sent after this minute
+
+    @model_validator(mode="after")
+    def _in_order(self) -> BuyAfterSells:
+        if self.first_minute > self.last_minute:
+            raise ValueError("first_minute must not be after last_minute")
+        return self
+
+
 class SleeveConfig(StrictModel):
     """One strategy trading one Alpaca paper account (§8.1). Each sleeve has its own keys and OMS."""
 
@@ -543,14 +558,29 @@ class SleeveConfig(StrictModel):
     # reconciliation, the loss check and the end-of-day flatten still run every cycle
     poll_minutes: int = Field(default=1, ge=1)
     holding_exception: HoldingException | None = None
+    # Daily sleeves, opt-in. The replay this sleeve is compared with then counts sales first
+    # (`PortfolioConfig.net_pending_sells`). No risk limit changes.
+    buy_after_sells: BuyAfterSells | None = None
 
     @model_serializer(mode="wrap")
-    def _drop_unset_exception(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
-        """Leave `holding_exception` out when unset, so other sleeves' configs keep their hashes."""
+    def _drop_unset_options(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        """Leave the two options out when unset, so configs without them keep their hashes."""
         data: dict[str, Any] = handler(self)
-        if data.get("holding_exception") is None:
-            data.pop("holding_exception", None)
+        for option in ("holding_exception", "buy_after_sells"):
+            if data.get(option) is None:
+                data.pop(option, None)
         return data
+
+    @model_validator(mode="after")
+    def _waits_with_day_limits(self) -> SleeveConfig:
+        if self.buy_after_sells is not None and self.order_type is not LiveOrderType.MARKETABLE_LIMIT:
+            raise ValueError(f"{self.name}: buy_after_sells sends after the open: it needs marketable_limit")
+        if self.buy_after_sells is not None and self.risk.net_pending_sells:
+            raise ValueError(
+                f"{self.name}: either buy_after_sells or risk.net_pending_sells: with sales counted before "
+                "they fill, nothing waits for them"
+            )
+        return self
 
     @model_validator(mode="after")
     def _one_exception(self) -> SleeveConfig:
