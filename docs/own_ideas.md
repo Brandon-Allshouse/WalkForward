@@ -5,7 +5,8 @@
 ## The bottom line
 
 - **What the night found:** no idea is ready for a test, one is still alive (a preferred share behind its siblings), and a flaw turned up in the plan of our SPAC study. None of the ideas is likely to beat SPY; most died on costs or on too few cases.
-- **Every style was searched:** holding 5 to 7 days, trading within the day, very aggressive trades within the day, options, the calm core (through combinations), and gains only a small account can take.
+- **Every style was searched:** holding 5 to 7 days, trading within the day, very aggressive trades within the day, options, holding for three weeks to twelve months, the calm core (through combinations, then on long history), and gains only a small account can take.
+- **The later searches changed nothing** ([below](#later-the-same-night)): holds of months have about 1 to 2% at best, the calm core about 2%. A look at how the market reacts to company filings was stopped by its own rule before any return.
 - **Read every finder's chance as two to three times too high.** Our record says so: of 70 finished ideas none became a proven strategy. (Two passed their own test, but neither is confirmed.) That suggests about 1.4% for the next idea, not 3 to 8%. The factor is a judgement.
 - **A skeptic reviewed the six ideas that looked best and cut all six.** Five of them are dropped. No idea that got a second reader kept its chance.
 - **The one still alive** passed a first check of its trading costs, but only as a best case. The finder gave it 8%. The skeptic says 2 to 3% as written, about 5% after repairs.
@@ -204,9 +205,137 @@ A large company sometimes offers its shareholders about $107.50 in shares of a s
 
 ---
 
+## Later the same night
+
+Four more notes followed: rules held for months, rules for the calm core on long history, a plan to look through our own data, and a check of our costs. **None of them led to an idea worth a test.** The best chance is about 2%. The twelve well-known approaches from the owner's list have a page of their own: [known approaches](known_approaches.md).
+
+### Holding for three weeks to twelve months
+
+Since 2026-12-24 the owner allows research on longer holds, *in addition* to all the shorter ones. Paper and live trading keep their limit of five sessions ([progress](progress.md), "Longer holds: what is allowed and what is missing").
+
+**None deserves a test; the best have about 1 to 2%** (the bar was 5%). Longer holds do remove most of the cost. They uncover a bigger problem:
+
+- **Mid and small companies trailed SPY by about 4 points a year** since 2013, by a public comparison of funds that runs past our research cutoff, so the single figures are left out here. It helped to reject ideas and chose none. A basket of such companies starts with that handicap.
+- **Ten years stay ten years.** The six rules below need about 6 to 21% a year more than similar shares for an even chance to be shown better than SPY (simulated). We expect 0 to 5%.
+- **"Somebody is preparing a sale" can't be strong enough.** About 5% of listed companies are bought each year, at 36% above the old price ([paper](https://aeaweb.org/conference/2018/preliminary/paper/BKfBZ8RB), extract). A sign that doubles the odds adds only about 2 points a year.
+
+| Idea | The rule in one line | Cases a year | Gain a year against similar shares: expected / needed if small companies keep up / if they lag 4 points (2 for the bank that must buy) | Chance | Why not |
+|---|---|---|---|---|---|
+| **The change of passport** | Buy a large foreign company that switches to American yearly reports, hold nine months: index funds may only now buy it | about 7 (estimate) | 0 to 5% / 13% / 16% | 1 to 2% | About 70 cases in ten years prove nothing. We remember a few winners, so liking it is hindsight |
+| **The seller goes quiet although the price is up** | Managers who sold nearly every quarter stop for one, at a higher price: maybe a deal is being negotiated. Hold six months | 77 (counted) | 1.5% / 7% / 11% | about 1% | Two thirds of the silences simply follow a lower price. A newer paper finds the opposite ([abstract](https://ideas.repec.org/a/inm/ormnsc/v68y2022i7p4835-4857.html), extract) |
+| **The proxy that doesn't come** | A company that is always on time only adds the missing part of its yearly report: maybe the meeting waits for a sale. Hold six months | about 20 (estimate) | 3% / 15% / 19% | about 1% | The usual reasons are trouble. Nearly all entries fall around 30 April, so ten years are ten bets |
+| **The bank's third birthday** | Buy a savings bank just before the third year after its listing ends; from then on it may usually be sold. Hold a year | about 9 (estimate) | 3% / 17% / 21% | under 1% | Everybody knows the date; a fund of regional banks trailed SPY clearly (same comparison, past our cutoff) |
+| **The bank that must buy** | In an accelerated buyback a bank must buy the borrowed shares back over months. Hold four months | about 60 (estimate) | 0% / 6% / 8% | under 1% | In 127 cases half of the first gain was gone within 15 days and the decline went on ([study](https://en-coller.tau.ac.il/sites/coller-english.tau.ac.il/files/RP_169_Oded.pdf), read in part) |
+| **The truce ends** | Buy a month before the truce between an activist and a company runs out, hold six months | 42 (from a source) | 0 to 2% / 11% / 15% | under 1% | About 60% of such companies trailed the S&P 500 over three years ([article](https://corpgov.law.harvard.edu/2025/04/03/how-does-settling-with-an-activist-impact-shareholder-returns/), summary) |
+
+- **In money:** positions of 2 to 6% are $20 to $60 at $1,000, so $5,000 is the sensible minimum. At the expected gain the accounts end up between 1.4 points a year behind SPY and 1.7 ahead, with typical deepest falls of 28 to 33% where SPY has 25 (simulated).
+- **If one check is ever done,** take the quiet seller's: were such companies bought more often within six months than those whose managers went on selling? Stop below 8 points more. It needs no price.
+- **Our own studies give only two weak hints for longer holds:** the small-company model earned 4.2% a year without the five-session limit and -0.2% with it (mostly saved trading costs), and bitcoin's four-week trend did far better than its one-week trend (that is the look-back, not the holding time). Both studies failed. No gain in stocks was clearly still growing at the end. Insider purchases shrink from 12.5 bps after one session to 0.8 after 20, buybacks go from +7.7 to -29.6.
+- *A rule that was bent:* the fund comparisons used here come from a public page that runs to December 2026, past our research cutoff. No idea was chosen by them, but they support rejecting some.
+
+**Rejected quickly**
+
+| Idea | Why not |
+|---|---|
+| Spin-off's second birthday, when a sale gets easier; spin-offs sold by index funds for months | About 80 cases; well known. The spin-off fund trailed SPY (same comparison, past our cutoff) |
+| Shares after a bankruptcy | A dozen a year at most, and our histories have gaps there |
+| Company buys back a tenth of the volume; buyback seen only in the falling share count; buyback announcements held longer | Buyback funds trail SPY; a textbook factor; our own study turns negative |
+| New severance plans for managers; a score that adds up several signs of a sale | One more takeover in a hundred a year; predicted targets earned nothing extra |
+| First investor presentation after years; registration for new shares expires unused | It often wants to sell shares; nobody is forced |
+| Financial investor sold his last share; majority owner keeps buying | 74 cases in ten years; under 30 |
+| Several lockups after a listing, bought after the last | New listings are poor holdings on average |
+| Funds of private loans that go public, holders freed in steps | A clean forced seller, but perhaps 20 cases |
+| Merged SPACs three years later; SPAC held to its deadline | One wave, so one case; beats bills, not SPY |
+| Dividend cut, bought late; first dividend ever | Expected at or below zero |
+| Thrown out of an index, held a year; move to a larger exchange | Published, one or two dates a year; poor returns afterwards |
+| Two share classes become one; a change of legal form | A handful a year |
+| Failed takeover, bought when the specialists have left | 15 to 25 a year; often bad news about the company |
+| Auditor's doubt lifted; late filer that has caught up | Companies too small; about 24 a year |
+| Signed orders grow faster than sales | Data only since 2018 |
+| Expensive loan may be repaid; banks' losing bonds mature; oil producer's cheap hedges run out | Simple arithmetic, or one bet on one industry |
+| Convertible bond matures, short sellers buy back | 240 bps needed |
+| Regular insider purchases that stop; insider purchases held for months | Bad news, needs shorting; nothing grows |
+| Closed-end fund with an end date or an activist | Too few own US stocks |
+| Small cash takeovers held to the end | Closed earlier: 0 to 0.2% a month |
+
+### The calm core on long history
+
+24 rules for how to hold the market, on up to 100 years of free data. **The best has about 2%, so there is no draft.**
+
+- **What long history can show:** with 63 years a rule needs an extra return of about 0.4 times its own noise (the yearly swing of its difference to the yardstick), with 99 years about 0.35. These rules bring 0.05 to 0.15 (simulated).
+- **Why most die:** what they react to changes once a decade. A century then holds five to ten cases.
+- **For smaller falls, SPY with bills does as well.** None of the six clearly beats that mix.
+
+| Finalist | The rule in one line | Chance | Expected a year | Deepest fall |
+|---|---|---|---|---|
+| **Treasuries on top** | SPY stays whole; Treasuries are added through a small 3x fund only while long bonds pay clearly more than bills or stocks have been weak | **2%** | +0.5% against SPY ($5 on $1,000, $50 on $10,000) | SPY's, or up to 3 points deeper |
+| **Capital leaves, we stay** | Hold the sectors, but not those that issue new shares fastest | 1% | +0.4% against SPY | 0 to 3 points smaller |
+| **What softens now** | A fifth in long Treasuries only while they really move against stocks, else in bills | under 1% | about -1% against SPY | about 13 points smaller, about 2 smaller than SPY with bills |
+| **The lost decade** | Hold the country markets that paid least over ten years | under 1% | +1% against an equal mix of countries, nothing against SPY | SPY's or 5 points worse |
+| **The blow nothing softened** | After a month in which stocks *and* Treasuries fell, hold half for a month | under 1% | -0.4 to +0.2% against SPY | 1 to 3 points smaller |
+| **Money that loses by waiting** | The reserve is in gold while bills pay less than inflation | under 1% | 0.6 to 0.9% less than SPY | about 9 points smaller, about level with SPY and bills |
+
+- *Treasuries on top:* the signals aren't ours. They are published for six countries and 70 years ([paper](https://repub.eur.nl/pub/136267/Predicting_Bond_Returns_70_Years_of_International_Evidence.pdf), read in part), and one outside test found timing no better than simply holding bonds (summary). At half the published strength, four countries over 50 years show it in 13% of cases.
+- *Cheapest check, if it is ever wanted:* the real cost of a unit of Treasuries through the 3x fund. Dead above 1.0% a year over bills.
+
+**The other 18, rejected quickly**
+
+| Ideas | Why not |
+|---|---|
+| Boring sectors while money is dear; the calmest sectors in a storm | Variants of low volatility |
+| In a storm sell only if most sectors fall together; return when they stop | Variants of volatility targeting and of a brake after losses |
+| Borrow a little after a crash has ended; leave a sector after it doubled and sold new shares | About 8 and 40 cases in a century |
+| More stocks when many weak companies disappear; when companies buy back more than they issue; bills while they pay more than dividends plus buybacks | A few very long spells |
+| Longer bonds when the Treasury sells many; falling margin debt | Three to four cycles; the figures come late |
+| Credit spreads up, stocks not yet down | The history is revised every month, so we would test numbers nobody had |
+| The year's worst sectors in late December | Would need about 0.7% each time |
+| Foreign markets after a strong US month; cheap oil while stocks fall | Related rules failed here; the sign changes |
+| Rebalance only after the first bounce; equal sectors, reset late | Nobody pays for it |
+| Short Treasuries while the curve is flat, longer ones when steep | "Treasuries on top" without borrowing: earns less than SPY |
+
+**Which long data may we use?** Our reading, not legal advice. **Most terms were seen only as page summaries;** the French library's were read.
+
+| | Source | What it has |
+|---|---|---|
+| **Allowed** | [Global Factor Data](https://jkpfactors.com/data) (licence CC BY-NC 4.0), for non-commercial research | Daily market returns with dividends: US from 1926, most developed countries from 1986 |
+| **Allowed** | [Federal Reserve Board](https://www.federalreserve.gov/disclaimer.htm) (its ready-made packages of interest rates end on 2027-03-31) and the US energy agency's prices: public domain. Bank of Canada: with the source named. World Bank commodity prices: with the source named, after checking the terms of this one series | Interest rates, oil, commodities |
+| **Allowed with limits** | Bundesbank (don't publish altered series); Bank of England (check the file's own note); the [Macrohistory database](https://www.macrohistory.net/database/) (non-commercial, so steering real money is as unclear as below) | Interest rates; yearly returns of 18 countries |
+| **Unclear** | **Global Factor Data for steering real money:** ask first | |
+| **Unclear** | [French's library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html): statistics and charts yes, trading rules not mentioned | US from 1926, regions from 1990 |
+| **Unclear** | Shiller's data (monthly averages, no use for daily rules); global-q; Oslo market data | |
+| **Forbidden for us** | [FRED](https://fred.stlouisfed.org/legal/) (no storing), Yahoo, and a large fund manager's library without its consent. The Swedish House of Finance is closed to outsiders | |
+
+The files of Global Factor Data were not opened. Start dates and gaps must be checked on arrival.
+
+### Looking through our own data without fooling ourselves
+
+The plan: 15 to 20 "pictures" of data that we store but have hardly used, such as every kind of company filing and the size of the closing auction, and a proof of the best pattern on the reserved companies.
+
+- **The plan's own verdict:** too many pictures, five at most. Chance of one confirmed rule within three months: about 2%.
+- **The skeptic's: about 0.4%, or 0.7% if cut down.** The plan's rules cancelled its own chances (a pattern with 1,500 trades held five sessions could practically never pass), its proof was simulated as an easier test than ours is, and three of the five pictures mostly reopened closed ideas.
+- **Decided: only three steps, none of which looks at a return.**
+  1. *Are our costs right?* Done: [backlog](ideas_backlog.md), "Cost map".
+  2. *Does anything happen after routine filings?* Done, see below.
+  3. *Spreads right after filings:* not started, because step 2 ended the programme.
+
+**What step 2 found.** 13 kinds of filing by mid and small companies, about 200 to 5,400 cases each, 2016 to 2026, weeks with results left out. Volume in the five sessions afterwards was compared with that of similar shares.
+- **Only 1 of 13 kinds passed, and it is uncertain:** the notice that a registration of new shares takes effect (EFFECT): +14.9% volume, range 8.9 to 21.2, where 10 was asked for. It has 516 cases, and the middle case shows only +6%.
+- **With fewer than three kinds the rule fixed beforehand says stop. The programme is closed.** No return was computed. The one kind left would need about 60 bps a trade after costs for an even chance.
+- *What it means:* routine filings hardly move trading, so nobody seems forced to trade. That doesn't prove that prices don't drift. The bursts of 41 to 72% on some filing days come from results published the same day.
+
+### What this part taught us
+
+- **Months remove costs, not doubt.** Instead of the spread, the movement of small companies against SPY decides.
+- **Do the takeover arithmetic first:** extra odds times 36%. Under 10 extra points in six months there is no strategy against SPY.
+- **Similar shares make a gain easier to see, not bigger.** Passing against them doesn't mean that the owner earns more than SPY.
+- **Count the cases and the unusual trading before looking at a return.** It costs nothing and usually ends the idea.
+- **No number may come from memory.** We all know when the crashes were. Allowed are a cost, a zero, a plain half or quarter.
+
+---
+
 ## All rejected ideas
 
-One line each. *Chance* only where a note gives one. Some ideas appear in several notes; they stand here once, where the notes agree. Finalists that were not taken further are included. The six dropped ideas above aren't repeated.
+One line each, for the searches before "Later the same night" (that part has its own lists). *Chance* only where a note gives one. Some ideas appear in several notes; they stand here once, where the notes agree. Finalists that were not taken further are included. The six dropped ideas above aren't repeated.
 
 ### Stocks and funds held for days
 
@@ -463,7 +592,7 @@ One line each. *Chance* only where a note gives one. Some ideas appear in severa
 | Wait at the bid | - | Tested: the winners leave without us |
 | Wait at the bid with less than one share | - | Fills only when the price falls to us |
 | Hold until a buyer comes | - | A day's noise is 20 times the saving |
-| Opening or closing auction | - | Needs a paid plan with a $30,000 deposit (says Alpaca's staff in its forum; not confirmed with Alpaca directly) |
+| Opening or closing auction | - | Needs a paid plan (says Alpaca's staff in its forum) with a $30,000 deposit (plan page, summary); not confirmed with Alpaca directly |
 | Trade near the close, or wait for a narrow spread | - | Known; half the spread, half the gain |
 | Split the order | - | Nothing to save at our size |
 | Cancel opposite trades of two strategies | - | We have no two such strategies |
@@ -526,7 +655,7 @@ One line each. *Chance* only where a note gives one. Some ideas appear in severa
 
 - **No return of any idea.** Every gain above is an estimate or comes from somebody else's text.
 - **Most ideas had no second reader.** Only six did.
-- In these searches real spreads were measured only for the closing funds and the preferred shares. Other figures called "measured" come from earlier studies, not from the moments these ideas would trade.
+- For the ideas themselves, real spreads were measured only for the closing funds and the preferred shares. Other figures called "measured" come from earlier studies, not from the moments these ideas would trade.
 - Many numbers of cases are guesses: insider events, new preferred series, exchange offers and closing funds were counted, most others weren't.
 - Alpaca's practice: late elections, and how it books rare company events. Other brokers' fees come from a comparison page.
 - Legal questions. Nothing here is legal or tax advice.

@@ -33,7 +33,7 @@
   The budget is notional, it runs on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high.
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.356 since 2026-12-22),
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
-- **Search per trading style (2026-12-24):** four desk studies, no returns looked at. Nothing for 5 to 7 days or intraday that our tests could show; one idea is open (owning less in a storm), as a way to lower losses, not as a winner (`docs/roadmap.md`, "Best idea per trading style"). Iron flies over earnings were closed the same night without a run. Original strategies of our own come first from now on (the owner's wish); two searches for them are running.
+- **Search per trading style (2026-12-24):** four desk studies, no returns looked at. Nothing for 5 to 7 days or intraday that our tests could show; one idea was left open (owning less in a storm), as a way to lower losses, not as a winner; it was dropped later the same night (`docs/roadmap.md`, "Best idea per trading style"). Iron flies over earnings were closed the same night without a run. Original strategies of our own come first from now on (the owner's wish); the searches of that night found none ready for a test ([own ideas](own_ideas.md)).
 - Written, not run yet: SPAC shares against their trust value before the right to redeem ends (2026-12-23-spac-trust-value, an exploration, runs on 2027-01-09), and one reading of the two model shadows, on 2028-01-10 (`docs/journal.md`, "Waiting"), and one run of the champion's rules as its new demotion reference (2026-12-24-demotion-reference). Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
 - Open question: what our own orders cost (paper fills can't tell, they are simulated and since 2026-12-23 never change a cost; `wf costs calibrate` only compares them, from 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
   `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
@@ -1879,7 +1879,7 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
 ## The day of 2026-12-23
 
 - **PR #49 merged at 05:53 ET** (678defc), by the coordinating agent with the administrator override; all six checks green, no person reviewed it.
-- **PRs #54 to #57 merged on 2026-12-23,** in one step with #57, which contains the others; also with the administrator override, all automatic checks green, no person reviewed them. PR #60 (the second try for the morning's orders) followed at 21:04, and #62 to #65 (the research agent's results, small fixes and the two switches, both off) between 21:15 and 22:29, #66 (orders without an answer) at 23:31, and on 2026-12-24 #67 to #70 between 00:19 and 01:34, #71 (documents and one study script, nothing to deploy) at 02:00 and #72 (a helper for study scripts, not used by any service) at 03:00.
+- **PRs #54 to #57 merged on 2026-12-23,** in one step with #57, which contains the others; also with the administrator override, all automatic checks green, no person reviewed them. PR #60 (the second try for the morning's orders) followed at 21:04, and #62 to #65 (the research agent's results, small fixes and the two switches, both off) between 21:15 and 22:29, #66 (orders without an answer) at 23:31, and on 2026-12-24 #67 to #70 between 00:19 and 01:34, #71 (documents and one study script, nothing to deploy) at 02:00 and #72 (a helper for study scripts, not used by any service) at 03:00 and #73 (documents only) at 03:30.
 - **PRs #50 to #53 merged between 13:05 and 13:43 ET** in the same way: all automatic checks green each time, no person reviewed them.
 - **Permission to commit and merge:** the one for the night ended in the morning. The owner gave it again at about 11:45 ET, ended it at 14:34 ET, and gave it once more at 15:57 ET.
 - **Market open:** no alerts at 09:20 and 09:45 ET, all four sleeves ready.
@@ -2196,3 +2196,20 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **`research/placebo.py`,** a helper for study scripts: it takes out the average gain, flips the sign of whole blocks of days and judges every shuffle by the study's own bars. It is never a pass and writes nothing to the registry. Protected.
 - **Limits:** its answer is too low with overlapping holds and short blocks, wrong for lopsided results such as sold options, and blind to choices made before the table (SPEC §7.2).
 - **Tested** with made-up numbers only. No study has used it yet.
+
+## Our own ideas, known approaches and a cost map (2026-12-24)
+
+- **Merged with PR #73:** [own ideas](own_ideas.md), every idea of our own from the night's searches with the reasons for the rejected ones.
+- **With this change,** documents only: the later searches on that page (holds of months, the calm core on long history, reactions to filings), a new page on [twelve known approaches](known_approaches.md), and the cost map in the [backlog](ideas_backlog.md). Nothing was backtested or registered, no cost, limit or verdict changed, and there is nothing to deploy.
+
+## Longer holds: what is allowed and what is missing (2026-12-24)
+
+- **Decided by the owner:** research may hold for longer than a week, in addition to all the shorter horizons.
+- **Unchanged:** paper, live and shadows keep five sessions (the one written exception stays). The code still stops research runs at seven sessions (SPEC §4), so a longer rule can't be backtested by the engine yet.
+- **To be built before a longer rule can run,** in protected files, so with the owner's OK:
+  1. A holding limit above seven sessions for a single strategy (up to seven can be set for each research run).
+  2. A test for events with overlapping holds, against similar shares *and* against an account that waits in SPY.
+  3. Another yardstick for the promotion clock: a six-month hold gives two rounds a year.
+  4. Dividends, interest and tax lots booked on both sides. Alpaca's paper account books no dividends.
+  5. Takeovers, spin-offs, new tickers and delistings. They are rare in five sessions and routine in six months; mergers and spin-offs can't be entered in the order book yet.
+- **No tested rule is waiting for it.** The storm rule would need it too, but it isn't being run. The best idea for months has about 1 to 2%.
