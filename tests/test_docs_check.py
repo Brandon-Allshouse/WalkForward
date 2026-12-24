@@ -10,10 +10,36 @@ from walkforward.docs_check import check, exists_exactly, main, relative_links, 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
-TABLE = "### Index by type and outcome\n| `first` | `second` | `third` |\n\n### Every study\n"
+TABLE = """### Index by type and outcome
+
+| Type | Passed its test | Lead | Failed | Waiting | Shelved, not run |
+|---|---|---|---|---|---|
+| Stocks | | `third` (weak) | `first` | `second` | |
+
+### Every study
+"""
+OVERVIEW = """### Everything we have tested
+
+| Verdict | Studies |
+|---|---|
+| Failed | 1 |
+| Waiting | 1 |
+
+#### Stocks
+
+| What | Verdict | Entry |
+|---|---|---|
+| One | Failed (twice) | [first](docs/research_journal/first.md) |
+| No entry | Failed | [baselines](docs/journal.md#x) |
+| Two | Waiting | [second](docs/research_journal/second.md) |
+
+### Next
+"""
+ROW = "| One | Failed (twice) | [first](docs/research_journal/first.md) |\n"
 
 DOCUMENTS = {
-    "README.md": "[journal](docs/journal.md#studies) [web](https://example.com/x)\nRegistry trial count: 1,200 now.\n",
+    "README.md": OVERVIEW
+    + "[journal](docs/journal.md#studies) [web](https://example.com/x)\nRegistry trial count: 1,200 now.\n",
     "docs/journal.md": TABLE
     + "- [first](research_journal/first.md): failed.\n- [second](research_journal/second.md): waiting.\n",
     "docs/progress.md": "Registry trial count 900.\nLater. Registry\n  trial count 1,200.\n",
@@ -41,7 +67,7 @@ def test_consistent_documents_pass(root: Path) -> None:
 
 def test_entry_missing_from_the_journal(root: Path) -> None:
     write(root, "docs/research_journal/third.md", "# Third\n")
-    (problem,) = check(root)
+    problem = check(root)[0]
     assert problem.startswith("docs/research_journal/third.md: not linked from docs/journal.md")
 
 
@@ -61,13 +87,72 @@ def test_entry_missing_from_the_table(root: Path) -> None:
         + "".join(f"\n- [x](research_journal/{name}.md)" for name in ("first", "second", "2026-01-02-fourth"))
     )
     write(root, "docs/journal.md", text)
+    write(
+        root,
+        "README.md",
+        DOCUMENTS["README.md"].replace(ROW, ROW + ROW.replace("first", "2026-01-02-fourth")),
+    )
     (problem,) = check(root)
     assert "does not name `fourth` (docs/research_journal/2026-01-02-fourth.md)" in problem
 
 
 def test_missing_table(root: Path) -> None:
     write(root, "docs/journal.md", DOCUMENTS["docs/journal.md"].removeprefix(TABLE))
-    assert check(root) == ['docs/journal.md: no section "### Index by type and outcome"']
+    assert check(root)[0] == 'docs/journal.md: no section "### Index by type and outcome"'
+
+
+def test_study_without_a_row_in_the_overview(root: Path) -> None:
+    write(root, "README.md", DOCUMENTS["README.md"].replace(ROW, ""))
+    assert check(root) == [
+        'README.md: no row for docs/research_journal/first.md under "Everything we have tested"'
+    ]
+
+
+def test_a_link_outside_the_overview_is_not_a_row(root: Path) -> None:
+    write(
+        root,
+        "README.md",
+        DOCUMENTS["README.md"].replace(ROW, "") + "\n| What | Verdict | Entry |\n|---|---|---|\n" + ROW,
+    )
+    (problem,) = check(root)
+    assert "no row for docs/research_journal/first.md" in problem
+
+
+def test_missing_overview(root: Path) -> None:
+    write(root, "README.md", DOCUMENTS["README.md"].removeprefix(OVERVIEW))
+    problems = check(root)
+    assert sum("no row for" in p for p in problems) == 2
+    assert sum("counts no studies" in p for p in problems) == 2
+
+
+@pytest.mark.parametrize(
+    ("verdicts", "agrees"),
+    [
+        (["Failed"], True),
+        (["Lead"], False),
+        (["Not run"], False),
+        (["Failed", "Failed"], True),
+        (["Failed", "Lead (weak)"], False),  # the best row counts
+        (["Not run", "Failed"], True),
+    ],
+)
+def test_verdict_against_the_journal(root: Path, verdicts: list[str], agrees: bool) -> None:
+    rows = "".join(ROW.replace("Failed (twice)", verdict) for verdict in verdicts)
+    write(root, "README.md", DOCUMENTS["README.md"].replace(ROW, rows))
+    problems = check(root)
+    assert bool(problems) is not agrees
+    assert all('but "Failed" in the index of docs/journal.md' in p for p in problems)
+
+
+def test_unknown_verdict(root: Path) -> None:
+    write(root, "README.md", DOCUMENTS["README.md"].replace("Failed (twice)", "Winner"))
+    assert check(root)[0].startswith('README.md: verdict "Winner" is none of: Passed, not proven; Lead;')
+
+
+@pytest.mark.parametrize(("line", "said"), [("| Failed | 2 |\n", "2"), ("", "no")])
+def test_wrong_count_of_studies(root: Path, line: str, said: str) -> None:
+    write(root, "README.md", DOCUMENTS["README.md"].replace("| Failed | 1 |\n", line))
+    assert check(root) == [f'README.md: counts {said} studies as "Failed", the index of docs/journal.md 1']
 
 
 @pytest.mark.parametrize("target", ["gone.md", "Journal.md", "../../outside.md", "journal.md/x"])

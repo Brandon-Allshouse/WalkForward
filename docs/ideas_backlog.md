@@ -3,7 +3,7 @@
 Every idea, for humans and the research agent (SPEC §10): untested, tested (struck through) and dropped without a test (last section).
 `docs/roadmap.md` orders the next ones. Once an idea is tested, write the study
 up in `docs/research_journal/<date>-<slug>.md` (hypothesis, what was tried, result, decision), including
-when it failed, add a line to `docs/journal.md`, and strike the idea through here with the result and
+when it failed, add a line to `docs/journal.md` and a row to the README's tables, and strike the idea through here with the result and
 the entry's name.
 
 ## How big must an edge be? (idea search, 2026-12-22)

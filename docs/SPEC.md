@@ -838,8 +838,8 @@ agent/         AGENT.md  settings.json  prompts/  runs/   (local only, git-ignor
 configs/       strategies/ (one subfolder per study)  events/  features/  models/  calendar/  universe/  costs/  system.yaml
                dashboard.yaml  daily_close_fixes.csv  added_actions.yaml  news.yaml  earnings*.yaml  data_refresh.yaml  data_quality_allowlist.yaml
 tests/         mirrors walkforward/ one-to-one, plus fixtures/ and integration/
-docs/          SPEC.md  progress.md  roadmap.md  journal.md  research_journal/  ideas_backlog.md  own_ideas.md  known_approaches.md  architecture.md
-               broad_universe.md  earnings_coverage.md  runbook.md  live_readiness.md  deploy.md (milestone 9)
+docs/          SPEC.md  progress.md  roadmap.md  journal.md  research_journal/  results.md  ideas_backlog.md  own_ideas.md  known_approaches.md  architecture.md
+               broad_universe.md  earnings_coverage.md  runbook.md  live_readiness.md  multiple_testing_proposal.md  deploy.md (milestone 9)
 .github/workflows/  ci.yml  protected-paths.yml
 data/  experiments/  models/  reports/  logs/        (git-ignored, Docker volumes)
 Dockerfile  docker-compose.yml  docker/agent-proxy/  .dockerignore  Makefile

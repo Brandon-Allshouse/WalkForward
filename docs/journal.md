@@ -7,7 +7,8 @@ Dated entries: ablations, experiments, decisions.
 Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one item each here, newest first; [`roadmap.md`](roadmap.md) sorts them by
 what works, waits and failed. Results are after costs unless marked gross, and end at or before the research cutoff.
-`python -m walkforward.docs_check` finds studies missing here.
+Every study also has a row in the README's tables, with the same outcome.
+`python -m walkforward.docs_check` finds studies missing here or there, and outcomes that differ.
 
 **Commit before running** (since 2026-12-22): a study's entry, with its rules, and its script are committed before the study runs, so git can show that the rules came first. Earlier entries mostly can't show it: for 22 studies of 2026-12-22
 the first trial was logged 3 to 107 seconds after the stated time, and no entry was in git before its results. Three studies are waiting; `demotion-reference` is committed before its run. `spac-trust-value` was committed in ea32bd8, before any price was fetched; that first form is void, and its four amendments of 2026-12-24 also came before any price. `model-shadows-reading` was committed in 39be4ef (made stricter in c866a58, its chances corrected in 41882a8), before its first counted day. `filing-gaps` was committed in 70a1014 and the cost-only check that closed it in 57a128d. Already run, and committed before their runs: `expiry-morning` (43114ff), `ml-small-caps` (1689f20), `dealer-gamma` (a94f17c, its coverage before any return in 34c526b), `insider-real-costs` and `volatility-gate-clean-list` (b9b195e) and `last-half-hour` (70a1014, with a dated amendment in b9b195e and its data coverage, before any return, in 0585e5e), `explained-losers` (f568c07) and `entry-0945-measured-costs` (bc5c144, its follow-up in 047ac46). `insider-forward` was committed in 210cee8 (tightened in b428393) before the check that closed it.

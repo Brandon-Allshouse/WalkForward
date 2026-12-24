@@ -2225,3 +2225,12 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Before the first quote:** 100 trust values are compared with what was paid later. More than 5 too high, or fewer than 100 compared by Thu 2027-01-07: the run moves from 01-09 to 01-16 or later. The script refuses before 01-09 and without the result. First the SEC is asked once more for 44 missing symbols.
 - **Frozen after the merge.** Only the reader of the trust values may still change, after a failed check; technical failures have rules of their own. Every step with its date: end of the [entry](research_journal/2026-12-23-spac-trust-value.md).
 - **Nothing to deploy.** No service uses the script.
+
+## README: an overview of everything tested (2026-12-24)
+
+- **Why:** the owner couldn't tell from the README that ideas such as trend following across asset classes had already been tested.
+- **README, "Results so far":** the bottom line, what runs now and why, a table row for every study by theme (all 86 entries, plus the baselines and first models without one), the approaches checked without a test, and which document answers which question. Verdicts and numbers come from the entries.
+- **[Results in detail](results.md)** keeps the former text word for word, with three points where it differs from the entries. It isn't updated any more.
+- **`docs_check`** now also fails when a study has no row in the README's tables, when its verdict there differs from the journal's index, or when the number of studies per verdict is wrong. So a new study needs a journal line *and* a README row. The numbers inside the rows aren't checked.
+- **Agent instructions not changed:** `agent/AGENT.md` tells the research agent only about the journal; it should also name the README row. That file is protected and not in git.
+- **Nothing to deploy.** No test, cost, limit or verdict changed.

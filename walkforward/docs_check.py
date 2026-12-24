@@ -1,10 +1,12 @@
 """Check that the documents stay complete and connected.
 
-Five things slip easily when studies are written quickly:
+Six things slip easily when studies are written quickly:
 
 - every study in `docs/research_journal/` is linked from its index, `docs/journal.md`;
 - its table by type and outcome names every study, in backticks and without the date;
 - the index links each study only once (two lines about one study soon disagree);
+- the README's tables under "Everything we have tested" have a row for every study, with the verdict that
+  the index gives it (a study with several rows: its best one), and count the studies per verdict correctly;
 - every relative link in `README.md` and `docs/*.md` leads somewhere, with the exact upper and lower case
   (Windows forgives a wrong case, Linux and GitHub don't);
 - the registry trial count in `README.md` is the newest one in `docs/progress.md`.
@@ -20,10 +22,12 @@ import argparse
 import posixpath
 import re
 import sys
-from collections import defaultdict
+from collections import Counter, defaultdict
 from collections.abc import Iterator, Sequence
 from pathlib import Path
 from urllib.parse import unquote
+
+from walkforward.monitoring.dashboard_research import base_outcome, section, study_index
 
 README = "README.md"
 JOURNAL = "docs/journal.md"
@@ -37,6 +41,15 @@ _NOT_RELATIVE = re.compile(r"^([a-z][a-z0-9+.-]*:|//|#)", re.IGNORECASE)
 _TABLE_NAME = re.compile(r"`([^`]+)`")
 _DATE_PREFIX = re.compile(r"^\d{4}-\d{2}-\d{2}-")
 _INDEX_HEADING = "### Index by type and outcome"
+_OVERVIEW_HEADING = "Everything we have tested"
+_VERDICTS = {  # the README's words, best first -> the journal's outcomes
+    "Passed, not proven": "Passed its test",
+    "Lead": "Lead",
+    "Failed": "Failed",
+    "Measured": "Measured",
+    "Waiting": "Waiting",
+    "Not run": "Shelved, not run",
+}
 _TRIAL_COUNT = re.compile(r"registry\s+trial\s+count:?\s+(\d[\d,]*)", re.IGNORECASE)
 
 
@@ -117,6 +130,54 @@ def index_table_problems(root: Path) -> list[str]:
     ]
 
 
+def overview_rows(readme: str) -> Iterator[dict[str, str]]:
+    """Every table row of the README's overview, as column title -> cell."""
+    titles: list[str] = []
+    for line in section(readme, _OVERVIEW_HEADING).splitlines():
+        if not line.startswith("|"):
+            titles = []
+            continue
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if not titles:
+            titles = cells
+        elif set(line) - set("|-: "):
+            yield dict(zip(titles, cells, strict=False))
+
+
+def overview_problems(root: Path) -> list[str]:
+    """Studies missing from the README's overview, and verdicts or counts the journal's index contradicts."""
+    outcomes = {name: base_outcome(o) for name, (_, o) in study_index(_read(root, JOURNAL)).items()}
+    found: defaultdict[str, list[str]] = defaultdict(list)  # a study's file -> the verdicts of its rows
+    counts: dict[str, str] = {}
+    problems: list[str] = []
+    for row in overview_rows(_read(root, README)):
+        verdict = base_outcome(row.get("Verdict", ""))
+        if verdict not in _VERDICTS:
+            problems.append(f'{README}: verdict "{verdict}" is none of: {"; ".join(_VERDICTS)}')
+            continue
+        if "Studies" in row:
+            counts[verdict] = row["Studies"]
+        for _, target in relative_links(row.get("Entry", "")):
+            found[repo_path(README, target)].append(verdict)
+    studies: Counter[str] = Counter()
+    for entry in sorted((root / ENTRIES).glob("*.md")):
+        name = f"{ENTRIES}/{entry.name}"
+        outcome = outcomes.get(_DATE_PREFIX.sub("", entry.stem))  # None: index_table_problems reports it
+        studies[outcome or ""] += 1
+        if name not in found:
+            problems.append(f'{README}: no row for {name} under "{_OVERVIEW_HEADING}"')
+            continue
+        best = min(found[name], key=list(_VERDICTS).index)
+        if outcome and _VERDICTS[best] != outcome:
+            problems.append(f'{README}: {entry.name} is "{best}", but "{outcome}" in the index of {JOURNAL}')
+    return problems + [
+        f'{README}: counts {counts.get(verdict, "no")} studies as "{verdict}", '
+        f"the index of {JOURNAL} {studies[outcome]}"
+        for verdict, outcome in _VERDICTS.items()
+        if counts.get(verdict, "0") != str(studies[outcome])
+    ]
+
+
 def trial_counts(text: str) -> list[int]:
     """Every "registry trial count N" in `text`, in order."""
     return [int(number.replace(",", "")) for number in _TRIAL_COUNT.findall(text)]
@@ -145,6 +206,7 @@ def check(root: Path) -> list[str]:
     return [
         *journal_problems(root),
         *index_table_problems(root),
+        *overview_problems(root),
         *broken_links(root),
         *trial_count_problems(root),
     ]
@@ -152,7 +214,9 @@ def check(root: Path) -> list[str]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Print the problems; exit code 1 if there are any."""
-    parser = argparse.ArgumentParser(description="Check the documents' links, index and trial count.")
+    parser = argparse.ArgumentParser(
+        description="Check the documents' links, index, overview and trial count."
+    )
     parser.add_argument("--root", type=Path, default=Path(), help="repository root (default: here)")
     problems = check(parser.parse_args(argv).root)
     for problem in problems:
