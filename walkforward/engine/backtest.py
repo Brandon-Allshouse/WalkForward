@@ -2,7 +2,9 @@
 
 Per clock tick (bar timestamp):
 1. New session: apply that session's corporate actions to holdings (splits, dividends) and
-   charge borrow fees on shorts held overnight. With `endings` (opt-in), first settle holdings
+   charge borrow fees on shorts held overnight. Without fractional shares, the fraction of a share
+   that a split leaves is paid out at the last price, without costs: it could never be sold, and it
+   would block the symbol. With `endings` (opt-in), first settle holdings
    whose ticker stopped trading, and cancel its orders: without it they stay at the last price.
    With `stale_after_sessions`, a message names a holding that hasn't traded for longer than that.
 2. Fill orders submitted on earlier ticks against this tick's bars (`SimBroker`).
@@ -25,9 +27,7 @@ Per clock tick (bar timestamp):
 
 With `strict_holds` (opt-in, for holds of weeks to months) the run fails if something happened to a
 holding that the books can't show: a spin-off or another action that changes its value, a split or
-dividend on a day the run has no bar for, or a stock that stopped trading without an ending. The
-fraction of a share that a split leaves is paid out at the last price; otherwise it could never be
-sold in whole shares, and the open exit order would block the symbol.
+dividend on a day the run has no bar for, or a stock that stopped trading without an ending.
 
 Benchmarks (`Strategy.benchmark`) skip the holding-period and per-position limits only.
 """
@@ -378,7 +378,7 @@ class Backtest:
                 self.portfolio.apply_split(symbol, ratio)
                 for o in self.broker.open_orders(symbol):  # prices/quantities are stale after a split
                     self.broker.cancel(o.id)
-                if self._strict and not self.pcfg.fractional_shares:
+                if not self.pcfg.fractional_shares:
                     self._pay_fraction(symbol, session, now)
             elif kind == ActionKind.DIVIDEND.value:
                 self.portfolio.apply_dividend(symbol, amount)

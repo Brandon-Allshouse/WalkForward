@@ -52,7 +52,7 @@ class ExitReason(StrEnum):
     FORCED_INTRADAY_CLOSE = "forced_intraday_close"  # flatten before the session close
     FORCED_HOLDING_LIMIT = "forced_holding_limit"  # position reached the max holding period
     DELISTED = "delisted"  # the ticker stopped trading: settled at its last close less the ending's loss
-    CASH_IN_LIEU = "cash_in_lieu"  # the fraction of a share a split left, paid out (`strict_holds` only)
+    CASH_IN_LIEU = "cash_in_lieu"  # the fraction of a share a split left, paid out
 
 
 @dataclass

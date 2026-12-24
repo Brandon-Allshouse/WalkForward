@@ -23,6 +23,8 @@ configs `xs_reversal_staggered{,_2x}.yaml`, tests with a hand-computed blend and
 
 DSR 0.00; fails beats_benchmark, deflated_sharpe, bootstrap, random_entry, profit_concentration.
 
+*Added 2026-12-24:* a known engine error touches the 2x run: after a split a fraction of a share was never sold, so one stock couldn't be bought again for the last 19 sessions of one test window. The effect on returns was not measured. The verdict stays, as far as can be judged; the runs aren't repeated, because that would add trials for a failed idea.
+
 ## Result
 Falsified. Sharpe 0.45 at 1x vs the champion's ~0.67, with a deeper drawdown. Trade count (21k) shows the
 cost: re-picking every session churns names between tranches (costs paid ~69k at 1x, 108k at 2x), so the

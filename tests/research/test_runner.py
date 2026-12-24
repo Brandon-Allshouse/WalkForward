@@ -351,10 +351,13 @@ def held_by_hand(exp: runner.Experiment, bills: np.ndarray | None = None) -> np.
     return always_holding(w, r, bills, gap=252)
 
 
-def test_positions_match_the_engines_books_through_a_split_and_an_ending(tmp_path: Path) -> None:
+@pytest.mark.parametrize("ratio", [2.0, 1.4873])  # the second leaves fractions of a share, paid in cash
+def test_positions_match_the_engines_books_through_a_split_and_an_ending(
+    ratio: float, tmp_path: Path
+) -> None:
     """Splits of both stocks and an ended ticker: the rebuilt positions equal the engine's invested share."""
     inp = inputs()
-    split = {"kind": "split", "ratio": 2.0, "amount": 0.0}
+    split = {"kind": "split", "ratio": ratio, "amount": 0.0}
     paid = {"kind": "dividend", "ratio": 0.0, "amount": 0.5}
     held = runner.run_backtest(experiment(tmp_path).resolved, inp).fills
     first = held.index[0].tz_convert(NY).date()  # split on the evening after the first purchase
@@ -364,6 +367,7 @@ def test_positions_match_the_engines_books_through_a_split_and_an_ending(tmp_pat
     inp = dataclasses.replace(inp, actions=actions, endings={"B": [Ending(D[150], 0.3)]})
     exp = experiment(tmp_path, inp=inp)
     result = runner.run_backtest(exp.resolved, inp)
+    assert ("cash_in_lieu" in set(result.fills["reason"])) == (ratio != 2.0)
     book = result.equity.set_index(pd.Index(D[30:]))
     w, _ = positions(result.fills, inp.bars, actions, book["equity"], book["cash"], inp.endings, gap=252)
     assert w.sum(axis=1) == pytest.approx((book["long_value"] / book["equity"]).to_numpy(), abs=1e-9)
