@@ -54,7 +54,7 @@ Four searches by reading and arithmetic, no return from our data looked at. They
 
 No category is closed by this. Nearly all of these are known effects, and known effects tend to fade.
 
-**Original strategies of our own come first** (the owner's wish, 2026-12-24). They are documented openly like everything else, and tested for honesty and efficient code. The first searches are in [`own_ideas.md`](own_ideas.md); no winner so far. Since 2026-12-24 research may also hold for longer than a week, in addition to all shorter horizons; trading keeps five sessions.
+**Original strategies of our own come first** (the owner's wish, 2026-12-24). They are documented openly like everything else, and tested for honesty and efficient code. The first searches are in [`own_ideas.md`](own_ideas.md); no winner so far. Since 2026-12-24 research may also hold for longer than a week, in addition to all shorter horizons: up to 126 sessions, as an exploration only (built, not deployed). Trading keeps five sessions.
 
 ## Waiting (pre-registered or written, not run)
 

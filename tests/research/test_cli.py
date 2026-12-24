@@ -413,7 +413,7 @@ def test_a_long_hold_is_refused_before_data_or_points(
 ) -> None:
     (repo / "configs").mkdir(exist_ok=True)
     (repo / "configs" / "long_holds.yaml").write_text(
-        "{max_holding_days: 20, min_rounds: 10}", encoding="utf-8"
+        "{max_holding_days: 20, min_rounds: 10, note_below_blocks: 50}", encoding="utf-8"
     )
     write_config(repo, long_hold={"max_holding_days": 10})
     commit()

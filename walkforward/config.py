@@ -946,6 +946,7 @@ class LongHoldLimits(StrictModel):
     """`configs/long_holds.yaml`."""
 
     max_holding_days: int = Field(gt=RESEARCH_MAX_HOLDING_DAYS)
+    note_below_blocks: int = Field(ge=2)  # fewer bootstrap blocks than this get a note
     min_rounds: int = Field(ge=2)  # with one round, resampling blocks as long as the hold changes nothing
 
 
@@ -988,6 +989,12 @@ class RunConfig(StrictModel):
         empty = [k for k, v in self.sweep.items() if not v]
         if empty:
             raise ValueError(f"sweep values must be non-empty: {empty}")
+        days = self.portfolio.get("max_holding_days")
+        if isinstance(days, int) and days > RESEARCH_MAX_HOLDING_DAYS:
+            raise ValueError(
+                f"portfolio.max_holding_days is at most {RESEARCH_MAX_HOLDING_DAYS}: a research run asks for "
+                f"more with long_hold: {{max_holding_days: {days}}}"
+            )
         PortfolioConfig.model_validate(self.portfolio)  # unknown keys / bad values fail here
         CostConfig.model_validate(self.costs)
         daily_only = self.events is None and self.timeframe is Timeframe.DAY1

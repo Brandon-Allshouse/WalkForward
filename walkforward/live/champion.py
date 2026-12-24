@@ -28,6 +28,7 @@ from typing import Any
 import pandas as pd
 
 from walkforward.config import (
+    RESEARCH_MAX_HOLDING_DAYS,
     ModelShadowConfig,
     RunConfig,
     ShadowConfig,
@@ -85,6 +86,8 @@ def _unlike(stored: dict[str, Any], run: RunConfig) -> str | None:
     theirs, costs = stored.get("run"), stored.get("costs")
     if not isinstance(theirs, dict) or not isinstance(costs, dict) or "multiplier" not in costs:
         return "its config can't be read"
+    if theirs.get("long_hold") is not None:
+        return "it has a long_hold, which is never traded"
     ours = run.model_dump(mode="json")
     for key in ("strategy", "params", "symbols", "timeframe", "feed"):
         if theirs.get(key) != ours[key]:
@@ -139,11 +142,13 @@ class ChampionDesk:
 
     # ---------------------------------------------------------------- references
     def _backtests(self) -> pd.DataFrame:
-        """The research backtests made by people, oldest first."""
+        """The research backtests made by people, oldest first. Without those with a `long_hold`: they are
+        never traded, so no champion may be judged by one."""
         runs = self.registry.runs()
         if runs.empty:
             return pd.DataFrame(columns=["run_id", "name", "created_at"])
         mine = runs[(runs["kind"] == "backtest") & ~runs["holdout"].astype(bool)]
+        mine = mine[mine["max_hold"] <= RESEARCH_MAX_HOLDING_DAYS]  # more only with a `long_hold`
         return mine[mine["author"] != "agent"].sort_values("created_at", kind="stable")
 
     def research_run(self, name: str) -> tuple[str, pd.Series]:

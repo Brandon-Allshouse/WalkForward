@@ -451,7 +451,7 @@ def test_a_long_hold_is_asked_for_by_itself_and_never_traded() -> None:
     entry = {"minutes": 30}
     for wrong, message in (
         ({"long_hold": {"max_holding_days": 7}}, "greater than 7"),
-        ({"portfolio": {"max_holding_days": 60}}, "less than or equal to 7"),
+        ({"portfolio": {"max_holding_days": 60}}, r"at most 7: .* with long_hold: \{max_holding_days: 60\}"),
         ({"portfolio": {"max_holding_days": 7}, **run.model_dump(include={"long_hold"})}, "limit once"),
         ({"timeframe": "1Min", **run.model_dump(include={"long_hold"})}, "daily bars"),
         ({"events": {"minutes": 5}, **run.model_dump(include={"long_hold"})}, "daily bars"),

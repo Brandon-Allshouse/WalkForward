@@ -673,7 +673,10 @@ def unsold_cost(result: BacktestResult) -> float:
 
 def long_hold_notes(days: int, result: BacktestResult) -> list[str]:
     """What a reader of a run with holds of up to `days` sessions must know."""
-    notes = [f"up to {days} sessions, research only: it can't be a main test, traded or promoted."]
+    notes = [
+        f"up to {days} sessions, research only: it can't be a main test, traded or promoted. "
+        "Idle cash earns no interest and taxes aren't counted."
+    ]
     book = result.portfolio
     if held := len(book.positions):
         notes.append(
@@ -683,13 +686,26 @@ def long_hold_notes(days: int, result: BacktestResult) -> list[str]:
         )
     if book.dividends:
         notes.append(
-            f"${book.dividends:,.0f} of dividends stayed in cash without interest, as SPY's do in the "
-            "comparison. They count in the account, not in the trade list."
+            f"${book.dividends:,.0f} of dividends went to cash, which earns no interest; SPY's in the "
+            "comparison are reinvested. They count in the account, not in the trade list."
         )
     ended = [f.symbol for f in book.fills if f.reason is ExitReason.DELISTED]
     if ended:
         notes.append(f"{len(ended)} ended early, because the ticker stopped trading: settled, not sold.")
     return [f"{LONG_HOLD_NOTE}: {n}" for n in notes]
+
+
+def few_blocks_note(long_hold: int, sessions: int, block: int) -> list[str]:
+    """A warning if the bootstrap of a long run (`long_hold` isn't 0) had only few blocks to draw from."""
+    if (
+        not long_hold
+        or (blocks := sessions / block) >= load_config(LONG_HOLDS, LongHoldLimits).note_below_blocks
+    ):
+        return []
+    return [
+        f"{LONG_HOLD_NOTE}: the check bootstrap_sharpe says little, with only {blocks:.0f} blocks "
+        f"of {block} sessions."
+    ]
 
 
 def _first_bar_session(resolved: ResolvedRun, inputs: RunInputs, first: date) -> date:
@@ -1477,6 +1493,7 @@ class Experiment:
                 daily, trades, self.inputs.slice(self.cfg.start, self.resolved.end)
             )
             checks.extend(stat_checks)
+            notes.extend(few_blocks_note(self.long_hold, m.sessions, boot.block))
             parts.update(bootstrap=boot, random_entry=rnd, sub_periods=sub, stress=stressed, delayed=delayed)
             if self.cfg.sweep:
                 table, plat = self._sweep(run_id)

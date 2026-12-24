@@ -26,7 +26,7 @@ from walkforward.config import (
     load_system_config,
 )
 from walkforward.data.bars import Feed
-from walkforward.live.champion import ChampionDesk, is_intraday_label
+from walkforward.live.champion import ChampionDesk, _unlike, is_intraday_label
 from walkforward.live.ex_dates import MissedSplit, confirm, write_split
 from walkforward.live.promotion import INTRADAY, SWING, ChampionState, Track
 from walkforward.monitoring.review import DailyReview
@@ -128,6 +128,29 @@ def test_research_run_references(desk: ChampionDesk) -> None:
     # the research agent can't move the champion's demotion floor with a run of its own
     desk.registry.record_run(record(run_id="r-agent", name="vwap", kind="backtest", author="agent"))
     assert desk.research_run("vwap")[0] == "r-vwap"
+
+
+def test_a_long_hold_is_never_a_yardstick(desk: ChampionDesk, tmp_path: Path) -> None:
+    run = load_run_config(tmp_path / "champ.yaml")
+    costs, limits = {"multiplier": 1.0}, {"max_holding_days": 5}
+    plain = {"run": run.model_dump(mode="json"), "costs": costs, "portfolio": limits}
+    long = {**plain, "run": {**plain["run"], "long_hold": {"max_holding_days": 60}}}
+    desk.registry.record_run(
+        record(
+            run_id="r-long",
+            name="champ",
+            kind="backtest",
+            config=long,
+            created_at="2027-01-01T00:00:00+00:00",
+        )
+    )
+    assert desk.research_run("champ")[0] == "r-champ"  # the newest one that may be traded
+    assert _unlike(plain, run) is None
+    assert _unlike(long, run) == "it has a long_hold, which is never traded"
+    desk.cfg = desk.cfg.model_copy(update={"demotion_runs": {"champ": "r-long"}})
+    used, _, note = desk.demotion_reference(run)
+    assert used == "r-champ"
+    assert "r-long can't be used" in note
 
 
 def test_tracks(desk: ChampionDesk, tmp_path: Path) -> None:

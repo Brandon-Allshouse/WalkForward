@@ -1700,11 +1700,23 @@ def test_a_long_run_by_hand(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     assert ev.bootstrap is not None
     assert ev.bootstrap.block == 20
     notes = [n for n in ev.notes if n.startswith(runner.LONG_HOLD_NOTE)]
-    assert len(notes) == 3
+    assert len(notes) == 4
     assert "up to 20 sessions, research only" in notes[0]
+    assert "Idle cash earns no interest and taxes aren't counted." in notes[0]
     assert "2 still open at the end" in notes[1]
     assert "$25 of dividends" in notes[2]
+    assert "SPY's in the comparison are reinvested" in notes[2]
+    assert "bootstrap_sharpe says little, with only 14 blocks of 20 sessions" in notes[3]  # 270 sessions
     assert all(n in summary_text(ev) for n in notes)
+
+
+def test_enough_blocks_need_no_note(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    holding(monkeypatch)
+    limits = tmp_path / "limits.yaml"
+    limits.write_text("{max_holding_days: 20, min_rounds: 10, note_below_blocks: 13}", encoding="utf-8")
+    monkeypatch.setattr(runner, "LONG_HOLDS", limits)
+    ev = experiment(tmp_path, run_config(long_hold=HOLD), long_inputs()).backtest(report=False)  # 13.5 blocks
+    assert not any("says little" in n for n in ev.notes)
 
 
 def test_a_normal_run_keeps_its_checks_and_notes(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -502,6 +502,16 @@ file in `configs/strategies/`.
 universe (`us_broad:large`, `us_broad:mid`, `us_broad:small`, with `+core` for the ETFs). Band runs settle
 positions in tickers that stop trading; other runs are unchanged.
 
+**Holds of weeks to months** (built, not deployed) are for research only. In a config with daily bars:
+
+```yaml
+long_hold: {max_holding_days: 63}   # sessions, 126 at most
+```
+
+Then use `wf backtest`. The run must cover at least ten times that long (here 630 sessions). `wf run`, main
+tests and the holdout refuse it, so the result is an exploration, never a pass. The existing stock strategies
+sell after six sessions at most, so this needs a new strategy. Details: [SPEC](docs/SPEC.md) §4.
+
 ### Models
 
 ```bash
