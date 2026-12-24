@@ -2194,7 +2194,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **After the review:** a person's amount is limited to 1.5 times the computed one; a split that Alpaca books later waits for a person again; the amount always has a number, estimated if the official open is missing; a failed evening check holds back demotions and judging for three sessions at most.
 - **Open:** look for MU's $1.80 in the champion's account on 2027-01-15 (ex-date 2026-12-28, paid 2027-01-13), if it is still held after the close on 2026-12-24; otherwise the check moves to the next ex-date. We expect nothing.
 
-## A run may not charge less than the cost rules (2026-12-24): built, not merged
+## A run may not charge less than the cost rules (2026-12-24): merged, not deployed
 
 - **The gap:** a run config's `costs:` could lower any cost, down to zero, and nobody was told. The lower rate was stored with the run but compared nowhere; the 2x check doubled the lower rate; the leaderboard ranked such a run like any other. The table of costs by symbol was closed to the research agent, this way round it was open.
 - **Now refused,** with the reason, before any data are loaded. Rules and exceptions: SPEC §3.3.
