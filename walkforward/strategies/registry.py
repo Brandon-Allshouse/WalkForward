@@ -36,6 +36,7 @@ from walkforward.strategies.xs_reversal_blend import XsReversalBlend
 from walkforward.strategies.xs_reversal_entry import XsReversalEntry
 from walkforward.strategies.xs_reversal_moc import XsReversalMoc
 from walkforward.strategies.xs_reversal_residual import XsReversalResidual
+from walkforward.strategies.xs_reversal_results import XsReversalResults
 from walkforward.strategies.xs_reversal_staggered import XsReversalStaggered
 from walkforward.strategies.xs_reversal_volume import XsReversalVolume
 
@@ -65,6 +66,7 @@ STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
     "xs_reversal_entry": XsReversalEntry,
     "xs_reversal_moc": XsReversalMoc,
     "xs_reversal_residual": XsReversalResidual,
+    "xs_reversal_results": XsReversalResults,
     "xs_reversal_staggered": XsReversalStaggered,
     "xs_reversal_volume": XsReversalVolume,
     "model": ModelStrategy,

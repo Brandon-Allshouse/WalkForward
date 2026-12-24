@@ -1,0 +1,24 @@
+# Pre-registered (fixed parameters, no sweep): docs/research_journal/2026-12-23-explained-losers.md
+# The placebo: passes over losers that filed results in the same window 20 sessions earlier.
+name: losers_placebo
+description: "Reversal at the close, top 100, without losers that filed results 20 sessions earlier. Costs 1x."
+strategy: xs_reversal_results
+params:
+  lookback_sessions: 3
+  n_long: 10
+  hold_sessions: 3
+  gross: 1.0
+  min_price: 10.0
+  action_exclusion: 3
+  offset_sessions: 20
+  report_every: 500
+symbols: us_broad:large
+timeframe: 1Day
+feed: sip
+start: 2016-05-02
+end: 2026-06-18
+warmup_sessions: 40
+seed: 7
+intraday_entry: {minutes: 2, feed: sip, clock_symbol: SPY}   # daily bars as open and close points
+portfolio: {shorting_enabled: false, net_pending_sells: true}
+costs: {tiers_file: configs/costs/us_stocks.yaml, multiplier: 1.0}

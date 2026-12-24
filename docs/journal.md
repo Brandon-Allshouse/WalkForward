@@ -45,7 +45,7 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 
 | Type | Passed its test | Lead | Failed | Waiting | Shelved, not run |
 |---|---|---|---|---|---|
-| Reversal (champion) | | `vol-scaled-reversal` | `regime-filters` (its lead failed the re-test `volatility-gate-clean-list`), `delayed-reversal-entry`, `sells-first-rebalance`, `staggered-reversal`, `residual-reversal`, `volume-reversal`, `reversal-overlay`, `small-cap-reversal`, `champion-at-the-close`, `volatility-gate-clean-list` | | |
+| Reversal (champion) | | `vol-scaled-reversal` | `regime-filters` (its lead failed the re-test `volatility-gate-clean-list`), `delayed-reversal-entry`, `sells-first-rebalance`, `staggered-reversal`, `residual-reversal`, `volume-reversal`, `reversal-overlay`, `small-cap-reversal`, `champion-at-the-close`, `volatility-gate-clean-list`, `explained-losers` | | |
 | Our models | | `cost-edge` | `lgbm-daily`, `close-horizon`, `scaled-exit-label`, `sector-relative`, `etf-intraday`, `intraday-costs`, `passive-orders`, `ml-small-caps` | `model-shadows-reading` | |
 | Within the day | | `relative-gaps` | `opening-gaps`, `intraday-momentum`, `big-move-close`, `tug-of-war`, `intraday-aggressive`, `nasdaq-breakout`, `breakout-follow-up`, `six-intraday-ideas`, `first-half-hour`, `lead-lag`, `insider-real-costs`, `last-half-hour` | | `stocks-in-play`, `insider-same-day`, `insider-forward`, `filing-gaps` |
 | Overnight | | | `overnight-persistence`, `bitcoin-etf-nights` | | |
@@ -77,6 +77,8 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 **Finished:**
 
+- 2026-12-23 [the reversal without losers that fell on results](research_journal/2026-12-23-explained-losers.md): falsified. Passing over losers whose company had just reported changes the top-100 reversal by +0.29 bps a day (t 0.51), negative in the earlier half;
+  a placebo that uses the filing of 20 sessions earlier gains as much (+0.30). Sharpe 0.40 against 0.38 without the filter and SPY's 0.89; at 2x costs all lose.
 - 2026-12-23 [the last half hour when option dealers are short](research_journal/2026-12-23-dealer-gamma.md): closed. SPY from 15:30 to 15:59 in the day's direction, after negative dealer gamma: +0.80 bps before costs (t 0.80), -1.20 after; purchases alone -2.37.
   The slope on the day's move is 1.8% (95% range -1.6 to 5.2), so the published 6.63% is ruled out for these funds and years. QQQ +1.90 and IWM +0.91 before 2 bps of costs.
 - 2026-12-22 [the champion's volatility gate on the cleaned list](research_journal/2026-12-22-volatility-gate-clean-list.md): fails at 1x over 15 start dates. The Sharpe gain is +0.09 (0.15 needed), at 10 of 15 starts (12 needed), and gone without 2021. With the gate 0.69, without 0.59, SPY 0.85.
