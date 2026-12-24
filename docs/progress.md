@@ -2152,7 +2152,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Off:** in five cases compared with the version before, orders, main events, alerts and request counts were the same.
 - **Not tried:** Alpaca itself, real partial fills and its real figure for buying power. The full test suite is green on GitHub (PR #65).
 - **What stays different from the daily replay:** the replay buys at the open, paper from 09:31; paper misses names more than 3% up. Promotion, demotion and the shadows don't know the switch.
-- **Before it is switched on:** a deployment (done: 791ee63), one run for the demotion rule with `net_pending_sells` (fixed beforehand, one trial), and a morning watched on paper. Switching it on also changes the daily replay for the sleeve's whole history, the days before the switch included: from then on the comparison of paper and replay shows a gap for those days that comes from the rule, not from costs.
+- **Before it is switched on:** a deployment (done: 791ee63), one run for the demotion rule with `net_pending_sells` (done 2026-12-24, [entry](research_journal/2026-12-24-demotion-reference.md); its ID is entered when the switch is turned on), and a morning watched on paper. Switching it on also changes the daily replay for the sleeve's whole history, the days before the switch included: from then on the comparison of paper and replay shows a gap for those days that comes from the rule, not from costs.
 
 ## Orders without an answer end at the fill check (2026-12-23): merged with PR #66 (running since: "Deployments")
 

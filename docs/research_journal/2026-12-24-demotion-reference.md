@@ -49,7 +49,7 @@ The fix changes old results and comes in a change of its own. If it is merged an
 ## Result
 
 **Run once, 2026-12-24, 18:26 ET, run `20261224-232633-8982885f`:** valid, so it becomes the reference, but only when the switch `buy_after_sells` is turned on. Until then nothing changes on paper.
-Rules committed before the run (bdf7dc0, note on the split error in 429fdf7). It ran with the deployed version 791ee63, after the deployment and after the table of tickers that stopped trading was rebuilt.
+Rules committed before the run (bdf7dc0, note on the split error in 429fdf7, its wording changed in 5996e7c, both before the run). It ran with the deployed version 791ee63 (the run itself stores no commit, because the image has no git), after the deployment and after the table of tickers that stopped trading was rebuilt.
 
 **Floor and median of the paper return**
 
@@ -65,7 +65,7 @@ Rules committed before the run (bdf7dc0, note on the split error in 429fdf7). It
 Old reference: `20261219-043606-670c3b17`. The differences are taken before rounding.
 
 - **The floor is 2.6 to 4.9 points lower, more than the 2 to 3 expected.** That guess came from the stored run of 2026-12-19 with the same purchase rule; the new floors are 0.4 to 2.2 points below that run's. Why wasn't examined.
-- **So a demotion by the floor becomes less likely.** The 15% limit on the largest loss stays as it is. From 42 sessions on it always comes first: a loss of 19.5% since the start is also a fall of more than 15%. That already held for the old floor (-15.1%), but only just.
+- **So a demotion by the floor becomes less likely.** The 15% limit on the largest loss stays as it is. From 25 sessions on it always comes first (with the old floor from 42 on): a loss of more than 15% since the start is also a fall of more than 15%.
 - **Invested** (at purchase prices): 95% on average, under 25% on 0% of days. The old reference: 63% and 29%.
 
 **The strategy itself: no pass, no lead, no new test**
