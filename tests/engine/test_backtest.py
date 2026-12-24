@@ -937,6 +937,27 @@ def test_a_stock_can_be_bought_again_after_an_odd_split(exit_by: str) -> None:
     assert day == [LONG[1], LONG[4], LONG[5 if exit_by == "strategy" else 6], LONG[11], LONG[16]]
 
 
+@pytest.mark.parametrize("side", [Side.BUY, Side.SELL])
+@pytest.mark.parametrize("dividend_first", [True, False])
+def test_a_fraction_is_never_paid_the_days_dividend_twice(dividend_first: bool, side: Side) -> None:
+    """101 shares at $30, then a 3:2 split and $3 for each old share ($2 for each new one) on one day: $18.
+    Dividend first: $303 and half a share at 20 - 2 = $18. Split first: half a share at $20 and $302."""
+    split = event("X", LONG[4], "split", ratio=1.5)
+    paid = event("X", LONG[4], "dividend", amount=3.0 if dividend_first else 2.0)
+    r = Backtest(
+        Scripted(once(Order("X", side, 101))),
+        daily("X", LONG, [30.0] * 4 + [18.0] * 26),
+        portfolio=PortfolioConfig(shorting_enabled=True),
+        cost_model=FREE,
+        actions=frame(*((paid, split) if dividend_first else (split, paid))),
+    ).run()
+    half = r.portfolio.fills[1]
+    assert (half.quantity, half.price) == pytest.approx((0.5, 18.0 if dividend_first else 20.0))
+    assert r.portfolio.dividends == pytest.approx(side.sign * (303 if dividend_first else 302))
+    borrowed = r.portfolio.costs_paid  # a short's fee
+    assert r.portfolio.cash == pytest.approx(100_000 - borrowed)
+
+
 def test_splits_that_leave_whole_shares_and_fractional_accounts_pay_nothing() -> None:
     for ratio, shares, fractional in (
         (1.5, 100, False),
