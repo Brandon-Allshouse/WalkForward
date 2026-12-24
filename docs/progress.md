@@ -2207,14 +2207,31 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 ## Longer holds: what is allowed and what is missing (2026-12-24)
 
 - **Decided by the owner:** research may hold for longer than a week, in addition to all the shorter horizons.
-- **Unchanged:** paper, live and shadows keep five sessions (the one written exception stays). The code still stops research runs at seven sessions (SPEC §4), so a longer rule can't be backtested by the engine yet.
-- **To be built before a longer rule can run,** in protected files, so with the owner's OK:
-  1. A holding limit above seven sessions for a single strategy (up to seven can be set for each research run).
+- **Unchanged:** paper, live and shadows keep five sessions (the one written exception stays). Research runs stopped at seven sessions; the first point below changes that.
+- **What was missing,** in protected files. Point 1 is built, see the next section; 2 to 5 are still open, and a run refuses where they would give a wrong number:
+  1. A holding limit above seven sessions for a single strategy: **built 2026-12-24, not merged, not deployed.**
   2. A test for events with overlapping holds, against similar shares *and* against an account that waits in SPY.
   3. Another yardstick for the promotion clock: a six-month hold gives two rounds a year.
   4. Dividends, interest and tax lots booked on both sides. Alpaca's paper account books no dividends.
   5. Takeovers, spin-offs, new tickers and delistings. They are rare in five sessions and routine in six months; mergers and spin-offs can't be entered in the order book yet.
 - **No tested rule is waiting for it.** The storm rule would need it too, but it isn't being run. The best idea for months has about 1 to 2%.
+
+## Research runs may hold for months (2026-12-24): built, not merged, not deployed
+
+- **Now possible:** a research run asks for it with `long_hold: {max_holding_days: N}`, up to 126 sessions (`configs/long_holds.yaml`). Rules: SPEC §4.
+- **Nothing else changes.** All 199 run configs have the same two hashes as on `main`, and four made-up runs have the same fills, equity and checks. A test guards the hashes of all configs.
+- **Refused by paper, shadows and a new champion;** the municipal New Year sleeve stays as it was. A test reads every config that paper uses.
+- **A long run can't prove anything yet.** Main tests, walk-forward runs and the holdout refuse it, so its result is an exploration.
+- **It often won't finish on many stocks:** it stops at the first run with a spin-off or rights issue in a holding, because the new shares aren't in our data. Over ten years and hundreds of companies that is likely. Funds and short lists are the practical use until point 5 is built.
+- **No strategy uses it.** The stock strategies limit their own holds to six sessions or fewer, so a longer rule needs a new strategy.
+- **Known weak spots that don't stop a run:**
+  - Idle cash earns no interest, on our side or SPY's. A rule that waits in cash for long looks worse than it is, and the first months, while the book fills, count too.
+  - The trade list (win rate, average gain) leaves out dividends and what is still open; the account has both.
+  - A holding that stops trading for more than ten sessions and then goes on is only named in the notes. That may be a halt, or another company under the same ticker.
+  - A split or dividend that the vendor doesn't list isn't noticed by the run. Taxes aren't counted.
+  - The dashboard's leaderboard doesn't mark long runs; `wf compare` does.
+- **Found on the way, not changed:** in normal runs a 3:2 split also leaves half a share that is never sold, and the stock can't be bought again in that run. With holds of a few days this is rare. Fixing it would change old results, so it is a separate decision.
+- **Tested** with made-up data and temporary registries only. No backtest on real data.
 
 ## The SPAC study, amended before its run (2026-12-24)
 

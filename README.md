@@ -62,7 +62,7 @@ flowchart LR
    current bar (asking for a later one raises an error), and orders fill at the next bar or later.
    Fills include spread costs, volume caps, partial fills and limit orders that trade through. It
    uses real splits and dividends and no leverage. Intraday positions are closed before the bell,
-   and nothing is held more than 5 days (a research run may test up to 7). A run can charge costs by liquidity and price (and time of day)
+   and nothing is held more than 5 days (a research run may test up to 7, or months if its config asks; built, not deployed). A run can charge costs by liquidity and price (and time of day)
    instead of one flat number, and broad-universe runs settle a position whose ticker stops trading.
 3. **Strategies and models.**
    - Six classic baselines: opening range breakout, VWAP reversion, RSI(2), overnight drift, and
