@@ -98,18 +98,76 @@ def test_backtest_compare_reproduce(env: SystemConfig, tmp_path: Path) -> None:
     assert "result: identical" in rep.output
 
 
+def test_a_run_with_too_low_costs_is_refused(env: SystemConfig, tmp_path: Path) -> None:
+    for command in ("backtest", "run"):
+        cfg = write_config(tmp_path, costs={"half_spread_bps": 1.0})
+        out = runner.invoke(app, [command, "-c", str(cfg)])
+        assert out.exit_code == 1
+        assert "error: cli_test: costs below the rules: half_spread_bps 1 below 4" in out.output
+    assert Registry(env.research.registry).runs().empty
+
+
+def test_too_low_costs_are_refused_before_data_are_loaded(
+    env: SystemConfig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def opened(system: SystemConfig) -> None:
+        raise AssertionError("data were opened")
+
+    monkeypatch.setattr(cli, "_data", opened)
+    for symbols, said in (("AAPL,MSFT", "multiplier 0.5 below 1"), ("US_BROAD:mid", "without a cost table")):
+        cfg = write_config(tmp_path, symbols=symbols, costs={"multiplier": 0.5})
+        out = runner.invoke(app, ["backtest", "-c", str(cfg)])
+        assert out.exit_code == 1
+        assert said in out.output
+
+
+def test_an_approved_cost_by_symbol_may_be_repeated(
+    env: SystemConfig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    costs = env.costs.model_copy(update={"half_spread_by_symbol": {"AAPL": 1.0}})
+    monkeypatch.setattr(cli, "_system", lambda: env.model_copy(update={"costs": costs}))
+    cfg = write_config(tmp_path, costs={"half_spread_by_symbol": {"AAPL": 1.0}})
+    out = runner.invoke(app, ["backtest", "-c", str(cfg), "--fast", "--no-report"])
+    assert out.exit_code == 0, out.output
+
+
+def test_an_approved_cost_table_is_a_floor_too(
+    env: SystemConfig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    costs = env.costs.model_copy(update={"half_spread_by_symbol": {"AAPL": 7.0}})
+    monkeypatch.setattr(cli, "_system", lambda: env.model_copy(update={"costs": costs}))
+    cfg = write_config(tmp_path, costs={"half_spread_by_symbol": {}})
+    out = runner.invoke(app, ["backtest", "-c", str(cfg), "--fast"])
+    assert "AAPL 4 below 7" in out.output
+
+
+def test_the_board_says_how_many_runs_paid_too_little() -> None:
+    row = {
+        "name": "a", "kind": "backtest", "sharpe": 1.0, "spy_sharpe": 0.8, "total_return": 0.1, "spy_return": 0.1,
+        "max_drawdown": -0.1, "trades": 5, "deflated_sharpe": 0.5, "checks_passed": 1, "checks_failed": 0,
+        "run_id": "r-1", "low_costs": "",
+    }  # fmt: skip
+    cheap = row | {"run_id": "r-2", "low_costs": "NOT ALLOWED: multiplier 0 below 1"}
+    fund = row | {"run_id": "r-3", "low_costs": "approved: half_spread_bps 2 below 4"}
+    assert "paid less" not in cli.leaderboard_text(pd.DataFrame([row]), 5)
+    text = cli.leaderboard_text(pd.DataFrame([row, fund, cheap]), 2)
+    assert "r-3  costs approved: half_spread_bps 2 below 4" in text
+    assert "r-2" not in text  # below the limit, but never silent:
+    assert "1 run paid less than the cost rules allow and ranks last: a" in text
+
+
 def test_a_run_selects_a_broad_universe_band(env: SystemConfig, tmp_path: Path) -> None:
-    """`symbols: tb:mid`: the strategy trades that band's members, and the run reproduces."""
+    """`symbols: tb:large`: the strategy trades that band's members, and the run reproduces."""
     row = {"effective_date": date(2016, 2, 1), "decision_date": date(2016, 1, 29), "rank": 101}
     folder = tmp_path / "universe" / "tb"
     folder.mkdir(parents=True)
     members = pd.DataFrame([{**row, "symbol": "MSFT", "dollar_volume": 1e9, "close": 50.0}])
-    members.to_parquet(folder / "mid.parquet")
+    members.to_parquet(folder / "large.parquet")
     empty_actions().to_parquet(folder / "inherited_actions.parquet")
     pd.DataFrame(columns=list(FIX_COLUMNS)).to_parquet(folder / "action_fixes.parquet")
     ended = {"symbol": ["MSFT"], "last_session": [date(2026, 1, 2)], "cause": ["calm"], "loss": [0.0]}
     pd.DataFrame(ended).to_parquet(folder / "endings.parquet")
-    kw = {"strategy": "xs_reversal", "params": {"n_long": 1}, "symbols": "tb:mid", "sweep": {}}
+    kw = {"strategy": "xs_reversal", "params": {"n_long": 1}, "symbols": "tb:large", "sweep": {}}
     out = runner.invoke(app, ["backtest", "-c", str(write_config(tmp_path, **kw)), "--fast", "--no-report"])
     assert out.exit_code == 0, out.output
     registry = Registry(env.research.registry)
@@ -364,6 +422,13 @@ def test_a_main_test_against_cash(repo: Path) -> None:
     assert ran.exit_code == 0, ran.output
     assert "main test gaps: " in ran.output
     assert "cli_test vs cash" in runner.invoke(app, ["study", "list"]).output
+
+
+def test_too_low_costs_are_refused_before_points_are_spent(repo: Path, env: SystemConfig) -> None:
+    write_config(repo, costs={"multiplier": 0.5})
+    commit()
+    assert "costs below the rules: multiplier 0.5 below 1" in register()
+    assert Registry(env.research.registry).studies().empty
 
 
 def test_missing_bond_bars_are_refused_before_points_are_spent(

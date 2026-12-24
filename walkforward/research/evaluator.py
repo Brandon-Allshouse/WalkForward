@@ -28,7 +28,7 @@ from typing import Any
 import pandas as pd
 from pydantic import ValidationError
 
-from walkforward.config import EvaluatorConfig
+from walkforward.config import EvaluatorConfig, stored_low_costs
 from walkforward.data.service import DataContext
 from walkforward.research.metrics import metrics_for
 from walkforward.research.registry import Registry, RunRecord
@@ -112,6 +112,8 @@ def evaluate(
         raise EvaluatorError(
             f"run {run_id} is a {record.kind} run{' on the holdout' if record.holdout else ''}"
         )
+    if not (low := stored_low_costs(record.config)).allowed:
+        raise EvaluatorError(f"run {run_id}: {low.refusal()}")
     key = candidate_key(record)
     check_budget(registry, key, config, now)
 

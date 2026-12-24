@@ -117,6 +117,19 @@ def test_forward_predictions_match_the_training_pipeline(setup) -> None:  # type
     assert not (fm.dir / "work").exists()  # the scratch store is discarded
 
 
+def test_forward_trades_pay_the_system_cost(setup) -> None:  # type: ignore[no-untyped-def]
+    fm, *_ = setup
+    fm.update(DAYS[25])
+    always = fm.config.trades.model_copy(update={"edge_cost_multiple": 0.0})
+    fm.config = fm.config.model_copy(update={"trades": always})
+    before = fm.summary()
+    costs = fm.system.costs.model_copy(update={"multiplier": 2.0})  # 16 bps; the labels stay net of 8
+    fm.system = fm.system.model_copy(update={"costs": costs})
+    after = fm.summary()
+    assert after.trades == before.trades > 0
+    assert after.total_return[1.0] < before.total_return[1.0]
+
+
 def test_upsert_and_summary(setup) -> None:  # type: ignore[no-untyped-def]
     fm, *_ = setup
     fm.update(DAYS[25])

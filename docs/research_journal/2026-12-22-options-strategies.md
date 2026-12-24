@@ -1,5 +1,7 @@
 # 2026-12-22: five options strategies on 18 years of real quotes
 
+*Added 2026-12-24:* seven strategies were run: the five registered first and two (P6, P7) in the second round below.
+
 **Question.** The first options study (`2026-12-22-options.md`) tested one idea, selling puts that expire within a week, on 2.4 years
 of trades. The project's owner is willing to use more than $1,000 for a consistent winner, and options strategies need not be aggressive.
 Does any of five different, defined-risk strategies earn something SPY does not?
@@ -100,3 +102,5 @@ Runs: 20261222-131733-5e48ddc7, -131734-83be38a8, -131735-48aad81a, -131736-bea1
 21 trials; the registry now counts 27,113. (Last night's documents already said 27,113: that was all rows, 21 uncounted ones included. The count then was 27,092.)
 
 **Conclusion.** Account size was not what stood in the way: per unit of risk, none of these beats SPY at any size. Index options are closed. Open is single-stock volatility, above all around earnings.
+
+*Added 2026-12-24:* "Index options are closed" goes too far. This study rules out these seven strategies, not options as a category, which stays open. More rules on index options were tested afterwards (see the [journal](../journal.md)).

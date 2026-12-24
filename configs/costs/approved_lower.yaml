@@ -1,0 +1,10 @@
+# Run configs that may charge less than the cost rules (SPEC 3.3), each with its reason. Meant to be a person's decision.
+# An AI agent wrote two entries on 2026-12-24 and recommended keeping `month_end_switch` and refusing `weakest_funds`
+# until its real costs are measured. The owner, asked about both, agreed the same day. So `weakest_funds` is
+# removed; its config charges the normal cost now.
+# An entry covers exactly the config with this hash (`walkforward.config.config_hash`): any change to it,
+# also to its parameters or dates, needs a new entry. A run that isn't listed is refused.
+approved:
+  - name: month_end_switch
+    config_hash: 0f3adcefa4c11c23e2af6dc46a240f2f0651e133407503a28557a9d7d196724c
+    reason: "Recommended by an agent, agreed to by the owner on 2026-12-24. SPY 1 and TLT 2 bps a side, as in journal 2026-12-22-month-end-tradable; full-market quotes of 2026-12-21 to 23 showed 0.1 to 0.2 and 0.6 (data/costs/spreads_sip)"

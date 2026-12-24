@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 from datetime import UTC, date, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -84,6 +85,16 @@ def test_fail_lists_every_reason(setup) -> None:  # type: ignore[no-untyped-def]
     assert not any("x research" in r for r in result.reasons) or result.research_sharpe > 0
     assert any(line.startswith("failed: ") for line in result.lines())
     assert not registry.holdout_queries()["passed"].any()
+
+
+def test_a_run_below_the_cost_rules_gets_no_look(setup) -> None:  # type: ignore[no-untyped-def]
+    ctx, registry, research_run = setup
+    good = registry.get_run(research_run())
+    config = {**good.config, "run": {**good.config["run"], "costs": {"multiplier": 0.5}}}
+    registry.record_run(dataclasses.replace(good, run_id="cheap", config=config))
+    with pytest.raises(EvaluatorError, match=r"below the rules: multiplier 0\.5 below 1"):
+        evaluate("cheap", ctx, registry, LOOSE, TODAY, NOW)
+    assert registry.holdout_queries().empty  # no look used
 
 
 def test_one_look_per_candidate_and_a_monthly_budget(setup) -> None:  # type: ignore[no-untyped-def]

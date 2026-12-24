@@ -19,7 +19,7 @@ from walkforward.data.bars import daily_timestamp
 from walkforward.features.registry import load_feature_set
 from walkforward.features.store import FeatureStore
 from walkforward.models.registry import ModelConfig
-from walkforward.models.train import Trainer, compound
+from walkforward.models.train import Trainer, compound, trade_cost
 from walkforward.research.registry import Registry
 
 REPO = Path(__file__).resolve().parents[2]
@@ -106,6 +106,29 @@ def test_train_end_to_end(trainer: Trainer, tmp_path: Path) -> None:
     assert reg.get_run(run.run_id).kind == "walk_forward"
     assert "Sharpe" in run.summary()
     assert json.loads((run.folder / "summary.json").read_text())["evaluation"]["trades"] == ev.trades
+
+
+def test_cheap_labels_do_not_make_cheap_trades(trainer: Trainer, tmp_path: Path) -> None:
+    """A feature set's own label cost changes what is learned; each simulated trade pays the system's cost."""
+    set_path = write_set(tmp_path)
+    st = store_panel(tmp_path, set_path)
+    fset = load_feature_set(set_path)
+    manifest = {"label_cost": 0.0002, "end": "2022-12-30", "data_hash": "d" * 64}
+    (st.dir(fset) / "manifest.json").write_text(json.dumps(manifest))
+    run = trainer.train(config(set_path))
+    labels = run.result.predictions["label"]
+    first = run.simulations[1.0].trades.iloc[0]
+    at_label_cost = labels.loc[(first["timestamp"], first["symbol"])]
+    assert first["ret"] == pytest.approx(at_label_cost - 0.0006)  # 8 bps, not 2
+    assert run.simulations[2.0].trades.iloc[0]["ret"] == pytest.approx(at_label_cost - 0.0014)  # 16
+    summary = json.loads((run.folder / "summary.json").read_text())
+    assert (summary["label_cost"], summary["trade_cost"]) == (0.0002, pytest.approx(0.0008))
+    said = "labels net of 2.0 bps round trip; each simulated trade pays 8.0 bps"
+    assert said in run.report.read_text(encoding="utf-8")
+
+
+def test_dearer_labels_keep_their_cost(trainer: Trainer) -> None:
+    assert trade_cost(0.0012, trainer.system) == 0.0012
 
 
 def test_feature_selection_and_errors(trainer: Trainer, tmp_path: Path) -> None:

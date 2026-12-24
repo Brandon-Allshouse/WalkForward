@@ -385,6 +385,192 @@ def _tiers(**changes: object) -> dict[str, Any]:
     }
 
 
+def costed(costs: dict[str, object], **kw: object) -> RunConfig:
+    fields = {
+        "name": "x",
+        "strategy": "rsi2",
+        "start": "2020-01-02",
+        "symbols": "SPY,TLT",
+        "costs": costs,
+        **kw,
+    }
+    return RunConfig.model_validate(fields)
+
+
+TABLE = "configs/costs/us_stocks.yaml"
+INTRADAY = "configs/costs/us_stocks_intraday.yaml"
+
+
+@pytest.mark.parametrize(
+    ("costs", "symbols", "said"),
+    [
+        ({"half_spread_bps": 3.9}, "core", "half_spread_bps 3.9 below 4"),
+        ({"half_spread_bps": 0.0}, "core", "half_spread_bps 0 below 4"),
+        ({"multiplier": 0.5}, "core", "multiplier 0.5 below 1"),
+        ({"participation_penalty_bps": 0}, "core", "participation_penalty_bps 0 below 5"),
+        ({"participation_threshold": 1.0}, "core", "participation_threshold 1 above 0.01"),
+        ({"borrow_fee_annual": 0}, "core", "borrow_fee_annual 0 below 0.005"),
+        ({"half_spread_by_symbol": {"SPY": 1.0}}, "core", "SPY 1 below 4"),
+        ({"half_spread_by_symbol": {"SPY": float("nan")}}, "core", "SPY nan below 4"),
+        ({"tiers_file": "configs/mine.yaml"}, "core", "cost table configs/mine.yaml isn't in configs/costs"),
+        ({"tiers_file": "configs/costs/../mine.yaml"}, "core", "isn't in configs/costs"),
+        ({"tiers_file": TABLE, "half_spread_by_symbol": {"SPY": 9.0}}, "core", "own costs by symbol beside"),
+        ({}, "us_broad:mid", "us_broad:mid without a cost table"),
+        ({"half_spread_bps": 9.0}, "us_broad:small+core", "us_broad:small without a cost table"),
+        ({}, "US_BROAD:mid", "us_broad:mid without a cost table"),
+        ({}, "us_broad:Mid+Core", "us_broad:mid without a cost table"),
+        ({}, "  us_broad:small ", "us_broad:small without a cost table"),
+        (
+            {},
+            "us_broad:members",
+            "us_broad:members without a cost table",
+        ),  # all 1,500, a file like the others
+        ({"tiers_file": INTRADAY}, "core", "the table by time of day on daily bars"),
+    ],
+)
+def test_costs_below_the_rules_are_found(costs: dict[str, object], symbols: str, said: str) -> None:
+    from walkforward.config import CostConfig, low_costs
+
+    assert said in low_costs(costed(costs, symbols=symbols), CostConfig()).what
+
+
+def test_equal_and_higher_costs_are_fine() -> None:
+    from walkforward.config import CostConfig, low_costs
+
+    base = CostConfig()
+    fine: list[dict[str, object]] = [
+        {}, {"multiplier": 2.0}, {"half_spread_bps": 20.0}, {"half_spread_bps": 4.0, "multiplier": 1.0},
+        {"half_spread_by_symbol": {"SPY": 4.0}}, {"tiers_file": TABLE}, {"participation_threshold": 0.005},
+    ]  # fmt: skip
+    for costs in fine:
+        assert low_costs(costed(costs), base).what == ""
+    assert low_costs(costed({"tiers_file": TABLE}, symbols="us_broad:mid"), base).what == ""
+    assert low_costs(costed({}, symbols="US_broad:large+core"), base).what == ""
+    assert low_costs(costed({"tiers_file": INTRADAY}, timeframe="1Min"), base).what == ""
+
+
+@pytest.mark.parametrize(
+    ("table", "bars", "said"),
+    [
+        (TABLE, {}, ""),
+        (INTRADAY, {}, "on daily bars"),
+        (INTRADAY, {"timeframe": "1Min"}, ""),
+        (TABLE, {"timeframe": "1Min"}, "needs a table by time of day"),
+        # auction, close and minute bars, all with their time: either table prices the two auctions
+        (INTRADAY, {"intraday_entry": {"minutes": 30}}, ""),
+        (TABLE, {"intraday_entry": {"minutes": 2}}, ""),
+        (TABLE, {"intraday_entry": {"minutes": 30}}, "needs a table by time of day"),
+    ],
+)
+def test_a_cost_table_must_fit_the_bars(table: str, bars: dict[str, object], said: str) -> None:
+    """The table by time of day is cheaper at the open than the daily one, the daily one just after it."""
+    from walkforward.config import CostConfig, low_costs, stored_low_costs
+
+    run = costed({"tiers_file": table}, **bars)
+    stored = {"run": run.model_dump(mode="json")}
+    stored["costs"] = run.resolved_costs(CostConfig()).model_dump(mode="json")
+    for found in (low_costs(run, CostConfig()), stored_low_costs(stored, CostConfig())):
+        assert (said in found.what) if said else not found.what
+
+
+def test_the_system_costs_are_the_floor_for_stored_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from walkforward.config import CostConfig, stored_low_costs, system_costs
+
+    assert system_costs() == load_system_config(REPO_ROOT / "configs" / "system.yaml").costs
+    monkeypatch.chdir(tmp_path)
+    assert system_costs() == CostConfig()  # no system config here
+    own = {"run": {"name": "x", "costs": {"half_spread_by_symbol": {"SPY": 1.0}}}}
+    assert "SPY 1 below 4" in stored_low_costs(own).what
+    (tmp_path / "configs").mkdir()
+    table = {"source": "sip_quotes", "approved_by": "a person", "half_spread_by_symbol": {"SPY": 1.0}}
+    (tmp_path / "table.yaml").write_text(yaml.safe_dump(table), encoding="utf-8")
+    text = yaml.safe_dump({**_minimal(), "costs": {"calibration_file": "table.yaml"}})
+    (tmp_path / "configs" / "system.yaml").write_text(text, encoding="utf-8")
+    monkeypatch.delenv("WF_AUTHOR", raising=False)
+    assert stored_low_costs(own).what == ""  # approved, and only repeated
+    (tmp_path / "table.yaml").write_text(
+        yaml.safe_dump({**table, "half_spread_by_symbol": 3}), encoding="utf-8"
+    )
+    assert "SPY 1 below 4" in stored_low_costs(own).what  # a broken table approves nothing
+
+
+@pytest.mark.parametrize("cost", [0.0, -1.0, float("nan")])
+def test_a_resolved_symbol_cost_must_be_above_zero(cost: float) -> None:
+    from walkforward.config import CostConfig, stored_low_costs
+
+    resolved = CostConfig(half_spread_by_symbol={"SPY": cost}).model_dump()
+    assert f"SPY {cost:g} is no cost" in stored_low_costs({"run": {"name": "x"}, "costs": resolved}).what
+
+
+def test_an_approved_cost_by_symbol_is_the_new_floor() -> None:
+    from walkforward.config import CostConfig, low_costs
+
+    base = CostConfig(half_spread_by_symbol={"SPY": 1.0, "XRT": 7.0})
+    assert low_costs(costed({}), base).what == ""  # inherited
+    assert low_costs(costed({"half_spread_by_symbol": {"SPY": 1.0, "XRT": 7.0}}), base).what == ""
+    assert (
+        "SPY 0.5 below 1" in low_costs(costed({"half_spread_by_symbol": {"SPY": 0.5, "XRT": 7}}), base).what
+    )
+    assert "XRT 4 below 7" in low_costs(costed({"half_spread_by_symbol": {}}), base).what  # table emptied
+
+
+def test_every_config_in_the_repository_charges_enough_or_is_approved() -> None:
+    from walkforward.config import CostConfig, load_run_config, low_costs
+
+    approved = set()
+    for path in sorted((REPO_ROOT / "configs" / "strategies").rglob("*.yaml")):
+        low = low_costs(load_run_config(path), CostConfig())
+        assert low.allowed, f"{path}: {low.what}"
+        if low.what:
+            approved.add(path.stem)
+            assert low.approved
+    listed = [e["name"] for e in load_yaml(REPO_ROOT / "configs/costs/approved_lower.yaml")["approved"]]
+    assert sorted(approved) == sorted(listed) == ["month_end_switch"]  # no leftovers
+
+
+def test_an_approval_covers_exactly_one_config() -> None:
+    from walkforward.config import CostConfig, load_run_config, low_costs
+
+    run = load_run_config(REPO_ROOT / "configs/strategies/month_end_switch.yaml")
+    other = run.model_copy(update={"seed": run.seed + 1})
+    assert low_costs(run, CostConfig()).allowed
+    assert not low_costs(other, CostConfig()).allowed
+
+
+def test_without_the_approval_file_nothing_is_approved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from walkforward.config import CostConfig, load_run_config, low_costs
+
+    run = load_run_config(REPO_ROOT / "configs/strategies/month_end_switch.yaml")
+    monkeypatch.chdir(tmp_path)
+    low = low_costs(run, CostConfig())
+    assert (low.approved, low.allowed) == ("", False)
+
+
+def test_costs_of_a_stored_run() -> None:
+    from walkforward.config import CostConfig, load_run_config, stored_low_costs
+
+    def stored(run: RunConfig, **costs: object) -> dict[str, object]:
+        resolved = run.resolved_costs(CostConfig()).model_dump(mode="json") | costs
+        return {"run": run.model_dump(mode="json"), "costs": resolved}
+
+    assert stored_low_costs(stored(costed({}))).what == ""
+    assert stored_low_costs({"label": "a model"}).what == ""  # a model's or a script's: no strategy config
+    assert "multiplier 0.5" in stored_low_costs(stored(costed({"multiplier": 0.5}))).what
+    # the resolved costs were changed, not the run config's
+    assert "half_spread_bps 1 below 4" in stored_low_costs(stored(costed({}), half_spread_bps=1.0)).what
+    assert stored_low_costs({"run": {"name": "x"}}).what == ""  # nothing overridden
+    assert stored_low_costs(["odd"]).what == ""  # one odd row must not break the leaderboard
+    odd = stored_low_costs({"run": {"name": "x", "costs": {"multiplier": 0}}})
+    assert (odd.approved, odd.allowed) == ("", False)  # no whole config, so no approval
+    assert "can't be read" in stored_low_costs({**stored(costed({})), "costs": {"multiplier": "free"}}).what
+    approved = load_run_config(REPO_ROOT / "configs/strategies/month_end_switch.yaml")
+    assert stored_low_costs(stored(approved)).allowed
+
+
 def test_tiered_costs_are_opt_in_and_out_of_default_dumps(tmp_path: Path) -> None:
     from walkforward.config import CostConfig
 

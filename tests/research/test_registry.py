@@ -186,6 +186,27 @@ def test_new_run_id() -> None:
     assert len(new_run_id("f" * 64)) == len("20261215-170405-ffffffff")
 
 
+def test_runs_that_paid_too_little_are_ranked_last_and_marked(tmp_path: Path) -> None:
+    reg = Registry(tmp_path / "registry.db")
+    free = {"run": {"name": "free", "costs": {"multiplier": 0.0}}, "costs": {"multiplier": 0.0}}
+    reg.record_run(run("r-01", name="free", sharpe=9.0, config=free))
+    reg.record_run(run("r-02", name="honest", sharpe=0.5))
+    reg.record_run(run("r-03", name="worse", sharpe=None))
+    board = reg.leaderboard()
+    assert list(board["name"]) == ["honest", "worse", "free"]
+    assert list(board["low_costs"]) == ["", "", "NOT ALLOWED: multiplier 0 below 1"]
+    assert reg.get_run("r-01").config == free  # stays as it was
+
+
+def test_a_main_test_that_paid_too_little_never_passes(tmp_path: Path) -> None:
+    reg = Registry(tmp_path / "r.db")
+    registered(reg)
+    config = {"run": {"name": "gap_rule", "costs": {"half_spread_bps": 1.0}}}
+    got = finished(reg, returns(9.0), config=config)
+    assert got.verdict == UNDECIDED
+    assert got.reasons == ("costs below the rules: half_spread_bps 1 below 4",)
+
+
 def test_model_runs_with_per_cost_metrics_sort_on_the_leaderboard(tmp_path: Path) -> None:
     reg = Registry(tmp_path / "r.db")
     reg.record_run(run("s1", name="strategy", sharpe=0.5))

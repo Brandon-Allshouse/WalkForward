@@ -197,7 +197,8 @@ def test_repo_config() -> None:
     assert portfolio.fractional_shares
     assert 1 / 3 < portfolio.max_position_fraction < 0.35
     fitted = base.costs.model_copy(update={"half_spread_by_symbol": {"XLE": 9.0}})
-    assert cfg.resolved_costs(fitted).half_spread_for("XLE") == 2.3  # a later calibration changes nothing
+    assert cfg.costs == {}  # the normal costs: the lower ones were refused on 2026-12-24
+    assert cfg.resolved_costs(fitted).half_spread_for("XLE") == 9.0
 
 
 @pytest.mark.skipif(not STUDY.exists(), reason="docs/ is not in the Docker test image")
