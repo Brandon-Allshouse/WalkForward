@@ -9,8 +9,8 @@ order up to date from the broker, then compares:
   unresolved order that isn't sent again: the sleeve is stopped or halted, or it is from an earlier day;
   only a warning for an entry held back because of a broken cost table, and nothing for a daily sleeve's
   order that waits for the next try before the open, or that a check refused on such a try),
-- cash against the baseline minus fill notional (warning only: the paper account also receives
-  dividends and fees that aren't orders).
+- cash against the baseline minus fill notional (warning only: fees aren't orders, and in a live
+  account neither are dividends; paper accounts book no dividends and no splits, `ex_dates.py`).
 
 On first start the account must be flat with no open orders; the runner adopts nothing it didn't
 place. The runner calls this at startup (and refuses to trade until it passes), every few minutes

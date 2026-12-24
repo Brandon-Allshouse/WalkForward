@@ -24,6 +24,7 @@ from walkforward.engine.orders import Order, OrderType, Side
 from walkforward.live import correct
 from walkforward.live.brokers.base import (
     BrokerOrder,
+    BrokerPosition,
     BrokerTimeoutError,
     BrokerUnavailableError,
     DuplicateOrderError,
@@ -43,6 +44,7 @@ from walkforward.live.runner import (
     NOT_WORKING,
     DayReport,
     SleeveRunner,
+    _shows_split,
     open_fills,
 )
 from walkforward.monitoring.alerts import Alert, Alerter
@@ -5117,3 +5119,19 @@ def test_flatten_asks_nothing_more_without_a_lost_order(request, monkeypatch, wh
     monkeypatch.setattr(broker, "positions", down)
     runner._take_over({})
     runner.close()
+
+
+@pytest.mark.parametrize(
+    ("price", "last_close", "entry", "ratio", "shows"),
+    [
+        (50.0, 100.0, 100.0, 2.0, True),
+        (100.0, 100.0, 100.0, 2.0, False),
+        (50.0, 50.0, 100.0, 2.0, True),  # Alpaca has divided the last close, but not the shares
+        (1000.0, 1000.0, 100.0, 0.1, True),
+        (100.0, 100.0, 0.0, 2.0, False),
+    ],
+)
+def test_a_split_shows_in_the_price_or_in_the_last_close(
+    price: float, last_close: float, entry: float, ratio: float, shows: bool
+) -> None:
+    assert _shows_split(BrokerPosition("AAA", 10, entry, 10 * price, last_close), ratio) is shows

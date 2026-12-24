@@ -122,12 +122,15 @@ EQUITY_START_KEY = "equity_start"  # first equity on record: the sleeve's forwar
 
 
 def _shows_split(pos: BrokerPosition, ratio: float) -> bool:
-    """Is the price since the last close nearer to the split's than to none? Yes if that close is unknown."""
+    """Is the price since the last close nearer to the split's than to none? Yes if that close is unknown, or
+    if it is itself so far from the entry price: then Alpaca has divided that close, but not the shares."""
     if not pos.last_close:
         return True
-    moved = pos.market_value / pos.quantity / pos.last_close
+    moves = [pos.market_value / pos.quantity / pos.last_close]
+    if pos.avg_entry_price:
+        moves.append(pos.last_close / pos.avg_entry_price)
     between: float = ratio**-0.5
-    return moved < between if ratio > 1 else moved > between
+    return any(m < between if ratio > 1 else m > between for m in moves)
 
 
 DayPrices = Callable[[list[str], date], Mapping[str, float]]  # a session's official opens, or closes

@@ -2177,3 +2177,12 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Still not comparable:** the champion's sessions from before a rule change, real paper fills against modelled ones, paper's dollar limits and buying power, a backtest range from a study run with another purchase rule, and model shadows.
 - **Tested** with made-up data and a simulated broker only: no backtest on real data, not on Alpaca.
 - **Before switching on:** one reference run with `net_pending_sells` under its own name, fixed beforehand (one trial), and pinned. Then `buy_after_sells` and `same_purchase_rule` in the same deployment. To go back, roll back image and config together.
+
+## Splits and dividends in paper accounts (built 2026-12-24, not deployed)
+
+- **Alpaca's paper accounts book neither** (its documentation for dividends, its staff in the forum for splits; read through a summary). Up to 2026-12-24 none of our accounts had held a stock over an ex-date, so we haven't seen it ourselves.
+- **Dividends** cost the champion about 1% a year against its replay (one stored run, 2018 to 2026, made before later data corrections).
+- **A split leaves a lasting false loss.** In a resampling of that run, a false loss of 9% put the champion below the demotion floor in about 43% of cases after 10 sessions, against the normal 5%. One split was held in those eight years (MSTR, 10:1).
+- **Now:** the evening summary names dividends. A split's false amount is stored and alerted every evening until a person confirms it (`paper correct equity`); the gates then leave it out. Until then no challenger is judged, and the champion is demoted only if it fails with the amount and without it.
+- **After the review:** a person's amount is limited to 1.5 times the computed one; a split that Alpaca books later waits for a person again; the amount always has a number, estimated if the official open is missing; a failed evening check holds back demotions and judging for three sessions at most.
+- **Open:** look for MU's $1.80 in the champion's account on 2027-01-15 (ex-date 2026-12-28, paid 2027-01-13), if it is still held after the close on 2026-12-24; otherwise the check moves to the next ex-date. We expect nothing.

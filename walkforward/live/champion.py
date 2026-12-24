@@ -38,6 +38,7 @@ from walkforward.config import (
 )
 from walkforward.data.bars import Timeframe
 from walkforward.labels.forward_returns import BLENDED_LABELS, INTRADAY_HORIZONS
+from walkforward.live.ex_dates import inside, read_splits, returns_without
 from walkforward.live.fits import misfit
 from walkforward.live.promotion import (
     INTRADAY,
@@ -201,14 +202,22 @@ class ChampionDesk:
     def champion_track(self, name: str, config: Path, equity: pd.Series, sold: Iterable[date]) -> Track:
         """`equity` by session (ISO dates), `sold` the New York date of every sell fill."""
         run = load_run_config(config)
-        state, sold, account = self.state(), list(sold), returns_from_equity(equity)
+        state, sold = self.state(), list(sold)
+        splits = inside(equity, read_splits(self.paper.state_dir / name).values())
+        booked = [s for s in splits if s.confirmed]
+        account = returns_without(equity, splits)
         if state is not None:  # it took over after that session's close: its equity is the starting point
             equity = equity[[str(s) >= state.since.isoformat() for s in equity.index]]
             sold = [d for d in sold if d > state.since]
         run_id, backtest, note = self.demotion_reference(run)
+        hold = "; ".join(s.text() for s in splits if not s.confirmed)
+        said = [f"left out: {s.text()} (confirmed: {s.reason})" for s in booked]
+        if hold:
+            said.append(f"HOLD, no challenger is judged until this is confirmed: {hold}")
         return Track(
-            name, horizon_of(run), returns_from_equity(equity), len(sold), backtest, config, None, run_id,
-            account=account, note=note,
+            name, horizon_of(run), returns_without(equity, splits), len(sold), backtest, config, None, run_id,
+            account=account, note="; ".join(filter(None, [note, *said])), hold=hold,
+            doubt=returns_without(equity, booked) if hold else None,
         )  # fmt: skip
 
     def shadow_track(self, shadow: ShadowConfig) -> Track:
@@ -271,7 +280,8 @@ class ChampionDesk:
         """The champion's verdict and each challenger's progress. With `judge` (the evening job), a challenger
         whose fixed session has come is judged, and the caller must record the look."""
         out = Review(judge_champion(champion, self.cfg), note=champion.note)
-        judge = judge and not out.demote  # the look waits for the next review, on the same fixed sessions
+        # a look that has to wait is taken at a later review, on the same fixed sessions
+        judge = judge and not out.demote and not champion.hold
         tracks: list[tuple[str, Callable[[], Track]]] = [
             *((s.name, partial(self.shadow_track, s)) for s in self.paper.shadows),
             *((m.name, partial(self.model_track, m)) for m in self.paper.model_shadows),

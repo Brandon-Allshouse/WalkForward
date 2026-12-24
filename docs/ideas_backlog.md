@@ -257,6 +257,12 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   - *Not tradable here:* shorting is off and needs $2,000 of equity. There is no past borrow data, so a backtest could reject but not prove; squeezes, forced buy-ins and Rule 201 come on top.
   - *To reopen:* daily data back to 2001 with dead tickers, or a source of borrow fees and at least 80 bps a hold before costs in a sample we haven't used.
 
+- ~~One retest of the large-stock reversal, traded at 15:57~~: withdrawn 2026-12-24, before any 15:57 price was fetched for it. Nothing was registered or run.
+  - *Why:* its result was largely known. The old estimate (+21 bps in three sessions, error 7.9) less 3.5 bps of cost is already a t of 2.2, on about 80% of the same days, and the bar was 1.5.
+    Given that result, a rule without any merit would have passed in 24 to 41% of cases, not in 3% as on fresh data, and a true gain of 6 bps in 56 to 72% (audit). Twelve journal entries and 30 to 40 variants of this reversal came before. A fair bar would have been a t of 2.6 to 2.8.
+  - *What stays:* near 15:57 the picks' quoted round trip is 3.3 bps, against 18 in the cost table: 3.4 since 2021 and 5.4 in 2020 at the study's own timing (1,320 picks on 132 random days since 2016). Price impact and slippage beyond the quote are not in it.
+  - *To reopen:* only new days can judge it. At a true gain of 7 bps a trade that takes about 30 to 40 years for a t of 1.5 (80% chance, error 5.0 to 5.9).
+
 ## Data and engineering, open (audit and efficiency review of 2026-12-22)
 - **Late orders after a missed evening:** solved 2026-12-23, merged with PR #54, not deployed yet (`docs/progress.md`, "Late orders get the newest close"). Left: if a morning and the evening after it are both missed, an exit goes out at its old limit and may not fill after a fall of more than the sleeve's offset (3% for the champion, 1% for the municipal funds). The exit at the holding limit then closes the position. Splits that no close shows yet, and small ones such as 5:4, are now caught by the check at 09:20, if Alpaca lists them in time and answers: purchases are stopped, and so are sales after a reverse split. A sale after a 5:4 goes out with a warning and can leave a rest.
 - **A command that enters a split in the order book:** built 2026-12-23, not deployed yet (`wf paper correct`; `docs/progress.md`, "Correcting a sleeve's order book"). Left: mergers, spin-offs and units exchanged for other securities.
@@ -385,13 +391,18 @@ Reading, small queries and arithmetic, no return computed. "Chance" is our guess
 - Spreads need level 3. The paper account has it; a live account must apply. No uncovered short options.
 - Index options (SPX, SPXW, XSP, VIX, DJX) are listed: settled in cash, exercised only at expiry. Allowed are puts sold against cash (level 1), calls and puts bought (level 2), and spreads with a limited loss and one expiry (level 3), so no calendars.
 - Options on shares and funds: on expiry day no new orders in expiring contracts from 15:30 on, and the broker may close positions. This limit doesn't hold for index options: expiring SPXW and XSP trade until 16:00.
-- *Unconfirmed:* whether our account can switch index options on; whether an account under $2,000 may trade spreads; whether Alpaca serves past option quotes. A summary of its
-  [data page](https://docs.alpaca.markets/us/docs/historical-option-data) lists them from February 2024, our notes say there are none. To be tested with one call.
+- *Unconfirmed:* whether our account can switch index options on, and whether an account under $2,000 may trade spreads.
+- *Settled 2026-12-24:* Alpaca serves no past option quotes (`/v1beta1/options/quotes` answers 404, although its [data page](https://docs.alpaca.markets/us/docs/historical-option-data) lists quotes from February 2024). Recording our own was weighed and dropped: the free `indicative` feed is, in Alpaca's words, "not actual OPRA quotes", so it can't show what a trade costs. A new reason would be paid OPRA quotes.
 
 ## Looked at and dropped without a test (2026-12-22)
 These are single ideas, not categories: don't scout the same one again without a new reason. Where no reason is given, none was written down.
 - ~~Opening-range breakouts in stocks in play (Zarattini, Barbon, Aziz 2024)~~: closed 2026-12-23 without a run (journal 2026-12-23-stocks-in-play): published edge 7.9 bps a trade (derived), quoted round trip 11.3 to 15.7 bps.
-- **Low share of short sales in daily volume (FINRA files):** FINRA's terms of use forbid bulk downloads, building a database and models that predict trades.
+- **Low share of short sales in daily volume (FINRA files):** FINRA's terms of use forbid bulk downloads, building a database and models that predict trades. Looked at again 2026-12-24: the terms still say so (our reading, no legal advice), and the long side would be worth about 16 bps before shrinking, only above $100M a day.
+- **Text of company filings** (desk study 2026-12-24, no returns looked at, several sources read only as search extracts; needed: 36 to 47 bps over five sessions before costs, purchases only, evidence from after 2015; costs about 15 bps from the table):
+  - *Unchanged 10-K/10-Q text:* 2 to 3 bps after shrinking. The long side fades quickly, the short side runs for six months.
+  - *Unchanged risk factors:* about 9 bps after shrinking (22 before, if half the spread is on the long side). *To reopen:* a study on years after 2015 that shows the long side separately, in mid and small caps, with at least 50 bps in five sessions.
+  - *Wording of 8-Ks:* no link to later returns in the sources found.
+  - *Going concern, late filings, SEC comment letters:* the known drift is bad news, so at most a reason not to buy. No US evidence from after 2015 found.
 - **First 13D filings, five sessions:** probably too few events (roughly 80 a year), and most of the rise comes before the filing.
 - **Closing-auction dislocations:** too small. **Trading halts:** obscure stocks. **Short interest:** 0.1-0.2% a quarter.
 - **Analyst upgrades:** the drift is gone, and there is no free history. **S&P additions:** mostly gone since 2010. **Splits.**
