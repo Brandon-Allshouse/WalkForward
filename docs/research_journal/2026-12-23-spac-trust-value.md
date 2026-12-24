@@ -2,6 +2,8 @@
 
 **HOLD: no quotes and no run before 2027-01-01.** The sample can be used unseen only once; from then on it is decided first whether it serves a main test. `quotes` and `study` refuse until that day.
 
+Decided on 2026-12-24: exploration, on 2027-01-09 (amendment at the end).
+
 **Changed on 2026-12-23 after an audit, before any price was fetched.** The table "Changes after the audit" lists every changed rule with its reason. The rules below are the new ones.
 
 **Exploration, no points. Not run yet.** The best outcome is a lead for a paper shadow.
@@ -193,3 +195,62 @@ In the main checkout, on the Windows host, in this order:
 5. `register`, only if the registry stayed locked; at the same times.
 
 `quotes` and `study` refuse without the commit, with a table that doesn't fit, or after a first run.
+
+## Amendment of 2026-12-24, before any quote was fetched
+
+Written before any quote or price of an event was fetched. No rule for events, trades or limits above is changed. Points 4, 5 and 7 add rules for failures and for the audit of a lead. This settles what was left open under "HOLD", "Power" and "How to run". The coordinating agent decided it, on the owner's standing permission.
+
+**The nine points**
+1. **Exploration.** This sample is used as an exploration, without points. It will not serve a main test later.
+2. **Text and code.** Where the text is silent or differs, the script as committed together with this amendment counts, or a later commit under point 4. Against 7f01ba1 only the fetch has changed: a refused share no longer stops it (point 4). This covers: halves by number of trades in order of sale; the best 5% rounded up; the month of a trade is that of its sale.
+3. **No second source.** If the verdict is "unusable" or "undecided", no other source, time of day, symbol list or age limit is tried on these events.
+4. **Refused requests.** The fetch leaves out a share that Alpaca refuses, names it with the server's message and goes on; it stops after more than 20 of them, or if the key is refused. `study` refuses while they are missing. If Alpaca refuses a request for one share for good, that share and day count as having no quote. The script may be changed for this alone, before `study`, in a commit that names the share and the server's message.
+5. **Technical crash.** If `study` stops after `ran.txt` is written and before a result is stored, it may be started again with the same script and the same quotes. The crash is first noted here and committed. Then `ran.txt` is renamed, not deleted, because `study` refuses while it exists. No number may have been seen.
+6. **Very wide quotes.** A quote with a very low bid or a very high ask counts like any other. No limit on the spread is added after the run. The share of such quotes may be reported, without effect.
+7. **What the audit of a lead can change.** After a lead, all trades in order of sale and company number are shuffled with seed 20270109. The order is `t[t["bought"]].sort_values(["sell", "cik"])`, taken by `default_rng(20270109).permutation(n)`. The first 30 whose final redemption price is stated in a filing are compared with the trust value used at the sale; those without one are skipped and counted. If in more than 3 of them that value was over 0.3% too high, or if without the trades halted on the day of sale one of the limits fails, the verdict becomes "undecided". Halts come from the exchanges' published lists; if a day can't be checked, that is reported and the trade stays in. The limits without those trades come from `experiment()` and `judge()`, run again without those rows. The trust values are worked out again with `event_list` and `tables`, so `quotes.jsonl`, `read.jsonl`, `symbols.json`, the `text` folder and the bill rates stay unchanged until the audit is done. The audit can't turn another verdict into a lead.
+8. **What a lead leads to.** A lead gives a proposal for a paper shadow, nothing more. The rule stays as it is: 0.5%, five sessions, the same times.
+9. **Parts.** Votes alone, payouts alone, single years or a subgroup can't become a lead from this run.
+
+**Renamed shares.** The script reads the server's answer only under the symbol it asked for, so an answer under a later name would count as no quote. Checked on 2026-12-24 with a company that isn't a SPAC: for 2021-06-15, FB gave quotes under FB, and META gave none. So the script stays as it is. Whether Alpaca holds quotes of SPACs that ended can't be known beforehand; the verdict "unusable" covers it.
+
+**Why no main test**
+- *Rare losses:* many small gains and a rare large loss. A main test then adds two days with the declared loss (`capped_gain`, SPEC §7.2).
+- *Missing data and code:* it needs a return for every session and the prices of each share over its whole listing. We fetch three moments an event.
+- *No promotion:* a pass from a study script can't lead to one.
+
+Chance to reach the t alone, in 1,000 made-up samples a row (250 trades, noise of 0.8% a trade, a tenth of the account in each):
+
+| True gain a trade beyond bills | Lead (t 2.5) | Main test at 10 points, no loss declared | The same, 1% of the account declared |
+|---|---|---|---|
+| 0.05% | 6% | 9% | 0% |
+| 0.20% | 77% | 85% | 7% |
+| 0.30% | 99% | 100% | 51% |
+| Our guess, 0.05% give or take 0.15% | 26% | 29% | 7% |
+
+These replace the rougher 60% and 20% under "Power". 1% of the account is one position falling by 10%. With everything open at once the honest figure is higher; at 10% of the account the chance is 0.
+
+With all other limits, our guess stays about 10% for a lead; for a main test it would be 2 to 4%. The price of exploring: these events can't prove anything later. A lead would have to prove itself on new SPACs, which takes years.
+
+**Checked on 2026-12-24 with made-up data:** every step from the filings to the registry ran, in a copy without network. A second calculation gave the same trades, mean and t. The stored filings still fit the table above; 5,679 quotes are to be fetched, 114 minutes at 50 a minute.
+
+### Checklist for Saturday 2027-01-09 (spare: 2027-01-16; New York time)
+
+By Friday evening:
+1. Main checkout on `main`, up to date, entry and script without local changes.
+2. `check` says ok, `coverage` prints the table above word for word.
+3. `data/spac_trust` holds neither `quotes.jsonl` nor `ran.txt`.
+
+| Time | Step |
+|---|---|
+| 07:30 | Copy the registry, not in the minutes :45 to :55 |
+| 07:45 | Computer awake and sleep switched off; no other job that calls Alpaca, no research agent running |
+| 08:00 | `quotes 10:55`. It should say 0 stored, 5,679 to fetch. Look at it every 15 minutes: a network outage of over a minute stops it, and stored quotes are kept. Starting from zero works until about 09:00. Never start it after 10:54: it would then run on into the next day |
+| about 10:00 | Finished. If it stopped, start the same command again; stored quotes are kept |
+| 10:50 | `quotes 10:55` once more. It must say 0 to fetch, or few enough to finish before 10:54. If any are left: no `study` that day, go on the next Saturday |
+| 11:00 to 11:35 | `study`, once |
+| right after | Only if it says "NOT IN THE REGISTRY YET": `register`, before 11:35 or at the next free time |
+| then | `report`. The verdict line goes into this entry first, then the figures. Nothing is tried again |
+| same day | A fresh agent audits the result before it goes into journal, roadmap and backlog |
+
+- The registry prints "falsified (exploration, never a pass)" for every result but a lead, "undecided" and "unusable" included. The study's own verdict line counts.
+- *Stop and ask* if `coverage` differs, if a command refuses for a reason not named here, or if anybody has seen a price of an event beyond those listed under "Known when written".

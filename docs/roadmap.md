@@ -40,11 +40,27 @@ Weak leads, none significant enough to trade:
 - **Market-relative gap-ups:** +16.3 bps a trade, Sharpe 0.56 vs SPY 0.78, no better than random entries.
 - **The 15- and 30-minute models** rank stocks better than chance (15 minutes: IC t 15.5), by about as much as trading costs.
 
+## Best idea per trading style (search of 2026-12-24)
+
+Four searches by reading and arithmetic, no return from our data looked at. They are not studies and not in the count above. Chances are judgements. All ideas with reasons: [`ideas_backlog.md`](ideas_backlog.md), "One search per trading style".
+
+| Style | Best idea | Chance | State |
+|---|---|---|---|
+| 5 to 7 days | **None.** Closest: each week the strongest of five factor funds | about 1% | Closed by arithmetic: costs take the gain |
+| Normal intraday | **None at 5%.** Closest: stock funds follow Treasuries after a bond auction | about 3% | Not run: about 1 bp expected, costs are higher |
+| Very aggressive intraday | **None we could prove.** Closest: breakouts of the chip fund SMH, through 3x funds | about 5% | Not run: our tests couldn't show it (about 2 bps a day expected, about 11 needed). Reopens with evidence of at least 11 bps a day after costs on SMH |
+| Options | **None we could prove.** Closest: sell the volatility over large companies' earnings, with a limited loss | 5% as a lead, about 2% to hold up | Not run: our data would only show a gain of about 8% of the straddle's price after costs, 2 to 3% are expected |
+| Calm core | Own less of the market only after very volatile months | 30% to lower losses, under 2% to beat SPY per unit of risk | Open: waits for the French data library's permission |
+
+No category is closed by this. Nearly all of these are known effects, and known effects tend to fade.
+
+**Original strategies of our own come first** (the owner's wish, 2026-12-24). They are documented openly like everything else, and tested for honesty and efficient code. Two searches for them are running; no result yet.
+
 ## Waiting (pre-registered or written, not run)
 
 | Study | Note |
 |---|---|
-| Do SPAC shares reach their trust value before the right to redeem ends? (`2026-12-23-spac-trust-value`) | Exploration, no points. On hold until 2027-01-01: audited and corrected before any price was seen; first it is decided whether its sample serves a main test. The quotes take about two hours at 50 calls a minute. Stopped if the median sale of the shares bought at a discount is more than 0.3% below the trust value |
+| Do SPAC shares reach their trust value before the right to redeem ends? (`2026-12-23-spac-trust-value`) | Exploration, no points (decided 2026-12-24). Runs on Saturday 2027-01-09, spare day 01-16; checklist in the entry. Chance of a lead about 10%, as a main test 2 to 4%; at most about $60 a year on $1,000. The quotes take about two hours at 50 calls a minute. Stopped if the median sale of the shares bought at a discount is more than 0.3% below the trust value |
 | The champion's demotion reference with sales counted first (`2026-12-24-demotion-reference`) | One run after the next deployment, a measurement for the paper account, not a new test of the strategy |
 | Do the two model shadows still rank stocks? (`2026-12-23-model-shadows-reading`) | One reading on 2028-01-10 of the 252 sessions from 2026-12-24, ranking before costs only. No claim about money, no promotion |
 
@@ -75,7 +91,7 @@ Weak leads, none significant enough to trade:
    nothing is close: the hedged skew (leads above) is weak even before costs.
 3. **January's points for main tests: no candidate is left.** Both checks said stop on 2026-12-23, insiders and filing gaps (29.9 bps a round trip, 15 allowed; `2026-12-22-filing-gaps`). The points stay unspent: nothing is tested just to use them.
    A new idea needs an entry of its own, with its chance at measured costs and a sample nobody has looked at. On the costs and gains assumed there, no known effect has more than a 10% chance ([`ideas_backlog.md`](ideas_backlog.md), "Which known effect deserves a main test").
-   Under "Waiting" are `demotion-reference` (after the deployment and the rebuilt endings table), `spac-trust-value` (on hold until 2027-01-01) and `model-shadows-reading`, with its fixed day in January 2028.
+   Under "Waiting" are `demotion-reference` (after the deployment and the rebuilt endings table), `spac-trust-value` (exploration, no points; 2027-01-09) and `model-shadows-reading`, with its fixed day in January 2028.
 4. **Costs of volatile large caps.** The intraday table prices a random large cap (7.3 bps a round trip); the stocks the 30-minute model picked cost 9.8.
    The next intraday study needs a volatility column, or real quotes at its own trades.
 5. **An opening multiplier per tier** in the cost table (1.0 for $100M a day and up, only for auction orders; `2026-12-22-opening-auction-cost`). Today's
@@ -88,7 +104,7 @@ Weak leads, none significant enough to trade:
    **What to spend points on** (a calculation of 2026-12-22, no returns looked at): no present lead deserves a main test in 2027. The filing gaps, then on hold, are closed too since 2026-12-23. With estimates shrunk for luck, none has more than a few percent chance of passing within five years.
    One fixed combination of the leads is at best twice as good and still useless in that time: an 80% chance takes 54 to 92 years. The municipal New Year trade has 19 dates and needs 30, so no verdict before 2037.
    So for new ideas: set part of the data aside *before* looking at it. For mid and small caps that is decided: half of the companies are kept for main tests (the company reserve, SPEC §9.4; in force since 2026-12-23). Always pay 10 points as long as points aren't scarce, and never spend them just to use them up.
-10. **SPACs below their trust value:** the only new idea still open, not a lead yet. A study, written but not run, asks whether the price reaches the trust value before the right to redeem ends (`2026-12-23-spac-trust-value`). On hold until 2027-01-01; no past quote has been fetched. Reasons and doubts: [`ideas_backlog.md`](ideas_backlog.md), "SPACs below trust value".
+10. **SPACs below their trust value:** still open, not a lead yet, like the storm rule, the one open idea in "Best idea per trading style". A study, written but not run, asks whether the price reaches the trust value before the right to redeem ends (`2026-12-23-spac-trust-value`). It runs on 2027-01-09 as an exploration, so it can't prove a winner; no past quote has been fetched. Reasons and doubts: [`ideas_backlog.md`](ideas_backlog.md), "SPACs below trust value".
 
 Decided on 2026-12-23, nothing open:
 - **Shorting stays off.** Market-neutral versions (pairs, for example) need it. The reversal at volatility peaks was closed on 2026-12-23 without a run: too few cases, and it loses when volatility jumps. Alpaca asks for at least $2,000 of equity and whole shares, so it can't start with $1,000. Shorting on bad news was rejected on 2026-12-22 (see the [backlog](ideas_backlog.md)).
@@ -122,7 +138,7 @@ Why it is hard, and what follows for new ideas:
 
 ## Needs a human decision
 
-- **Options on single stocks around earnings** (a short iron fly over the report, top 100). Costs money: paid quotes (Alpha Vantage, about $50 for one month,
+- **Options on single stocks around earnings** (a short iron fly over the report, top 100). *Closed 2026-12-24, not run, nothing to decide* ([backlog](ideas_backlog.md), "One search per trading style"). It comes back only if a published result shows at least 8% of the straddle's price after real costs, or if past quotes are bought for another reason. The older reckoning: costs money: paid quotes (Alpha Vantage, about $50 for one month,
   daily bid and ask from 2008; not verified for delisted tickers; the free quotes on DoltHub may be used for a rough check only, never for a pass), as our notes say that Alpaca's option history has no quotes (tried on 2026-12-24: 404). Expected to fail or be marginal: published returns after
   the spread are about zero for buyers and sellers. About 3,400 events since 2016 can only detect an edge of about 3% of the straddle's price. One contract at 2%
   risk needs roughly $35,000.
@@ -134,7 +150,7 @@ Why it is hard, and what follows for new ideas:
 - **Overfitting metrics.** Probability of backtest overfitting (combinatorially purged CV) next to the deflated Sharpe; the research metrics are protected.
 - **Backups (known gap until set up).** Every copy of the trial registry, the paper order books and the notes is on one disk. The encrypted daily backup, its alerts and the restore are built and tested on small made-up projects (2026-12-23, SPEC §12.6), but off: the owner picks the synced folder and the password ([runbook](runbook.md), five steps). Then: one restore test with the real data, repeated every few months. Not in the backup: `data/collected/`.
 - **Computer always on (known gap).** Paper trading runs only while the owner's computer is on. While it is off nothing new is decided or sent. Orders already at Alpaca keep working, but only until that day's close, among them the stops of `orb_probe`; the other sleeves have no stop there. A missed session is alerted once the computer is back (from version 8c8be8d on; what runs: `progress.md`, "Deployments"). The owner decided on 2026-12-23 to handle this later, together with the cloud backups. In our judgement it must be solved before real money.
-- **Ask the French data library** whether its terms allow use in developing trading models. They name academic use and don't mention trading; until there is an answer, nothing new is downloaded.
+- **Ask the French data library** whether its terms allow use in developing trading models. They name academic use and don't mention trading; until there is an answer, nothing new is downloaded. The idea for the calm core ("Best idea per trading style") waits for it too.
 
 **Aggressive track** (same rules, its own $1,000 paper account if anything passes): open is news-catalyst gappers in small caps, with a drawdown and worst-day
 limit reported alongside. Tried and failed: concentrated gap-ups, earnings mornings, QQQ momentum and breakouts at three times, selling fear, midday crashes, short trends in bitcoin and ether.

@@ -59,11 +59,11 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 ### Every study
 
-**Waiting or running** (rules written, no result yet). Three: one run for the champion's demotion rule, a study of SPACs, on hold until 2027-01-01, and a fixed reading of later days in January 2028.
+**Waiting or running** (rules written, no result yet). Three: one run for the champion's demotion rule, a study of SPACs, due 2027-01-09, and a fixed reading of later days in January 2028.
 - 2026-12-24 [the champion's demotion reference when sales are counted first](research_journal/2026-12-24-demotion-reference.md): one run of the champion's rules that buys the way its paper sleeve will. It sets the floor below which
   the champion is demoted, whatever comes out; not a new test of the strategy. Waits for the deployment and the rebuilt table of tickers that stopped trading.
 - 2026-12-23 [do SPAC shares reach their trust value before the right to redeem ends?](research_journal/2026-12-23-spac-trust-value.md): votes and payouts of SPACs from 2016 to June 2026, read from SEC
-  filings. Main measure: the median sale on the last covered session, against the trust value known then, for shares that stood at least 0.5% below it at the purchase (stop line 0.3%). A trade of up to five sessions is judged too. Exploration, no points. Events are collected and its rules corrected after an audit, before any price. On hold until 2027-01-01.
+  filings. Main measure: the median sale on the last covered session, against the trust value known then, for shares that stood at least 0.5% below it at the purchase (stop line 0.3%). A trade of up to five sessions is judged too. Exploration, no points. Events are collected and its rules corrected after an audit, before any price. Due 2027-01-09; chance of a lead about 10%.
 - 2026-12-23 [do the two model shadows still rank stocks?](research_journal/2026-12-23-model-shadows-reading.md): one reading of the 15- and 30-minute shadows' ranking before costs, over the 252 sessions from
   2026-12-24, one look on 2028-01-10. Bar: t of at least 2.0 each, one value a day. No claim about money, no promotion; the daily figures on the dashboard are not evidence.
 
