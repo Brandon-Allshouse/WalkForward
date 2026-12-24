@@ -13,7 +13,7 @@ import pytest
 
 from tests.data.mock_api import MockApi, make_context
 from tests.live.conftest import CAL, daily_frame, minute_frame
-from walkforward.config import RunConfig
+from walkforward.config import BuyAfterSells, RunConfig, SleeveConfig
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.engine.backtest import Backtest, BacktestResult
 from walkforward.engine.dataview import MARKET_VOLUME
@@ -87,6 +87,29 @@ def test_replay_can_add_purchases_up_like_paper(ctx, monkeypatch) -> None:  # ty
     replay(ctx, ctx.config, net, *span, gross_counts_pending=True)
     assert [(p.gross_counts_pending, p.net_pending_sells) for p in used] == [
         (False, False), (True, False), (False, True)
+    ]  # fmt: skip
+
+
+def test_replay_of_a_sleeve_that_buys_after_its_sells_counts_them_first(ctx, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    used = []
+
+    def recorded(resolved, inputs):  # type: ignore[no-untyped-def]
+        used.append(resolved.portfolio)
+        return run_backtest(resolved, inputs)
+
+    monkeypatch.setattr(shadow, "run_backtest", recorded)
+    span = (Feed.SIP, date(2016, 6, 1), date(2016, 6, 30))
+    off = SleeveConfig.model_validate(
+        {"name": "x", "strategy_config": "x.yaml", "feed": "sip", "start": "2016-06-01",
+         "order_type": "marketable_limit"}
+    )  # fmt: skip
+    on = off.model_copy(update={"buy_after_sells": BuyAfterSells()})
+    paper_rule = buy_hold_run(portfolio={"gross_counts_pending": True})
+    replay(ctx, ctx.config, buy_hold_run(), *span, sleeve=off, gross_counts_pending=True)
+    replay(ctx, ctx.config, buy_hold_run(), *span, sleeve=on, gross_counts_pending=True)
+    replay(ctx, ctx.config, paper_rule, *span, sleeve=on)
+    assert [(p.gross_counts_pending, p.net_pending_sells) for p in used] == [
+        (True, False), (False, True), (False, True)
     ]  # fmt: skip
 
 

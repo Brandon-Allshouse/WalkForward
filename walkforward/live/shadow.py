@@ -139,12 +139,15 @@ def replay(
 ) -> BacktestResult:
     """The strategy over `[start, end]` on `feed`, from the cache (offline), with research's runner.
     `sleeve`: the paper sleeve it is compared with, whose holding exception (if any) then applies.
-    `gross_counts_pending`: that portfolio option, unless the run has `net_pending_sells`."""
+    `gross_counts_pending`: that portfolio option, unless the run has `net_pending_sells`. A sleeve with
+    `buy_after_sells` gets `net_pending_sells` instead: its purchases wait for the sales."""
     run.trading_portfolio(system.portfolio)  # refuses research-only holds: a shadow can be promoted
     portfolio = dict(run.portfolio)
     if starting_cash is not None:
         portfolio["starting_cash"] = starting_cash
-    if gross_counts_pending and not run.resolved_portfolio(system.portfolio).net_pending_sells:
+    if sleeve is not None and sleeve.buy_after_sells is not None:
+        portfolio |= {"net_pending_sells": True, "gross_counts_pending": False}
+    elif gross_counts_pending and not run.resolved_portfolio(system.portfolio).net_pending_sells:
         portfolio["gross_counts_pending"] = True
     r = run.model_copy(update={"start": start, "end": end, "feed": feed, "portfolio": portfolio})
     resolved = resolve(r, system, today=end, include_holdout=True)

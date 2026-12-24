@@ -38,7 +38,7 @@ from walkforward.live.guards import ModeGuardError
 from walkforward.live.jobs import ServiceScheduler
 from walkforward.live.oms import FillRecord
 from walkforward.live.promotion import SWING, ChampionState, Track, Verdict
-from walkforward.live.runner import EQUITY_START_KEY, LAST_TICK_KEY
+from walkforward.live.runner import EQUITY_START_KEY, LAST_TICK_KEY, WAITING_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler, guarded
 from walkforward.live.shadow import compare, replay
 from walkforward.monitoring import heartbeat
@@ -1603,3 +1603,24 @@ def test_tracking_compares_fills_as_they_were_traded(svc, monkeypatch) -> None: 
     with pytest.raises(RuntimeError, match="enough"):
         service._promotion(date(2016, 6, 2))
     assert sold == [date(2016, 6, 2)]
+
+
+@pytest.mark.parametrize("minute", [22, 32])
+def test_a_restart_does_not_report_purchases_that_wait_for_the_sales(svc, minute: int) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    [sleeve] = service.sleeves
+    at(clock, broker, utc(date(2016, 6, 28), 16, 20))
+    service.decide()
+    [order] = sleeve.oms.orders(open_only=True)
+    at(clock, broker, utc(date(2016, 6, 29), 9, minute))
+    service._mornings.clear()
+    mark = json.dumps({"day": "2016-06-29", "rule": "gross", "detail": "no room"})
+    sleeve.oms.set_value(WAITING_KEY + order.client_order_id, mark)
+    service.check_missed_today()
+    assert service._mornings == {}
+    assert "orders not sent" not in alerts(service)
+    sleeve.oms._db.execute("DELETE FROM kv WHERE key = ?", (WAITING_KEY + order.client_order_id,))
+    service.check_missed_today()  # as before without the mark
+    assert ("orders not sent" in alerts(service)) is (minute == 32)
+    assert (service._mornings != {}) is (minute == 22)

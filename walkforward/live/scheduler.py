@@ -313,10 +313,13 @@ class PaperService:
         for s in self.daily():
             if s.halted() or s.stop_file() is not None:
                 continue
+            waiting = {o.client_order_id for o in s.waiting()}  # sent, or cancelled and named, by `watch`
             orders = [
                 o
                 for o in s.oms.orders(open_only=True)
-                if o.session < session and (o.state is not OrderState.NEW) is sent
+                if o.session < session
+                and (o.state is not OrderState.NEW) is sent
+                and o.client_order_id not in waiting
             ]
             if orders:
                 out.append(f"{s.cfg.name} ({len(orders)})")
