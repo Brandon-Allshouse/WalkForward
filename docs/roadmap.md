@@ -8,9 +8,9 @@ Every idea runs under the same rules (SPEC §2): hypothesis and falsification ru
 costs, no holdout, every run in the registry, a journal entry even when it fails.
 
 **Not provable so far:** for 22 studies of 2026-12-22, both passes below included, the first trial was logged 3 to 107 seconds after the time stated for the written rules, and no entry was in git before its results.
-That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; all three studies under "Waiting" are (`2026-12-24-demotion-reference` before its run; `2026-12-23-model-shadows-reading` in 39be4ef, c866a58 and 41882a8, before its first counted day; `2026-12-23-spac-trust-value` in ea32bd8, before any price was fetched; changed by four amendments on 2026-12-24, also before any price, so its first form is void), and so were `2026-12-22-expiry-morning` (43114ff), `2026-12-23-ml-small-caps` (1689f20), `2026-12-23-dealer-gamma` (a94f17c), `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` (b9b195e) and `2026-12-22-last-half-hour` (70a1014, dated amendment in b9b195e), `2026-12-23-explained-losers` (f568c07) and `2026-12-23-entry-0945-measured-costs` (bc5c144, its follow-up in 047ac46).
+That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; both studies under "Waiting" are (`2026-12-23-model-shadows-reading` in 39be4ef, c866a58 and 41882a8, before its first counted day; `2026-12-23-spac-trust-value` in ea32bd8, before any price was fetched; changed by four amendments on 2026-12-24, also before any price, so its first form is void), and so were `2026-12-22-expiry-morning` (43114ff), `2026-12-23-ml-small-caps` (1689f20), `2026-12-23-dealer-gamma` (a94f17c), `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` (b9b195e) and `2026-12-22-last-half-hour` (70a1014, dated amendment in b9b195e), `2026-12-23-explained-losers` (f568c07) and `2026-12-23-entry-0945-measured-costs` (bc5c144, its follow-up in 047ac46) and `2026-12-24-demotion-reference` (bdf7dc0).
 
-**Count (2026-12-23): 77 finished studies**, 70 of them ideas put to a test and 7 measurements or corrections (marked "measured" below).
+**Count (2026-12-24): 78 finished studies**, 70 of them ideas put to a test and 8 measurements or corrections (marked "measured" below).
 *Definition:* one file in `docs/research_journal/` is one study, however many rules it holds, and it is finished once its results are
 written, so it is no longer under "Waiting" in the journal. Three more studies were shelved on their costs before any run (`2026-12-22-options-term-structure`, `2026-12-23-stocks-in-play`, `2026-12-22-filing-gaps`) and are not counted, nor are two that another study closed before any run (`2026-12-22-insider-same-day`, `2026-12-23-insider-forward`) and one entry on five ideas dropped after counting (`2026-12-23-dropped-ideas`). The 11 feature-family ablations are not included.
 
@@ -61,7 +61,6 @@ No category is closed by this. Nearly all of these are known effects, and known 
 | Study | Note |
 |---|---|
 | Do SPAC shares reach their trust value before the right to redeem ends? (`2026-12-23-spac-trust-value`) | Exploration, no points (decided 2026-12-24). Runs on Saturday 2027-01-09, spare day 01-16; checklist in the entry. Before it, by 2027-01-07: a reading check of 100 trust values; more than 5 too high postpone the day to 01-16 or later (chance to pass about 75%, since values that may still hold tax money are no longer bought, third amendment). Chance of a lead about 15%, and a lead would be no proof: the rules were changed four times on 2026-12-24, before any price, and are frozen since; at most about $60 a year on $1,000. The quotes take about two hours at 50 calls a minute. Closed if the trades fail and the median sale is more than 0.3% below the trust value |
-| The champion's demotion reference with sales counted first (`2026-12-24-demotion-reference`) | One run, possible since version 791ee63 is deployed and the endings table rebuilt; a measurement for the paper account, not a new test of the strategy |
 | Do the two model shadows still rank stocks? (`2026-12-23-model-shadows-reading`) | One reading on 2028-01-10 of the 252 sessions from 2026-12-24, ranking before costs only. No claim about money, no promotion. Needs a comparison before every deployment ([runbook](runbook.md#before-every-deployment-the-model-shadows)) |
 
 **Our own ideas** ([`own_ideas.md`](own_ideas.md); reading, arithmetic and a few measurements of spreads and price moves; none backtested, not in the count above): none is ready for a test. A skeptic cut the chances of all six ideas it reviewed, and all six are dropped. The last one, preferred shares that fall behind their siblings, passed two checks of its trading costs (mean 21 bps at its signals, line 25). But it probably has too few cases (about 318 of 800, range 121 to 816), for about $80 a year on $10,000; dropped by judgement, since 800 is just inside the range. An aggressive options idea, the wild earnings season, stopped at its first check of how far prices move. A second review round dropped nine of the ten trading ideas left; the tenth waits for a quiet rule that has passed. A search among new rules and products found nothing ready for a test. Holds of three weeks to twelve months have 1 to 2% at best, the calm core on long history about 2%. Twelve well-known approaches were checked too ([known approaches](known_approaches.md)): good for losing less, unlikely to beat SPY.
@@ -70,7 +69,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
 
 | Day (New York time) | What |
 |---|---|
-| Sat 2027-01-02, spare day Tue 01-05 | Second step of the switch `buy_after_sells` |
+| Sat 2027-01-02, spare day Tue 01-05 | Second step of the switch `buy_after_sells`; in the same deployment the champion's new demotion reference is entered (run `20261224-232633-8982885f`, `2026-12-24-demotion-reference`) |
 | Thu 2027-01-07 | Last day to decide whether the SPAC study runs on 01-09 |
 | Fri 2027-01-08, 16:20, to Mon 01-11, 09:50 | No deployment |
 | Sat 2027-01-09, spare day 01-16 | SPAC study: quotes and the one run, only after a passed reading check |
@@ -103,7 +102,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
    nothing is close: the hedged skew (leads above) is weak even before costs.
 3. **January's points for main tests: no candidate is left.** Both checks said stop on 2026-12-23, insiders and filing gaps (29.9 bps a round trip, 15 allowed; `2026-12-22-filing-gaps`). The points stay unspent: nothing is tested just to use them.
    A new idea needs an entry of its own, with its chance at measured costs and a sample nobody has looked at. On the costs and gains assumed there, no known effect has more than a 10% chance ([`ideas_backlog.md`](ideas_backlog.md), "Which known effect deserves a main test").
-   Under "Waiting" are `demotion-reference` (ready to run), `spac-trust-value` (exploration, no points; 2027-01-09) and `model-shadows-reading`, with its fixed day in January 2028.
+   Under "Waiting" are `spac-trust-value` (exploration, no points; 2027-01-09) and `model-shadows-reading`, with its fixed day in January 2028.
 4. **Costs of volatile large caps.** The intraday table prices a random large cap (7.3 bps a round trip); the stocks the 30-minute model picked cost 9.8.
    The next intraday study needs a volatility column, or real quotes at its own trades.
 5. **An opening multiplier per tier** in the cost table (1.0 for $100M a day and up, only for auction orders; `2026-12-22-opening-auction-cost`). Today's
@@ -250,5 +249,6 @@ One line each; "measured" is not a test of an idea. Numbers are Sharpe at 1x cos
 **Measured, not tests**
 - Costs of mid and small caps (`2026-12-21-small-cap-costs`), of the opening auction, about 5.5 bps a side in the top tier (`2026-12-22-opening-auction-cost`), and wrong vendor closes, 779 corrected (`2026-12-22-daily-closes`).
 - Can cheaper trading rescue an effect that costs destroyed? No, by arithmetic on published results; no new test proposed (`2026-12-22-execution-rescue`).
+- The champion's demotion floor when sales are counted first: 2.6 to 4.9 points lower than today's, so less likely to apply; in use only with `buy_after_sells`. The run itself: 0.69 vs 0.89, no better than random entries (`2026-12-24-demotion-reference`).
 
 Looked at and dropped without a test: see [`ideas_backlog.md`](ideas_backlog.md). Among them, on 2026-12-22, closed-end funds after a sudden widening of the discount (measured round trip 34.0 bps, limit 20), dividend changes and flows of ordinary funds.
