@@ -94,19 +94,21 @@ Take your time, and don't start the services early. The order matters: an old or
 
 ## Before every deployment: the model shadows
 
-Two model shadows are being watched for one reading on 2028-01-10. A deployment that changes their code or data without a comparison beforehand makes that reading worthless. So before every deployment, until the reading is done:
+Two model shadows are being watched for one reading on 2028-01-10. If a deployment changes their predictions, that reading is worthless, and only a comparison beforehand can rule it out. Claude normally does this; it changes nothing and sends no order. So before every deployment, until the reading is done:
 
 1. Run `git fetch origin`, then `git diff --name-only OLD origin/main -- walkforward configs uv.lock pyproject.toml Dockerfile`, with the running version in place of `OLD` (the last deployment in `docs/progress.md`; the shadows' logs hold only a hash of the code, no commit).
-2. Nothing listed, and no step of the deployment changes stored data: go on. Otherwise compare predictions and labels of both versions on the five latest sessions, in Git Bash, while no evening job runs (about 10 minutes; it changes nothing):
+2. Nothing listed, and no step of the deployment changes stored data: go on. Otherwise compare predictions and labels of both versions on the five latest sessions, in Git Bash, while no evening job runs (about 10 minutes; Docker must be running). `OLD` is the running version, `NEW` the one to be deployed, both as commit numbers, for example `8c8be8d b894fe2`:
 
    ```
    bash docs/research_journal/scripts/2026-12-24-shadow-comparison.sh OLD NEW
    ```
 
-   It must end with `ALL EQUAL: True`. If `uv.lock`, `pyproject.toml` or the `Dockerfile` is listed, build the new image first and name it: `NEW,image=walkforward:next`. If a step changes `data/`, copy the files it changes into a folder beforehand, with the same paths as below `data/`; after the step, compare `NEW,data=FOLDER` with `NEW`.
-3. Add the result to the [entry](research_journal/2026-12-23-model-shadows-reading.md), "Changes of the running code". Deploy only if they are equal.
+   It must end with `ALL EQUAL: True`. If `uv.lock`, `pyproject.toml` or the `Dockerfile` is listed, pull the new version, build its image under another name (`docker build --target prod -t walkforward:next .`) and name it: `NEW,image=walkforward:next`. If a step changes `data/`, copy the files it changes into a folder beforehand, with the same paths as below `data/`; after the step, compare `NEW,data=FOLDER` with `NEW`. Do this before the next evening job, which writes the first rows with the new data. A file that the step adds can't be compared this way, and neither can a changed `manifest.sqlite`: ask Claude first.
+3. Add the result to the [entry](research_journal/2026-12-23-model-shadows-reading.md), "Changes of the running code". **Deploy only if they are equal.** If it ends with `ALL EQUAL: False` or stops with an error, don't deploy, and ask Claude; the running version simply goes on.
 
 ## Deploy the added corporate actions (once)
+
+**First** the comparison above, "Before every deployment: the model shadows".
 
 *Built 2026-12-23, not deployed yet.* Keep this order: an older retrainer copies the actions that a new run used into the agent's registry, and they can name reserved companies.
 

@@ -171,13 +171,20 @@ def against_stored(ours: Path, live: Path, name: str, code: str, last: date) -> 
 
 def stored(old: Path, new: Path) -> int:
     """Two copies of data/live/models: did a later evening write the same rows for the sessions in both?"""
-    ok = True
-    for path in sorted(old.glob("*/predictions.parquet")):
+    files = sorted(old.glob("*/predictions.parquet"))
+    if not files:
+        print(f"no shadow's rows in {old}")
+    ok = bool(files)
+    for path in files:
         name = path.parent.name
+        if not (new / name / path.name).exists():
+            print(f"{name}: UNEQUAL: no rows in {new}")
+            ok = False
+            continue
         a, b = (pd.read_parquet(d / name / "predictions.parquet").sort_index() for d in (old, new))
         common = sorted(set(days_of(a)) & set(days_of(b)))
         same, text = rows_line(*(f[np.isin(days_of(f), common)] for f in (a, b)))
-        ok &= same and len(common) == len(set(days_of(a)))
+        ok &= same and 0 < len(common) == len(set(days_of(a)))
         print(f"{name}: {len(common)} of {len(set(days_of(a)))} earlier sessions, {text}")
     print(f"ALL EQUAL: {ok}")
     return 0 if ok else 1
@@ -187,14 +194,22 @@ def compare(base: Path, live: Path, last: date) -> int:
     versions = (base / "versions.txt").read_text().splitlines()
     folders = [base / str(i) for i in range(len(versions))]
     notes = [json.loads((f / "note.json").read_text()) for f in folders]
-    ok = True
     for name, n in zip(versions, notes, strict=True):
         libraries = ", ".join(f"{k} {v}" for k, v in n["libraries"].items())
         problem = "yes" if n["added_problem"] else "none"  # its text is for the log, not for a public page
         print(f"{name}: code hash {n['code'][:16]}, problem with added actions: {problem}; {libraries}")
     pairs = [(i, j, f"{versions[i]} against {versions[j]}") for i, j in pairwise(range(len(versions)))]
     again = json.loads((base / "again" / "note.json").read_text())
-    for name, model in notes[0]["models"].items():
+    names = list(dict.fromkeys(name for n in notes for name in n["models"]))
+    if not names:
+        print("no version has a model shadow")
+    ok, against_job = bool(names), True
+    for name in names:
+        if name not in notes[0]["models"]:
+            print(f"\n{name}: UNEQUAL: {versions[0]} lacks this shadow")
+            ok = False
+            continue
+        model = notes[0]["models"][name]
         one = load(folders[0], name)
         days = sorted(set(days_of(one)))
         print(f"\n{name}, version {model['version']}")
@@ -207,9 +222,10 @@ def compare(base: Path, live: Path, last: date) -> int:
         same &= again["models"][name] == model
         print(f"  control: a change in the last bit of one prediction is noticed: {caught}")
         print(f"  control: {versions[0]} a second time: {text}")
-        stored, text = against_stored(base / "as-stored", live, name, notes[0]["code"], last)
+        repeated, text = against_stored(base / "as-stored", live, name, notes[0]["code"], last)
         print(f"  control: {versions[0]} against the job's stored rows: {text}")
-        ok &= caught and same and stored is not False
+        ok &= caught and same and repeated is not False
+        against_job &= repeated is not None
         for i, j, title in pairs:
             x, y = notes[i]["models"].get(name), notes[j]["models"].get(name)
             if x is None or y is None:
@@ -228,7 +244,7 @@ def compare(base: Path, live: Path, last: date) -> int:
             actions = [pd.read_parquet(folders[k] / "models" / name / "actions.parquet") for k in (i, j)]
             print(f"    {actions_line(*actions)}")
             ok &= same and x["inputs"] == y["inputs"] and model_same and not other
-    print(f"\nALL EQUAL: {ok}")
+    print(f"\nALL EQUAL: {ok}" + ("" if against_job or not ok else ", without the control against the job"))
     return 0 if ok else 1
 
 
@@ -238,12 +254,10 @@ if __name__ == "__main__":
     parser.add_argument("folder", type=Path)
     parser.add_argument("live", type=Path, nargs="?")
     parser.add_argument("--last", type=date.fromisoformat, help="the fifth session")
-    parser.add_argument(
-        "--own-start",
-        action="store_true",
-        help="write the job's own sessions",
-    )
+    parser.add_argument("--own-start", action="store_true", help="write the job's own sessions")
     a = parser.parse_args()
+    if (a.what == "write") == (a.live is not None) or (a.what != "stored" and a.last is None):
+        parser.error("write OUT --last DATE | compare DIR LIVE --last DATE | stored OLD NEW")
     if a.what == "write":
         write(a.folder, a.last, a.own_start)
     elif a.what == "stored":
