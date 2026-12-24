@@ -34,7 +34,7 @@
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.356 since 2026-12-22),
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
 - **Search per trading style (2026-12-24):** four desk studies, no returns looked at. Nothing for 5 to 7 days or intraday that our tests could show; one idea was left open (owning less in a storm), as a way to lower losses, not as a winner; it was dropped later the same night (`docs/roadmap.md`, "Best idea per trading style"). Iron flies over earnings were closed the same night without a run. Original strategies of our own come first from now on (the owner's wish); the searches of that night found none ready for a test ([own ideas](own_ideas.md)).
-- Written, not run yet: SPAC shares against their trust value before the right to redeem ends (2026-12-23-spac-trust-value, an exploration, runs on 2027-01-09), and one reading of the two model shadows, on 2028-01-10 (`docs/journal.md`, "Waiting"), and one run of the champion's rules as its new demotion reference (2026-12-24-demotion-reference). Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
+- Written, not run yet: SPAC shares against their trust value before the right to redeem ends (2026-12-23-spac-trust-value, an exploration, runs on 2027-01-09 if a reading check passes by 01-07, otherwise on 01-16 or later), and one reading of the two model shadows, on 2028-01-10 (`docs/journal.md`, "Waiting"), and one run of the champion's rules as its new demotion reference (2026-12-24-demotion-reference). Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
 - Open question: what our own orders cost (paper fills can't tell, they are simulated and since 2026-12-23 never change a cost; `wf costs calibrate` only compares them, from 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
   `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
 - News dataset (2026-12-20): `wf news fetch|status`, `data/news/` (point-in-time by `created_at`,
@@ -1313,7 +1313,7 @@ Pre-registered before any gated run; journal `docs/research_journal/2026-12-18-r
 
 ### Results
 - 36 walk-forward runs (ungated + 8 gates, x 2 strategies, x 1x/2x costs), registry trial count 7,597.
-- Reversal: 7 of 8 gates lower the Sharpe (0.42-0.56 vs 0.67). Only **volrank80** (off when SPY's 20-day
+- Reversal: 7 of 8 gates lower the Sharpe (0.42-0.56 vs 0.67) (*corrected 2026-12-24:* at 1x six do; breadth50 has 0.74, but 0.45 vs 0.71 at 2x, and fails). Only **volrank80** (off when SPY's 20-day
   volatility is in the top fifth of its trailing year) passes the pre-registered rules: Sharpe 0.88 / 0.92 at
   1x / 2x vs 0.67 / 0.71, max drawdown -31.6% vs -55.0%, off 21% of sessions. Weak: the gain sits in
   2018-2021 (it trails in 2022-2025), paired bootstrap P(no gain) 0.23, deflated Sharpe 0, Sharpe equal to SPY's.
@@ -1484,9 +1484,9 @@ actions added to the shared cache. 129 months, 4,268 distinct members, 0.02% of 
 No backtest or signal statistic was run on it. Runs select it with `symbols: us_broad:mid`; existing configs,
 hashes and the top-100 universe are unchanged. Details, limits and biases: `docs/broad_universe.md`.
 - **Dead tickers (protected engine, approved 2026-12-21):** the engine never closed a position whose ticker stopped
-  trading. Band runs settle it on the next session (`Backtest(endings=...)`, exit reason `delisted`; since the change of
-  2026-12-23, not deployed, every run does) from `wf universe broad endings`: 1,521 finished lives (first count: 674 deals, 308 calm, 45 renames, 491 unexplained, 3 known
-  failures; now 672 deals, 308 calm, 42 renames, 138 deals and 112 bankruptcies from filings, 8 known losses, 241 unexplained). The 30% loss on unexplained endings is a judgement that errs against the strategy.
+  trading. Band runs settle it on the next session (`Backtest(endings=...)`, exit reason `delisted`; from version
+  791ee63 on every run does) from `wf universe broad endings`: 1,525 finished lives since the rebuild of 2026-12-24 (causes: [broad universe](broad_universe.md), "Biases"). First count: 674 deals, 308 calm, 45 renames, 491 unexplained, 3 known
+  failures; until 2026-12-24: 1,521 lives, 672 deals, 308 calm, 42 renames, 138 deals and 112 bankruptcies from filings, 8 known losses, 241 unexplained. The 30% loss on unexplained endings is a judgement that errs against the strategy.
 - **Endings from the companies' own 8-Ks (2026-12-22):** 250 of the 491 unexplained endings are decided by a filing: 138
   completed deals (last close) and 112 bankruptcies (everything lost), one accession number each in
   `configs/universe/us_broad_filed_endings.csv` (rule in `docs/research_journal/scripts/2026-12-22-filed-endings.py`).
@@ -1589,7 +1589,7 @@ Data only, no study was run. Full report: `docs/earnings_coverage.md`.
 - **Rehearsed on 2026-12-23** for Thu 12-24 and Mon 12-28, with a564773 (running that day) and with 678defc: passed. On copies, with a fake clock, a simulated broker and made-up prices, so it shows the steps, not the result.
   - *Expected:* 25 purchases of about $944 in all are stored on Thu 12-24 at 16:20 ET and sent for the open of Mon 12-28. The exit is decided on Fri 2027-01-08 and sent on Mon 01-11. Not every limit order fills at once: in the rehearsal 22 of 25 purchases filled on 12-28 and the other 3 a session later; 19 of 25 sales filled on 01-11 and the other 6 on 01-12. With made-up prices these counts are only an example.
   - *The computer must be awake* on Thu 12-24 from 12:45 to 13:00 (the market closes at 13:00) and from 16:15 to 17:35 ET.
-  - *If an alert says "no bars" or "decide missed":* `docker compose run --rm cli paper decide` the same day between 16:30 and 20:00 ET ([runbook](runbook.md)). Once the change of 2026-12-23 (below) is deployed, a decision that never ran is only reported from 20:00 ET, as `missed session`, when `paper decide` no longer works. So check before 20:00 on 12-24 that the decision was made.
+  - *If an alert says "no bars" or "decide missed":* `docker compose run --rm cli paper decide` the same day between 16:30 and 20:00 ET ([runbook](runbook.md)). Since version 8c8be8d a decision that never ran is only reported from 20:00 ET, as `missed session`, when `paper decide` no longer works. So check before 20:00 that the evening's decision was made.
 
 ## Dashboard: research overview (2026-12-22): deployed 18:27 ET
 
@@ -1889,32 +1889,35 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
   - *The rule that main tests must beat always holding the same positions stays* (SPEC §7.2).
 - **Shorting stays off.** One idea was looked at and closed without a run: a long-short reversal only in market panics. There are at most 86 separate holds, so even a gain of about 77 to 152 bps a hold after costs would reach t 2.5 only half the time, and about 3 to 40 can be expected. It is no cover against a falling market either (backlog).
 - **Also closed without a run:** small cash mergers, and eight flows with a known date (backlog). For one of the flows, the vesting of stock pay, the volume was checked too: 1.2% above a normal day where companies keep shares for the tax, 6.8% where shares are sold; 20% was needed to reopen it.
-- **SPACs** were the only new idea still open that day. The study is written, audited and corrected (`2026-12-23-spac-trust-value`), on hold until 2027-01-01 (decided on 2026-12-24: it runs on 2027-01-09 as an exploration). No past quote has been fetched.
+- **SPACs** were the only new idea still open that day. The study is written, audited and corrected (`2026-12-23-spac-trust-value`), on hold until 2027-01-01 (decided on 2026-12-24: it runs on 2027-01-09 as an exploration; changed four times that day, see "The SPAC study, amended before its run" below). No past quote has been fetched.
 
 ## Deployments since the night of 2026-12-23
 
 The one place that says what the services run. Sections below and in the runbook point here.
 
+**Before every deployment, until 2028-01-10:** compare the two model shadows ([runbook](runbook.md#before-every-deployment-the-model-shadows)). Results so far, all equal: [entry](research_journal/2026-12-23-model-shadows-reading.md), "Changes of the running code". The comparison for 8c8be8d was only made after its deployment, on 2026-12-24.
+
 | Version | What is new for the services | State |
 |---|---|---|
 | a564773 (PR #48) | paper fills never lower costs, heartbeat of the retrainer | ran on 2026-12-23 from 05:28 to 17:45 ET |
-| 8c8be8d (PRs #49 to #53) | broken cost table, fixed poll second, missed sessions, positions held over a close, resent alerts | **running** since 2026-12-23, 17:45 ET |
-| PRs #54 to #57 | late orders at the newest close, check for splits, a halt that keeps the stops, loss limit all day, fractions and blocked account, `paper correct`, added corporate actions | merged 2026-12-23, **not deployed**. Rehearsed together with the row below on 2026-12-23: passed, with open points (see below) |
-| PR #60 | the morning's orders are tried again until 09:27, a cut-off alert is sent again | merged 2026-12-23, **not deployed** |
-| PRs #63, #64 | refused orders found late no longer hold up the stop checks; a backtest option, off | merged 2026-12-23, **not deployed** |
-| PR #65 | purchases can wait for the morning's sales, a switch, off | merged 2026-12-23, **not deployed** |
-| PR #66 | a daily order without an answer is not sent again after 09:45 | merged 2026-12-23, **not deployed** |
-| PR #67 | tickers that stopped trading are settled on the old list too | merged 2026-12-24, **not deployed** |
-| PRs #68, #69 | a fairer comparison for promotion and demotion (options off), an alert if a demotion can't be recorded | merged 2026-12-24, **not deployed** |
-| PR #70 | splits that Alpaca's paper doesn't book no longer demote the champion | merged 2026-12-24, **not deployed** |
+| 8c8be8d (PRs #49 to #53) | broken cost table, fixed poll second, missed sessions, positions held over a close, resent alerts | ran from 2026-12-23, 17:45 ET, to 2026-12-24, 17:58 ET |
+| 791ee63 (PRs #54 to #77 without #75: it isn't in this version, so a run config can still charge less than the cost rules) | **Orders:** late ones at the newest close, a check for splits, new tries until 09:27, none without an answer after 09:45. **Safety:** a halt that keeps the stops, loss limit all day, blocked account, fractions (off), `paper correct`, resent alerts that were cut off, refused orders found late no longer hold up the stop checks. **Champion:** splits that Alpaca's paper doesn't book no longer demote it, an alert if a demotion can't be recorded. **Data:** added corporate actions, tickers that stopped trading are settled on the old list too. **Switches, all off:** purchases that wait for the morning's sales, a fairer comparison for promotion and demotion, a backtest option that counts purchases like paper | **running** since 2026-12-24, 17:58 ET |
 
+- **The deployment of 791ee63, 2026-12-24:**
+  - *Order:* retrainer, table of tickers that stopped trading, the agent's copy of the data, then runner, collector and dashboard (17:58 ET), the agent last (18:00 ET).
+  - *Table of tickers that stopped trading:* 1,521 lives before, 1,525 after, 51 with an entry of their own (8 before), both as expected.
+  - *The agent's copy:* rebuilt by 17:57 ET, data up to 2026-06-24, after the new table and before the new runner.
+  - *After it:* runner, collector and retrainer healthy, dashboard and agent running, four sleeves ready, open orders (18 and 25) and positions the same as before, no alert except `paper runner started`.
+  - *Model shadows, old version and data against new:* equal, both models, compared from 18:00 to 18:09 ET ([entry](research_journal/2026-12-23-model-shadows-reading.md), "Changes of the running code").
+  - *Problems:* none.
+  - *First session with it:* Mon 2026-12-28. At 09:20 it sends the orders that the old version decided on 2026-12-24, among them 25 purchases of municipal funds. That evening it decides and calculates the model shadows for the first time.
 - **Before the deployment of 8c8be8d** a rehearsal with a simulated broker and made-up later prices passed: the normal course up to 2027-01-12, a computer asleep over Thursday's close, a short sleep and a restart. With a network outage it showed the two faults below. Alpaca itself was not part of it.
 - **After it:** all services healthy, four sleeves ready, positions unchanged, no alert except `paper runner started`.
 - **Break in `orb_probe`'s series:** Thu 2026-12-24, a short day, is the first session with it. From then on the polls come at second 8 of each minute ("A fixed second for the intraday polls").
-- **Two faults found in the rehearsal,** neither a reason to wait. A fix is in PR #60, merged and not deployed ("A second try for the morning's orders"):
+- **Two faults found in the rehearsal,** neither a reason to wait. The fix is PR #60, running from version 791ee63 on ("A second try for the morning's orders"):
   - orders due at 09:20 aren't sent if Alpaca can't be reached then;
   - an alert can be lost if a restart cuts off its second sending.
-- **Rehearsal for the next deployment (2026-12-23, evening): passed, with open points.** PRs #54 to #57 and the second try together, on copies of the order books, with a fake clock, a simulated broker and made-up later prices. It shows the steps, not the results.
+- **Rehearsal for the deployment of 791ee63 (2026-12-23, evening): passed, with open points.** Changes merged after it, PRs #63 to #70, were not part of it. PRs #54 to #57 and the second try together, on copies of the order books, with a fake clock, a simulated broker and made-up later prices. It shows the steps, not the results.
   - *Start and course:* first start on Thu 12-24 at 17:50, run to Wed 2027-01-13 (evening jobs after 12-28 left out), and first start on Mon 12-28 at 09:15 with the file of the added corporate actions missing (one warning, all 35 orders sent at 09:20). The funds were all bought by 12-30 and all sold by 01-12.
   - *Faults:* a halt that keeps the stops, the loss limit during the session, STOP files, splits on the day of the orders and of the exits, `paper correct` for a split and a sale by hand, network outages, a sleeping computer, a restart.
   - *Going back to 8c8be8d* worked without a correction in the book. **Once a `paper correct` has been entered, don't go back:** the old version ignores corrections and halted that sleeve at its start (position mismatch). The new version read a second copy of the same book without a halt. The new version after the old one, on one book, was not rehearsed; the halt would stay until `paper resume`.
@@ -1924,7 +1927,7 @@ The one place that says what the services run. Sections below and in the runbook
   - *Not part of it:* Alpaca itself (every fill and answer came from the simulated broker), a connection that hangs, the containers, the earnings download, and in the long run the end-of-day jobs after 12-28.
 - **First evening session of the research agent on 8c8be8d:** 2026-12-23, 20:00 to about 20:58 ET, 58.7 minutes, $6.70 (notional), 26 trials, three pull requests: #58 (explained losers), #61 (entry at 09:45) and #59 (dropped ideas). The titles of #58 and #61 first stated the hypothesis as if it were the result, because its instructions asked for that; the instructions were changed on 2026-12-23.
 - **First nightly refresh of the retrainer on 8c8be8d:** 2026-12-23, 21:30 ET, done in 839 seconds without errors: news, earnings filings, asset flags, bill rates, and spreads of 30 symbols for each of the last three sessions. The minute heartbeat is skipped while a job runs (one warning in the log); the job beats itself after each step instead.
-- **No new backtests on this computer until the retrainer runs the new version.** An older one would copy the added corporate actions of such a run into the agent's registry, reserved companies among them ("Corporate actions that Alpaca doesn't list").
+- **New backtests are allowed again on this computer since 2026-12-24, 18:00 ET.** Until then there were to be none, because an older retrainer would copy the added corporate actions of such a run into the agent's registry, reserved companies among them ("Corporate actions that Alpaca doesn't list"). Only with code from 791ee63 on; older worktrees still settle dead tickers the old way.
 
 ## Faster checks on GitHub (2026-12-23): merged with PR #51
 
@@ -1960,12 +1963,12 @@ The one place that says what the services run. Sections below and in the runbook
 - **Why:** a rehearsal of 12-24 and 12-28 showed that a runner switched on again on Monday didn't mention Thursday's missed decision.
 - **One alert per missed session** (`check_missed_sessions` in `live/scheduler.py`): judged once by the order databases, from 20:00 New York time or when the computer is back, and noted in `data/live/sessions_checked.json`. It names the sleeves, the evening that makes the decision up, and what an intraday sleeve still holds. It replaces the alerts `paper job decide missed` and `paper job eod missed`, which could only come after 20:00, when nothing can be done any more that evening. The first start after the deployment looks at the last session only.
 - **Positions left open over a close** (`_close_held_over` in `live/runner.py`): before, the sleeve stepped through the old day's bars at the next open and priced its exits by them. In a test with a price 5% lower the next morning, the exit never filled and the position stayed until ten minutes before that day's close, without a stop and without an alert. Now the sleeve sells at the first poll after the open, at today's price and anew every minute, sends one warning and buys nothing until it is flat. A halt or a `STOP` file still keeps the positions.
-- **What is left:** a stock that can't be sold (its trading is halted, say) keeps its sleeve from buying for as long as that lasts. A large gap can trip the daily loss limit at the first poll: the sleeve then halts after one exit that is not priced anew, and `paper flatten <sleeve>` is needed. A sale made on Alpaca's website goes into the order book with `paper correct` (section "Correcting a sleeve's order book", not deployed). All in the runbook.
+- **What is left:** a stock that can't be sold (its trading is halted, say) keeps its sleeve from buying for as long as that lasts. A large gap can trip the daily loss limit at the first poll: the sleeve then halts after one exit that is not priced anew, and `paper flatten <sleeve>` is needed. A sale made on Alpaca's website goes into the order book with `paper correct` (section "Correcting a sleeve's order book"). All in the runbook.
 - **Critical alerts that didn't arrive** (`Alerter.keep_unsent` in `monitoring/alerts.py`): after a sleep the first alert may go out before the network is back, and it was tried only once. The runner now stores such an alert in `logs/unsent_runner.json` (no webhook address) and tries again every minute in its own thread, for up to 24 hours. At most 20 wait at a time (one per alert and channel); beyond that the oldest is dropped. Only what surely didn't arrive is sent again: no connection, or an answer 429 or 503. **An alert can still be lost:** after an unclear failure (no answer, any other error), after 24 hours, as one too many, or if the runner stops during a later try (the next start then notes it in the log as "possibly not delivered"; changed since, see "A second try for the morning's orders" below). It is then only in `logs/alerts.log`; we chose that over sending one twice. An alert can come twice only if `logs/unsent_runner.json` can't be written (then after a restart), or if the same alert is raised again during a later try. Warnings and daily summaries are not sent again. Only the runner does this, not the collector, the retrainer, the agent's launcher or commands by hand.
 - **A fill noticed only after a sleep** counts, in an intraday sleeve, for the session of its order. Before, a purchase whose fill time from the broker was missing or unusable got the date of the wake-up and wouldn't have been sold as left over.
 - **Tested** with new unit tests for the first two changes and all of `tests/live`. The full test suite was green on GitHub before each merge; the rehearsal was repeated with this code before its deployment and passed. No real case is known, but the order history wasn't searched for one: both faults were found in a rehearsal and in tests. For the two later changes (alerts, fills noticed after a sleep) only the test files of the alerts and the command line (58 tests), the sleeves (125) and the schedule (60) were run on the final code.
 
-## Late orders get the newest close (2026-12-23): merged with PR #54, not deployed
+## Late orders get the newest close (2026-12-23): merged with PR #54 (running since: "Deployments")
 
 - **Why:** an order left unsent by a missed morning kept the limit of its own evening. Once the price had moved about 2% in its favour (1% for the municipal funds), the price collar refused it. In the rehearsal two of the champion's orders were lost that way. Unsent orders also had no age limit.
 - **Now** (`live/runner.py`, `live/oms.py`): the next evening's decision gives such an order a limit from that evening's close, by the same rule as for a new one. Its size, id and decision stay. The new price is stored, so it survives a restart.
@@ -1982,7 +1985,7 @@ The one place that says what the services run. Sections below and in the runbook
   - An exit decided on the evening of a split's first day, or later (also the holding-limit exit after a refused late exit), takes its number of shares from the broker. If the broker still shows the old number, the exit is wrong by the split's ratio: too many shares after a reverse split, a rest left after a normal one. Its limit comes from the new close, so the price collar doesn't stop it, and no alert comes. This affects every new exit, not only late ones, and it was so before.
   - An exit that was held back needs a person: the collar cancels it in the morning, and the position stays until the holding limit's exit or `paper flatten`.
 
-## A check for splits before the orders go out (2026-12-23): merged with PR #54, not deployed
+## A check for splits before the orders go out (2026-12-23): merged with PR #54 (running since: "Deployments")
 
 - **Why:** a split changes the number of shares, but an unsent order keeps the old one. The price collar notices only what a close already shows. An exit decided after the split has a good limit and a wrong number as long as the broker shows the old one.
 - **Now** (`_without_splits` in `live/runner.py`, `share_changes` in `live/inputs.py`): at 09:20 each daily sleeve asks Alpaca about all stocks with an unsent order, on time or late, exits included, up to and including today:
@@ -2012,7 +2015,7 @@ The one place that says what the services run. Sections below and in the runbook
   - A purchase whose fill has no usable time from the broker, noticed only after a sleep, dates the position too late; a split in between would be missed.
   - A position with a split stays until a person settles it (`paper correct`, two sections below).
 
-## A halt keeps the stops, and the loss limit runs all day (2026-12-23): merged with PR #55, not deployed
+## A halt keeps the stops, and the loss limit runs all day (2026-12-23): merged with PR #55 (running since: "Deployments")
 
 From the review [`live_readiness.md`](live_readiness.md), gaps 2 and 3. Code: `live/runner.py`, small parts in `live/scheduler.py`, `live/oms.py`, `live/cli.py` and `live/brokers/`.
 
@@ -2051,7 +2054,7 @@ From the review [`live_readiness.md`](live_readiness.md), gaps 2 and 3. Code: `l
   - After the last check of the day, 15:45 to 15:59, a daily sleeve doesn't see a fall.
   - A limit on the loss since the account's high isn't built: its number is the owner's decision.
 
-## Fractional shares and a blocked account (2026-12-23): merged with PR #55, not deployed
+## Fractional shares and a blocked account (2026-12-23): merged with PR #55 (running since: "Deployments")
 
 Four small gaps from the review for real money. `fractional_shares` stays off, and no limit or size changes. Still, a sleeve with whole shares can come to hold a fraction, after a stock dividend for example, so these rules go by the number of shares and not by the setting.
 
@@ -2065,7 +2068,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Tested** with new unit tests, written after the code (the corrections of the last review before it), and a fake Alpaca, together with the section above: its numbers hold for both. The full test suite is green on GitHub (PR #55); the rehearsal was not run, and no call was made to an Alpaca account.
 - **What stays open:** a stock that Alpaca doesn't trade in fractions (`fractionable`) isn't checked before the order; Alpaca would refuse it. A user's own stop (`trade_suspended_by_user`) isn't read. If the price now is false and the last close is false too, or missing with a wrong or very low entry price, a real position can be taken for a leftover: then it isn't sold, and only the one report of the leftover names it. Room in the buying power (gap 11), and dividends and transfers in the books (rest of gap 14).
 
-## Correcting a sleeve's order book (2026-12-23): merged with PR #56, not deployed
+## Correcting a sleeve's order book (2026-12-23): merged with PR #56 (running since: "Deployments")
 
 - **Why:** a split, a new symbol or a sale on Alpaca's website makes our book differ from the account. The sleeve halts, rightly, but nothing could enter the change, so it stood still for good.
 - **Now:** `wf paper correct split|symbol|trade|undo|list` (`live/correct.py`; steps in the runbook, "Correct the order book"). It shows the change and writes only with `--write`.
@@ -2090,13 +2093,13 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
   - After a new symbol a strategy that doesn't know it can't sell the stock; `paper flatten` does.
   - How soon Alpaca lists a split and books its cash is not known: no real call was made.
 
-## Corporate actions that Alpaca doesn't list (2026-12-23): merged with PR #57, not deployed
+## Corporate actions that Alpaca doesn't list (2026-12-23): merged with PR #57 (running since: "Deployments")
 
 - **Why:** a scan of all members' prices found breaks without an action: a split or a spin-off looked like a crash or a jump. A holder lost money in the backtest that nobody lost, and reversal rules bought stocks that hadn't fallen.
 - **The table** (`configs/added_actions.yaml`, checked by `data/added_actions.py`, both protected): a row with a link for each event. It is active only if its source was read and states the event: splits, mergers, cash payments, and spin-offs (only flagged, like Alpaca's). One public row is inactive: ITUB 2021-10-04, whose source gives the ex-date in Brazil only.
 - **Reserved companies stay out of the repo** (SPEC §9.4): their rows are in `data/reserve/added_actions.yaml`, beside the reserve list. Git ignores that folder, the agent's container never mounts it, and the daily backup has it. On this computer both files are joined. The agent, CI and worktrees read the public one alone. `reserve check` looks for reserved companies in the public table and prints only their number.
 - **If a table is missing or broken:** research stops with an error. The paper runner, the collector and the retrainer's data refresh go on with the public rows (with none, if the public table is the broken one) and warn once at their start; nothing is retrained. Exits never depend on these files: tested by closing a position with both tables unusable. No message or traceback names a company. The dashboard doesn't read these tables; it shows the warning among the alerts of the last 24 hours.
-- **Order of the deployment** (also in the runbook): 1. pull the merged version and put the second file in place, 2. `reserve check`, which fails if it is missing or broken, 3. rebuild and restart the retrainer, 4. rebuild the endings table and the agent's snapshot ("Tickers that stopped trading" below), 5. only then the first new run. A retrainer of the older version would copy the added rows of such a run into the agent's registry, with reserved companies among them. If that happens, the new version removes them at its next hourly merge, but until then the agent could read them.
+- **Order of the deployment** (also in the runbook): 1. pull the merged version and put the second file in place, 2. `reserve check`, which fails if it is missing or broken, 3. rebuild and restart the retrainer, 4. rebuild the endings table and the agent's snapshot ("Tickers that stopped trading" below), 5. the other services and the agent, 6. only then the first new run. Done this way on 2026-12-24. A retrainer of the older version would copy the added rows of such a run into the agent's registry, with reserved companies among them. If that happens, the new version removes them at its next hourly merge, but until then the agent could read them.
 - **After a training that stopped because of a broken table:** repair it, restart the retrainer (rebuild it if the public table was the broken one, as `configs/` is part of the image), then `wf retrain` by hand. Else the next one is a month later.
 - **How it joins:** when actions are read, for the top 100 and the bands. It is never written into the cache. If Alpaca lists the same event later (same symbol and kind within three sessions; for a dividend also the cash within 10%), its row wins and a warning is logged. For a split it wins whatever its ratio, else the split would count twice, and the warning gives both ratios. An ordinary dividend beside a merger's cash is another event, so both count. On the real files (2026-12-23, top 100 and bands) no added row is ignored. A row counts from its ex-date on, like any other.
 - **Cash and shares on one day** (GCI): the cash is paid for each old share, then the shares are exchanged. Tested with a holder who loses nothing. A split on the day of a separation is only flagged: the split alone would show a large fall.
@@ -2110,7 +2113,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **What the agent can still find out:** Older public versions of this repo and some files of the research journal still name some of these breaks, so the separation isn't airtight. On the few days when a reserved company is open to the agent because it was large, the agent sees the break without the action.
 - **Tested** with new unit tests. On the final code, joined with the sections above, in five parts: 2,500 passed, 2 skipped (data and backup 638; agent, tooling, monitoring, costs and the top-level tests 551; models, the research runner and its commands 134; engine, strategies, features and events 550; live 627). The full test suite with coverage and the image tests are green on GitHub (PR #57). Not run: integration tests, a real rebuild or backtest.
 
-## A second try for the morning's orders (2026-12-23): merged with PR #60, not deployed
+## A second try for the morning's orders (2026-12-23): merged with PR #60 (running since: "Deployments")
 
 - **Why:** two gaps found in a rehearsal with a simulated broker. The network was down from 09:15 to 09:25, and the 43 orders due at 09:20 were not sent, although five minutes were left before the open. And a critical alert was lost because the restart came while it was being sent again.
 - **Now** (`submit_again` in `live/scheduler.py`, `submit_pending` in `live/runner.py`): a sleeve that can't reach the broker at 09:20 tries again every minute, the last time at 09:26. From 09:27 a later try begins no further order, also in the middle of a basket; the first one, of 09:20, is not cut off. Each try is a job run of its own, so the intraday polls and the heartbeat get their turn in between. A restart between 09:20 and 09:27 goes on with the orders that are still stored; before, it only alerted.
@@ -2123,7 +2126,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **A cut-off alert is sent again** (`monitoring/alerts.py`): for a critical alert a second copy is better than none. It says "perhaps a second copy". After four such stops it is only named in the log, so a crash loop can't repeat it for ever. An alert that failed in an unclear way (no answer) is still not sent again.
 - **Tested** with new unit tests, nearly all seen failing before the code was written (not `test_a_try_that_takes_too_long_leaves_the_next_sleeve_out` and `test_a_restart_with_nothing_to_send_starts_no_later_try`; for the three on cut-off alerts no failing run was kept). Of the tests for the corrections of the code review, 10 of 11 were seen failing first. One old test was turned round, because a cut-off alert is now sent again. All of `tests/live` and `tests/monitoring`, with the config, layout and docs tests: 893 passed on the final code. Rehearsed for Mon 12-28 with a simulated broker and made-up later prices: no network from 09:15 and a restart at 09:22. Back at 09:25: all 35 orders that go out without an outage were sent at 09:25 (10 of the champion's 18 and 25 funds), each once. Back at 09:40: nothing was sent, one alert at 09:27. With only Discord and Alpaca's data down and the broker reachable, the orders went out at 09:20 unchecked for splits, and an alert cut off by the restart arrived at 09:30, marked as a possible second copy. The outage cases were repeated on the final code with the same result. Alpaca itself, a connection that hangs, and the full test suite were not tried.
 
-## A backtest option that counts purchases like paper (2026-12-23): off, merged with PR #64, not deployed
+## A backtest option that counts purchases like paper (2026-12-23): off, merged with PR #64 (running since: "Deployments")
 
 - **Why:** the champion buys differently on paper than in its backtest (`docs/live_readiness.md`, point 16). Which side to change is a decision; making the backtest count like paper loosens no risk limit.
 - **Built:** `portfolio.gross_counts_pending` (engine, off). Purchases of a decision are checked one after the other on top of the waiting and already accepted ones, shares being sold still count, and an order that doesn't fit is refused whole. `paper.replay_gross_counts_pending` (off) uses it in the daily replay that a paper sleeve is compared with, not in the shadows' replays.
@@ -2140,7 +2143,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Mon 2026-12-28:** the champion will probably be only about 20% invested. It holds 8 names and 21.7% cash, so about two new purchases fit; each old name picked again adds about 10 points. Nothing is broken: this follows from how purchases are checked. Names picked again are sold at the open of 12-30 by the five-session limit. The next rebalance is decided on Wed 12-30 and traded on Thu 12-31.
 - **Built the same evening, behind a switch, off (next section):** purchases refused only for lack of room wait until the morning's sales have filled (from 09:31, last at 09:40). Each goes through every risk check, and no limit changes. Counting sales in paper's check before they fill can take the account over 1x and stays the owner's decision.
 
-## Purchases that wait for the morning's sales (2026-12-23): merged with PR #65, off, not deployed
+## Purchases that wait for the morning's sales (2026-12-23): merged with PR #65, off (running since: "Deployments")
 
 - **What:** `buy_after_sells` on a daily paper sleeve. A purchase refused at 09:20 only for lack of room (`gross` or `buying_power`) waits. From one minute after the open until ten minutes after it, it goes through every risk check again each minute, in the decision's order, and is sent once the sales have made room. The 09:45 check cancels the rest with a warning. No limit changes, and no sleeve has the switch on.
 - **Corrected after the code review:** a waiting purchase that got no answer could be sent again after 09:45 without a check (shown with a lost answer at 09:40 and a sleep, and with an outage over 09:45); now it is not sent again after 09:40. An order without an answer that a check had refused blocked all waiting purchases. Splits are asked about once after the open instead of every minute. The switch can't be combined with `risk.net_pending_sells`.
@@ -2148,9 +2151,9 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Off:** in five cases compared with the version before, orders, main events, alerts and request counts were the same.
 - **Not tried:** Alpaca itself, real partial fills and its real figure for buying power. The full test suite is green on GitHub (PR #65).
 - **What stays different from the daily replay:** the replay buys at the open, paper from 09:31; paper misses names more than 3% up. Promotion, demotion and the shadows don't know the switch.
-- **Before it is switched on:** a deployment, one run for the demotion rule with `net_pending_sells` (fixed beforehand, one trial), and a morning watched on paper. Switching it on also changes the daily replay for the sleeve's whole history, the days before the switch included: from then on the comparison of paper and replay shows a gap for those days that comes from the rule, not from costs.
+- **Before it is switched on:** a deployment (done: 791ee63), one run for the demotion rule with `net_pending_sells` (fixed beforehand, one trial), and a morning watched on paper. Switching it on also changes the daily replay for the sleeve's whole history, the days before the switch included: from then on the comparison of paper and replay shows a gap for those days that comes from the rule, not from costs.
 
-## Orders without an answer end at the fill check (2026-12-23): merged with PR #66, not deployed
+## Orders without an answer end at the fill check (2026-12-23): merged with PR #66 (running since: "Deployments")
 
 - **The gap:** a daily sleeve's 09:20 order without an answer was sent again after the open without the split and risk checks. After a sleep or an outage over 09:45 that could happen until the close (tried: 10:00 and 15:59), and nothing cancelled it that day. Not found after the close, it halted the sleeve.
 - **Now:** between the open and 09:45 it is sent again only through these checks, once a minute. From 09:45 on it is looked for first: filled, it is an ordinary order; still open, it is cancelled; unknown, it is given up for good. No halt from it. Exits of `flatten`, stops and intraday sleeves are as before.
@@ -2158,19 +2161,19 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **`flatten` and the loss limit** still sell such a stock the same day (corrected after the code review: the open order in our book had kept them from it). The lost sale goes out again under its own id, then a new exit at today's price replaces it. A new order at once would not be safe: if the first request still arrived after it had filled, it could make a short position. As before, this relies on Alpaca refusing a used id. Tried on a paper account on 2026-12-23 at 23:11 ET: refused while the first order was open and after it was cancelled (HTTP 422, "client_order_id must be unique"). Also refused for two filled orders (2026-12-23, paper), the case that matters most: the sale sent again can fill before the first request arrives. After the close `flatten` leaves the lost sale given up: nothing can be sent then.
 - **For all daily sleeves,** without a switch.
 
-## Tickers that stopped trading (2026-12-23): merged with PR #67, not deployed
+## Tickers that stopped trading (2026-12-23): merged with PR #67 (running since: "Deployments")
 
 - **The gap:** only runs on a band (`us_broad:...`) settled a ticker that stopped trading. Runs on the old top-100 list kept the dead shares, some to the end. Effect on stored runs: note in "Results" of the regime filters above, at most 0.02 of Sharpe, no verdict changes. The newer references (0.43, 0.59, 0.69) were measured on the band and aren't affected.
 - **Now** every run settles them from the same table. A run also notes a holding without a trade for more than 10 sessions (`research.stale_after_sessions`), and `wf backtest` and `wf run` print it as `warning:`. `wf reproduce` replays older runs as they were, and says so if there would be endings.
 - **Losses that nobody had:** some ticker changes and deals were booked with 30%, because Alpaca lists neither. Seven stored band runs carry one: the five of `2026-12-23-explained-losers` and two of `2026-12-22-short-term-momentum`. It cost each 1 to 3% of equity once, at most about 0.01 of Sharpe. No verdict changes, nothing is rerun. With the next rebuild 43 of the 241 rows at 30% change (42 to no loss, TTM to 20%), and four ticker changes are added ([broad universe](broad_universe.md)). 198 rows stay at 30%; some of them are still too harsh.
-- **After the deployment, before any new run:** `wf universe broad endings`, then the agent's snapshot ([runbook](runbook.md), "Deploy the added corporate actions"). With the old table, runs outside a band would book the wrong 30%, and that would stay in the registry. The rebuilt table should have 1,525 rows (1,521 now).
+- **Rebuilt on 2026-12-24, before any new run:** 1,525 rows, as expected (1,521 before), then the agent's snapshot ([runbook](runbook.md), "Deploy the added corporate actions"). With the old table, runs outside a band would have booked the wrong 30%, and that would have stayed in the registry.
 
 ## Smaller findings of the evening of 2026-12-23
 
 - **Closed-end funds after a sudden discount, bought at the next close:** withdrawn before any return was looked at, for lack of power ([backlog](ideas_backlog.md)).
 - **Paper accounts and corporate actions:** Alpaca's staff say that paper accounts don't carry them out ([forum, 2026-07-15](https://forum.alpaca.markets/t/corporate-actions-handeling/19325)); they name splits and dividends as examples. None of our four paper accounts has ever booked a dividend or a split, only fees and the opening deposit. That proves nothing: none had held a stock over an ex-date. What follows from it: "Splits and dividends in paper accounts" below.
 
-## A fairer comparison for promotion and demotion (2026-12-23): merged with PR #68, options off, not deployed
+## A fairer comparison for promotion and demotion (2026-12-23): merged with PR #68, options off (running since: "Deployments")
 
 - **Why:** a challenger's nightly replay buys by the backtest's rule, the champion's account by paper's, which refuses many purchases. In rising markets that favours the challenger. And any new backtest a person made under the champion's name silently became its demotion reference.
 - **`paper.promotion.same_purchase_rule` (off):** strategy shadows' replays buy by the rule of the champion's sleeve. The rule is then part of a challenger's clock: a change starts a new year, and until the look the evening summary shows how often a clock was restarted.
@@ -2182,7 +2185,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Tested** with made-up data and a simulated broker only: no backtest on real data, not on Alpaca.
 - **Before switching on:** one reference run with `net_pending_sells` under its own name, fixed beforehand (one trial), and pinned. Then `buy_after_sells` and `same_purchase_rule` in the same deployment. To go back, roll back image and config together.
 
-## Splits and dividends in paper accounts (2026-12-24): merged with PR #70, not deployed
+## Splits and dividends in paper accounts (2026-12-24): merged with PR #70 (running since: "Deployments")
 
 - **Alpaca's paper accounts book neither** (its documentation for dividends, its staff in the forum for splits; read through a summary). Up to 2026-12-24 none of our accounts had held a stock over an ex-date, so we haven't seen it ourselves.
 - **Dividends** cost the champion about 1% a year against its replay (one stored run, 2018 to 2026, made before later data corrections).
@@ -2212,6 +2215,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 
 - **Merged with PR #73:** [own ideas](own_ideas.md), every idea of our own from the night's searches with the reasons for the rejected ones.
 - **With this change,** documents only: the later searches on that page (holds of months, the calm core on long history, reactions to filings), a new page on [twelve known approaches](known_approaches.md), and the cost map in the [backlog](ideas_backlog.md). Nothing was backtested or registered, no cost, limit or verdict changed, and there is nothing to deploy.
+- **Eleven more ideas dropped on 2026-12-24, before any backtest:** first the preferred share behind its siblings (by judgement: costs passed, probably too few cases) and the wild earnings season (late reporters moved more after wild early ones, 10.7%, but less than the 13% we estimate the options need; no option price was looked at). Then a skeptic dropped nine of the ten trading ideas left, by reading and arithmetic. A new search, from rule changes and new products since 2024, found nothing ready for a test. Details in [own ideas](own_ideas.md). Documents only.
 
 ## Longer holds: what is allowed and what is missing (2026-12-24)
 
@@ -2224,3 +2228,47 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
   4. Dividends, interest and tax lots booked on both sides. Alpaca's paper account books no dividends.
   5. Takeovers, spin-offs, new tickers and delistings. They are rare in five sessions and routine in six months; mergers and spin-offs can't be entered in the order book yet.
 - **No tested rule is waiting for it.** The storm rule would need it too, but it isn't being run. The best idea for months has about 1 to 2%.
+
+## The SPAC study, amended before its run (2026-12-24)
+
+- **What:** four amendments to `2026-12-23-spac-trust-value`, all before any quote was fetched. Its first form is void, because it had promised no changes after the commit. The amended version is an exploration; a lead would be no proof.
+- **Why:** a skeptic found that the median gap could close the study whatever the trades had earned. Comparing 49 trust values with what was paid later also showed values read too high.
+- **Now:** the trades decide a lead, and it must survive one further large loss. Values that may still hold tax money aren't bought. The second and third amendment make a lead easier, the fourth harder; the guess is about 15%.
+- **Before the first quote:** 100 trust values are compared with what was paid later. More than 5 too high, or fewer than 100 compared by Thu 2027-01-07: the run moves from 01-09 to 01-16 or later. The script refuses before 01-09 and without the result. First the SEC is asked once more for 44 missing symbols.
+- **Frozen after the merge.** Only the reader of the trust values may still change, after a failed check; technical failures have rules of their own. Every step with its date: end of the [entry](research_journal/2026-12-23-spac-trust-value.md).
+- **Nothing to deploy.** No service uses the script.
+
+## README: an overview of everything tested (2026-12-24)
+
+- **Why:** the owner couldn't tell from the README that ideas such as trend following across asset classes had already been tested.
+- **README, "Results so far":** the bottom line, what runs now and why, a short table of quick answers ("was X tested?"), a table row for every study by theme (all 86 entries, plus the baselines and first models without one), the well-known approaches and the ideas without a test, and which document answers which question. Verdicts and numbers come from the entries.
+- **[Results in detail](results.md)** keeps the former text word for word, with notes above it where it is unclear or differs from the entries. It isn't updated any more.
+- **`docs_check`** now also fails when a study has no row in the README's tables, when its verdict there differs from the journal's index, when a study has no outcome or several in that index, or when the number of studies per verdict is wrong. The dashboard now reads the journal's table with the functions of `docs_check`. So a new study needs a journal line *and* a README row. The numbers inside the rows aren't checked.
+- **Corrected in the older documents,** each against its entry or config: how many regime gates lower the reversal's Sharpe, the champion's three sessions (not five), what market timing costs a year, the earnings drift after its rerun, and in `2026-12-22-options-strategies` two dated notes (seven strategies, and options stay open as a category).
+- **Agent instructions not changed:** `agent/AGENT.md` tells the research agent only about the journal; it should also name the README row. That file is protected and not in git.
+- **No deployment needed.** One file of the dashboard changed (`dashboard_research.py`), without a change in what it shows; it arrives with the next deployment. No backtest was run; no cost, limit or verdict changed.
+
+## The owner's seven directions, and how much SPY (2026-12-24)
+
+- **New sections** in [known approaches](known_approaches.md#the-owners-seven-directions-2026-12-24), linked from the README: what was tested in each of the seven directions, why no new test is planned, and a table of how far $10,000 could fall with 100%, 80%, 60% and so on of it in SPY, and what it might become in ten years.
+- **How it was made:** by reading, arithmetic and simulations on made-up numbers, then corrected by a skeptic. The figures of our own studies were checked against their entries. No backtest was run, no return was computed from real prices, nothing was registered.
+- **One set of numbers:** the typical worst fall on $10,000 is now $3,300 in SPY alone and $1,900 with 60% SPY, over ten years. The older $3,800 and $2,300 were for 20 years.
+- **For the owner to decide:** the bearable loss in dollars, then the share of SPY ([roadmap](roadmap.md#needs-a-human-decision)). No trading limit changes.
+- **Nothing to deploy.**
+
+## Holding for months: the test and the verdict (2026-12-24)
+
+- **New section** in [known approaches](known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown): how a rule that holds for months would be tested, what it would have to earn, and why we don't search for one among single stocks now (our judgement; the category stays open). Checked by simulations on made-up numbers, then attacked by a skeptic.
+- **New sum before any such study:** the gain that a source outside our data supports must give at least an even chance (our choice).
+- **Contractual end values against Treasury bills,** searched the same day by reading, arithmetic and a count: none reaches an even chance, no study ([own ideas](own_ideas.md#known-end-values-against-treasury-bills)).
+- **Not run:** a measurement of how much random shares swing around SPY was prepared and dropped, because we expect no result that would change the judgement. No real price was read, nothing was registered.
+- **Nothing to deploy.**
+
+## Entry check for new ideas (2026-12-24)
+
+- **New section** at the top of the [ideas backlog](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): how large a gain must be, for 14 kinds of trades, before a main test has an even chance. It counts the rule that the account must also earn money at 2x costs. Half of our best gain covers about 40 to 50% of the need at best.
+- **Named in** the README (for people, and for AI agents before they propose anything) and in SPEC §8.3: passing the paper comparison means "not refuted". No gate, cost or limit changes.
+- **Below the need:** no main test, and no backtest of a known effect or of another variant of a tested idea. An idea of our own without a source may be explored once, with conditions. No category is closed. The rule is our choice; exploration stays unlimited in SPEC §7.2.
+- **Corrected while checking the figures:** the error of the three-session trades in large stocks is 7.9 bps by its entry, not 5.9, so the need is 26 bps, not 20.
+- **The search behind it** rejected three ideas ([own ideas](own_ideas.md#short-trades-starting-from-what-a-test-can-show)). Arithmetic only: no study, no trial, no journal entry. Reviewed by a skeptic.
+- **Nothing to deploy.** `agent/AGENT.md` should tell the research agent to do the check; that file is protected and not in git.
