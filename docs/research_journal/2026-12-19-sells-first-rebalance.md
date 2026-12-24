@@ -24,6 +24,9 @@ paths; approved for this task only) adds an opt-in fix, and this study measures 
    so on a fully invested account a rebalance's buys are vetoed ("gross") while its sells are still working.
    *Corrected 2026-12-23:* not the same. The backtest checks each purchase alone and trims it; paper adds them up and refuses
    whole orders, so it is invested less (about 55% against 74% on average at 3/3).
+   *Added 2026-12-23:* with a full book both rules swing between full and empty from one rebalance to the next; only
+   `net_pending_sells` is free of it. The champion's 0.48 at 3/3 below and its later reference (0.59) carry some of
+   this; what it does to the return isn't measured. The verdict is unchanged.
 
 ## The change (opt-in, default off)
 

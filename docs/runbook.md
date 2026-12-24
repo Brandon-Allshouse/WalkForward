@@ -174,6 +174,10 @@ Closing positions: `docker compose run --rm cli paper flatten <sleeve>`. If it s
 | `retrainer job retrain failed`, with "added_actions" in the text | *Built 2026-12-23, not deployed yet.* The monthly training stopped because of such a file | Repair and restart as in the row above, then `docker compose run --rm cli retrain`. Without it the next training is on the first Saturday of the next month: after a stop in January, in February |
 | `no recent backup`, `backups are set up wrongly`, `retrainer job backup failed` or `missed` | No good backup was made lately | See the next section |
 
+### The champion is mostly in cash
+
+Nothing is broken: this follows from how purchases are checked, and there is no alert for it. Shares being sold count until their sale has filled, so a full book leaves no room for new purchases, and the sleeve stays mostly in cash until its next rebalance. **Expected on Mon 2026-12-28:** probably only about 20% invested, more if old names are picked again. The next rebalance is traded on Thu 12-31. Nothing to do.
+
 ### A position can't be sold
 
 An intraday sleeve holds a stock over a close and can't sell it, for example because its trading is halted (alerts `order vetoed (not_tradable)` and, critical, `not everything could be closed`). The sleeve tries again every minute and buys nothing until it is gone. The other sleeves go on as usual.
