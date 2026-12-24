@@ -45,6 +45,7 @@ import pandas as pd
 from pydantic import Field
 
 from walkforward.config import (
+    LOW_COSTS_HINT,
     CostConfig,
     EventsConfig,
     ExecutionConfig,
@@ -55,6 +56,7 @@ from walkforward.config import (
     StudyBudgetConfig,
     SystemConfig,
     config_hash,
+    stored_low_costs,
 )
 from walkforward.data.added_actions import from_records, to_records
 from walkforward.data.adjustments import apply_factors
@@ -110,6 +112,7 @@ from walkforward.strategies.earnings_drift import earnings_events
 from walkforward.strategies.overnight import decompose_returns
 from walkforward.strategies.registry import build_strategy, strategy_class
 
+LOW_COSTS_NOTE = "Costs below the rules, approved"  # start of the note in reports and summaries
 VOLUME_CHUNK = 100  # symbols read at a time for tiered costs
 FEATURE_HASH_NONE = "none"  # rule-based baselines have no feature set (models from milestone 5)
 
@@ -934,10 +937,14 @@ class Experiment:
         study: str = "",
         bonds: pd.Series | None = None,
         workers: int = 1,
+        check_costs: bool = True,
+        base_costs: CostConfig | None = None,
     ) -> None:
         """`study`: this backtest is that study's registered main test (SPEC §7.2); it needs `bonds`, the
         returns of `bond_returns`. `workers`: processes for `walk_forward` (see `research_workers`); the
-        results don't depend on it."""
+        results don't depend on it. `check_costs`: refuse a run below the cost rules; off only to
+        reproduce one from before them. `base_costs`: the system's, which it is measured by (default: read
+        from the system config)."""
         self.workers = research_workers(workers)
         self.bonds = bonds
         self.study = study
@@ -953,6 +960,9 @@ class Experiment:
         self.created = now or datetime.now(UTC)
         self.cfg = resolved.run
         self.research = resolved.research
+        self.check_costs = check_costs
+        stored = resolved.model_dump(mode="json", include={"run", "costs"})
+        self.low_costs = stored_low_costs(stored, base_costs, by_symbol=True)
         # Benchmarks are logged but aren't candidates: they don't add to the trial count.
         self.is_benchmark = strategy_class(self.cfg.strategy).benchmark
 
@@ -1168,6 +1178,9 @@ class Experiment:
             metrics["added_actions"] = self.inputs.added_actions
         if self.inputs.endings:  # `reproduce`: outside a band, a run without this mark settled no dead ticker
             metrics["endings"] = True
+        if self.low_costs.what:
+            note = f"{LOW_COSTS_NOTE}: {self.low_costs.what} ({self.low_costs.approved})"
+            parts["notes"] = [*parts.get("notes", []), note]
         record = RunRecord(
             run_id=run_id,
             kind=kind,
@@ -1270,6 +1283,8 @@ class Experiment:
             raise ValueError("a main test needs the robustness checks: run it without --fast")
         registered = self.registry.registration(self.study) if self.study else None
         self.against_cash = registered is not None and registered[0].benchmark == CASH
+        if self.check_costs and not self.low_costs.allowed:
+            raise ValueError(f"{self.cfg.name}: {self.low_costs.refusal()} ({LOW_COSTS_HINT})")
         self.registry.check_run(self.cfg.name, self.study, **(self._study_identity() if self.study else {}))
         if self.study and self.bonds is None:
             raise ValueError("a main test needs the bond fund's daily returns")
@@ -1611,4 +1626,5 @@ def _quiet_experiment(resolved: ResolvedRun, inputs: RunInputs, commit: str) -> 
     tmp = Path(tempfile.mkdtemp(prefix="wf-reproduce-"))
     research = resolved.research.model_copy(update={"runs_dir": tmp / "runs", "reports_dir": tmp / "reports"})
     quiet = resolved.model_copy(update={"research": research})
-    return Experiment(quiet, inputs, Registry(tmp / "registry.db"), commit=commit)
+    # a run from before the cost rules must still reproduce
+    return Experiment(quiet, inputs, Registry(tmp / "registry.db"), commit=commit, check_costs=False)

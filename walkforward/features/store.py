@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
 
-from walkforward.config import SystemConfig
+from walkforward.config import SystemConfig, normal_symbols
 from walkforward.data.bars import Timeframe
 from walkforward.data.service import DataContext, universe_path
 from walkforward.features.base import Kind, SymbolFrame, daily_frame
@@ -164,7 +164,7 @@ class DatasetBuilder:
         cfg = fset.config
         self.start = cfg.start
         core = set(system.universe.core)
-        if cfg.symbols == "core":
+        if normal_symbols(cfg.symbols) == "core":
             self.membership = Membership(pd.DataFrame(columns=["effective_date", "symbol"]), core)
         else:
             uni = pd.read_parquet(universe_path(ctx))

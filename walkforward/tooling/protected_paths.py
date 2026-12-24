@@ -101,9 +101,10 @@ PROTECTED: tuple[str, ...] = (
 
 
 def is_protected(path: str) -> bool:
-    """True if `path` (repo-relative, forward slashes) is protected."""
-    path = path.removeprefix("./")
-    for rule in PROTECTED:
+    """True if `path` (repo-relative, forward slashes) is protected, in any capitals: on Windows and macOS
+    those are the same file."""
+    path = path.removeprefix("./").lower()
+    for rule in map(str.lower, PROTECTED):
         if rule.endswith("/"):
             if path.startswith(rule):
                 return True

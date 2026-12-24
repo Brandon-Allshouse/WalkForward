@@ -566,7 +566,7 @@ The dashboard (`make dashboard`, http://127.0.0.1:8501) shows it all in one plac
 | Costs | Marketable fills toward the 200 the comparison with the cost model needs, slippage by time of day and by order size, paper vs simulated equity over time, the latest cost report |
 | Research overview | Every study with its type, outcome and one-line summary, and what works, waits, runs and comes next: read from `docs/journal.md`, `docs/roadmap.md` and the registry |
 | Champion & challengers | The §8.3 gates as the 16:30 job judges them: the champion's status, each challenger's count towards its one look and what it still needs, forward records, promotion history |
-| Leaderboard | The latest research run per config with its study's outcome (blank for runs not linked to a study), failures included, with deflated Sharpe, when it ran and the global trial count; a run's commit, hashes and report |
+| Leaderboard | The latest research run per config with its study's outcome (blank for runs not linked to a study), failures included, with deflated Sharpe, when it ran and the global trial count; a run's commit, hashes and report. From the change of 2026-12-24 on (not deployed) also a column for costs below the rules; a run below them without an approval ranks last |
 | Models | Every saved model version's walk-forward evaluation; each forward model shadow's resolved version and forward record (sessions, trades, IC, return) |
 | Research agent | Every run's cost, turns and outcome; spend against the monthly budget |
 | Journal & reviews | Daily reviews, the trading journal, the research journal's index (`docs/journal.md`), the ideas backlog and research journal entries |
@@ -753,6 +753,9 @@ A run config can replace the flat cost with a table by dollar volume and price
 (`costs: {tiers_file: ...}`, SPEC §3.3), which stocks outside the top 100 need. Two tables exist, both measured
 from historical quotes: `configs/costs/us_stocks.yaml`, and `us_stocks_intraday.yaml`, which adds the time of day.
 
+**A run may not charge less than the cost rules** (*built 2026-12-24; in the containers only after the next deployment*). A run config may raise a cost, never lower it, and a table must fit its bars. Otherwise `wf backtest`, `wf run` and `wf study register` refuse it with `costs below the rules` and the reason, before any data is loaded.
+Exceptions are a person's decision, one for each exact config, in `configs/costs/approved_lower.yaml` ([runbook](docs/runbook.md#a-run-is-refused-costs-below-the-rules)). What the check doesn't see is listed in [SPEC](docs/SPEC.md) §3.3.
+
 `wf evaluate` is deliberately scarce: one look per candidate and four a month, all logged. It does
 not take broad-universe runs yet. Use it for a finished candidate, never to tune one.
 
@@ -868,7 +871,7 @@ Nothing is hard-coded: every number lives in YAML under `configs/` and is valida
 | `configs/system.yaml` | The universe, portfolio limits, costs, data, research thresholds, the holdout, paper trading (sleeves, shadows, model shadows, schedule, risk limits, promotion gates), the retrainer, what a backup holds and how long it is kept |
 | `configs/strategies/*.yaml` | One strategy each: parameters, symbols, timeframe, sweep grid, walk-forward windows (`regime/`: the same strategies behind regime gates; `entry/`: the reversal with intraday entries; other subfolders hold one study each) |
 | `configs/universe/us_broad.yaml` | The broad universe: bands, membership rule, sweep, Alpaca call rate and size limit, how a dead ticker is settled (`us_broad_filed_endings.csv`: deals and bankruptcies shown by the companies' 8-Ks) |
-| `configs/costs/*.yaml` | Measured costs by dollar volume and price (`us_stocks.yaml`), and also by time of day (`us_stocks_intraday.yaml`); used only by run configs that name one |
+| `configs/costs/*.yaml` | Measured costs by dollar volume and price (`us_stocks.yaml`), and also by time of day (`us_stocks_intraday.yaml`); used only by run configs that name one. `approved_lower.yaml`: the run configs that may charge less than the rules, each with its reason (built 2026-12-24, not deployed) |
 | `configs/daily_close_fixes.csv` | Wrong vendor closes, corrected when daily bars are read |
 | `configs/added_actions.yaml` | Splits, mergers, spin-offs and dividends that Alpaca doesn't list, with a source each. Rows of reserved companies: `data/reserve/added_actions.yaml` |
 | `configs/news.yaml` | The news cache: directory, page size, symbols per request, rate limit |

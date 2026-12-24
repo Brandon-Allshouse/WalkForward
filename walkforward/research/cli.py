@@ -19,13 +19,22 @@ import pandas as pd
 import typer
 import yaml
 
-from walkforward.config import SystemConfig, config_hash, load_run_config, load_system_config
+from walkforward.config import (
+    LOW_COSTS_HINT,
+    RunConfig,
+    SystemConfig,
+    config_hash,
+    load_run_config,
+    load_system_config,
+    low_costs,
+)
 from walkforward.data import service
 from walkforward.data.corporate_actions import CacheMissError
 from walkforward.research.evaluator import EvaluatorError, evaluate
 from walkforward.research.phases import format_report, load_run, phase_average
-from walkforward.research.registry import CALENDAR, CASH, MainTest, Registry
+from walkforward.research.registry import CALENDAR, CASH, NOT_ALLOWED, MainTest, Registry
 from walkforward.research.runner import (
+    LOW_COSTS_NOTE,
     Evaluation,
     Experiment,
     bill_returns,
@@ -132,9 +141,16 @@ def summary_text(ev: Evaluation) -> str:
     lines.append("checks: " + ", ".join(verdicts))
     lines.append(ev.main_test.line() if ev.main_test else "main test: none (exploration: never a pass)")
     lines.extend(f"warning: {note}" for note in stale_notes(ev.notes))
+    lines.extend(f"warning: {note}" for note in ev.notes if note.startswith(LOW_COSTS_NOTE))
     if rec.report_path:
         lines.append(f"report: {rec.report_path}")
     return "\n".join(lines)
+
+
+def _refuse_low_costs(run: RunConfig, system: SystemConfig) -> None:
+    """By the system's costs, so an approved cost by symbol is a floor too. Before any data is loaded."""
+    if not (low := low_costs(run, system.costs)).allowed:
+        raise ValueError(f"{run.name}: {low.refusal()} ({LOW_COSTS_HINT})")
 
 
 def _evaluate(
@@ -147,7 +163,9 @@ def _evaluate(
     **kw: bool,
 ) -> None:
     system = _system()
-    resolved = resolve(load_run_config(config), system, _today(), include_holdout)
+    run_config = load_run_config(config)
+    _refuse_low_costs(run_config, system)
+    resolved = resolve(run_config, system, _today(), include_holdout)
     ctx = service.bind_universe(_data(system), resolved.run.symbols)
     registry = Registry(system.research.registry)
     registered = registry.registration(study) if study else None
@@ -159,8 +177,9 @@ def _evaluate(
     finally:
         ctx.close()
     exp = Experiment(
-        resolved, inputs, registry, author=_author(author), study=study, bonds=bonds, workers=workers
-    )
+        resolved, inputs, registry, author=_author(author), study=study, bonds=bonds, workers=workers,
+        base_costs=system.costs,
+    )  # fmt: skip
     ev = exp.walk_forward(**kw) if walk else exp.backtest(**kw)
     registry.export_csv(system.research.registry.parent / "runs.csv")
     typer.echo(summary_text(ev))
@@ -214,6 +233,14 @@ def leaderboard_text(board: pd.DataFrame, limit: int) -> str:
             f"{_f(r['total_return'], '+.0%'):>9}{_f(r['spy_return'], '+.0%'):>9}"
             f"{_f(r['max_drawdown'], '.0%'):>8}{_f(r['trades'], ',.0f'):>8}"
             f"{_f(r['deflated_sharpe'], '.2f'):>7}{checks:>8}  {r['run_id']}"
+            + (f"  costs {r['low_costs']}" if r["low_costs"] else "")
+        )
+    refused = board[board["low_costs"].str.startswith(NOT_ALLOWED)]
+    if len(refused):
+        one = len(refused) == 1
+        lines.append(
+            f"{len(refused)} {'run' if one else 'runs'} paid less than the cost rules allow and "
+            f"{'ranks' if one else 'rank'} last: {', '.join(refused['name'].astype(str).str[:24])}"
         )
     lines.append(
         "Latest run per config, research data only, costs on. Failures stay on the board. DSR, the deflated "
@@ -346,6 +373,7 @@ def study_register(study: StudyArg, author: AuthorOpt = None) -> None:
             if committed(main.config)[0] != main.config.read_text(encoding="utf-8"):
                 raise ValueError(f"{main.config.as_posix()} has changes that aren't committed")
             run = load_run_config(main.config)
+            _refuse_low_costs(run, system)
             if (run.name, run.start, run.end) != (main.name, main.start, main.end):
                 raise ValueError("the config's name, start and end must be the main test's")
             if main.benchmark not in (system.research.benchmark, CASH):

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import json
 import logging
-import re
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
@@ -19,7 +18,7 @@ from pathlib import Path
 import httpx
 import pandas as pd
 
-from walkforward.config import SystemConfig
+from walkforward.config import BAND_SPEC, SystemConfig, normal_symbols
 from walkforward.data.added_actions import load_added_actions, load_what_is_there
 from walkforward.data.adjustments import action_dates
 from walkforward.data.bars import Feed, Timeframe
@@ -152,9 +151,6 @@ def open_data(
 
 
 # ---------------------------------------------------------------- symbols
-BAND_SPEC = re.compile(r"^(?P<band>(?P<name>[a-z][a-z0-9_]*):(?P<key>[a-z][a-z0-9_]*))(?P<core>\+core)?$")
-
-
 ENDINGS_FOLDER = "us_broad"  # whose endings table serves runs outside a band
 
 
@@ -196,7 +192,7 @@ def bind_universe(ctx: DataContext, spec: str) -> DataContext:
     of `universe_path` don't see the spec: `resolve_symbols` refuses a context bound to another one.
     A band's context also reads the actions filed under its members' earlier tickers.
     """
-    m = BAND_SPEC.match(spec.strip().lower())
+    m = BAND_SPEC.match(normal_symbols(spec))
     plain = ctx.actions.base if isinstance(ctx.actions, InheritedActionStore) else ctx.actions
     out = replace(ctx, universe=m["band"] if m else None, actions=plain)
     path = universe_path(out)
@@ -211,7 +207,7 @@ def resolve_symbols(ctx: DataContext, spec: str) -> list[str]:
     """`core`, `universe` (every symbol ever a member), `universe+core`, `members+core` (the latest
     month's members plus the core ETFs: for live sleeves only, it isn't point-in-time), a broad-universe
     band (`us_broad:mid`, `us_broad:mid+core`: needs `bind_universe`), or a list."""
-    key = spec.strip().lower()
+    key = normal_symbols(spec)
     band = BAND_SPEC.match(key)
     if (band["band"] if band else None) != _bound(ctx):
         raise ValueError(

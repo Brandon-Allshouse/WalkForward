@@ -42,6 +42,7 @@ PROTECTED = [
     "configs/live/limits.yaml",
     "configs/system.yaml",
     "configs/costs/us_stocks.yaml",
+    "configs/costs/approved_lower.yaml",
     "data/costs/calibrated.yaml",
     "configs/universe/us_broad_filed_endings.csv",
     "walkforward/config.py",
@@ -83,6 +84,12 @@ def test_protected(path: str) -> None:
 @pytest.mark.parametrize("path", UNPROTECTED)
 def test_unprotected(path: str) -> None:
     assert not is_protected(path)
+
+
+@pytest.mark.parametrize("path", ["Configs/Costs/approved_lower.yaml", "walkforward/CONFIG.py", ".ENV"])
+def test_other_capitals_do_not_get_around_it(path: str) -> None:
+    """On Windows and macOS these are the same files."""
+    assert is_protected(path)
 
 
 def test_protected_changes_keeps_order() -> None:

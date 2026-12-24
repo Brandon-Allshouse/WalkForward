@@ -35,6 +35,7 @@ from walkforward.config import (
     SystemConfig,
     config_hash,
     load_run_config,
+    stored_low_costs,
 )
 from walkforward.data.bars import Timeframe
 from walkforward.labels.forward_returns import BLENDED_LABELS, INTRADAY_HORIZONS
@@ -55,7 +56,7 @@ from walkforward.live.promotion import (
     window,
 )
 from walkforward.models.registry import ModelConfig, resolve_version
-from walkforward.research.registry import Registry, clock_config
+from walkforward.research.registry import NOT_ALLOWED, Registry, clock_config
 
 log = logging.getLogger(__name__)
 
@@ -90,7 +91,10 @@ def _unlike(stored: dict[str, Any], run: RunConfig) -> str | None:
         if theirs.get(key) != ours[key]:
             return f"another {key} than {run.name}'s"
     multiplier = float(costs["multiplier"])
-    return None if math.isclose(multiplier, 1.0) else f"made at {multiplier:g}x costs"
+    if not math.isclose(multiplier, 1.0):
+        return f"made at {multiplier:g}x costs"
+    low = stored_low_costs(stored)
+    return None if low.allowed else low.refusal()
 
 
 @dataclass
@@ -151,6 +155,8 @@ class ChampionDesk:
         research agent's runs don't count: this is what the champion's demotion is judged against."""
         runs = self._backtests()
         mine = runs[runs["name"] == name]
+        if len(mine):  # one that paid less than the cost rules allow is no yardstick
+            mine = mine[~mine["low_costs"].str.startswith(NOT_ALLOWED)]
         if mine.empty:
             return "", pd.Series(dtype=float)
         run_id = str(mine["run_id"].iloc[-1])
