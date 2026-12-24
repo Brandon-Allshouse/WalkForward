@@ -6,7 +6,7 @@
 
 - **What the night found:** no idea is ready for a test, and a flaw turned up in the plan of our SPAC study (repaired the same day, before any price). None of the ideas is likely to beat SPY; most died on costs or on too few cases.
 - **Every style was searched:** holding 5 to 7 days, trading within the day, very aggressive trades within the day, options, holding for three weeks to twelve months, the calm core (through combinations, then on long history), and gains only a small account can take.
-- **The later searches changed nothing** ([below](#later-the-same-night)): holds of months have about 1 to 2% at best, the calm core about 2%. A look at how the market reacts to company filings was stopped by its own rule before any return. A search that started from the data we hold found nothing above 1 to 2%.
+- **The later searches changed nothing** ([below](#later-the-same-night)): holds of months have about 1 to 2% at best, the calm core about 2%. A look at how the market reacts to company filings was stopped by its own rule before any return. Searches that started from the data we hold, and from new rules and products, found nothing above 1 to 2%.
 - **Read every finder's chance as two to three times too high.** Our record says so: of 70 finished ideas none became a proven strategy. (Two passed their own test, but neither is confirmed.) That suggests about 1.4% for the next idea, not 3 to 8%. The factor is a judgement.
 - **A skeptic reviewed the six ideas that looked best and cut all six.** All of them are dropped now. A second round, later the same day, looked at the ten trading ideas that were left: nine are dropped, one waits (a third of the money for the market, until a quiet rule has passed). None deserved a first check, and no idea that got a second reader kept its chance.
 - **The last one of them, a preferred share behind its siblings, is dropped too.** Its trading costs passed two checks, but it probably has too few cases, and the gain would be about $80 a year on $10,000. Dropping it was a judgement: the 800 cases it needs are just inside the estimated range. Its chance fell from 8% to under 1%.
@@ -365,6 +365,21 @@ The question: which stored data have we hardly used, and does somebody have to t
 | Foreign shares while their conversion is suspended | No free home prices |
 | New round-lot sizes | Saves costs at most; history only from late 2025 |
 
+### Starting from new rules and products
+
+The question: have rule changes, new products or changes in the market since 2024 opened something that is too new for old studies? **Nothing good enough: the best has 1 to 2%.** Reading, web search and arithmetic only. No second reader.
+
+| Idea | Rule | Who pays | Cases a year | Round trip | Expected / hoped after costs | Chance | $1,000 / $10,000 a year, if it works | Likely deepest fall | State |
+|---|---|---|---|---|---|---|---|---|---|
+| **Foreign insiders' first visible purchases** (5 sessions) | Buy at the close of the first session after a director or officer of a foreign company reports a purchase of $25,000 or more | Holders who don't read a report that is new; nobody is forced | 100 to 300 (guess) | 12 to 36 bps | 0 to 15 / 40 bps | 1 to 2% | $80 / $800 | 15 to 25% (guess) | A free count, in January at the earliest; probably stops there |
+| **Last discount before a closed-end fund becomes an ETF** (4 to 8 weeks) | After holders have approved, buy at least 1% below the official value, sell the ETF on its second day | Holders who sell before the date | 2 to 5 (guess) | 20 to 35 bps | about 0 / 50 bps | about 1% | $10 / $100 | 5 to 10%, more in a crash | Too few cases; past official values are missing |
+| **The favourite in the new S&P yes/no options** (same or next day) | Buy the side priced 90 to 96 cents if it is cheaper than the same bet from ordinary options | Small bettors who overpay for long shots | up to 250 | $0.04 to $0.30 a side, plus an unknown spread | about 0 / $0.50 a contract | under 1% | $125 / $625 | 40 to 60% at $1,000, 20 to 30% at $10,000 | Stopped: our broker lists them as not supported ([page](https://docs.alpaca.markets/us/docs/index-options), summary) |
+
+- **What is new in the first idea.** Since 2026-03-18 directors and officers of foreign companies listed in the US must report trades within two business days ([overview](https://corpgov.law.harvard.edu/2026/01/18/section-16a-insider-reporting-legislation-ends-foreign-private-issuer-exemption/), extract). Several countries with reports of their own are exempt. Programs read such reports in seconds, though, and we found no study of purchases.
+- **Its check, if it is run:** the rule is committed first. Then company-days from 2026-04-20 to 2026-06-24 are counted, without prices. Under 53 (300 a year) it stops; also if more than half come from one country and one industry, or more than a third were reported late. Only then are spreads measured, with a stop above 25 bps. The finder expects a stop (70 to 80%, a guess). Even a full pass gives no verdict before autumn 2029.
+- **Also looked at and dropped:** faster entry of huge new listings into the Nasdaq-100, the second yearly Russell rebuild, trading at night on the exchanges since December 2026, more option expiries and longer option hours, private credit funds that cap withdrawals, private funds that list, closing leveraged funds, the end of the $25,000 rule for day trading, and shorter takeover offers. Too few cases, one-off events, or wide spreads.
+- **Limits:** most sources were seen as extracts only. Gains, noise and most numbers of cases are guesses. Some articles showed prices after our research cutoff; no idea was picked because of them.
+
 ### What this part taught us
 
 - **Months remove costs, not doubt.** Instead of the spread, the movement of small companies against SPY decides.
@@ -665,6 +680,8 @@ One line each, for the searches before "Later the same night" (that part has its
 11. **Combine only what has passed alone.**
 12. **A usual gap must be estimated in the simulation too,** as the real rule would have to.
 13. **With a hard loss limit, wild trades stay small,** and so does their profit.
+
+14. **New rules make single dates, not series, and new products have professional dealers from the first day.** A new kind of public report is the better place to look: many cases, free, no old studies.
 
 *Already built because of this:* `research/placebo.py`, which estimates how often a useless rule would pass a study's own bars ([SPEC](SPEC.md) 7.2).
 
