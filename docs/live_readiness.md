@@ -1,6 +1,6 @@
 # What is missing before a first live account of about $1,000
 
-*Since 2026-12-24 the owner's plan is $1,000 to $10,000 once a good strategy is found, depending on the confidence in it. The examples below stay at $1,000, the smallest amount.*
+*Since 2026-12-24 the owner's plan is $1,000 to $10,000 once a good strategy is found, depending on the confidence in it, in the steps of SPEC 12.4: each step at most doubles the money, after two months or more with results as expected, no incidents and a new approval. The examples below stay at $1,000, the smallest amount.*
 
 A review of 2026-12-23, by reading the code (commit b7b2e89) and Alpaca's public pages. Nothing was run for it, and no account was asked. Live trading stays off; the rules for switching it on are in [`SPEC.md`](SPEC.md), section 12.
 

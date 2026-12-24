@@ -942,7 +942,7 @@ the best model, and a way for a model challenger to actually hold a sleeve.
 7. Docs, tests, deploy, `.env.example`, secrets.
 
 ### Also recorded
-- Real money is expected to start around $1,000. Paper research stays at $100k (costs in basis points
+- Real money is expected to start around $1,000. (Since 2026-12-24 the owner's plan reaches up to $10,000, depending on the confidence in the strategy, in the steps of SPEC §12.4.) Paper research stays at $100k (costs in basis points
   don't depend on size; at $1,000, share rounding would swamp the edge). A dress rehearsal at live
   size became a go-live gate in SPEC §12.3.
 
@@ -1879,7 +1879,7 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
 ## The day of 2026-12-23
 
 - **PR #49 merged at 05:53 ET** (678defc), by the coordinating agent with the administrator override; all six checks green, no person reviewed it.
-- **PRs #54 to #57 merged on 2026-12-23,** in one step with #57, which contains the others; also with the administrator override, all automatic checks green, no person reviewed them. PR #60 (the second try for the morning's orders) followed at 21:04, and #62 to #65 (the research agent's results, small fixes and the two switches, both off) between 21:15 and 22:29, #66 (orders without an answer) at 23:31, and on 2026-12-24 #67 to #70 between 00:19 and 01:34.
+- **PRs #54 to #57 merged on 2026-12-23,** in one step with #57, which contains the others; also with the administrator override, all automatic checks green, no person reviewed them. PR #60 (the second try for the morning's orders) followed at 21:04, and #62 to #65 (the research agent's results, small fixes and the two switches, both off) between 21:15 and 22:29, #66 (orders without an answer) at 23:31, and on 2026-12-24 #67 to #70 between 00:19 and 01:34, #71 (documents and one study script, nothing to deploy) at 02:00 and #72 (a helper for study scripts, not used by any service) at 03:00.
 - **PRs #50 to #53 merged between 13:05 and 13:43 ET** in the same way: all automatic checks green each time, no person reviewed them.
 - **Permission to commit and merge:** the one for the night ended in the morning. The owner gave it again at about 11:45 ET, ended it at 14:34 ET, and gave it once more at 15:57 ET.
 - **Market open:** no alerts at 09:20 and 09:45 ET, all four sleeves ready.
@@ -2190,3 +2190,9 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Now:** the evening summary names dividends. A split's false amount is stored and alerted every evening until a person confirms it (`paper correct equity`); the gates then leave it out. Until then no challenger is judged, and the champion is demoted only if it fails with the amount and without it.
 - **After the review:** a person's amount is limited to 1.5 times the computed one; a split that Alpaca books later waits for a person again; the amount always has a number, estimated if the official open is missing; a failed evening check holds back demotions and judging for three sessions at most.
 - **Open:** look for MU's $1.80 in the champion's account on 2027-01-15 (ex-date 2026-12-28, paid 2027-01-13), if it is still held after the close on 2026-12-24; otherwise the check moves to the next ex-date. We expect nothing.
+
+## How often would a useless rule pass? (2026-12-24): merged with PR #72
+
+- **`research/placebo.py`,** a helper for study scripts: it takes out the average gain, flips the sign of whole blocks of days and judges every shuffle by the study's own bars. It is never a pass and writes nothing to the registry. Protected.
+- **Limits:** its answer is too low with overlapping holds and short blocks, wrong for lopsided results such as sold options, and blind to choices made before the table (SPEC §7.2).
+- **Tested** with made-up numbers only. No study has used it yet.

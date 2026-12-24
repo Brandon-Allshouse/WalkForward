@@ -54,7 +54,7 @@ Four searches by reading and arithmetic, no return from our data looked at. They
 
 No category is closed by this. Nearly all of these are known effects, and known effects tend to fade.
 
-**Original strategies of our own come first** (the owner's wish, 2026-12-24). They are documented openly like everything else, and tested for honesty and efficient code. Two searches for them are running; no result yet.
+**Original strategies of our own come first** (the owner's wish, 2026-12-24). They are documented openly like everything else, and tested for honesty and efficient code. The first searches are in [`own_ideas.md`](own_ideas.md); no winner so far.
 
 ## Waiting (pre-registered or written, not run)
 
@@ -63,6 +63,8 @@ No category is closed by this. Nearly all of these are known effects, and known 
 | Do SPAC shares reach their trust value before the right to redeem ends? (`2026-12-23-spac-trust-value`) | Exploration, no points (decided 2026-12-24). Runs on Saturday 2027-01-09, spare day 01-16; checklist in the entry. Chance of a lead about 10%, as a main test 2 to 4%; at most about $60 a year on $1,000. The quotes take about two hours at 50 calls a minute. Stopped if the median sale of the shares bought at a discount is more than 0.3% below the trust value |
 | The champion's demotion reference with sales counted first (`2026-12-24-demotion-reference`) | One run after the next deployment, a measurement for the paper account, not a new test of the strategy |
 | Do the two model shadows still rank stocks? (`2026-12-23-model-shadows-reading`) | One reading on 2028-01-10 of the 252 sessions from 2026-12-24, ranking before costs only. No claim about money, no promotion |
+
+**Our own ideas** ([`own_ideas.md`](own_ideas.md); reading and arithmetic, none backtested, not in the count above): none is ready for a test. A skeptic cut the chances of all six ideas it reviewed; five are dropped. One is still alive, preferred shares that fall behind their siblings (about 5% at best). Their trading costs passed a first check, but only as a best case (very large issuers, ordinary days). Next, before any return: spreads at 200 real signals, stop above a mean of 25 bps.
 
 ## Running (paper and forward data, no real money)
 
@@ -107,7 +109,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
 10. **SPACs below their trust value:** still open, not a lead yet, like the storm rule, the one open idea in "Best idea per trading style". A study, written but not run, asks whether the price reaches the trust value before the right to redeem ends (`2026-12-23-spac-trust-value`). It runs on 2027-01-09 as an exploration, so it can't prove a winner; no past quote has been fetched. Reasons and doubts: [`ideas_backlog.md`](ideas_backlog.md), "SPACs below trust value".
 
 Decided on 2026-12-23, nothing open:
-- **Shorting stays off.** Market-neutral versions (pairs, for example) need it. The reversal at volatility peaks was closed on 2026-12-23 without a run: too few cases, and it loses when volatility jumps. Alpaca asks for at least $2,000 of equity and whole shares, so it can't start with $1,000. Shorting on bad news was rejected on 2026-12-22 (see the [backlog](ideas_backlog.md)).
+- **Shorting stays off.** Market-neutral versions (pairs, for example) need it. The reversal at volatility peaks was closed on 2026-12-23 without a run: too few cases, and it loses when volatility jumps. Alpaca asks for at least $2,000 of equity and whole shares, so it can't start with $1,000; from $2,000 it would be possible, but it stays off. Near twins (one fund bought, its twin sold short) aren't worth building it for ([our own ideas](own_ideas.md)). Shorting on bad news was rejected on 2026-12-22 (see the [backlog](ideas_backlog.md)).
 - **Remaining Yahoo files: delete in January 2027.** 108 files in `data/odd_ideas` stay until the `muni_new_year` trade has ended, because both passed studies rest on them; then they are deleted. Nothing new is downloaded from Yahoo ([backlog](ideas_backlog.md), "Yahoo's data").
 
 What our tests can show (audited 2026-12-24):
@@ -115,6 +117,7 @@ What our tests can show (audited 2026-12-24):
 - **Paper trading finds faults and shows the quoted spread we would pay.** Real slippage shows only with real money. It does not prove a strategy: even with a true Sharpe of 1.0 it would take about 11 years. A strategy may go to paper on weaker evidence, if we say so.
 - **Wider books are easier to judge.** With 10 large stocks changed weekly we can see a gain of about 17 bps a trade after costs, with 50 about 9 (random books; real picks are wilder). So new stock ideas are tested on 30 to 50 names, sized by volatility and measured against the market and sectors. This makes a gain easier to see, not more likely.
 - **A retest on data already seen** must state its chance to pass *given the old result*, for a useless rule too, not as if the data were fresh. Rules are closed, categories never.
+  For a study's own bars, `research/placebo.py` estimates how often a useless rule holds them (2026-12-24). It doesn't take the old result into account.
   Example: the reversal at 15:57, withdrawn on 2026-12-24 ([backlog](ideas_backlog.md), "Regime gates").
 
 Why it is hard, and what follows for new ideas:
