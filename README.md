@@ -536,6 +536,7 @@ Once the services are up there's nothing to do by hand. Times are US Eastern:
 | Time | What happens |
 |---|---|
 | 02:00 | The agent's research data is refreshed, dated rows cut at the research cutoff (`data/research/`) |
+| 07:30 and 19:00, every day | The computer's clock is compared with Alpaca's: a warning beyond 3 seconds (built 2026-12-24, not deployed yet; [what to do](docs/runbook.md)) |
 | 09:00 | Intraday sleeves load their warm-up history, so their first poll is fast |
 | 09:20 | The champion sends its orders for the open: day limits 3% through the last close (decided the evening before; if Alpaca can't be reached, again every minute until 09:26) |
 | 09:30–16:00 | Intraday sleeves trade every minute (the model sleeve every 15); positions are reconciled with the broker every 15 minutes |

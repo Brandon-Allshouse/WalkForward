@@ -282,6 +282,7 @@ class SleeveRunner:
             raise ValueError(f"{cfg.name}: a holding_exception is for paper only, not for {broker.name}")
         self.intraday = run.timeframe.is_intraday
         self.ready = False
+        self.clock_drift: float | None = None  # of a passed start check, until the service has looked at it
         self._last_reconcile: datetime | None = None
         self.unclear: list[StoredOrder] = []  # after `flatten`: sent, but the broker doesn't know them
         self.not_closed: list[str] = []  # after `flatten`: what a person must look at
@@ -517,6 +518,7 @@ class SleeveRunner:
                     f"(max {self.paper.max_clock_drift_seconds:g})"
                 )
                 return False
+            self.clock_drift = drift
             report = self.reconcile(now)
         except BrokerError as exc:
             self.alerter.critical(f"{self.cfg.name}: broker unavailable at startup", str(exc))

@@ -2272,3 +2272,14 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Corrected while checking the figures:** the error of the three-session trades in large stocks is 7.9 bps by its entry, not 5.9, so the need is 26 bps, not 20.
 - **The search behind it** rejected three ideas ([own ideas](own_ideas.md#short-trades-starting-from-what-a-test-can-show)). Arithmetic only: no study, no trial, no journal entry. Reviewed by a skeptic.
 - **Nothing to deploy.** `agent/AGENT.md` should tell the research agent to do the check; that file is protected and not in git.
+
+## An early warning for the computer's clock (2026-12-24)
+
+**Built, not deployed.**
+
+- **Why:** the computer's clock runs about 3 seconds a day fast, and Windows corrects it only once a night (about 01:15). More than 5 seconds off, a sleeve halts at its start check until a person resumes it. One missed correction is enough, and nothing warned before.
+- **What it does:** beyond 3 seconds (`paper.warn_clock_drift_seconds`, which must be below the halt limit) a warning says what to do. It comes at most once a New York day, also over restarts (`data/live/clock_warned.json`).
+- **When:** at 07:30 and 19:00 ET every day (`paper.clock_check_times`), and when a sleeve's start check passes with more than 3 seconds. A large difference is read twice, as a slow answer from Alpaca looks like a clock that is behind.
+- **Found while building:** the halt limit is checked only when a sleeve starts, restarts or is resumed. A sleeve that is already running isn't halted by the clock, however far it is off; the warning still comes.
+- **Unchanged:** the halt limit (5 s) and what it does, all orders and all risk limits.
+- **For the deployment:** an older image refuses a `system.yaml` with the two new options, so image and config go back together. [Runbook](runbook.md#the-computers-clock-is-off).

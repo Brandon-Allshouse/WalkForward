@@ -219,7 +219,11 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
                            # are there within 1 s; the clock may be up to 5 s ahead, the rest is reserve
   stale_bar_seconds: 180   # intraday: no trading if the newest bar is older than this
   cancel_confirm_seconds: 5   # intraday: wait for cancels (e.g. a stop) before the next order in that symbol
-  max_clock_drift_seconds: 5.0
+  max_clock_drift_seconds: 5.0   # beyond this a sleeve halts at its start check (start, restart, `paper resume`)
+  warn_clock_drift_seconds: 3.0  # a warning once a day beyond this; must be below the limit above. The host gains
+                           # about 3 s a day and Windows corrects it at about 01:15 (2026-12-24)
+  clock_check_times: ["07:30", "19:00"]   # every day, besides the start checks: after that correction, with time
+                           # to act before 09:20, and in the evening after the end-of-day jobs
   parity_tolerance: 1.0e-9 # every difference beyond this is counted in the summary ...
   parity_alert_bps: 5.0    # ... but alerts only if a price is off by more than this: trades reported late move
                            # an ETF's minute bar by up to 3.5 bps (2026-12-17 to 22), about its default cost

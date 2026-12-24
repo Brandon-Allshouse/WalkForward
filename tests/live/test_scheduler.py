@@ -301,6 +301,7 @@ def test_schedule_and_guarded_jobs(svc) -> None:  # type: ignore[no-untyped-def]
         "digest",
         "intraday",
         "heartbeat",
+        "clock_check",
     }
     decide = sched.get_job("decide").trigger
     assert "hour='16'" in str(decide)
@@ -313,6 +314,7 @@ def test_schedule_and_guarded_jobs(svc) -> None:  # type: ignore[no-untyped-def]
         "eod": 210 * 60,
         "review": 150 * 60,
         "digest": 3600,
+        "clock_check": 90 * 60,  # 07:30 to 09:00
         **dict.fromkeys(("warm_up", "fill_check", "intraday", "heartbeat"), 120),
     }
 
@@ -1005,7 +1007,7 @@ def test_one_sleeves_error_does_not_cost_the_others_their_turn(svc, monkeypatch)
 
     names = ("decide", "submit_pending", "check_fills", "reconcile", "end_of_day", "recover")
     bad = SimpleNamespace(
-        cfg=SimpleNamespace(name="bad", feed=Feed.SIP, start=date(2016, 6, 1)), run=good.run, intraday=False,
+        cfg=SimpleNamespace(name="bad", feed=Feed.SIP, start=date(2016, 6, 1)), run=good.run, intraday=False, clock_drift=None,
         ready=True, halted=lambda: None, _last_reconcile=None, dir=good.dir, oms=good.oms, version="v",
         close=lambda: None, startup=broken, **dict.fromkeys(names, broken),
     )  # fmt: skip
@@ -1304,7 +1306,7 @@ def test_one_sleeves_outage_is_not_the_others(outage, monkeypatch) -> None:  # t
     service, *_, run = outage
     good, turns = service.sleeves[0], []
     bad = SimpleNamespace(
-        cfg=SimpleNamespace(name="bad"), intraday=False, ready=True, halted=lambda: None,
+        cfg=SimpleNamespace(name="bad"), intraday=False, clock_drift=None, ready=True, halted=lambda: None,
         stop_file=lambda: None, recover=lambda: True, unfinished=None, unsent=lambda day: [],
         close=lambda: None,
     )  # fmt: skip
@@ -1330,7 +1332,7 @@ def test_a_try_that_takes_too_long_leaves_the_next_sleeve_out(outage, monkeypatc
     net(True)
     good = service.sleeves[0]
     slow = SimpleNamespace(
-        cfg=SimpleNamespace(name="slow"), intraday=False, ready=True, halted=lambda: None,
+        cfg=SimpleNamespace(name="slow"), intraday=False, clock_drift=None, ready=True, halted=lambda: None,
         stop_file=lambda: None, unfinished="x", unsent=lambda day: [], close=lambda: None,
         recover=lambda: at(service.now, broker, utc(MORNING, 9, 27, 40)), submit_pending=lambda **_: 0,
     )  # fmt: skip
@@ -2121,3 +2123,133 @@ def test_unknown_ex_dates_hold_a_demotion_only_for_a_while(svc, monkeypatch, tmp
     service._ex_dates(sleeve, days[1])
     assert asked == [False]
     assert "DEMOTED bh -> cash" in service._promotion(days[1])
+
+
+CLOCK_TITLE = "the computer's clock is off"
+
+
+def clock_warnings(service: PaperService) -> list[dict[str, str]]:
+    path = service.paper.logs_dir / "alerts.log"
+    rows = [json.loads(r) for r in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+    return [r for r in rows if r["title"] == CLOCK_TITLE]
+
+
+@pytest.mark.parametrize(
+    ("ahead", "text"),
+    [(3.0, None), (-3.0, None), (3.4, "3.4 s ahead of"), (-3.4, "3.4 s behind"), (7.0, "7.0 s ahead of")],
+)
+def test_a_drifting_clock_warns_and_never_halts(svc, ahead: float, text: str | None) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    broker.now = clock.now - timedelta(seconds=ahead)
+    service.clock_check()
+    [sleeve] = service.sleeves
+    assert sleeve.ready
+    assert sleeve.halted() is None  # also beyond the halt limit: only a start check halts
+    found = clock_warnings(service)
+    if text is None:
+        assert found == []
+        return
+    [row] = found
+    assert row["level"] == "warn"
+    assert text in row["body"]
+    assert "Beyond 5 s" in row["body"]
+    assert "before 09:20" in row["body"]
+    assert "Settings > Time & language > Date & time > Sync now" in row["body"]
+
+
+def test_the_clock_warning_comes_once_a_day_also_after_a_restart(svc) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    for hour in (7, 19):
+        clock.now = utc(date(2016, 6, 28), hour, 30)
+        broker.now = clock.now - timedelta(seconds=4)
+        service.clock_check()
+        service._clock_warned = None  # a restart: only the file is left
+    assert len(clock_warnings(service)) == 1
+    clock.now = utc(date(2016, 6, 29), 7, 30)
+    broker.now = clock.now - timedelta(seconds=4)
+    service.clock_check()
+    assert len(clock_warnings(service)) == 2
+
+
+def test_the_clock_warning_survives_a_full_disk(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    broker.now = clock.now - timedelta(seconds=4)
+
+    def full(*_: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(service, "_save_session", full)
+    service.clock_check()
+    service.clock_check()
+    assert len(clock_warnings(service)) == 1
+
+
+def test_a_start_check_close_to_the_limit_warns(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    [sleeve] = service.sleeves
+    broker.now = clock.now - timedelta(seconds=30)
+    service.startup()
+    assert "host clock is +30.0 s off" in (sleeve.halted() or "")
+    assert clock_warnings(service) == []  # the halt says it
+    sleeve.resume()
+    broker.now = clock.now - timedelta(seconds=4)
+    order: list[str] = []
+    check = service.clock_check
+
+    def noted() -> None:
+        order.append("clock")
+        check()
+
+    monkeypatch.setattr(service, "clock_check", noted)
+    service._each("x", service.sleeves, lambda s: order.append("job"))
+    assert order == ["job", "clock"]  # never before the orders
+    assert sleeve.ready
+    assert len(clock_warnings(service)) == 1
+    service._each("x", service.sleeves, lambda s: order.append("job"))
+    assert order == ["job", "clock", "job"]  # nothing new was measured
+
+
+def test_a_failing_clock_check_does_not_stop_a_job(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    broker.now = clock.now - timedelta(seconds=4)
+
+    def broken() -> None:
+        raise ValueError("bad")
+
+    monkeypatch.setattr(service, "clock_check", broken)
+    service.startup()
+    assert service.sleeves[0].ready
+    assert "bad" not in alerts(service)
+
+
+def test_the_clock_check_without_an_answer_or_with_a_slow_one(svc, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+
+    def down() -> None:
+        raise BrokerUnavailableError("silent")
+
+    with monkeypatch.context() as m:
+        m.setattr(broker, "clock", down)
+        service.clock_check()
+    assert clock_warnings(service) == []
+    answers = iter([10.0, 0.2])  # the first came after retries: the host seems 10 s behind
+    monkeypatch.setattr(
+        broker, "clock", lambda: SimpleNamespace(timestamp=clock.now + timedelta(seconds=next(answers)))
+    )
+    service.clock_check()
+    assert clock_warnings(service) == []
+    assert next(answers, None) is None  # both were read
+
+
+def test_the_clock_is_checked_every_morning_and_evening(svc) -> None:  # type: ignore[no-untyped-def]
+    service, clock, _ = svc
+    trigger = build_scheduler(service).get_job("clock_check").trigger
+    saturday = utc(date(2016, 7, 2), 0, 0)
+    first = trigger.get_next_fire_time(None, saturday)
+    second = trigger.get_next_fire_time(first, first + timedelta(seconds=1))
+    assert [t.astimezone(UTC) for t in (first, second)] == [
+        utc(date(2016, 7, 2), 7, 30),
+        utc(date(2016, 7, 2), 19, 0),
+    ]
+    assert not service.missed_matters("clock_check", clock.now)  # a computer that sleeps at 07:30

@@ -753,6 +753,9 @@ class PaperConfig(StrictModel):
     # symbol (shares held by an open stop make an exit sell fail); unconfirmed -> retried next bar
     cancel_confirm_seconds: float = Field(default=5.0, ge=0)
     max_clock_drift_seconds: float = Field(default=5.0, gt=0)
+    # only a warning, once a day, so that a person can set the clock before a sleeve halts at the limit above
+    warn_clock_drift_seconds: float = Field(default=3.0, gt=0)
+    clock_check_times: list[time] = Field(default_factory=lambda: [time(7, 30), time(19, 0)], min_length=1)
     # reconciliation: regulatory fees on sales (SEC ~0.28 bps + FINRA TAF) the ledger does not model;
     # the broker's cash may be this much of all sales below ours without a warning
     sell_fee_bps: float = Field(default=0.5, ge=0)
@@ -777,6 +780,15 @@ class PaperConfig(StrictModel):
     model_shadows: list[ModelShadowConfig] = Field(default_factory=list)
     max_challengers: int = Field(default=3, ge=0)  # shadows + model shadows (§8.1)
     promotion: PromotionConfig = PromotionConfig()
+
+    @model_validator(mode="after")
+    def _clock_warning_comes_first(self) -> PaperConfig:
+        if self.warn_clock_drift_seconds >= self.max_clock_drift_seconds:
+            raise ValueError(
+                f"warn_clock_drift_seconds ({self.warn_clock_drift_seconds:g}) must be below "
+                f"max_clock_drift_seconds ({self.max_clock_drift_seconds:g})"
+            )
+        return self
 
     @model_validator(mode="after")
     def _unique(self) -> PaperConfig:
