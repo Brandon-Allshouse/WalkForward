@@ -64,7 +64,7 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 **Waiting or running** (rules written, no result yet). Three: one run for the champion's demotion rule, a study of SPACs, due 2027-01-09, and a fixed reading of later days in January 2028.
 - 2026-12-24 [the champion's demotion reference when sales are counted first](research_journal/2026-12-24-demotion-reference.md): one run of the champion's rules that buys the way its paper sleeve will. It sets the floor below which
-  the champion is demoted, whatever comes out; not a new test of the strategy. Waits for the deployment and the rebuilt table of tickers that stopped trading.
+  the champion is demoted, whatever comes out; not a new test of the strategy. Nothing is in its way any more: version 791ee63 is deployed and the table of tickers that stopped trading is rebuilt.
 - 2026-12-23 [do SPAC shares reach their trust value before the right to redeem ends?](research_journal/2026-12-23-spac-trust-value.md): votes and payouts of SPACs from 2016 to June 2026, read from SEC
   filings. The trades of up to five sessions decide; the median gap at the sale (line at 0.3%) only says whether the gap stays open. Events are collected; its first form is void, its rules were changed by amendments of 2026-12-24, before any price. Exploration due 2027-01-09, after a reading check of 100 trust values; chance of a lead about 15%, and a lead would be no proof.
 - 2026-12-23 [do the two model shadows still rank stocks?](research_journal/2026-12-23-model-shadows-reading.md): one reading of the 15- and 30-minute shadows' ranking before costs, over the 252 sessions from
