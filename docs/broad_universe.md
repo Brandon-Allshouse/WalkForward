@@ -103,8 +103,8 @@ things: ours include old tickers of renamed companies, the SEC's include notes, 
    | the same: SPRT, LK, TTM and two reserved | 5 | 20% to 77% |
    | the same, nothing lost: a new ticker, or a payment worth the last close (one is reserved) | 42 | 0 |
 
-   These 1,525 lives are the state **after the next `wf universe broad endings`** (computed on a copy, 2026-12-23).
-   The stored table still has 1,521, with 241 unexplained and 42 renames, and none of the cases without a loss.
+   This is the stored table since its rebuild on 2026-12-24: 1,525 lives (as expected), 51 of them with an entry of their own
+   (the last three rows; 51 expected). Before, it had 1,521, with 241 unexplained and 42 renames, and none of the cases without a loss.
 
    Alpaca lists almost no mergers before 2020, so 491 lives were "unexplained" at first and most of the 145 that ended
    while a member were plainly stock-for-stock deals (Aetna, Rockwell Collins). Since 2026-12-22 the company's 8-Ks
@@ -166,8 +166,8 @@ things: ours include old tickers of renamed companies, the SEC's include notes, 
    Still 30%, on purpose: YNDX (filed under NBIS; halted 2022-02-28 at 18.94, first close 20.00 on 2024-10-21) and
    SMCI (left Nasdaq on 2018-08-22, back in 2020). Neither was in the top-100 list then. By the rule above YNDX would lose nothing; it keeps 30% because holders could not sell for more than two years. SMCI went over the counter; what a holder could get there was not looked up. A fixed list that holds SMCI
    over August 2018, or YNDX/NBIS over February 2022, now books that 30%; before, it kept the shares through the gap.
-   **Rebuild the table before any new run** (`wf universe broad endings`): with one from before 2026-12-23, runs outside
-   a band would book 30% on these companies, and that would stay in the registry. An entry in `known_losses` counts
+   **The table was rebuilt on 2026-12-24, before any new run** (`docker compose run --rm cli universe broad endings`). With the one before, runs outside
+   a band would have booked 30% on the companies without a loss, and that would have stayed in the registry. After any change to `known_losses`, rebuild it first. An entry in `known_losses` counts
    only if its `last_session` is exactly the life's last session; the rebuild warns about entries that match none.
    **Two files** (built 2026-12-23): `known_losses` in `configs/universe/us_broad.yaml` is public. A company that is
    reserved on its last session (SPEC §9.4) goes into `data/reserve/known_losses.yaml`, never into git
