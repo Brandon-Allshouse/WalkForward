@@ -9,7 +9,7 @@
 - **The later searches changed nothing** ([below](#later-the-same-night)): holds of months have about 1 to 2% at best, the calm core about 2%. A look at how the market reacts to company filings was stopped by its own rule before any return. Searches that started from the data we hold, and from new rules and products, found nothing above 1 to 2%.
 - **Read every finder's chance as two to three times too high.** Our record says so: of 70 finished ideas none became a proven strategy. (Two passed their own test, but neither is confirmed.) That suggests about 1.4% for the next idea, not 3 to 8%. The factor is a judgement.
 - **A skeptic reviewed the six ideas that looked best and cut all six.** All of them are dropped now. A second round, later the same day, looked at the ten trading ideas that were left: nine are dropped, one waits (a third of the money for the market, until a quiet rule has passed). None deserved a first check, and no idea that got a second reader kept its chance.
-- **The last one of them, a preferred share behind its siblings, is dropped too.** Its trading costs passed two checks, but it probably has too few cases, and the gain would be about $80 a year on $10,000. Dropping it was a judgement: the 800 cases it needs are just inside the estimated range. Its chance fell from 8% to under 1%.
+- **The last of the first six, a preferred share behind its siblings, is dropped too.** Its trading costs passed two checks, but it probably has too few cases, and the gain would be about $80 a year on $10,000. Dropping it was a judgement: the 800 cases it needs are just inside the estimated range. Its chance fell from 8% to under 1%.
 - **The money would be small.** Even where an idea works as hoped, most bring a few dollars to a few hundred a year on $10,000. Their worth would be a first proven rule, not an income.
 - No category is closed. What is rejected here is one idea in one form.
 
@@ -29,7 +29,7 @@
 
 **No trading idea is left in this table that could be tested now.** What remains are uses for idle cash, a frame that waits for a quiet rule, and offers that only a small account can take. The ideas that looked best at first are in the [second table](#decided-dropped-after-a-second-look).
 
-**The dollar columns are not forecasts.** They show a year *if the idea works as hoped*. For several ideas the finder's own expectation is about zero, for example the home market and the lonely fall. SPY has brought roughly 10% a year over the long run: about **$100 on $1,000 and $1,000 on $10,000**, with falls of 25 to 50% on the way. Unless marked, the ideas' dollars come on top of the interest on idle cash. "Not reviewed" means that only the finder has judged the idea.
+**The dollar columns are not forecasts.** They show a year *if the idea works as hoped*. For several ideas, here and in the second table, the finder's own expectation is about zero, for example the home market and the lonely fall. SPY has brought roughly 10% a year over the long run: about **$100 on $1,000 and $1,000 on $10,000**, with falls of 25 to 50% on the way. Unless marked, the ideas' dollars come on top of the interest on idle cash. "Not reviewed" means that only the finder has judged the idea.
 
 | Idea | The rule in one line | Who pays | Chance: finder / skeptic | A year on $1,000, if it works | A year on $10,000, if it works | Likely deepest fall | State and next check |
 |---|---|---|---|---|---|---|---|
@@ -54,13 +54,13 @@ The shelf's dollars are our arithmetic from its 1 to 2% a year.
 | **Last-day claim ticket** (event, aggressive) | Buy a takeover target on its last day, when an extra later payment is nearly free | 6% / **1% or less** | $100 *including* interest; skeptic: hardly anything | $1,000 *including* interest; skeptic $0 to 150 | 23% (finder); usually 2 to 4%, but 11 to 13% in a day (skeptic) | A slip in the simulation, and too few deals |
 | **Wild earnings season** (options, aggressive) | Buy call and put on companies still to report when early reporters moved far more than usual | 2 to 3%, after the check **about 1%** (our judgement) / not reviewed | Not possible | About $0; perhaps $1,000 *including* interest | 40 to 50% | The link is probably too small to pay: 10.7% more movement, about 13% needed by our estimate |
 | **Closing funds, last day** (event) | Rest an order 0.4% below the last official value of a fund that is already all cash | 5%, after a count **1%** in one year, 3% in three / not reviewed | $2 to 19 | $23 to 188 | Not estimated; one fund that keeps 4% costs 13 good trades | Too few usable days, no past values |
-| **Bids below exercise value** (options) | Buy a put for less than it is worth when used at once, and use it | 3% / **1%** | $0 to 50 | $0 to 600 | About 1% | Bids must follow the share all the time, so we could follow only about 16 contracts. More than 390 option orders a day also make a customer a "professional" with higher fees ([fee schedule](https://files.alpaca.markets/disclosures/library/BrokFeeSched.pdf)). May come back with a real options account |
+| **Bids below exercise value** (options) | Buy a put for less than it is worth when used at once, and use it | 3% / **1%** | $0 to 50 | $0 to 600 | About 1% | Bids must follow the share all the time. By our estimate that works for only about 16 contracts (one renewal every five seconds, if the broker's limit of 200 requests a minute holds for orders). An average of more than 390 option orders a day also makes a customer a "professional", who pays a small fee and probably loses priority at the same price ([fee schedule](https://files.alpaca.markets/disclosures/library/BrokFeeSched.pdf), read in part). May come back with a real options account |
 | **The lonely fall** (within an hour, very aggressive) | Buy a liquid stock that drops 4% within an hour for no visible reason, once its quote is calm; sell after an hour | 3% / **1%** | $12 | $117 | 5%, in bad luck 11% (simulated) | The rebound starts within a minute; we would buy after three or more |
 | **The home market is closed** (2 to 7 days) | Buy a foreign share that falls in New York while its home exchange is on holiday | 3%, 1.5% for the part still tradable / **under 1%** | $43 | $425 | 10 to 15% | Expected -5 to +15 bps a trade, 40 needed |
 | **The cheaper door** (days) | Buy a closed-end fund on its last day before it is merged into a dearer one | 3% / **under 1%** | $5 | $50 | Not estimated, called small | 11 dates found since 2020 (an undercount), 50 needed since 2016 |
 | **SPY through a look-alike** (months) | Hold a closed-end fund that owns much the same as SPY while it is unusually cheap, else SPY | 2% / **1%** | $8 | $80 | SPY's own plus 5 to 10 points | Even if real, it passes its test in only 2% of simulations |
 | **Air pocket in a closed-end fund** (intraday) | Buy a fund that falls 1% behind similar funds within 30 minutes | 3% / **under 0.5%** | Expected: a loss. At best $30 | Expected: a loss. At best $300 | Not estimated; worst day about 8% | About 22 bps of rebound against 30 of cost |
-| **After a stock offering** (3 to 5 sessions) | Buy when the share closes below the price of a new issue, sell when index funds have bought | 3% / **1%** | Not worked out | Not worked out | Not worked out | About 500 cases expected, 800 needed; the gain needed is above what is left before costs |
+| **After a stock offering** (3 to 5 sessions) | Buy when the share closes below the price of a new issue, sell when index funds have bought | 3% / **1%** | Not worked out | Not worked out | Not worked out | About 500 cases expected, 800 needed; about 135 bps a trade needed, at most 105 left before costs |
 | **Cash shells** (months, aggressive) | Buy failed biotech companies below their cash once they announce a sale or wind-down | 2 to 3% / **1%** | $50 to 120 *including* interest | Up to $1,200 *including* interest | 35 to 50% | About 11% a trade needed, 0 to 5% expected; really one industry in one or two waves |
 | **The loud twin** (1 day, needs shorting) | Of two nearly equal funds, trade against the one that is suddenly busy | 3% / **under 0.5%** | Not possible under $2,000 | Expected: -$100. If it works +$100 | Usually under 1%; a day of the market if one side is closed by force | Needs shorting, which stays off, and is expected to lose |
 
@@ -95,6 +95,7 @@ Many banks, insurers and property companies have several nearly equal *preferred
 
 A put with a $30 strike on a $20 share is worth at least $10, because it can be used at once. In one study 48.6% of the quotes offered less ([study](https://scholarworks.indianapolis.iu.edu/items/af077e8f-f693-4760-a333-459c04343a2a), extract). We would bid slightly more than others, but still under $10, buy the shares at once and use the put.
 Too few sellers are the main problem, not faster traders (simulated). Past data can count such trades but can't show whether *we* would have been filled. Only real orders can.
+**Dropped,** because our bids would have to follow the share every few seconds, and we could do that for only a handful of contracts. It may come back with a real options account.
 
 ### 3. The home market is closed (dropped; 3%, skeptic under 1%)
 
@@ -167,7 +168,7 @@ A large company sometimes offers its shareholders about $107.50 in shares of a s
 
 - **A basket of weak ideas is the wrong tool for us.** If each of 20 candidates is real with a 4% chance, one test of the basket passes in 0.01% of cases. Testing them one by one finds a real one in 34%, if the real ones are strong (simulated). Baskets win only when most members are real.
 - **Without borrowing, a quiet strategy can't beat SPY's return** unless it earns SPY's own premium on the money taken out of SPY.
-- **Worth keeping is a frame:** a third of the money in a fund that moves three times as much as SPY, two thirds for quiet trades. The quiet part must earn more than 1.0% a year above bills. Nothing we have surely does.
+- **Worth keeping is a frame:** a third of the money in a fund that moves three times as much as SPY, two thirds for quiet trades. The quiet part must earn more than 1.0% a year above bills to break even; we ask for 2%. Nothing we have surely does.
 - **Rule: prove singly, combine afterwards.**
 
 ### Can we trade so cheaply that an old rule works after all?
@@ -200,7 +201,7 @@ A large company sometimes offers its shareholders about $107.50 in shares of a s
 33 kinds of securities whose fair price can be calculated from something else were compared. **None deserves a test; the best has about 2%.**
 
 - **Where dealers can create and redeem fund shares every day,** the gap is smaller than the spread. **Where they can't,** gaps are large but close over months. Holding for a week collects 2 to 3% of the gap and pays a full spread.
-- **The best idea: SPY through a look-alike.** Some closed-end funds own large US stocks. Hold one instead of SPY while it is unusually cheap. SPY is then yardstick and benchmark at once, so the test is quiet without short selling.
+- **The best idea here, dropped since: SPY through a look-alike.** Some closed-end funds own large US stocks. Hold one instead of SPY while it is unusually cheap. SPY is then yardstick and benchmark at once, so the test is quiet without short selling.
   - *For it:* from 1985 to 2001 such funds at discounts of 10 to 15% gained 0.72% a month on their own value, before costs ([study](https://www.vassar.edu/sites/default/files/2021-07/economics-VCEWP69.pdf), read in part).
   - *Against it:* the finder's first simulation passed in 27% of cases, because it knew each fund's normal discount. With an estimated one, fees and a wandering normal, 2% are left. Nothing was found from after 2015 for such funds alone.
 - **Dead by counting:** small listed bonds held through their last year. Only 28 cases in eleven years; at least 100 are needed.
@@ -213,7 +214,7 @@ A large company sometimes offers its shareholders about $107.50 in shares of a s
 - **Main finding: the loss limit decides the profit, not the strategy.** One stock can lose 25 to 100% through a halt. If the worst day may cost at most 2%, only 2 to 8% of the account can be in such trades at once. So even a rule that just passes its test earns about $117 a year on $10,000 (the best idea; it rests on assumptions).
 - **Raising the stake doesn't help:** three times the size brings about $350 a year and a worst day of 6%.
 - **The wildest moves are the worst place for us.** From a 4% fall in a liquid stock to a doubling in a tiny one, noise grows about sevenfold and costs tenfold.
-- **The best idea: the lonely fall** (3%). A liquid stock drops 4% or more within an hour while market and sector stay calm and no report was filed. Wait until its quote is calm, buy, sell after an hour.
+- **The best idea here, dropped since: the lonely fall** (3%, skeptic 1%). A liquid stock drops 4% or more within an hour while market and sector stay calm and no report was filed. Wait until its quote is calm, buy, sell after an hour.
   - *For it:* in 2000 to 2002 Nasdaq stocks bought two minutes late still gained 1.27% within the hour after the spread, NYSE stocks 0.26% and not significant ([study](https://arxiv.org/pdf/cond-mat/0406696), read in part).
   - *Against it:* from 2014 to 2019, 31% of extreme one-minute falls in large Nasdaq stocks came back within the next minute ([study](https://econpapers.repec.org/RePEc:eee:quaeco:v:81:y:2021:i:c:p:123-133), extract), before we would buy. And "no report filed" doesn't mean "no news".
   - Expected after costs: about 0 bps. Needed: 15.
@@ -222,7 +223,7 @@ A large company sometimes offers its shareholders about $107.50 in shares of a s
 
 ## Later the same night
 
-Five more notes followed: rules held for months, rules for the calm core on long history, a plan to look through our own data, a check of our costs, and a search that started from the data we hold. **None of them led to an idea worth a test.** The best chance is about 2%. The twelve well-known approaches from the owner's list have a page of their own: [known approaches](known_approaches.md).
+Six more notes followed: rules held for months, rules for the calm core on long history, a plan to look through our own data, a check of our costs, and two searches that started from the data we hold and from new rules and products. **None of them led to an idea worth a test.** The best chance is about 2%. The twelve well-known approaches from the owner's list have a page of their own: [known approaches](known_approaches.md).
 
 ### Holding for three weeks to twelve months
 
@@ -367,18 +368,24 @@ The question: which stored data have we hardly used, and does somebody have to t
 
 ### Starting from new rules and products
 
-The question: have rule changes, new products or changes in the market since 2024 opened something that is too new for old studies? **Nothing good enough: the best has 1 to 2%.** Reading, web search and arithmetic only. No second reader.
+The question: have rule changes, new products or changes in the market since 2024 opened something that is too new for old studies? **Nothing good enough: the best has 1 to 2% by its finder.** Reading, web search and arithmetic only.
 
-| Idea | Rule | Who pays | Cases a year | Round trip | Expected / hoped after costs | Chance | $1,000 / $10,000 a year, if it works | Likely deepest fall | State |
-|---|---|---|---|---|---|---|---|---|---|
-| **Foreign insiders' first visible purchases** (5 sessions) | Buy at the close of the first session after a director or officer of a foreign company reports a purchase of $25,000 or more | Holders who don't read a report that is new; nobody is forced | 100 to 300 (guess) | 12 to 36 bps | 0 to 15 / 40 bps | 1 to 2% | $80 / $800 | 15 to 25% (guess) | A free count, in January at the earliest; probably stops there |
-| **Last discount before a closed-end fund becomes an ETF** (4 to 8 weeks) | After holders have approved, buy at least 1% below the official value, sell the ETF on its second day | Holders who sell before the date | 2 to 5 (guess) | 20 to 35 bps | about 0 / 50 bps | about 1% | $10 / $100 | 5 to 10%, more in a crash | Too few cases; past official values are missing |
-| **The favourite in the new S&P yes/no options** (same or next day) | Buy the side priced 90 to 96 cents if it is cheaper than the same bet from ordinary options | Small bettors who overpay for long shots | up to 250 | $0.04 to $0.30 a side, plus an unknown spread | about 0 / $0.50 a contract | under 1% | $125 / $625 | 40 to 60% at $1,000, 20 to 30% at $10,000 | Stopped: our broker lists them as not supported ([page](https://docs.alpaca.markets/us/docs/index-options), summary) |
+| Idea | Who pays | Chance (finder) | A year on $1,000 / $10,000, if it works | Likely deepest fall | State |
+|---|---|---|---|---|---|
+| **Foreign insiders' first visible purchases** (5 sessions) | Holders who don't read a report that is new; nobody is forced | 1 to 2% | $80 / $800 | 15 to 25% (guess) | Dropped: the hoped gain couldn't be shown before about 2037 |
+| **Last discount before a closed-end fund becomes an ETF** (4 to 8 weeks) | Holders who sell before the date | about 1% | $10 / $100 | 5 to 10%, more in a crash | Dropped: probably too few cases, and past official values are missing |
+| **The favourite in the new S&P yes/no options** (same or next day) | Small bettors who overpay for long shots | under 1% | $125 / $625 | 40 to 60% at $1,000, 20 to 30% at $10,000 | Stopped: our broker lists them as not supported ([page](https://docs.alpaca.markets/us/docs/index-options), summary) |
 
-- **What is new in the first idea.** Since 2026-03-18 directors and officers of foreign companies listed in the US must report trades within two business days ([overview](https://corpgov.law.harvard.edu/2026/01/18/section-16a-insider-reporting-legislation-ends-foreign-private-issuer-exemption/), extract). Several countries with reports of their own are exempt. Programs read such reports in seconds, though, and we found no study of purchases.
-- **Its check, if it is run:** the rule is committed first. Then company-days from 2026-04-20 to 2026-06-24 are counted, without prices. Under 53 (300 a year) it stops; also if more than half come from one country and one industry, or more than a third were reported late. Only then are spreads measured, with a stop above 25 bps. The finder expects a stop (70 to 80%, a guess). Even a full pass gives no verdict before autumn 2029.
-- **Also looked at and dropped:** faster entry of huge new listings into the Nasdaq-100, the second yearly Russell rebuild, trading at night on the exchanges since December 2026, more option expiries and longer option hours, private credit funds that cap withdrawals, private funds that list, closing leveraged funds, the end of the $25,000 rule for day trading, and shorter takeover offers. Too few cases, one-off events, or wide spreads.
-- **Limits:** most sources were seen as extracts only. Gains, noise and most numbers of cases are guesses. Some articles showed prices after our research cutoff; no idea was picked because of them.
+The dollars show the hoped-for case. What the finder really expects is about zero for all three (foreign insiders: 0 to 15 bps a trade).
+
+- **Foreign insiders.** Since 2026-03-18 directors and officers of foreign companies listed in the US must report trades within two business days ([overview](https://corpgov.law.harvard.edu/2026/01/18/section-16a-insider-reporting-legislation-ends-foreign-private-issuer-exemption/), extract). Several countries with reports of their own are exempt. The rule: after a reported purchase of $25,000 or more in a share that costs $5 or more and trades at least $10 million a day, buy at the close of the next session and sell five sessions later. 100 to 300 cases a year (guess), 12 to 36 bps a round trip, hoped for 40 bps after costs.
+  - *Why dropped:* at 300 cases a year, a gain of 40 bps needs about 3,200 trades to show, more than ten years. Only 75 bps would show by autumn 2029.
+  - *Also against it:* programs read such reports in seconds. Our own test of ordinary insider purchases over five sessions failed ([entry](research_journal/2026-12-22-insider-purchases.md)); we found no study of purchases at foreign companies.
+  - *Before anybody counts cases:* our rule keeps insider purchases reported after 2026-06-23 unused until somebody decides otherwise ([entry](research_journal/2026-12-23-insider-forward.md)).
+- **A fund becomes an ETF.** After holders have approved, buy at least 1% below the official value and sell the ETF on its second day. 2 to 5 cases a year (guess), 20 to 35 bps a round trip, hoped for 50 bps.
+- **Yes/no options** pay $100 or nothing. Buy the side priced at $90 to $96 if it is cheaper than the same bet from ordinary options. Up to 250 cases a year, a fee of $0.04 to $0.30 a side plus an unknown spread, hoped for $0.50 a contract.
+- **Also looked at and dropped, among others:** faster entry of huge new listings into the Nasdaq-100, the second yearly Russell rebuild, trading at night on the exchanges since December 2026, more option expiries and longer option hours, private credit funds that cap withdrawals, private funds that list, closing leveraged funds, the end of the $25,000 rule for day trading, and shorter takeover offers. Most have too few cases, are one-off events, or trade at wide spreads. The day-trading rule and the shorter offers bring no new gain, and for the closing funds past values are missing.
+- **Limits:** most sources were seen as extracts only. Gains, noise and most numbers of cases are guesses. Some articles showed prices after our research cutoff; no idea was picked because of them. No skeptic reviewed these ideas; a technical review found the point about 2037.
 
 ### What this part taught us
 
@@ -392,7 +399,7 @@ The question: have rule changes, new products or changes in the market since 202
 
 ## All rejected ideas
 
-One line each, for the searches before "Later the same night" (that part has its own lists). *Chance* only where a note gives one. Some ideas appear in several notes; they stand here once, where the notes agree. Finalists that were not taken further are included. The six dropped ideas above aren't repeated.
+One line each, for the searches before "Later the same night" (that part has its own lists). *Chance* only where a note gives one. Some ideas appear in several notes; they stand here once, where the notes agree. Finalists that were not taken further are included. The ideas in the two tables at the top aren't repeated.
 
 ### Stocks and funds held for days
 
@@ -680,7 +687,7 @@ One line each, for the searches before "Later the same night" (that part has its
 11. **Combine only what has passed alone.**
 12. **A usual gap must be estimated in the simulation too,** as the real rule would have to.
 13. **With a hard loss limit, wild trades stay small,** and so does their profit.
-14. **New rules make single dates, not series, and new products have professional dealers from the first day.** A new kind of public report is the better place to look: many cases, free, no old studies.
+14. **New rules mostly make single dates, not series, and new products usually have professional dealers from the first day.** A new kind of public report is the better place to look: many cases, free, no old studies.
 
 *Already built because of this:* `research/placebo.py`, which estimates how often a useless rule would pass a study's own bars ([SPEC](SPEC.md) 7.2).
 
