@@ -129,6 +129,7 @@ HOLD = 5  # sessions
 MIN_GAP = 0.005  # buy at this distance below the known trust value or more
 MAX_MEDIAN = 0.003  # the stop line for the sale
 MUCH_ADDED = 0.005  # values that carry more interest of our own than this are left out in a second reading
+MAX_REFUSED = 20  # requests refused in one run: more isn't about single shares, so the fetch stops
 MAX_NEVER = 0.20  # share of events without any quote: above it the study is unusable
 SANE = (0.5, 3.0)  # middle price over trust value: outside, the symbol belongs to something else
 WORST = -0.10  # return of a trade that can't be sold, or the worst one seen if that is lower
@@ -1199,7 +1200,8 @@ def fetch_quotes(
     clock: Callable[[], pd.Timestamp] = new_york,
 ) -> None:
     """The quote that stands ten minutes before the close. Prints counts, never a price. Stops at the next
-    `until` and at the start of a quiet hour."""
+    `until` and at the start of a quiet hour. A request refused for its share is left out, not stored, and
+    named at the end: `study` refuses until it is settled (amendment, point 4)."""
     calendar, now = MarketCalendar(), clock()
     if quiet(now, calendar):
         raise SystemExit(
@@ -1217,13 +1219,13 @@ def fetch_quotes(
     todo = wanted(e, sessions_back(calendar)).drop_duplicates(["symbol", "day"])
     todo = todo[[(s, str(d)) not in done for s, d in zip(todo["symbol"], todo["day"], strict=True)]]
     print(len(done), "stored,", len(todo), "to fetch", flush=True)
-    http = client()
+    http, refused = client(), 0
     with path.open("a", encoding="utf-8") as f:
         for n, r in enumerate(todo.to_dict("records"), 1):
             now = clock()
             if now >= end or quiet(now, calendar):
                 print(f"stopped by the clock after {n - 1}; start it again to go on")
-                return
+                break
             start, stop = moments(calendar, r["day"])
             ask = {
                 "symbols": r["symbol"],
@@ -1238,12 +1240,18 @@ def fetch_quotes(
                 got = (http.get(QUOTES, ask).get("quotes") or {}).get(r["symbol"]) or []
             except SourceError as error:
                 if "invalid symbol" not in str(error).lower():
-                    raise
+                    refused += 1
+                    if not str(error).startswith("Alpaca HTTP 4") or refused > MAX_REFUSED:
+                        raise  # not about one share: a key, the network, the request itself
+                    print(f"REFUSED, not stored: {r['symbol']} {r['day']}: {error}", flush=True)
+                    continue
                 got = []
             f.write(json.dumps({"symbol": r["symbol"], "day": str(r["day"]), **standing(got, stop)}) + "\n")
             f.flush()
             if n % 100 == 0:
                 print(f"{now:%H:%M:%S} {n} of {len(todo)}", flush=True)
+    if refused:
+        print(f"{refused} requests REFUSED (named above): see the amendment, point 4")
 
 
 # ---------------------------------------------------------------- study
@@ -2190,18 +2198,48 @@ def check_quotes() -> None:
         path.unlink()
         night = [ny("2026-12-26 22:30"), ny("2026-12-26 23:59"), ny("2026-12-27 01:45")]
         assert "stopped by the clock after 1" in fetch(night, "08:30")
-        # any other refusal by the server stops the run and stores nothing
-        path.unlink()
 
-        def closed() -> AlpacaHttp:
-            return client(lambda _: httpx.Response(403))
 
+def check_refused() -> None:
+    """A share refused by the server is left out and named, the rest is fetched, and `study` still refuses."""
+    calendar, saturday = MarketCalendar(), pd.Timestamp("2026-12-26 11:00", tz=NY)
+    days = {"sell": [date(2023, 11, 24), date(2023, 3, 16)], "buy": [date(2023, 11, 16), None]}
+    e = pd.DataFrame({"symbol": ["ABCD", "ZZZZ"], "value": 10.2, **days})
+
+    def picky(request: httpx.Request) -> httpx.Response:
+        if request.url.params["symbols"] == "ABCD":
+            return httpx.Response(422, json={"message": "no such thing"})
+        return httpx.Response(200, json={"quotes": {}})
+
+    def fetch(reply: Callable[[httpx.Request], httpx.Response]) -> str:
+        limiter: Any = IntervalLimiter(1e6)
+        http = AlpacaHttp("key", "secret", limiter=limiter, transport=httpx.MockTransport(reply))
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            fetch_quotes(e, "12:00", lambda: http, lambda: saturday)
+        return said.getvalue()
+
+    def stops(reply: Callable[[httpx.Request], httpx.Response]) -> bool:
         try:
-            with contextlib.redirect_stdout(io.StringIO()):
-                fetch_quotes(e, "12:00", closed, lambda: saturday)
-            raise AssertionError("a refused key must stop the run")
+            fetch(reply)
         except SourceError:
-            assert not path.read_bytes()
+            return True
+        return False
+
+    with tempfile.TemporaryDirectory() as name, patch.dict(globals(), {"OWN": Path(name)}):
+        path = Path(name) / "quotes.jsonl"
+        said = fetch(picky)
+        assert "3 requests REFUSED" in said
+        assert "ABCD 2023-11-24" in said
+        assert [r["symbol"] for r in whole_lines(path)[0]] == ["ZZZZ"] * 2
+        assert "incomplete" in refusal(lambda: read_quotes(e, sessions_back(calendar)))
+        # too many of them, or a refused key, stop the run and store nothing
+        path.unlink()
+        with patch.dict(globals(), {"MAX_REFUSED": 2}):
+            assert stops(picky)
+        assert not path.read_bytes()
+        assert stops(lambda _: httpx.Response(403))
+        assert not path.read_bytes()
 
 
 def check_one_run() -> None:
@@ -2277,6 +2315,7 @@ def check() -> None:
     check_limits()
     check_moments()
     check_quotes()
+    check_refused()
     check_one_run()
     check_order()
 

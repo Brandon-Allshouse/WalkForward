@@ -213,7 +213,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   - *Money:* about $20 a year on $1,000. Quoted size is enough: at least $1,000 at the ask in every passing name. Positions last months, against the five-session limit.
   - *Weak points:* values and deadlines were read by script, and eight were checked by eye. Taxes and withdrawals from the trust aren't included. An early merger vote would raise the yield. Many deadlines can move without our consent: some extend by three to six months once a merger contract is signed, others by a shareholder vote. Whoever misses the redemption date before a merger holds shares of the new company, which can fall far below the trust value.
     Creditors' claims can reduce the trust. Some trusts also pay working capital from their interest (KFII up to $600,000 in all, LEGO up to $500,000 a year). After large redemptions few shares remain and trading dries up (KFII: 22.3 million shares redeemed in November). An exchange can delist a SPAC. The payout can come days or weeks after the deadline.
-  - *Next check:* past prices in the last sessions before the redemption right ends, against the trust value known then, ended SPACs included. Stop if the median sale is more than 0.3% below it. It also shows whether a trade of a few days exists. A draft study is written (`2026-12-23-spac-trust-value`), audited and corrected, on hold until 2027-01-01; no past quote has been fetched.
+  - *Next check:* past prices in the last sessions before the redemption right ends, against the trust value known then, ended SPACs included. Stop if the median sale is more than 0.3% below it. It also shows whether a trade of a few days exists. A draft study is written (`2026-12-23-spac-trust-value`), audited and corrected. Decided 2026-12-24: an exploration without points, on 2027-01-09. Chance of a lead about 10%, as a main test 2 to 4%; at most about $60 a year on $1,000. No past quote has been fetched.
 - ~~Closed-end funds after a sudden widening of the discount, without municipal funds~~: dropped 2026-12-22 without a return test, because they cost too much. Published (Hughen, Mathew, Ragan 2005): about 96 bps over five sessions beyond the net asset value, 24 funds, data to 2003.
   *Measured* on 115 event days, 2016-2026: 34.0 bps a round trip (standard error 2.2, median 28); the limit fixed beforehand was 20. Ordinary days cost 32.6, so these funds are simply expensive near the open. Selling at the next open: 51.0.
   Quoted spreads; events found by comparing similar funds, not by net asset values. Read after the fact: buying at the following close cost 17.7, funds above $5M a day 18.5 (19 events). Either would need a new registration and is at best a coin-flip test.
@@ -359,15 +359,15 @@ Reading, small queries and arithmetic, no return computed. "Chance" is our guess
 
 | Idea | Chance | Main obstacle |
 |---|---|---|
-| ~~Dealer gamma and the last half hour of SPY~~ | was 2%, **closed 2026-12-23** | +0.80 bps before 2 of costs (t 0.80), purchases alone negative. The published size is ruled out (`2026-12-23-dealer-gamma`) |
-| Volatility gap between calls and puts, or skew, to pick stocks | 1% | About two thirds of the published gain is the fee for borrowing the stock |
+| ~~Dealer gamma and the last half hour of SPY~~ | was 2%, **closed 2026-12-23** | +0.80 bps before 2 of costs (t 0.80), purchases alone negative. The published size is ruled out (`2026-12-23-dealer-gamma`). Sorting single stocks this way is published at Sharpe 1.76 at a quarter of the quoted spread (2012-2019, read in part), but needs shorting and open interest per stock |
+| Volatility gap between calls and puts, or skew, to pick stocks | 1% (2% in the search of 2026-12-24) | About two thirds of the published gain is the fee for borrowing the stock; the bought side has nearly gone since 2015 ("One search per trading style" below) |
 | Implied less realised volatility to time SPY | 0.4% | Too few independent periods |
 | Call against put volume to time SPY | 0.4% | Same |
 | Put spreads of 1 to 7 days, weekly calendars, same-day iron flies | under 0.1% each | Costs. Calendars aren't allowed on index options, same-day trades need quotes within the day |
-| Straddles before earnings, iron flies over them | about 0 | +3.34% published before costs, against about 5% of the premium in costs |
+| Straddles before earnings, iron flies over them | about 0; iron flies looked at again 2026-12-24: 5% as a lead, **closed, not run** | +3.34% published before costs, against about 5% of the premium in costs. That figure is for *buying*, from 3 days before to the announcement date ([Gao, Xing, Zhang 2018](https://ideas.repec.org/a/cup/jfinqa/v53y2018i06p2587-2617_00.html), abstract). Selling over the report is published at 8% (7 to 18% by group) before costs, but at quoted prices neither side earns on average ("One search per trading style" below) |
 | Pinning at strikes, early exercise around dividends, fall in volatility traded with shares | about 0 | Too small or already gone |
 
-**What remains open in options:** nothing that is ready to test. The ideas left in the table have a chance of 1% or less. Things that could change that:
+**What remains open in options:** nothing that is ready to test. The nearest, iron flies over earnings, was closed on 2026-12-24 without a run ("One search per trading style" below); no other idea found so far has a chance above 3%. Things that could change that:
 - quotes of single-stock options, for trades around earnings (paid; the DoltHub source below only for a rough check);
 - quotes within the day, for same-day trades. One call would show whether Alpaca serves past ones (below).
 
@@ -394,6 +394,91 @@ Reading, small queries and arithmetic, no return computed. "Chance" is our guess
 - *Unconfirmed:* whether our account can switch index options on, and whether an account under $2,000 may trade spreads.
 - *Settled 2026-12-24:* Alpaca serves no past option quotes (`/v1beta1/options/quotes` answers 404, although its [data page](https://docs.alpaca.markets/us/docs/historical-option-data) lists quotes from February 2024). Recording our own was weighed and dropped: the free `indicative` feed is, in Alpaca's words, "not actual OPRA quotes", so it can't show what a trade costs. A new reason would be paid OPRA quotes.
 
+## One search per trading style (2026-12-24)
+Four desk studies: reading and arithmetic, no return computed from our data, no trial logged. They are not finished studies and don't count as such.
+- **Every chance is a judgement,** and so are expected gains and noise unless marked *measured* or *published*. "Chance" means t 2.5 after costs, or the idea's own written rule where it has one.
+- "(extract)": seen only as a search result or page summary. "The usual loss": 58% less after publication.
+- No category is closed. For dropped ideas without a condition in the reports, "Reopen" was worked out from the reason when this list was written.
+
+**Open, no result yet**
+
+| Idea | Style | Chance | State |
+|---|---|---|---|
+| **Own less only in a storm:** once a month, if the market's volatility is in the top fifth of all earlier months, cut the holding to long-run / current volatility, the rest in bills; no borrowing | calm core | 30% as a rule that lowers losses, under 2% as a winner | Published for ten countries, 1982-2019: largest fall 6.6 points smaller on average ([paper](https://static1.squarespace.com/static/531afe04e4b0b17f973f5962/t/5f55fc89f7214e5c42a46baf/1599470734276/Bongaerts%2C+Kang+%26+van+Dijk+-+Conditional+volatility+targeting+2020+FAJ.pdf), read in part; it also borrows in calm months). Draft written, not registered. **Not on the stored Yahoo files** (decision of 2026-12-23 on their terms); waits for the French library's permission. Would hold for months, so it needs an exception to the five-session limit |
+
+**Ranked, but closed or not testable**
+
+| Idea | Style | Chance | What closed it | Reopen |
+|---|---|---|---|---|
+| Breakouts of the chip fund SMH from its usual daily range, the rule of `2026-12-22-nasdaq-breakout` unchanged; aggressive version through 3x funds | aggressive | about 5% (2 to 9%) | **Not run: our tests couldn't show it.** About 2 bps a day expected after costs, about 11 needed. The rule is known, and QQQ, which moves with SMH, had been seen. The spread measurement was stopped early on 2026-12-24 and not evaluated: 88 quote windows are stored, five single rows were seen while checking, no average and no return. Original ideas come first | Evidence of at least 11 bps a day after costs on SMH |
+| The strongest of five factor funds, weekly | 5 to 7 days | 1% | About 1.6 bps a week after the usual loss ([32 bps a month](https://rodneywhitecenter.wharton.upenn.edu/wp-content/uploads/2018/03/Juhani.pdf) published, extract) against 2 to 4 for each switch; ten years show 9 | A long-only result after 2016 of at least 9 bps a week after costs |
+| Municipal bond trend, once more | 5 to 7 days | under 1% to be proven | Its years are used up; at half the gain new data need about 40 years | Nothing; it stays a place for idle cash |
+| Stock funds follow Treasuries after a bond auction, 13:30 to 14:00 | intraday | 3% | [Published by a trading firm](https://www.vortexcapitalgroup.com/insights/the-1pm-echo-treasury-auctions-are-the-last-living-signal-on-the-half-hour-clock) (extract): 2.7 bps before costs, 1.1 after the usual loss, against 1.3 to 2 of cost; about 5.3 needed. Nearly closed: only 2016-2020 is outside its sample | An independent result of at least 5 bps a trade before costs |
+| Inverse bond fund in the three hours before a 30-year auction | intraday | 2% | A futures test lost 5.2 bps a time since 2020 (extract); see "Trades that someone must make at a known time" in the last section | A published gain of at least 10 bps before costs on auctions after 2020 |
+| Timing SPY every 15 minutes from many groups' lagged returns | intraday | 1 to 2% | An [outside rebuild](https://github.com/ChuaoD/intraday-market-return-forecasting) (extract, to 2020) breaks even at 1.1 bps a side | A result after 2020 that breaks even at 2 bps a side or more, purchases only |
+| Against the Fed statement's move, at the press conference | intraday | 1 to 2% | 49 cases, about 43 bps needed, 8 expected; the chair it belonged to left in 2026 | The same sign over at least 16 conferences of the new chair |
+| Korea fund against yesterday's big move in US chips | aggressive | 2%, not before 2028 | Mechanism only since May 2026; about 15 bps expected before 4 to 6 of cost, 44 to 63 needed ([paper](https://arxiv.org/pdf/2608.03703), read in part) | Two years of data. For good: Korea caps the funds, or US hours are shown to carry none of the return |
+| Against the 24-hour move before a Fed statement | aggressive | 1% | Published 17.9 bps a meeting to January 2020 (extract); about 7 since (t about 0.5, from a public table); 29 needed | A published result after 2020 of at least 25 bps without the best meeting |
+| Shorting small stocks that jump 30% or more | aggressive | under 1% | 220 bps after costs needed; no past borrowing data; shorting is off and impossible at $1,000 | Free count from about March 2027: how many of them Alpaca had marked easy to borrow the evening before (asset flags saved nightly since 2026-12-23). Under 10%: closed for good |
+| SPY with a fifth in a trend-following futures fund | calm core | 1% | A gain of 0.05 in Sharpe takes about 220 years to show. It would be a decision to hold something, not a tested strategy | Nothing we can measure |
+| AAA loan funds instead of bills for idle cash | calm core | 1% | About 1.4 points a year more, but a similar index fell 8.33% in four weeks of 2020 (extract), together with stocks | Evidence that such falls no longer come with stocks' |
+| Iron flies over earnings with a limited loss, large companies, only the half where the options price in the most | options, one night | 5% as a lead, about 2% to hold up | **Not run.** *Against it:* at quoted prices selling straddles lost on average in the S&P 500, 2010-2021; only the half with the higher premium gained, 0.39% ([paper](https://afajof.org/management/viewp.php?n=55300), unit unclear). Selling with a limited loss lost on average in [another test](https://optionalpha.com/we-stopped-trading-earnings-after-we-saw-this-new-research-188320.html) (extract). Buyers lost only about 2% over the last twelve quarters and gained about 45% in four weeks of 2026 ([ORATS](https://orats.com/blog/earnings-straddles-strong-season-2026), extract). *Measured,* 60 announcements, trades counted only, no prices kept: all four legs traded at entry and exit in 41 (last 30 minutes, then first hour); within five minutes, as the first draft asked, in 17; the first draft's filter could be computed in only 10. Expired contracts are listed and served. *Power:* a changed draft would only show a gain of about 8% of the straddle's price after costs; 2 to 3% are expected | Published selling with a limited loss, after real costs, of at least 8% of the straddle's price; or real past quotes bought for another reason |
+| Index calls sold over the monthly roll, Thursday to Monday | options | 3% | $0 to $5 a contract expected before about $5 of costs; $12 after costs needed. Published for single stocks only ([paper](https://fmai.memberclicks.net/assets/docs/Derivatives2025/GarciaAres.pdf), read in large parts). Not run; the quotes are stored | A published result for index options after 2014 |
+| Single-stock calls sold over the monthly roll | options | 1 to 2% | Gain about 3.3% of the option's price, costs about 4.3% | A measured gain before costs above 4.3% |
+| Stocks whose calls are dear against their puts, bought as stocks | options data, weeks | 2% | The bought side earned +11 bps a month in 2015-2022 (t 0.7), [published series](https://huggingface.co/datasets/OpenSourceAP/CrossSection), averaged by us; five sister signals were negative | A long-only result after 2015 clearly above that, and a free history |
+
+**Looked at and dropped**
+
+| Idea | Why | Reopen |
+|---|---|---|
+| Country funds, weekly rotation | [15 funds](https://www.mdpi.com/2227-7072/14/12/345) (extract): costs take about 30% of final wealth; failed here (`frequent-etf-rules`) | Long-only gain after costs, after 2016 |
+| Reversal against industry peers | Perhaps 6 bps a week on the long side ([paper](https://www.sciencedirect.com/science/article/pii/S0165176526003095), extract); `residual-reversal` failed | Long side alone published well above our costs |
+| Sector funds ranked by macro surprises | Not significant after costs, monthly, needs Bloomberg forecasts ([paper](https://www.mdpi.com/2227-7390/14/19/3508), extract) | A significant long-only result on free forecasts |
+| Bond funds below their asset value | The gap closes the next day, mostly because the stated value catches up ([paper](https://www.sciencedirect.com/science/article/pii/S1544612325026340), extract) | See "Quiet bond funds" in the last section |
+| Treasuries after auctions, held for days | Tested here: t 0.44 since 2016; the pressure has about halved since 2015 (extract) | Stronger pressure in auctions after 2020 |
+| Commodity carry, momentum, basis | Falls of 29 to 58% in the decade before Covid ([paper](https://onlinelibrary.wiley.com/doi/full/10.1002/fut.22507), extract); needs futures curves | A result in funds we can buy |
+| Low-volatility stock fund (USMV) | Sharpe 0.91 against SPY's 0.96 since 2011 (extract) | Ahead of SPY with some bills |
+| 200-day trend on SPY as a fund (PTLC) | 10.2% a year over ten years against 12.2% for the index (apparently without dividends; extract); passed here only as "lowers risk" | A fund of this kind ahead of SPY with some bills |
+| Stocks, bonds, property and gold mixed | Tested (`diversified-core`), no new reason | A published gain in Sharpe over SPY after 2016, after costs |
+| Nasdaq breakouts, once more | Our years are used up; outside tests since May 2024: Nasdaq +4.0 bps a position, S&P about 0 (extract) | A market we haven't looked at, with at least the gain our tests can show |
+| First half hour predicts the last, also on news days | -2.3 bps a day after 2 of cost, four funds, 2014-2026 (extract); failed here | Gain after 2014 above costs |
+| Last half hour in bonds and currencies | Not feasible after costs, [thesis to 2024](https://aaltodoc.aalto.fi/items/1011f043-edd1-4cb2-9694-b1216d77561f) (extract) | A published gain after costs in bond or currency funds after 2014 |
+| The day's losers late in the day, large stocks and beyond | About 3 bps, long and short together ([test after 2019](https://arxiv.org/pdf/2611.09286), abstract); closed here | More than one round trip, long side alone |
+| Pairs of stocks within the day | All nine versions lose after costs, 2020-2026 (extract); needs shorting | A long-only version |
+| Stocks against their sector fund, within the day | Lost before costs in a [test registered beforehand](https://github.com/NakulPillai2407/sector-residual-reversion) (extract) | A gain before costs |
+| Last night's losers bought at the open | Our version earned 3.9 bps against 8 of cost (`tug-of-war`); weaker in liquid stocks (extract) | A round trip under 4 bps at the open |
+| Opening gaps in SPY | No link to the rest of the day, 1993-2025 (extract) | A link shown on new data |
+| Currencies around the daily fixings | About 2 bps a day, costs take it ([paper](https://www.aeaweb.org/conference/2020/preliminary/paper/2dedYfDH), read in part) | Gain above the cost of a currency fund |
+| Commodity funds by session | Nothing robust after 1 to 2 bps, [nine funds, 2007-2025](https://www.mdpi.com/2813-2432/5/4/26) (extract) | A published gain above the cost of a commodity fund |
+| Resting limit orders that earn the spread | SPY's cent is 0.15 bps. Elsewhere our filled orders moved +0.8 bps, the missed ones +50.7 (`passive-orders`) | Only small real orders could show it |
+| Order flow in funds | A tiny link at ten seconds, seven months of data (extract) | A link over minutes |
+| Drift after 10:00 data, CPI or jobs reports | More movement, [no direction](https://papers.ssrn.com/sol3/papers.cfm?abstract_id=6631518) (extract) | A published direction |
+| Big companies' results moving their sector | Found only overnight or over days (extract); peers dropped here | An effect within the day |
+| Asian shares' US listings against their home price | No test of a reversal found | One such test |
+| Bitcoin funds around the 16:00 fixing | Flows follow the price, they don't lead it (extract) | Flows shown to lead |
+| News read by a language model, within the day | The gain sits in small companies and bad news (extract); our news starts in April 2026 | Long side in large companies, and years of news |
+| Large open collections of day-trading rules | [950 rules](https://github.com/Essa-Shakeel/daytrade-1000) (extract) and [14 families](https://arxiv.org/pdf/2605.04004) (abstract): none passes | A rule in them that passes after costs on later years |
+| Forced selling at the close, sold at the next open | Too small after costs; in 2023-2026 the day's losers did 13.7 bps worse than its winners from 15:30 to the next open ([paper](https://arxiv.org/pdf/2611.09286), read in part), but that comes from a few giants: 1.4 without the five largest | A gain after costs since 2023 |
+| Opening-range breakouts in TQQQ or Nasdaq futures | [Fixed beforehand, failed](https://www.quantconnect.com/forum/discussion/21814/opening-range-breakout-on-nasdaq-100-futures-pre-registered-replicated-with-real-orders-failed-out-of-sample) on 2015 to 2019: Sharpe -0.18 | A pass on years nobody used |
+| Days with the VIX above 40 | 246 sessions since 1990, nearly all in a few crises (extract) | Nothing; too few crises |
+| Selling both sides of a leveraged pair short | Takes weeks, needs shorting | Shorting allowed, and a gain after borrowing fees |
+| Ordinary gaps up, both directions | Tested here three times; a private test agrees | A published gain after costs on years we haven't used |
+| Small stocks after hyped product news, short | No better than shorting any small stock in the news; holds for weeks ([paper](https://arxiv.org/pdf/2608.14014), read in part) | Shorting allowed, and a gain of its own |
+| Close momentum in a 3x property fund | One book, one year (2011 to 2012) | A repeat on later years |
+| Chip fund by moving averages with 3x and a stop | About ten trades, no costs, held for months (private test) | A test with costs and enough trades |
+| Index put, call and condor selling; Cboe's strategy indexes | No premium for about 15 years ([paper](https://ideas.repec.org/p/fip/fedhwp/101806.html), abstract), same here; PUT Sharpe 0.49 against 0.60 since 2007 (extract) | A premium after 2014 |
+| Collars, bought puts | Holding less SPY did better here | Same protection at a lower cost |
+| Night against day in options | Two crossings a day cost more than the premium | A spread well below the premium |
+| Buying straddles before earnings | About 2 to 3% before costs, less than the spread | Real quotes that show a smaller spread |
+| Selling volatility on gold, oil, bonds | A premium is reported, nothing after costs found, no quotes here (extract) | A result after costs |
+| Stocks in option expiry week | Published to 2010 only; SPY's own option week lost since 2016 here | A result after 2010 |
+| JPMorgan's quarterly collar | Four dates a year, press reports only | Nothing; too few dates |
+| Implied volatility to pick country or sector funds | No result after costs found, about 30 funds | One such result |
+
+*Same idea listed elsewhere, new evidence added there:* same-day index options, box spreads, trading halts, closing-auction imbalances, SVXY and other volatility funds, dealer gamma. Leveraged-fund flow in the last half hour, early exercise, pinning and calendars: closed before, nothing new found.
+
+*For the options:* 26 option rules tested so far, none passed (count by the report). Nothing found fits a $1,000 account. *Paid data, prices of 2026-12-24, nothing bought:* [ThetaData](https://thetadata.net/pricing) $80 a month, quotes since 2016; [ORATS](https://orats.com/near-eod-data) $599 once (an extract showed $399; check), one quote a day since 2007.
+
 ## Looked at and dropped without a test (2026-12-22)
 These are single ideas, not categories: don't scout the same one again without a new reason. Where no reason is given, none was written down.
 - ~~Opening-range breakouts in stocks in play (Zarattini, Barbon, Aziz 2024)~~: closed 2026-12-23 without a run (journal 2026-12-23-stocks-in-play): published edge 7.9 bps a trade (derived), quoted round trip 11.3 to 15.7 bps.
@@ -404,7 +489,7 @@ These are single ideas, not categories: don't scout the same one again without a
   - *Wording of 8-Ks:* no link to later returns in the sources found.
   - *Going concern, late filings, SEC comment letters:* the known drift is bad news, so at most a reason not to buy. No US evidence from after 2015 found.
 - **First 13D filings, five sessions:** probably too few events (roughly 80 a year), and most of the rise comes before the filing.
-- **Closing-auction dislocations:** too small. **Trading halts:** obscure stocks. **Short interest:** 0.1-0.2% a quarter.
+- **Closing-auction dislocations:** too small. Looked at again 2026-12-24: [about 9 bps into the close](https://www.dimensional.com/us-en/insights/measuring-the-costs-of-index-reconstitution-a-global-perspective) for stocks added to an index (extract), a few dates a year, no free imbalance feed. **Trading halts:** obscure stocks. In large stocks 83 to 87% of pauses reverse ([SEC staff](https://www.sec.gov/files/marketstructure/research/luld-white-paper.pdf), extract), but they are rare and cluster in two or three crashes. **Short interest:** 0.1-0.2% a quarter.
 - **Analyst upgrades:** the drift is gone, and there is no free history. **S&P additions:** mostly gone since 2010. **Splits.**
 - **Index changes and company events:** S&P and Russell deletions, spin-offs, reverse splits, lock-up expiries, secondary offerings. (Small cash mergers: closed 2026-12-23, see "Calendar, flows and funds".)
 - **Funds and flows:** leveraged-fund flows, commodity rolls, CFTC positions, bitcoin fund flows, volatility funds.
@@ -430,6 +515,7 @@ These are single ideas, not categories: don't scout the same one again without a
   TLT minute prices from before 2016 would reopen it. The others: London currency and gold fixings, bond futures settlement, nights before and days
   of macro releases, payday money, Treasury settlement and coupon dates, month-end bond index pricing and currency hedging, VIX settlement,
   quarter-end window dressing, country funds while their home market is closed.
+  *Looked at again 2026-12-24, 30-year auctions only:* still closed, about 2%. The [New York Fed](https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr1188.pdf) (read in part) finds 14.3 bps around the auction in 2015-2024, about 9.8 of them before it (our split). For the fund that is about 8, or 3.3 after the usual loss, against 1.5 of cost; about 15 needed with 12 a year. An independent futures test loses 5.2 bps a time since 2020 (extract). *To reopen, now:* a published gain of at least 10 bps before costs on auctions after 2020; a tight TBT spread alone no longer does.
 - **Eight more flows with a known date** (2026-12-23; reading and arithmetic, no price data opened): **no new candidate for January.** Fixed before the search: a chance under 10% to pass a main test at 10 points closes an idea.
   All eight are below it. The chances are judgements: published size, less 58% where it comes from a paper or a broker, spread over the holding time, less cost. Noise and costs are assumed, not measured. "Visible" is the gain after costs that passes half the time, with data since 2016.
   With ten yearly events t must reach about 3.6, not 2.83. Most sources were seen only as abstracts or search summaries.
@@ -462,6 +548,7 @@ These are single ideas, not categories: don't scout the same one again without a
     [the opposite finding](https://pure.psu.edu/en/publications/forced-selling-of-fallen-angels/), [MSCI](https://www.nber.org/papers/w23557), [summer months](https://www.advisorperspectives.com/commentaries/2026/06/25/summer-seasonal-municipal-bonds-reliable-tailwind).
 - **Eight option ideas** (2026-12-22): month-end switch through call spreads, settlement night through calls, selling calls over the monthly rollover, $1-wide put spreads held to expiry, deep calls instead of shares,
   calls on the weakest sector funds, box spreads, same-day condors. None has a plausible edge above its cost that our data could show. No return was looked at.
+  *Looked at again 2026-12-24:* calls over the monthly rollover 3% ("One search per trading style" above). Box spreads yield 10 to 30 bps above Treasuries ([New York Fed](https://libertystreeteconomics.newyorkfed.org/2023/10/options-for-calculating-risk-free-rates), extract), but one contract ties up too much. Same-day S&P options are dear, but not mispriced after costs, 2020-2024 ([HKUST](https://bm.hkust.edu.hk/bizinsight/2026/04/are-0dte-options-mispriced), extract).
 - **Rejected in the idea search of 2026-12-22** (nothing was tested):
   - Buying ahead of index funds' rebalancing: about 33 bps after decay against 50 needed after costs; few dates, and it needs past holdings.
   - Funds against similar funds: 1 to 2 bps a day, in foreign, illiquid funds.
@@ -483,7 +570,7 @@ These are single ideas, not categories: don't scout the same one again without a
   - Purchases by 10% owners (54 events a year) and cancelled sales plans (311 in total): too few.
   - *Lessons:* most well-documented effects here are bad news, which a long-only account can't use. And for a long-only basket more events help only up to a point: its own movement against SPY asks for about 15 bps after costs (32 before) per five sessions, even with unlimited events.
   - *To reopen:* published evidence from after 2015 of at least 50 bps before costs over five sessions, long only.
-- **Shorting on bad news:** rejected 2026-12-22 by reading and arithmetic, no returns looked at. Estimated chance to pass a main test: 1%, at most 3% (a judgement).
+- **Shorting on bad news** (small stocks that jump 30% or more: "One search per trading style" above)**:** rejected 2026-12-22 by reading and arithmetic, no returns looked at. Estimated chance to pass a main test: 1%, at most 3% (a judgement).
   - *Not available at $1,000:* Alpaca asks for $2,000 of equity to short, and whole shares only. Puts on single stocks cost about 50 to 250 bps of the position a round trip (model prices with quoted spreads, not measured).
     A short's loss has no limit, and SEC Rule 201 restricts shorting after a fall of 10%.
   - *More money doesn't fix it.* Bps after costs per trade of five sessions, at half the published size, against what 10 points need: insider sales -9 to -1 against 22 to 27; late notices +1 against 138 (24 events a year);
@@ -506,6 +593,7 @@ These are single ideas, not categories: don't scout the same one again without a
   - *To reopen:* a study on data after 2015 whose long side alone beats the market by at least 32 bps before costs over five sessions, or for news tone a drift of about 30 bps per shock.
 - **Volatility curve, variance premium, SVXY by the curve, credit spreads, to time SPY for one to five days** (2026-12-23, no returns looked at): about a 1% chance each (a judgement). Our own rules on the VIX curve had already failed (journal 2026-12-22-ten-odd-ideas, rules 2 and 3; 2026-12-22-seven-flow-ideas, rule 7).
   Cboe's and FRED's terms, as we read them, forbid storing their data and using it here; eleven older study scripts did use such files.
+  - *Volatility funds, looked at again 2026-12-24:* eleven published SVXY rules have a median Sharpe of 0.16 against 0.65 for the S&P 500 and a median largest fall of 51% ([page](https://paperswithbacktest.com/strategies/vix-term-structure), extract); chance under 1%. For trades near the close no result after 2018 was found.
   - *To reopen:* a licensed source, and a weekly R² of at least 2.4% out of sample after 2018, or 70 bps a trade beyond SPY.
 - **Company accounts: quality, value and profitability, buying only** (2026-12-23, by reading): **closed.** Rule fixed beforehand: closed if no large fund of this kind is ahead of SPY by 2% a year since 2013. None is.
   - Yearly return with dividends, [2013-07-18 to 2026-12-22](https://totalrealreturns.com/n/SPY,QUAL,VLUE,SPHQ,VTV,VIG,VUG): SPY 13.4%, SPHQ 13.5%, QUAL 13.1%, VLUE 12.1%, VIG 11.9%, VTV 11.5%. The same page shows VUG, a growth fund and so not of this kind, at 15.3%.
