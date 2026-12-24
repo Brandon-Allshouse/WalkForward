@@ -66,6 +66,8 @@ from walkforward.live.inputs import SleeveData, Window
 from walkforward.live.oms import (
     EPS,
     HELD_ENTRY,
+    HELD_FOR_CHECKS,
+    REFUSED_KEY,
     FillRecord,
     OrderIntent,
     OrderManager,
@@ -104,6 +106,7 @@ SPLIT_AGAIN = timedelta(minutes=5)  # before an automatic exit, ask for splits t
 EXIT_AGAIN = timedelta(minutes=5)  # an unfinished loss exit leaves a working order in place this long
 UNSENT_EXIT_FOR = timedelta(minutes=2)  # a `flatten` exit stored but not sent: its risk check may still run
 LAST_TICK_KEY = "last_tick"
+ORDER_STOPPED = "order not sent: split or new symbol"
 LAST_SUBMIT = time_of_day(9, 27)  # New York: the daily sleeves' orders start going out by then at the latest
 EVENING_CLOSES_KEY = "evening_closes"  # a daily sleeve's newest closes of the stocks with unsent orders
 DUST_KEY = "dust"  # leftovers under $1 that have been reported
@@ -255,6 +258,8 @@ class SleeveRunner:
             self.dir / "oms.sqlite", broker, sleeve=cfg.name, strategy_version=self.version, now=now,
             hold=self._hold,
             on_never_arrived=self._never_arrived,
+            on_refused_filled=self._refused_filled,
+            on_cancel_failed=self._cancel_failed,
         )  # fmt: skip
         self.risk = RiskManager(cfg.risk)
         self.pcfg = run.sleeve_portfolio(system.portfolio, cfg)  # refuses research-only holds
@@ -278,6 +283,8 @@ class SleeveRunner:
         self._prices: dict[str, float] = {}
         self._blocked = False  # Alpaca has blocked the account (as last read)
         self._block_noted = False
+        self.unfinished: str | None = None  # why the last `submit_pending` needs another try
+        self._refused: dict[str, date] = {}  # orders a check has refused, and when
 
     # ---------------------------------------------------------------- guards
     def halted(self) -> str | None:
@@ -308,6 +315,8 @@ class SleeveRunner:
     def _hold(self, order: StoredOrder) -> str | None:
         """Why an order that the broker doesn't know must not be sent again now.
 
+        Before the open a daily sleeve's order goes out only through `submit_pending`, with every check.
+
         An exit made by `flatten` protects: it is sent again despite a halt, and under a STOP file by
         `flatten` itself. But only while it does no more than close the position the broker shows now."""
         # first: this reason doesn't halt the sleeve, also not after the close
@@ -330,7 +339,8 @@ class SleeveRunner:
             ours = self.oms.expected_positions().get(order.symbol, 0.0)
             if abs((0.0 if there is None else there.quantity) - ours) > QTY_TOLERANCE:
                 return "not sent again: the number of shares is in doubt"
-        return None
+        early = not self.intraday and not closing and now < self.calendar.open_close(session)[0]
+        return HELD_FOR_CHECKS if early else None  # `submit_pending` sends it
 
     def _flattened_at(self, order: StoredOrder) -> datetime | None:
         """When `flatten` last wanted this exit; None: another order."""
@@ -363,6 +373,14 @@ class SleeveRunner:
             f"{self.cfg.name}: order never reached the broker",
             f"{order.side.value} {order.quantity:g} {order.symbol}, sent on an earlier day, is closed in our "
             "book and not sent again",
+        )
+
+    def _refused_filled(self, order: StoredOrder) -> None:
+        self.alerter.critical(
+            f"{self.cfg.name}: refused order was filled",
+            f"{order.side.value} {order.quantity:g} {order.symbol}: {order.filled_quantity:g} shares traded. "
+            "The order had got no answer, then a check refused it, but it had reached Alpaca. The rest is "
+            "cancelled; the shares are in our book",
         )
 
     def _being_sent(self, order: StoredOrder) -> bool:
@@ -531,7 +549,13 @@ class SleeveRunner:
 
     def watch(self, now: datetime) -> None:
         """A daily sleeve, every minute between two checks, from the time its orders go out: a new STOP file
-        cancels the entries; a loss seen by the last check is confirmed, an unfinished loss exit goes on."""
+        cancels the entries; a loss seen by the last check is confirmed, an unfinished loss exit goes on.
+        Until the fill check an order that a check has refused is looked for: it may arrive late."""
+        if now.astimezone(ZoneInfo(self.paper.timezone)).time() < self.paper.fill_check_time:
+            try:
+                self.oms.cancel_refused()
+            except BrokerError as exc:  # a minute later again
+                log.warning("%s: refused orders not looked for: %s", self.cfg.name, exc)
         self.can_trade()
         open_, close = self.calendar.open_close(now.astimezone(ZoneInfo(self.paper.timezone)).date())
         if open_ <= pd.Timestamp(now) < close and (self._loss_seen is not None or self._loss_pending()):
@@ -595,7 +619,7 @@ class SleeveRunner:
             )
         self._block_noted = self._blocked
 
-    def _risk_ctx(self) -> RiskContext:
+    def _risk_ctx(self, cid: str) -> RiskContext:
         acct = self.broker.account()
         self._blocked = acct.trading_blocked
         positions = self.broker.positions()
@@ -609,14 +633,19 @@ class SleeveRunner:
             positions={s: p.quantity for s, p in positions.items()},
             prices=prices,
             # Orders at the broker (stored-but-unsent `new` orders, including the one being checked, aren't).
-            open_orders=[o for o in self.oms.orders(open_only=True) if o.state is not OrderState.NEW],
+            open_orders=[
+                o
+                for o in self.oms.orders(open_only=True)
+                if o.state is not OrderState.NEW and o.client_order_id != cid  # it had no answer before
+            ],
             tradable=lambda s: (a := self.broker.asset(s)).tradable and a.active,
             shorting_enabled=self.pcfg.shorting_enabled,
             blocked=acct.trading_blocked,
         )
 
     def _send(self, order: StoredOrder) -> StoredOrder | None:
-        """Risk-check a stored `new` order and send it, or cancel it with the veto logged."""
+        """Risk-check a stored order and send it, or cancel it with the veto logged. It is `new`, or was sent
+        without an answer: then the order manager looks for it at the broker first."""
         now = self.now()
         intent = OrderIntent(
             order.session, order.decision_time, order.symbol, order.side, order.quantity, order.kind,
@@ -624,27 +653,30 @@ class SleeveRunner:
         )  # fmt: skip
         price = self._prices.get(order.symbol, order.decision_price)
         if why := refusal(order.quantity, price, order.tif):
-            self.oms.cancel(order.client_order_id)
+            self._refuse(order)
             self.oms.log_event(
                 "not_sent", client_order_id=order.client_order_id, symbol=order.symbol, why=why
             )
             if order.tif is not LiveTif.DAY:
                 self.alerter.warn(f"{self.cfg.name}: order not sent", f"{order.symbol}: {why}")
             return None
-        veto = self.risk.check(intent, self._risk_ctx(), now)
+        veto = self.risk.check(intent, self._risk_ctx(order.client_order_id), now)
         if veto is not None:
-            self.oms.cancel(order.client_order_id)
-            self.oms.log_event(
-                "veto", client_order_id=order.client_order_id, rule=veto.rule, detail=veto.detail
-            )
-            if veto.rule not in (NO_ENTRIES, *self.paper.quiet_veto_rules):  # the ban has its own alert
-                self.alerter.warn(f"{self.cfg.name}: order vetoed ({veto.rule})", veto.detail)
+            try:
+                self._refuse(order)
+            finally:  # no later try would tell it
+                self.oms.log_event(
+                    "veto", client_order_id=order.client_order_id, rule=veto.rule, detail=veto.detail
+                )
+                if veto.rule not in (NO_ENTRIES, *self.paper.quiet_veto_rules):  # the ban has its own alert
+                    self.alerter.warn(f"{self.cfg.name}: order vetoed ({veto.rule})", veto.detail)
             return None
         if self.stop_file() is not None and not self._by_hand:  # written while the orders were going out
-            self.oms.cancel(order.client_order_id)
+            self._refuse(order)
             self.oms.log_event("stopped", client_order_id=order.client_order_id, symbol=order.symbol)
             return None
-        self.risk.record_sent(now)
+        if order.state is OrderState.NEW:
+            self.risk.record_sent(now)
         sent = self.oms.send(order.client_order_id)
         if sent.state is OrderState.REJECTED:
             self.alerter.warn(
@@ -652,6 +684,17 @@ class SleeveRunner:
                 f"{sent.symbol} {sent.side} {sent.quantity:g}: {sent.detail}",
             )
         return sent
+
+    def _refuse(self, order: StoredOrder) -> None:
+        """Cancel an order that a check has refused. One sent without an answer may be unknown to the broker:
+        then it stays open in our book, and must not be sent again."""
+        cid = order.client_order_id
+        self._refused[cid] = self.now().astimezone(ZoneInfo(self.paper.timezone)).date()
+        if order.state is OrderState.NEW:
+            self.oms.cancel(cid)
+        else:
+            self.oms.set_value(REFUSED_KEY + cid, "yes")
+            self.oms.cancel_refused()  # `watch` and `sync` do it if it shows up later
 
     def _record_step(self, step: Step) -> None:
         folder = self.dir / "signals"
@@ -1024,30 +1067,72 @@ class SleeveRunner:
             self.alerter.info(f"{self.cfg.name}: {len(new)} orders for the next open", listing)
         return len(new)
 
-    def submit_pending(self, sleeves_after: int = 0) -> int:
+    def unsent(self, before: date) -> list[StoredOrder]:
+        """Orders decided before a session that were not sent, or got no answer and still may be sent."""
+        states = (OrderState.NEW, OrderState.SUBMITTED)
+        return [
+            o
+            for o in self.oms.orders(open_only=True)
+            if o.session < before
+            and o.state in states
+            and self.oms.get_value(REFUSED_KEY + o.client_order_id) is None
+        ]
+
+    def _last_submit_over(self) -> bool:
+        return self.now().astimezone(ZoneInfo(self.paper.timezone)).time() >= LAST_SUBMIT
+
+    def submit_pending(self, sleeves_after: int = 0, *, again: bool = False) -> int:
         """Before the open: reconcile, then risk-check and send the stored orders. Returns orders sent.
-        `sleeves_after`: how many more have to send theirs by `LAST_SUBMIT`."""
+        `sleeves_after`: how many more have to send theirs by `LAST_SUBMIT`.
+
+        If the broker can't be reached, it raises or says why in `unfinished`, and may be called `again` until
+        `LAST_SUBMIT`: every check is made afresh. An order sent without an answer is looked up first, twice
+        (`sync` and `send`), then goes through the same checks as the others, after them."""
+        self.unfinished = None
         if not self.can_trade():
             return 0
         now = self.now()
         if not self._check_loss(at_once=True) or not self.reconcile(now).ok:
             return 0
+        # Unless all goes well, the check after the open comes at once: it looks for unanswered orders.
+        checked, self._last_reconcile = self._last_reconcile, None
         self._keep_newest()  # an evening stopped halfway may have left orders of two decisions
         sent = 0
         self._drop_late([o for o in self.oms.orders(open_only=True) if self._too_late(o, now)])
-        unsent = [o for o in self.oms.orders(open_only=True) if o.state is OrderState.NEW]
+        today = now.astimezone(ZoneInfo(self.paper.timezone)).date()
+        there = [o for o in self.oms.orders(open_only=True) if self._refused.get(o.client_order_id) != today]
+        unsent = [o for o in there if o.state is OrderState.NEW]
+        unsent += [o for o in there if self.oms.held_back.get(o.client_order_id) == HELD_FOR_CHECKS]
         self._load_closes(unsent)
         alarms: list[tuple[Level, str, str]] = []
         if unsent:
             unsent, alarms = self._without_splits(unsent, sleeves_after)
+        silent: list[StoredOrder] = []
+        done = False
         try:
-            for order in unsent:
+            for i, order in enumerate(unsent):
+                if again and self._last_submit_over():
+                    late = f"{LAST_SUBMIT:%H:%M} came before {len(unsent) - i} orders were sent"
+                    self.unfinished = "; ".join(filter(None, (self.unfinished, late)))
+                    break
                 result = self._send(order)
-                if result is not None and result.state is not OrderState.REJECTED:
+                if result is not None and result.state is OrderState.SUBMITTED:
+                    silent.append(result)
+                    self.unfinished = f"no answer for {listing(silent)}"
+                    # Each further order can hold up every sleeve for as long as a request may take.
+                    if self.oms.unreachable or self._last_submit_over():
+                        break
+                elif result is not None and result.state is not OrderState.REJECTED:
                     sent += 1
+            done = self.unfinished is None
+            if done:
+                self._last_reconcile = checked
         finally:
-            for alarm in alarms:  # after the orders: without a network an alert can take half a minute
-                self.alerter.send(*alarm)
+            # After the orders: without a network an alert can take half a minute. If nothing went out, the
+            # next try judges the orders again; only the stopped ones are cancelled for good.
+            for level, title, text in alarms:
+                if done or sent or title.endswith(ORDER_STOPPED):
+                    self.alerter.send(level, title, text)
             self._alert_block()
         return sent
 
@@ -1106,14 +1191,14 @@ class SleeveRunner:
             (stop if what == "stopped" else go).append(o)
         for o in stop:
             try:
-                self.oms.cancel(o.client_order_id)
+                self._refuse(o)
                 self.oms.log_event("share_change", client_order_id=o.client_order_id, symbol=o.symbol)
             except Exception:  # it stays unsent for today
                 log.exception("%s: the order for %s could not be cancelled", name, o.symbol)
         alerts = {
             "stopped": (
                 Level.CRITICAL,
-                "order not sent: split or new symbol",
+                ORDER_STOPPED,
                 "The number of shares or the symbol may be out of date, so it was not sent. If you "
                 "hold the stock, compare its shares on Alpaca's website before you use `flatten`. See the "
                 "runbook, 'order not sent'.",

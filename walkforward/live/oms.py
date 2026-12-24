@@ -368,6 +368,10 @@ def _row_to_order(r: sqlite3.Row) -> StoredOrder:
 
 # `held_back` for this reason is only a warning when reconciling: the sleeve must go on closing positions.
 HELD_ENTRY = "not sent again: no new positions while the cost table is broken or the account blocked"
+# For these two not even that: the next try sends the order, or a check has refused it and said so.
+HELD_FOR_CHECKS = "not sent again before this morning's checks"
+HELD_REFUSED = "not sent again: refused by a check after a try without an answer"
+REFUSED_KEY = "refused:"  # + client order id: such an order
 
 
 class OrderManager:
@@ -383,10 +387,13 @@ class OrderManager:
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
         hold: Callable[[StoredOrder], str | None] = lambda order: None,
         on_never_arrived: Callable[[StoredOrder], None] = lambda order: None,
+        on_refused_filled: Callable[[StoredOrder], None] = lambda order: None,
+        on_cancel_failed: Callable[[BrokerError], None] = lambda exc: None,
     ) -> None:
         """`hold(order)`: why an order that the broker doesn't know must not be sent again now (None: it may).
         It then stays `submitted`, and reconciliation reports it. `on_never_arrived` hears of every
-        order that is closed because it never reached the broker."""
+        order that is closed because it never reached the broker, `on_refused_filled` of every new fill of
+        an order that a check had refused, `on_cancel_failed` if such an order could not be cancelled."""
         db_path.parent.mkdir(parents=True, exist_ok=True)
         self.db_path = db_path
         self.broker = broker
@@ -395,8 +402,11 @@ class OrderManager:
         self.now = now
         self.hold = hold
         self.on_never_arrived = on_never_arrived
+        self.on_refused_filled = on_refused_filled
+        self.on_cancel_failed = on_cancel_failed
         self.held_back: dict[str, str] = {}  # as of the last `sync`: orders not sent again, and why
         self._held_noted: set[str] = set()
+        self.unreachable = False  # the last order sent did not get through to the broker
         # The scheduler's startup runs on the main thread and its jobs on one worker thread, one at a time
         # (single-worker executor), so the connection is shared across threads but never used concurrently.
         self._db = sqlite3.connect(db_path, isolation_level=None, check_same_thread=False)
@@ -628,6 +638,7 @@ class OrderManager:
 
     def _submit_once(self, cid: str) -> StoredOrder:
         order = self._require(cid)
+        self.unreachable = False
         try:
             view = self.broker.submit(order.request())
         except (BrokerTimeoutError, DuplicateOrderError) as exc:
@@ -636,6 +647,7 @@ class OrderManager:
                 return self.apply(found)
             self.log_event("submit_unresolved", client_order_id=cid, error=str(exc))
         except BrokerUnavailableError as exc:
+            self.unreachable = True
             self.log_event("submit_deferred", client_order_id=cid, error=str(exc))
         except BrokerRejectedError as exc:
             with self._tx() as db:
@@ -693,7 +705,10 @@ class OrderManager:
                 pass  # broker reports a transitional status; keep the more advanced state
             elif target is not order.state:
                 self._transition(db, order, target, view.detail)
-        return self._require(view.client_order_id)
+        after = self._require(view.client_order_id)
+        if new_filled > EPS and self._is_refused(after):
+            self.on_refused_filled(after)
+        return after
 
     def _fill_time(self, db: sqlite3.Connection, view: BrokerOrder) -> str:
         """When the newly seen shares traded. A time before the order existed or in the future can't be
@@ -744,7 +759,7 @@ class OrderManager:
                 continue
             found = self.broker.get_order(order.client_order_id)
             if found is not None:
-                after = self.apply(found)
+                after = self._stop_refused(self.apply(found))
             elif order.state is S.SUBMITTED:
                 after = self.resolve(order)
             else:
@@ -753,6 +768,30 @@ class OrderManager:
             if after != order:
                 changed.append(after)
         return changed
+
+    def _is_refused(self, order: StoredOrder) -> bool:
+        return self.get_value(REFUSED_KEY + order.client_order_id) is not None
+
+    def cancel_refused(self) -> None:
+        """Look for the orders that a check refused after a try without an answer; cancel one that did reach
+        the broker."""
+        for order in self.orders(open_only=True):
+            if self._is_refused(order):
+                found = self.broker.get_order(order.client_order_id)
+                if found is not None:
+                    self._stop_refused(self.apply(found))
+
+    def _stop_refused(self, order: StoredOrder) -> StoredOrder:
+        """Cancel an order at the broker if a check has refused it. A failed cancel is repeated when it is
+        next looked at, and must not keep the caller from the other orders."""
+        if not (order.state.is_open and self._is_refused(order)):
+            return order
+        self.log_event("refused_arrived", client_order_id=order.client_order_id, symbol=order.symbol)
+        try:
+            return self.cancel(order.client_order_id)
+        except BrokerError as exc:
+            self.on_cancel_failed(exc)
+            return self._require(order.client_order_id)
 
     def _first_sent(self, cid: str) -> datetime:
         """When the order became `submitted`; `session` is the decision's day, often the one before."""
@@ -767,13 +806,13 @@ class OrderManager:
         cid, now = order.client_order_id, self.now()
         sent = self._first_sent(cid)
         if sent.astimezone(NY).date() == now.astimezone(NY).date():
-            why = self.hold(order)
+            why = HELD_REFUSED if self._is_refused(order) else self.hold(order)
             return self.send(cid) if why is None else self._hold_back(order, why)  # `send` looks once more
         if order.tif is LiveTif.GTC or now - sent < ARRIVES_WITHIN:
             return self._hold_back(order, "first sent on an earlier day, not sent again")
         found = self.broker.get_order(cid)  # once more: this answer closes the order
         if found is not None:
-            return self.apply(found)
+            return self._stop_refused(self.apply(found))
         with self._tx() as db:
             self._transition(db, order, S.CANCELLED, "never reached the broker: not known there a day later")
         self.log_event("never_arrived", client_order_id=cid, symbol=order.symbol)
