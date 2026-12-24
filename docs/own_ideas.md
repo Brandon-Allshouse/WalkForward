@@ -232,6 +232,7 @@ Since 2026-12-24 the owner allows research on longer holds, *in addition* to all
 **None deserves a test; the best have about 1 to 2%** (the bar was 5%). Longer holds do remove most of the cost. They uncover a bigger problem:
 
 - **Mid and small companies trailed SPY by about 4 points a year** since 2013, by a public comparison of funds that runs past our research cutoff, so the single figures are left out here. It helped to reject ideas and chose none. A basket of such companies starts with that handicap.
+- **How such a rule would be tested, and when a study is worth running,** is written [in one place](known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown).
 - **Ten years stay ten years.** The six rules below need about 6 to 21% a year more than similar shares for an even chance to be shown better than SPY (simulated). We expect 0 to 5%.
 - **"Somebody is preparing a sale" can't be strong enough.** About 5% of listed companies are bought each year, at 36% above the old price ([paper](https://aeaweb.org/conference/2018/preliminary/paper/BKfBZ8RB), extract). A sign that doubles the odds adds only about 2 points a year.
 

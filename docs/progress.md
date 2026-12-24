@@ -2243,3 +2243,10 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **One set of numbers:** the typical worst fall on $10,000 is now $3,300 in SPY alone and $1,900 with 60% SPY, over ten years. The older $3,800 and $2,300 were for 20 years.
 - **For the owner to decide:** the bearable loss in dollars, then the share of SPY ([roadmap](roadmap.md#needs-a-human-decision)). No trading limit changes.
 - **Nothing to deploy.**
+
+## Holding for months: the test and the verdict (2026-12-24)
+
+- **New section** in [known approaches](known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown): how a rule that holds for months would be tested, what it would have to earn, and why we don't search for one among single stocks. Checked by simulations on made-up numbers, then attacked by a skeptic.
+- **New sum before any such study:** the gain that a source outside our data supports must give at least an even chance.
+- **Not run:** a measurement of how much random shares swing around SPY was prepared and dropped, because no result could change the verdict. No real price was read, nothing was registered.
+- **Nothing to deploy.**

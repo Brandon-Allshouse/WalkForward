@@ -54,7 +54,7 @@ Half the money follows the last 12 months, the other half the last month.
 
 ### 3. Longer holding
 - **It cuts costs a lot:** at 10 bps a round trip, 5.0% a year with weekly trades, 1.2% with monthly ones, 0.1% with yearly ones.
-- **It doesn't make the proof easier.** A book of 30 large stocks strays about 6% a year from SPY however long each is held. So about 6% a year must be earned on top to be seen in ten years, 4% in 25 (estimate).
+- **It doesn't make the proof easier.** A book of 30 large stocks strays about 7% a year from SPY however long each is held. So about 6% a year must be earned on top to be seen in ten years, 4% in 25 ([the sum](#holding-for-months-how-we-would-test-it-and-what-can-be-shown)).
 - **No gain in our finished studies was clearly still growing when we sold,** where an entry shows several holding times.
 - **Tax:** the lower rate needs more than one year. One or three months bring nothing.
 - Our own ideas for months: [here](own_ideas.md#holding-for-three-weeks-to-twelve-months).
@@ -150,7 +150,7 @@ Seven directions for longer holds and for dividing the money, checked against ou
 
 | # | Direction | Tested here | Result after costs | Verdict |
 |---|---|---|---|---|
-| 1 | Holding 1 to 6 months | Not in stocks. The longest rule held 6 sessions ([short-term momentum](research_journal/2026-12-22-short-term-momentum.md)); 20 sessions only as a side check after [insider purchases](research_journal/2026-12-22-insider-purchases.md) and [buybacks](research_journal/2026-12-22-buyback-announcements.md). Rules that often hold for months: rows 2, 4 and 5 | 6 sessions: Sharpe 0.05, SPY 0.86. 20 sessions, before costs, against similar stocks: +0.8 and -29.6 bps a trade, with 17.7 bps of costs | **Open for stocks.** Our own [ideas for months](own_ideas.md#holding-for-three-weeks-to-twelve-months) have 1 to 2% at best |
+| 1 | Holding 1 to 6 months | Not in stocks. The longest rule held 6 sessions ([short-term momentum](research_journal/2026-12-22-short-term-momentum.md)); 20 sessions only as a side check after [insider purchases](research_journal/2026-12-22-insider-purchases.md) and [buybacks](research_journal/2026-12-22-buyback-announcements.md). Rules that often hold for months: rows 2, 4 and 5 | 6 sessions: Sharpe 0.05, SPY 0.86. 20 sessions, before costs, against similar stocks: +0.8 and -29.6 bps a trade, with 17.7 bps of costs | **No search in single stocks:** the needed gain is larger than any we know of ([why](#holding-for-months-how-we-would-test-it-and-what-can-be-shown)). Our own [ideas for months](own_ideas.md#holding-for-three-weeks-to-twelve-months) have 1 to 2% at best |
 | 2 | Trend across asset classes | [Five funds](research_journal/2026-12-22-diversified-core.md), 2005 to 2026; [bitcoin](research_journal/2026-12-22-crypto-trend.md) | Sharpe 0.58, SPY 0.55 (t 0.12); since 2016 0.65 against 0.75. 6.1% a year, SPY 11.1%, mix 5.9%. Worst fall 13%, SPY 55%, mix 24%. **Without gold's gain 0.39.** Bitcoin: t 2.17, needed 2.39; it fell 70%, a constant smaller holding 61% | **Failed.** The small fall is a hint, not proof |
 | 3 | Strongest asset classes | [The 5 best of 53 funds](research_journal/2026-12-22-frequent-etf-rules.md) over 20 sessions, held 5 | Beyond the funds' average and SPY +0.1% a year to 2015 (t 0.02), +2.7% since (t 0.80) | **Failed.** Strength over 12 months: never tested, our data are too short |
 | 4 | Adapting to volatility, market or results | [How much of the market to hold](research_journal/2026-12-22-weekly-market-timing.md), 1927 to 2026; [filters](research_journal/2026-12-18-regime-filters.md) and [volatility sizing](research_journal/2026-12-19-vol-scaled-reversal.md) on the reversal; [switching between calendar effects](research_journal/2026-12-22-combined-effects.md) | By volatility: Sharpe 0.54, market 0.45 (t 1.96), but 0.65 against 0.72 since 2017. By trend: 0.58 against 0.45 (t 1.52); since 2007 0.63 against 0.55 (t 0.40). Worst falls 49% and 37%; market 84%, a constant holding of the same average size 74% and 72%. Switching in five other countries: 0.77, their index 0.51, but not significant since 2007 (t 1.27, needed 1.65); in the US 0.40, SPY 0.52 | **Lowers risk, no proven gain.** Moving money between strategies towards recent winners: never tested. Choosing the reversal's size by past results: inconclusive |
@@ -175,6 +175,51 @@ Seven directions for longer holds and for dividing the money, checked against ou
 - **The fall is the weaker measure,** because one or two crashes decide it.
 - **A lead as large as our trend mix's (11 points) appears in 10% of samples without any skill,** and in 17 to 26% with a small real effect. On one market over 99 years a trend rule without skill also cost 0.03 to 0.1 of Sharpe, roughly 0.3 to 1% a year.
 - *To reopen:* as for draft B above: ten or more countries over 50 years or more, under terms that allow our use, and a rule we haven't judged on them before.
+
+### Holding for months: how we would test it, and what can be shown
+
+Checked on 2026-12-24 with made-up numbers, arithmetic and published figures; a skeptic then attacked it with worlds of his own. **No strategy was tested.**
+
+- **The test would be the one we have:** the daily gain of the whole account over SPY, with idle money in SPY, so overlapping holds aren't counted twice. Counting each trade as a separate result is wrong: useless rules then passed in up to 28% of samples instead of the 0.5% paid for.
+- **A second comparison is required, not optional:** the same test against similar shares. A whole kind of share can do well for years by luck.
+- **It would rarely prove anything.** For single stocks over ten years, a rule needs more gain a year than any we know of.
+
+**What a rule must earn above its yardstick to have an even chance** (10 points; always invested, evenly spread entries). *Noise* = yearly swing of the difference. Only the published noise figures are measured.
+
+| Holding | Noise | Needed a year: 10.5 years / 24 years of data | Chance if it truly earns 4% |
+|---|---|---|---|
+| 30 small and mid companies, against SPY | 11% | 9.8% / 6.5% | 5% / 14% |
+| 30 large companies, against SPY ([published](https://www.northerntrust.com/content/dam/northerntrust/pws/nt/documents/wealth-management/focused-equity-portfolios.pdf): 7.0% noise) | 7.5%, assumed | 6.6% / 4.3% | 13% / 41% |
+| 100 large companies, industries balanced, against SPY | 4.9% | 4.3% / 2.8% | 43% / 88% |
+| 100 small and mid companies, industries balanced, against a fund of their kind. **Says nothing about SPY** | 3.5% | 3.1% / 2.0% | 81% / nearly 100% |
+
+- **Events that come in clusters need more:** 10 to 39% a year for small and mid companies, 7 to 32% for large ones, in our simulations of 100 to 1,000 events in ten years. At a true 4% the chance is then at most 5% with small and mid companies and at most 15% with large ones.
+- **Known rules don't earn that much.** An index of large companies with strong past prices gained 2.3 points a year on its parent since 1994, with 8.6% noise ([MSCI](https://www.msci.com/documents/10199/255599/msci-usa-momentum-index-usd-net.pdf)): a 2% chance in ten years, 6% in 24. An industry-balanced quality index gained 0.4 points since 1998 with 3.1% noise ([MSCI](https://www.msci.com/documents/10199/255599/msci-usa-sector-neutral-quality-index-usd-net.pdf)): 1 and 2%. Both are partly backtests by the seller, before our costs. They run past our research cutoff and were used only to reject.
+- **Buying older prices doesn't change this.** 24 years instead of 10.5 cut the needed gain by a third.
+
+**When useless rules pass** (made-up; 300 events held six months, 4,000 samples a row, 0.5% paid for):
+
+| World | Against SPY | Against similar shares | Both |
+|---|---|---|---|
+| Entries after falls or gains; takeovers; failures | 0.1 to 0.3% | 0.1 to 0.4% | at most 0.1% |
+| The kind of share drifts for years (typically 6 / 10 points a year) | 1.9 / 6.2 to 9.9% | 0.2 / 0.3% | 0 / 0.1% |
+| The similar shares lack a trait that itself earns 3 / 6 points | 1.1 / 6.2% | 2.0 / 12.5% | 0.5 / 4.5% |
+| A missing trait drifts for years (typically 6 points a year) without earning anything | 1.7% | 2.9% | 1.1% |
+
+**Ten yearly blocks added to the test against SPY are no safe way out.** They cut the false passes, but in strongly drifting worlds (typically 10 points a year) 3 to 10% of useless rules still pass. Only the second comparison helps there.
+
+**Rules, should an idea ever qualify:** one rule and one hold, fixed beforehand. Similar shares match in size, industry, past-year gain and volatility, and are held like the position, not evened out daily, which inflates small shares' returns. Estimate the noise first, without looking at the gain; **run the study only if the gain that a source outside our data supports gives at least an even chance** (needed gain = 0.9 x noise over ten years).
+
+**Verdict: no search for single stocks to hold for months.** The one kind of long hold where the sum can work has a contractual end value and is judged against bills, like the [SPAC trust study](research_journal/2026-12-23-spac-trust-value.md): at 3% noise it needs 2.6% a year above bills. It would be a better place for cash, not a replacement for SPY.
+
+**1,000 events held a year are worse.** Drifts: 4 to 15% pass against SPY, 0 to 0.9% both. A missing trait that earns 3 / 6 points lets 1.3 / 10.4% pass both, and a rare crash (-50% every 15 years) that may not lie in the sample 1.4% (1,500 samples a row).
+
+**A noise measurement on our own prices was prepared and not run,** because no result could change the verdict:
+- The best gain we found outside, 2.3 points, needs a noise of 2.6% or less. The published 7.0% is the median of 5,000 random, equally weighted portfolios of 30 S&P 500 shares, 2002 to 2021. By arithmetic, 100 such shares would still have at least 3.8%, even if nothing moved them together. We expect small and mid companies to stray further from SPY, not less.
+- A higher noise would only confirm the verdict.
+- What could reopen it is a source for a larger gain: from about 6% a year with 30 large companies, at the very least 3.4% with 100. Then the noise of *that idea's own entries* has to be measured, and random shares don't replace that.
+
+*Limits:* the worlds are invented and the size of real drifts is unknown. Two of the published figures are for indexes, not for accounts like ours.
 
 ### How much SPY? A table for the owner
 
