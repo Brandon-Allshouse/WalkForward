@@ -1624,3 +1624,21 @@ def test_a_restart_does_not_report_purchases_that_wait_for_the_sales(svc, minute
     service.check_missed_today()  # as before without the mark
     assert ("orders not sent" in alerts(service)) is (minute == 32)
     assert (service._mornings != {}) is (minute == 22)
+
+
+def test_a_restart_does_not_ask_for_a_fill_check_of_an_order_given_up(svc) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.startup()
+    [sleeve] = service.sleeves
+    sleeve.cfg = sleeve.cfg.model_copy(update={"order_type": LiveOrderType.MARKETABLE_LIMIT})
+    at(clock, broker, utc(date(2016, 6, 28), 16, 20))
+    service.decide()
+    at(clock, broker, utc(date(2016, 6, 29), 9, 20))
+    broker.fail_next = [Failure.UNAVAILABLE]
+    service.submit()
+    at(clock, broker, utc(date(2016, 6, 29), 10, 0))
+    service.startup()
+    service.check_missed_today()
+    assert "without an answer" in alerts(service)
+    assert "no fill check" not in alerts(service)
+    assert sleeve.halted() is None
