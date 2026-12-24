@@ -11,8 +11,10 @@ import pandas as pd
 import pytest
 
 from walkforward.research.phases import (
+    group_differences,
     load_run,
     main,
+    paired_difference,
     phase_average,
     returns_from_equity,
     series_stats,
@@ -55,6 +57,31 @@ def test_phase_average_hand_computed() -> None:
     assert dd.max == pytest.approx(-0.01)  # B: 1.03 -> 1.03 -> 1.0197
     assert res.benchmark.beta == pytest.approx(1.0)
     assert res.benchmark.corr == pytest.approx(1.0)
+
+
+def test_paired_difference_hand_computed() -> None:
+    a = pd.Series([0.02, 0.00, 0.03, 0.01])
+    d = paired_difference(a, pd.Series([0.01, 0.01, 0.01, 0.01]), lags=1)
+    # d = 100, -100, 200, 0 bps: mean 50. Residuals 50, -150, 150, -50: squares sum to 50,000; neighbours'
+    # products -7,500 - 22,500 - 7,500 = -37,500, weight 1/2, twice: 50,000 - 37,500 = 12,500 over 4 x 3.
+    assert d.mean_bps == pytest.approx(50.0)
+    assert d.tstat == pytest.approx(50.0 / math.sqrt(12_500 / 12))
+    assert d.sessions == 4
+    assert math.isnan(paired_difference(a, a).tstat)  # no variation, no t
+    assert math.isnan(paired_difference(a[:1], a[:1]).mean_bps)
+    with pytest.raises(ValueError, match="share their sessions"):
+        paired_difference(a, a[:3])
+
+
+def test_group_differences_first_half_minus_second() -> None:
+    a, b = [0.01, -0.02, 0.03], [0.03, 0.00, -0.01]
+    runs = {"A1": _run(a), "A2": _run(b), "B1": _run([0.0] * 3), "B2": _run([0.02, 0.0, 0.0])}
+    got = group_differences(runs)
+    # Books 0.02, -0.01, 0.01 and 0.01, 0, 0: differences 100, -100, 100 bps.
+    assert got["all sessions"].mean_bps == pytest.approx(100 / 3)
+    assert (got["earlier half"].sessions, got["later half"].sessions) == (1, 2)
+    assert got["later half"].mean_bps == pytest.approx(0.0)
+    assert group_differences({"A": _run(a), "B": _run(b), "C": _run(a)}) == {}
 
 
 def test_phase_average_is_causal() -> None:
@@ -119,6 +146,7 @@ def test_load_run_and_main(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -
     assert "benchmark (SPY)" in out
     assert "sharpe" in out
     assert "max_drawdown" in out
+    assert "first half of runs - second" in out
 
 
 def test_load_run_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
