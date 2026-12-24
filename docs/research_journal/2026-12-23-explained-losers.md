@@ -31,4 +31,34 @@ This is the part of the session's task 1 ("gaps explained by a filing against ga
 
 A pass makes a better reference, not a winner: for that the Sharpe would also have to beat SPY's at 1x and stay positive at 2x. No other window, number of names or kind of filing is tried afterwards.
 
-**Weaknesses known now.** Foreign companies file on other forms and are never passed over. A press release can come days before its 8-K. Other news (guidance, downgrades, lawsuits) isn't seen. The top 100 and this signal have been studied for weeks, so this isn't clean evidence.
+## Results (2026-12-23): falsified (rules 1, 3 and 4)
+
+SPY's Sharpe on the same sessions is 0.89.
+
+| Run | Sharpe | Total return | Largest fall | Registry run |
+|---|---|---|---|---|
+| Control 1x | 0.38 | +105.4% | -53.5% | 20261224-010557-460a0a73 |
+| **Without explained losers 1x** | 0.40 | +119.9% | -55.8% | 20261224-010653-aaf1f843 |
+| Placebo 1x | 0.41 | +124.0% | -49.9% | 20261224-010745-1a5a3bea |
+| Control 2x | -0.10 | -55.3% | -74.0% | 20261224-010841-46497c86 |
+| Without explained losers 2x | -0.08 | -52.3% | -76.2% | 20261224-010932-bec6097b |
+
+Daily differences in bps, Newey-West t in brackets:
+
+| | All 2,548 sessions | Earlier half | Later half |
+|---|---|---|---|
+| **Filter less control, 1x** | **+0.29 (0.51)** | -0.25 (-0.39) | +0.82 (0.90) |
+| Filter less control, 2x | +0.27 (0.48) | -0.16 (-0.25) | +0.70 (0.76) |
+| Placebo less control, 1x | +0.30 (0.77) | +0.24 (0.42) | +0.36 (0.67) |
+| Filter less placebo, 1x | -0.02 (-0.03) | -0.49 (-0.62) | +0.46 (0.47) |
+
+- **Rule 1 fails** (t 0.51), **rule 3 fails** (the earlier half is negative), **rule 4 fails** (the placebo gained as much). Rule 2 holds, but +0.27 bps at 2x is noise.
+- **How much it swapped:** 3,027 names passed over beside 25,000 picked by March 2026, 1.2 for every ten picks (1.5 assumed). The placebo passed over 0.5 for every ten.
+- **What is ruled out:** the 95% range is about -0.8 to +1.4 bps a day. For a swapped name over three sessions that is about -20 to +35 bps (arithmetic: three days, 12% of the book). So an effect as large as the published one after its usual decay (34 bps) sits at the edge of the range; the 15 bps seen in mid and small caps are neither shown nor ruled out.
+- All five runs fail against SPY at 1x and lose at 2x, with a beta of about 1.3.
+
+**Decision.** Closed. The champion's losers don't need a results filter, and no other window or kind of filing is tried. No holdout candidate.
+
+**Afterwards.** One line of the strategy was rewritten for the type checker after the runs; `wf reproduce` of the 1x filter run gave identical fills and equity. The five runs are five trials (the registry counts 32,457). `wf phases` got the paired difference used above.
+
+**Weaknesses known before the runs.** Foreign companies file on other forms and are never passed over. A press release can come days before its 8-K. Other news (guidance, downgrades, lawsuits) isn't seen. The top 100 and this signal have been studied for weeks, so this isn't clean evidence.

@@ -77,15 +77,15 @@ class XsReversalResults(XsReversalMoc):
         stamps = pd.DatetimeIndex(closes.get_level_values("timestamp")).tz_convert("UTC").as_unit("ns")
         filed = self.filing_times(stamps.max())
         symbols = closes.get_level_values("symbol")
-        flags = pd.Series(0.0, index=closes)
+        flags = np.zeros(len(closes))
         k, offset = self.p.lookback_sessions, self.p.offset_sessions
         for symbol, rows in pd.Series(stamps.asi8).groupby(symbols.to_numpy()).indices.items():
             if str(symbol) not in filed or len(rows) <= k + offset:
                 continue
             at = stamps.asi8[rows]  # ascending: the bars are sorted by time
             hit = filed_between(filed[str(symbol)], at[: len(at) - k - offset], at[k : len(at) - offset])
-            flags.iloc[rows[k + offset :]] = hit.astype(float)
-        out[EXPLAINED] = flags.reindex(out.index)
+            flags[rows[k + offset :]] = hit
+        out[EXPLAINED] = pd.Series(flags, index=closes).reindex(out.index)
         return out
 
     def on_bar(self, ctx: Context, data: DataView) -> Decision:
