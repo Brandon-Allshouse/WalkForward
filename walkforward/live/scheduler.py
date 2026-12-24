@@ -5,7 +5,8 @@ paper account), the shadows, and the alerter. `build_scheduler` runs it with APS
 New York time, every job checking the trading calendar itself (holidays, half-days):
 
     decision_time  (16:20)  daily sleeves decide on today's final bars
-    submit_time    (09:20)  daily sleeves send opening-auction orders
+    submit_time    (09:20)  daily sleeves send opening-auction orders; without an answer from the broker again
+                            every minute before 09:27 (`submit_again`), then one alert
     fill_check     (09:45)  daily sleeves sync fills and reconcile
     every minute   (:08)    intraday sleeves trade; daily sleeves reconcile every few minutes
     eod_time       (16:30)  reconcile, shadows, paper-vs-simulated tracking, parity, daily summary;
@@ -34,12 +35,14 @@ import threading
 import time as clock
 import traceback
 from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from functools import partial
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import pandas as pd
+from apscheduler.triggers.combining import OrTrigger
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.interval import IntervalTrigger
 
@@ -64,7 +67,7 @@ from walkforward.data.sources.alpaca import AlpacaBarSource
 from walkforward.engine.orders import Side
 from walkforward.features.ablation import journal
 from walkforward.live.brokers.alpaca_paper import AlpacaPaperBroker
-from walkforward.live.brokers.base import Broker, OrderState
+from walkforward.live.brokers.base import Broker, BrokerError, OrderState
 from walkforward.live.champion import ChampionDesk
 from walkforward.live.guards import check_paper_environment
 from walkforward.live.inputs import EXTRA_SESSIONS, CacheData
@@ -96,6 +99,7 @@ BrokerFactory = Callable[[str, str], Broker]
 # When a delayed job may still start (New York time, same day). Orders: before Alpaca's 09:28 cutoff for the
 # opening auction. The evening jobs work on "today", so they must be done well before midnight.
 LAST_START = {"submit": LAST_SUBMIT, "decide": time(20, 0), "eod": time(20, 0), "review": time(20, 0)}
+LAST_TOLD = time(20, 0)  # after a sleep: until then `submit_again` still says that nothing was sent
 RETRAINER_WAIT_SECONDS = 90.0  # it beats every 60 s; after a sleep the review may start before its first beat
 RETRAINER_POLL_SECONDS = 5.0
 DIGEST_GRACE_SECONDS = 3600  # Saturday morning, nothing depends on the minute
@@ -116,6 +120,15 @@ NO_ENTRIES_WHY = "the approved cost table is broken: no new positions"
 
 def alpaca_paper(key: str, secret: str) -> Broker:
     return AlpacaPaperBroker(key, secret)
+
+
+@dataclass
+class MorningTry:
+    """How far a daily sleeve got with this session's orders."""
+
+    session: date
+    tries: int = 0
+    problem: str | None = None  # why it needs another try
 
 
 class PaperService:
@@ -152,6 +165,7 @@ class PaperService:
         self.data = data
         self.cost_problem: str | None = None  # see `refuse_entries`
         self._sessions_checked: date | None = None  # see `check_missed_sessions`
+        self._mornings: dict[str, MorningTry] = {}  # by sleeve, see `submit_again`
         self.sleeves: list[SleeveRunner] = []
         self.shadow_only: list[SleeveConfig] = []
         self.desk = ChampionDesk(system, Registry(system.research.registry))
@@ -402,7 +416,11 @@ class PaperService:
         if not self.is_session():
             return
         session, now = self.today(), self.now().astimezone(self.tz).time()
-        if now >= self.paper.submit_time and (names := self._left_over(session, sent=False)):
+        if self.paper.submit_time <= now < LAST_SUBMIT:
+            for s in self.daily():
+                if s.unsent(session) and not s.halted() and s.stop_file() is None:
+                    self._mornings[s.cfg.name] = MorningTry(session, problem="not sent after a restart")
+        elif now >= LAST_SUBMIT and (names := self._left_over(session, sent=False)):
             self.alerter.critical(f"orders not sent for {session}", f"{', '.join(names)}. {MISSED['submit']}")
         if now >= self.paper.fill_check_time and (names := self._left_over(session, sent=True)):
             self.alerter.critical(
@@ -426,7 +444,7 @@ class PaperService:
         """Is a missed run worth an alert? The heartbeat has the health check, a decision or end of day is
         missed only once it can't start any more (`check_missed_sessions` tells it), and on a day without a
         session (or, for the polls, outside its hours) the jobs do nothing anyway."""
-        if job in ("heartbeat", "decide", "eod"):
+        if job in ("heartbeat", "decide", "eod", "submit_again"):
             return False
         if job in ("digest", "backup_check"):
             return True
@@ -473,9 +491,74 @@ class PaperService:
 
     def submit(self) -> None:
         if self.is_session():
-            daily = self.daily()
-            after = iter(range(len(daily) - 1, -1, -1))  # how many sleeves still wait for their turn
-            self._each("submit", daily, lambda s: s.submit_pending(sleeves_after=next(after)))
+            self._submit(self.daily())
+
+    def _submit(self, sleeves: list[SleeveRunner], *, again: bool = False) -> list[str]:
+        """One try. Returns what a later one has managed. A broker without an answer is no alert yet."""
+        after = iter(range(len(sleeves) - 1, -1, -1))  # how many sleeves still wait for their turn
+        session, managed = self.today(), []
+
+        def act(s: SleeveRunner) -> None:
+            waiting = next(after)
+            before = self._mornings.get(s.cfg.name)
+            morning = MorningTry(session, before.tries + 1 if again and before is not None else 1)
+            self._mornings[s.cfg.name] = morning
+            sent = 0
+            try:
+                if not s.ready and not s.halted() and s.stop_file() is None:
+                    morning.problem = "the startup checks have not passed: is the broker unreachable?"
+                elif again and self.now().astimezone(self.tz).time() >= LAST_SUBMIT:
+                    morning.problem = "no time left after the sleeves before it"
+                elif again:
+                    sent = s.submit_pending(sleeves_after=waiting, again=True)
+                    morning.problem = s.unfinished
+                else:
+                    s.submit_pending(sleeves_after=waiting)
+                    morning.problem = s.unfinished
+            except BrokerError as exc:
+                morning.problem = f"{type(exc).__name__}: {exc}"
+            if morning.problem is not None:
+                log.warning("%s: orders not sent, try %d: %s", s.cfg.name, morning.tries, morning.problem)
+            elif before is not None and again and not s.halted() and s.stop_file() is None:
+                at = self.now().astimezone(self.tz)
+                tries = f"{before.tries} tries: " if before.tries else ""
+                managed.append(f"{s.cfg.name}: {sent} sent at {at:%H:%M}, after {tries}{before.problem}")
+
+        self._each("submit", sleeves, act)
+        return managed
+
+    def submit_again(self) -> None:
+        """Every minute after `submit_time`: the sleeves whose orders did not get out for want of the broker
+        try again. From `LAST_SUBMIT` nothing is sent: one alert names them.
+
+        In runs of its own, so that the other jobs get their turn in between."""
+        session = self.today()
+        if not self.is_session():
+            return
+        mornings = self._mornings
+        waiting = [
+            s
+            for s in self.daily()
+            if (m := mornings.get(s.cfg.name)) is not None and m.session == session and m.problem is not None
+        ]
+        if not waiting:
+            return
+        if self.now().astimezone(self.tz).time() < LAST_SUBMIT:
+            if managed := self._submit(waiting, again=True):
+                self.alerter.info("orders sent at a later try", "\n".join(managed))
+            return
+        texts = []
+        for s in waiting:
+            m = mornings.pop(s.cfg.name)
+            orders = s.unsent(session)
+            silent = sum(o.state is OrderState.SUBMITTED for o in orders)
+            count = str(len(orders)) if orders else "none waiting, but its morning checks did not run"
+            if silent:
+                count += (
+                    f", of which {silent} without an answer: looked for after the open, and sent if missing"
+                )
+            texts.append(f"{s.cfg.name} ({count}) after {m.tries} tries: {m.problem}")
+        self.alerter.critical(f"orders not sent for {session}", "\n".join([*texts, MISSED["submit"]]))
 
     def fill_check(self) -> None:
         if self.is_session():
@@ -887,11 +970,16 @@ def build_scheduler(service: PaperService) -> ServiceScheduler:
     due = {"decide": p.decision_time, "submit": p.submit_time, "eod": p.eod_time, "review": review.run_at}
     grace = {name: grace_until(name, due[name], last) for name, last in LAST_START.items()}
     grace["digest"] = DIGEST_GRACE_SECONDS
+    first = datetime.combine(date.min, p.submit_time)
+    last = datetime.combine(date.min, LAST_SUBMIT) + timedelta(minutes=1)  # if 09:27 was just missed
+    again = [first + timedelta(minutes=m) for m in range(1, int((last - first).total_seconds()) // 60 + 1)]
+    grace["submit_again"] = grace_until("submit_again", last.time(), LAST_TOLD)
     digest = CronTrigger(day_of_week=review.digest_weekday, hour=review.digest_hour, timezone=tz)
     jobs: list[tuple[str, Callable[[], object], object]] = [
         ("decide", service.decide, cron(p.decision_time)),
         ("warm_up", service.warm_up, cron(p.warmup_time)),
         ("submit", service.submit, cron(p.submit_time)),
+        ("submit_again", service.submit_again, OrTrigger([cron(t.time()) for t in again])),
         ("fill_check", service.fill_check, cron(p.fill_check_time)),
         ("eod", service.end_of_day, cron(p.eod_time)),
         ("review", service.review, cron(review.run_at)),

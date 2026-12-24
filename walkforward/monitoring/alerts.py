@@ -11,7 +11,8 @@ never logged.
 The paper runner also stores a critical alert that surely didn't arrive (no connection, or the service turned
 it away) and tries again every minute until it arrives, in a thread of its own, for up to a day
 (`Alerter.keep_unsent`).
-One that may have arrived, e.g. without an answer, isn't sent again: it is only in the log file.
+One that may have arrived, e.g. without an answer, isn't sent again: it is only in the log file. But if the
+service stops during a later try, the alert is sent again after the restart, `CUT_OFF_MAX` times at most.
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ TELEGRAM_LIMIT = 4096
 RESEND_SECONDS = 60.0
 RESEND_HOURS = 24  # older ones are dropped, and so are the oldest of more than RESEND_MAX
 RESEND_MAX = 20
+CUT_OFF_MAX = 3  # a try cut off by a stop is repeated this often: a second copy is better than none
 TURNED_AWAY = frozenset({429, 503})  # too many messages, service unavailable: not taken
 
 
@@ -64,6 +66,7 @@ class Alert:
     title: str
     body: str = ""
     at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    cut_off: int = 0  # tries during which the service stopped: it may have arrived
 
     def text(self, limit: int) -> str:
         msg = f"{ICONS[self.level]} **{self.title}**"
@@ -179,29 +182,32 @@ class Alerter:
     # ---------------------------------------------------------------- critical alerts that didn't arrive
     def keep_unsent(self, path: Path) -> None:
         """From now on send critical alerts again that didn't arrive, first those left in `path` by an earlier
-        run. One that was being sent when that run stopped may have arrived: it is only named in the log
-        file. For one process per file: two would send the same alerts."""
-        cut_off = []
+        run. One that was being sent when that run stopped may have arrived: it is sent again and says so, but
+        after `CUT_OFF_MAX` such stops only named in the log file. For one process per file: two would send
+        the same alerts."""
+        given_up, changed = [], False
         with self._lock:
             self._unsent_file = path
             for row in self._load():
                 try:
                     alert = Alert(
-                        Level.CRITICAL, row["title"], row["body"], datetime.fromisoformat(row["at"])
-                    )
+                        Level.CRITICAL, row["title"], row["body"], datetime.fromisoformat(row["at"]),
+                        int(row.get("cut_off", 0)) + bool(row.get("sending")),
+                    )  # fmt: skip
                     texts = (row["sink"], alert.title, alert.body)
                     if alert.at.tzinfo is None or not all(isinstance(t, str) for t in texts):
                         raise ValueError
                 except (ValueError, KeyError, TypeError):
                     log.warning("an unusable row in %s was dropped", path.name)
                     continue
-                if row.get("sending"):
-                    cut_off.append(alert)
+                changed = changed or bool(row.get("sending"))
+                if alert.cut_off > CUT_OFF_MAX:
+                    given_up.append(alert)
                 else:
                     self._unsent.append((row["sink"], alert))
-            if cut_off:
+            if changed:
                 self._store()
-        self._name("alerts possibly not delivered", cut_off)
+        self._name("alerts possibly not delivered", given_up)
         self._start_resending()
 
     def _load(self) -> list[Any]:
@@ -234,10 +240,11 @@ class Alerter:
         """Without the sinks' addresses. A full disk must not stop the caller."""
         assert self._unsent_file is not None
         rows = [
-            {"sink": s, "at": a.at.isoformat(), "title": a.title, "body": a.body, "sending": sending}
+            {"sink": s, "at": a.at.isoformat(), "title": a.title, "body": a.body, "sending": sending,
+             "cut_off": a.cut_off}
             for entries, sending in ((self._sending, True), (self._unsent, False))
             for s, a in entries
-        ]
+        ]  # fmt: skip
         tmp = self._unsent_file.with_suffix(".tmp")
         try:
             tmp.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
@@ -251,7 +258,7 @@ class Alerter:
 
     def resend(self) -> int:
         """Try each unsent alert once; returns how many still wait. During a try the file marks the alert as
-        being sent, so that after a stop it isn't sent a second time (`keep_unsent`)."""
+        being sent, so that copies after stops can be counted (`keep_unsent`)."""
         oldest = self.now() - timedelta(hours=RESEND_HOURS)
         with self._lock:
             old = [a for _, a in self._unsent if a.at < oldest]
@@ -291,6 +298,8 @@ class Alerter:
             self._name("alerts never delivered", [alert])
             return True
         first = f"{alert.at.astimezone(UTC):%Y-%m-%d %H:%M} UTC"
+        if alert.cut_off:
+            first += "; perhaps a second copy"
         try:
             sink.send(replace(alert, body=f"(late, first tried at {first})\n{alert.body}"))
         except NOT_DELIVERED:

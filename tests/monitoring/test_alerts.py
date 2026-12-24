@@ -13,6 +13,7 @@ import pytest
 
 from walkforward.monitoring import alerts
 from walkforward.monitoring.alerts import (
+    CUT_OFF_MAX,
     DISCORD_LIMIT,
     RESEND_HOURS,
     RESEND_MAX,
@@ -114,6 +115,10 @@ class Network:
         return httpx.Response(self.answer)
 
 
+def stopped(alert: Alert) -> None:
+    raise KeyboardInterrupt
+
+
 @pytest.fixture
 def resending(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
     """Alerters that store unsent alerts in one file, as before and after a restart; no thread."""
@@ -176,29 +181,58 @@ def test_what_may_have_arrived_is_never_sent_twice(resending, answer) -> None:  
     assert alerter.resend() == 0
 
 
-def test_an_alert_whose_later_try_was_cut_off_is_named_not_sent(resending) -> None:  # type: ignore[no-untyped-def]
-    """The runner stops while sending: nobody knows if it arrived."""
+def test_an_alert_whose_later_try_was_cut_off_is_sent_again(resending) -> None:  # type: ignore[no-untyped-def]
+    """The runner stops while sending: nobody knows if it arrived, and a second copy beats none."""
     make, net, _, path = resending
     alerter = make()
     alerter.critical("cut off")
     alerter.critical("waiting")
-
-    def stopped(alert: Alert) -> None:
-        raise KeyboardInterrupt
-
     alerter.remote[0].send = stopped
     with pytest.raises(KeyboardInterrupt):
         alerter.resend()
     net.answer = 204
-    after = make()
-    assert after.resend() == 0
-    assert ["waiting" in text for text in net.got] == [True]
-    named = [
+    assert make().resend() == 0
+    first, second = net.got
+    assert "cut off" in first
+    assert "perhaps a second copy" in first
+    assert "waiting" in second
+    assert "second copy" not in second
+    assert "possibly not delivered" not in (path.parent / "alerts.log").read_text(encoding="utf-8")
+    assert make().resend() == 0
+    assert len(net.got) == 2
+
+
+def test_a_crash_loop_repeats_an_alert_a_few_times_at_most(resending) -> None:  # type: ignore[no-untyped-def]
+    """Each time the service dies while sending: the copies are bounded, then the log file names it."""
+    make, _, _, path = resending
+    make().critical("x")
+    tries = 0
+    for _ in range(10):
+        alerter = make()
+        make()  # a start that ends before its first try doesn't count
+        alerter.remote[0].send = stopped
+        try:
+            assert alerter.resend() == 0
+        except KeyboardInterrupt:
+            tries += 1
+    assert tries == CUT_OFF_MAX + 1
+    log = [
         r["body"] for r in lines(path.parent / "alerts.log") if r["title"] == "alerts possibly not delivered"
     ]
-    assert named == ["cut off"]
-    make()  # said once
-    assert (path.parent / "alerts.log").read_text(encoding="utf-8").count("possibly not delivered") == 1
+    assert log == ["x"]
+    assert json.loads(path.read_text(encoding="utf-8")) == []
+
+
+def test_a_later_try_that_fails_does_not_forget_the_copies(resending) -> None:  # type: ignore[no-untyped-def]
+    make, _, _, path = resending
+    make().critical("x")
+    alerter = make()
+    alerter.remote[0].send = stopped
+    with pytest.raises(KeyboardInterrupt):
+        alerter.resend()
+    assert make().resend() == 1  # still down
+    [row] = json.loads(path.read_text(encoding="utf-8"))
+    assert (row["cut_off"], row["sending"]) == (1, False)
 
 
 def test_the_same_alert_failing_during_a_later_try_waits_once(resending) -> None:  # type: ignore[no-untyped-def]

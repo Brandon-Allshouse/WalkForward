@@ -31,7 +31,8 @@ from walkforward.costs.calibration import CostFit
 from walkforward.data.bars import Feed
 from walkforward.engine.orders import Side
 from walkforward.live import scheduler
-from walkforward.live.brokers.sim import SimLiveBroker
+from walkforward.live.brokers.base import BrokerUnavailableError, OrderState
+from walkforward.live.brokers.sim import Failure, SimLiveBroker
 from walkforward.live.champion import Review
 from walkforward.live.guards import ModeGuardError
 from walkforward.live.jobs import ServiceScheduler
@@ -290,6 +291,7 @@ def test_schedule_and_guarded_jobs(svc) -> None:  # type: ignore[no-untyped-def]
         "decide",
         "warm_up",
         "submit",
+        "submit_again",
         "fill_check",
         "eod",
         "review",
@@ -303,6 +305,7 @@ def test_schedule_and_guarded_jobs(svc) -> None:  # type: ignore[no-untyped-def]
     grace = {j.id: j.misfire_grace_time for j in sched.get_jobs()}
     assert grace == {
         "submit": 7 * 60,  # 09:20 to 09:27, never later
+        "submit_again": 632 * 60,  # late runs only tell what was not sent
         "decide": 220 * 60,  # the evening jobs: to 20:00
         "eod": 210 * 60,
         "review": 150 * 60,
@@ -735,6 +738,276 @@ def test_end_of_day_steps_are_timed(svc, caplog) -> None:  # type: ignore[no-unt
     service.end_of_day()
     for step in ("bh end of day", "bh tracking", "bh parity", "bh_shadow", "promotion", "costs"):
         assert f"end of day, {step}: " in caplog.text
+
+
+MORNING = date(2016, 6, 30)
+
+
+@pytest.fixture
+def outage(svc, monkeypatch):  # type: ignore[no-untyped-def]
+    """The evening's order is stored; `net(False)` cuts the broker off, and its jobs run by the clock."""
+    service, clock, broker = svc
+    service.startup()
+    at(clock, broker, utc(date(2016, 6, 29), 16, 20))
+    service.decide()
+    at(clock, broker, utc(MORNING, 9, 19))
+    calls = ("submit", "get_order", "open_orders", "cancel", "positions", "account", "clock", "asset")
+
+    def down(*_: object) -> None:
+        raise BrokerUnavailableError("no network")
+
+    def net(up: bool) -> None:
+        for name in calls:
+            if up:
+                vars(broker).pop(name, None)
+            else:
+                setattr(broker, name, down)
+
+    def run(minute: int, second: int = 0) -> list[str]:
+        """The jobs due at 09:`minute`; the alerts' titles since the last call."""
+        at(clock, broker, utc(MORNING, 9, minute, second))
+        log = service.paper.logs_dir / "alerts.log"
+        log.write_text("", encoding="utf-8")
+        (service.submit if minute == 20 else service.submit_again)()
+        return _titles(service)
+
+    yield service, broker, net, run
+    net(True)
+
+
+def _body(service, title: str) -> str:  # type: ignore[no-untyped-def]
+    rows = [json.loads(line) for line in alerts(service).splitlines()]
+    [body] = [r["body"] for r in rows if r["title"] == title]
+    return str(body)
+
+
+def test_the_orders_are_tried_again_until_the_broker_answers(outage) -> None:  # type: ignore[no-untyped-def]
+    service, broker, net, run = outage
+    net(False)
+    assert [run(m) for m in (20, 21, 22)] == [[], [], []]  # logged, no alert yet
+    net(True)
+    assert run(23) == ["orders sent at a later try"]
+    assert '"level": "info"' in alerts(service)
+    body = _body(service, "orders sent at a later try")
+    assert "bh: 1 sent at 09:23, after 3 tries" in body
+    assert "no network" in body
+    assert broker.submit_calls == 1
+    assert [run(m) for m in (24, 25, 26, 27, 28)] == [[]] * 5
+    assert broker.submit_calls == 1
+
+
+def test_an_outage_until_0927_is_one_alert_and_nothing_goes_out(outage) -> None:  # type: ignore[no-untyped-def]
+    service, broker, net, run = outage
+    net(False)
+    assert [run(m) for m in range(20, 27)] == [[]] * 7
+    net(True)
+    assert run(27) == [f"orders not sent for {MORNING}"]
+    assert '"level": "critical"' in alerts(service)
+    body = _body(service, f"orders not sent for {MORNING}")
+    assert "bh (1)" in body
+    assert "7 tries" in body
+    assert "no network" in body
+    assert "Nothing" not in body
+    assert run(28) == []
+    assert broker.submit_calls == 0
+    service.fill_check()
+    service.intraday()
+    assert broker.submit_calls == 0
+
+
+def test_no_second_try_after_a_good_first_one(outage, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, broker, _, run = outage
+    assert run(20) == []
+    monkeypatch.setattr(service.daily()[0], "submit_pending", lambda *_, **__: pytest.fail("tried again"))
+    assert [run(m) for m in range(21, 29)] == [[]] * 8
+    assert broker.submit_calls == 1
+
+
+def test_a_restart_between_two_tries_goes_on(outage) -> None:  # type: ignore[no-untyped-def]
+    """The new process knows nothing of the first try, but the order is stored."""
+    service, broker, _, run = outage
+    service.check_missed_today()  # 09:19: the job is still to come
+    assert run(21) == []
+    assert broker.submit_calls == 0
+    service.check_missed_today()  # 09:21
+    assert _titles(service) == []
+    assert run(22) == ["orders sent at a later try"]
+    assert "after a restart" in _body(service, "orders sent at a later try")
+    assert broker.submit_calls == 1
+
+
+@pytest.mark.parametrize("what", ["sent", "stop", "halt"])
+def test_a_restart_with_nothing_to_send_starts_no_later_try(outage, what: str) -> None:  # type: ignore[no-untyped-def]
+    service, broker, _, run = outage
+    if what == "sent":
+        run(20)
+    elif what == "stop":
+        (service.paper.state_dir / "STOP").write_text("")
+    else:
+        service.sleeves[0].oms.set_value("halted", "test")
+    calls = broker.submit_calls
+    run(21)
+    service._mornings.clear()  # a new process
+    service.check_missed_today()
+    assert service._mornings == {}
+    assert [run(m) for m in range(22, 29)] == [[]] * 7
+    assert broker.submit_calls == calls
+
+
+def test_a_restart_just_before_the_end_is_alerted(outage) -> None:  # type: ignore[no-untyped-def]
+    service, broker, _, run = outage
+    run(26, 50)
+    service.check_missed_today()
+    assert run(27) == [f"orders not sent for {MORNING}"]
+    assert broker.submit_calls == 0
+
+
+def test_a_sleeve_that_could_not_start_is_tried_again_too(outage) -> None:  # type: ignore[no-untyped-def]
+    service, broker, net, run = outage
+    service.sleeves[0].ready = False
+    net(False)
+    assert "orders sent at a later try" not in run(20) + run(21)
+    net(True)
+    assert run(22) == ["bh: ready again", "orders sent at a later try"]
+    assert broker.submit_calls == 1
+
+
+@pytest.mark.parametrize("what", ["stop", "halt"])
+def test_a_stopped_sleeve_gets_no_later_try(outage, what: str) -> None:  # type: ignore[no-untyped-def]
+    service, broker, net, run = outage
+    net(False)
+    run(20)
+    net(True)
+    sleeve = service.sleeves[0]
+    if what == "stop":
+        (service.paper.state_dir / "STOP").write_text("")
+    else:
+        sleeve.oms.set_value("halted", "test")
+    titles = [t for m in range(21, 29) for t in run(m)]
+    assert not any("orders" in t for t in titles)
+    assert broker.submit_calls == 0
+    assert all(o.state.is_terminal for o in sleeve.oms.orders())
+
+
+def test_an_error_that_is_not_the_brokers_is_alerted_at_once(outage, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, _, _, run = outage
+
+    def broken(*_: object, **__: object) -> int:
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(service.sleeves[0], "submit_pending", broken)
+    assert run(20) == ["bh: paper job submit failed"]
+    assert [run(m) for m in range(21, 29)] == [[]] * 8
+
+
+def test_a_sleeve_without_orders_is_named_too(outage) -> None:  # type: ignore[no-untyped-def]
+    """Its loss check did not run."""
+    service, _, net, run = outage
+    [order] = service.sleeves[0].oms.orders()
+    service.sleeves[0].oms.cancel(order.client_order_id)
+    net(False)
+    for m in range(20, 27):
+        run(m)
+    assert run(27) == [f"orders not sent for {MORNING}"]
+    assert "bh (none waiting, but its morning checks did not run)" in _body(
+        service, f"orders not sent for {MORNING}"
+    )
+
+
+def test_an_order_without_an_answer_is_named_as_uncertain(outage, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, broker, _, run = outage
+    broker.fail_next = [Failure.TIMEOUT_BEFORE] * 7
+    for m in range(20, 27):
+        run(m)
+    assert run(27) == [f"orders not sent for {MORNING}"]
+    body = _body(service, f"orders not sent for {MORNING}")
+    assert "bh (1, of which 1 without an answer" in body
+
+
+def test_an_order_without_an_answer_is_looked_for_right_after_the_open(outage) -> None:  # type: ignore[no-untyped-def]
+    service, broker, _, run = outage
+    broker.fail_next = [Failure.TIMEOUT_BEFORE] * 7
+    for m in range(20, 28):
+        run(m)
+    calls = broker.submit_calls
+    at(service.now, broker, utc(MORNING, 9, 29))
+    service.intraday()
+    assert broker.submit_calls == calls
+    at(service.now, broker, utc(MORNING, 9, 30, 8))
+    service.intraday()
+    assert broker.submit_calls == calls + 1
+    assert len(broker.open_orders()) == 1
+
+
+def test_a_refused_order_is_not_counted_as_waiting(outage) -> None:  # type: ignore[no-untyped-def]
+    service, broker, net, run = outage
+    broker.fail_next = [Failure.TIMEOUT_BEFORE]
+    run(20)
+    sleeve = service.sleeves[0]
+    [order] = sleeve.unsent(MORNING)
+    sleeve._refuse(order)
+    assert sleeve.unsent(MORNING) == []
+    net(False)
+    for m in range(21, 27):
+        run(m)
+    assert run(27) == [f"orders not sent for {MORNING}"]
+    assert "looked for" not in _body(service, f"orders not sent for {MORNING}")
+
+
+def test_one_sleeves_outage_is_not_the_others(outage, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, *_, run = outage
+    good, turns = service.sleeves[0], []
+    bad = SimpleNamespace(
+        cfg=SimpleNamespace(name="bad"), intraday=False, ready=True, halted=lambda: None,
+        stop_file=lambda: None, recover=lambda: True, unfinished=None, unsent=lambda day: [],
+        close=lambda: None,
+    )  # fmt: skip
+
+    def refuse(sleeves_after: int = 0, again: bool = False) -> int:
+        turns.append(sleeves_after)
+        raise BrokerUnavailableError("503")
+
+    bad.submit_pending = refuse
+    service.sleeves[:] = [bad, good]
+    assert run(20) == []
+    assert run(21) == []
+    assert turns == [1, 0]
+    assert all(o.state is not OrderState.NEW for o in good.oms.orders())
+    assert "bad" in "".join(run(27)) + _body(service, f"orders not sent for {MORNING}")
+    service.sleeves[:] = [good]
+
+
+def test_a_try_that_takes_too_long_leaves_the_next_sleeve_out(outage, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    service, broker, net, run = outage
+    net(False)
+    run(20)
+    net(True)
+    good = service.sleeves[0]
+    slow = SimpleNamespace(
+        cfg=SimpleNamespace(name="slow"), intraday=False, ready=True, halted=lambda: None,
+        stop_file=lambda: None, unfinished="x", unsent=lambda day: [], close=lambda: None,
+        recover=lambda: at(service.now, broker, utc(MORNING, 9, 27, 40)), submit_pending=lambda **_: 0,
+    )  # fmt: skip
+    service._mornings["slow"] = replace(service._mornings["bh"])
+    service.sleeves[:] = [slow, good]
+    assert run(26) == []
+    assert broker.submit_calls == 0
+    assert run(28) == [f"orders not sent for {MORNING}"]
+    assert "no time left" in _body(service, f"orders not sent for {MORNING}")
+    service.sleeves[:] = [good]
+
+
+def test_no_try_on_a_holiday_and_the_times_of_the_tries(svc) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    at(clock, broker, utc(date(2016, 7, 4), 9, 21))
+    service.submit_again()
+    assert not service.missed_matters("submit_again", utc(MORNING, 9, 28))
+    trigger = build_scheduler(service).get_job("submit_again").trigger
+    fires, t = [], trigger.get_next_fire_time(None, utc(MORNING, 9, 0))
+    while t.astimezone(service.tz).date() == MORNING:
+        fires.append(f"{t.astimezone(service.tz):%H:%M}")
+        t = trigger.get_next_fire_time(t, t + timedelta(seconds=1))
+    assert fires == [f"09:{m}" for m in range(21, 29)]
 
 
 def _titles(service) -> list[str]:  # type: ignore[no-untyped-def]

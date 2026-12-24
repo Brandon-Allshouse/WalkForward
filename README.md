@@ -393,7 +393,7 @@ Once the services are up there's nothing to do by hand. Times are US Eastern:
 |---|---|
 | 02:00 | The agent's research data is refreshed, dated rows cut at the research cutoff (`data/research/`) |
 | 09:00 | Intraday sleeves load their warm-up history, so their first poll is fast |
-| 09:20 | The champion sends its orders for the open: day limits 3% through the last close (decided the evening before) |
+| 09:20 | The champion sends its orders for the open: day limits 3% through the last close (decided the evening before) (*built 2026-12-23, not deployed yet:* if Alpaca can't be reached, again every minute until 09:26) |
 | 09:30–16:00 | Intraday sleeves trade every minute (the model sleeve every 15); positions are reconciled with the broker every 15 minutes |
 | 09:45 | Opening fills are checked; what did not fill at the open is cancelled (not the orders of `paper flatten`) |
 | 15:50 | Intraday positions are closed (a forced close follows at 15:55 if needed) |
