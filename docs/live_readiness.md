@@ -1,5 +1,7 @@
 # What is missing before a first live account of about $1,000
 
+*Since 2026-12-24 the owner's plan is $1,000 to $10,000 once a good strategy is found, depending on the confidence in it. The examples below stay at $1,000, the smallest amount.*
+
 A review of 2026-12-23, by reading the code (commit b7b2e89) and Alpaca's public pages. Nothing was run for it, and no account was asked. Live trading stays off; the rules for switching it on are in [`SPEC.md`](SPEC.md), section 12.
 
 **Verdict: not ready.** The order book and the recovery after a crash look solid in the code. Missing are mainly: what happens to open positions when something stops, sizes and limits that fit $1,000, and company events such as splits.

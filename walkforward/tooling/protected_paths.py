@@ -27,6 +27,7 @@ PROTECTED: tuple[str, ...] = (
     # How experiments are judged and counted: robustness verdicts, the trial registry, the
     # research/holdout cutoff and the runner that ties them together (milestone 3).
     "walkforward/research/robustness.py",
+    "walkforward/research/placebo.py",
     "walkforward/research/registry.py",
     "walkforward/research/splits.py",
     "walkforward/research/runner.py",
@@ -63,6 +64,7 @@ PROTECTED: tuple[str, ...] = (
     "tests/research/test_holding.py",
     "tests/research/test_evaluator.py",
     "tests/research/test_robustness.py",
+    "tests/research/test_placebo.py",
     "tests/research/test_registry.py",
     "tests/research/test_splits.py",
     "tests/research/test_runner.py",
