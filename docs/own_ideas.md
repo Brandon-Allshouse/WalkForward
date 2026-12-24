@@ -390,12 +390,12 @@ The dollars show the hoped-for case. What the finder really expects is about zer
 
 ### Known end values against Treasury bills
 
-The question: which securities with a contractual end value could be shown to beat Treasury bills? **None reaches an even chance on a gain that a source supports, so no study.** Reading, arithmetic and a count of names in delisting notices; no price or return was looked at. *Not reviewed by the skeptic.*
+The question: which securities with a contractual end value could be shown to beat Treasury bills? **None reaches an even chance on a gain that a source supports, so no study.** Reading, arithmetic and a count of names in delisting notices; no price was looked at and no return computed; only published fund returns were used. *Not reviewed by the skeptic.*
 
 | Idea | Who pays | Cases | Needed / expected after costs and market risk | Chance (finder) | State |
 |---|---|---|---|---|---|
-| **Bond funds that will pay out** (closed-end, end date or liquidation) | Income holders who leave once the payout stops | About 48 on 40 days since 2016, judged by name | 1.1% / 0.5 to 1.0% an event (both rest on guesses) | about 15% (6 to 35%) | Not now, see below |
-| **Cash mergers after signing** | Holders who won't carry the risk of a break | 45 a year bought, 15 at a time (assumed) | 2.6% / 0 to 1.9% a year | about 6% | No. [Closed before](ideas_backlog.md); longer holds don't rescue it |
+| **Bond funds that will pay out** (closed-end, end date or liquidation) | Income holders who leave once the payout stops | About 48 on 40 days since 2016, judged by name | 1.1% / 0.5 to 1.0% an event (both rest on guesses) | about 15% (6 to 38%) | Not now, see below |
+| **Cash mergers after signing** | Holders who won't carry the risk of a break | 45 a year bought, 15 at a time (assumed) | 2.6% (noise assumed) / 0 to 1.9% a year | about 6% | No. [Closed before](ideas_backlog.md); longer holds don't rescue it |
 | **Listed notes near maturity** | Private holders, thin trading | 5 of 56 on one list mature in 2027 or 2028, three from one company | 3.5% / 0 to 1.0% a year (noise a guess) | under 3% | No: mostly pay for the risk of default |
 | **Called preferred shares and notes** | Nobody is forced | About 60 a year | 8 / 0 to 5 bps a trade | 3% | No, known before |
 | **Exchange-traded funds that are closing** | Holders who sell before the cash comes | Many, not counted | 0.4% / about 0 to 0.1% a year (guess) | about 1% | No |

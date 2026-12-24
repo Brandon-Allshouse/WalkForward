@@ -11,7 +11,7 @@ The twelve approaches on the owner's list, checked by reading, arithmetic and si
 - **New to us:** cutting the holding *only* in storms, a fast and a slow trend signal together on the market itself, and holding for months.
 - **The honest tool for smaller falls is the share of SPY.** Nothing here replaces SPY with as much in bills as lets the owner sleep. On $10,000 a typical worst fall in ten years is about $3,300 in SPY alone and $1,900 with 60% SPY and 40% bills, for about two points a year less (simulated); if 2007 to 2009 came again, about $5,500 and $3,700 ([table](#how-much-spy-a-table-for-the-owner)). This page first said $3,800 and $2,300: those were for made-up periods of 20 years, in which a deep crash has more time to come.
 - **The owner's other list,** seven directions for longer holds and for dividing the money, has [a section of its own](#the-owners-seven-directions-2026-12-24).
-- **Holding single stocks for months:** open for ideas, but no search now. A rule would need about 6% a year more than SPY to have an even chance of being noticed in ten years ([why](#holding-for-months-how-we-would-test-it-and-what-can-be-shown)).
+- **Holding single stocks for months:** open for ideas, but no search now. With 30 large companies a rule would need about 6% a year more than SPY to have an even chance of being noticed in ten years ([why](#holding-for-months-how-we-would-test-it-and-what-can-be-shown)).
 
 ## How to read it
 
@@ -222,12 +222,12 @@ The last three columns show what $10,000 typically becomes, and what one decade 
 | Holding | Noise | Needed a year: 10.5 years / 24 years of data | Chance if it truly earns 4% |
 |---|---|---|---|
 | 30 small and mid companies, against SPY | 11% | 9.8% / 6.5% | 5% / 14% |
-| 30 large companies, against SPY ([published](https://www.northerntrust.com/content/dam/northerntrust/pws/nt/documents/wealth-management/focused-equity-portfolios.pdf): 7.0% noise) | 7.5%, assumed | 6.6% / 4.3% | 13% / 41% |
+| 30 large companies, against SPY (a bank's study of 5,000 random portfolios, 2002 to 2021: 7.0% noise) | 7.5%, assumed | 6.6% / 4.3% | 13% / 41% |
 | 100 large companies, industries balanced, against SPY | 4.9% | 4.3% / 2.8% | 43% / 88% |
 | 100 small and mid companies, industries balanced, against a fund of their kind. **Says nothing about SPY** | 3.5% | 3.1% / 2.0% | 81% / nearly 100% |
 
 - **Events that come in clusters need more:** 10 to 39% a year for small and mid companies, 7 to 32% for large ones, in our simulations of 100 to 1,000 events in ten years. At a true 4% the chance is then at most 5% with small and mid companies and at most 15% with large ones.
-- **Known rules don't earn that much.** An index of large companies with strong past prices gained 2.3 points a year on its parent since 1994 (13.8% against 14.1% a year in the last ten years), with 8.6% noise ([MSCI](https://www.msci.com/documents/10199/255599/msci-usa-momentum-index-usd-net.pdf)): a 2% chance in ten years, 6% in 24. An industry-balanced quality index gained 0.4 points since 1998 with 3.1% noise ([MSCI](https://www.msci.com/documents/10199/255599/msci-usa-sector-neutral-quality-index-usd-net.pdf)): 1 and 2%. Both are partly backtests by the seller, before our costs. They run past our research cutoff and were used only to reject. The largest older figure we know, about 8.5% a year in small cash merger targets, ends in 2010 and is before costs ([backlog](ideas_backlog.md)).
+- **Known rules don't earn that much.** An index of large companies with strong past prices gained 2.3 points a year on its parent since 1994 (13.8% against 14.1% a year in the last ten years), with 8.6% noise (the index provider's fact sheet, *read*): a 2% chance in ten years, 6% in 24. An industry-balanced quality index gained 0.4 points since 1998 with 3.1% noise (the same provider, *read*): 1 and 2%. Both are partly backtests by the seller, before our costs. They run past our research cutoff and were used only to reject. The largest older figure we know, about 8.5% a year in small cash merger targets, ends in 2010 and is before costs ([backlog](ideas_backlog.md)).
 - **Buying older prices doesn't change this.** 24 years instead of 10.5 cut the needed gain by a third.
 
 **When useless rules pass** (made-up; 300 events held six months, 4,000 samples a row; 0.5% should pass):
