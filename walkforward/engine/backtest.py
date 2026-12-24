@@ -23,6 +23,12 @@ Per clock tick (bar timestamp):
    next bar), and are tagged in the fill log.
 7. End of session: DAY orders expire.
 
+With `strict_holds` (opt-in, for holds of weeks to months) the run fails if something happened to a
+holding that the books can't show: a spin-off or another action that changes its value, a split or
+dividend on a day the run has no bar for, or a stock that stopped trading without an ending. The
+fraction of a share that a split leaves is paid out at the last price; otherwise it could never be
+sold in whole shares, and the open exit order would block the symbol.
+
 Benchmarks (`Strategy.benchmark`) skip the holding-period and per-position limits only.
 """
 
@@ -54,6 +60,16 @@ from walkforward.strategies.base import Context, Decision, Strategy
 
 # In the message about a position in a stock that stopped trading
 STALE_NOTE = "held without a trade in the market"
+# Actions of kind `other` that leave a holding's value alone or end its ticker, which `endings` settles
+BOOKED_ELSEWHERE = (
+    "name_change",
+    "stock_merger",
+    "cash_merger",
+    "stock_and_cash_merger",
+    "worthless",
+    "redemption",
+)
+SHOWN = 10  # unbooked events named in the error
 
 
 class Ending(NamedTuple):
@@ -101,6 +117,18 @@ def _bar_length(bars: pd.DataFrame) -> pd.Timedelta:
     return pd.Timedelta(gaps.mode().iloc[0])
 
 
+def _unbookable(kind: str, detail: str, *, late: bool) -> str:
+    """What an action does to a holding that the engine can't book; empty if it can. `late`: the run has no
+    bar on its day, and the engine books splits and dividends only on days it runs."""
+    if kind == ActionKind.SPINOFF.value:
+        return "spin-off: the new company's shares are missing"
+    if kind == ActionKind.OTHER.value and not detail.startswith(BOOKED_ELSEWHERE):
+        return f"{detail or 'unknown action'}: its effect on the holding isn't known"
+    if late and kind in (ActionKind.SPLIT.value, ActionKind.DIVIDEND.value):
+        return f"{kind} on a day without bars"
+    return ""
+
+
 def _is_daily(bars: pd.DataFrame) -> bool:
     ts = pd.DatetimeIndex(bars.index.get_level_values("timestamp")).tz_convert("America/New_York")
     return bool(((ts.hour == 0) & (ts.minute == 0)).all())
@@ -122,7 +150,10 @@ class Backtest:
         params: dict[str, object] | None = None,
         endings: Mapping[str, Sequence[Ending]] | None = None,
         stale_after_sessions: int | None = None,
+        strict_holds: bool = False,
     ) -> None:
+        if strict_holds and (endings is None or stale_after_sessions is None):
+            raise ValueError("strict_holds needs the endings table and stale_after_sessions")
         self.strategy = strategy
         self.calendar = calendar or MarketCalendar()
         self.pcfg = portfolio or PortfolioConfig()
@@ -149,6 +180,9 @@ class Backtest:
         self.rejections: list[Rejection] = []
         self._flatten_cache: dict[date, pd.Timestamp] = {}
         self._actions: dict[date, list[tuple[str, str, float, float]]] = defaultdict(list)
+        self._strict = strict_holds
+        self._unbooked: list[str] = []  # what `strict_holds` found
+        self._watched: dict[date, list[tuple[str, str, str]]] = defaultdict(list)  # symbol, kind, detail
         if actions is not None:
             for ex, sym, kind, ratio, amount in zip(
                 actions["ex_date"],
@@ -159,6 +193,12 @@ class Backtest:
                 strict=True,
             ):
                 self._actions[ex].append((str(sym), str(kind), float(ratio), float(amount)))
+            if strict_holds:
+                for ex, sym, kind, detail in zip(
+                    actions["ex_date"], actions["symbol"], actions["kind"], actions["detail"], strict=True
+                ):
+                    self._watched[ex].append((str(sym), str(kind), str(detail)))
+        self._watched_days = sorted(self._watched, reverse=True)
         sessions = self.clock.sessions
         # Finished tickers still to settle, latest first (popped from the end). A life over before the run
         # began has nothing of ours, and its ticker may be another company's by now.
@@ -184,6 +224,8 @@ class Backtest:
         for tick in self.clock:
             if tick.session != prev_session:
                 if prev_session is not None:
+                    if self._strict:
+                        self._find_unbooked(prev_session, tick.session)
                     self._new_session(tick.session, tick.timestamp)
                 prev_session = tick.session
             wanted = {o.symbol for o in self.broker.open_orders()}  # the only bars the broker looks at
@@ -203,6 +245,8 @@ class Backtest:
             if tick.last_of_session:
                 self.broker.expire_day_orders(tick.timestamp)
         self.strategy.on_end(self.ctx)
+        if self._strict and prev_session is not None:
+            self._refuse_unbooked(prev_session)
         return BacktestResult(
             self.strategy.name,
             self.portfolio.equity_frame(),
@@ -256,20 +300,63 @@ class Backtest:
                 price = self.portfolio.last_price[symbol] * (1 - loss)
                 self.portfolio.apply_fill(self.broker.settle(symbol, held, price, now), session)
 
+    def _find_unbooked(self, before: date, session: date) -> None:
+        """What happened to the holdings after `before` that `_new_session(session)` doesn't book."""
+        while self._watched_days and self._watched_days[-1] <= session:
+            day = self._watched_days.pop()
+            for symbol, kind, detail in self._watched[day] if day > before else ():
+                if not self.portfolio.quantity(symbol):
+                    continue
+                if any(s == symbol and e.last_session < session for e, s in self._endings):
+                    continue  # its life is over: `_new_session` settles it first
+                if what := _unbookable(kind, detail, late=day != session):
+                    self._unbooked.append(f"{day} {symbol} {what}")
+
+    def _refuse_unbooked(self, last: date) -> None:
+        """Fail if a holding's value is wrong, or can't be known because it no longer trades."""
+        assert self._stale_after is not None
+        found = list(self._unbooked)
+        for symbol in self.portfolio.positions:
+            traded = self._last_trade(symbol)
+            missed = self._session_index[last] - self._session_index.get(traded, 0) if traded else math.inf
+            if missed > self._stale_after:
+                found.append(
+                    f"{symbol} no trade since {traded}, still held at the end and not in the endings"
+                )
+        if found:
+            more = f" and {len(found) - SHOWN} more" if len(found) > SHOWN else ""
+            raise ValueError(
+                f"the result would be wrong, {len(found)} events during holds can't be booked: "
+                f"{'; '.join(found[:SHOWN])}{more}. Don't just leave these stocks out: that is hindsight"
+            )
+
+    def _pay_fraction(self, symbol: str, session: date, now: pd.Timestamp) -> None:
+        """Cash for the fraction of a share a split left, at the last price, without costs."""
+        held = self.portfolio.quantity(symbol)
+        part = abs(held) - math.floor(abs(held) + QTY_EPSILON)
+        if part > QTY_EPSILON:
+            price = self.portfolio.last_price[symbol]
+            fill = self.broker.settle(symbol, math.copysign(part, held), price, now, ExitReason.CASH_IN_LIEU)
+            self.portfolio.apply_fill(fill, session)
+
+    def _last_trade(self, symbol: str) -> date | None:
+        """The session of a stock's last bar with volume so far."""
+        if symbol not in self._traded:
+            rows = self.store.rows[symbol]
+            self._traded[symbol] = self.store.ts[rows[self.store.values["volume"][rows] > 0]]
+        times = self._traded[symbol]
+        seen = int(np.searchsorted(times, self.view._now, side="right"))
+        return pd.Timestamp(int(times[seen - 1]), tz="UTC").tz_convert(NY).date() if seen else None
+
     def _note_stale(self, session: date) -> None:
         """Say once if a held stock had no trade in more sessions than `stale_after_sessions`.
         Bars without volume don't count: Alpaca repeats a dead ticker's last price in them."""
         if self._stale_after is None:
             return
         for symbol in self.portfolio.positions:
-            if symbol not in self._traded:
-                rows = self.store.rows[symbol]
-                self._traded[symbol] = self.store.ts[rows[self.store.values["volume"][rows] > 0]]
-            times = self._traded[symbol]
-            seen = int(np.searchsorted(times, self.view._now, side="right"))
-            if not seen:
+            last = self._last_trade(symbol)
+            if last is None:
                 continue
-            last = pd.Timestamp(int(times[seen - 1]), tz="UTC").tz_convert(NY).date()
             missed = self._session_index[session] - self._session_index.get(last, 0) - 1
             if missed > self._stale_after and (symbol, last) not in self._named_stale:
                 self._named_stale.add((symbol, last))
@@ -291,6 +378,8 @@ class Backtest:
                 self.portfolio.apply_split(symbol, ratio)
                 for o in self.broker.open_orders(symbol):  # prices/quantities are stale after a split
                     self.broker.cancel(o.id)
+                if self._strict and not self.pcfg.fractional_shares:
+                    self._pay_fraction(symbol, session, now)
             elif kind == ActionKind.DIVIDEND.value:
                 self.portfolio.apply_dividend(symbol, amount)
 

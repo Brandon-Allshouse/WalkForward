@@ -818,3 +818,149 @@ def test_the_benchmark_gets_the_same_dividends_as_a_strategy() -> None:
     assert spy.equity["equity"].tolist() == held.equity["equity"].tolist()
     assert spy.final_equity == pytest.approx(102_000)
     assert spy.portfolio.quantity("SPY") == 1020  # reinvested at the next open
+
+
+# ---------------------------------------------------------------- holds of weeks to months (research only)
+LONG = sessions(date(2024, 1, 2), 30)
+
+
+def limit(days: int, **kw: Any) -> PortfolioConfig:
+    """As `ResolvedRun.limits` does it: validation refuses more than seven sessions."""
+    return PortfolioConfig(**kw).model_copy(update={"max_holding_days": days})
+
+
+def event(symbol: str, day: date, kind: str, detail: str = "", **kw: float) -> tuple[object, ...]:
+    return (*action(symbol, day, kind, **kw)[:-1], detail)
+
+
+def frame(*rows: tuple[object, ...]) -> pd.DataFrame:
+    return pd.DataFrame(list(rows), columns=list(ACTION_COLUMNS))
+
+
+def strict(script: Any, bars: pd.DataFrame, days: int = 12, **kw: Any) -> BacktestResult:
+    return Backtest(
+        Scripted(script), bars,
+        **{"portfolio": limit(days), "cost_model": FREE, "endings": {}, "stale_after_sessions": 3,
+           "strict_holds": True, **kw},
+    ).run()  # fmt: skip
+
+
+def test_a_twelve_session_hold_hand_computed() -> None:
+    """101 shares at $50. $1 a share: +$101. A 3:2 split makes 151.5 shares; the half is paid at 60 / 1.5 = $40:
+    +$20. $0.50 on 151 shares: +$75.50. Sold by the limit at the open of the 12th session after the purchase."""
+    prices = [50.0] * 3 + [60.0] * 5 + [40.0] * 5 + [42.0] * 17
+    actions = frame(
+        event("X", LONG[5], "dividend", amount=1.0),
+        event("X", LONG[8], "split", ratio=1.5),
+        event("X", LONG[11], "dividend", amount=0.5),
+        event("X", LONG[14], "dividend", amount=9.0),  # sold the day before
+    )
+    r = strict(once(Order("X", Side.BUY, 101)), daily("X", LONG, prices), actions=actions)
+    buy, half, out = r.portfolio.fills
+    day = [f.timestamp.tz_convert("America/New_York").date() for f in (buy, half, out)]
+    assert day == [LONG[1], LONG[8], LONG[13]]
+    assert (half.quantity, half.price, half.reason) == (0.5, 40.0, ExitReason.CASH_IN_LIEU)
+    assert (out.quantity, out.price, out.reason) == (151.0, 42.0, ExitReason.FORCED_HOLDING_LIMIT)
+    assert r.portfolio.dividends == pytest.approx(101 + 75.5)
+    assert r.final_equity == pytest.approx(100_000 - 101 * 50 + 101 + 20 + 75.5 + 151 * 42)
+    # the marks on the way: $60 with the dividend, then the same worth after the split
+    assert r.equity["equity"].iloc[7] == pytest.approx(100_000 + 1010 + 101)
+    assert r.equity["equity"].iloc[8] == pytest.approx(100_000 + 1010 + 101)
+
+
+def test_a_fraction_left_by_a_split_is_paid_only_when_asked() -> None:
+    """Without `strict_holds` nothing changes: the half share stays, and so does its open exit order."""
+    bars = daily("X", LONG, [30.0] * 5 + [20.0] * 25)
+    actions = frame(event("X", LONG[5], "split", ratio=1.5))
+    buy = once(Order("X", Side.BUY, 101))
+    plain = Backtest(Scripted(buy), bars, portfolio=limit(12), cost_model=FREE, actions=actions).run()
+    assert plain.portfolio.quantity("X") == 0.5
+    buy = once(Order("X", Side.BUY, 101))
+    assert strict(buy, bars, actions=actions).portfolio.quantity("X") == 0
+    fractional = limit(12, fractional_shares=True)
+    whole = strict(once(Order("X", Side.BUY, 101)), bars, actions=actions, portfolio=fractional)
+    assert [f.reason.value for f in whole.portfolio.fills] == ["strategy", "forced_holding_limit"]
+
+
+@pytest.mark.parametrize(
+    ("row", "message"),
+    [
+        (event("X", LONG[4], "spinoff"), "spin-off: the new company's shares are missing"),
+        (event("X", LONG[4], "other", "rights_distributions"), "rights_distributions: its effect"),
+        (event("X", LONG[4], "other"), "unknown action"),
+        (event("X", date(2024, 1, 6), "dividend", amount=1.0), "dividend on a day without bars"),  # Saturday
+        (event("X", date(2024, 1, 6), "split", ratio=2.0), "split on a day without bars"),
+    ],
+)
+def test_strict_holds_refuse_what_the_books_cannot_show(row: tuple[object, ...], message: str) -> None:
+    bars = daily("X", LONG, [30.0] * 30)
+    with pytest.raises(ValueError, match=message):
+        strict(once(Order("X", Side.BUY, 100)), bars, actions=frame(row))
+    # not held on that day: nothing to book
+    late = event("X", LONG[20], str(row[3]), str(row[6]))
+    strict(once(Order("X", Side.BUY, 100)), bars, actions=frame(late))
+    strict(lambda ctx, data: None, bars, actions=frame(row))
+
+
+def test_strict_holds_accept_what_changes_nothing() -> None:
+    rows = [
+        event("X", LONG[4], "other", "name_changes X -> X"),
+        event("X", LONG[5], "other", "stock_mergers"),  # X buys another company
+        event("X", LONG[1], "spinoff"),  # bought at this open: not entitled
+    ]
+    r = strict(once(Order("X", Side.BUY, 100)), daily("X", LONG, [30.0] * 30), actions=frame(*rows))
+    assert r.final_equity == pytest.approx(100_000)
+
+
+def test_strict_holds_refuse_a_dead_stock_without_an_ending() -> None:
+    bars = pd.concat([daily("SPY", LONG, [100.0] * 30), daily("X", LONG[:6], [20.0] * 6)]).sort_index()
+    buy = Order("X", Side.BUY, 100)
+    with pytest.raises(ValueError, match=f"X no trade since {LONG[5]}, still held at the end"):
+        strict(once(buy), bars)
+    later = frame(event("X", LONG[8], "spinoff"))  # after its life: settled before, so not ours
+    r = strict(once(Order("X", Side.BUY, 100)), bars, actions=later, endings={"X": [Ending(LONG[5], 0.3)]})
+    assert r.final_equity == pytest.approx(100_000 - 100 * 20 * 0.3)
+    # three sessions without a trade at the end are within `stale_after_sessions`
+    days = pd.DatetimeIndex(bars.index.get_level_values("timestamp")).tz_convert("America/New_York").date
+    strict(once(Order("X", Side.BUY, 100)), bars[days <= LONG[8]])
+
+
+def test_strict_holds_need_the_endings() -> None:
+    bars = daily("X", LONG, [30.0] * 30)
+    for missing in ("endings", "stale_after_sessions"):
+        with pytest.raises(ValueError, match="needs the endings table"):
+            strict(once(), bars, 12, **{missing: None})
+
+
+def test_long_holds_never_depend_on_the_future() -> None:
+    """Truncation: with the bars and actions cut after session k, everything up to k is the same."""
+    days = sessions(date(2023, 1, 3), 120)
+    rng = np.random.default_rng(11)
+    names = ["A", "B", "C", "D"]
+    walks = {s: list(40 * np.cumprod(1 + rng.normal(0, 0.03, len(days)))) for s in names}
+    bars = pd.concat([daily(s, days, walks[s]) for s in names]).sort_index()
+    rows = [event(s, days[20 + 9 * i], "dividend", amount=0.5) for i, s in enumerate(names)]
+    rows += [event("A", days[33], "split", ratio=1.5), event("B", days[60], "split", ratio=1 / 3)]
+    of_bar = pd.DatetimeIndex(bars.index.get_level_values("timestamp")).tz_convert("America/New_York").date
+
+    def losers(ctx: Context, data: DataView) -> Decision:
+        """Each day buy the stock that fell most over ten closes, if it isn't held."""
+        moves = {}
+        for s in names:
+            close = data.values(s, "close", 10)
+            if len(close) == 10 and not ctx.position(s):
+                moves[s] = close[-1] / close[0]
+        return [Order(min(moves, key=lambda s: moves[s]), Side.BUY, 101)] if moves else None
+
+    def until(k: int) -> BacktestResult:
+        cut = frame(*[r for r in rows if r[2] <= days[k]])  # type: ignore[operator]
+        return strict(losers, bars[of_bar <= days[k]], days=25, actions=cut)
+
+    full = until(len(days) - 1)
+    held = full.portfolio.fills_frame()
+    assert {"forced_holding_limit", "cash_in_lieu"} <= set(held["reason"])
+    for k in (30, 47, 61, 95):
+        part = until(k)
+        end = part.equity.index[-1]
+        pd.testing.assert_frame_equal(part.equity, full.equity[:end])
+        pd.testing.assert_frame_equal(part.portfolio.fills_frame(), held[:end])
