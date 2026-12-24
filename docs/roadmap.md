@@ -23,7 +23,7 @@ with so many, a few results at a t of about 2 are expected by luck. What comes c
 |---|---|---|
 | **Month-end rebalancing** (hold the month's loser of stocks and bonds in its last sessions) | Passed on data not used to find it: Germany, Japan, Canada and Australia together since 2002, t 2.97, and 2.15 beyond the US rule (since 2016 -0.2% a year beyond it, t -0.26). **Recent years don't confirm it:** since 2016 +0.6% a year (t 0.64), without Canada -0.2% (t -0.15), Canada alone +2.7% (t 2.58) (`2026-12-22-month-end-abroad`). In the US it failed on 1980-2002 (t 1.00); on top of SPY since 2002 it scores 0.86 vs 0.66 (paired t 2.62, not blind), but the gain since 2016 is not significant (t 1.77; `2026-12-22-month-end-rebalancing`, rebuilt by a second program) | Evidence that it still pays. A shadow without orders runs since 2026-12-22; paper orders would also need changes in protected live files. It must be sold at the last close (at the next open nothing is left since 2016); an ordinary order in the last two minutes got within 0.1 bps of it on average at 122 month ends (`2026-12-22-month-end-tradable`). See "Next" |
 | **Municipal closed-end funds at New Year** (sold for tax in December, back in January) | Passed its written test: +152 bps net beyond MUB over nine sessions, 19 years, t 2.19; without 2009 +91 (t 2.57), since 2020 about +56 (t 1.43). The funds are leveraged; net of that exposure the gain is not significant (t 1.58 to 1.90, without 2009 1.20 to 1.68) (`2026-12-22-forced-sellers`) | Proof: it goes to paper to collect data. Spreads are fine: 7.7 bps a side near the close, not the 20 assumed; at the open, where the paper trade buys and sells, they are likely wider and not measured. That its rule was written before any return was seen can't be proven (above). Only funds that still exist were tested; one trade a year, so the owner does not count it as a main strategy. See "Running" |
-| **Less market exposure in volatile or falling markets** | Volatility and the 200-day trend roughly halve SPY's worst fall for 0.5 to 2 points less return a year. A way to size a position, not an edge (`2026-12-22-weekly-market-timing`) | A Sharpe significantly above the market's (paired t at most 1.96) |
+| **Less market exposure in volatile or falling markets** | Volatility and the 200-day trend roughly halve SPY's worst fall (2000 to 2025) for 2.1 and 0.6 points less return a year. A way to size a position, not an edge (`2026-12-22-weekly-market-timing`) | A Sharpe significantly above the market's (paired t at most 1.96) |
 
 Weak leads, none significant enough to trade:
 - **Yesterday's weakest sector funds, held one session:** the rebound shows before costs on unseen years and funds (t 2.95, 2.78, 0.79), but mostly in older years: country funds t 2.83 to 2017 and
@@ -78,7 +78,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
 
 ## Running (paper and forward data, no real money)
 
-- **Champion** `xs_reversal_long` (5-day reversal): kept as a reference, not as a candidate. Phase-averaged Sharpe about **0.59** at 1x on the corrected
+- **Champion** `xs_reversal_long` (buys the biggest losers of three sessions, holds them three): kept as a reference, not as a candidate. Phase-averaged Sharpe about **0.59** at 1x on the corrected
   top-100 list and corrected prices, SPY 0.85 (`2026-12-22-volatility-gate-clean-list`, 2026-12-23). The earlier 0.43 was measured before 779 closing prices and several endings were corrected; the original list gave 0.68. The 0.59 carries some of a fault in the backtest's purchase rule (a full book swings between full and empty), its effect on the return not measured; paper swings too; a change is built, off ([progress](progress.md), "A full book swings between full and empty"). An earlier run without any costs only equalled SPY (0.89 vs 0.85).
 - **`orb_probe`** measures real fills, on ETFs: all 81 marketable ones so far. Its orders go out at a fixed second once the change of 2026-12-23 is deployed; compare fills before and after separately, and by delay, as the earlier sessions weren't alike ([progress](progress.md), "A fixed second for the intraday polls"). **`model_sleeve`** works but has made no trade in its four sessions (2026-12-17 to 22), so it measures no stock
   costs: its strongest predicted edge was 3.4 bps before costs, and an entry needs more than 4. The probe's gap to its replay (+$1,303) was mostly a fault of the replay; with the fix (deployed 2026-12-22, 22:26 ET) it is +$205, almost all of it assumed costs against paper fills ([`progress.md`](progress.md), "Paper check"). **Shadows without orders:** `overnight_shadow`, `ridge_15m_lean_shadow`, `ridge_30m_lean_shadow`.
@@ -176,7 +176,7 @@ something wins. New versions need a new idea and their own written rule, and eve
 One line each; "measured" is not a test of an idea. Numbers are Sharpe at 1x costs unless noted; SPY is 0.76 to 0.90 depending on the years.
 
 **The reversal (champion) and its variants**
-- Regime gates: 7 of 8 lower it, one weak lead (`2026-12-18-regime-filters`).
+- Regime gates: 7 of 8 fail (6 lower it at normal costs, 7 at 2x), one weak lead that failed its re-test (`2026-12-18-regime-filters`).
 - Bought at 09:45 instead of the open: 0.99 vs 0.54, but t 1.70 and mostly more money invested (`2026-12-19-delayed-reversal-entry`). *Measured again* on the corrected list at measured costs: 0.86 vs SPY's 1.14 on the same years, 0.57 vs 1.01 since July 2020 (`2026-12-23-entry-0945-measured-costs`).
 - Without losers that had just reported results: 0.40 vs 0.38 with them, SPY 0.89; a placebo gained as much (`2026-12-23-explained-losers`).
 - Sells before buys: 0.55 vs 0.67 (`2026-12-19-sells-first-rebalance`).
@@ -216,7 +216,7 @@ One line each; "measured" is not a test of an idea. Numbers are Sharpe at 1x cos
 - Bond auctions, month-end last hour, panic openings, lagging and leading sectors, midday crash: none close (`2026-12-22-six-intraday-ideas`).
 
 **Events and stocks over days**
-- After earnings, top 100: 0.38, and still falsified with 12 tickers' filings corrected (`2026-12-21-earnings-drift`); mid and small caps: 0.16 and -0.02 (`2026-12-21-small-cap-earnings-drift`).
+- After earnings, top 100: 0.37 with 12 tickers' filings corrected (0.38 before), falsified both times (`2026-12-21-earnings-drift`); mid and small caps: 0.16 and -0.02 (`2026-12-21-small-cap-earnings-drift`).
 - Before expected earnings and dividend dates: at most 7 bps before 12 of costs (`2026-12-22-expected-dates`).
 - Five stock rules that trade often: sharp falls without a filing (+14.8 bps a trade beyond the control before costs, t 1.39) and lagging small caps (+17.8, t 1.06) are weak hints, not leads; rises on filings, filings by noon and the leveraged-fund close (aggressive) earn nothing (`2026-12-22-frequent-stock-rules`).
 - Buyback announcements over five sessions: -11 bps beyond the control before costs, net t -0.85; the rise is on the announcement day itself (`2026-12-22-buyback-announcements`).

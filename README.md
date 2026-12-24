@@ -132,13 +132,13 @@ Rules that own less of the market in bad times did make the falls smaller, for a
 ### Running now
 
 All on paper accounts, with fake money. None of these is a proven strategy: they run to measure real costs or to collect results on days nobody has seen.
-"Since" is the first day that counts.
+"Since" is the first day that counts; the services and the probe's first fills began a day earlier, on 2026-12-16.
 
 | Name | What it does | Since | Orders? | Why it runs |
 |---|---|---|---|---|
 | **Champion** (`xs_reversal_long`) | Buys the ten stocks that fell most over three days, among the 100 most traded, and sells after three days | 2026-12-17 | Yes | The yardstick for the others. Its backtest is below SPY: Sharpe about 0.59 against 0.85 |
 | **Execution probe** (`orb_probe`) | Buys funds that break above their range of the first half hour, and sells before the close | 2026-12-17 | Yes | Only to measure what real orders get. The strategy itself loses |
-| **Model sleeve** (`model_sleeve`) | Buys the stocks that our 15-minute model ranks highest, if the expected gain is worth the cost | 2026-12-17 | Yes | To measure what stocks cost to trade. No trade in its first four days: no expected gain was large enough |
+| **Model sleeve** (`model_sleeve`) | Buys the stocks that our 15-minute model ranks highest, if the expected gain is worth the cost | 2026-12-17 | Yes | To measure what stocks cost to trade. No trade from 2026-12-17 to 12-22: no expected gain was large enough |
 | **Municipal funds at New Year** (`muni_new_year`) | Buys 25 municipal bond funds after December's tax sales and holds them for nine sessions, once a year, with $1,000 | 2026-12-23 | Yes, first decision 2026-12-24 | Passed its test, but not proven; approved by the owner to collect data |
 | **Overnight shadow** (`overnight_shadow`) | Holds index funds only at night | 2026-12-17 | No | Costs ate its gain in the backtest; it collects new data |
 | **15-minute model** (`ridge_15m_lean_shadow`) | Ranks stocks for the next 15 minutes | 2026-12-17 | No | Does the ranking still work on new days? [One reading in January 2028](docs/research_journal/2026-12-23-model-shadows-reading.md) |
@@ -150,6 +150,8 @@ All on paper accounts, with fake money. None of these is a proven strategy: they
 A *shadow* only writes down what it would have done. All six places for shadows are taken. Two more $1,000 paper accounts stay empty.
 
 ### Everything we have tested
+
+**Themes:** [Long-term trend and asset allocation](#long-term-trend-and-asset-allocation) · [Momentum and relative strength](#momentum-and-relative-strength) · [Reversal: buying what fell](#reversal-buying-what-fell) · [Within the day](#within-the-day) · [Overnight](#overnight) · [Calendar and flows](#calendar-and-flows) · [Company events and insiders](#company-events-and-insiders) · [Options on index funds](#options-on-index-funds) · [Our own prediction models](#our-own-prediction-models) · [Combinations](#combinations) · [Measurements, not strategies](#measurements-not-strategies)
 
 One file in [`docs/research_journal/`](docs/research_journal/) is one study. A study with several rules has several rows and counts once below, at its best verdict.
 The first number in a row is the strategy's Sharpe after normal costs, against SPY's in the same years, unless the row says otherwise. Research data mostly run from 2016 to mid-2026.
@@ -334,7 +336,7 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | What the opening auction costs | n/a | About 5.5 bps a side for $10,000 in a large stock, by a formula | Measured | [opening-auction-cost](docs/research_journal/2026-12-22-opening-auction-cost.md) |
 | Wrong closing prices in our data | n/a | 779 corrected; no verdict changed | Measured | [daily-closes](docs/research_journal/2026-12-22-daily-closes.md) |
 | Can cheaper trading rescue a failed idea? | n/a | No, by arithmetic on finished studies | Measured | [execution-rescue](docs/research_journal/2026-12-22-execution-rescue.md) |
-| The champion's limit for demotion, once sales are counted first | n/a | One run, after the next deployment | Waiting | [demotion-reference](docs/research_journal/2026-12-24-demotion-reference.md) |
+| The champion's limit for demotion, once sales are counted first | n/a | Rules written, no result yet | Waiting | [demotion-reference](docs/research_journal/2026-12-24-demotion-reference.md) |
 
 Registry trial count: 32,478 at the last finished study (2026-12-23): every version ever tried, a lower bound, because at least one run was never logged. With so many tries some good-looking results are luck,
 which is why a single good number here proves nothing.

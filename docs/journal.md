@@ -169,7 +169,7 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
   night and bond auctions don't survive costs or time; month-end rebalancing misses by a little.
 - 2026-12-22 [weekly market timing](research_journal/2026-12-22-weekly-market-timing.md): the US market since 1927 and SPY since 2000, held by volatility,
   by 200-day trend, or by trend at 2x. None beats the market (Sharpe 0.54 / 0.58 / 0.55 vs 0.45, paired t at most 1.96). The first two pass as "only lowers
-  risk": on SPY a worst fall of -25% and -24% against -55%, for 0.5 to 2 points less return a year.
+  risk": on SPY a worst fall of -25% and -24% against -55%, for 2.1 (volatility) and 0.6 (trend) points less return a year.
 - 2026-12-22 [index funds after a weak close](research_journal/2026-12-22-weak-close-etfs.md): falsified. Sharpe 0.63 vs SPY 0.89; nothing beyond its
   market exposure (intercept t 0.11).
 - 2026-12-22 [company insiders buying their own stock](research_journal/2026-12-22-insider-purchases.md): 5,414 purchases of $100,000 or more in mid and
@@ -311,8 +311,8 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
   0.54 -> 0.99 but paired t 1.70 (< 2), mostly from exposure (the open rebalance runs ~70% invested); without
   hold 5 the gain is t 0.63. Model skips lose to plain 09:45. All falsified; trial count 12,571.
 - 2026-12-18 [regime filters](research_journal/2026-12-18-regime-filters.md): 8 fixed risk-on gates
-  (`gated_<strategy>`) on the champion and ORB, 36 walk-forward runs at 1x and 2x costs. 7 of 8 lower the
-  reversal's Sharpe; none rescues ORB. Only `volrank80` passed (Sharpe 0.88 vs 0.67, max DD -32% vs -55%),
+  (`gated_<strategy>`) on the champion and ORB, 36 walk-forward runs at 1x and 2x costs. At normal costs 6 of 8 lower the
+  reversal's Sharpe, at 2x 7 of 8 (market breadth: 0.74 vs 0.67, then 0.45 vs 0.71); 7 of 8 fail and none rescues ORB. Only `volrank80` passed (Sharpe 0.88 vs 0.67, max DD -32% vs -55%),
   weakly: the gain sits in 2018-2021, bootstrap P(no gain) 0.23. The Hurst trade-state filter carries no
   information on ORB (t 0.9). No champion change. Trial count 7,597.
 - 2026-12-18 [relative gaps](research_journal/2026-12-18-relative-gaps.md): gap-and-go on gaps net of the
