@@ -120,20 +120,20 @@ Rules that own less of the market in bad times did make the falls smaller, for a
 
 | Approach | Tested? | What came out |
 |---|---|---|
-| Trend following | Yes, on the US market, five asset classes, bitcoin and ether, bond funds | [Smaller falls on the US market and across asset classes](#long-term-trend-and-asset-allocation); not shown to beat SPY |
-| Relative strength across asset classes | Yes, held five sessions | [Ahead since 2016, but it could be luck](#long-term-trend-and-asset-allocation) |
+| Trend following | Yes, on the US market, five asset classes, bitcoin and ether, bond funds | [Smaller falls on the US market and across asset classes, for a lower return](#long-term-trend-and-asset-allocation); not shown to beat SPY |
+| Relative strength across asset classes | Yes, held five sessions | [Failed: nothing before 2016; ahead since (+2.7% a year), but it could be luck](#long-term-trend-and-asset-allocation) |
 | Momentum in stocks and country funds | Yes, held five or six sessions | [Failed](#momentum-and-relative-strength) |
-| Risk parity, volatility targeting | Yes, simple forms | [Smaller falls, but not better than SPY in recent years](#long-term-trend-and-asset-allocation) |
+| Risk parity, volatility targeting | Yes, simple forms | [Smaller falls for a lower return; not shown to beat SPY, and below it in recent years](#long-term-trend-and-asset-allocation) |
 | Combining strategies | Yes, three studies | [All three failed](#combinations) |
 | Options on index funds | Yes, 26 rules | [None passed; one weak lead, before costs only](#options-on-index-funds) |
-| Our own prediction models | Yes | [Within the day they rank stocks better than chance, by about what trading costs; over days they don't](#our-own-prediction-models) |
-| Holding stocks for 1 to 6 months | **No** | Allowed for research since 2026-12-24; [no candidate yet](docs/own_ideas.md#holding-for-three-weeks-to-twelve-months) |
+| Our own prediction models | Yes | [Over the next 15 to 60 minutes they rank stocks better than chance, but not by enough to pay for trading; over days they don't. None beat SPY](#our-own-prediction-models) |
+| Holding stocks for 1 to 6 months | **No** (at most 20 sessions, as a side check in two studies) | Allowed for research since 2026-12-24, but the engine can't run it yet; [no candidate yet](docs/own_ideas.md#holding-for-three-weeks-to-twelve-months) |
 
 | Section | What it answers |
 |---|---|
 | [Running now](#running-now) | What trades on paper today, and why |
 | [Everything we have tested](#everything-we-have-tested) | Every study and strategy with its result, by theme |
-| [Well-known approaches and ideas without a test](#well-known-approaches-and-ideas-without-a-test) | What was ruled out by reading and arithmetic |
+| [Well-known approaches and ideas without a test](#well-known-approaches-and-ideas-without-a-test) | Twelve known approaches in short, and what was ruled out by reading and arithmetic |
 | [Where to look for more](#where-to-look-for-more) | Which document answers which question |
 
 **How to read the numbers**
@@ -187,10 +187,10 @@ The first number in a row is the strategy's Sharpe after normal costs, against S
 | Own the US market only while it is above its 200-day average | decided weekly | Sharpe 0.54 against SPY's 0.41 (2000 to 2025), not significant; less than half SPY's worst fall, for a lower return | Lead (only lowers risk) | [weekly-market-timing](docs/research_journal/2026-12-22-weekly-market-timing.md) |
 | Own less of the US market when it is volatile (volatility targeting) | decided weekly | 0.44 against SPY's 0.41, not significant, and below SPY since 2017; less than half its worst fall, for a lower return | Lead (only lowers risk) | [weekly-market-timing](docs/research_journal/2026-12-22-weekly-market-timing.md) |
 | The 200-day trend with twice the money | decided weekly | 0.52 against SPY's 0.41, below the plain trend rule | Failed | [weekly-market-timing](docs/research_journal/2026-12-22-weekly-market-timing.md) |
-| **Trend following across asset classes:** US stocks, foreign stocks, property, Treasuries and gold, each only above its 200-day average | weekly | 0.58 against SPY's 0.55 since 2005, but 0.65 against 0.75 since 2016. Worst fall −13%, SPY −55% | Failed | [diversified-core](docs/research_journal/2026-12-22-diversified-core.md) |
+| **Trend following across asset classes:** US stocks, foreign stocks, property, Treasuries and gold, each only above its 200-day average | weekly | 0.58 against SPY's 0.55 since 2005, but 0.65 against 0.75 since 2016. Worst fall −13% (SPY −55%, SPY and cash at equal risk −24%), for 6.1% a year against SPY's 11.1% | Failed | [diversified-core](docs/research_journal/2026-12-22-diversified-core.md) |
 | The same trend rule with 3x funds (aggressive) | weekly | 0.73 against SPY's 0.83 since 2009 | Failed | [diversified-core](docs/research_journal/2026-12-22-diversified-core.md) |
 | Equal mix of the same five asset classes | always, reset weekly | 0.55, the same as SPY's 0.55 | Failed | [diversified-core](docs/research_journal/2026-12-22-diversified-core.md) |
-| **Risk parity (simple form):** the same mix weighted by volatility | always, reset weekly | 0.67 against SPY's 0.55 since 2005, but 0.63 against 0.75 since 2016. Worst fall −22%, SPY −55% | Failed | [diversified-core](docs/research_journal/2026-12-22-diversified-core.md) |
+| **Risk parity (simple form):** the same mix weighted by volatility | always, reset weekly | 0.67 against SPY's 0.55 since 2005, but 0.63 against 0.75 since 2016. Worst fall −22% (SPY −55%, SPY and cash at equal risk −27%), for 7.3% a year against SPY's 11.1% | Failed | [diversified-core](docs/research_journal/2026-12-22-diversified-core.md) |
 | **Relative strength across asset classes:** the five strongest of 53 country, sector, bond and commodity funds | 5 sessions | +2.7% a year beyond SPY and the average fund since 2016, not distinguishable from luck (t 0.80) | Failed | [frequent-etf-rules](docs/research_journal/2026-12-22-frequent-etf-rules.md) |
 | Bitcoin or ether only while it trends up (aggressive) | days to weeks | Best of three rules: 0.65 against SPY's 0.72 since 2021. Undecided rather than disproved | Failed | [crypto-trend](docs/research_journal/2026-12-22-crypto-trend.md) |
 | Trend in municipal bond funds, first look | days to weeks | +2.8% a year beyond holding the fund since 2016 (t 3.42) | Lead | [seven-flow-ideas](docs/research_journal/2026-12-22-seven-flow-ideas.md) |
@@ -324,7 +324,7 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | Daily models for the next 1 to 5 days (ridge) | 1 to 5 sessions | 0.26 at best, against SPY's 0.81; ranking no better than chance | Failed | [models](docs/results.md#our-own-models) |
 | Daily models for the next 3 and 5 days (LightGBM) | 3 or 5 sessions | 0.44 at best, against SPY's 0.81; ranking no better than chance | Failed | [lgbm-daily](docs/research_journal/2026-12-17-lgbm-daily.md) |
 | 60-minute model (LightGBM) | 60 minutes | −0.20 against SPY's 0.80 | Failed | [models](docs/results.md#our-own-models) |
-| 15-, 30- and 60-minute models: which keeps most after costs? | 15 to 60 minutes | 30 minutes: 0.34 against SPY's 0.80. They rank stocks better than chance, by about what trading costs | Lead | [cost-edge](docs/research_journal/2026-12-17-cost-edge.md) |
+| 15-, 30- and 60-minute models: which keeps most after costs? | 15 to 60 minutes | 30 minutes: 0.34 against SPY's 0.80. They rank stocks better than chance, but not by enough to pay for trading | Lead | [cost-edge](docs/research_journal/2026-12-17-cost-edge.md) |
 | 15-minute ranking, held to the close | hours | −0.41 against SPY's 0.80 | Failed | [close-horizon](docs/research_journal/2026-12-20-close-horizon.md) |
 | Half sold after 15 minutes, half after 30 | 15 to 30 minutes | 0.08 against SPY's 0.80 | Failed | [scaled-exit-label](docs/research_journal/2026-12-20-scaled-exit-label.md) |
 | Returns compared with the sector as an extra input | 15 or 30 minutes | 0.16 (15 minutes) and 0.04 (30) against SPY's 0.80 | Failed | [sector-relative](docs/research_journal/2026-12-20-sector-relative.md) |
