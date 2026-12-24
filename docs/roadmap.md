@@ -50,7 +50,7 @@ Four searches by reading and arithmetic, no return from our data looked at. They
 | Normal intraday | **None at 5%.** Closest: stock funds follow Treasuries after a bond auction | about 3% | Not run: about 1 bp expected, costs are higher |
 | Very aggressive intraday | **None we could prove.** Closest: breakouts of the chip fund SMH, through 3x funds | about 5% | Not run: our tests couldn't show it (about 2 bps a day expected, about 11 needed). Reopens with evidence of at least 11 bps a day after costs on SMH |
 | Options | **None we could prove.** Closest: sell the volatility over large companies' earnings, with a limited loss | 5% as a lead, about 2% to hold up | Not run: our data would only show a gain of about 8% of the straddle's price after costs, 2 to 3% are expected |
-| Calm core | Own less of the market only after very volatile months | 15 to 20% to lower losses (30% in the first search, about 12% by the skeptic), under 1% to beat SPY | Not run: its worst fall was only 0 to 3 points smaller than that of a fixed 90% SPY (simulated), which needs no proof ([known approaches](known_approaches.md), draft A) |
+| Calm core | Own less of the market only after very volatile months | 15 to 20% to lower losses (30% in the first search, about 12% by the skeptic), under 1% to beat SPY | Not run: in made-up decades its worst fall was between 3 points smaller and 2 points larger than that of a fixed 90% SPY, which needs no proof ([known approaches](known_approaches.md), draft A) |
 
 No category is closed by this. Nearly all of these are known effects, and known effects tend to fade.
 

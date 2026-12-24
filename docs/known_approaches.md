@@ -22,7 +22,7 @@ The twelve approaches on the owner's list, checked by reading, arithmetic and si
 
 | Rank | Approach | Verdict | Better | Smaller falls |
 |---|---|---|---|---|
-| 1 | **Volatility targeting,** only in storms | Not run: its worst fall was only 0 to 3 points smaller than that of a fixed 90% SPY (simulated) (draft A below) | under 1% | 15 to 20%; skeptic about 12% |
+| 1 | **Volatility targeting,** only in storms | Not run: in three made-up decades its worst fall was between 3 points smaller and 2 points larger than that of a fixed 90% SPY (draft A below) | under 1% | 15 to 20%; skeptic about 12% |
 | 2 | **Several trend speeds together** | Later: our data couldn't show it even if true. Draft B | 1% | 10% |
 | 3 | **Longer holding** | Allowed for research since 2026-12-24. No candidate among stocks | 1% | - |
 | 4 | **Adaptive position sizes** | Building block: by volatility yes, by recent results no | - | - |
@@ -109,7 +109,7 @@ Choose the mix of stocks that swings least.
 Neither is registered. Passing would never mean "beats SPY".
 
 ### Draft A: own less only in a storm
-**State: not run (2026-12-24), after a skeptic's review.** The deciding reason: the answer would change nothing. The rule holds about 93% SPY on average, and its worst fall was only 0 to 3 points smaller than that of a fixed 90% SPY (simulated), which needs no proof and no monthly decisions. It clearly helps only in a lasting slump; after a sharp crash with a quick rebound it is worse than the mix. The skeptic gives it about 12% to pass and under 0.5% to be shown better than SPY.
+**State: not run (2026-12-24), after a skeptic's review.** The deciding reason: the answer would change nothing. The rule holds about 93% SPY on average, and in the three made-up decades below its worst fall was between 3 points smaller and 2 points larger than that of a fixed 90% SPY, which needs no proof and no monthly decisions. Against a mix of equal risk it was 0 to 3 points smaller. It clearly helps only in a lasting slump; after a sharp crash with a quick rebound it brings nothing over the fixed 90%. The skeptic gives it about 12% to pass and under 0.5% to be shown better than SPY.
 
 $10,000 after ten **made-up** years, with the worst fall on the way (the slow crash was built with lasting slumps, which favours the rule):
 
