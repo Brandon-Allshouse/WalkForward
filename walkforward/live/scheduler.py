@@ -109,6 +109,7 @@ RETRAINER_WAIT_SECONDS = 90.0  # it beats every 60 s; after a sleep the review m
 RETRAINER_POLL_SECONDS = 5.0
 DIGEST_GRACE_SECONDS = 3600  # Saturday morning, nothing depends on the minute
 BACKUP_CHECK_GRACE_SECONDS = 10_800  # the evening, and still the same day
+START_CHECK = "start check"  # the kind of clock warning that isn't named after its time
 CLOCK_CHECK_GRACE_SECONDS = 5_400  # after a sleep: from 07:30 to 09:00, well before the orders at 09:20
 MISSED = {
     "decide": "No new orders for the next open. From 16:30 to 20:00 the same day it can be done by hand: "
@@ -172,7 +173,7 @@ class PaperService:
         self.data = data
         self.cost_problem: str | None = None  # see `refuse_entries`
         self._sessions_checked: date | None = None  # see `check_missed_sessions`
-        self._clock_warned: date | None = None  # see `clock_check`
+        self._clock_warned: set[tuple[date, str]] = set()  # see `_warn_clock`
         self._mornings: dict[str, MorningTry] = {}  # by sleeve, see `submit_again`
         self.sleeves: list[SleeveRunner] = []
         self.shadow_only: list[SleeveConfig] = []
@@ -249,15 +250,16 @@ class PaperService:
 
     def _look_at_start_checks(self) -> None:
         """A start check that passed may have seen the clock close to the limit. After all sleeves had their
-        turn, as an alert can take half a minute; it must not stop the job either."""
+        turn, as an alert can take half a minute; it must not stop the job either. Alpaca isn't asked again,
+        as that could hold up the next checks: after a slow answer this warning can be a false alarm."""
         seen = [s.clock_drift for s in self.sleeves if s.clock_drift is not None]
         for s in self.sleeves:
             s.clock_drift = None
-        if any(abs(drift) > self.paper.warn_clock_drift_seconds for drift in seen):
+        if seen:
             try:
-                self.clock_check()
+                self._warn_clock(START_CHECK, max(seen, key=abs))
             except Exception:
-                log.exception("clock check failed")
+                log.exception("clock warning failed")
 
     def refuse_entries(self, problem: str, *, alert: bool = True) -> None:
         """The approved cost table is broken: the sleeves only close positions until a restart without it."""
@@ -528,30 +530,56 @@ class PaperService:
     def _clock_file(self) -> Path:
         return self.paper.state_dir / "clock_warned.json"
 
+    def _clock_warnings(self, today: date) -> set[str]:
+        """The kinds of check that have warned today; none if the file is missing, damaged or old."""
+        noted = {kind for day, kind in self._clock_warned if day == today}
+        try:
+            saved = json.loads(self._clock_file().read_text(encoding="utf-8"))
+            if saved["session"] == today.isoformat():
+                noted |= {str(kind) for kind in saved["kinds"]}
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        return noted
+
     def _read_clock_drift(self) -> float | None:
-        """From the first broker that answers. A slow answer looks like a clock that is behind, so a large
-        difference is read twice and the smaller one counts."""
-        for s in self.sleeves:
-            try:
-                drift = clock_drift_seconds(s.broker, self.now())
-                if abs(drift) > self.paper.warn_clock_drift_seconds:
-                    drift = min(drift, clock_drift_seconds(s.broker, self.now()), key=abs)
-            except BrokerError as exc:
-                log.warning("%s: clock not checked: %s", s.cfg.name, exc)
-            else:
-                return drift
-        return None
+        """From the first sleeve's broker only: all ask the same Alpaca, and a silent one must not hold up the
+        other jobs once per sleeve. A slow answer looks like a clock that is behind, so a large difference is
+        read twice and the smaller one counts."""
+        if not self.sleeves:
+            return None
+        s = self.sleeves[0]
+        try:
+            drift = clock_drift_seconds(s.broker, self.now())
+            if abs(drift) > self.paper.warn_clock_drift_seconds:
+                drift = min(drift, clock_drift_seconds(s.broker, self.now()), key=abs)
+        except Exception as exc:  # no answer, or none that makes sense: the next check asks again
+            log.warning("%s: clock not checked: %s: %s", s.cfg.name, type(exc).__name__, exc)
+            return None
+        return drift
 
     def clock_check(self) -> None:
-        """Only a warning, once a day (also over restarts), before the clock is so far off that a sleeve halts
-        at its start check (`SleeveRunner.startup`). It changes nothing in the sleeves."""
+        """The scheduled look at the clock, named after the time it was due (it can start late)."""
+        now = self.now().astimezone(self.tz).time()
+        times = sorted(self.paper.clock_check_times)
+        due = max((t for t in times if t <= now), default=times[0])
+        kind = f"{due:%H:%M}"
+        if kind in self._clock_warnings(self.today()):
+            return
+        if (drift := self._read_clock_drift()) is not None:
+            self._warn_clock(kind, drift)
+
+    def _warn_clock(self, kind: str, drift: float) -> None:
+        """Only a warning, before the clock is so far off that a sleeve halts at its start check
+        (`SleeveRunner.startup`). Once a day for each kind of check, also over restarts: an early warning must
+        not silence a later check, when the clock may be worse. It changes nothing in the sleeves."""
         p, today = self.paper, self.today()
-        if today in (self._clock_warned, self._saved_session(self._clock_file())):
+        if abs(drift) <= p.warn_clock_drift_seconds:
             return
-        drift = self._read_clock_drift()
-        if drift is None or abs(drift) <= p.warn_clock_drift_seconds:
+        noted = self._clock_warnings(today)
+        if kind in noted:
             return
-        self._clock_warned = today
+        noted.add(kind)
+        self._clock_warned = {(today, k) for k in noted}
         self.alerter.warn(
             "the computer's clock is off",
             f"It is {abs(drift):.1f} s {'ahead of' if drift > 0 else 'behind'} Alpaca's clock. Beyond "
@@ -560,8 +588,14 @@ class PaperService:
             f"Do this before {p.submit_time:%H:%M} New York time: Windows Settings > Time & language > "
             'Date & time > Sync now. How to check it: docs/runbook.md, "The computer\'s clock is off".',
         )
+        path = self._clock_file()
+        tmp = path.with_suffix(".tmp")
         try:
-            self._save_session(self._clock_file(), today)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp.write_text(
+                json.dumps({"session": today.isoformat(), "kinds": sorted(noted)}), encoding="utf-8"
+            )
+            tmp.replace(path)
         except OSError as exc:  # then a restart may warn again
             log.warning("clock warning not noted: %s", exc)
 
@@ -831,6 +865,7 @@ class PaperService:
         new.risk.no_entries = runner.risk.no_entries
         new.startup()
         self.sleeves[self.sleeves.index(runner)] = new
+        self._look_at_start_checks()  # now: by the next job the clock may have been corrected
         return True
 
     def _ex_dates(self, s: SleeveRunner, session: date) -> str:

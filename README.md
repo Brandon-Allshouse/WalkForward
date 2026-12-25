@@ -536,7 +536,7 @@ Once the services are up there's nothing to do by hand. Times are US Eastern:
 | Time | What happens |
 |---|---|
 | 02:00 | The agent's research data is refreshed, dated rows cut at the research cutoff (`data/research/`) |
-| 07:30 and 19:00, every day | The computer's clock is compared with Alpaca's: a warning beyond 3 seconds (built 2026-12-24, not deployed yet; [what to do](docs/runbook.md)) |
+| 07:30 and 19:00, every day | The computer's clock is compared with Alpaca's: a warning beyond 3 seconds (built 2026-12-24, not deployed yet; [what to do](docs/runbook.md#the-computers-clock-is-off)) |
 | 09:00 | Intraday sleeves load their warm-up history, so their first poll is fast |
 | 09:20 | The champion sends its orders for the open: day limits 3% through the last close (decided the evening before; if Alpaca can't be reached, again every minute until 09:26) |
 | 09:30–16:00 | Intraday sleeves trade every minute (the model sleeve every 15); positions are reconciled with the broker every 15 minutes |
@@ -612,7 +612,7 @@ An order that got no answer and that Alpaca doesn't know is sent again only on t
 A sleeve halts itself in three cases, and stays halted until a human resumes it:
 - its positions don't match the broker's;
 - it hits its daily loss limit (daily sleeves check it every 15 minutes of the session, intraday ones every minute. A `STOP` file keeps positions: nothing is sold, and an alert says so);
-- the clock drifts.
+- the clock is more than 5 seconds off Alpaca's when the sleeve starts or is resumed. A running sleeve isn't stopped by it.
 
 **Alerts about missing bars** (since 2026-12-23):
 - *"no bars for <date>", critical:* after four tries a daily sleeve still had no daily bars and decided nothing. Wait until Alpaca has them, then run `docker compose run --rm cli paper decide` between 16:30 and 20:00 ET. It asks for the bars again.
