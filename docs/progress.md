@@ -2294,6 +2294,12 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Not run:** a measurement of how much random shares swing around SPY was prepared and dropped, because we expect no result that would change the judgement. No real price was read, nothing was registered.
 - **Nothing to deploy.**
 
+## Weak signals together, and what going back does to the config (2026-12-24, evening)
+
+- **Search:** can several of our weak rankings together pay for one trade? No idea came out of it; chance under 1%, a judgement ([own ideas](own_ideas.md#can-several-weak-signals-together-pay-for-one-trade)). Recorded figures and a simulation on made-up numbers only: no study, no trial. Not checked by the skeptic.
+- **Corrected** in SPEC §8.3 and in "A fairer comparison for promotion and demotion": the config isn't rolled back separately. It is part of the image, so a switch that is on only in the newer image is off after going back.
+- **Nothing to deploy.**
+
 ## Entry check for new ideas (2026-12-24)
 
 - **New section** at the top of the [ideas backlog](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): how large a gain must be, for 14 kinds of trades, before a main test has an even chance. It counts the rule that the account must also earn money at 2x costs. Half of our best gain covers about 40 to 50% of the need at best.
@@ -2302,9 +2308,3 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Corrected while checking the figures:** the error of the three-session trades in large stocks is 7.9 bps by its entry, not 5.9, so the need is 26 bps, not 20.
 - **The search behind it** rejected three ideas ([own ideas](own_ideas.md#short-trades-starting-from-what-a-test-can-show)). Arithmetic only: no study, no trial, no journal entry. Reviewed by a skeptic.
 - **Nothing to deploy.** `agent/AGENT.md` should tell the research agent to do the check; that file is protected and not in git.
-
-## Weak signals together, and what going back does to the config (2026-12-24, evening)
-
-- **Search:** can several of our weak rankings together pay for one trade? No idea came out of it; chance under 1%, a judgement ([own ideas](own_ideas.md#can-several-weak-signals-together-pay-for-one-trade)). Recorded figures and a simulation on made-up numbers only: no study, no trial. Not checked by the skeptic.
-- **Corrected** in SPEC §8.3 and in "A fairer comparison for promotion and demotion": the config isn't rolled back separately. It is part of the image, so a switch that is on only in the newer image is off after going back.
-- **Nothing to deploy.**
