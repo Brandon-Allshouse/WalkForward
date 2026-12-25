@@ -16,6 +16,7 @@ from walkforward.strategies.cash import Cash
 from walkforward.strategies.earnings_drift import EarningsDrift
 from walkforward.strategies.earnings_drift_moc import EarningsDriftMoc
 from walkforward.strategies.intraday_momentum import IntradayMomentum
+from walkforward.strategies.joint_fall import JointFall
 from walkforward.strategies.live_model import LiveModelStrategy
 from walkforward.strategies.model_strategy import ModelStrategy
 from walkforward.strategies.month_end_switch import MonthEndSwitch
@@ -48,6 +49,7 @@ STRATEGIES: dict[str, type[ParamStrategy[Any]]] = {
     "earnings_drift": EarningsDrift,
     "earnings_drift_moc": EarningsDriftMoc,
     "intraday_momentum": IntradayMomentum,
+    "joint_fall": JointFall,
     "live_model": LiveModelStrategy,
     "month_end_switch": MonthEndSwitch,
     "muni_new_year": MuniNewYear,
