@@ -137,10 +137,10 @@ data:
   # Corporate actions. Alpaca filters by process date (a dividend: the day it is paid), not by ex-date.
   # Measured 2026-12-25 on 7,114 dividends and 560 splits processed since June: dividends are processed 5 days
   # before to 1,041 days after their ex-date (half within 15, 99% within 75), splits 4 before to 5 after.
-  actions_ahead_days: 1100   # ask this far beyond the ex-dates wanted; costs no extra request in daily use
+  actions_ahead_days: 1100   # ask this far beyond the ex-dates wanted; 9 requests at a time for the 522 daily stocks, not 6
   actions_back_days: 10
   actions_settle_days: 30    # ex-dates of the last 30 calendar days are asked for again: entries come late, or
-                             # move (a reverse split from 12-04 to 12-17); costs no extra request either
+                             # move (a reverse split from 12-04 to 12-17)
   actions_recheck_hours: 4   # ... but not more often: once before the open, once for the 16:20 decision
   budgets_gb:             # disk caps per dataset; the fetcher refuses to exceed them
     sip/1Min: 20

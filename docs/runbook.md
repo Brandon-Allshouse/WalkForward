@@ -145,26 +145,28 @@ Keep this order: an older retrainer copies the actions that a new run used into 
 
 ## Deploy the late corporate actions (once)
 
-**Built on 2026-12-25, not deployed.** Until then, dividends that are paid after the day of the request are lost ([progress](progress.md#dividends-that-were-never-stored-2026-12-25-built-not-deployed)). Claude does this while the market is closed and no evening job runs, and is done before Monday, 09:00. No order is sent and no position changes.
+**Built on 2026-12-25, not deployed.** Until then, dividends that are paid after the day of the request are lost ([progress](progress.md), "Dividends that were never stored"). Claude does this while the market is closed and no evening job runs, and is done before Monday, 2026-12-28, 09:00. No order is sent and no position changes.
 
-1. **Compare the versions** as in "Before every deployment: the model shadows", with the data as it is: `OLD NEW` must end with `ALL EQUAL: True`. Then deploy the new version to all services as usual. The older one would go on losing dividends.
-2. **Keep the old file**, in Git Bash. The folder must not exist yet:
+**Only together with the end of the two model shadows** ([entry](research_journal/2026-12-23-model-shadows-reading.md)): the added dividends change what they calculate, and by the reading's own rule that breaks it: a repair of our own error is also a choice. We repair all the same, as a deliberate exception to "Deploy only if they are equal". The entry that ends the reading must be merged first, and both changes are deployed together. After that no comparison is needed for these two shadows.
+
+1. **Keep the old file first,** in Git Bash: the new version adds missing rows by itself as soon as one of its jobs asks. If `mkdir` says that the folder exists, stop: a copy is already there, and `cp` would overwrite it.
 
    ```
-   mkdir -p ~/.walkforward-backups/late-actions/actions
-   cp data/actions/actions.parquet ~/.walkforward-backups/late-actions/actions/
+   mkdir ~/.walkforward-backups/late-actions && cp data/actions/actions.parquet ~/.walkforward-backups/late-actions/
    ```
 
-3. **Count first; this writes nothing** (about 110 requests, under a minute): `docker compose run --rm cli data recheck-actions --start 2026-07-01`. On 2026-12-25 it was: `missing: 609` (595 dividends, 12 other, 1 split, 1 spin-off), `changed: 242` (241 of them name changes that were stored in a shorter form), `gone: 1`. More missing rows are normal for each further day. Many more changed or gone ones aren't: stop and ask Claude.
+2. **Deploy the new version** to all services, in the order retrainer, runner, collector and dashboard, agent (commands: steps 3 and 6 of the section above). An older one would go on losing dividends.
+3. **Count first; this writes nothing** (about 110 requests, under a minute): `docker compose run --rm cli data recheck-actions --start 2026-07-01`. On 2026-12-25 it was: `missing: 609` (595 dividends, 12 other, 1 split, 1 spin-off), `changed: 242` (241 of them name changes that were stored in a shorter form), `gone: 1`. More missing rows are normal for each further day. If a job of the new version ran before this, fewer rows are missing. Many more changed or gone ones aren't normal: stop and ask Claude.
 4. **Add the missing rows:** the same command with `--write`. It only adds rows; what is changed or gone is counted, not touched. It can be repeated: a second run says `missing: 0`. The start in July is after the research cutoff, so no backtest changes.
-5. **Compare old and new data,** before the next evening job:
+5. **Check:** the count of step 3 once more. It must say `missing: 0`.
+6. **Going back,** only if something is wrong with the new rows. In Git Bash:
 
    ```
-   bash docs/research_journal/scripts/2026-12-24-shadow-comparison.sh NEW,data=$HOME/.walkforward-backups/late-actions NEW
+   docker compose --profile services --profile agent stop
+   cp ~/.walkforward-backups/late-actions/actions.parquet data/actions/actions.parquet
    ```
 
-   **It will end with `ALL EQUAL: False`,** and the deployment goes on all the same: the shadows' job adjusts prices with these dividends. A trial on 2026-12-25 with the repaired file was unequal too; see the [reading's entry](research_journal/2026-12-23-model-shadows-reading.md).
-6. **Going back:** stop the services, copy the old file back to `data/actions/actions.parquet`, start them. The new version then adds the last 30 days again by itself; only an older version leaves them out.
+   Then start the services again as in step 2. The new version adds the last 30 days again by itself; only the version from before leaves them out. To go back to that one, deploy it (its number is in `docs/progress.md`, "Deployments") before you start anything. `data/actions/changes.jsonl` can stay: no program reads it.
 
 ## What to do at a critical alert
 
@@ -274,7 +276,7 @@ This comes from reading the code and those pages; it was not tried.
 
 | | Paper | Live |
 |---|---|---|
-| Dividend | Never paid. The evening summary names it (`ex-dividend`), for information only | Paid on the pay date, weeks after the ex-date |
+| Dividend | Never paid. The evening summary names it (`ex-dividend`), for information only; one that is paid after its ex-date only once the change of 2026-12-25 is deployed ("Deploy the late corporate actions") | Paid on the pay date, weeks after the ex-date |
 | Split | Never booked: the old number of shares at the new price. The books agree, nothing halts, and `paper correct split` refuses | Booked on the payable day, by Alpaca's staff; for a split usually before the first day at the new price. Not seen by us. The books then differ, the sleeve halts: "Correct the order book" |
 | New symbol | Probably the old symbol stays and can't be sold: ask Claude | The books differ, the sleeve halts |
 

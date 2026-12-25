@@ -89,7 +89,8 @@ def fetch(
     start: StartOpt = None,
     end: EndOpt = None,
 ) -> None:
-    """Fetch historical bars (and corporate actions) into the local cache; re-runs fetch only gaps."""
+    """Fetch historical bars (and corporate actions) into the local cache; re-runs fetch only gaps,
+    and the newest corporate actions again."""
     with _session(offline=False) as ctx:
         symbols = service.resolve_symbols(service.bind_universe(ctx, universe), universe)
         first = _parse_date(start, lambda: ctx.cache.history_start.get(feed, date(2016, 1, 1)))

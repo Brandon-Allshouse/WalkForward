@@ -840,7 +840,7 @@ the retrainer has merged the registries in the last 24 hours (when it starts and
 
 | Command | What it does |
 |---|---|
-| `wf fetch` | Download bars and corporate actions into the cache (only what's missing) |
+| `wf fetch` | Download bars and corporate actions into the cache (only what's missing; corporate actions of the last 30 days again) |
 | `wf data status` / `wf data quality` | What's cached / a quality report over it |
 | `wf universe build` / `wf universe show --date D` | Point-in-time stock universe |
 | `wf universe broad sweep`, `listings`, `fetch`, `build`, `endings`, `report`, `missing` | Mid and small-cap universe with delisted names, in that order (`fetch --plan` only estimates; `endings` settles tickers that stopped trading, from the change of 2026-12-23 on also for the top-100 list; `missing` lists price breaks that no corporate action explains); a run selects a band with `symbols: us_broad:mid` ([`docs/broad_universe.md`](docs/broad_universe.md)) |
@@ -863,7 +863,7 @@ the retrainer has merged the registries in the last 24 hours (when it starts and
 | `wf paper` | Run the paper trading service (what `make runner-up` starts) |
 | `wf paper check \| status \| halt \| resume \| flatten \| decide \| eod \| health` | Inspect and control paper trading. Only in Docker, except `halt` and `health`. |
 | `wf collect` | Run the collector (what `make collect-up` starts). Recording live bars and quotes is off: `live_data.record_bars`, `record_quotes` in `configs/system.yaml` |
-| `wf data recheck-actions --start DATE [--write]` | Ask again for corporate actions on days already fetched; counts only, `--write` adds the missing ones |
+| `wf data recheck-actions --start DATE [--write]` | Ask again for corporate actions on days already fetched; counts only, `--write` adds the missing ones. While services run, only in Docker |
 | `wf data bills [--full]` | Update the US Treasury's 3-month bill rates (the nightly refresh does it too) |
 | `wf backup run \| list \| verify \| restore` | Encrypted backups: make one, list, check, unpack into an empty folder ([runbook](docs/runbook.md)). Off until set up. `run` only in Docker; on Windows the others need `--folder` |
 | `wf alerts test` | Test message to every alert channel |

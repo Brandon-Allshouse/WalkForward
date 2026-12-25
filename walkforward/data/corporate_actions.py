@@ -1,4 +1,4 @@
-"""Local store of corporate actions, fetched only for date ranges not yet covered (SPEC §3.4).
+"""Local store of corporate actions: fetches what is not yet covered, and the newest days again (SPEC §3.4).
 
 All symbols share one small Parquet file (`<root>/actions/actions.parquet`).
 Coverage is tracked in the manifest under the dataset name `actions`, in
