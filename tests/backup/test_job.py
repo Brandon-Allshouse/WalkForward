@@ -39,6 +39,7 @@ def test_a_full_backup(system: SystemConfig, project: Path, cloud: Path, tmp_pat
         "experiments/registry.db", "experiments/agent/registry.db", "data/manifest.sqlite",
         "data/live/xs/oms.sqlite", "data/live/xs/strategy_state.pkl", "data/live/xs/equity.jsonl",
         "logs/alerts.log", "agent/AGENT.md", "data/reserve/assignment.parquet", "notes/n1.md",
+        "data/actions/changes.jsonl",
         "experiments/runs/r1/config.json", f"experiments/models/{MODEL}/model.pkl",
     }  # fmt: skip
     assert m.databases["data/live/xs/oms.sqlite"]["orders"] == 2  # one of them only in the -wal file

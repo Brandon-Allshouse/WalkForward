@@ -375,6 +375,7 @@ backup:                    # encrypted backups (`wf backup`, the retrainer; SPEC
     - data/reference
     - data/universe
     - data/reserve
+    - data/actions/changes.jsonl  # when late corporate actions came in; the actions come from Alpaca again
   weekly:                  # and the models that paper trading uses
     - experiments/runs
     - data/earnings_broad

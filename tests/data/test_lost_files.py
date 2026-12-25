@@ -19,10 +19,9 @@ from walkforward.config import RunConfig, SystemConfig
 from walkforward.data import cli as data_cli
 from walkforward.data import service
 from walkforward.data.bars import Feed, Timeframe
-from walkforward.data.cache import no_bar_name
 from walkforward.data.container import CONTAINER_VARIABLE
 from walkforward.data.lost_files import LostFilesError, forget_lost
-from walkforward.data.manifest import Manifest
+from walkforward.data.manifest import Manifest, no_bar_name
 from walkforward.data.service import DataContext
 from walkforward.live.inputs import CacheData
 
@@ -122,6 +121,67 @@ def test_a_service_opens_and_only_the_lost_dataset_raises(root: Path, api: MockA
     assert len(ctx.actions.listed()) == 1
     (root / "away").rename(root / "bars")  # put back: goes on without a restart
     assert ctx.cache.ensure(*WHAT).requests == 0
+    ctx.close()
+
+
+def test_it_goes_on_only_once_every_listed_file_is_back(root: Path, api: MockApi) -> None:
+    """Copied back while the service runs: the first stock's file isn't enough."""
+    (root / "bars").rename(root / "away")
+    ctx = make_context(root, api, whatever_lost=True)
+    folders = sorted((root / "away" / "sip" / "1Day").iterdir())
+    assert len(folders) == 2
+    for folder in folders:
+        with pytest.raises(LostFilesError, match=r"^sip/1Day: "):
+            ctx.cache.ensure(*WHAT)
+        shutil.copytree(folder, root / "bars" / "sip" / "1Day" / folder.name)
+    assert ctx.cache.ensure(*WHAT).requests == 0
+    shutil.rmtree(root / "bars" / "sip" / "1Day" / folders[0].name)
+    assert ctx.cache.ensure(*WHAT).requests == 0  # looked at once, when it was lifted
+    ctx.close()
+
+
+def test_a_forgotten_dataset_can_be_used_without_a_restart(root: Path, api: MockApi) -> None:
+    shutil.rmtree(root / "bars")
+    ctx = make_context(root, api, whatever_lost=True)
+    forget_lost(root, Manifest(root / "manifest.sqlite"), NOW)
+    assert ctx.cache.ensure(*WHAT).rows == 2 * 19
+    ctx.close()
+
+
+def test_files_that_go_while_a_service_runs_are_not_hidden_by_new_ones(
+    root: Path, api: MockApi, tmp_path: Path
+) -> None:
+    ctx = make_context(root, api)
+    shutil.copytree(root, tmp_path / "saved")
+    saved = [
+        *sorted((tmp_path / "saved" / "bars" / "sip" / "1Day").iterdir()),
+        tmp_path / "saved" / "actions",
+    ]
+    assert len(saved) == 3
+    shutil.rmtree(root / "bars")
+    shutil.rmtree(root / "actions")
+    before, calls = dump(root / "manifest.sqlite"), len(api.requests)
+    later = date(2016, 2, 5)
+    with pytest.raises(LostFilesError, match=r"^sip/1Day: "):
+        ctx.cache.ensure(["SPY", "QQQ"], START, later, Timeframe.DAY1, Feed.SIP)
+    # new days, and only the repeat of the newest ones: a failed repeat is no reason to go on
+    for start, end in ((START, later), (START, END)):
+        ctx.actions.settle_days = 36500
+        with pytest.raises(LostFilesError, match=r"^actions: "):
+            ctx.actions.ensure(["SPY"], start, end)
+    assert (dump(root / "manifest.sqlite"), len(api.requests)) == (before, calls)
+    assert not (root / "bars").exists()
+    assert not (root / "actions").exists()
+    with pytest.raises(LostFilesError):  # so the next start notices it too
+        make_context(root, api)
+    for path in saved:  # copied back one by one: again only all of them count
+        name = "actions" if path.name == "actions" else "sip/1Day"
+        with pytest.raises(LostFilesError, match=f"^{name}: "):
+            ctx.manifest.coverage_many(name, ["SPY"])
+        shutil.copytree(path, root / path.relative_to(tmp_path / "saved"))
+    assert ctx.cache.ensure(*WHAT).requests == 0
+    ctx.actions.settle_days = 0
+    assert ctx.actions.ensure(["SPY"], START, END) == 0
     ctx.close()
 
 

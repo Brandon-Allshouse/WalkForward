@@ -17,6 +17,8 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+ACTIONS = "actions"  # the corporate actions' dataset: one file for all symbols
+
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS coverage (
     dataset TEXT NOT NULL,
@@ -48,6 +50,18 @@ class Partition:
     sha256: str
     rows: int
     bytes: int
+
+
+def no_bar_name(dataset: str) -> str:
+    """Manifest name under which `dataset`'s empty answers for a session of that same day are noted."""
+    return f"no_bar/{dataset}"
+
+
+def stored_path(root: Path, dataset: str, symbol: str, period: str) -> Path:
+    """Where the file of a partition lies under the data folder."""
+    if dataset == ACTIONS:
+        return root / ACTIONS / "actions.parquet"
+    return root / "bars" / dataset / f"symbol={symbol}" / f"{period}.parquet"
 
 
 def merge_intervals(intervals: Iterable[tuple[date, date]]) -> list[tuple[date, date]]:

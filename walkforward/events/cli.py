@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated
@@ -46,14 +46,12 @@ def _context(system: SystemConfig) -> service.DataContext:
 def _session() -> Iterator[tuple[SystemConfig, service.DataContext]]:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     system = _system()
-    ctx = _context(system)
     try:
-        yield system, ctx
+        with closing(_context(system)) as ctx:
+            yield system, ctx
     except _USER_ERRORS as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(1) from exc
-    finally:
-        ctx.close()
 
 
 @events_app.command("scan")

@@ -10,6 +10,7 @@ from typer.testing import CliRunner
 
 from walkforward.cli import app
 from walkforward.data import service
+from walkforward.data.lost_files import LostFilesError
 from walkforward.events import cli
 
 runner = CliRunner()
@@ -71,3 +72,13 @@ def test_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
     assert cli._today() == datetime.now(UTC).date()
     assert cli._system().events.minutes == 15
     assert isinstance(cli._system().events.store_dir, Path)
+
+
+def test_lost_prices_are_an_error_message_not_a_traceback(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    def lost(s: object) -> None:
+        raise LostFilesError("sip/1Day: gone")
+
+    monkeypatch.setattr(cli, "_context", lost)
+    result = runner.invoke(app, ["events", "scan"])
+    assert result.exit_code == 1
+    assert "error: sip/1Day: gone" in result.output
