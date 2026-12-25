@@ -13,6 +13,8 @@ the entry's name.
 - **Noise:** 2.83 standard errors plus one round trip.
 - **Doubled costs:** two round trips, because the account itself must also earn money at 2x costs. The market's own rise counts there, so where the gain is measured beyond SPY or similar securities, what the market earns during the trade is taken off.
 
+**Corrected on 2026-12-25, for every idea: need is always measured against what the account would hold instead** (SPY, or bills for a trade that is in the market only briefly), with the group's own lag added. A comparison with similar securities may show *whether* an effect exists; it can't earn a main test alone. *Why:* an idea in closed-end funds passed this check against similar funds and would still have been expected to trail SPY ([below](#a-small-account-holds-of-3-days-to-3-months-2026-12-25)). Earlier ideas that were judged against similar securities haven't been looked through again.
+
 In bps a trade, options in $ a contract. *Half* = half of the best gain on record, divided by the need.
 
 | Class | Round trip | Error (years of data) | Market meanwhile | **Needed** | Best on record | Half |
@@ -34,6 +36,7 @@ In bps a trade, options in $ a contract. *Half* = half of the best gain on recor
 
 - ***a*** = assumed. ***e*** = estimated, at least in part; for the market roughly 5 bps a session. ***t*** = charged from our cost table, not measured on these trades. The other costs are measured quotes. *Error* = standard error of the average gain, mostly the published gain divided by its t.
 - *Why half:* the records are the best of many tries, and published gains lose about 58% after publication.
+- *Closed-end funds, weekly:* the 26 are measured against similar funds, so by the corrected rule they are too low. Against SPY more is needed (not calculated). The verdict stays: the assumed gain doesn't reach 26 either.
 - **No class reaches its need,** and none would with the whole record either, except large stocks over 3 sessions if the lower error of 5.9 holds (21 against 20).
 
 **The rule** (our choice, not part of the main test)
@@ -570,7 +573,7 @@ Four desk studies: reading and arithmetic, no return computed from our data, no 
 ## A small account, holds of 3 days to 3 months (2026-12-25)
 Desk study: reading, counting documents and one measurement of noise on our own prices, never of a gain; no backtest, nothing registered. **No idea is worth a pre-registered test.** Eight mechanisms were looked at closely. *Needed* = 2.83 errors plus one round trip, for the funds with 10% added to the error. Needs, costs, swings and numbers of cases are estimates unless marked.
 
-- **Closed-end funds with a wide discount, held for months** (buy the 20 cheapest against what they own; the weekly version is under "Calendar, flows and funds"). *For it:* little trading, about 0.4% of cost a year (a published turnover of 2.1 times a year at the 17.7 bps we measured near the close on 115 other days). *Needed:* 2.6% a year more than the average fund; the noise behind it is measured, about 2.2% a year over 9.9 years. If cheap funds move together, 3.8 to 5.3%.
+- **Closed-end funds with a wide discount, held for months** (buy the 20 cheapest against what they own; the weekly version is under "Calendar, flows and funds"). *For it:* little trading, about 0.4% of cost a year (a published turnover of 2.1 times a year at the 17.7 bps we measured near the close on 115 other days). *Needed against the average fund:* 2.6% a year; the noise behind it is measured, about 2.2% a year over 9.9 years. If cheap funds move together, 3.8 to 5.3%.
 
   | Gain beyond the average fund, before costs, % a year | Published | Halved |
   |---|---|---|
@@ -579,10 +582,15 @@ Desk study: reading, counting documents and one measurement of noise on our own 
   | UK, January 2016 to May 2026, first month counted | 8.4 to 9.6 | 4.2 to 4.8 |
 
   - *Why the first month doesn't count (our judgement):* a price that is low by chance on the signal day looks like a wide discount and "recovers" at once, but we could hardly buy at that price. How much of the first month is such an illusion we don't know. If all of it were real, the halved gains would reach the 2.6%, though not all of the range up to 5.3%.
-  - *Also against it, whatever the first month is worth:* we found no source for the funds' daily asset values whose terms allow our use, so this test can't be run. A version from prices alone (the funds furthest behind similar ones over three months) could run on our data. Its published UK gain is larger, 14.8% a year with the first month (halved 7.4%), but it is the fastest of all, so a chance low price would distort it most, and it is close to the weekly version we refused. And at half the published gain either would still have trailed SPY: a fund of closed-end funds earned 7.3% a year in the ten years to April 2026, the S&P 500 15.3% (extract). With the whole halved US gain after costs that is about $1,060 a year on $10,000 against $1,530. A crash could still cost 40% or more (estimate).
+  - *Also against it, whatever the first month is worth:* we found no source for the funds' daily asset values whose terms allow our use, so this test can't be run. And at half the published gain it would still have trailed SPY: a fund of closed-end funds earned 7.3% a year in the ten years to April 2026, the S&P 500 15.3% (extract). With the whole halved US gain after costs that is about $1,060 a year on $10,000 against $1,530. A crash could still cost 40% or more (estimate).
   - *Sources:* US: Patro, Piccotti and Wu, version of 2014, tables read; 377 funds, about 25 in the cheapest fifth; the yearly figures are our conversion. We found nothing for the US after 2011. UK: a public project of one author, not peer-reviewed, read in part; prices **without dividends**; the leads are our arithmetic from its monthly returns.
   - *Left out:* the project's table that skips the first month. It runs to July 2026, past our research cutoff, and can't be cut. We had seen it when we judged that the first month doesn't count, so that judgement isn't independent of it. The verdict also stands on the other figures here, but without the table nothing we have shows the slow part of the gain after 2011.
   - *To reopen, all three:* (1) asset values from a source that allows our use; (2) a US result from after 2015 that skips the first days, of at least 4% a year; (3) a reason to want it beside SPY, as it can't replace it.
+- **Closed-end funds furthest behind similar funds over three months, held for months: not run.** This version needs prices only, so it could run on our data. **By the search rule it would have passed:** published in the UK 14.8% a year beyond the average fund (January 2016 to May 2026, first month counted, the same project), halved 7.4%, needed 2.6 to 5.3%.
+  - *Why not:* that need is against the average closed-end fund. Against SPY at equal exposure, which the main test asks for, it is about 9% before costs even if the group kept up with SPY, and about 17% with the lag of a fund of closed-end funds (7.33% against 15.26% a year). The noise behind the 9% is measured on random baskets (8.3% a year).
+  - *Said openly:* the main test's bar was fixed before, but **this sum was made only after we had seen the 14.8%.** The fault was in the search rule, which is now corrected for every idea ([entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24)).
+  - No return was computed; the effect itself is neither confirmed nor refuted. The UK signal is also not quite ours: it is a discount that widened against the fund's own asset value, not a price that fell behind similar funds.
+  - *To reopen:* a US source from after 2015, without the first days after the signal, whose buying side beats the S&P 500 at equal risk by at least 9% a year before costs; or a permitted, cheap way to hedge the group.
 - **Seven other mechanisms,** cases for 2016 to June 2026:
 
   | Idea | Who must trade | Cases | Needed a case | Published, buying only | Why not |

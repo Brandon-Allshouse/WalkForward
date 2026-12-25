@@ -387,7 +387,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | Sector rotation | No, by reading; monthly rotation was never tested here, only holds of up to five days |
 
 - **Gains for a small account, held 3 days to 3 months** (searched 2026-12-25 by reading and counting, not backtested): eight mechanisms, **none worth a test** ([figures and reasons](docs/ideas_backlog.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25)).
-  - *Closed-end funds with a wide discount, held for months:* the part of the gain we could count on is too small, we found no asset values that we may use, and at half the published gain it would have trailed SPY.
+  - *Closed-end funds that look cheap, held for months:* half the best published gain would be enough against the average fund of this kind, but not against SPY, and SPY is what counts. For the version by discount we also found no asset values that we may use.
   - *Too little gain for their cost:* good results in the smallest companies.
   - *Too few cases or no measured gain:* companies that liquidate, offers for a company's own shares, second share sales of banks, ended US share programmes, rights offerings.
   - *Buying did worse than the market or similar shares in the one study we found:* companies that announce a "strategic review".
@@ -407,7 +407,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | What are the rules of the project? | [`docs/SPEC.md`](docs/SPEC.md) |
 
 **For AI agents**
-- *Before proposing anything,* search this page and the three idea pages (`own_ideas.md`, `known_approaches.md`, `ideas_backlog.md`). Then do the [entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): if half of the gain a source supports is below "needed", run no main test and no backtest of a known effect or of another variant of a tested idea. An idea of our own without a source may be explored once, under the conditions written there.
+- *Before proposing anything,* search this page and the three idea pages (`own_ideas.md`, `known_approaches.md`, `ideas_backlog.md`). Then do the [entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): if half of the gain a source supports is below "needed" (measured against what the account would hold instead, usually SPY, not against similar securities), run no main test and no backtest of a known effect or of another variant of a tested idea. An idea of our own without a source may be explored once, under the conditions written there.
 - *Which document counts:* for the rules [`docs/SPEC.md`](docs/SPEC.md); for a study its entry, which outranks every summary; for what is deployed [`docs/progress.md`](docs/progress.md), "Deployments since the night of 2026-12-23".
 - *After a study:* its entry, its line and its place in the index of `docs/journal.md`, its row and the counts on this page, the idea struck through in `docs/ideas_backlog.md`, its place in `docs/roadmap.md`, and the trial count here and in `docs/progress.md`.
 - *After an idea dropped without a test:* one line with the reason in `docs/own_ideas.md` or `docs/ideas_backlog.md`.
