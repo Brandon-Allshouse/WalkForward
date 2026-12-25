@@ -33,11 +33,13 @@ Nothing live was touched. Next, in this order (docs/runbook.md, "Restore after a
                 our book and alerts; from today, the sleeve halts, and after a resume it is sent again
                 (until the close).
      Is an open order from an earlier session than the last one? Ask Claude BEFORE any resume.
-  5. Download the prices BEFORE the runner starts (runbook, step 8): no backup holds them.
-  6. Start the runner, compare positions and cash with Alpaca's website, start the other services.
+  5. Download the prices BEFORE the runner starts (runbook, step 8): no backup holds them. First
+     `docker compose run --rm cli data forget-lost --write`: the restored list still names them.
+  6. Start the runner, compare positions and cash with Alpaca's website.
   7. Only when everything matches: first `docker compose run --rm cli paper resume --all`, which removes the
      STOP file (sleeves that aren't halted trade again), then `docker compose run --rm cli paper resume
-     <sleeve>` for each halted sleeve. The other way round a sleeve can halt again."""
+     <sleeve>` for each halted sleeve. The other way round a sleeve can halt again.
+  8. Start the other services."""
 
 
 def _survives(target: Path) -> bool:

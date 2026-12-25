@@ -134,6 +134,8 @@ data:
   max_retries: 5
   symbols_per_request: 100
   request_timeout_seconds: 60
+  lost_files_looks: 5          # all files of a dataset gone? look again so often, this many seconds apart, ...
+  lost_files_look_seconds: 2   # ... before the program refuses to use it (a folder can be away for a moment)
   budgets_gb:             # disk caps per dataset; the fetcher refuses to exceed them
     sip/1Min: 20
     iex/1Min: 20

@@ -139,8 +139,21 @@ def test_forget_removes_one_dataset_only(manifest: Manifest) -> None:
         manifest.record_partition(Partition(dataset, "A", "all", "h", 1, 10))
     manifest.add_coverage("iex/1Min", ["A"], day, day)  # asked, nothing stored
     assert manifest.stored_datasets() == ["iex/1Day", "sip/1Day"]
-    manifest.forget("sip/1Day")
+    manifest.add_coverage("notes/sip/1Day", ["A"], day, day)
+    assert manifest.forget(lambda: ["sip/1Day"], lambda d: f"notes/{d}") == ["sip/1Day"]
     assert manifest.stored_datasets() == ["iex/1Day"]
     assert manifest.datasets() == ["iex/1Day", "iex/1Min"]
     assert manifest.coverage("sip/1Day", "A") == []
     assert manifest.dataset_bytes("sip/1Day") == 0
+
+
+def test_forget_undoes_everything_on_an_error(manifest: Manifest) -> None:
+    day = date(2024, 1, 2)
+    manifest.add_coverage("sip/1Day", ["A"], day, day)
+
+    def broken(_: str) -> str:
+        raise RuntimeError("stop")
+
+    with pytest.raises(RuntimeError):
+        manifest.forget(lambda: ["sip/1Day"], broken)
+    assert manifest.coverage("sip/1Day", "A") == [(day, day)]

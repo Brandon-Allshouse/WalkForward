@@ -629,7 +629,7 @@ Not legal or tax advice; check current rules with the broker and a tax professio
   - *Databases* are copied with SQLite's backup function and pass its integrity check. If a table that only grows (trials, orders, fills and others) holds fewer rows than in the last backup, there is no new backup until a person accepts it. The last counts are in `data/backup/state.json`; if that file is lost, they come from the newest archive that can be read, and if there is none, the backup stops.
   - *The file:* tar, gzip, AES-256-GCM in 1 MiB chunks, key from the password with scrypt and a new salt each time; SHA-256 of each file in a manifest inside. It gets its name only after it was read back completely. Kept: 7 days, 4 weeks, 12 months; nothing is deleted while a problem is open, such as a date in the future.
   - *Restore* (`wf backup restore`) checks everything first, writes only into an empty folder outside the project, adds a `STOP` file and lists the orders that were open.
-  - *Prices after a restore:* the manifest is in the backup, prices and corporate actions aren't. So every data context, when it opens, drops a dataset from the manifest if the manifest lists stored files and there are none (`forget_lost_files` in `data/service.py`); they are then fetched again. Only each dataset's folder is looked at: a dataset that is lost in part isn't noticed.
+  - *Lost files* (`data/lost_files.py`; built 2026-12-25, not deployed): the manifest is in the backup, prices and corporate actions aren't. If the manifest lists stored files of a dataset and none are there, still after 5 more looks 2 seconds apart (`data.lost_files_looks`, `lost_files_look_seconds`), opening the data raises. The runner and the collector open all the same and alert (critical); each use of that dataset raises until the files are back or forgotten. The research snapshot stays as it is. The program never deletes from the manifest by itself: `wf data forget-lost --write` does, after a checked copy of it, in one transaction that looks at the folders again. Only each dataset's folder is looked at, and only when a program opens the data: a dataset lost in part, or while a service runs, isn't noticed.
 - **Audit log:** append-only record of every live decision, order, fill, config change and approval.
 
 ### 12.7 Git hygiene: nothing Claude-related or secret gets committed
@@ -754,6 +754,7 @@ everything that downloads or opens an order database runs in a container, `docke
 ```
 wf fetch --universe core --timeframe 1Min --start 2018-01-01
 wf data status                           # what's cached: symbols, ranges, files, size
+wf data forget-lost [--write]            # drops datasets without a single file from the manifest (§12.6)
 wf data quality --universe core --timeframe 1Min   # quality report over the cache (no network)
 wf universe build                        # point-in-time monthly stock universe
 wf universe show --date 2024-03-01       # members (and tradable members) on a date

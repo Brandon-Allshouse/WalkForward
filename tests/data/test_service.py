@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 from dataclasses import replace
 from datetime import date, timedelta
 from pathlib import Path
@@ -14,17 +13,12 @@ import pytest
 from tests.data.mock_api import NOW, MockApi, config_for, make_context
 from walkforward.data import service
 from walkforward.data.bars import Feed, Timeframe
-from walkforward.data.cache import no_bar_name
 from walkforward.data.corporate_actions import FIX_COLUMNS, CacheMissError
 from walkforward.data.sources.alpaca import AlpacaBarSource
 from walkforward.data.sources.base import ACTION_COLUMNS, empty_actions
 from walkforward.secrets import MissingSecretError, Secrets
 
 JAN_START, JAN_END = date(2016, 1, 1), date(2016, 1, 31)
-SPLIT = {
-    "id": "x", "symbol": "SPY", "ex_date": "2016-01-13", "process_date": "2016-01-13",
-    "old_rate": 1, "new_rate": 2,
-}  # fmt: skip
 
 
 def test_open_data_online_and_offline(tmp_path: Path) -> None:
@@ -79,48 +73,6 @@ def test_fetch_then_rerun_hits_only_cache(tmp_path: Path) -> None:
     second = service.fetch(ctx, ["SPY", "QQQ"], JAN_START, JAN_END, Timeframe.DAY1, Feed.SIP)
     assert (second.bars.calls, second.action_calls) == (0, 0)
     assert api.count("/v2/stocks/bars") == 1
-
-
-def test_lost_files_are_fetched_again(tmp_path: Path) -> None:
-    """A restored backup holds the manifest but no prices: it must not say that they are there."""
-    api = MockApi()
-    api.actions = {"forward_splits": [SPLIT]}
-    what = (["SPY", "QQQ"], JAN_START, JAN_END, Timeframe.DAY1, Feed.SIP)
-    first = make_context(tmp_path, api)
-    service.fetch(first, *what)
-    first.manifest.add_coverage(no_bar_name("sip/1Day"), ["SPY"], JAN_END, JAN_END)
-    first.manifest.add_coverage("iex/1Min", ["SPY"], JAN_START, JAN_END)  # asked, no bars: no file either
-    bars, actions = first.cache.read(*what), first.actions.listed()
-    assert (len(bars), len(actions)) == (2 * 19, 1)
-    first.close()
-    shutil.rmtree(tmp_path / "bars")
-    (tmp_path / "bars" / "sip" / "1Day").mkdir(parents=True)  # an empty folder is a lost one too
-    (tmp_path / "actions" / "actions.parquet").rename(tmp_path / "actions" / "something_else")
-
-    offline = make_context(tmp_path, api, offline=True)
-    with pytest.raises(CacheMissError):
-        offline.cache.get_bars(*what[:4], feed=Feed.SIP, offline=True)
-    offline.close()
-    again = make_context(tmp_path, api)
-    assert again.manifest.datasets() == ["iex/1Min"]
-    got = service.fetch(again, *what)
-    assert (got.bars.rows, got.action_calls) == (2 * 19, 1)
-    pd.testing.assert_frame_equal(again.cache.read(*what), bars)
-    pd.testing.assert_frame_equal(again.actions.listed(), actions)
-    again.close()
-
-
-def test_present_files_are_not_forgotten(tmp_path: Path) -> None:
-    api = MockApi()
-    api.actions = {"forward_splits": [SPLIT]}
-    ctx = make_context(tmp_path, api)
-    service.fetch(ctx, ["SPY"], JAN_START, JAN_END, Timeframe.DAY1, Feed.SIP)
-    before = ctx.manifest.summary()
-    ctx.close()
-    shutil.rmtree(tmp_path / "actions")  # only what is lost goes
-    again = make_context(tmp_path, api)
-    assert again.manifest.summary() == [r for r in before if r["dataset"] != "actions"]
-    again.close()
 
 
 def test_quality_over_cache_and_report_files(tmp_path: Path) -> None:

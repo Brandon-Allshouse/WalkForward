@@ -22,12 +22,12 @@ from walkforward.config import BAND_SPEC, SystemConfig, normal_symbols
 from walkforward.data.added_actions import load_added_actions, load_what_is_there
 from walkforward.data.adjustments import action_dates
 from walkforward.data.bars import Feed, Timeframe
-from walkforward.data.cache import BarCache, FetchReport, dataset_name, no_bar_name
+from walkforward.data.cache import BarCache, FetchReport, dataset_name
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.close_fixes import load_close_fixes
 from walkforward.data.container import in_container, private_manifest, refuse_shared_folder
-from walkforward.data.corporate_actions import DATASET as ACTIONS
 from walkforward.data.corporate_actions import ActionStore, CacheMissError, InheritedActionStore
+from walkforward.data.lost_files import LostFilesError, block, explain, lost_for_good
 from walkforward.data.manifest import Manifest
 from walkforward.data.quality import QualityReport, check_bars, load_allowlist
 from walkforward.data.ratelimit import RateLimiter
@@ -58,6 +58,7 @@ class DataContext:
     universe: str | None = None  # the broad-universe band in use, "us_broad:mid" (`bind_universe`)
     drop_copy: Callable[[], object] | None = None  # deletes the private manifest copy, if there is one
     added_problem: str | None = None  # what is wrong with the added actions; names no company
+    lost_problem: str | None = None  # datasets whose files are gone (`data/lost_files.py`), and what to do
 
     def on_progress(self, report: Callable[[], object]) -> None:
         """Call `report` after each request, stored or read file: long jobs show that they still work."""
@@ -75,28 +76,6 @@ class DataContext:
             self.drop_copy()
 
 
-def forget_lost_files(root: Path, manifest: Manifest) -> list[str]:
-    """Remove from the manifest every dataset whose files are all gone, and return their names.
-
-    A backup holds the manifest but no prices. Restored, it would say that everything is there: nothing would
-    be fetched, and a sleeve would decide on the few stocks and days fetched since. Only the folder of each
-    dataset is looked at, not the hundreds of thousands of files: single lost files go unnoticed.
-    """
-    lost = [d for d in manifest.stored_datasets() if not _stored(root, d)]
-    for dataset in lost:
-        log.warning("%s: the manifest lists stored files, but there are none: to be fetched again", dataset)
-        manifest.forget(no_bar_name(dataset))
-        manifest.forget(dataset)
-    return lost
-
-
-def _stored(root: Path, dataset: str) -> bool:
-    if dataset == ACTIONS:
-        return (root / ACTIONS / "actions.parquet").exists()
-    folder = root / "bars" / dataset
-    return folder.is_dir() and next(folder.iterdir(), None) is not None
-
-
 def open_data(
     config: SystemConfig,
     secrets: Secrets | None,
@@ -105,9 +84,14 @@ def open_data(
     transport: httpx.BaseTransport | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     whatever_added: bool = False,
+    whatever_lost: bool = False,
 ) -> DataContext:
     """Build a data context. Online contexts need Alpaca keys in `secrets`. `whatever_added`, for
-    the services: broken tables of added actions stop nothing; `added_problem` then says what is wrong."""
+    the services: broken tables of added actions stop nothing; `added_problem` then says what is wrong.
+
+    If all files of a dataset are gone that the manifest lists, this raises LostFilesError. `whatever_lost`,
+    for the services and for commands that need no bars: it opens, `lost_problem` says so, and only a use of
+    that dataset raises."""
     dc = config.data
     root = dc.root
     calendar = MarketCalendar()
@@ -146,7 +130,6 @@ def open_data(
         manifest, drop_copy = private_manifest(root / "manifest.sqlite")
     else:
         manifest = Manifest(root / "manifest.sqlite")
-    forget_lost_files(root, manifest)
     cache = BarCache(
         root,
         calendar,
@@ -168,10 +151,16 @@ def open_data(
         added=added,
         calendar=calendar,
     )
-    return DataContext(
+    lost = lost_for_good(root, manifest, dc.lost_files_looks, dc.lost_files_look_seconds)
+    ctx = DataContext(
         config, root, calendar, manifest, cache, actions, http, web, now,
-        drop_copy=drop_copy, added_problem=added_problem,
+        drop_copy=drop_copy, added_problem=added_problem, lost_problem=explain(lost) if lost else None,
     )  # fmt: skip
+    if lost and not whatever_lost:
+        ctx.close()
+        raise LostFilesError(explain(lost))
+    block(root, manifest, lost)
+    return ctx
 
 
 # ---------------------------------------------------------------- symbols

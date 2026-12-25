@@ -387,6 +387,9 @@ class DataConfig(StrictModel):
     max_retries: int = Field(default=5, ge=0)
     symbols_per_request: int = Field(default=100, ge=1)
     request_timeout_seconds: float = Field(default=60.0, gt=0)
+    # Files in the manifest but gone (`data/lost_files.py`): looks again before it counts, and the pause.
+    lost_files_looks: int = Field(default=5, ge=0)
+    lost_files_look_seconds: float = Field(default=2.0, ge=0)
     # Disk caps per dataset ("<feed>/<timeframe>", "actions"), in GB; others use default_budget_gb.
     budgets_gb: dict[str, float] = Field(default_factory=dict)
     default_budget_gb: float = Field(default=20.0, gt=0)

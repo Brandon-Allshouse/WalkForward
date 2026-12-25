@@ -2347,11 +2347,13 @@ No order, limit or halt changes. The first two points need a new runner. `wf rep
 - **SPEC §3.3:** raising the system's costs also marks older runs `NOT ALLOWED`. This was so already, and a test now holds it.
 - **Tests for `joint_fall`:** minute bars, a half day as the day of the purchase and of the sale, and `vwap` in the lookahead test within a day.
 
-## Prices after a restore (2026-12-25): built, not deployed
+## Prices after a restore (2026-12-25): merged, not deployed
 
 - **Fault:** the backup holds the list of fetched prices (`data/manifest.sqlite`), but not the prices. On an empty disk the program believed the list and downloaded nothing old. No restore was ever done, so nothing happened.
 - **Tried on made-up data** (15 stocks, daily reversal): reading offline gave an empty table without an error. On the evening of the backup's own day the decision was refused (`no bars`). From the next day on it went through, because that day's bar was fetched: for three sessions the strategy bought the one stock that was new to the list, instead of five; from the fourth on its picks were right again, but an older split stayed unknown. No guard stopped it: the check for missing bars looks only at the day of the decision. The `STOP` file of the restore holds orders back only until a person resumes.
-- **Fix:** if the list names stored files and there are none, it is cleared for that kind of data, whenever the data is opened (`forget_lost_files`). It works for any way of restoring, also by hand. In the same trial all decisions equalled those with the files kept. Cost: 6 to 8 ms on a made-up list of today's size on Windows.
-- **Not noticed:** data lost in part, for example after an interrupted copy, or old prices beside a newer list. The runbook says to rename the list then.
+- **Fix:** if the list names stored files of one kind and none are there, the program refuses to use them: an error for commands, a critical alert (`stored prices are missing`) for the services, which go on running for stops, loss limits and `paper flatten`. It looks six times within 10 seconds first. In a test with the sleeves' own data code the decision of the next day was refused.
+- **A person clears the list:** `wf data forget-lost` shows what is gone, `--write` removes it after saving a copy. After that everything was fetched again and equalled the old data. A first version cleared the list by itself; the review found that a folder away for a moment was enough for that, so it was dropped.
+- **The research agent's data:** the nightly copy would have been emptied without an error. It now stays as it is.
+- **Not noticed:** data lost in part, for example after an interrupted copy, old prices beside a newer list, or files that go while a service runs.
 - **Runbook:** prices now come before the start of the runner, not at the very end; new are the time it takes and what stays lost ([restore](runbook.md#restore-after-a-lost-disk)).
-- **To deploy:** all services as usual; no order, limit or setting changes.
+- **To deploy:** all services as usual; no order or limit changes. Two new settings, `data.lost_files_looks` and `data.lost_files_look_seconds`, change the config's hash.
