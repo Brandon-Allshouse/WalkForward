@@ -316,7 +316,7 @@ The computer's clock runs about 3 seconds a day fast, and Windows normally corre
 4. **The warning comes again although step 1 shows under a second?** Then Docker's own clock is off. Restart Docker Desktop, outside of market hours and only after step 2: every sleeve checks the clock when it starts.
 5. **A sleeve has already halted for it:** after steps 1 to 3, `docker compose run --rm cli paper resume <sleeve>`. It halts again for the clock? Then step 4, and resume once more.
 
-The runner looks at 07:30 and 19:00 New York time every day, and whenever a sleeve starts. Each of the three can warn once a day. After a start, a slow answer from Alpaca can cause a false alarm ("behind"): step 1 shows it. If the computer sleeps at 07:30, it looks when it wakes, until 09:00. A restart between about 23:00 and 02:30 can warn on a normal day too, just before Windows corrects the clock: look again in the morning.
+The runner looks at 07:30 and 19:00 New York time every day, and whenever a sleeve starts. Each of the three can warn once a day. If Alpaca doesn't answer at 07:30 or 19:00, that check is skipped without an alert. After a start, a slow answer from Alpaca can cause a false alarm ("behind"): step 1 shows it. If the computer sleeps at 07:30, it looks when it wakes, until 09:00. A restart between about 23:00 and 02:30 can warn on a normal day too, just before Windows corrects the clock: look again in the morning.
 
 ### No recent backup, or a backup failed
 
