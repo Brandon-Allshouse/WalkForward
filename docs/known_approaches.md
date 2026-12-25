@@ -251,6 +251,8 @@ The last three columns show what $10,000 typically becomes, and what one decade 
 
 **One idea that looked quieter was looked at on 2026-12-25: closed-end funds that look cheap, held for months.** It isn't worth a test. It is quiet only against the average fund of this kind. Against SPY, which the account would hold instead, about 8.5% a year before costs is needed even if these funds as a group kept up with SPY, and half the best published gain is 7.4%. For the version by discount we also found no asset values that we may use ([figures and what would reopen it](ideas_backlog.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25)).
 
+**For the other end, trades of 30 minutes to five sessions,** the backlog has a [map of the gain needed](ideas_backlog.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate) in funds and large stocks, by holding time. Nine ideas for very liquid funds were held against it on 2026-12-25; [none is worth a test](ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25).
+
 **A noise measurement on our own prices was prepared and not run,** because we expect no result that would change the judgement:
 - A gain of 2.3 points needs a noise of 2.6% or less. The published 7.0% is the median of 5,000 random, equally weighted portfolios of 30 S&P 500 shares, 2002 to 2021. By arithmetic, 100 such shares would still have about 3.5%, even if nothing moved them together. Only with more than about 150 would the noise fall below 2.6%. The prepared measurement went to 50 positions, and an account of $1,000 to $10,000 in whole shares can hardly hold more.
 - For small and mid companies we have no lasting gain from a source, and that they are noisier is a judgement.
