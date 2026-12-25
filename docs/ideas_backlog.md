@@ -200,7 +200,7 @@ A measurement without returns, on the stored quote samples up to the research cu
 - ~~Market-neutral 15-minute model~~: tested 2026-12-17 (ridge_15m_lean_ls, ridge_30m_lean_ls).
   Shorts earn as much as longs at a 2 bps bar (+3.6 vs +3.4 bps gross) but the high-conviction
   shorts lose (-2.2 bps gross at the 4 bps bar): long-short helps only if costs are ~2 bps.
-- Combine horizons: a 15m signal and a 5-day reversal signal in one book.
+- ~~Combine horizons: a 15m signal and a 5-day reversal signal in one book~~: dropped 2026-12-24 without a run, like every book of our weak rankings. Even an unreachable ceiling, halved, is 0.55 of the need ([why](own_ideas.md#can-several-weak-signals-together-pay-for-one-trade)). *To reopen:* one ranking that lasts for days and passes alone.
 - ~~The weak leads (vol-gated reversal, market-relative gaps, 30m model, index overnight) at equal-risk weights~~: falsified
   2026-12-21 (journal 2026-12-21-weak-lead-portfolio): Sharpe 0.16 vs SPY 0.76; 0.84 without overnight, paired t 0.18.
   The sleeves are weakly correlated, so revisit if one gains a real edge after costs.

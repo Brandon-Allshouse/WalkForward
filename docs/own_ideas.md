@@ -417,6 +417,27 @@ The question: in which kinds of short trades could a gain be shown at all, and i
 | **Insider purchases only where the quote is already narrow,** bought at 09:31 | Holders who sell into the news | under 1% | From 09:31 to 09:45 gain and cost fell together, so probably here too. The idea is closed by its own rule, and all its events are used |
 | **Less SPY after a long run of strong nights** | Private optimists who pay up over night | under 1% | Published Sharpe 0.5 to 0.7, 2000 to 2023 ([paper](https://personal.lse.ac.uk/POLK/research/LPS_ClientelePerspectiveOnEquityPremium_20260603.pdf), read in part). Its average has a half-life of seven years, so there are only a handful of independent cases, and the effect is weaker in the second half (t -4.8, then -2.1) |
 
+### Can several weak signals together pay for one trade?
+
+The question: our rankings of stocks are real but too weak to pay for a trade alone. Could one book use several at once, for example the three-day reversal with strong nights, and the 15-minute model to choose the moment? **No. Chance under 1% (a judgement), no test.** Recorded figures and a simulation on made-up numbers only; no return computed, no trial. *Not checked by the skeptic.*
+
+- **Choosing names: the gains don't add up.** The ten best by a sum aren't the ten best of each ranking. Reversal 21 bps and strong nights 6 (three nights of 2.0) give about 21.8 together, not 27 (assumes unrelated rankings).
+- **Choosing the moment does add,** because the trade is made anyway. But a stock rarely has a strong 15-minute signal just then; we guess about 1 bp a trade.
+- **The ceiling can't be reached and is still too low.** With a top signal at both ends of every trade and the last half hour on top, the gain is 30.9 bps before costs. Half of it is 0.55 of what the [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) asks for (28 bps; 0.7 with the lower error). Nearly all of it is the old reversal, on days already used.
+
+| Tried before | Result |
+|---|---|
+| Trade only if the 15-minute forecast is twice the cost ([entry](research_journal/2026-12-17-cost-edge.md)) | At a cost of 8 bps 20 trades in five years, Sharpe 0.10; at 6 bps the 142 trades lost 14.6 bps before costs |
+| The same model as a filter for opening breakouts (same entry) | The trades lost 5.5 to 7.2 bps each, whether the forecast was low, middle or high |
+| Reversal without the stocks the 15- or 30-minute model ranks lowest ([entry](research_journal/2026-12-19-delayed-reversal-entry.md)) | 3.2 and 2.6 bps a day worse than without the filter, not significant |
+| One model for 15 and 30 minutes ([entry](research_journal/2026-12-20-scaled-exit-label.md)) | Sharpe 0.08; 30 minutes alone 0.34 |
+| The 15-minute inputs, held to the close ([entry](research_journal/2026-12-20-close-horizon.md)) | The ranking is gone, -6.3 bps a trade after costs |
+| Strong nights, kept through the day ([entry](research_journal/2026-12-21-overnight-persistence.md)) | 2.0 bps a day above the average stock, t 0.65 |
+| Four weak leads in one account ([entry](research_journal/2026-12-21-weak-lead-portfolio.md)) | Sharpe 0.16, SPY 0.76 |
+| 31 weak daily signals in one ranking ([entry](research_journal/2026-12-23-ml-small-caps.md)) | +0.13 bps a day above the average of all eligible stocks, t 0.04 |
+
+*To reopen:* one ranking that lasts for days and passes alone. Then choosing the moment with the 15-minute model is a cheap extra.
+
 ### What this part taught us
 
 - **Months remove costs, not doubt.** Instead of the spread, the movement of small companies against SPY decides.

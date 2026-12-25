@@ -2184,7 +2184,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **No threshold or limit changed,** and no gate was loosened; the fit check above is new. Config hashes are the same.
 - **Still not comparable:** the champion's sessions from before a rule change, real paper fills against modelled ones, paper's dollar limits and buying power, a backtest range from a study run with another purchase rule, and model shadows.
 - **Tested** with made-up data and a simulated broker only: no backtest on real data, not on Alpaca.
-- **Before switching on:** one reference run with `net_pending_sells` under its own name, fixed beforehand (one trial), and pinned. *Run on 2026-12-24* ([entry](research_journal/2026-12-24-demotion-reference.md)), not pinned yet. Then `buy_after_sells` and `same_purchase_rule` in the same deployment. To go back, roll back image and config together.
+- **Before switching on:** one reference run with `net_pending_sells` under its own name, fixed beforehand (one trial), and pinned. *Run on 2026-12-24* ([entry](research_journal/2026-12-24-demotion-reference.md)), not pinned yet. Then `buy_after_sells` and `same_purchase_rule` in the same deployment. Going back to an older image brings back its config too (`configs/` is copied into the image, mounted nowhere): switches that are on only in the newer one are then off (corrected 2026-12-24).
 
 ## Splits and dividends in paper accounts (2026-12-24): merged with PR #70 (running since: "Deployments")
 
@@ -2302,3 +2302,9 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Corrected while checking the figures:** the error of the three-session trades in large stocks is 7.9 bps by its entry, not 5.9, so the need is 26 bps, not 20.
 - **The search behind it** rejected three ideas ([own ideas](own_ideas.md#short-trades-starting-from-what-a-test-can-show)). Arithmetic only: no study, no trial, no journal entry. Reviewed by a skeptic.
 - **Nothing to deploy.** `agent/AGENT.md` should tell the research agent to do the check; that file is protected and not in git.
+
+## Weak signals together, and what going back does to the config (2026-12-24, evening)
+
+- **Search:** can several of our weak rankings together pay for one trade? No idea came out of it; chance under 1%, a judgement ([own ideas](own_ideas.md#can-several-weak-signals-together-pay-for-one-trade)). Recorded figures and a simulation on made-up numbers only: no study, no trial. Not checked by the skeptic.
+- **Corrected** in SPEC §8.3 and in "A fairer comparison for promotion and demotion": the config isn't rolled back separately. It is part of the image, so a switch that is on only in the newer image is off after going back.
+- **Nothing to deploy.**
