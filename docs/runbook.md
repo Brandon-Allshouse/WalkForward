@@ -98,7 +98,7 @@ Take your time, and don't start the services early. The order matters: an old or
 Two model shadows are being watched for one reading on 2028-01-10. If a deployment changes their predictions, that reading is worthless, and only a comparison beforehand can rule it out. Claude normally does this; it changes nothing and sends no order. So before every deployment, until the reading is done:
 
 1. Run `git fetch origin`, then `git diff --name-only OLD origin/main -- walkforward configs uv.lock pyproject.toml Dockerfile`, with the running version in place of `OLD` (the last deployment in `docs/progress.md`; the shadows' logs hold only a hash of the code, no commit).
-2. Nothing listed, and no step of the deployment changes stored data: go on. Otherwise compare predictions and labels of both versions on the five latest sessions, in Git Bash, while no evening job runs (about 10 minutes; Docker must be running). `NEW` is the version to be deployed; give both as commit numbers, for example `8c8be8d 791ee63`:
+2. Nothing listed, and no step of the deployment changes stored data: go on. Otherwise compare predictions and labels of both versions on the five latest sessions, in Git Bash, while no evening job runs (about 10 minutes; Docker must be running). `NEW` is the version to be deployed; give both as commit numbers, for example `791ee63 c2de7bd`:
 
    ```
    bash docs/research_journal/scripts/2026-12-24-shadow-comparison.sh OLD NEW
