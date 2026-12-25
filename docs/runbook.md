@@ -169,15 +169,15 @@ Keep this order: an older retrainer copies the actions that a new run used into 
 
 **Built on 2026-12-25, not deployed** ([progress](progress.md), "Dividends that Alpaca lists wrongly"). Claude does this while the market is closed and no evening job runs. No order is sent and no position changes.
 
-1. **Put the private file in place first,** at any time: the running version doesn't read it. In Git Bash:
+1. **Put the private file in place first,** at any time: the running version doesn't read it. In Git Bash, in the project folder:
 
    ```
    cp ~/.walkforward-backups/doubledividends/dividend_corrections.yaml data/reserve/
    ```
 
    Without it the new version stops research and training, and the services use only the public rows and warn.
-2. **Check** with the merged version: `uv run python -m walkforward.data.reserve check`. It must end without an error.
-3. **Deploy the new version** to all services, the retrainer first (commands: steps 3 and 6 of [Deploy the added corporate actions](#deploy-the-added-corporate-actions-once)).
+2. **Pull the merged version** (`git pull` in the project folder), then check: `uv run python -m walkforward.data.reserve check`. It must end without `error`. The older version doesn't look for this file and would pass without it.
+3. **Deploy the new version** to all services, in the order retrainer, runner, collector and dashboard, agent (commands: steps 3 and 6 of [Deploy the added corporate actions](#deploy-the-added-corporate-actions-once), not its steps 4 and 5). Afterwards `docker compose --profile services ps` must show them running, and `docker compose run --rm cli paper status` all four sleeves ready.
 4. **Going back** needs only the older version. The file can stay.
 
 ## What to do at a critical alert
