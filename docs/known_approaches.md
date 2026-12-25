@@ -255,6 +255,26 @@ The last three columns show what $10,000 typically becomes, and what one decade 
 
 *Limits:* the worlds are invented and the size of real drifts is unknown. Two of the published figures are for indexes, not for accounts like ours.
 
+### Would a much longer history help?
+
+**No, not for what we could trade** (desk study 2026-12-25: reading and arithmetic; no data file was loaded, no return computed). Ten years of data are too noisy for small gains, and US data reaches back to 1926. But the effects with a large published gain lost it after about 2000, and those that kept a little are too small even for 95 years.
+
+*Lead* = Sharpe above a mix of SPY and bills with the same swings. *Chance* = that a test passes if the halved gain is real and held in every year, which flatters. Partly built on guessed correlations.
+
+| Class | Lead needed with 30 / 60 / 95 years | Halved published lead | Chance with 60 / 95 years |
+|---|---|---|---|
+| Index by its own trend (200 days) | 0.44 / 0.31 / 0.25 | 0.065 | 1% / 2% |
+| Index by volatility | 0.23 / 0.16 / 0.13 | 0.045 | 2% / 3% |
+| Fixed mixes of stocks and bonds | 0.40 / 0.28 / 0.22 | 0.085 | 2% / 4% |
+| Industries by trend (sector funds since 2005) | 0.48 / 0.34 / 0.27 | 0 | 0.2% |
+| Calm large stocks | 0.28 / 0.20 / 0.16 | 0.095 | 7% / 13% |
+
+- **The trap:** industries by trend had a Sharpe of 1.39 against the market's 0.63 from 1926 to 2024, before costs, but only 0.61 against SPY's 0.59 in sector funds since 2005, with 7.7% a year against 10.0% (Zarattini and Antonacci, "A Century of Profitable Industry Trends", tables read). A test over the whole century would "prove" something that no longer pays.
+- **So, before any look at a long history:** years before 2000 can only reject. All years together, with a half-life of 20 years, need t 2.83. The years since 2000 alone need t 1.96 after today's costs. The lead since 2016 must be above zero. Years already used here don't count (US index timing since 1926, month-end since 1962, stocks with bonds since 1962).
+- **Our own rules would have to change first:** main tests can't start before 2002-07-31 and judge daily gains (SPEC §7.2).
+- **Licences:** Global Factor Data allows non-commercial use, French's library academic use. Choosing what to buy with real money is doubtful under both (our reading, not legal advice). Ask both in writing before a file is loaded.
+- *To reopen:* a published lead of at least about 0.3, buying only, after costs, in years since 2000, on a market not used here.
+
 ## What was not checked
 
 - No return of any rule. The figures for buying only in approach 2 are our conversion of published tables.
