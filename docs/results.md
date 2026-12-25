@@ -8,6 +8,7 @@ For the current state use the [README's tables](../README.md#results-so-far), fo
 - In the table of 2026-12-22, the second number of "30-minute model with orders that wait at the bid" (-0.48) isn't the result at doubled costs. It is a harsher assumption about which orders get filled ([entry](research_journal/2026-12-22-passive-orders.md)).
 - The champion's first walk-forward run is given as +270% against SPY's +223%. The later rerun, which the studies compare with, has +276.5% against +220.8%, with the same Sharpe ([entry](research_journal/2026-12-18-regime-filters.md)).
 - The baselines are introduced with one Sharpe for SPY, 0.90. The two reversal backtests cover slightly other years, in which SPY had 0.91 ([progress](progress.md), milestone 3).
+- The market-neutral reversal's 0.20 and +18% are slightly too high: it was short XLF on 2016-09-19 and never paid the XLRE shares that were distributed. Without this error about 0.18 and +16%, an estimate by arithmetic, not a new run. The verdict stays ([progress](progress.md), "Dividends that Alpaca lists wrongly").
 - "Paper trading started 2026-12-16": on that day the services started and `orb_probe` got its first fills. The champion decided that evening and sent its first orders for the open of 2026-12-17, the first day that counts for both in `configs/system.yaml`.
 
 All of these are after costs, on research data (2016 to mid-2026). Failures stay on the board.

@@ -9,6 +9,9 @@
 # kind: split (ratio: new shares for each old one), dividend (cash: dollars for each old share), or spinoff (only
 # flagged, never price-adjusted, like Alpaca's own). `wf universe broad missing` looks for more after a rebuild.
 #
+# The form of this file and of the one beside the reserve list stays as it is until 2028-01-10: code frozen on 2026-12-25
+# reads the second one in January 2028. Wrong dividends of Alpaca's: `dividend_corrections.yaml`.
+#
 # This file is public and in the research agent's clone. A company of the reserve (SPEC 9.4) must not appear in it: its
 # rows belong in `added_actions.yaml` beside the reserve list. `python -m walkforward.data.reserve check` looks.
 actions:

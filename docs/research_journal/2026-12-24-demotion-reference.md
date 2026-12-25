@@ -88,3 +88,5 @@ The known split error isn't in it: three splits fell on stocks it held, none lef
 **What follows,** as written beforehand: its ID goes into `paper.promotion.demotion_runs` in the deployment that switches on `buy_after_sells` (planned for Saturday 2027-01-02), not before and not without it. If the switch stays off, today's reference stays. It isn't run again.
 
 One counted trial; the registry counts 32,479. The runs at 2x costs and one session later are diagnostics and aren't counted.
+
+**Added 2026-12-25: made before the correction of wrong dividends, and not rerun.** Alpaca lists some dividends twice, two of them of stocks while in the top 100: GE's of 2021-06-25 and a reserved company's. By arithmetic the run could have gained at most about 5 bps once from the two. Its stored trades show that it held neither stock on that day. Whether corrected signals would have changed a choice of stocks isn't known. The reference stays valid: the desk reads the stored daily results and doesn't compare data hashes ([progress](../progress.md), "Dividends that Alpaca lists wrongly").

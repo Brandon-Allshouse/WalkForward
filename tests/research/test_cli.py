@@ -396,7 +396,7 @@ def repo(env: SystemConfig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> 
     write_config(tmp_path)
     (tmp_path / "configs").mkdir()
     configs = Path(__file__).resolve().parents[2] / "configs"
-    for name in ("daily_close_fixes.csv", "added_actions.yaml"):
+    for name in ("daily_close_fixes.csv", "added_actions.yaml", "dividend_corrections.yaml"):
         shutil.copy(configs / name, tmp_path / "configs")
     git("init", "-q")
     commit()

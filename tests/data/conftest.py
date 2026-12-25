@@ -9,7 +9,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from walkforward.data.added_actions import ADDED_ACTIONS
+from walkforward.data.added_actions import ADDED_ACTIONS, CORRECTIONS
 from walkforward.data.bars import Feed, Timeframe, daily_timestamp, empty_bars, normalize_bars
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.close_fixes import CLOSE_FIXES, FIX_COLUMNS
@@ -120,3 +120,4 @@ def empty_close_fixes(folder: Path) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(",".join(FIX_COLUMNS) + "\n", encoding="utf-8")
     (folder / ADDED_ACTIONS).write_text("actions: []\n", encoding="utf-8")
+    (folder / CORRECTIONS).write_text("corrections: []\n", encoding="utf-8")

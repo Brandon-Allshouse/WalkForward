@@ -40,8 +40,9 @@ backtest` on the host don't.
 
     python -m walkforward.data.reserve freeze     draw the halves once
     python -m walkforward.data.reserve extend     add new companies and numbers (after a rebuilt universe)
-    python -m walkforward.data.reserve check      verify the table and the two files beside it
-                                                  (`added_actions.yaml`, `known_losses.yaml`), count, and look
+    python -m walkforward.data.reserve check      verify the table and the files beside it
+                                                  (`added_actions.yaml`, `dividend_corrections.yaml`,
+                                                  `known_losses.yaml`), count, and look
                                                   for reserved companies in the public tables
 """
 
@@ -62,7 +63,14 @@ import pyarrow as pa  # type: ignore[import-untyped]
 import pyarrow.parquet as pq  # type: ignore[import-untyped]
 
 from walkforward.config import ReserveConfig, load_system_config
-from walkforward.data.added_actions import AddedActionsError, load_added_actions, read_rows
+from walkforward.data.added_actions import (
+    ADDED_ACTIONS,
+    CORRECTIONS,
+    AddedActionsError,
+    load_tables,
+    read_corrections,
+    read_rows,
+)
 from walkforward.data.broad_universe import DEFAULT_BROAD_CONFIG, load_broad_config
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.endings import RESERVED_LOSSES, KnownLoss, KnownLossesError, load_known_losses
@@ -481,15 +489,19 @@ def main(argv: Sequence[str] | None = None) -> int:
             extend(root, system.reserve, today)
         half = OpenHalf.load(root, system.reserve)
         if args.command != "freeze":
-            public = [row.symbol for row in read_rows()]
-            if named := shown(half.assignment, public, system.universe.core):
-                raise ReserveError(
-                    f"{named} tickers in configs/added_actions.yaml belong to the reserve: move them to "
-                    f"{(root / system.reserve.table).with_name('added_actions.yaml')} before any commit"
-                )
-        if args.command == "check":  # research stops without the second file
+            public = {
+                ADDED_ACTIONS: [row.symbol for row in read_rows()],
+                CORRECTIONS: [row.symbol for row in read_corrections()],
+            }
+            for path, symbols in public.items():
+                if named := shown(half.assignment, symbols, system.universe.core):
+                    raise ReserveError(
+                        f"{named} tickers in {path.as_posix()} belong to the reserve: move them to "
+                        f"{(root / system.reserve.table).with_name(path.name)} before any commit"
+                    )
+        if args.command == "check":  # research stops without the second files
             table = root / system.reserve.table
-            load_added_actions(MarketCalendar(), reserve_table=table)
+            load_tables(MarketCalendar(), table)
             check_known_losses(half, DEFAULT_BROAD_CONFIG, table, system.universe.core)
     except (ReserveError, AddedActionsError, KnownLossesError) as error:
         print(f"error: {error}")
