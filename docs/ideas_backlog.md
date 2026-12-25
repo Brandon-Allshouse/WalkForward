@@ -168,7 +168,7 @@ A measurement without returns, on the stored quote samples up to the research cu
 - Triple-barrier classifiers on event bars (gaps, opening-range breaks, volume shocks), where the move
   can exceed the cost.
 - ~~30-minute horizon~~: tested 2026-12-17 (journal 2026-12-17-cost-edge): IC +0.0118 (t 7.6), Sharpe 0.34
-  at 8 bps vs the 15-minute model's 0.10; below SPY. Running forward as `ridge_30m_lean_shadow`.
+  at 8 bps vs the 15-minute model's 0.10; below SPY. Ran forward as `ridge_30m_lean_shadow` until 2026-12; read once in January 2028 (`2026-12-25-model-shadows-second-reading`).
 - ~~Hold-to-close ranking (lean or all families, label `close`)~~: falsified 2026-12-20 (journal
   2026-12-20-close-horizon): IC ~0, Sharpe -0.41 / -0.77 at 1x; the 15-minute ranking is gone by the close.
 - ~~A ranking model on 31 weak daily signals in mid and small caps~~: falsified 2026-12-23 (journal 2026-12-23-ml-small-caps): gain over the average eligible stock +0.13 bps a day after costs (t 0.04), before costs not clearly better than shuffled labels (four of ten did better).

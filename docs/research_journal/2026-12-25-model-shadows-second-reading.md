@@ -1,0 +1,126 @@
+# 2026-12-25: do the two models still rank stocks? One calculation, on 2028-01-10
+
+**Waiting until 2028, not run.** The second attempt, after the [first](2026-12-23-model-shadows-reading.md) was broken by our own repair. No nightly shadow this time: both frozen models are run **once**, in January 2028, by a frozen commit, over 252 sessions that hadn't begun when this was written.
+
+**Question.** Does each model, exactly as it was in December 2026, still rank stocks better than chance on days that come after this entry?
+
+| Model | Version, fixed | Predicts | Research figure |
+|---|---|---|---|
+| 15 minutes | `ridge_15m_lean-20261221-010552-15cc7844` | 15 minutes | +0.0192 (t 15.5) |
+| 30 minutes | `ridge_30m_lean-20261221-012334-2b7b429c` | 30 minutes | +0.0118 (t 7.6) |
+
+## What a reader must know first
+
+- **It is a second attempt by our own decision.** The first rule table says "decayed: stop" and offers no new entry. Both shadows are stopped, as it says; this reading is something we add.
+- **Why the first one ended:** our code had not stored some dividends. Repairing them changes the models' inputs, and by the first entry's rule a repair of our own error breaks the reading. No tolerance was added to it afterwards.
+- **Figures were visible.** The runner showed both models' ranking figures every evening from 2026-12-17 to 2026-12-24. Whoever decided on a second attempt could have looked. That nobody did rests on our word.
+- **The bar stays at t 2.0.** The first attempt never yields a figure, so it can't pass by luck, and only later days count here. Even someone who starts again *because* the first day looked bad passes by luck in about 2.3% of cases, as with one attempt.
+- **The price: no third attempt.** Broken by choice again means closed for good.
+- The versions are the same ones, chosen in research. Nothing before the start counts.
+- *No evidence is lost without the nightly job.* It wrote prediction and result together, after the results were known, so its file proves no more than a frozen commit does.
+
+## Which sessions count
+
+- **252 sessions of the exchange calendar, 2026-12-29 to 2027-12-29.** One is a half-day (2027-11-26). No extension, no early stop.
+- **One look: 2028-01-10,** or the first weekday after it on which it can run. A late look uses the same sessions.
+- **If the start slips.** Three things must be done first. Only dates decide, never a figure:
+  1. this entry is on `main`, and
+  2. the missing dividends are repaired in the stored data, both before the open of the session before the start (for 2026-12-29: before Monday 2026-12-28, 09:30 ET);
+  3. the runner works without the two shadows before the open of the start itself. Otherwise its evening job would show a ranking figure of a counted day.
+
+  If one is late, the start moves to the first session for which all three hold. It is still 252 sessions, so the end moves by as many; the look stays. The new start is written here and in the script (with its new checksum) before that session opens. The last possible start is 2027-01-08 (it ends on 2028-01-07). After that there is no reading: closed, no figure, no third entry.
+
+## The rules
+
+| Event | Rule |
+|---|---|
+| **What is fixed now** | Both model versions; commit and image; the reading script and its checksum; the 252 sessions from 2026-12-29 to 2027-12-29; one run on 2028-01-10, or the first weekday after it on which it can run |
+| **Data** | As stored on the day of the run, after a last request to the vendor. Each session is calculated as the evening job did it: only bars and actions up to that session, and the stock list of its month |
+| **Late, corrected or withdrawn entries from the vendor** | Belong to the data, whatever they change. They come in only through the normal requests, for all stocks alike, and are listed in `data/actions/changes.jsonl`. **Not a break** |
+| **Repair of our own error in stored data** | Allowed until 2027-12-31, if the reason, the rows and the date are committed here before the run, and the repair covers every stock the error touched. After that day none |
+| **Repair of the frozen code** | Not allowed. Only a crash of the script may be repaired, before it has printed a figure, and only if the rows of the five test sessions stay equal to the last bit |
+| **Broken by choice** | Another version, commit, feed or stock list; a repair outside these rules; **any ranking figure of these two versions on counted sessions calculated before the run.** Then: closed for good, no figure, no third entry |
+| **Broken from outside** | Feed withdrawn, or bars missing at the vendor: unusable, no figure. Cause and date are written here when we notice it, and before the run |
+
+`data/actions/changes.jsonl` comes with the repair of the dividends (PR #95).
+
+## The figure
+
+The same as in the first entry, in exactly this order:
+
+1. Take each counted session's rows for the month's 100 stocks plus the 15 core funds. Drop rows that lack prediction or result.
+2. Drop bars with fewer than 90 ranked names.
+3. Drop invalid sessions whole, and list them with counts. A session is valid if at least 90% of the bars it should have are left: of 25 (15 minutes) and 24 (30 minutes), on the half-day 13 and 12.
+4. `daily_ic` of the frozen commit: the rank correlation (Spearman) of prediction and result across stocks at each bar, then the mean of the day's bars. This function and `information_coefficient`, which it calls, are unchanged since 39be4ef, the first entry's commit.
+5. **The figure is the plain mean of these daily values,** for each model.
+
+The label subtracts the same cost from every stock, so this is a ranking **before costs**.
+
+**Test:** the larger of two standard errors counts, the simple one and Newey-West with 5 lags. **Bar: t of at least 2.0, one-sided, for each model** (2.3% chance of luck each, at most about 4.6% for the two together).
+
+| Outcome | When | Decision |
+|---|---|---|
+| **Alive before costs** | t 2.0 or more, mean at least half the research figure | The ranking outlived its discovery. A newer version may follow, with its own entry |
+| **Alive, but weak** | t 2.0 or more, mean below half | Something is left, much is gone. Go on only with a different way of retraining, in a new entry |
+| **Decayed** | t below 2.0, or fewer than 240 valid sessions through our own fault (then no figure) | Not shown on later days. Both versions are closed |
+| **Unusable** | fewer than 240 valid sessions, or changed data, from a cause outside our control that was written here in time | Says nothing, for or against. No figure |
+
+If one model has fewer than 240 valid sessions, the script prints no figure for either. "No third entry" is about these two versions on these sessions; other models stay free.
+
+**What no outcome means:** no claim about money (`cost-edge` found an edge about as large as trading costs), no promotion, no reason to lower a cost bar or to place orders.
+
+**What it can show** is as calculated in the [first entry](2026-12-23-model-shadows-reading.md#what-it-can-show): the 15-minute model passes in about 81% of cases if half its research strength is left, the 30-minute model in 83% at full strength and 30% at half. So "decayed" says little about the 30-minute model.
+
+**How it counts:** two counted trials in the registry at the look, one a model, with the Sharpe left empty because this isn't a return. None now, and none for the first attempt.
+
+## What is frozen
+
+- **Commit** `c2de7bdaab50802cca60507e003c9bd15045d45e` (code hash 576bf3add6e050ab…), the version whose evening job wrote the same rows as its predecessor (first entry, last comparison).
+- **Image** `sha256:f98d5e2032f6f411d0c0e29b0ffae5f4b46bf7c9ab635949f4b17d796dd3a32d`: numpy 2.5.5, pandas 3.1.2, scikit-learn 1.10.0, scipy 1.18.1, pyarrow 26.0.1.
+- **Script:** [2026-12-25-shadow-reading.sh](scripts/2026-12-25-shadow-reading.sh) and its Python part. It runs only if these checksums stand here:
+
+  ```
+  407da4b2a67425775676d6fbcc154db1094def07de397436c6dab58e34619022  2026-12-25-shadow-reading.sh
+  ae34c1cfe960a16bd1f7751e0f20fcda3e8bcee3a40a7711922bbb8980266b8c  2026-12-25-shadow-reading.py
+  ```
+
+- **No figure before the look.** Before 2028-01-10 the script calculates no counted session and no ranking figure, and its calculation refuses any row since 2026-12-17. That guards against accidents, not against somebody who changes the clock or the code.
+
+## Tested on 2026-12-25
+
+`... test KEPT` calculates 2026-12-18 to 2026-12-24 again, with the corporate actions as they were that evening, and compares predictions, results and end times with the rows that the evening job of 2026-12-24 stored. Nothing else is read or printed.
+
+- **The evening of 2026-12-24 as a whole: equal to the last bit,** both models (15,870 and 12,995 rows).
+- **Each session calculated alone,** as the reading will do it: 2026-12-24 equal to the last bit. The four earlier ones were written anew by later evenings, together with more rows, and that changes last bits: their predictions differ by at most 2.2e-19, results and end times not at all.
+- **Work:** 65 to 71 seconds a session for both models together, 813 MB after five sessions. Memory grows with each session, so the script starts anew after ten (about 1.1 GB, estimated). **252 sessions: about 4.7 hours** (extrapolated). An interrupted run goes on where it was.
+- *Not shown:* a whole year in one go, and whether the frozen code still reads `data/` as it will look in 2028. A later change of the storage format must keep the old one readable for it; the test above, repeated after such a change, shows it.
+
+## What must be kept until the look
+
+- **Both model folders** in `experiments/models/`. The weekly backup names them in `backup.weekly`, now that no shadow does.
+- **The image** (1.3 GB): `docker image prune` or a new computer would lose it, and no backup holds it. It must be saved as a file with `docker save`, outside the project.
+- **The rows and corporate actions of 2026-12-24** for the test (the script knows their checksums). They are outside the project and in no backup either.
+- **The monthly stock lists** (`data/universe`, in the daily backup).
+- **The bars.** The reading needs IEX minute and daily bars of each month's stocks and the core funds, with 25 sessions before each day. The account `model_sleeve` fetches exactly these before every open, for its own use. So nothing new is needed while it runs, and a test fails if it is removed, switched off or asks for less. In that case add a monthly `wf fetch` with the two lines below.
+
+## On the day
+
+1. After the last evening job, ask the vendor for whatever is missing:
+
+   ```
+   docker compose run --rm cli fetch --universe universe+core --timeframe 1Min --feed iex --start 2026-11-20 --end 2027-12-29
+   docker compose run --rm cli fetch --universe universe+core --timeframe 1Day --feed iex --start 2026-11-20 --end 2027-12-29
+   ```
+
+2. Repeat the test, then run the reading, both in Git Bash while no evening job runs:
+
+   ```
+   bash docs/research_journal/scripts/2026-12-25-shadow-reading.sh test KEPT
+   bash docs/research_journal/scripts/2026-12-25-shadow-reading.sh read OUT
+   ```
+
+3. Write counts, figures and outcome here, whatever they are, and log the two trials.
+
+## Repairs and breaks
+
+None since this entry. Each one is added here with its date, cause and rows.

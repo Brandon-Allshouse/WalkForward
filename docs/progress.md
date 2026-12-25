@@ -17,8 +17,8 @@
   (2026-12-17 to 22): its strongest predicted edge was 3.4 bps before costs, an entry needs more than 4. All 81 marketable fills are `orb_probe`'s ETFs.
 - **2026-12-22, 16:20 ET:** the champion's daily decision failed and was repeated at 16:42; no trade was lost. A retry is deployed since 18:27 ET ("Incident 2026-12-22" below).
 - **2026-12-22, evening:** a code audit's fixes (calibration, champion judging, sleeves failing alone, pinned models) are deployed since 18:27 ET ("Code audit" below).
-- Challengers (no orders): `overnight_shadow`, `ridge_15m_lean_shadow`, `ridge_30m_lean_shadow`
-  (`vwap_reversion_shadow` dropped 2026-12-17). The retrainer refreshes ridge_15m_lean and ridge_30m_lean.
+- Challengers (no orders): `overnight_shadow` (`vwap_reversion_shadow` dropped 2026-12-17). `ridge_15m_lean_shadow`, `ridge_30m_lean_shadow` and their monthly retraining
+  are stopped, built 2026-12-25, not deployed ("The two model shadows are stopped" below).
   Three more, `reversal_volrank80_shadow`, `month_end_switch_shadow` and `weakest_funds_shadow`, are deployed since 2026-12-22, 20:49 ET ("More shadows" below).
 - Research since milestone 6 (studies in `docs/research_journal/`, index in `docs/journal.md`): nothing is proven to beat
   SPY after costs and deflation. Month-end rebalancing passed in four other countries together (2026-12-22-month-end-abroad), but since 2016 nothing is significant outside Canada. It is not on paper: its shadow is deployed since 2026-12-22, 20:49 ET,
@@ -34,7 +34,7 @@
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.356 since 2026-12-22),
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
 - **Search per trading style (2026-12-24):** four desk studies, no returns looked at. Nothing for 5 to 7 days or intraday that our tests could show; one idea was left open (owning less in a storm), as a way to lower losses, not as a winner; it was dropped later the same night (`docs/roadmap.md`, "Best idea per trading style"). Iron flies over earnings were closed the same night without a run. Original strategies of our own come first from now on (the owner's wish); the searches of that night found none ready for a test ([own ideas](own_ideas.md)).
-- Written, not run yet: one reading of the two model shadows, on 2028-01-10 (`docs/journal.md`, "Waiting"). The SPAC study (2026-12-23-spac-trust-value) was dropped on 2026-12-24, before the test. Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
+- Written, not run yet: one calculation with the two frozen models, on 2028-01-10 (`docs/journal.md`, "Waiting"). The SPAC study (2026-12-23-spac-trust-value) was dropped on 2026-12-24, before the test. Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
 - Open question: what our own orders cost (paper fills can't tell, they are simulated and since 2026-12-23 never change a cost; `wf costs calibrate` only compares them, from 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
   `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
 - News dataset (2026-12-20): `wf news fetch|status`, `data/news/` (point-in-time by `created_at`,
@@ -2346,3 +2346,14 @@ No order, limit or halt changes. The first two points need a new runner. `wf rep
 - **`wf reproduce`:** if a result differs, the line that says so now names the recorded commit and the one it was repeated with. In the services' containers the second one is `unknown`, because they have no git; for the same reason it doesn't list the commits in between. It names `cash_in_lieu` as the first difference in the fills if the data is the same, the stored fills have none and equal the new ones (time, stock, side, number, price) up to the first such payment. If the data is the same but the stored fills are missing, it says that the reason can't be named. Paths that Windows stored work in the containers too. Later differences can have other causes too. Tested on made-up runs, not on the 12 real ones.
 - **SPEC §3.3:** raising the system's costs also marks older runs `NOT ALLOWED`. This was so already, and a test now holds it.
 - **Tests for `joint_fall`:** minute bars, a half day as the day of the purchase and of the sale, and `vwap` in the lookahead test within a day.
+
+## The two model shadows are stopped, one calculation in 2028 instead (2026-12-25): built, not deployed
+
+- **Why:** some dividends were never stored. Repairing them changes both models' predictions (at most 0.00005), and by the [reading's own rule](research_journal/2026-12-23-model-shadows-reading.md) a repair of our error breaks it. So it counts as decayed, without a figure.
+- **What replaces it:** a [second reading](research_journal/2026-12-25-model-shadows-second-reading.md), one run on 2028-01-10 with frozen code, models and image over the 252 sessions from 2026-12-29. Its script reproduced the rows that the evening job of 2026-12-24 stored, to the last bit; it refuses to run early. The whole run takes about 4.7 hours (extrapolated from five sessions).
+- **Config:** `paper.model_shadows` and `retrain.configs` are empty, so two of the six places for shadows are free. `model_sleeve` stays as it is: it names the same 15-minute version, but nothing of the shadow's job.
+- **The retrainer with nothing to retrain** used to stop with an error, and with it the nightly refresh, the agent's snapshot, the merge and the backup. Now it runs on without the retraining job.
+- **Backup:** both model folders stand in `backup.weekly`, since no shadow names them any more.
+- **Minute bars until 2028:** `model_sleeve` fetches the same ones before every open. A test fails if that ends.
+- **Deployment:** new runner and retrainer, before the open of Tue 2026-12-29. Otherwise the old runner's evening job shows a ranking figure of the first counted day, and the start must move (the entry's rule).
+- **Not done:** the image isn't saved as a file yet ([runbook](runbook.md#the-model-reading-in-january-2028-what-to-keep)).

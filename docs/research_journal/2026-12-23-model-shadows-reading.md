@@ -1,6 +1,8 @@
 # 2026-12-23: do the two model shadows still rank stocks? One reading, on 2028-01-10
 
-**Waiting until 2028, not run.** The ranking quality of both shadows has been shown every evening since they started (2026-12-17 and 2026-12-18). Anyone could later pick a flattering moment. This entry fixes one reading for each model. No live figure was looked up to write it.
+**Broken by choice on 2026-12-25, before the deployment of PR #95.** Our own code had not stored some dividends. Repairing them changes the predictions of both models, by at most 0.000026 (15 minutes) and 0.000047 (30 minutes). A repair of our own error is a choice, says the table below, and that counts as decayed: **no figure is quoted, not for the one session counted either, and both shadows and their monthly retraining are stopped.** It says nothing about the models. No tolerance was added afterwards. A [second reading](2026-12-25-model-shadows-second-reading.md) with new days and no nightly job takes its place, by our own decision; this entry doesn't provide for one. Everything below stays as it was written.
+
+**As registered:** waiting until 2028, not run. The ranking quality of both shadows has been shown every evening since they started (2026-12-17 and 2026-12-18). Anyone could later pick a flattering moment. This entry fixes one reading for each model. No live figure was looked up to write it.
 
 **Question.** Does each model, exactly as it runs today, still rank stocks better than chance on days that come after this entry?
 
@@ -89,6 +91,7 @@ Each row was compared as the table above asks: both models, all 115 stocks and f
 | 2026-12-24 | b894fe2, data of that morning | the same with the data as after the deployment's steps, on copies | none | equal, both models; no adjustment factor changes |
 | 2026-12-24, after the deployment | 8c8be8d, its own image, data from before the deployment | 791ee63, deployed 2026-12-24, 17:58 ET, its own image, data from after it | `models/cli.py` | equal, both models |
 | 2026-12-25, before the deployment | 791ee63 | c2de7bd, **the deployed version** since 2026-12-25, 08:35 ET | `features/store.py`, `models/forward.py`, `models/train.py` | equal, both models |
+| 2026-12-25, trial on copies | c2de7bd, data of that day | the same with the 609 missing corporate actions added | none | **unequal, both models:** 44 of 132 adjustment factors, predictions by at most 0.00005, labels only in the last bits |
 
 - **Data steps of the deployment of 2026-12-24.** The shadows' job reads five things below `data/`: IEX bars, corporate actions, the top-100 list, the reserve's added actions and the manifest. Run with only these and the reserve list there, it gave the same rows. So the rebuilt table of dead tickers and the reserve's known losses can't reach it.
   - *Added actions:* one of them, a public one, belongs to a stock of the calculation (132 symbols over 25 sessions, about 115 a day). It lies before those sessions and changes no factor, like every active row of both files. The reserve's file adds none.

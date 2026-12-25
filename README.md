@@ -161,13 +161,11 @@ Paper trading finds faults and real costs, and shows whether a ranking survives.
 | **Model sleeve** (`model_sleeve`) | Buys the stocks that our 15-minute model ranks highest, if the expected gain is worth the cost | 2026-12-17 | Yes | To measure what stocks cost to trade. No trade from 2026-12-17 to 12-22: no expected gain was large enough |
 | **Municipal funds at New Year** (`muni_new_year`) | Buys 25 municipal bond funds after December's tax sales and holds them for nine sessions, once a year, with $1,000 | 2026-12-23 | Yes, first decision 2026-12-24 | Passed its test, but not proven; approved by the owner to collect data |
 | **Overnight shadow** (`overnight_shadow`) | Holds index funds only at night | 2026-12-17 | No | Costs ate its gain in the backtest; it collects new data |
-| **15-minute model** (`ridge_15m_lean_shadow`) | Ranks stocks for the next 15 minutes | 2026-12-17 | No | Does the ranking still work on new days? [One reading in January 2028](docs/research_journal/2026-12-23-model-shadows-reading.md) |
-| **30-minute model** (`ridge_30m_lean_shadow`) | Ranks stocks for the next 30 minutes | 2026-12-18 | No | The same |
 | **Champion with a volatility switch** (`reversal_volrank80_shadow`) | The champion, but in cash while SPY swings a lot | 2026-12-23 | No | Was a lead, failed its re-test on 2026-12-23; the first to go when its place is needed |
 | **Month-end switch** (`month_end_switch_shadow`) | Holds SPY, and long Treasuries in a month's last sessions if SPY did better that month | 2026-12-23 | No | Does the month-end effect still exist? Little sign of it since 2016 |
 | **Yesterday's weakest funds** (`weakest_funds_shadow`) | Buys yesterday's three weakest of 16 sector and industry funds for one day | 2026-12-24 | No | A lead before costs; failed after them |
 
-A *shadow* only writes down what it would have done. All six places for shadows are taken. Two more $1,000 paper accounts stay empty.
+A *shadow* only writes down what it would have done. Four of six places for shadows are taken. The two shadows of our 15- and 30-minute models are stopped (decided 2026-12-25; they run until that version is deployed): [one calculation in January 2028](docs/research_journal/2026-12-25-model-shadows-second-reading.md) replaces them. Two more $1,000 paper accounts stay empty.
 
 ### Everything we have tested
 
@@ -183,7 +181,7 @@ The first number in a row is the strategy's Sharpe after normal costs, against S
 | Failed | This version doesn't work. The idea's category stays open | 60 |
 | Measured | A measurement or correction, not a strategy | 8 |
 | Waiting | Rules are written, the result isn't in | 1 |
-| Not run | Closed before a test, mostly because of its costs | 7 |
+| Not run | Closed before a test, mostly because of its costs | 8 |
 
 #### Long-term trend and asset allocation
 
@@ -338,7 +336,8 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | 30-minute model at measured costs | 30 minutes | 0.08 against SPY's 0.80 | Failed | [intraday-costs](docs/research_journal/2026-12-22-intraday-costs.md) |
 | The same with orders that wait at the bid | 30 minutes | 0.01 against SPY's 0.80 | Failed | [passive-orders](docs/research_journal/2026-12-22-passive-orders.md) |
 | 31 weak signals combined, mid-size and small companies | renewed weekly | 4.2% a year against SPY's 15.2% | Failed | [ml-small-caps](docs/research_journal/2026-12-23-ml-small-caps.md) |
-| Do the 15- and 30-minute shadows still rank stocks? | 15 or 30 minutes | One reading, on 2028-01-10 | Waiting | [model-shadows-reading](docs/research_journal/2026-12-23-model-shadows-reading.md) |
+| Do the 15- and 30-minute shadows still rank stocks? | 15 or 30 minutes | Broken by our own repair after 1 of 252 sessions. Its rule counts that as decayed: no figure, both shadows stopped. It says nothing about the models. | Not run | [model-shadows-reading](docs/research_journal/2026-12-23-model-shadows-reading.md) |
+| The same two models on 252 later days, second attempt | 15 or 30 minutes | One calculation, on 2028-01-10 | Waiting | [model-shadows-second-reading](docs/research_journal/2026-12-25-model-shadows-second-reading.md) |
 
 #### Combinations
 
@@ -550,7 +549,7 @@ Once the services are up there's nothing to do by hand. Times are US Eastern:
 | Mon–Fri 21:30 | Data refresh: news, earnings filings, Alpaca's asset flags, Treasury bill rates, then the day's real spreads |
 | Saturday 06:00 | Weekly digest for the research agent (`data/research/context/weekly_digest.md`) |
 | Sun, Mon, Wed and Thu 20:00 | The research agent's sessions (if `make agent-up`), Opus, budget-gated |
-| Monthly | Stock universe refreshed, cost model refitted (at the month's last session), models retrained (first Saturday; skipped while the training window is unchanged). A new version is used only once it is named in `configs/` |
+| Monthly | Stock universe refreshed, cost model refitted (at the month's last session), models in `retrain.configs` retrained (first Saturday; none since the model shadows were stopped). A new version is used only once it is named in `configs/` |
 
 A job that comes up late still starts until 09:27 (the orders for the open) or 20:00 (the decision, end of day,
 daily review and the collector's end of day). A missed or failed job sends an alert, and so does a start of the runner when today's orders, fill
@@ -673,7 +672,7 @@ Each training run saves:
 - a report in `reports/models/<version>.md`;
 - a model version in the registry.
 
-To run a model forward as a challenger, add it to `paper.model_shadows` in `configs/system.yaml`.
+To run a model forward as a challenger, add it to `paper.model_shadows` in `configs/system.yaml`. Not the two versions that are read once in January 2028 ([entry](docs/research_journal/2026-12-25-model-shadows-second-reading.md)): any ranking figure of theirs before that day ends the reading.
 
 ### Event-driven intraday (opening gaps)
 
@@ -1001,7 +1000,7 @@ Conventions:
   | Claude Code's notes for this project (outside the repo) | Working notes |
 
   **Backups:** an encrypted daily backup is built and tested on small made-up projects, not yet with the real data, and **off until the owner sets a folder and a password** ([`docs/runbook.md`](docs/runbook.md): set-up, restore, alerts). Until then every copy is on the same disk and wouldn't survive its failure.
-  Once on, the retrainer writes one file at 18:15 ET on weekdays and Sundays and reads it back. It holds the registries, order databases, `data/live/`, `logs/`, `agent/`, news, earnings, reference data, universe and reserve; on Sundays also `experiments/runs/`, the broad earnings store, insider data and the models in use.
+  Once on, the retrainer writes one file at 18:15 ET on weekdays and Sundays and reads it back. It holds the registries, order databases, `data/live/`, `logs/`, `agent/`, news, earnings, reference data, universe and reserve; on Sundays also `experiments/runs/`, the broad earnings store, insider data, the models in use and the two models of the reading in January 2028.
   `CLAUDE.md` and the notes need two optional settings. Never in it: `.env`. Not in it either: `data/collected/`, `reports/`, market prices and other models.
   It needs the package `cryptography`: a checkout older than 2026-12-23 needs `uv sync` once, or `uv run wf` and the tests fail there.
   Don't copy a database file by hand while services write it: a plain copy can miss the newest entries. After a restore, follow the runbook's order: an old, never sent decision could otherwise go out.
