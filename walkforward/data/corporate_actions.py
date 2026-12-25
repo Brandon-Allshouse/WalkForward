@@ -27,9 +27,10 @@ from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from uuid import uuid4
 
+import numpy as np
 import pandas as pd
 
-from walkforward.data.added_actions import not_listed, with_added
+from walkforward.data.added_actions import INSTEAD, not_listed, paid_on, with_added
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.manifest import Manifest, Partition, file_sha256, gaps, merge_intervals
 from walkforward.data.ratelimit import RetryableError
@@ -50,6 +51,8 @@ Keys = set[tuple[str, str, str]]
 REPEAT_FAILED = "corporate actions not asked again"  # the runner's warning
 NO_ANSWER = (RetryableError, SourceError, OSError, ValueError)  # not a fault in our own code (KeyError ...)
 Ranges = list[tuple[date, date]]
+MISLISTED = "dividend counted once or not at all"  # the runner's warning
+RATIO_AS_CASH = 1e-4  # a cash amount this near the ratio of the day's stock dividend is that ratio
 
 
 class CacheMissError(LookupError):
@@ -82,6 +85,29 @@ def normalize_actions(df: pd.DataFrame) -> pd.DataFrame:
         ["symbol", "ex_date", "ratio"]
     ).reindex(df.index, fill_value=False)
     return df[~again].reset_index(drop=True) if again.any() else df
+
+
+def mislisted(actions: pd.DataFrame) -> np.ndarray:
+    """Which dividends of the vendor's list weren't paid (`normalize_actions` comes first):
+
+    - the same dividend again (symbol, ex-date, amount, label): Alpaca lists some under two or three ids. Two
+      real payments that look the same stand in `configs/dividend_corrections.yaml`;
+    - the ratio of a stock dividend as dollars: 5% in shares also stands there as $1.05 in cash."""
+    cash = (actions["kind"] == ActionKind.DIVIDEND.value).to_numpy()
+    same = ["symbol", "ex_date", "amount", "detail"]
+    rows = actions[cash]
+    wrong = rows.assign(amount=rows["amount"].round(6)).duplicated(same).to_numpy()
+    shares = actions[(actions["kind"] == ActionKind.SPLIT.value) & (actions["detail"] == STOCK_DIVIDEND)]
+    if len(shares):
+        ratios = dict(
+            zip(zip(shares["symbol"], shares["ex_date"], strict=True), shares["ratio"], strict=True)
+        )
+        paid = zip(rows["symbol"], rows["ex_date"], rows["amount"], strict=True)
+        as_cash = (abs(float(a) - ratios.get((s, d), np.inf)) < RATIO_AS_CASH for s, d, a in paid)
+        wrong = wrong | np.fromiter(as_cash, bool, len(rows))
+    out = np.zeros(len(actions), dtype=bool)
+    out[cash] = wrong
+    return out
 
 
 def share_changes(actions: pd.DataFrame) -> pd.DataFrame:
@@ -198,6 +224,7 @@ class ActionStore:
         self._today = today
         self.added = added if added is not None else empty_actions()
         self.calendar = calendar
+        self.as_listed = False  # read the vendor's wrong dividends too (`wf reproduce` of older runs)
         self._loaded: tuple[tuple[int, int, int], pd.DataFrame] | None = None  # file stamp, its rows
         self.settle_days = settle_days
         self.recheck_hours = recheck_hours
@@ -321,10 +348,14 @@ class ActionStore:
                 yield from ((batch, s, e) for s, e in ranges)
 
     def read(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:
-        """What prices are adjusted with: `listed` plus the added actions, optionally for some symbols."""
+        """What prices are adjusted with and dividends are paid from: `listed` without the `mislisted` rows,
+        plus the added actions; optionally for some symbols."""
         symbols = None if symbols is None else set(symbols)
         listed = self.listed(symbols)
-        return with_added(listed, self._applied(listed, symbols))
+        added = self._applied(listed, symbols)
+        if not self.as_listed and len(listed) and (wrong := mislisted(listed)).any():
+            listed = listed[~wrong].reset_index(drop=True)
+        return with_added(listed, added)
 
     def added_in(self, symbols: Iterable[str]) -> pd.DataFrame:
         """The added actions that `read` joins for these symbols."""
@@ -335,10 +366,13 @@ class ActionStore:
         added = self.added if symbols is None else self.added[self.added["symbol"].isin(symbols)]
         return added if self.calendar is None else not_listed(added, listed, self.calendar)
 
-    def replace_added(self, added: pd.DataFrame, calendar: MarketCalendar) -> ActionStore:
-        """The same store with other added actions (`wf reproduce`: those the run used)."""
+    def replace_added(
+        self, added: pd.DataFrame, calendar: MarketCalendar, *, as_listed: bool = False
+    ) -> ActionStore:
+        """The same store with other added actions (`wf reproduce`: those the run used). `as_listed`: with the
+        `mislisted` dividends."""
         out = copy(self)
-        out.added, out.calendar = added, calendar
+        out.added, out.calendar, out.as_listed = added, calendar, as_listed
         return out
 
     def listed(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:
@@ -394,6 +428,26 @@ class ActionStore:
             gone=gone,
         )
         self._gone.update(_by_key(gone))
+        self._say_mislisted(changes.added)
+
+    def _say_mislisted(self, new: pd.DataFrame) -> None:
+        """New rows of the last `settle_days` that `read` leaves out: a person must see whether two such
+        payments are real. Older ones are only corrected: a first fetch brings many."""
+        recent = new[new["ex_date"] >= self._today() - timedelta(days=self.settle_days)]
+        paid = set(zip(recent["symbol"], recent["ex_date"], strict=True))
+        if not self.settle_days or not paid:
+            return
+        known = self.added[self.added["detail"] == INSTEAD]
+        paid -= set(zip(known["symbol"], known["ex_date"], strict=True))
+        rows = self.listed({s for s, _ in paid})
+        wrong = rows[mislisted(rows) & paid_on(rows, paid)]
+        if wrong.empty:
+            return
+        cells = zip(wrong["symbol"], wrong["ex_date"], wrong["amount"], strict=True)
+        body = "; ".join(f"{s} {d}: ${a:g}" for s, d, a in cells)
+        body += ". If they were paid, they belong in dividend_corrections.yaml"
+        log.warning("%s: %s", MISLISTED, body)
+        self.alert(MISLISTED, body)
 
     def _write(self, rows: pd.DataFrame) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -466,6 +520,7 @@ class InheritedActionStore(ActionStore):
             retry_minutes=base.retry_minutes,
             now=base._now,
         )
+        self.as_listed = base.as_listed
         self.base = base
         self.inherited = inherited
         self.fixes = fixes if fixes is not None else pd.DataFrame(columns=list(FIX_COLUMNS))
@@ -476,8 +531,12 @@ class InheritedActionStore(ActionStore):
     def recheck(self, start: date, *, write: bool) -> Changes:
         return self.base.recheck(start, write=write)
 
-    def replace_added(self, added: pd.DataFrame, calendar: MarketCalendar) -> InheritedActionStore:
-        base = self.base.replace_added(added, calendar)  # `bind_universe` starts from it again
+    def replace_added(
+        self, added: pd.DataFrame, calendar: MarketCalendar, *, as_listed: bool = False
+    ) -> InheritedActionStore:
+        base = self.base.replace_added(
+            added, calendar, as_listed=as_listed
+        )  # `bind_universe` starts from it again
         return InheritedActionStore(base, self.inherited, self.fixes)
 
     def listed(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:

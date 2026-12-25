@@ -19,7 +19,7 @@ import httpx
 import pandas as pd
 
 from walkforward.config import BAND_SPEC, SystemConfig, normal_symbols
-from walkforward.data.added_actions import load_added_actions, load_what_is_there
+from walkforward.data.added_actions import load_tables, load_what_is_there
 from walkforward.data.adjustments import action_dates
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.cache import BarCache, FetchReport, dataset_name
@@ -119,7 +119,7 @@ def open_data(
     if whatever_added:
         added, added_problem = load_what_is_there(calendar, reserve_table)
     else:
-        added, added_problem = load_added_actions(calendar, reserve_table=reserve_table), None
+        added, added_problem = load_tables(calendar, reserve_table), None
     drop_copy: Callable[[], object] | None = None
     if offline and not in_container():
         manifest, drop_copy = private_manifest(root / "manifest.sqlite")

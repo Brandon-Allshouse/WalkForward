@@ -24,6 +24,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from tests.data.conftest import store_actions
 from tests.data.mock_api import MockApi, config_for, make_context
 from tests.engine.conftest import CAL, daily, sessions
 from walkforward.config import (
@@ -1073,6 +1074,34 @@ def test_reproduce_uses_the_added_actions_of_the_run(tmp_path: Path) -> None:
             assert rep.same_data
 
 
+def test_reproduce_counts_a_wrong_dividend_if_the_run_did(tmp_path: Path) -> None:
+    """A run from before 2026-12-25 has no mark: it gives its own result, with the doubled dividend."""
+    ctx = cached_context(tmp_path)
+    sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+    held = {"strategy": "buy_hold", "params": {"symbol": "AAPL"}, "symbols": "AAPL,MSFT"}
+    cfg = run_config(**held, start=date(2016, 2, 1), end=date(2016, 6, 30), warmup_sessions=5)
+    resolved = runner.resolve(cfg, sys_cfg, TODAY)
+    registry = Registry(sys_cfg.research.registry)
+    twice = from_records([("AAPL", date(2016, 4, 1), "dividend", 1.0, 5.0)] * 2)
+    store_actions(ctx.actions, twice.assign(id=["a", "b"], detail="cash_dividends"))
+    before = dataclasses.replace(
+        ctx, actions=ctx.actions.replace_added(ctx.actions.added, ctx.calendar, as_listed=True)
+    )
+    runs = {}
+    for name, where in (("old", before), ("new", ctx)):
+        inp = runner.load_inputs(where, resolved)
+        ev = runner.Experiment(resolved, inp, registry, commit="abc").backtest(robustness=False, report=False)
+        runs[name] = registry.get_run(ev.run_id)
+    assert runs["new"].metrics["mislisted_dividends"] == "left out"
+    del runs["old"].metrics["mislisted_dividends"]  # as it was then
+    assert runs["old"].data_hash != runs["new"].data_hash
+    assert runs["old"].metrics["total_return"] > runs["new"].metrics["total_return"]
+    for run in runs.values():
+        rep = runner.reproduce(run, ctx, commit="abc")
+        assert rep.identical
+        assert rep.same_data
+
+
 def test_reproduce_finds_a_run_from_before_cash_in_lieu(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -1639,7 +1668,7 @@ def test_an_old_run_below_the_cost_rules_still_reproduces(
 ) -> None:
     stored = old_run(tmp_path, kind, monkeypatch)
     monkeypatch.setattr(runner, "load_inputs", lambda *a, **k: inputs())
-    actions = SimpleNamespace(replace_added=lambda *a: None)
+    actions = SimpleNamespace(replace_added=lambda *a, **k: None)
     monkeypatch.setattr(runner, "replace", lambda ctx, **k: ctx)
     monkeypatch.setattr(runner, "_ended", lambda *a: [])
     ctx = SimpleNamespace(actions=actions, calendar=CAL, universe=None)

@@ -1,0 +1,30 @@
+# What was really paid on days for which Alpaca lists wrong dividends (walkforward/data/added_actions.py). Protected.
+#
+# `paid` holds every cash payment of that ex-date, in dollars a share. Alpaca's dividends of the day are ignored; an empty
+# list says that nothing was paid. A row is needed for
+# - two real payments of the same amount and label (Alpaca lists many dividends twice, so the second is ignored);
+# - one payment listed under two labels (such pairs otherwise count as two, a regular and a special dividend);
+# - a wrong amount.
+# Only with a source that was opened and states the payment.
+#
+# This file is public and in the research agent's clone. A company of the reserve (SPEC 9.4) must not appear in it: its
+# rows belong in `dividend_corrections.yaml` beside the reserve list. `python -m walkforward.data.reserve check` looks.
+corrections:
+  - symbol: XLF
+    ex_date: 2016-03-18
+    paid: [0.122995]
+    evidence: likely
+    source: https://www.dividendvision.com/dividends/xlf-dividend-history
+    note: "one payment that day, listed three times under two labels. The amount is Alpaca's; other lists disagree on it (from about $0.10 to $0.123)"
+  - symbol: XLF
+    ex_date: 2016-09-19
+    paid: [4.44356]
+    evidence: proven
+    source: https://stockmarketwatch.com/etf/xlf/dividend
+    note: "0.139146 shares of the real estate fund XLRE for each share, worth $4.44356 at the close of 2016-09-16 by the fund company's announcement (the page rounds to $4.4436). Alpaca lists the number of shares as dollars. With it the price fell 17.7% that day, now +0.5%"
+  - symbol: CG
+    ex_date: 2017-09-13
+    paid: []
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/0001527166/000152716618000008/cg2017123110-k.htm
+    note: "Alpaca lists $25 for each unit, more than the unit's price of $22.35. That day the company issued preferred units at $25; the unit rose"

@@ -52,6 +52,7 @@ PROTECTED: tuple[str, ...] = (
     "configs/daily_close_fixes.csv",
     "walkforward/data/added_actions.py",
     "configs/added_actions.yaml",
+    "configs/dividend_corrections.yaml",
     "walkforward/live/",
     # Backups: they read everything, hold the password and delete old archives.
     "walkforward/backup/",

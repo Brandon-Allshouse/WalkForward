@@ -12,11 +12,14 @@ import pandas as pd
 import pytest
 
 from tests.data.conftest import daily_bars, store_actions
-from walkforward.data.adjustments import apply_factors
+from walkforward.data.added_actions import from_records
+from walkforward.data.adjustments import adjustment_factors, apply_factors
 from walkforward.data.bars import session_dates
 from walkforward.data.cache import BarCache
+from walkforward.data.calendar import MarketCalendar
 from walkforward.data.corporate_actions import (
     FIX_COLUMNS,
+    MISLISTED,
     ActionStore,
     CacheMissError,
     InheritedActionStore,
@@ -212,7 +215,7 @@ def test_fixes_drop_foreign_rows_and_flag_misfiled_splits(tmp_path: Path) -> Non
     )
     got = InheritedActionStore(plain, empty_actions(), fixes).read().set_index("id")["kind"].to_dict()
     assert got == {"2": kind, "3": ActionKind.OTHER.value}
-    assert len(plain.read()) == 3
+    assert len(plain.listed()) == 3
 
 
 def test_progress_is_reported_per_request(tmp_path: Path) -> None:
@@ -523,7 +526,8 @@ def test_an_entry_listed_again_under_a_new_id_replaces_the_old_one(tmp_path: Pat
         row("A", date(2024, 6, 17), "split", "s2") | {"ratio": 0.05},  # moved, under a new id
         row("A", date(2024, 6, 12), i="d2") | {"amount": 0.7},
         row("B", date(2024, 6, 12), i="regular"),
-        row("B", date(2024, 6, 12), i="special"),  # the first is still listed: two payments
+        row("B", date(2024, 6, 12), i="special")
+        | {"detail": "cash_dividends special"},  # the first is still listed: two payments
         row("C", date(2024, 6, 17), "split", "c2") | {"ratio": 0.1},  # another split; c1 may just be missing
     ]
     clock.hours = 4
@@ -573,6 +577,66 @@ def test_an_unfinished_entry_stops_a_first_request_but_no_repeat(tmp_path: Path)
     assert s.read()["id"].tolist() == ["d1"]
     with pytest.raises(SourceError, match="d2 of A has no rate"):
         s.ensure(["NEW"], START, clock.day)
+
+
+def dividend(
+    symbol: str, day: date, amount: float, i: str, detail: str = "cash_dividends"
+) -> dict[str, object]:
+    return row(symbol, day, i=i) | {"amount": amount, "detail": detail}
+
+
+def test_wrong_dividends_are_left_out_when_reading(tmp_path: Path) -> None:
+    day = date(2024, 6, 12)
+    stock = {"ratio": 1.05, "detail": STOCK_DIVIDEND}
+    rows = [
+        dividend("AGAIN", day, 0.51856, "1"),
+        dividend("AGAIN", day, 0.51856, "2"),
+        dividend("AGAIN", day, 0.5185600001, "3"),
+        dividend("AGAIN", date(2024, 6, 13), 0.51856, "4"),
+        dividend("LABELS", day, 0.15, "5"),
+        dividend("LABELS", day, 0.15, "6", "cash_dividends special"),
+        dividend("LABELS", day, 0.2, "7"),
+        dividend("SHARES", day, 1.05, "8"),  # the share ratio as dollars
+        dividend("SHARES", day, 0.25, "9"),  # paid beside the stock dividend
+        row("SHARES", day, "split", "10") | stock,
+        dividend("SHARES", date(2024, 6, 13), 1.05, "11"),
+        dividend("SPLIT", day, 1.05, "12"),
+        row("SPLIT", day, "split", "13") | {"ratio": 1.05, "detail": "forward_splits"},
+    ]
+    s = settling(tmp_path, None, Clock())
+    store_actions(s, pd.DataFrame(rows, columns=list(ACTION_COLUMNS)))
+    band = InheritedActionStore(s, empty_actions())
+    for store in (s, band):
+        assert sorted(store.read()["id"], key=int) == ["1", "4", "5", "6", "7", "9", "10", "11", "12", "13"]
+        assert len(store.listed()) == len(pd.read_parquet(s.path)) == 13
+        old = store.replace_added(empty_actions(), MarketCalendar(), as_listed=True)
+        assert len(old.read()) == 13
+    closes = pd.Series([100.0, 95.0], index=[date(2024, 6, 11), day])
+    got = s.read(["SHARES"])
+    factor = adjustment_factors(got[got["ex_date"] == day], closes, day).price.iloc[0]
+    assert factor == pytest.approx((1 - 0.25 / 100) / 1.05)
+
+
+def test_a_new_wrong_dividend_is_said_once(tmp_path: Path) -> None:
+    clock = Clock()
+    said: list[tuple[str, str]] = []
+    pairs = [("OLD", date(2024, 6, 9)), ("TWIN", date(2024, 6, 12)), ("KNOWN", date(2024, 6, 12))]
+    src = FakeActions([dividend(name, day, 0.04, f"{name}{n}") for name, day in pairs for n in "12"])
+    s = settling(tmp_path, src, clock)
+    s.added = from_records([("KNOWN", date(2024, 6, 12), "dividend", 1.0, 0.04, "instead")] * 2)
+    s.calendar = MarketCalendar()
+    s.alert = lambda title, body: said.append((title, body))
+    names = ["OLD", "TWIN", "KNOWN"]
+    for clock.hours in (0, 4):
+        s.ensure(names, START, clock.day)
+    ((title, body),) = said
+    assert title == MISLISTED
+    assert body.startswith("TWIN 2024-06-12: $0.04. If")
+    assert s.read()["symbol"].value_counts().to_dict() == {"KNOWN": 2, "TWIN": 1, "OLD": 1}
+    src.rows.append(dividend("OLD", date(2024, 6, 19), 0.3, "single"))
+    clock.hours = 8
+    s.ensure(names, START, clock.day)
+    assert len(said) == 1
 
 
 def test_a_clock_that_is_set_back_doesnt_stop_the_repeats(tmp_path: Path) -> None:
