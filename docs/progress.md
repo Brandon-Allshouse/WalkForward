@@ -2350,7 +2350,7 @@ No order, limit or halt changes. The first two points need a new runner. `wf rep
 ## The two model shadows are stopped, one calculation in 2028 instead (2026-12-25): built, not deployed
 
 - **Why:** some dividends were never stored. Repairing them changes both models' predictions (at most 0.00005), and by the [reading's own rule](research_journal/2026-12-23-model-shadows-reading.md) a repair of our error breaks it. So it counts as decayed, without a figure.
-- **What replaces it:** a [second reading](research_journal/2026-12-25-model-shadows-second-reading.md), one run on 2028-01-10 with frozen code, models and image over the 252 sessions from 2026-12-29. Its script reproduced the rows that the evening job of 2026-12-24 stored, to the last bit; it refuses to run early. The whole run takes about 4.7 hours (extrapolated from five sessions).
+- **What replaces it:** a [second reading](research_journal/2026-12-25-model-shadows-second-reading.md), one run on 2028-01-10 with frozen code, models and image over the 252 sessions from 2026-12-29. Its script reproduced the rows that the evening job of 2026-12-24 stored, to the last bit; it refuses to run early. The whole run takes about 5 hours (extrapolated from five sessions).
 - **Config:** `paper.model_shadows` and `retrain.configs` are empty, so two of the six places for shadows are free. `model_sleeve` stays as it is: it names the same 15-minute version, but nothing of the shadow's job.
 - **The retrainer with nothing to retrain** used to stop with an error, and with it the nightly refresh, the agent's snapshot, the merge and the backup. Now it runs on without the retraining job.
 - **Backup:** both model folders stand in `backup.weekly`, since no shadow names them any more.

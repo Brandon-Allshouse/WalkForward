@@ -75,7 +75,7 @@ If one model has fewer than 240 valid sessions, the script prints no figure for 
 
 ## What is frozen
 
-- **Commit** `c2de7bdaab50802cca60507e003c9bd15045d45e` (code hash 576bf3add6e050ab…), the version whose evening job wrote the same rows as its predecessor (first entry, last comparison).
+- **Commit** `c2de7bdaab50802cca60507e003c9bd15045d45e` (code hash 576bf3add6e050ab…), the version deployed since 2026-12-25, 08:35 ET. The rows of the test below were stored by its predecessor, 791ee63, and it repeats them.
 - **Image** `sha256:f98d5e2032f6f411d0c0e29b0ffae5f4b46bf7c9ab635949f4b17d796dd3a32d`: numpy 2.5.5, pandas 3.1.2, scikit-learn 1.10.0, scipy 1.18.1, pyarrow 26.0.1.
 - **Script:** [2026-12-25-shadow-reading.sh](scripts/2026-12-25-shadow-reading.sh) and its Python part. It runs only if these checksums stand here:
 
@@ -92,7 +92,7 @@ If one model has fewer than 240 valid sessions, the script prints no figure for 
 
 - **The evening of 2026-12-24 as a whole: equal to the last bit,** both models (15,870 and 12,995 rows).
 - **Each session calculated alone,** as the reading will do it: 2026-12-24 equal to the last bit. The four earlier ones were written anew by later evenings, together with more rows, and that changes last bits: their predictions differ by at most 2.2e-19, results and end times not at all.
-- **Work:** 65 to 71 seconds a session for both models together, 813 MB after five sessions. Memory grows with each session, so the script starts anew after ten (about 1.1 GB, estimated). **252 sessions: about 4.7 hours** (extrapolated). An interrupted run goes on where it was.
+- **Work:** 65 to 71 seconds a session for both models together, 72 to 77 while the computer also ran our test suite; 750 to 810 MB after five sessions. Memory grows with each session, so the script starts anew after ten (about 1.1 GB, estimated). **252 sessions: about 4.5 to 5.5 hours** (extrapolated). An interrupted run goes on where it was.
 - *Not shown:* a whole year in one go, and whether the frozen code still reads `data/` as it will look in 2028. A later change of the storage format must keep the old one readable for it; the test above, repeated after such a change, shows it.
 
 ## What must be kept until the look
