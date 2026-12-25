@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+import httpx
 import pandas as pd
 import pytest
 
@@ -23,7 +24,16 @@ from walkforward.data.corporate_actions import (
     share_changes,
 )
 from walkforward.data.manifest import Manifest
-from walkforward.data.sources.base import ACTION_COLUMNS, STOCK_DIVIDEND, ActionKind, empty_actions
+from walkforward.data.ratelimit import RateLimiter
+from walkforward.data.sources.alpaca import AlpacaActionSource, AlpacaHttp
+from walkforward.data.sources.base import (
+    ACTION_COLUMNS,
+    STOCK_DIVIDEND,
+    ActionKind,
+    ActionSource,
+    SourceError,
+    empty_actions,
+)
 
 
 class FakeActions:
@@ -244,7 +254,7 @@ class Clock:
         return datetime(2024, 6, 20, tzinfo=UTC) + timedelta(hours=self.hours)
 
 
-def settling(tmp_path: Path, src: FakeActions | None, clock: Clock) -> ActionStore:
+def settling(tmp_path: Path, src: ActionSource | None, clock: Clock) -> ActionStore:
     return ActionStore(
         tmp_path,
         Manifest(tmp_path / "m.sqlite"),
@@ -539,6 +549,30 @@ def test_a_note_that_cant_be_written_stops_nothing(tmp_path: Path, caplog: pytes
     assert s.ensure(["A"], START, clock.day) == 1
     assert len(s.read()) == 1
     assert "changes.jsonl not written" in caplog.text
+
+
+def test_an_unfinished_entry_stops_a_first_request_but_no_repeat(tmp_path: Path) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"corporate_actions": {"cash_dividends": entries}})
+
+    http = AlpacaHttp(
+        "k", "s", limiter=RateLimiter(1000), retries=0, sleep=lambda _: None,
+        transport=httpx.MockTransport(handler),
+    )  # fmt: skip
+    entries: list[dict[str, object]] = [{"id": "d1", "symbol": "A", "ex_date": "2024-06-12", "rate": 0.5}]
+    clock = Clock()
+    said: list[str] = []
+    s = settling(tmp_path, AlpacaActionSource(http, back_days=10, ahead_days=1100), clock)
+    s.alert = lambda title, body: said.append(body)
+    s.ensure(["A"], START, clock.day)
+    entries.append({"id": "d2", "symbol": "A", "ex_date": clock.day.isoformat(), "rate": None})
+    clock.hours = 4
+    s.ensure(["A"], START, clock.day)
+    assert len(said) == 1
+    assert "d2 of A has no rate" in said[0]
+    assert s.read()["id"].tolist() == ["d1"]
+    with pytest.raises(SourceError, match="d2 of A has no rate"):
+        s.ensure(["NEW"], START, clock.day)
 
 
 def test_a_clock_that_is_set_back_doesnt_stop_the_repeats(tmp_path: Path) -> None:

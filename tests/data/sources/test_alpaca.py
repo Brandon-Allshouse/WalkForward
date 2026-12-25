@@ -278,6 +278,43 @@ def test_actions_come_by_ex_date_although_alpaca_filters_by_process_date() -> No
     assert ask(10, 1100) == ["early", "spy"]
 
 
+@pytest.mark.parametrize(
+    ("kind", "item", "missing"),
+    [
+        ("cash_dividends", {"symbol": "A", "rate": None}, "of A has no rate"),
+        ("stock_dividends", {"symbol": "A"}, "of A has no rate"),
+        ("cash_dividends", {"rate": 1.0}, "of None has no symbol"),
+        ("forward_splits", {"symbol": "A", "new_rate": 2}, "of A has no old_rate"),
+        ("spin_offs", {"new_symbol": "B"}, "of B has no source_symbol"),
+    ],
+)
+def test_only_an_unfinished_entry_with_a_wanted_ex_date_matters(
+    kind: str, item: dict[str, Any], missing: str
+) -> None:
+    whole = {"id": "ok", "symbol": "A", "ex_date": "2026-12-22", "rate": 0.5}
+    answer: dict[str, list[dict[str, Any]]] = {
+        "cash_dividends": [whole],
+        "other": [{"id": "no-date", "symbol": "A"}],
+    }
+    answer.setdefault(kind, []).append({"id": "x1", "ex_date": "2027-03-01", **item})
+    http, _ = make_http(lambda _: httpx.Response(200, json={"corporate_actions": answer}))
+    src = AlpacaActionSource(http, back_days=10, ahead_days=1100)
+    got = src.fetch_actions(["A"], date(2026, 12, 1), date(2026, 12, 25))
+    assert got["id"].tolist() == ["ok"]
+    with pytest.raises(SourceError, match=f"entry x1 {missing}"):
+        src.fetch_actions(["A"], date(2026, 12, 1), date(2027, 3, 1))
+
+
+def test_an_answer_that_cant_be_decoded_is_asked_for_again() -> None:
+    answers = [
+        httpx.Response(200, headers={"Content-Encoding": "gzip"}, stream=httpx.ByteStream(b"not gzip")),
+        httpx.Response(200, json={"fine": 1}),
+    ]
+    http, waits = make_http(lambda _: answers.pop(0))
+    assert http.get("https://x.test/a", {}) == {"fine": 1}
+    assert len(waits) == 1
+
+
 def test_fetch_assets() -> None:
     def handler(req: httpx.Request) -> httpx.Response:
         assert req.url.params["status"] == "inactive"

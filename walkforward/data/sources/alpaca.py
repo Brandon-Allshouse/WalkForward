@@ -92,7 +92,7 @@ class AlpacaHttp:
             self.calls += 1
             try:
                 resp = self._client.get(url, params=params, timeout=self._timeout)
-            except httpx.TransportError as exc:
+            except httpx.RequestError as exc:  # also an answer that can't be decoded
                 raise RetryableError(f"network error: {type(exc).__name__}") from exc
             if resp.status_code == 429 or resp.status_code >= 500:
                 retry_after = resp.headers.get("Retry-After")
@@ -193,10 +193,34 @@ class AlpacaBarSource:
         return normalize_bars(df)
 
 
+NEEDED = {  # without these a record can't be read
+    "forward_splits": ("new_rate", "old_rate"),
+    "reverse_splits": ("new_rate", "old_rate"),
+    "unit_splits": ("new_rate", "old_rate"),
+    "stock_dividends": ("symbol", "rate"),
+    "cash_dividends": ("symbol", "rate"),
+    "spin_offs": ("source_symbol",),
+}
+
+
+def _ex_date(item: dict[str, Any]) -> date | None:
+    day = item.get("ex_date") or item.get("effective_date") or item.get("process_date")
+    return date.fromisoformat(str(day)[:10]) if day else None
+
+
 def _action_rows(kind_key: str, item: dict[str, Any]) -> list[dict[str, Any]]:
     """Map one Alpaca corporate-action record to our rows (some types concern two symbols)."""
-    ex = item.get("ex_date") or item.get("effective_date") or item.get("process_date")
-    base = {"id": str(item.get("id", "")), "ex_date": ex, "ratio": 1.0, "amount": 0.0, "detail": kind_key}
+    for name in NEEDED.get(kind_key, ()):
+        if item.get(name) in (None, ""):
+            symbol = item.get("symbol") or item.get("source_symbol") or item.get("new_symbol")
+            raise SourceError(f"Alpaca's {kind_key} entry {item.get('id')} of {symbol} has no {name}")
+    base = {
+        "id": str(item.get("id", "")),
+        "ex_date": _ex_date(item),
+        "ratio": 1.0,
+        "amount": 0.0,
+        "detail": kind_key,
+    }
     if kind_key in ("forward_splits", "reverse_splits", "unit_splits"):
         ratio = float(item["new_rate"]) / float(item["old_rate"])
         symbol = item.get("symbol") or item.get("new_symbol") or item.get("old_symbol")
@@ -273,14 +297,13 @@ class AlpacaActionSource:
         for page in self.http.pages(f"{DATA_URL}/v1/corporate-actions", params):
             for kind_key, items in (page.get("corporate_actions") or {}).items():
                 for item in items:
-                    rows.extend(_action_rows(kind_key, item))
+                    day = _ex_date(item)  # first: a later entry may still be unfinished
+                    if day is not None and start <= day <= end:
+                        rows.extend(_action_rows(kind_key, item))
         if not rows:
             return empty_actions()
         df = pd.DataFrame.from_records(rows)
-        df = df.dropna(subset=["ex_date", "symbol"])
-        df["ex_date"] = [date.fromisoformat(str(d)[:10]) for d in df["ex_date"]]
-        wanted = set(symbols)
-        df = df[df["symbol"].isin(wanted) & (df["ex_date"] >= start) & (df["ex_date"] <= end)]
+        df = df[df["symbol"].isin(set(symbols))]
         df = df.drop_duplicates(subset=["id", "symbol", "kind"])
         return df[list(ACTION_COLUMNS)].reset_index(drop=True)
 
