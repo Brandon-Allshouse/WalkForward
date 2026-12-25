@@ -182,8 +182,8 @@ The first number in a row is the strategy's Sharpe after normal costs, against S
 | Lead | Promising in some part; not good enough to trade, and several failed their own test | 9 |
 | Failed | This version doesn't work. The idea's category stays open | 60 |
 | Measured | A measurement or correction, not a strategy | 8 |
-| Waiting | Rules are written, the result isn't in | 2 |
-| Not run | Closed before a test, mostly because of its costs | 6 |
+| Waiting | Rules are written, the result isn't in | 1 |
+| Not run | Closed before a test, mostly because of its costs | 7 |
 
 #### Long-term trend and asset allocation
 
@@ -301,7 +301,7 @@ The champion buys the ten stocks that fell most among the 100 most traded. Most 
 | The same on a second set of purchases | 1 day | Closed unread, because the row above failed | Not run | [insider-same-day](docs/research_journal/2026-12-22-insider-same-day.md) |
 | The same on later days, a look planned for 2029 | 1 day | Closed unread, for the same reason | Not run | [insider-forward](docs/research_journal/2026-12-23-insider-forward.md) |
 | Rises on a company filing; small companies that lag their industry | 5 sessions | −0.13 and 0.46 against SPY's 0.89 | Failed | [frequent-stock-rules](docs/research_journal/2026-12-22-frequent-stock-rules.md) |
-| SPAC shares below their trust value | up to 5 sessions | Runs on 2027-01-09 at the earliest; chance of a lead about 15% | Waiting | [spac-trust-value](docs/research_journal/2026-12-23-spac-trust-value.md) |
+| SPAC shares below their trust value | up to 5 sessions | Dropped before the test: 8 of 100 trust values read too high, 5 allowed; the gain needed is about twice the one expected. No price was looked at, so it isn't refuted | Not run | [spac-trust-value](docs/research_journal/2026-12-23-spac-trust-value.md) |
 | Earnings gaps by filing, insider clusters, dividend increases, two changes to our models | hours to days | Expected gains below the costs, or too small to be seen | Not run | [dropped-ideas](docs/research_journal/2026-12-23-dropped-ideas.md) |
 
 #### Options on index funds

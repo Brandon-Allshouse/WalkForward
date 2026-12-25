@@ -34,7 +34,7 @@
 | Idea | The rule in one line | Who pays | Chance: finder / skeptic | A year on $1,000, if it works | A year on $10,000, if it works | Likely deepest fall | State and next check |
 |---|---|---|---|---|---|---|---|
 | **Promised $25** (cash substitute) | Buy a preferred share or small bond whose repayment is already promised in another document | Holders who haven't read it | 3%, only against bills / not reviewed | $8 | $75 | Not estimated | None planned. It can never beat SPY |
-| **One shelf for known end values** (cash substitute) | Idle cash goes to whatever known payout pays most per day | Holders who don't want to wait | 3%, probably too high / not reviewed | $10 to 20 | $100 to 200 | Not estimated | Waits for the SPAC study of 2027-01-09 |
+| **One shelf for known end values** (cash substitute) | Idle cash goes to whatever known payout pays most per day | Holders who don't want to wait | 3%, probably too high / not reviewed | $10 to 20 | $100 to 200 | Not estimated | The SPAC study it waited for was dropped on 2026-12-24 without a price ([why](research_journal/2026-12-23-spac-trust-value.md#decision-of-2026-12-24-dropped-before-the-test)). No check planned |
 | **Exchange offers** (event) | Swap under 100 shares of a parent for shares of the company it splits off | The parent, on purpose | under 1% to prove, about 40% to earn something / not reviewed | **-$40** at Alpaca, $30 at a broker without a fee | $245 at Alpaca, up to $315 without a fee | One known case lost about a third of the money | Not a study, the owner's decision |
 | **A third for the market** (frame, not a rule) | A third of the money in a fund that moves three times as much as SPY, the rest free for quiet trades | Nobody; it needs a quiet rule that has passed | 3% / **under 1%** | $7 to 20 | $65 to 200 | About SPY's own fall (simulated over 20 years: typically 39%, SPY alone 38%; [over ten years](known_approaches.md#how-much-spy-a-table-for-the-owner) SPY alone about 33%) | Waits until a quiet rule passes its own test with at least 2% a year above bills. Also needs the owner's OK for such a fund and for longer holds |
 | **Depositor's priority** (event) | Hold small savings at banks that may go public; depositors may buy shares first | The bank, through a low issue price | 45% to earn anything in three years / not reviewed | $30 | $180 | A few percent; 15 to 25% if the market crashes meanwhile | Not a trading strategy. A count could settle it |
@@ -405,7 +405,7 @@ The question: which securities with a contractual end value could be shown to be
   - *First step, without a price:* read the final notices of the 48. **Stop if** fewer than 35 separate payout dates are left, the median printed discount is below 1.5%, or fewer than 10 funds printed one. The finder expects a stop.
   - **Decided 2026-12-24: not done now,** because even a success is worth little money.
 - **Cash mergers.** Funds that do this kept about 0.6 to 1.8% a year above bills after fees over ten years (summaries), and part of that is market risk. One break costs about 1.6% of an account with 15 places.
-- The [SPAC trust study](research_journal/2026-12-23-spac-trust-value.md) stays the only one planned; it isn't judged here.
+- The [SPAC trust study](research_journal/2026-12-23-spac-trust-value.md) was the only one planned when this was written; it was dropped later the same day, before any price.
 
 ### Short trades, starting from what a test can show
 
@@ -535,7 +535,7 @@ One line each, for the searches before "Later the same night" (that part has its
 |---|---|---|
 | Calls that income funds sell every week | 1 to 2% | Effect smaller than the spread; two to three years of data |
 | Thirteenth day on the failed-delivery list | 1% | 4.7% a trade needed; can't be proven |
-| SPAC below its trust value, for the jump on a deal | under 1% for 20% a year | Safe but small. The study of 2027-01-09 comes first; a flaw in the order of its verdicts was repaired on 2026-12-24, before any price; its entry has the details; a lead there would be no proof |
+| SPAC below its trust value, for the jump on a deal | under 1% for 20% a year | Safe but small. The study that was to come first was dropped on 2026-12-24, before any price; its entry has the reasons |
 | Twice the index only in calm, rising markets | under 2% | More market risk, not an edge |
 | Takeover target above the offer, for a higher bid | - | The premium is a fair guess; a failed deal costs 25% |
 | Resting orders 20% below, for flash crashes | - | One day in many years |

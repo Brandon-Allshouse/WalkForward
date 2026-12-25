@@ -34,7 +34,7 @@
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.356 since 2026-12-22),
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
 - **Search per trading style (2026-12-24):** four desk studies, no returns looked at. Nothing for 5 to 7 days or intraday that our tests could show; one idea was left open (owning less in a storm), as a way to lower losses, not as a winner; it was dropped later the same night (`docs/roadmap.md`, "Best idea per trading style"). Iron flies over earnings were closed the same night without a run. Original strategies of our own come first from now on (the owner's wish); the searches of that night found none ready for a test ([own ideas](own_ideas.md)).
-- Written, not run yet: SPAC shares against their trust value before the right to redeem ends (2026-12-23-spac-trust-value, an exploration, runs on 2027-01-09 if a reading check passes by 01-07, otherwise on 01-16 or later), and one reading of the two model shadows, on 2028-01-10 (`docs/journal.md`, "Waiting"). Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
+- Written, not run yet: one reading of the two model shadows, on 2028-01-10 (`docs/journal.md`, "Waiting"). The SPAC study (2026-12-23-spac-trust-value) was dropped on 2026-12-24, before the test. Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
 - Open question: what our own orders cost (paper fills can't tell, they are simulated and since 2026-12-23 never change a cost; `wf costs calibrate` only compares them, from 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
   `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
 - News dataset (2026-12-20): `wf news fetch|status`, `data/news/` (point-in-time by `created_at`,
@@ -1830,7 +1830,7 @@ The services and the agent's image were rebuilt; `uv sync` and `uv run wf agent 
 - **The retrainer has a heartbeat too** (built 2026-12-23): before, a hung job there was seen by nobody. It beats every minute, and during a job after each request, file, company, symbol or training window. Docker's check and the dashboard show it. The daily review (17:30 ET) warns if the last beat is more than 15 minutes old, so a job that hangs in the evening or at night shows in Docker after about five minutes but is reported only at the next review.
   A job's beats stop after `retrain.job_minutes` (snapshot and refresh 2 hours, retraining 12). Nothing restarts or stops a job because of its heartbeat. The retrainer's fresh beat now also keeps programs on Windows from downloading into the shared data folder. After a sleep, the review waits up to 90 seconds for its first new beat.
 - **Four studies run and closed:** the volatility gate on the corrected list, insider purchases at real quotes, the day's losers in the last half hour, and dealer gamma. Numbers: "Research log" above. A fifth, `2026-12-23-insider-forward`, was closed unread because the insider check said stop.
-- **Three kinds of ideas looked at for the first time** (backlog): company accounts (quality, value, profitability) and weather forecasts for natural gas are closed by reading. SPACs below their trust value are not recommended for live money: about $20 a year on $1,000. One check on past prices is left, as a draft on hold ("The day of 2026-12-23" below).
+- **Three kinds of ideas looked at for the first time** (backlog): company accounts (quality, value, profitability) and weather forecasts for natural gas are closed by reading. SPACs below their trust value are not recommended for live money: about $20 a year on $1,000. One check on past prices was left, as a draft on hold ("The day of 2026-12-23" below); it was dropped on 2026-12-24.
 
 ## Encrypted backups (2026-12-23, night): built, off until the owner sets them up
 
@@ -1891,7 +1891,7 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
   - *The rule that main tests must beat always holding the same positions stays* (SPEC §7.2).
 - **Shorting stays off.** One idea was looked at and closed without a run: a long-short reversal only in market panics. There are at most 86 separate holds, so even a gain of about 77 to 152 bps a hold after costs would reach t 2.5 only half the time, and about 3 to 40 can be expected. It is no cover against a falling market either (backlog).
 - **Also closed without a run:** small cash mergers, and eight flows with a known date (backlog). For one of the flows, the vesting of stock pay, the volume was checked too: 1.2% above a normal day where companies keep shares for the tax, 6.8% where shares are sold; 20% was needed to reopen it.
-- **SPACs** were the only new idea still open that day. The study is written, audited and corrected (`2026-12-23-spac-trust-value`), on hold until 2027-01-01 (decided on 2026-12-24: it runs on 2027-01-09 as an exploration; changed four times that day, see "The SPAC study, amended before its run" below). No past quote has been fetched.
+- **SPACs** were the only new idea still open that day. The study is written, audited and corrected (`2026-12-23-spac-trust-value`), on hold until 2027-01-01 (decided on 2026-12-24: it runs as an exploration on 2027-01-09; dropped the same night, because its reading check failed; changed four times that day, see "The SPAC study, amended before its run" below). No past quote has been fetched.
 
 ## Deployments since the night of 2026-12-23
 
@@ -2265,7 +2265,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **What:** four amendments to `2026-12-23-spac-trust-value`, all before any quote was fetched. Its first form is void, because it had promised no changes after the commit. The amended version is an exploration; a lead would be no proof.
 - **Why:** a skeptic found that the median gap could close the study whatever the trades had earned. Comparing 49 trust values with what was paid later also showed values read too high.
 - **Now:** the trades decide a lead, and it must survive one further large loss. Values that may still hold tax money aren't bought. The second and third amendment make a lead easier, the fourth harder; the guess is about 15%.
-- **Before the first quote:** 100 trust values are compared with what was paid later. More than 5 too high, or fewer than 100 compared by Thu 2027-01-07: the run moves from 01-09 to 01-16 or later. The script refuses before 01-09 and without the result. First the SEC is asked once more for 44 missing symbols.
+- **Before the first quote:** 100 trust values are compared with what was paid later. More than 5 too high, or fewer than 100 compared by Thu 2027-01-07: the run moves from 01-09 to 01-16 or later. The script refuses before 01-09 and without the result. First the SEC is asked once more for 44 missing symbols. *(Done the same night: none found, and the check failed, so the study was dropped, see "The SPAC study dropped before its test" below.)*
 - **Frozen after the merge.** Only the reader of the trust values may still change, after a failed check; technical failures have rules of their own. Every step with its date: end of the [entry](research_journal/2026-12-23-spac-trust-value.md).
 - **Nothing to deploy.** No service uses the script.
 
@@ -2320,3 +2320,12 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Found while building:** the halt limit is checked only when a sleeve starts, restarts, is resumed, tries again after a failed start, or gets another champion. A sleeve that is already running isn't halted by the clock, however far it is off; the warning still comes.
 - **Unchanged:** the halt limit (5 s) and what it does, all orders and all risk limits.
 - **Going back** needs no extra step: `configs/` is part of each image, so an older image brings its own `system.yaml` without the two options. [Runbook](runbook.md#the-computers-clock-is-off).
+
+## The SPAC study dropped before its test (2026-12-24, night)
+
+- **Result:** 100 trust values were compared with what was paid later. 8 were more than 0.3% too high, 5 are allowed; a second reader confirmed 6 of the 8. No quote or price of an event was fetched.
+- **Decision: dropped, not falsified.** Without the interest that we add, about 0.29% a trade before costs is needed and about 0.15% expected. That would be about $5 to $18 a year on $1,000; even a hoped-for 0.2% after costs only $20 to $70. No step of the study is left; what would reopen the idea is in the [entry](research_journal/2026-12-23-spac-trust-value.md#decision-of-2026-12-24-dropped-before-the-test).
+- **Cause:** in the five clear cases, the interest that we add to an older number. Less than that was paid, and we can't show why: it may not have reached the holders, or the number may already have been meant for the day of the vote. We found no sign that tells such cases apart. The values aren't too high on average.
+- **Not changed:** script, reader and rules. A clearer rule for the comparison isn't allowed by the freeze, and it would have turned the failure into a pass.
+- **The sample stays unseen,** and the filings are kept. `quotes` and `study` keep refusing without a change of the script, since no accepted result of the reading check stands in the entry.
+- **Nothing to deploy.**
