@@ -163,7 +163,7 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    bash docs/research_journal/scripts/2026-12-24-shadow-comparison.sh NEW,data=$HOME/.walkforward-backups/late-actions NEW
    ```
 
-   **A difference is possible here,** because the shadows' job adjusts prices with these dividends. What it means for the reading of 2028-01-10 is decided before step 4 and written into the [entry](research_journal/2026-12-23-model-shadows-reading.md), "Changes of the running code".
+   **It will end with `ALL EQUAL: False`,** and the deployment goes on all the same: the shadows' job adjusts prices with these dividends. A trial on 2026-12-25 with the repaired file was unequal too; see the [reading's entry](research_journal/2026-12-23-model-shadows-reading.md).
 6. **Going back:** stop the services, copy the old file back to `data/actions/actions.parquet`, start them. The new version then adds the last 30 days again by itself; only an older version leaves them out.
 
 ## What to do at a critical alert
