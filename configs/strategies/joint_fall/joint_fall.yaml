@@ -1,0 +1,22 @@
+# Everything falls together: docs/research_journal/2026-12-24-joint-fall.md. Fixed parameters, no sweep.
+# Three funds at a third of equity each: the per-position cap is lifted for this run (gross stays <= 1).
+# Costs: the default 4 bps a side (real quotes of these funds are lower; no run may charge less).
+name: joint_fall
+description: "SPY, TLT and GLD in equal parts for one session, near the close of a day on which all three fell by half a standard deviation or more."
+strategy: joint_fall
+params:
+  symbols: [SPY, TLT, GLD]
+  trigger: joint
+  min_fall: 0.5
+  vol_sessions: 60
+  weight: 0.33
+  fill_minutes_before_close: 3
+symbols: SPY,TLT,GLD
+timeframe: 1Min
+feed: sip
+start: 2016-05-02
+end: 2026-06-18           # the last session used by the related studies, pinned
+warmup_sessions: 65       # 61 closes for the first deviation, and a margin
+seed: 7
+portfolio: {max_position_fraction: 0.34}
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

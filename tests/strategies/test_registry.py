@@ -39,6 +39,7 @@ def test_every_strategy_builds_with_defaults() -> None:
         "cash",
         "earnings_drift",
         "earnings_drift_moc",
+        "joint_fall",
         "live_model",
         "calendar_window",
         "intraday_momentum",
