@@ -55,7 +55,7 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 | Overnight | | | `overnight-persistence`, `bitcoin-etf-nights` | | |
 | Funds, daily or weekly | | `yesterdays-losers`, `losers-in-the-auction` | `frequent-etf-rules`, `weak-close-etfs` | | |
 | Stocks over days, events | | | `insider-purchases` (its lead was closed by `insider-real-costs`), `earnings-drift`, `small-cap-earnings-drift`, `expected-dates`, `short-term-momentum`, `range-breakout`, `buyback-announcements`, `frequent-stock-rules` | `spac-trust-value` | `dropped-ideas` (five at once) |
-| Calendar, flows, timing | `month-end-abroad` (not confirmed since 2016), `forced-sellers` | `seven-flow-ideas`, `flow-follow-ups`, `weekly-market-timing` (only lowers risk) | `month-end-rebalancing`, `month-end-tradable`, `calendar-effects`, `ten-odd-ideas`, `combined-effects`, `diversified-core`, `crypto-trend`, `expiry-morning` | | |
+| Calendar, flows, timing | `month-end-abroad` (not confirmed since 2016), `forced-sellers` | `seven-flow-ideas`, `flow-follow-ups`, `weekly-market-timing` (only lowers risk) | `month-end-rebalancing`, `month-end-tradable`, `calendar-effects`, `ten-odd-ideas`, `combined-effects`, `diversified-core`, `crypto-trend`, `expiry-morning`, `joint-fall` | | |
 | Options | | `options-second-batch` (hedged skew, weak, before costs) | `options`, `options-strategies`, `options-to-expiry`, `options-third-batch`, `weekend-spread-to-expiry`, `hedged-skew-longer`, `dealer-gamma` | | `options-term-structure` |
 | Combinations | | | `weak-lead-portfolio` | | |
 
@@ -84,6 +84,8 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 **Finished:**
 
+- 2026-12-24 [stocks, Treasuries and gold all fall on one day](research_journal/2026-12-24-joint-fall.md): falsified, an idea of our own explored once, three runs. All three bought near that close and held one session: +1.4 bps a trade before costs (t 0.18; 67 trades), where about 30 were needed; -6.6 after 8 bps of costs.
+  Days on which SPY fell but not all three did were no worse (+6.1 a trade before costs, t 1.5). Sharpe -0.27, at 2x costs -0.60, SPY 0.89.
 - 2026-12-24 [the champion's demotion reference when sales are counted first](research_journal/2026-12-24-demotion-reference.md): measured, one run, no new test of the strategy. The loss at which the champion is demoted lies 2.6 to 4.9 points lower than with today's reference
   (after 63 sessions -21.2% instead of -17.6%), so a demotion by that floor becomes less likely; the 15% limit stays. In use only once `buy_after_sells` is switched on. Sharpe 0.69 against SPY's 0.89 (0.52 at 2x costs), and no better than random entries.
 - 2026-12-23 [the reversal without losers that fell on results](research_journal/2026-12-23-explained-losers.md): falsified. Passing over losers whose company had just reported changes the top-100 reversal by +0.29 bps a day (t 0.51), negative in the earlier half;
