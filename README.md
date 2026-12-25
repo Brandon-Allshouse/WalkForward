@@ -127,7 +127,7 @@ Rules that own less of the market in bad times did make the falls smaller, for a
 | Combining strategies | Yes, three studies | [All three failed](#combinations) |
 | Options on index funds | Yes, 26 rules | [None passed; one weak lead, before costs only](#options-on-index-funds) |
 | Our own prediction models | Yes | [Over the next 15 to 60 minutes they rank stocks better than chance, but not by enough to pay for trading; over days they don't. None beat SPY](#our-own-prediction-models) |
-| Holding stocks for 1 to 6 months | **No** (at most 20 sessions, as a side check in two studies) | Allowed for research since 2026-12-24, and the engine can now run it (up to 126 sessions), as an exploration only; [no candidate yet](docs/own_ideas.md#holding-for-three-weeks-to-twelve-months), and no search in single stocks now (our judgement): the needed gain is larger than any we have found that still holds after publication and costs ([why](docs/known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown)) |
+| Holding stocks for 1 to 6 months | **No** (at most 20 sessions, as a side check in two studies) | Allowed for research since 2026-12-24, and the engine can now run it (up to 126 sessions), as an exploration only; [no candidate yet](docs/own_ideas.md#holding-for-three-weeks-to-twelve-months), and no wider search in single stocks now (our judgement): the needed gain is larger than any we have found that still holds after publication and costs ([why](docs/known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown)) |
 
 - **The seven directions:** [what we know about each](docs/known_approaches.md#the-owners-seven-directions-2026-12-24) on the owner's list (longer holds, trend, strongest asset classes, adapting, weights by volatility, combining, original strategies).
 - **How much SPY?** [A table](docs/known_approaches.md#how-much-spy-a-table-for-the-owner) shows how far $10,000 could fall with 100%, 80%, 60% and so on of it in SPY, and what it might become in ten years.
@@ -375,7 +375,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 |---|---|
 | Volatility targeting* | Smaller falls, no proven gain. A version that acts only in storms was not run: a fixed 90% in SPY does about as well |
 | Several trend speeds together (fast and slow) | Later: our data would probably miss it even if it were true |
-| Longer holding (weeks to months) | Allowed for research since 2026-12-24, and the engine can now run it, as an exploration only; no candidate among stocks, and no search for one now (our judgement; [why](docs/known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown)) |
+| Longer holding (weeks to months) | Allowed for research since 2026-12-24, and the engine can now run it, as an exploration only; no candidate among stocks, none in a search of events on 2026-12-25 either, and no wider search now (our judgement; [why](docs/known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown)) |
 | Adaptive position sizes* | By volatility yes, as a building block; by recent results no |
 | Combining strategies* | Only after each has passed alone, and none has. Several weak signals in one trade: not with the ones we have now, by arithmetic ([why](docs/own_ideas.md#can-several-weak-signals-together-pay-for-one-trade)) |
 | Averaging several models | A building block, not a source of gain |
@@ -387,10 +387,10 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | Sector rotation | No, by reading; monthly rotation was never tested here, only holds of up to five days |
 
 - **Gains for a small account, held 3 days to 3 months** (searched 2026-12-25 by reading and counting, not backtested): eight mechanisms, **none worth a test** ([figures and reasons](docs/ideas_backlog.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25)).
-  - *Closed-end funds with a wide discount, held for months:* the part of the gain we could count on is too small, we found no asset values that we may use, and even a success would trail SPY.
+  - *Closed-end funds with a wide discount, held for months:* the part of the gain we could count on is too small, we found no asset values that we may use, and at half the published gain it would have trailed SPY.
   - *Too little gain for their cost:* good results in the smallest companies.
   - *Too few cases or no measured gain:* companies that liquidate, offers for a company's own shares, second share sales of banks, ended US share programmes, rights offerings.
-  - *Buying loses:* companies that announce a "strategic review".
+  - *Buying did worse than the market or similar shares in the one study we found:* companies that announce a "strategic review".
 - **More ideas,** open, tested and dropped, are in the [backlog](docs/ideas_backlog.md).
 
 ### Where to look for more

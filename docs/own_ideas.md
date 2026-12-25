@@ -255,7 +255,7 @@ Since 2026-12-24 the owner allows research on longer holds, *in addition* to all
 | Idea | Why not |
 |---|---|
 | Spin-off's second birthday, when a sale gets easier; spin-offs sold by index funds for months | About 80 cases; well known. The spin-off fund trailed SPY (same comparison, past our cutoff) |
-| Shares after a bankruptcy | No gain from 2010 to 2019, and a loss for those listed on an exchange. The gain before came from shares traded over the counter, which our broker doesn't let us buy (Jiang, Wang and Yang, authors' summary read on 2026-12-25; t and number of cases not seen). Also few cases, and gaps in our histories |
+| Shares after a bankruptcy | From 2010 to 2019 no gain beyond the usual risk factors, and less than that for shares traded on an exchange. The gain before came from shares traded over the counter, which our broker doesn't let us buy (Jiang, Wang and Yang, authors' summary read on 2026-12-25; t and number of cases not seen). Also few cases, and gaps in our histories |
 | Company buys back a tenth of the volume; buyback seen only in the falling share count; buyback announcements held longer | Buyback funds trail SPY; a textbook factor; our own study turns negative |
 | New severance plans for managers; a score that adds up several signs of a sale | One more takeover in a hundred a year; predicted targets earned nothing extra |
 | First investor presentation after years; registration for new shares expires unused | It often wants to sell shares; nobody is forced |
