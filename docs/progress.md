@@ -23,13 +23,13 @@
 - Research since milestone 6 (studies in `docs/research_journal/`, index in `docs/journal.md`): nothing is proven to beat
   SPY after costs and deflation. Month-end rebalancing passed in four other countries together (2026-12-22-month-end-abroad), but since 2016 nothing is significant outside Canada. It is not on paper: its shadow is deployed since 2026-12-22, 20:49 ET,
   and paper orders need changes in protected live files and a decision on the holding limit. Municipal closed-end funds at New Year passed too (2026-12-22-forced-sellers), but not significantly net of the funds' leverage:
-  approved by the owner for paper only, to collect data, once a year, as the one exception to the five-session limit; measured spreads are fine (7.7 bps a side). Its sleeve `muni_new_year` is deployed and decides for the first time on Thu 2026-12-24, 16:20 ET ("Municipal New Year sleeve" below). `docs/roadmap.md` lists what works, waits and failed. Older leads: the volatility-rank gate on the reversal (switched off or at half
+  approved by the owner for paper only, to collect data, once a year, as the one exception to the five-session limit; measured spreads are fine (7.7 bps a side). Its sleeve `muni_new_year` is deployed and decided for the first time on Thu 2026-12-24 ("Municipal New Year sleeve" below). `docs/roadmap.md` lists what works, waits and failed. Older leads: the volatility-rank gate on the reversal (switched off or at half
   gross in the top fifth of SPY volatility), market-relative gap-ups, and buying the reversal at 09:45 (falsified, t 1.70, mostly the open rebalance's
   under-investment; at measured costs its Sharpe is 0.86 against SPY's 1.14). Sells-first rebalance (2026-12-19): opt-in `portfolio.net_pending_sells` (engine) and
   `risk.net_pending_sells` (paper) fix the ~70% invested rebalance (0.92 invested) but lower the walk-forward
   Sharpe (0.55 vs 0.67, t -0.23): falsified, both flags off, paper unchanged (a lead at fixed 3/3 only).
   The day-by-day account with the trial counts is under "Research log" below.
-- Research agent: Sun, Mon, Wed and Thu 20:00 ET on Opus ($8 and 100 turns a run, $150 a month; next run Thu 2026-12-24) ("Research agent, more often" below).
+- Research agent: Sun, Mon, Wed and Thu 20:00 ET on Opus ($8 and 100 turns a run, $150 a month; next run Sun 2026-12-27) ("Research agent, more often" below).
   The budget is notional, it runs on the subscription; switch `agent.weekly.model` back to sonnet if usage runs high.
   Since 2026-12-21 the image installs an explicit Claude Code version (`CLAUDE_CODE_VERSION` in the Dockerfile, 2.1.356 since 2026-12-22),
   so `opus` means Opus 5.6; before, a cached `latest` layer kept it on 5.5. Raise the version to get newer models.
@@ -1635,7 +1635,7 @@ An independent audit of the code. No published research result changes.
 - **New, from 2026-12-23, without orders:** `reversal_volrank80_shadow` (`xs_reversal_long_volrank80`, journal 2026-12-18-regime-filters) and `month_end_switch_shadow`
   (`month_end_switch`, journal 2026-12-22-month-end-rebalancing). Both are leads, not winners.
 - **New, from 2026-12-24, without orders:** `weakest_funds_shadow` (`weakest_funds`, `strategies/weakest_funds.py`): the rule of journal 2026-12-22-losers-in-the-auction, a lead that was falsified after costs (+13.8% a year before,
-  +4.7% after, t 1.06; about zero after costs since June 2022). It will probably take years to settle, and it can't measure what a real auction order costs. The engine charged a flat 2.3 bps a side, the study's average; that exception was refused with the owner's agreement on 2026-12-24, so it gets the normal 4 bps once that change is deployed ("A run may not charge less than the cost rules" below). The engine also
+  +4.7% after, t 1.06; about zero after costs since June 2022). It will probably take years to settle, and it can't measure what a real auction order costs. The engine charged a flat 2.3 bps a side, the study's average; that exception was refused with the owner's agreement on 2026-12-24, so it gets the normal 4 bps from the evening of Mon 2026-12-28 on ("A run may not charge less than the cost rules" below). The engine also
   sells a fund held for five sessions, which the study did not.
 - **They can't be promoted yet:** the gates need the newest registered run of kind `backtest` with the config's name (`research_run` in `live/champion.py`), and none of the three has one
   (`xs_reversal_long_volrank80` has only a walk-forward run). `live/promotion.py` then answers "no backtest reference". Registering such a backtest would switch the gates on.
@@ -1903,7 +1903,8 @@ The one place that says what the services run. Sections below and in the runbook
 |---|---|---|
 | a564773 (PR #48) | paper fills never lower costs, heartbeat of the retrainer | ran on 2026-12-23 from 05:28 to 17:45 ET |
 | 8c8be8d (PRs #49 to #53) | broken cost table, fixed poll second, missed sessions, positions held over a close, resent alerts | ran from 2026-12-23, 17:45 ET, to 2026-12-24, 17:58 ET |
-| 791ee63 (PRs #54 to #77 without #75: it isn't in this version, so a run config can still charge less than the cost rules) | **Orders:** late ones at the newest close, a check for splits, new tries until 09:27, none without an answer after 09:45. **Safety:** a halt that keeps the stops, loss limit all day, blocked account, fractions (off), `paper correct`, resent alerts that were cut off, refused orders found late no longer hold up the stop checks. **Champion:** splits that Alpaca's paper doesn't book no longer demote it, an alert if a demotion can't be recorded. **Data:** added corporate actions, tickers that stopped trading are settled on the old list too. **Switches, all off:** purchases that wait for the morning's sales, a fairer comparison for promotion and demotion, a backtest option that counts purchases like paper | **running** since 2026-12-24, 17:58 ET |
+| 791ee63 (PRs #54 to #77 without #75: it isn't in this version, so a run config could still charge less than the cost rules) | **Orders:** late ones at the newest close, a check for splits, new tries until 09:27, none without an answer after 09:45. **Safety:** a halt that keeps the stops, loss limit all day, blocked account, fractions (off), `paper correct`, resent alerts that were cut off, refused orders found late no longer hold up the stop checks. **Champion:** splits that Alpaca's paper doesn't book no longer demote it, an alert if a demotion can't be recorded. **Data:** added corporate actions, tickers that stopped trading are settled on the old list too. **Switches, all off:** purchases that wait for the morning's sales, a fairer comparison for promotion and demotion, a backtest option that counts purchases like paper | ran from 2026-12-24, 17:58 ET, to 2026-12-25, 08:35 ET |
+| c2de7bd (PRs #75 and #78 to #87) | **Research:** a run may not charge less than the cost rules (a stored run that did can't be the champion's reference or pass a test), runs may hold for weeks to months as an exploration, a fraction of a share left by a split is paid in cash (also in the shadows' and evening replays). **Shadow:** `weakest_funds_shadow` pays the normal cost, 4 instead of 2.3 bps a side. **Clock:** a warning before the computer's clock is so far off that a sleeve halts. **Dashboard:** a column for costs below the rules. Orders, risk limits and the switches (all off) are unchanged | **running** since 2026-12-25, 08:35 ET |
 
 - **The deployment of 791ee63, 2026-12-24:**
   - *Order:* retrainer, table of tickers that stopped trading, the agent's copy of the data, then runner, collector and dashboard (17:58 ET), the agent last (18:00 ET).
@@ -1912,7 +1913,15 @@ The one place that says what the services run. Sections below and in the runbook
   - *After it:* runner, collector and retrainer healthy, dashboard and agent running, four sleeves ready, open orders (18 and 25) and positions the same as before, no alert except `paper runner started`.
   - *Model shadows, old version and data against new:* equal, both models, compared from 18:00 to 18:09 ET ([entry](research_journal/2026-12-23-model-shadows-reading.md), "Changes of the running code").
   - *Problems:* none.
-  - *First session with it:* Mon 2026-12-28. At 09:20 it sends the orders that the old version decided on 2026-12-24, among them 25 purchases of municipal funds. That evening it decides and calculates the model shadows for the first time.
+  - *No trading session ran with it:* it was replaced on the holiday after it, so only evening and night jobs did.
+- **The deployment of c2de7bd, 2026-12-25** (a holiday, markets closed):
+  - *Order:* retrainer, then runner, collector and dashboard, then the agent, its settings renewed first (runner 08:35 ET, agent 08:38 ET). No stored data had to be rebuilt.
+  - *Model shadows, 791ee63 against the new version,* before the deployment: equal, both models ([entry](research_journal/2026-12-23-model-shadows-reading.md), "Changes of the running code").
+  - *Replays of the shadows and the paper sleeves, old and new engine,* before the deployment: the same fills, equity and orders in all eight replays (four sleeves, four strategy shadows; sessions up to 2026-12-24, 171 fills, none of them after a split with a fraction). `weakest_funds_shadow` has no fill yet, so its new cost doesn't show.
+  - *Clock before the start:* 1.0 s fast, measured against a time server.
+  - *After it:* services healthy where they have a health check (dashboard and agent have none, both run), all four sleeves ready, 43 open orders (18 and 25) and 8 positions as before, one alert: "paper runner started".
+  - *Problems:* none.
+  - *First session with it:* Mon 2026-12-28. At 09:20 it sends the orders that 8c8be8d decided on 2026-12-24, among them 25 purchases of municipal funds. That evening it decides and calculates the model shadows for the first time.
 - **Before the deployment of 8c8be8d** a rehearsal with a simulated broker and made-up later prices passed: the normal course up to 2027-01-12, a computer asleep over Thursday's close, a short sleep and a restart. With a network outage it showed the two faults below. Alpaca itself was not part of it.
 - **After it:** all services healthy, four sleeves ready, positions unchanged, no alert except `paper runner started`.
 - **Break in `orb_probe`'s series:** Thu 2026-12-24, a short day, is the first session with it. From then on the polls come at second 8 of each minute ("A fixed second for the intraday polls").
@@ -2196,16 +2205,16 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **After the review:** a person's amount is limited to 1.5 times the computed one; a split that Alpaca books later waits for a person again; the amount always has a number, estimated if the official open is missing; a failed evening check holds back demotions and judging for three sessions at most.
 - **Open:** look for MU's $1.80 in the champion's account on 2027-01-15 (ex-date 2026-12-28, paid 2027-01-13), if it is still held after the close on 2026-12-24; otherwise the check moves to the next ex-date. We expect nothing.
 
-## A run may not charge less than the cost rules (2026-12-24): merged, not deployed
+## A run may not charge less than the cost rules (2026-12-24): merged with PR #75 (running since: "Deployments")
 
 - **The gap:** a run config's `costs:` could lower any cost, down to zero, and nobody was told. The lower rate was stored with the run but compared nowhere; the 2x check doubled the lower rate; the leaderboard ranked such a run like any other. The table of costs by symbol was closed to the research agent, this way round it was open.
 - **Now refused,** with the reason, before any data are loaded. Rules and exceptions: SPEC §3.3.
 - **After the review:** other spellings of a band (`US_BROAD:mid`) got around the table rule, and so did the table by time of day on daily bars; both are refused now. No existing config mixes them wrongly: the 15 in `entry_clean/` fill on bars with a time.
 - **Models:** simulated trades now pay at least the system's cost, whatever the labels are net of. Two registered results were judged at 4 instead of 8 bps round trip, as written down beforehand: `ridge_15m_lean_etf` and `ridge_30m_lean_etf` ([journal](research_journal/2026-12-21-etf-intraday.md)). Both lost money even so (Sharpe -0.34 and -0.48) and were rejected. Their stress test at 8 bps is today's normal cost: -0.35 and -0.70, against SPY's 0.80. No paper model or shadow uses them. Training them again would now show the higher cost.
-- **Two of 199 run configs charged less than the default,** both for funds. An agent entered both as exceptions and recommended what to do; **the owner, asked about both, agreed on 2026-12-24.** `month_end_switch` (SPY 1, TLT 2 bps a side) stays, because full-market quotes on three days were even cheaper. `weakest_funds` (2.3) is refused until the real cost of an order in the opening auction is measured; its config now has the normal 4 bps. The shadow is replayed from its first session every evening, so after the deployment all its sessions count at the normal cost. At the normal 4 bps neither would look better. `weakest_funds`: about -2% a year instead of +4.7% (scaled from the published figures). `month_end_switch` sells SPY every fifth session, so it would lose up to about 3 points a year more; its Sharpe of 0.91 against SPY's 0.89 would fall clearly below SPY's (estimate, not run). Both run only as shadows without orders.
+- **Two of 199 run configs charged less than the default,** both for funds. An agent entered both as exceptions and recommended what to do; **the owner, asked about both, agreed on 2026-12-24.** `month_end_switch` (SPY 1, TLT 2 bps a side) stays, because full-market quotes on three days were even cheaper. `weakest_funds` (2.3) is refused until the real cost of an order in the opening auction is measured; its config now has the normal 4 bps. The shadow is replayed from its first session every evening, so from the evening of Mon 2026-12-28 on all its sessions count at the normal cost. At the normal 4 bps neither would look better. `weakest_funds`: about -2% a year instead of +4.7% (scaled from the published figures). `month_end_switch` sells SPY every fifth session, so it would lose up to about 3 points a year more; its Sharpe of 0.91 against SPY's 0.89 would fall clearly below SPY's (estimate, not run). Both run only as shadows without orders.
 - **Stored runs** keep their config, costs and result, and reproduce. Only how they are listed and judged changes.
 - **Tested** with made-up data and temporary registries. **A read-only check of the real registry (2026-12-24) could judge only 271 of 378 runs.** None of those charged less than the rules. **The other 107 (models and study scripts) store no costs that could be checked, so nothing is known about them from the registry;** two of the models were below, see above. "None below" also doesn't mean "charged enough": the flat 4 bps just after the open counts as fine.
-- **Before the deployment that contains this:** it changes `models/train.py`, `models/forward.py` and `features/store.py`, which the [model-shadow reading](research_journal/2026-12-23-model-shadows-reading.md) watches. The comparison of 2026-12-24 (b894fe2 against 95c6847, this change) was equal for both models. Other changes have been merged since, so it is made again with the version that is actually deployed ([runbook](runbook.md#before-every-deployment-the-model-shadows)). If the predictions differ, the reading counts as broken by choice, which means **decayed**.
+- **Before the deployment that contained this** (2026-12-25): it changes `models/train.py`, `models/forward.py` and `features/store.py`, which the [model-shadow reading](research_journal/2026-12-23-model-shadows-reading.md) watches. The comparison of 2026-12-24 (b894fe2 against 95c6847, this change) was equal for both models. Other changes were merged after it, so it was made again with c2de7bd, the deployed version: equal, both models. Had the predictions differed, the reading would have counted as broken by choice, which means **decayed**.
 
 ## How often would a useless rule pass? (2026-12-24): merged with PR #72
 
@@ -2224,14 +2233,14 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Decided by the owner:** research may hold for longer than a week, in addition to all the shorter horizons.
 - **Unchanged:** paper, live and shadows keep five sessions (the one written exception stays). Research runs stopped at seven sessions; the first point below changes that.
 - **What was missing,** in protected files. Point 1 is built, see the next section; 2 to 5 are open or only partly built. A run stops at a spin-off, rights issue or dead stock it can't book; it doesn't stop for missing interest, taxes or a long pause (weak spots below):
-  1. A holding limit above seven sessions for a single strategy: **built 2026-12-24, merged, not deployed.**
+  1. A holding limit above seven sessions for a single strategy: **built 2026-12-24** (running since: "Deployments").
   2. A test for events with overlapping holds, against similar shares *and* against an account that waits in SPY.
   3. Another yardstick for the promotion clock: a six-month hold gives two rounds a year.
   4. Dividends, interest and tax lots booked on both sides. Alpaca's paper account books no dividends. *Partly built:* research runs book dividends; interest and tax lots are missing.
   5. Takeovers, spin-offs, new tickers and delistings. They are rare in five sessions and routine in six months; mergers and spin-offs can't be entered in the order book yet. *Partly built:* research runs settle delistings and takeovers, and end a holding at a new ticker; spin-offs stop the run, and share exchanges aren't booked.
 - **No tested rule is waiting for it.** The storm rule would need it too, but it isn't being run. The best idea for months has about 1 to 2%.
 
-## Research runs may hold for months (2026-12-24): merged, not deployed
+## Research runs may hold for months (2026-12-24): merged with PR #80 (running since: "Deployments")
 
 - **Now possible:** a research run asks for it with `long_hold: {max_holding_days: N}`, up to 126 sessions (`configs/long_holds.yaml`). Rules: SPEC §4.
 - **Nothing else changes.** All 199 run configs have the same two hashes as on `main`, and four made-up runs have the same fills, equity and checks. A test guards the hashes of all configs.
@@ -2248,16 +2257,16 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
   - The dashboard's leaderboard doesn't mark long runs; `wf compare` does.
 - **Found on the way:** in normal runs a 3:2 split also left half a share that was never sold. Fixed in a change of its own, see the next section.
 - **Tested** with made-up data and temporary registries only. No backtest on real data.
-- **After the merge:** run `uv run wf agent settings` and renew the agent's image, because `configs/long_holds.yaml` is a new protected path.
+- **Done at the deployment:** `uv run wf agent settings` was run and the agent's image renewed, because `configs/long_holds.yaml` is a new protected path.
 
-## Fractions of a share after a split are paid out (2026-12-24): merged, not deployed
+## Fractions of a share after a split are paid out (2026-12-24): merged with PR #82 (running since: "Deployments")
 
 - **The error:** in whole-share accounts a split could leave a fraction of a share. It was never sold, and the stock couldn't be bought again in that run or test window.
 - **Now** the engine pays the fraction in cash on the split's day, at the last price and without costs; a short pays it. It pays once, after all of the day's splits and dividends, and takes the day's dividends off that price, or they would be paid twice. This holds for long holds too. Accounts with fractional shares are unchanged.
 - **Past results:** 12 of 271 stored runs with fills have the error, 14 cases with 4 stocks. The champion's current reference (about 0.59) doesn't rest on them. Some quoted study results do: short-term momentum in mid caps (Sharpe 0.05), the reversal in mid caps, the reversal beside its sector, the staggered reversal at 2x, and the old phase averages at 2x. In 8 of the 14 the last sale was an ordinary one, in 6 the one at the holding limit. The five journal entries have a note. The effect on returns was not measured, and the runs aren't repeated. The champion's new demotion reference (run `20261224-232633-8982885f`, 2026-12-24) was also made with the old engine and doesn't have the error.
 - **Runs without such a split are identical:** 60 made-up runs with the old and the new engine. All 45 without a fraction to pay (no split, a 2:1 split, or fractional shares) have the same fills and equity; the 15 others differ, and no fraction is left.
 - **`wf reproduce` of the 12 runs** will say "DIFFERENT from the recorded run" and show the two commits, but not why. *Proposed, not built:* if a result differs, print the commits that touched `walkforward/engine` since the recorded one, and say so if the new fills contain `cash_in_lieu` and the stored ones don't.
-- **Shadows and evening replays use this engine.** None of their stored fills up to 2026-12-23 has a split during a hold or a fraction of a share, by our table of actions (latest split 2026-12-15), so nothing should change on the day it is deployed. **Before the deployment,** the replays must be run with the old and the new code and compared.
+- **Shadows and evening replays use this engine.** None of their stored fills up to 2026-12-23 has a split during a hold or a fraction of a share, by our table of actions (latest split 2026-12-15), so nothing should change on the day it is deployed. **Compared before the deployment,** replays with the old and the new code: the same fills, equity and orders in all eight replays (four sleeves, four strategy shadows; sessions up to 2026-12-24, 171 fills, none of them after a split with a fraction).
 - **After that,** a split that leaves a fraction adds a small sale to the replay that paper doesn't have. The evening comparison counts it as an unmatched simulated fill, or adds it to a sale of the same stock on the same day. In reports the fraction is one more line in the trade list and one more forced exit. It doesn't count towards the trades a shadow needs before it is judged (`live/champion.py`).
 
 ## The SPAC study, amended before its run (2026-12-24)
@@ -2277,7 +2286,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **`docs_check`** now also fails when a study has no row in the README's tables, when its verdict there differs from the journal's index, when a study has no outcome or several in that index, or when the number of studies per verdict is wrong. The dashboard now reads the journal's table with the functions of `docs_check`. So a new study needs a journal line *and* a README row. The numbers inside the rows aren't checked.
 - **Corrected in the older documents,** each against its entry or config: how many regime gates lower the reversal's Sharpe, the champion's three sessions (not five), what market timing costs a year, the earnings drift after its rerun, and in `2026-12-22-options-strategies` two dated notes (seven strategies, and options stay open as a category).
 - **Agent instructions not changed:** `agent/AGENT.md` tells the research agent only about the journal; it should also name the README row. That file is protected and not in git.
-- **No deployment needed.** One file of the dashboard changed (`dashboard_research.py`), without a change in what it shows; it arrives with the next deployment. No backtest was run; no cost, limit or verdict changed.
+- **No deployment needed.** One file of the dashboard changed (`dashboard_research.py`), without a change in what it shows; it runs from version c2de7bd on. No backtest was run; no cost, limit or verdict changed.
 
 ## The owner's seven directions, and how much SPY (2026-12-24)
 
@@ -2310,9 +2319,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **The search behind it** rejected three ideas ([own ideas](own_ideas.md#short-trades-starting-from-what-a-test-can-show)). Arithmetic only: no study, no trial, no journal entry. Reviewed by a skeptic.
 - **Nothing to deploy.** `agent/AGENT.md` should tell the research agent to do the check; that file is protected and not in git.
 
-## An early warning for the computer's clock (2026-12-24)
-
-**Built, not deployed.**
+## An early warning for the computer's clock (2026-12-24): merged with PR #86 (running since: "Deployments")
 
 - **Why:** the computer's clock runs about 3 seconds a day fast (2.9 to 3.3 s in each of the seven nights from 12-18 to 12-24, by the Windows event log), and Windows corrects it only once a night, between about 01:15 and 02:30. More than 5 seconds off, a sleeve halts at its start check until a person resumes it. One missed correction is enough. On 12-16 nothing was corrected, and the next night it was 3.9 s. Nothing warned before.
 - **What it does:** beyond 3 seconds (`paper.warn_clock_drift_seconds`, which must be below the halt limit) a warning says what to do. It comes at most once a New York day for each kind of check (start check, 07:30, 19:00), also over restarts (`data/live/clock_warned.json`), so an early warning doesn't silence a later check.
