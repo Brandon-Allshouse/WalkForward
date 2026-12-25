@@ -165,7 +165,7 @@ Paper trading finds faults and real costs, and shows whether a ranking survives.
 | **Month-end switch** (`month_end_switch_shadow`) | Holds SPY, and long Treasuries in a month's last sessions if SPY did better that month | 2026-12-23 | No | Does the month-end effect still exist? Little sign of it since 2016 |
 | **Yesterday's weakest funds** (`weakest_funds_shadow`) | Buys yesterday's three weakest of 16 sector and industry funds for one day | 2026-12-24 | No | A lead before costs; failed after them |
 
-A *shadow* only writes down what it would have done. Four of six places for shadows are taken. The two shadows of our 15- and 30-minute models are stopped (decided 2026-12-25; they run until that version is deployed): [one calculation in January 2028](docs/research_journal/2026-12-25-model-shadows-second-reading.md) replaces them. Two more $1,000 paper accounts stay empty.
+A *shadow* only writes down what it would have done. Four of six places for shadows are taken. Two more, of our 15- and 30-minute models, stop with the next deployment (decided 2026-12-25). [One calculation in January 2028](docs/research_journal/2026-12-25-model-shadows-second-reading.md) replaces them. Two more $1,000 paper accounts stay empty.
 
 ### Everything we have tested
 
@@ -518,7 +518,7 @@ so both datasets keep growing with honest `first_seen_at` times. Then it stores 
 ```bash
 make runner-up      # the paper trading service
 make collect-up     # the collector: every evening the day's IEX minute bars and a market snapshot
-make retrain-up     # the monthly model retrainer and the agent's nightly data snapshot
+make retrain-up     # nightly data refresh, the agent's data snapshot, backup; monthly retraining, if a model is listed
 make agent-up       # the research agent's scheduled service and its egress proxy (optional, see below)
 make dashboard      # the read-only dashboard at http://127.0.0.1:8501
 ```

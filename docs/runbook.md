@@ -95,17 +95,21 @@ Take your time, and don't start the services early. The order matters: an old or
 
 ## The model reading in January 2028: what to keep
 
-On 2028-01-10 two frozen models are run once ([entry](research_journal/2026-12-25-model-shadows-second-reading.md)). The comparison before every deployment is **no longer needed**, because no nightly job depends on the running version. Until then:
+On 2028-01-10 two frozen models are run once ([entry](research_journal/2026-12-25-model-shadows-second-reading.md)). Claude does it, by the entry's section "On the day". It takes about 5 hours, and no evening job may run meanwhile. The comparison before every deployment is **no longer needed**, because no nightly job depends on the running version. Until then:
 
 - **Don't put the two versions back into `paper.model_shadows`,** and don't calculate their ranking on days from 2026-12-29 on: a figure seen early ends the reading.
-- **Don't delete** `experiments/models/ridge_15m_lean-20261221-010552-15cc7844`, `experiments/models/ridge_30m_lean-20261221-012334-2b7b429c`, or `C:\Users\<you>\.walkforward-backups\shadow-reading-20261225`.
-- **Keep the program image as a file.** No backup holds it, and `docker image prune -a` can delete it. Once, in PowerShell (about 1.3 GB at most):
+- **Don't delete these** (`<you>` is your Windows user name):
+  - `experiments/models/ridge_15m_lean-20261221-010552-15cc7844` and `experiments/models/ridge_30m_lean-20261221-012334-2b7b429c`,
+  - the folder `C:\Users\<you>\.walkforward-backups\shadow-reading-20261225`. It holds the rows and corporate actions for the entry's test (there called `KEPT`) and `image-c2de7bd.tar`, the program image as a file (about 280 MB). It is in no backup: copy it to a second disk when there is one.
+- **Is the image gone from Docker?** `docker image prune -a` or a new computer does that. This brings it back, in PowerShell:
 
   ```
-  docker save -o "$HOME\.walkforward-backups\shadow-reading-image-c2de7bd.tar" walkforward:new-c2de7bd
+  docker load -i "$HOME\.walkforward-backups\shadow-reading-20261225\image-c2de7bd.tar"
+  docker image inspect sha256:f98d5e2032f6f411d0c0e29b0ffae5f4b46bf7c9ab635949f4b17d796dd3a32d --format ok
   ```
 
-  `docker load -i` with this file brings it back. Copy it and the folder above to a second disk when there is one.
+  The second line must print `ok`.
+- **Does somebody repair stored data** (bars, corporate actions, stock lists) because of an error of ours? Then write the reason, the rows and the date into the entry, "Repairs and breaks", before the reading. After 2027-12-31 no such repair is allowed.
 - **If `model_sleeve` is stopped or changed,** its bars must be fetched another way: see the entry, "What must be kept until the look".
 
 ## Deploy the added corporate actions (once)

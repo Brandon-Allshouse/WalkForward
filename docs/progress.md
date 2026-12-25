@@ -18,7 +18,7 @@
 - **2026-12-22, 16:20 ET:** the champion's daily decision failed and was repeated at 16:42; no trade was lost. A retry is deployed since 18:27 ET ("Incident 2026-12-22" below).
 - **2026-12-22, evening:** a code audit's fixes (calibration, champion judging, sleeves failing alone, pinned models) are deployed since 18:27 ET ("Code audit" below).
 - Challengers (no orders): `overnight_shadow` (`vwap_reversion_shadow` dropped 2026-12-17). `ridge_15m_lean_shadow`, `ridge_30m_lean_shadow` and their monthly retraining
-  are stopped, built 2026-12-25, not deployed ("The two model shadows are stopped" below).
+  stop with the next deployment (decided 2026-12-25, merged, not deployed; "The two model shadows are stopped" below).
   Three more, `reversal_volrank80_shadow`, `month_end_switch_shadow` and `weakest_funds_shadow`, are deployed since 2026-12-22, 20:49 ET ("More shadows" below).
 - Research since milestone 6 (studies in `docs/research_journal/`, index in `docs/journal.md`): nothing is proven to beat
   SPY after costs and deflation. Month-end rebalancing passed in four other countries together (2026-12-22-month-end-abroad), but since 2016 nothing is significant outside Canada. It is not on paper: its shadow is deployed since 2026-12-22, 20:49 ET,
@@ -1897,7 +1897,7 @@ Commits 069642b, 03d99f9 and 3b87cfe, merged with PR #49 (678defc). They change 
 
 The one place that says what the services run. Sections below and in the runbook point here.
 
-**Before every deployment, until 2028-01-10:** compare the two model shadows ([runbook](runbook.md#before-every-deployment-the-model-shadows)). Results so far, all equal: [entry](research_journal/2026-12-23-model-shadows-reading.md), "Changes of the running code". The comparison for 8c8be8d was only made after its deployment, on 2026-12-24.
+**No comparison of the model shadows before a deployment any more** (since 2026-12-25): their reading is closed ("The two model shadows are stopped" below). The comparisons made until then are in its [entry](research_journal/2026-12-23-model-shadows-reading.md), "Changes of the running code". What must be kept for the calculation in January 2028: [runbook](runbook.md#the-model-reading-in-january-2028-what-to-keep).
 
 | Version | What is new for the services | State |
 |---|---|---|
@@ -1921,7 +1921,7 @@ The one place that says what the services run. Sections below and in the runbook
   - *Clock before the start:* 1.0 s fast, measured against a time server.
   - *After it:* services healthy where they have a health check (dashboard and agent have none, both run), all four sleeves ready, 43 open orders (18 and 25) and 8 positions as before, one alert: "paper runner started".
   - *Problems:* none.
-  - *First session with it:* Mon 2026-12-28. At 09:20 it sends the orders that 8c8be8d decided on 2026-12-24, among them 25 purchases of municipal funds. That evening it decides and calculates the model shadows for the first time.
+  - *First session with it:* Mon 2026-12-28. At 09:20 it sends the orders that 8c8be8d decided on 2026-12-24, among them 25 purchases of municipal funds. That evening it decides for the first time. (It would also have calculated the model shadows; they are to be stopped before that, see "The two model shadows are stopped" below.)
 - **Before the deployment of 8c8be8d** a rehearsal with a simulated broker and made-up later prices passed: the normal course up to 2027-01-12, a computer asleep over Thursday's close, a short sleep and a restart. With a network outage it showed the two faults below. Alpaca itself was not part of it.
 - **After it:** all services healthy, four sleeves ready, positions unchanged, no alert except `paper runner started`.
 - **Break in `orb_probe`'s series:** Thu 2026-12-24, a short day, is the first session with it. From then on the polls come at second 8 of each minute ("A fixed second for the intraday polls").
@@ -2347,7 +2347,7 @@ No order, limit or halt changes. The first two points need a new runner. `wf rep
 - **SPEC §3.3:** raising the system's costs also marks older runs `NOT ALLOWED`. This was so already, and a test now holds it.
 - **Tests for `joint_fall`:** minute bars, a half day as the day of the purchase and of the sale, and `vwap` in the lookahead test within a day.
 
-## The two model shadows are stopped, one calculation in 2028 instead (2026-12-25): built, not deployed
+## The two model shadows are stopped, one calculation in 2028 instead (2026-12-25): merged, not deployed
 
 - **Why:** some dividends were never stored. Repairing them changes both models' predictions (at most 0.00005), and by the [reading's own rule](research_journal/2026-12-23-model-shadows-reading.md) a repair of our error breaks it. So it counts as decayed, without a figure.
 - **What replaces it:** a [second reading](research_journal/2026-12-25-model-shadows-second-reading.md), one run on 2028-01-10 with frozen code, models and image over the 252 sessions from 2026-12-29. Its script reproduced the rows that the evening job of 2026-12-24 stored, to the last bit; it refuses to run early. The whole run takes about 5 hours (extrapolated from five sessions).
@@ -2355,5 +2355,5 @@ No order, limit or halt changes. The first two points need a new runner. `wf rep
 - **The retrainer with nothing to retrain** used to stop with an error, and with it the nightly refresh, the agent's snapshot, the merge and the backup. Now it runs on without the retraining job.
 - **Backup:** both model folders stand in `backup.weekly`, since no shadow names them any more.
 - **Minute bars until 2028:** `model_sleeve` fetches the same ones before every open. A test fails if that ends.
-- **Deployment:** new runner and retrainer, before the open of Tue 2026-12-29. Otherwise the old runner's evening job shows a ranking figure of the first counted day, and the start must move (the entry's rule).
-- **Not done:** the image isn't saved as a file yet ([runbook](runbook.md#the-model-reading-in-january-2028-what-to-keep)).
+- **Deployment:** new runner and retrainer, together with the repair of the dividends (PR #95), before Mon 2026-12-28, 09:00. The entry's own limits are a little later: the repair before Monday's open, the new runner before Tuesday's. After that the start of the 252 sessions must move, or the old runner's evening job would show a ranking figure of the first counted day.
+- **The image is saved as a file** since 2026-12-25, on this computer only, like the folder it is in ([runbook](runbook.md#the-model-reading-in-january-2028-what-to-keep)). *Not done:* a copy on a second disk, and a test that the file can be loaded.

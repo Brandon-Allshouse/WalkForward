@@ -88,7 +88,7 @@ If one model has fewer than 240 valid sessions, the script prints no figure for 
 
 ## Tested on 2026-12-25
 
-`... test KEPT` calculates 2026-12-18 to 2026-12-24 again, with the corporate actions as they were that evening, and compares predictions, results and end times with the rows that the evening job of 2026-12-24 stored. Nothing else is read or printed.
+`... test KEPT` (the folder named below) calculates 2026-12-18 to 2026-12-24 again, with the corporate actions as they were that evening, and compares predictions, results and end times with the rows that the evening job of 2026-12-24 stored. Nothing else is read or printed.
 
 - **The evening of 2026-12-24 as a whole: equal to the last bit,** both models (15,870 and 12,995 rows).
 - **Each session calculated alone,** as the reading will do it: 2026-12-24 equal to the last bit. The four earlier ones were written anew by later evenings, together with more rows, and that changes last bits: their predictions differ by at most 2.2e-19, results and end times not at all.
@@ -98,8 +98,9 @@ If one model has fewer than 240 valid sessions, the script prints no figure for 
 ## What must be kept until the look
 
 - **Both model folders** in `experiments/models/`. The weekly backup names them in `backup.weekly`, now that no shadow does.
-- **The image** (1.3 GB): `docker image prune` or a new computer would lose it, and no backup holds it. It must be saved as a file with `docker save`, outside the project.
-- **The rows and corporate actions of 2026-12-24** for the test (the script knows their checksums). They are outside the project and in no backup either.
+- **The folder `KEPT`,** `~/.walkforward-backups/shadow-reading-20261225`, outside the project. It is on this computer only and in no backup. It holds:
+  - the rows and corporate actions of 2026-12-24 for the test (the script knows their checksums);
+  - the image as a file, saved on 2026-12-25, because `docker image prune -a` or a new computer would lose the one in Docker: `image-c2de7bd.tar`, 281,787,904 bytes, sha256 `41647d154ff3fe5bcb7451b47ed93e4910a35d002a1abfb6e0987054a19f7805`. Loading it again is not tested yet ([runbook](../runbook.md#the-model-reading-in-january-2028-what-to-keep)).
 - **The monthly stock lists** (`data/universe`, in the daily backup).
 - **The bars.** The reading needs IEX minute and daily bars of each month's stocks and the core funds, with 25 sessions before each day. The account `model_sleeve` fetches exactly these before every open, for its own use. So nothing new is needed while it runs, and a test fails if it is removed, switched off or asks for less. In that case add a monthly `wf fetch` with the two lines below.
 
