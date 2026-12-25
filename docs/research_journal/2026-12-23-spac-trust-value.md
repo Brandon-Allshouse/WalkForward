@@ -587,7 +587,7 @@ Read on the evening of 2026-12-24 (seed 20270106, draw `792f86572341`, values `a
 | 1 | Paid was 0.45% less than stated, after a withdrawal for taxes, by the later report. We had added 0.35% on top, so the value was 0.80% too high (the first reader had used the announced payment: 0.35%) |
 | 3 | No error of the reader that can be shown: two totals are rounded so coarsely ("about $2 million") that the division means nothing, and one filing was corrected by a later exact total |
 
-- *It isn't rare.* 87 of the 100 values had grown by interest, 73 of them by more than 0.02%. In 20 of these 73 the stated number was paid, or less, or at most 0.02% more; in 3 others less than half of the added interest was paid. (Four payments are taken from later or clearer statements here, as in the second reading of the table below.)
+- *It isn't rare.* 87 of the 100 values had grown by interest, 73 of them by more than 0.02%. In 20 of these 73 the stated number was paid, or less, or less than 0.03% more; in 3 others less than half of the added interest was paid. (Four payments are taken from later or clearer statements here, as in the second reading of the table below.)
 - *On average the interest is right.* In the grown values 0.18% was added in the middle, and more than that was paid. So it is scatter, not a bias.
 - *No sign tells the cases apart beforehand.* We looked at US and foreign companies, the wording of the sentence, bills or bank deposits, the age of the number, mergers and extensions. The groups are small, and none explains the errors. We fitted no rule to them.
 - *Too low is another matter.* In 7 of the 25 the number doesn't grow, by our rules. In the 8 we reopened, the company's own number was mostly older or lower than what it paid. In one, the reader took a pro forma number named 20 times instead of the newer one named five times.
@@ -629,12 +629,12 @@ Four points would make sense: leave out totals too coarse to resolve 0.3% (state
 | Gain needed for an even chance in a main test | About 0.29% a trade before costs |
 | Gain expected | About 0.15%: half of a typical gap of 0.6% closes, and that is halved, as we do with every hoped-for gain |
 | Trades a year | 10 to 35 (a judgement; about 11 with the events of 2025) |
-| Money | $20 to $70 a year on $1,000, at a hoped-for 0.2% a trade after costs and the whole account in each |
+| Money | $20 to $70 a year on $1,000, at a hoped-for 0.2% a trade after costs and the whole account in each. At the expected gain (about 0.05% after costs) only $5 to $18 |
 | One share that can't be sold (-10%) | $100: one and a half to five years of that gain |
 | Chance of a strategy we could use | About 1% (a judgement) |
 
-- *A lead alone wasn't out of reach:* about 30% in the simulation, about 10% if one trade in 100 can't be sold. But a lead would have been no proof, and this gain is too small to prove on new cases within a few years.
-- *Where the numbers come from:* the purchases, the needed gain and the chances of a lead are simulated with **made-up quotes**, on the real dates and the real added interest of the 1,374 events. Three forms of made-up discounts and two models of the reading error gave nearly the same. No market price was used.
+- *A lead alone wasn't out of reach:* about 30% in the simulation, about 10% if one trade in 100 can't be sold (assuming a true gain of 0.05% after costs under the old rule, give or take 0.15%, which is our guess). But a lead would have been no proof, and this gain is too small to prove on new cases within a few years.
+- *Where the numbers come from:* the purchases, the needed gain and the chances of a lead are simulated with **made-up quotes**, on the real dates and the real added interest of the 1,374 events. Three forms of made-up discounts and two models of the reading error gave nearly the same. Both models have fewer values that are too low than the check found, so the figures are rough. The scripts aren't in the repo. No market price was used.
 
 **Not taken:**
 - *Calling "no interest" a correction of the reader.* The freeze lets only the reader change, and the interest is also a written rule for the trust value that moves the purchases. Doubtful cases don't count in our favour.

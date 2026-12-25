@@ -1,0 +1,21 @@
+# joint_fall at doubled costs (docs/research_journal/2026-12-24-joint-fall.md). Fixed parameters, no sweep.
+name: joint_fall_2x
+description: "joint_fall at 2x costs."
+strategy: joint_fall
+params:
+  symbols: [SPY, TLT, GLD]
+  trigger: joint
+  min_fall: 0.5
+  vol_sessions: 60
+  weight: 0.33
+  fill_minutes_before_close: 3
+symbols: SPY,TLT,GLD
+timeframe: 1Min
+feed: sip
+start: 2016-05-02
+end: 2026-06-18
+warmup_sessions: 65
+seed: 7
+portfolio: {max_position_fraction: 0.34}
+costs: {multiplier: 2.0}
+walk_forward: {train_months: 24, test_months: 6, select_by: sharpe}

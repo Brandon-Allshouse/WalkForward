@@ -158,7 +158,7 @@ costs, not significantly, and lost after them.
 Owning bitcoin only while it trends up (aggressive) failed too. The closest of three rules beat a constant mix of equal average exposure, but not significantly enough (t 2.17, 2.39 needed), fell deeper than that mix, and since 2021
 scores below SPY per unit of risk. It is undecided rather than disproved, and not tracked.
 
-Registry trial count: 32,478 at the last finished study (2026-12-23), a lower bound: at least one engine run was never logged, and diagnostic reruns are not counted. Every study is in
+Registry trial count: 32,482 at the last finished study (2026-12-24), a lower bound: at least one engine run was never logged, and diagnostic reruns are not counted. Every study is in
 [`docs/research_journal/`](research_journal/),
 indexed in [`docs/journal.md`](journal.md).
 

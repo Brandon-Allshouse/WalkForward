@@ -180,7 +180,7 @@ The first number in a row is the strategy's Sharpe after normal costs, against S
 |---|---|---|
 | Passed, not proven | Met the rules written for it, but isn't confirmed | 2 |
 | Lead | Promising in some part; not good enough to trade, and several failed their own test | 9 |
-| Failed | This version doesn't work. The idea's category stays open | 59 |
+| Failed | This version doesn't work. The idea's category stays open | 60 |
 | Measured | A measurement or correction, not a strategy | 8 |
 | Waiting | Rules are written, the result isn't in | 1 |
 | Not run | Closed before a test, mostly because of its costs | 7 |
@@ -282,6 +282,7 @@ The champion buys the ten stocks that fell most among the 100 most traded. Most 
 | **Municipal closed-end funds at New Year,** after December's tax sales | 9 sessions, once a year | +1.5% each New Year beyond an ordinary municipal fund (t 2.19), about +0.6% since 2020; not significant net of the funds' borrowing | Passed, not proven | [forced-sellers](docs/research_journal/2026-12-22-forced-sellers.md) |
 | Trading ahead of funds that rebalance when their mix has drifted | days | 0.74 against SPY's 0.67 (t 0.65); below SPY since 2016 | Failed | [forced-sellers](docs/research_journal/2026-12-22-forced-sellers.md) |
 | Ten timing ideas: month end, three fear signals, Tuesday, option week, bond auctions, moon, gold at night, strongest industries | 1 session to weeks | None works both before and since 2016; month end came closest (t 1.77 since 2016, 2 needed) | Failed | [ten-odd-ideas](docs/research_journal/2026-12-22-ten-odd-ideas.md) |
+| Stocks, Treasuries and gold bought together after a day on which all three fell | 1 session | +1.4 bps a trade before 8 of costs (t 0.18), about 30 needed. Sharpe −0.27 against SPY's 0.89 | Failed | [joint-fall](docs/research_journal/2026-12-24-joint-fall.md) |
 | Month-end payback, bonds at month end, weakest of four assets, home or abroad | 4 sessions | None reaches t 2 both before and since 2016 | Failed | [seven-flow-ideas](docs/research_journal/2026-12-22-seven-flow-ideas.md) |
 | Betting on calm with a volatility fund (aggressive) | days to weeks | Missed an 84% loss in one night by a hair; not significant against SPY | Failed | [seven-flow-ideas](docs/research_journal/2026-12-22-seven-flow-ideas.md) |
 | Payback and bonds at month end, abroad | 4 sessions | +0.6% and +0.4% a year, not significant | Failed | [flow-follow-ups](docs/research_journal/2026-12-22-flow-follow-ups.md) |
@@ -360,7 +361,7 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | Can cheaper trading rescue a failed idea? | n/a | No, by arithmetic on finished studies | Measured | [execution-rescue](docs/research_journal/2026-12-22-execution-rescue.md) |
 | The champion's limit for demotion, once sales are counted first | n/a | 2.6 to 4.9 points lower than today's (after 63 sessions a loss of 21.2% instead of 17.6%), so a demotion by it is less likely; not in use yet. The run itself: 0.69 against SPY's 0.89 | Measured | [demotion-reference](docs/research_journal/2026-12-24-demotion-reference.md) |
 
-Registry trial count: 32,479 at the last finished study (2026-12-24): every version ever tried, a lower bound, because at least one run was never logged. With so many tries some good-looking results are luck,
+Registry trial count: 32,482 at the last finished study (2026-12-24): every version ever tried, a lower bound, because at least one run was never logged. With so many tries some good-looking results are luck,
 which is why a single good number here proves nothing.
 For 22 studies of 2026-12-22, both passes among them, git can't show that the rules were written before the result ([details](docs/results.md)).
 
