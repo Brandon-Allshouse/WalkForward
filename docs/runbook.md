@@ -109,8 +109,9 @@ On 2028-01-10 two frozen models are run once ([entry](research_journal/2026-12-2
   ```
 
   The second line must print `ok`.
-- **Does somebody repair stored data** (bars, corporate actions, stock lists) because of an error of ours? Then write the reason, the rows and the date into the entry, "Repairs and breaks", before the reading. After 2027-12-31 no such repair is allowed.
+- **Does somebody repair stored data** (bars, corporate actions, stock lists) because of an error of ours? Then write the reason, the rows and the date into the entry, "Repairs and breaks", before the reading. After 2027-12-31 no such repair is made for the reading: the error is named beside the result instead.
 - **If `model_sleeve` is stopped or changed,** its bars must be fetched another way: see the entry, "What must be kept until the look".
+- **Going back to an older version:** every image from before the shadows were stopped starts them again, and its first evening job on a counted day ends the reading for good. If you must go back, build that version with `paper.model_shadows: []`. An older retrainer stops when `retrain.configs` is empty, so leave that list filled there.
 
 ## Deploy the added corporate actions (once)
 
