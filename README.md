@@ -386,6 +386,11 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | Quality and low volatility | No: no large fund of this kind is clearly ahead of SPY |
 | Sector rotation | No, by reading; monthly rotation was never tested here, only holds of up to five days |
 
+- **Gains for a small account, held 3 days to 3 months** (searched 2026-12-25 by reading and counting, not backtested): eight mechanisms, **none worth a test** ([figures and reasons](docs/ideas_backlog.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25)).
+  - *Closed-end funds with a wide discount, held for months:* the part of the gain we could count on is too small, we found no asset values that we may use, and even a success would trail SPY.
+  - *Too little gain for their cost:* good results in the smallest companies.
+  - *Too few cases or no measured gain:* companies that liquidate, offers for a company's own shares, second share sales of banks, ended US share programmes, rights offerings.
+  - *Buying loses:* companies that announce a "strategic review".
 - **More ideas,** open, tested and dropped, are in the [backlog](docs/ideas_backlog.md).
 
 ### Where to look for more

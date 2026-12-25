@@ -567,6 +567,38 @@ Four desk studies: reading and arithmetic, no return computed from our data, no 
 
 *For the options:* 26 option rules tested so far, none passed (count by the report). Nothing found fits a $1,000 account. *Paid data, prices of 2026-12-24, nothing bought:* [ThetaData](https://thetadata.net/pricing) $80 a month, quotes since 2016; [ORATS](https://orats.com/near-eod-data) $599 once (an extract showed $399; check), one quote a day since 2007.
 
+## A small account, holds of 3 days to 3 months (2026-12-25)
+Desk study: reading, counting documents and one measurement of noise on our own prices, never of a gain; no backtest, nothing registered. **No idea is worth a pre-registered test.** Eight mechanisms were looked at closely. *Needed* = 2.83 errors plus one round trip, for the funds with 10% added to the error. Needs, costs, swings and numbers of cases are estimates unless marked.
+
+- **Closed-end funds with a wide discount, held for months** (buy the 20 cheapest against what they own; the weekly version is under "Calendar, flows and funds"). *For it:* little trading, about 0.4% of cost a year (a published turnover of 2.1 times a year at the 17.7 bps we measured near the close on 115 other days). *Needed:* 2.6% a year more than the average fund; the noise behind it is measured, about 2.2% a year over 9.9 years. If cheap funds move together, 3.8 to 5.3%.
+
+  | Gain beyond the average fund, before costs, % a year | Published | Halved |
+  |---|---|---|
+  | US, 1998 to 2011, without the first month (beyond market factors) | 3.0 to 3.4 | **1.5 to 1.7, too little** |
+  | US, 1998 to 2011, first month counted | about 7.5 | 3.7 |
+  | UK, January 2016 to May 2026, first month counted | 8.4 to 9.6 | 4.2 to 4.8 |
+
+  - *Why the first month doesn't count (our judgement):* a price that is low by chance on the signal day looks like a wide discount and "recovers" at once, but we could hardly buy at that price. How much of the first month is such an illusion we don't know. If all of it were real, the halved gains would reach the 2.6%, though not all of the range up to 5.3%.
+  - *Also against it, whatever the first month is worth:* we found no source for the funds' daily asset values whose terms allow our use, so the test can't be run. And a success would still trail SPY: a fund of closed-end funds earned 7.3% a year in the ten years to April 2026, the S&P 500 15.3% (extract). With the whole halved US gain after costs that is about $1,060 a year on $10,000 against $1,530. A crash could still cost 40% or more (estimate).
+  - *Sources:* US: Patro, Piccotti and Wu, version of 2014, tables read; 377 funds, about 25 in the cheapest fifth; the yearly figures are our conversion. We found nothing for the US after 2011. UK: a public project of one author, not peer-reviewed, read in part; prices **without dividends**; the leads are our arithmetic from its monthly returns.
+  - *Left out:* the project's table that skips the first month. It runs to July 2026, past our research cutoff, and can't be cut. The verdict doesn't need it, but without it nothing we have shows the slow part of the gain after 2011.
+  - *To reopen, all three:* (1) asset values from a source that allows our use; (2) a US result from after 2015 that skips the first days, of at least 4% a year; (3) a reason to want it beside SPY, as it can't replace it.
+- **Seven other mechanisms,** cases for 2016 to June 2026:
+
+  | Idea | Who must trade | Cases | Needed a case | Published, buying only | Why not |
+  |---|---|---|---|---|---|
+  | Good results in the smallest companies, 60 days | Slow private holders; too small for funds | about 900 | 4.1% | 1.35% (our conversion; 2016 to 2019; Martineau, tables read), halved 0.7% | Less than the cost of about 1.5%. The paper sees drift since 2011 only on days 2 to 5 |
+  | Company decides to liquidate, held to the payout | Funds that can't hold a company winding up | perhaps 80 | 5.5% | Only the days around the news (extract) | No figure for the time after it |
+  | Company bids for its own shares, bought after the offer ends | Traders who came only for the offer | perhaps 90 | 5.8% | Nothing found after 2003 (extracts) | Too few cases, no recent figure |
+  | Second share sale of a half-converted bank, bought after day one | Depositors who sell at once | perhaps 45 | 5.2% | Old samples only, negative later (extract) | Too few cases |
+  | Foreign company ends its US share programme | US holders who can't hold the home share | perhaps 60 | 5.2% | No study found | No figure, too few cases |
+  | Rights offering of an ordinary company, bought after it ends | Holders who sold to avoid paying | about 60 | 8.8% | No rebound measured | No figure, too few cases |
+  | Company announces a "strategic review", held six months | Hopeful buyers, who overpay | about 400 | 7.6% | -9.7% against the market in the six months after the first three days (extract) | **Buying loses** |
+
+  The numbers of cases are guesses from counted SEC documents. *To reopen one:* a published gain from after 2015, buying only and with dates that were public then, that reaches the need when halved.
+- *Already on our lists, nothing better found:* fund tenders, liquidations and rights offerings, listed notes around calls, odd lots, cash mergers near their end. Spin-offs sold by index funds fall further at first, and the gain comes only over a year (extract). For shares after a bankruptcy the reason has changed ([own ideas](own_ideas.md#holding-for-three-weeks-to-twelve-months)).
+- *Learned:* being small gets us into places that funds avoid, but they are rare, dear to trade, or pay in a way we can't tell from a chance low price.
+
 ## Looked at and dropped without a test (2026-12-22)
 These are single ideas, not categories: don't scout the same one again without a new reason. Where no reason is given, none was written down.
 - ~~Opening-range breakouts in stocks in play (Zarattini, Barbon, Aziz 2024)~~: closed 2026-12-23 without a run (journal 2026-12-23-stocks-in-play): published edge 7.9 bps a trade (derived), quoted round trip 11.3 to 15.7 bps.
