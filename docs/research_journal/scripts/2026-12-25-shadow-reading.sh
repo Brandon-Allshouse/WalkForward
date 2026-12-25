@@ -30,7 +30,11 @@ checksum() { tr -d '\r' <"$1" | sha256sum | cut -d ' ' -f 1; }
 [ $# -eq 2 ] || { sed -n '2,18p' "${BASH_SOURCE[0]}"; exit 2; }
 what=$1 folder=$2
 case "$what" in test | read) ;; *) stop "'$what' is neither test nor read" ;; esac
-if [ "$what" = read ] && [[ $(TZ=America/New_York date +%F) < $look ]]; then stop "the reading is on $look, not before"; fi
+# New York's rule written out: Git Bash has no time zone data and would silently take "America/New_York" for GMT.
+# The Python part checks the date again.
+if [ "$what" = read ] && [[ $(TZ=EST5EDT,M3.2.0,M11.1.0 date +%F) < $look ]]; then
+  stop "the reading is on $look, not before"
+fi
 for file in "${BASH_SOURCE[0]}" "$script"; do
   sum=$(checksum "$file")
   echo "$(basename "$file"): $sum"
@@ -40,6 +44,13 @@ repo=$(dirname "$(git -C "$here" rev-parse --path-format=absolute --git-common-d
 [ -f "$repo/data/manifest.sqlite" ] || stop "no data folder in $repo"
 git -C "$repo" rev-parse --quiet --verify "$commit^{commit}" >/dev/null || stop "no commit $commit"
 docker image inspect "$image" >/dev/null 2>&1 || stop "no image $image (docker load it from its copy), or no Docker"
+
+if [ "$what" = read ]; then
+  lower() { native "$(realpath -m "$1")" | tr '[:upper:]' '[:lower:]'; }
+  for project in "$repo" "$(git -C "$here" rev-parse --show-toplevel)"; do
+    [[ "$(lower "$folder")/" != "$(lower "$project")/"* ]] || stop "OUT must lie outside the project"
+  done
+fi
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/shadow-reading.XXXXXX")
 trap 'case "$work" in */shadow-reading.??????) rm -rf -- "$work" ;; esac' EXIT
@@ -61,7 +72,10 @@ else
   out=$folder
   actions="$repo/data/actions/actions.parquet"
 fi
-mkdir -p "$out/inputs" "$work/code/data" "$work/code/experiments/models"
+mkdir -p "$out/inputs"
+free=$(df -Pk "$out" | awk 'NR == 2 { print int($4 / 1024 / 1024) }')
+[ "$free" -ge 5 ] || stop "only $free GB free for the output, 5 are needed"
+mkdir -p "$work/code/data" "$work/code/experiments/models"
 out=$(cd "$out" && pwd)
 git -C "$repo" archive "$commit" walkforward configs | tar -x -C "$work/code"
 w=$(native "$work") r=$(native "$repo")

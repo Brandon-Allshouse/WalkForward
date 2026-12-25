@@ -95,7 +95,7 @@ Take your time, and don't start the services early. The order matters: an old or
 
 ## The model reading in January 2028: what to keep
 
-On 2028-01-10 two frozen models are run once ([entry](research_journal/2026-12-25-model-shadows-second-reading.md)). Claude does it, by the entry's section "On the day". It takes about 5 hours, and no evening job may run meanwhile. The comparison before every deployment is **no longer needed**, because no nightly job depends on the running version. Until then:
+On 2028-01-10 two frozen models are run once ([entry](research_journal/2026-12-25-model-shadows-second-reading.md)). Claude does it, by the entry's section "On the day". It takes about 5 hours, on a trading day from 10:00 to about 15:30, between the morning and the evening jobs. The comparison before every deployment is **no longer needed**, because no nightly job depends on the running version. Until then:
 
 - **Don't put the two versions back into `paper.model_shadows`,** and don't calculate their ranking on days from 2026-12-29 on: a figure seen early ends the reading.
 - **Don't delete these** (`<you>` is your Windows user name):

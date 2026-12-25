@@ -241,6 +241,8 @@ def test_models(wf_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert shadows["shadow"].tolist() == ["ridge_15m_lean_shadow", "ridge_30m_lean_shadow"]
     setup = "dashboard.system = lambda: __import__('tests.monitoring.test_dashboard', fromlist=['x']).no_challengers()"
     alone = page("models", wf_root, monkeypatch, setup=setup)
+    assert not alone.exception
+    assert len(alone.dataframe) == 1  # the saved models, no table of shadows
     assert [i.value for i in alone.info] == ["No model shadows configured (paper.model_shadows)."]
     import shutil
 

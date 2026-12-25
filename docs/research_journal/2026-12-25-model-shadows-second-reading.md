@@ -82,10 +82,12 @@ If one model has fewer than 240 valid sessions, the script prints no figure for 
 - **Script:** [2026-12-25-shadow-reading.sh](scripts/2026-12-25-shadow-reading.sh) and its Python part. It runs only if these checksums stand here:
 
   ```
-  407da4b2a67425775676d6fbcc154db1094def07de397436c6dab58e34619022  2026-12-25-shadow-reading.sh
-  ae34c1cfe960a16bd1f7751e0f20fcda3e8bcee3a40a7711922bbb8980266b8c  2026-12-25-shadow-reading.py
+  e3d8a6a0cb3bc952907bb5b73f3446fcac12e9182740cec9785b858a5bfa9e00  2026-12-25-shadow-reading.sh
+  08a5e7f1b5131d205bad57044e62412493782a8265927b96a505f147b91542ff  2026-12-25-shadow-reading.py
   ```
 
+- **Only repairs in `data/` reach the reading.** Rows added later to `configs/added_actions.yaml` or `configs/daily_close_fixes.csv` don't, because the script takes `configs/` from the frozen commit, and neither do corrections that newer code makes while reading, such as the planned one of dividends that are stored twice (2026-12-25): a known and deliberate difference from later versions.
+- **Unreadable added actions stop the script.** The services would go on without them.
 - **No figure before the look.** Before 2028-01-10 the script calculates no counted session and no ranking figure, and its calculation refuses any row since 2026-12-17. That guards against accidents, not against somebody who changes the clock or the code.
 
 ## Tested on 2026-12-25
@@ -109,21 +111,36 @@ If one model has fewer than 240 valid sessions, the script prints no figure for 
 
 ## On the day
 
-1. After the last evening job, ask the vendor for whatever is missing:
+New York time. 2028-01-10 is a trading day, so between the morning jobs (last one 09:45) and the evening jobs (from 16:20) there is room for the reading. No bars are written then for the days it uses.
+
+1. **From 07:00, done before 09:00: ask the vendor for whatever is missing.** First with the version running then, which also completes the corporate actions:
 
    ```
    docker compose run --rm cli fetch --universe universe+core --timeframe 1Min --feed iex --start 2026-11-20 --end 2027-12-29
    docker compose run --rm cli fetch --universe universe+core --timeframe 1Day --feed iex --start 2026-11-20 --end 2027-12-29
    ```
 
-2. Repeat the test. Only if it passes as the rules above ask, run the reading. Both run in Git Bash while no evening job runs:
+   Then the same with the frozen image, in PowerShell. Its calendar still expects a day on which the exchange closed unplanned, and the reading would stop because nobody ever asked for that day. In this order, because the frozen version still loses dividends that are paid later; after the first two lines it has none left to ask for. It writes to `data/`: if the storage format has changed by then, try it on a copy first.
+
+   ```
+   docker run --rm --env-file .env -v "${PWD}/data:/app/data" --entrypoint wf walkforward:new-c2de7bd fetch --universe universe+core --timeframe 1Min --feed iex --start 2026-11-20 --end 2027-12-29
+   docker run --rm --env-file .env -v "${PWD}/data:/app/data" --entrypoint wf walkforward:new-c2de7bd fetch --universe universe+core --timeframe 1Day --feed iex --start 2026-11-20 --end 2027-12-29
+   ```
+
+2. **At 09:50: repeat the test** (about 8 minutes), in Git Bash:
 
    ```
    bash docs/research_journal/scripts/2026-12-25-shadow-reading.sh test KEPT
+   ```
+
+3. **At 10:00, only if the test passes as the rules above ask: the reading,** done by about 15:30. `OUT` is a new folder outside the project with at least 5 GB free (the script checks both):
+
+   ```
    bash docs/research_journal/scripts/2026-12-25-shadow-reading.sh read OUT
    ```
 
-3. Write counts, figures and outcome here, whatever they are, and log the two trials.
+   If it isn't done by 16:15, stop it and go on the next trading day at 10:00 with the same `OUT`: finished sessions and the copied inputs stay.
+4. Write counts, figures and outcome here, whatever they are, and log the two trials.
 
 ## Repairs and breaks
 

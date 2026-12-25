@@ -73,6 +73,33 @@ def test_nothing_runs_before_the_look(
             script.main(call)
 
 
+@pytest.mark.parametrize("problem", [None, "added_actions.yaml: row 3: unknown field"])
+def test_unreadable_added_actions_stop_it(
+    script: ModuleType, monkeypatch: pytest.MonkeyPatch, problem: str | None
+) -> None:
+    """The services go on with fewer added actions; the reading would silently calculate something else."""
+    shadows = [SimpleNamespace(name=s.name, model_version=s.version) for s in script.SHADOWS]
+    system = SimpleNamespace(paper=SimpleNamespace(model_shadows=shadows))
+    closed: list[bool] = []
+    ctx = SimpleNamespace(added_problem=problem, close=lambda: closed.append(True))
+    monkeypatch.chdir(REPO)
+    monkeypatch.setattr(script, "PACKAGE", Path.cwd() / "walkforward")
+    monkeypatch.setattr(script, "code_hash", lambda: script.CODE + "0" * 48)
+    monkeypatch.setattr(script, "version", script.LIBRARIES.get)
+    monkeypatch.setattr(script, "load_system_config", lambda: system)
+    monkeypatch.setattr(script.service, "open_data", lambda *_, **__: ctx)
+    if problem is None:
+        assert script.open_all() == (system, ctx)
+        assert closed == []
+        monkeypatch.setattr(script, "code_hash", lambda: "0" * 64)
+        with pytest.raises(SystemExit, match="wrong code"):
+            script.open_all()
+        return
+    with pytest.raises(SystemExit, match="can't all be read: added_actions"):
+        script.open_all()
+    assert closed == [True]
+
+
 def test_the_sessions_and_their_bars(script: ModuleType) -> None:
     days = script.counted_sessions(CAL)
     assert (len(days), days[0], days[-1]) == (252, date(2026, 12, 29), date(2027, 12, 29))

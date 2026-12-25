@@ -119,7 +119,11 @@ def open_all() -> tuple[Any, Any]:
     named = {(c.name, c.model_version) for c in system.paper.model_shadows}
     if named != {(s.name, s.version) for s in SHADOWS}:
         raise SystemExit("the frozen configuration names other models")
-    return system, service.open_data(system, None, offline=True, whatever_added=True)
+    ctx = service.open_data(system, None, offline=True, whatever_added=True)
+    if ctx.added_problem:  # the services go on without the unreadable table, a reading must not
+        ctx.close()
+        raise SystemExit(f"the added corporate actions can't all be read: {ctx.added_problem}")
+    return system, ctx
 
 
 def evening(system: Any, ctx: Any, out: Path, last: date, counted: bool) -> None:
