@@ -191,7 +191,7 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    mkdir ~/.walkforward-backups/late-actions && cp data/actions/actions.parquet ~/.walkforward-backups/late-actions/
    ```
 
-2. **Deploy the new version** to all services: first `git pull` in the project folder, then in the order retrainer, runner, collector and dashboard, agent (commands: steps 3 and 6 of the section above, not its steps 4 and 5). Afterwards `docker compose --profile services ps` must show them running, and `docker compose run --rm cli paper status` all four sleeves ready. An older one would go on losing dividends.
+2. **Deploy the new version** to all services: first `git pull` in the project folder, then in the order retrainer, runner, collector and dashboard, agent (commands: steps 3 and 6 of the section above, not its steps 4 and 5). Afterwards `docker compose --profile services ps` must show them running, and the newest alert `paper runner started` in `logs/alerts.log` must say `ready` for all four sleeves (`paper status` doesn't show that). An older one would go on losing dividends.
 3. **The services can stay on:** in the closed market they normally ask for no actions, no row can be stored twice under the same id, and step 5 shows a lost one. **Count first; this writes nothing** (about 110 requests, under a minute): `docker compose run --rm cli data recheck-actions --start 2026-07-01`. On 2026-12-25 it was: `missing: 609` (595 dividends, 12 other, 1 split, 1 spin-off), `changed: 242` (241 of them name changes that were stored in a shorter form), `gone: 1`. It ends with `nothing written (--write adds the missing rows)`. More missing rows are normal for each further day. If a job of the new version ran before this, fewer rows are missing. Many more changed or gone ones aren't normal: stop and ask Claude. `--write` doesn't recognise an entry that Alpaca listed again under a new id; on 2026-12-25 none of the missing rows was one (checked on a copy: no split of the same stock within 60 days, no dividend of the same day and amount).
 4. **Add the missing rows:** the same command with `--write`. It prints the counts once more, still with `missing: 609` (what it found), and ends with `missing rows added`. It only adds rows; what is changed or gone is counted, not touched. It can be repeated: a second run says `missing: 0`. The start in July is after the research cutoff, so no backtest changes; `--write` refuses an earlier one.
 5. **Check:** the count of step 3 once more. It must say `missing: 0`; if not, repeat step 4. `changed` and `gone` stay as in step 3; they are not touched.
@@ -207,9 +207,9 @@ Keep this order: an older retrainer copies the actions that a new run used into 
 
 ## Deploy the corrected dividends and the check for lost prices (once)
 
-**Merged, not deployed** (PRs #98 and #96; [progress](progress.md), "Dividends that Alpaca lists wrongly" and "Prices after a restore"). Both are in the same version, so this is one deployment. Claude does it while the market is closed: not between 16:15 and 21:45 on a trading day, nor while a job runs. No order is sent and no position changes.
+**Merged, not deployed** (PRs #98 and #96; [progress](progress.md), "Dividends that Alpaca lists wrongly" and "Prices after a restore"). Both are in the same version, so this is one deployment. Claude does it on a weekend, or Monday to Friday **finished before 08:30** or begun after 21:50. On a weekday without trading, 08:30 to 18:00 is fine too. Never at these times, because a job runs: 01:55 to 02:20 every night (the research agent's copy), Saturday 05:55 to 06:10 (weekly digest), minutes 48 to 53 of any hour, and Sunday from 18:10 until the backup is done, if backups are on. The same times hold for going back. No order is sent and no position changes.
 
-**Until then, no `up --build` and no `make runner-up`, `collect-up`, `retrain-up`, `dashboard` or `agent-up`:** the project folder already stands on the new `main`, so each of them would deploy it, without the checks below. To stop and start the services, use `docker compose --profile services --profile agent stop`, `start` or `restart`; they keep the running version.
+**Until then, build nothing:** no `--build`, no `docker compose build`, no `make build`, `runner-up`, `collect-up`, `retrain-up`, `dashboard` or `agent-up`. The project folder already stands on the new `main`, so a build replaces the image `prod`, and the next `up` would start it without the checks below. `docker compose --profile services --profile agent stop`, `start` and `restart` keep the running version. So does the `up` in "Set up the backup", as long as nothing was built.
 
 1. **Put the private file in place before the pull. Done on this computer** on 2026-12-25, 14:18 ET. Without it the new version stops research and training, and the services use only the public rows and warn. The older version doesn't read it. On another computer it comes back with `data/reserve`, if the daily backup is on; it is off until the owner sets it up, and until then the only copies are on this computer. If it is missing here, in Git Bash, in the project folder:
 
@@ -218,17 +218,23 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    ```
 
 2. **Pull** (`git pull` in the project folder) and check: `uv run python -m walkforward.data.reserve check`. It must end without `error`. The older version doesn't look for this file and would pass without it.
-3. **Keep the running images and the state,** in Git Bash. In the list of the first command `prod` must have the same ID as `new-d64d2cb`. If a tag `rollback-d64d2cb` or `agent-rollback-d64d2cb` exists already, stop and look.
+3. **Keep the running images and the state,** in Git Bash, before step 4. First only look:
 
    ```
    docker images walkforward
-   docker tag walkforward:prod walkforward:rollback-d64d2cb
-   docker tag walkforward:agent walkforward:agent-rollback-d64d2cb
-   docker compose run --rm cli paper status > ~/.walkforward-backups/status-before.txt
+   docker inspect -f '{{.Name}} {{.Image}}' $(docker compose --profile services --profile agent ps -q)
    ```
 
-4. **Build, but start nothing yet:** `docker compose --profile services build retrainer`. The services go on with the old version. On this computer the tested image is ready: `docker tag walkforward:new-6b4fd98 walkforward:prod` can replace the build, if `git diff --stat 6b4fd98 HEAD -- walkforward configs Dockerfile pyproject.toml uv.lock` prints nothing.
-5. **Check for lost prices with the new version:** `docker compose run --rm cli data forget-lost`, without `--write`. It must say `nothing to forget` (so it did in a trial on 2026-12-25). If it names something: start nothing, go back with `docker tag walkforward:rollback-d64d2cb walkforward:prod`, and ask Claude. Was a folder only moved? See [Stored prices are missing](#stored-prices-are-missing).
+   Runner, collector, retrainer and dashboard must have the ID of `prod` and `new-d64d2cb` (`fba7b7cb7068…`), the agent that of `agent` (`3a705c88cead…`). The agent-proxy has an image of its own, which doesn't change. If another ID is wrong, or if a tag `rollback-d64d2cb` or `agent-rollback-d64d2cb` exists already: stop, don't run the next block.
+
+   ```
+   docker tag walkforward:prod walkforward:rollback-d64d2cb
+   docker tag walkforward:agent walkforward:agent-rollback-d64d2cb
+   docker compose run --rm -T cli paper status > ~/.walkforward-backups/status-before.txt
+   ```
+
+4. **Build, but start nothing yet:** `docker compose --profile services build retrainer`. The services go on with the old version. On this computer the tested image is ready. If `git diff --stat 6b4fd98 HEAD -- walkforward configs Dockerfile pyproject.toml uv.lock` prints nothing, `docker tag walkforward:new-6b4fd98 walkforward:prod` replaces the build. If it prints something, the trial of 2026-12-25 doesn't cover this version: repeat it first. This is only the services' image; the agent's is built in step 6.
+5. **Check for lost prices with the new version:** `docker compose run --rm cli data forget-lost`, without `--write`. It must say `nothing to forget` (so it did in a trial on 2026-12-25). If it says anything else, or ends with an error: start nothing, go back with `docker tag walkforward:rollback-d64d2cb walkforward:prod`, and ask Claude. Was a folder only moved? See [Stored prices are missing](#stored-prices-are-missing).
 6. **Start the new version:**
 
    ```
@@ -244,10 +250,25 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    docker compose --profile agent up -d --no-build agent
    ```
 
-7. **Compare before and after:** `docker compose --profile services ps` shows runner, collector and retrainer healthy. `docker compose run --rm cli paper status` shows four sleeves ready, with the same orders and positions as in `status-before.txt` (step 3). The only new alert is `paper runner started`. If `stored prices are missing` or `added corporate actions incomplete` comes: ask Claude.
+   The last line only before 19:58 on an evening on which the agent runs, or after its run has ended.
+
+7. **Compare before and after,** two minutes after the start, in Git Bash:
+
+   ```
+   docker images --no-trunc walkforward
+   docker inspect -f '{{.Name}} {{.Image}} {{.State.Status}}' $(docker compose --profile services --profile agent ps -aq)
+   docker compose --profile services ps
+   docker compose run --rm -T cli paper status | diff ~/.walkforward-backups/status-before.txt -
+   tail -n 5 logs/alerts.log
+   ```
+
+   - Runner, collector, retrainer and dashboard must have the ID of `walkforward:prod`, the agent that of `walkforward:agent`, and all must be `running`. The agent-proxy has an image of its own, which doesn't change. Another ID for one of the others: that service still has the old version; repeat its line of step 6.
+   - Runner, collector and retrainer must be `healthy`.
+   - `diff` may show only the line `heartbeat`. (`paper status` reads stored files and counts the open orders. It doesn't show whether the runner works.)
+   - The newest alert is `paper runner started`, with `ready` for all four sleeves. No other new alert is expected. If `stored prices are missing` or `added corporate actions incomplete` comes: ask Claude.
 
    Nothing else is rebuilt: not the table of tickers that stopped trading, not the agent's copy, and `recheck-actions` isn't needed.
-8. **Going back,** only to d64d2cb. Anything older starts the model shadows again.
+8. **Going back,** only to d64d2cb. Anything older starts the model shadows again. After step 4 or 5 only the first line is needed: no service has the new version yet. During or after step 6 run all four. They are safe if only some services were changed.
 
    ```
    docker tag walkforward:rollback-d64d2cb walkforward:prod
@@ -257,6 +278,7 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    ```
 
    - The project folder still stands on the newer version, so again no `up --build` afterwards.
+   - `agent/settings.json` can stay: it only forbids the agent more files.
    - The private file can stay; d64d2cb doesn't read it. It counts the wrong dividends again as Alpaca lists them.
    - Prices and corporate actions that the new version fetched can stay: in the trial d64d2cb opened a copy that the new version had used.
    - After `forget-lost --write` (not part of this deployment) nothing needs to be undone: the list then no longer names what is gone, so the older version should fetch it again too. Not tried.
