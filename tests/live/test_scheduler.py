@@ -657,6 +657,8 @@ def test_a_demotion_missing_in_the_registry_is_reported(svc, monkeypatch, tmp_pa
     assert state.name == "cash"
     assert "demoted, but not in the registry: bh -> cash" in alerts(service)
     assert "database is locked" in alerts(service)
+    assert "The demotion holds: the sleeve trades cash from its next decision" in alerts(service)
+    assert "Ask Claude to add the entry" in alerts(service)
     assert "[critical]" in alerts(service).lower() or '"critical"' in alerts(service)
 
 
@@ -2313,3 +2315,57 @@ def test_the_clock_is_checked_every_morning_and_evening(svc) -> None:  # type: i
         utc(date(2016, 7, 2), 19, 0),
     ]
     assert not service.missed_matters("clock_check", clock.now)  # a computer that sleeps at 07:30
+
+
+@pytest.mark.parametrize("change", ["promotion", "demotion", "demotion not recorded"])
+def test_a_new_champions_clock_warning_comes_after_the_record(  # type: ignore[no-untyped-def]
+    svc, monkeypatch, tmp_path: Path, change: str
+) -> None:
+    """An alert can take half a minute: a crash in it must not cost the registry's entry."""
+    service, clock, broker = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg = service.paper.promotion
+    service.startup()
+    clock.now = utc(date(2016, 6, 29), 16, 30)
+    broker.now = clock.now - timedelta(seconds=4)
+    review = DEMOTED
+    if change == "promotion":
+        empty = pd.Series(dtype=float)
+        forward = pd.Series({"2016-06-28": 0.01})
+        won = Track("bh2_shadow", SWING, forward, 0, empty, write_config(tmp_path, "bh2"), None, "r-2")
+        won = replace(won, clock_key="key won")
+        passed = Verdict(won.name, True, [], {"p_pnl": 0.95, "p_sharpe": 0.93, "sessions": 45.0})
+        review = Review(Verdict("bh", True, [], {}, champion=True), [passed], [(won, passed)], won)
+        service.desk.registry.start_clock(won.name, won.clock_key, "r", date(2016, 6, 1))
+    monkeypatch.setattr(service.desk, "review", lambda champion, judge: review)
+    monkeypatch.setattr(service.desk, "start_clocks", lambda on: None)
+    order: list[str] = []
+    record, look, warn = (
+        service.desk.registry.record_promotion, service.desk.registry.record_look, service.alerter.warn
+    )  # fmt: skip
+
+    def noted_record(*args: str) -> None:
+        order.append("record")
+        if change == "demotion not recorded":
+            raise sqlite3.OperationalError("database is locked")
+        record(*args)
+
+    def noted_look(*args: object) -> None:
+        order.append("look")
+        look(*args)
+
+    def noted_warn(title: str, body: str = "") -> bool:
+        if title == CLOCK_TITLE:
+            order.append("clock")
+        return bool(warn(title, body))
+
+    monkeypatch.setattr(service.desk.registry, "record_promotion", noted_record)
+    monkeypatch.setattr(service.desk.registry, "record_look", noted_look)
+    monkeypatch.setattr(service.alerter, "warn", noted_warn)
+    out = service._promotion(date(2016, 6, 29))
+    assert ("PROMOTED bh2_shadow" if change == "promotion" else "DEMOTED bh -> cash") in out
+    assert order == (["record", "look", "clock"] if change == "promotion" else ["record", "clock"])
+    assert "4.0 s ahead of" in clock_warnings(service)[0]["body"]
+    [sleeve] = service.sleeves
+    assert sleeve.ready
+    assert sleeve.halted() is None

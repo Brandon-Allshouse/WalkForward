@@ -25,7 +25,7 @@ from walkforward.data.sources.base import empty_actions
 from walkforward.research import cli
 from walkforward.research.evaluator import HoldoutResult
 from walkforward.research.registry import Registry
-from walkforward.research.runner import Experiment, resolve
+from walkforward.research.runner import Experiment, Reproduction, resolve
 
 runner = CliRunner()
 
@@ -266,6 +266,22 @@ def test_reproduce_detects_a_different_result(env: SystemConfig, tmp_path: Path)
     assert "DIFFERENT" in out.output
     assert "CHANGED" in out.output
     assert "z ->" in out.output
+    assert "(recorded with commit z, repeated with " in out.output
+    assert "cash_in_lieu" not in out.output  # no split here
+
+
+def test_reproduce_names_cash_in_lieu(
+    env: SystemConfig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    runner.invoke(app, ["backtest", "-c", str(write_config(tmp_path)), "--fast", "--no-report"])
+    run = Registry(env.research.registry).runs()["run_id"].iloc[0]
+    monkeypatch.setattr(
+        cli, "reproduce", lambda original, ctx: Reproduction(original, "x", "y", "new", cash_in_lieu=True)
+    )
+    out = runner.invoke(app, ["reproduce", run])
+    assert out.exit_code == 1
+    assert "repeated with new)" in out.output
+    assert "first difference: `cash_in_lieu`" in out.output
 
 
 def test_user_errors(env: SystemConfig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

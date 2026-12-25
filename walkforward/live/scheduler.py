@@ -812,6 +812,7 @@ class PaperService:
             registry.record_promotion("promote", w.run_id, champion.run_id, reason)
             registry.record_look(w.name, w.clock_key, str(w.forward.index[-1]), True, reason)
             changed = self._change_champion(runner, new, f"promoted {w.name} over {state.name}: {reason}")
+            self._look_at_start_checks()  # now: by the next job the clock may have been corrected
             lines.append(f"{'PROMOTED' if changed else 'NOT promoted (see the alert):'} {w.name}")
         return "\n".join(lines)
 
@@ -837,7 +838,13 @@ class PaperService:
         except Exception as exc:  # the demotion holds; the registry lacks its entry
             log.exception("demotion of %s", state.name)
             missing = f"demoted, but not in the registry: {state.name} -> {new.name}"
-            self.alerter.critical(missing, f"{type(exc).__name__}: {exc}")
+            self.alerter.critical(
+                missing,
+                f"The demotion holds: the sleeve trades {new.name} from its next decision. Only the "
+                "entry in the research registry is missing, so it still names the old champion. Nothing to "
+                f"do on Alpaca. Ask Claude to add the entry (docs/runbook.md).\n{type(exc).__name__}: {exc}",
+            )
+        self._look_at_start_checks()  # after the record, as an alert can take half a minute
         return [*lines, f"DEMOTED {state.name} -> {new.name}"]
 
     def _start_clocks(self, session: date) -> str:
@@ -865,7 +872,6 @@ class PaperService:
         new.risk.no_entries = runner.risk.no_entries
         new.startup()
         self.sleeves[self.sleeves.index(runner)] = new
-        self._look_at_start_checks()  # now: by the next job the clock may have been corrected
         return True
 
     def _ex_dates(self, s: SleeveRunner, session: date) -> str:
