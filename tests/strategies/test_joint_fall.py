@@ -86,6 +86,15 @@ def test_signal_is_causal() -> None:
     assert_causal(make, frame(**FELL), [0, 26, 51, 100, 130, 131, 155, 156, -1])
 
 
+def test_signal_is_causal_within_the_day() -> None:
+    """With one price a session, "now" and "today's last close" are the same; here every bar has its own."""
+    bars = frame(**FELL)
+    prices = ["open", "high", "low", "close"]
+    step = 1 + 0.001 * np.sin(np.arange(len(bars)))
+    bars[prices] = bars[prices].mul(step, axis=0)
+    assert_causal(make, bars, [0, 26, 51, 100, 130, 137, 154, 155, 156, 170, -1])
+
+
 def test_buys_all_near_the_close_and_sells_near_the_next() -> None:
     result = run(frame(**FELL))
     assert ordered(result) == trades("01-09 15:45", "01-10 15:45")

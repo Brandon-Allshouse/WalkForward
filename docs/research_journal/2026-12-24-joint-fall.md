@@ -50,7 +50,7 @@ SPY's Sharpe on the same 2,548 sessions is 0.89. A trade is the whole basket, bo
 | The same, 2x | 67 | -0.60 | -9.3% | -13.8% | +1.2 bps | about -15 bps | 20261225-010535-2d9927f1 |
 | SPY fell, but not all three, 1x | 385 | -0.12 | -7.0% | -20.7% | +6.1 bps | -2.0 bps | 20261225-010642-4b5584d5 |
 
-*How the figures a trade were worked out* (by hand, from each run's `summary.json`): profit plus costs, divided by the money bought. The money comes from the costs, at 4 bps a side. The error is the account's daily swing over all sessions, divided by the number of trades. That treats days as independent.
+*How the figures a trade were worked out* (by hand, from each run's `summary.json`): profit plus costs, divided by the money bought. The money comes from the costs, at 4 bps a side. The real charge was about 4.1, because of the surcharge for volume; worked out from the fills the first and third rows are +1.4 / -6.8 and +6.3 / -2.0. The error is the account's daily swing over all sessions, divided by the number of trades. That treats days as independent.
 
 - **Gain +1.4 bps, error 7.6, t 0.18.** With this error 29.5 bps were needed (2.83 errors plus 8), or 23.5 at a real round trip of 2.
 - **Condition 1 fails:** half of the gain is 0.7 bps. The 95% range of the gain itself is about -14 to +16, so even its upper end is far below the need.
@@ -59,10 +59,10 @@ SPY's Sharpe on the same 2,548 sessions is 0.89. A trade is the whole basket, bo
 - **The planning figures held:** 70 signal days (80 to 100 guessed), an error of 7.6 bps (8 guessed). Only the count came in lower.
 - Both rules fail every check that could be judged at 1x, random entries included. Fills one bar later change nothing (-0.22 instead of -0.27).
 
-**What it means.** No sign that somebody pays for taking stocks, Treasuries and gold at once. Such days look like news about interest rates, not like forced sales; that is a reading, not a measurement.
+**What it means.** No sign that somebody pays for taking stocks, Treasuries and gold at once. A payment of up to about 16 bps can't be ruled out: 67 trades are too few for that. Such days look like news about interest rates, not like forced sales; that is a reading, not a measurement.
 
 **Decision.** Closed, no variants, no holdout candidate. Three trials (the session's copy of the registry counts 32,482).
 
-**For later ideas in core funds.** The entry check's table lists them with a round trip of 1.2 bps, but `wf` charges the default 8, and a run config may not charge less. So through `wf` a rule on these funds needs more than 8 bps a trade even without any noise, and at doubled costs 16 less the market's own rise. Whoever plans one should first ask the owner for a measured cost row for core funds (proposed in the backlog, "Cost map").
+**For later ideas in core funds.** The entry check's table lists them with a round trip of 1.2 bps, but `wf` charges the default 8, and a run config may not charge less unless a person approves exactly that config (SPEC §3.3). So through `wf` a rule on these funds needs more than 8 bps a trade even without any noise, and at doubled costs 16 less the market's own rise. Whoever plans one should first ask the owner for a measured cost row for core funds (proposed in the backlog, "Cost map").
 
 **Limits.** One feed, fills at the open of a minute bar. No search for published work. The count of cases came only with the first run.

@@ -144,6 +144,7 @@ One item a batch of studies, with the registry's trial count after it (a lower b
 - 2026-12-23, evening (research agent): the leaderboard's first place, the reversal bought at 09:45, measured again on the corrected list at measured costs: it doesn't stand. Sharpe 0.86 instead of 0.99 on its own years (SPY 1.14), 0.57 since July 2020 (SPY 1.01). Rules committed before the runs. Registry trial count 32,478.
 - 2026-12-23, evening (research agent): five ideas dropped after counting, not run, no trials (2026-12-23-dropped-ideas).
 - 2026-12-24, 18:26 ET: the champion's demotion reference with sales counted first, one run (`20261224-232633-8982885f`), valid. The floor is 2.6 to 4.9 points lower than with today's reference (after 63 sessions -21.2% instead of -17.6%), more than the 2 to 3 expected, so a demotion by it becomes less likely; the 15% limit stays. No pass and no lead: Sharpe 0.69 (SPY 0.89), 0.52 at 2x, no better than random entries. Nothing changes on paper until `buy_after_sells` is switched on (planned for 2027-01-02); the run's ID is entered in the same deployment. Rules committed before the run (bdf7dc0). Registry trial count 32,479.
+- 2026-12-24, 20:07 ET (research agent): stocks, Treasuries and gold bought together after a day on which all three fell, three runs: falsified. +1.4 bps a trade before 8 of costs (t 0.18, 67 trades), 29.5 needed; days on which only some of them fell with SPY were no worse. Rules committed before the runs (1005e14). Registry trial count 32,482.
 
 The sections below are the build log, oldest first.
 
