@@ -2296,7 +2296,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 
 ## Weak signals together, and what going back does to the config (2026-12-24, evening)
 
-- **Search:** can several of our weak rankings together pay for one trade? No idea came out of it; chance under 1%, a judgement ([own ideas](own_ideas.md#can-several-weak-signals-together-pay-for-one-trade)). Recorded figures and a simulation on made-up numbers only: no study, no trial. Not checked by the skeptic.
+- **Search:** can several of our weak rankings together pay for one trade? No idea came out of it; chance under 1%, a judgement ([own ideas](own_ideas.md#can-several-weak-signals-together-pay-for-one-trade)). Recorded figures and a simulation on made-up numbers only: no study, no trial. Reviewed by the skeptic: two texts corrected, conclusion holds.
 - **Corrected** in SPEC §8.3 and in "A fairer comparison for promotion and demotion": the config isn't rolled back separately. It is part of the image, so a switch that is on only in the newer image is off after going back.
 - **Nothing to deploy.**
 

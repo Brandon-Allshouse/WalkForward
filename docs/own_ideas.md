@@ -419,16 +419,16 @@ The question: in which kinds of short trades could a gain be shown at all, and i
 
 ### Can several weak signals together pay for one trade?
 
-The question: our rankings of stocks are real but too weak to pay for a trade alone. Could one book use several at once, for example the three-day reversal with strong nights, and the 15-minute model to choose the moment? **No. Chance under 1% (a judgement), no test.** Recorded figures and a simulation on made-up numbers only; no return computed, no trial. *Not checked by the skeptic.*
+The question: our rankings of stocks are real but too weak to pay for a trade alone. Could one book use several at once, for example the three-day reversal with strong nights, and the 15-minute model to choose the moment? **No. Chance under 1% (a judgement), no test.** Recorded figures and a simulation on made-up numbers only; no return computed, no trial. *Reviewed by the skeptic: the sums are right, the text on the ceiling was corrected, the point on opposed rankings was added; the conclusion holds.*
 
-- **Choosing names: the gains don't add up.** The ten best by a sum aren't the ten best of each ranking. Reversal 21 bps and strong nights 6 (three nights of 2.0) give about 21.8 together, not 27 (assumes unrelated rankings).
+- **Choosing names: the gains don't add up.** The ten best by a sum aren't the ten best of each ranking. Reversal 21 bps and strong nights 6 (three nights of 2.0, t 0.65) give about 21.8 together, not 27, if the two rankings are unrelated. *Open point:* opposed rankings (one high where the other is low) can give more. With these two gains the halved ceiling would reach the need only at a correlation of about -0.8 (-0.7 with the lower error). We haven't measured the correlation.
 - **Choosing the moment does add,** because the trade is made anyway. But a stock rarely has a strong 15-minute signal just then; we guess about 1 bp a trade.
-- **The ceiling can't be reached and is still too low.** With a top signal at both ends of every trade and the last half hour on top, the gain is 30.9 bps before costs. Half of it is 0.55 of what the [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) asks for (28 bps; 0.7 with the lower error). Nearly all of it is the old reversal, on days already used.
+- **The ceiling is out of reach, and halved it is too low.** With a 15-minute signal above the 2 bps bar at both ends of every trade (3.7 and 3.6) and the last half hour (1.8) on top, the gain is 30.9 bps before costs. That is just above what the [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) asks for: 28 bps, 2 more than in its table, because choosing the moment means trading away from the close (5.6 instead of 3.4 bps a round trip). But these are the best of many past results, so the check counts half: 0.55 of the need (0.7 with the lower error). About two thirds of it is the old reversal, on days already used.
 
 | Tried before | Result |
 |---|---|
 | Trade only if the 15-minute forecast is twice the cost ([entry](research_journal/2026-12-17-cost-edge.md)) | At a cost of 8 bps 20 trades in five years, Sharpe 0.10; at 6 bps the 142 trades lost 14.6 bps before costs |
-| The same model as a filter for opening breakouts (same entry) | The trades lost 5.5 to 7.2 bps each, whether the forecast was low, middle or high |
+| The same model as a filter for opening breakouts (same entry) | The trades lost 5.5 to 7.2 bps each after costs, whether the forecast was low, middle or high |
 | Reversal without the stocks the 15- or 30-minute model ranks lowest ([entry](research_journal/2026-12-19-delayed-reversal-entry.md)) | 3.2 and 2.6 bps a day worse than without the filter, not significant |
 | One model for 15 and 30 minutes ([entry](research_journal/2026-12-20-scaled-exit-label.md)) | Sharpe 0.08; 30 minutes alone 0.34 |
 | The 15-minute inputs, held to the close ([entry](research_journal/2026-12-20-close-horizon.md)) | The ranking is gone, -6.3 bps a trade after costs |
