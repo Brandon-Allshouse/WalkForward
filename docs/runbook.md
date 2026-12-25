@@ -8,6 +8,7 @@ Type the commands in **PowerShell**, in the project folder (`cd C:\Repos\WalkFor
 - [Restore after a lost disk](#restore-after-a-lost-disk)
 - [The model reading in January 2028: what to keep](#the-model-reading-in-january-2028-what-to-keep)
 - [Deploy the added corporate actions (once)](#deploy-the-added-corporate-actions-once)
+- [Deploy the late corporate actions (once)](#deploy-the-late-corporate-actions-once)
 - [What to do at a critical alert](#what-to-do-at-a-critical-alert)
 - [A run is refused: costs below the rules](#a-run-is-refused-costs-below-the-rules)
 
@@ -137,6 +138,32 @@ Keep this order: an older retrainer copies the actions that a new run used into 
 
 **A failed step 4 or 5 does not stop the agent.** The older copy still passes the agent's check, so the agent would work with the old table and book false losses. If either isn't finished ten minutes before its run, stop it yourself: `docker compose --profile agent stop agent`. After a good step 5: `docker compose --profile agent up -d --build agent`. If that is after 20:00, tonight's run is skipped, without an alert.
 
+## Deploy the late corporate actions (once)
+
+**Built on 2026-12-25, not deployed.** Until then, dividends that are paid after the day of the request are lost ([progress](progress.md), "Dividends that were never stored"). Claude does this while the market is closed and no evening job runs, and is done before Monday, 2026-12-28, 09:00. No order is sent and no position changes.
+
+**Together with the end of the two model shadows** (PR #97, [entry](research_journal/2026-12-23-model-shadows-reading.md)): the added dividends change what they calculate, so both changes are deployed at once. No comparison of the shadows is needed.
+
+1. **Keep the old file first,** in Git Bash: the new version adds missing rows by itself as soon as one of its jobs asks. If `mkdir` says that the folder exists, stop: a copy is already there, and `cp` would overwrite it.
+
+   ```
+   mkdir ~/.walkforward-backups/late-actions && cp data/actions/actions.parquet ~/.walkforward-backups/late-actions/
+   ```
+
+2. **Deploy the new version** to all services: first `git pull` in the project folder, then in the order retrainer, runner, collector and dashboard, agent (commands: steps 3 and 6 of the section above, not its steps 4 and 5). Afterwards `docker compose --profile services ps` must show them running, and `docker compose run --rm cli paper status` all four sleeves ready. An older one would go on losing dividends.
+3. **The services can stay on:** in the closed market they normally ask for no actions, no row can be stored twice under the same id, and step 5 shows a lost one. **Count first; this writes nothing** (about 110 requests, under a minute): `docker compose run --rm cli data recheck-actions --start 2026-07-01`. On 2026-12-25 it was: `missing: 609` (595 dividends, 12 other, 1 split, 1 spin-off), `changed: 242` (241 of them name changes that were stored in a shorter form), `gone: 1`. It ends with `nothing written (--write adds the missing rows)`. More missing rows are normal for each further day. If a job of the new version ran before this, fewer rows are missing. Many more changed or gone ones aren't normal: stop and ask Claude. `--write` doesn't recognise an entry that Alpaca listed again under a new id; on 2026-12-25 none of the missing rows was one (checked on a copy: no split of the same stock within 60 days, no dividend of the same day and amount).
+4. **Add the missing rows:** the same command with `--write`. It prints the counts once more, still with `missing: 609` (what it found), and ends with `missing rows added`. It only adds rows; what is changed or gone is counted, not touched. It can be repeated: a second run says `missing: 0`. The start in July is after the research cutoff, so no backtest changes; `--write` refuses an earlier one.
+5. **Check:** the count of step 3 once more. It must say `missing: 0`; if not, repeat step 4. `changed` and `gone` stay as in step 3; they are not touched.
+6. **Write it down** in the [second reading's entry](research_journal/2026-12-25-model-shadows-second-reading.md), "Repairs and breaks": date and time, the reason, and how many rows were added. The repair (step 4) must be done before Mon 2026-12-28, 09:30; if it is later, the reading's start moves by the entry's rule. The note must be committed to `main`.
+7. **Going back,** only if something is wrong with the new rows. In Git Bash:
+
+   ```
+   docker compose --profile services --profile agent stop
+   cp ~/.walkforward-backups/late-actions/actions.parquet data/actions/actions.parquet
+   ```
+
+   Then start the services again as in step 2. The new version adds the last 30 days again by itself; only the version from before leaves them out. **That older version also starts the two model shadows again,** and its first evening job on a counted day (from 2026-12-29) ends the reading of 2028 for good. So build it with `paper.model_shadows: []` and leave `retrain.configs` filled ([what to keep](#the-model-reading-in-january-2028-what-to-keep)), and deploy it before you start anything. Its number is in `docs/progress.md`, "Deployments". Going back undoes the repair: write that into the entry too, as in step 6. `data/actions/changes.jsonl` can stay: no program reads it.
+
 ## What to do at a critical alert
 
 **If in doubt, stop everything first.** Nothing new is sent and open purchases are cancelled. Positions stay, and so do stops and sales that are already at Alpaca:
@@ -214,6 +241,7 @@ Closing positions: `docker compose run --rm cli paper flatten <sleeve>`. If it s
 | `paper job ... stalled` | A job hangs and blocks the others | `docker compose restart runner`, then look for new alerts |
 | `paper job ... failed`, `startup failed`, `check for missed jobs failed` | A program error | Ask Claude with the text of the alert. During market hours: `paper halt` first if orders are involved |
 | `Daily review <date>` with "the retrainer has shown no progress" | One of its jobs hangs, or it is down: no refresh, snapshot, merge or backup | `docker compose logs --tail 20 retrainer` names the last finished job. Then `docker compose --profile services restart retrainer`; a missed job runs at its next time (the merge at once). A retrainer stopped on purpose is reported at each daily review until it runs again |
+| `corporate actions not asked again` (warning, once a day) | (once "Deploy the late corporate actions" is done) Alpaca didn't answer when asked again for the last 30 days. Trading goes on with the stored actions; a split or dividend entered late can be missing | Nothing for a day. If it comes on a second day: ask Claude |
 | `added corporate actions incomplete` (warning) | (from version 791ee63 on) `configs/added_actions.yaml` or `data/reserve/added_actions.yaml` is missing or has a mistake; the alert says where. Trading and exits go on. Research stops, and no model is trained | Repair the file (the second one is in the daily backup), or ask Claude. Then `uv run python -m walkforward.data.reserve check`, and restart the service that sent it: `docker compose restart retrainer` (or `runner`, `collector`). If the mistake was in `configs/`, a restart isn't enough, as that folder is part of the image: `docker compose --profile services up -d --build --force-recreate retrainer` (or the others). See the next row if a training was due |
 | `retrainer job retrain failed`, with "added_actions" in the text | (from version 791ee63 on) The monthly training stopped because of such a file | Repair and restart as in the row above, then `docker compose run --rm cli retrain`. Without it the next training is on the first Saturday of the next month: after a stop in January, in February |
 | `no recent backup`, `backups are set up wrongly`, `retrainer job backup failed` or `missed` | No good backup was made lately | See the next section |
@@ -245,7 +273,7 @@ This comes from reading the code and those pages; it was not tried.
 
 | | Paper | Live |
 |---|---|---|
-| Dividend | Never paid. The evening summary names it (`ex-dividend`), for information only | Paid on the pay date, weeks after the ex-date |
+| Dividend | Never paid. The evening summary names it (`ex-dividend`), for information only; one that is paid after its ex-date only once the change of 2026-12-25 is deployed ("Deploy the late corporate actions") | Paid on the pay date, weeks after the ex-date |
 | Split | Never booked: the old number of shares at the new price. The books agree, nothing halts, and `paper correct split` refuses | Booked on the payable day, by Alpaca's staff; for a split usually before the first day at the new price. Not seen by us. The books then differ, the sleeve halts: "Correct the order book" |
 | New symbol | Probably the old symbol stays and can't be sold: ask Claude | The books differ, the sleeve halts |
 

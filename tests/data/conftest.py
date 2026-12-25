@@ -13,6 +13,7 @@ from walkforward.data.added_actions import ADDED_ACTIONS
 from walkforward.data.bars import Feed, Timeframe, daily_timestamp, empty_bars, normalize_bars
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.close_fixes import CLOSE_FIXES, FIX_COLUMNS
+from walkforward.data.corporate_actions import ActionStore
 from walkforward.data.manifest import Manifest
 
 CAL = MarketCalendar()
@@ -26,6 +27,11 @@ def calendar() -> MarketCalendar:
 @pytest.fixture
 def manifest(tmp_path: Path) -> Manifest:
     return Manifest(tmp_path / "manifest.sqlite")
+
+
+def store_actions(store: ActionStore, rows: pd.DataFrame) -> None:
+    """Put vendor rows into the store without a source; those already there stay."""
+    store._store(rows, ([], date.min, date.min))
 
 
 def daily_bars(symbol: str, closes: dict[date, float], volume: float = 1_000_000.0) -> pd.DataFrame:

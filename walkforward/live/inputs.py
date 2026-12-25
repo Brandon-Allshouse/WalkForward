@@ -146,13 +146,17 @@ class CacheData:
         """Splits and symbol changes going ex in `[start, end]`, asked now, or an error within `seconds`.
         A failed call is repeated after 1, 2, 4 ... seconds while there is time: about four calls in 10 s.
 
-        Not through the action store: it asks once per day covered, so a split entered after last evening's
-        fetch would stay hidden, and its database can be busy."""
+        Not through the action store: it asks again only every few hours (`data.actions_recheck_hours`), so a
+        split entered since then would stay hidden, and its database can be busy."""
         http = self.ctx.alpaca_http
         if http is None:
             raise ValueError("a check for splits needs an online data context")
         stop = time.monotonic() + seconds
-        source = AlpacaActionSource(http.hurried(0.4 * seconds, going=lambda: time.monotonic() < stop))
+        source = AlpacaActionSource(
+            http.hurried(0.4 * seconds, going=lambda: time.monotonic() < stop),
+            back_days=self.system.data.actions_back_days,
+            ahead_days=self.system.data.actions_ahead_days,
+        )
         found = within(seconds, lambda: source.fetch_actions(symbols, start, end))
         return share_changes(normalize_actions(found))
 

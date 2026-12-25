@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
-from tests.data.conftest import empty_close_fixes, set_cell
+from tests.data.conftest import empty_close_fixes, set_cell, store_actions
 from tests.data.mock_api import MockApi, make_context
 from walkforward.cli import app
 from walkforward.data import cli as data_cli
@@ -124,7 +125,8 @@ def test_universe_show_blocks_recent_corporate_action(api: MockApi, tmp_path: Pa
 
     from walkforward.data.sources.base import ACTION_COLUMNS
 
-    ctx.actions._merge(
+    store_actions(
+        ctx.actions,
         pd.DataFrame(
             [
                 {
@@ -138,7 +140,7 @@ def test_universe_show_blocks_recent_corporate_action(api: MockApi, tmp_path: Pa
                 }
             ],
             columns=list(ACTION_COLUMNS),
-        )
+        ),
     )
     result = runner.invoke(app, ["universe", "show", "--date", "2016-05-10"])
     assert "not tradable (recent corporate action): AAPL" in result.output
@@ -171,3 +173,31 @@ def test_bills(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     assert seen == [
         (Path("data/reference/bill_rates.parquet"), 7, False), (tmp_path / "x.parquet", 7, True),
     ]  # fmt: skip
+
+
+def test_recheck_actions_counts_first_and_adds_only_with_write(
+    api: MockApi, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(data_cli, "_today", lambda: date(2016, 8, 29))  # research cutoff 2016-02-29
+    fetch = ["fetch", "--universe", "SPY", "--start", "2016-01-01", "--end", "2016-06-30"]
+    runner.invoke(app, fetch)
+    dividend = {
+        "id": "d",
+        "symbol": "SPY",
+        "rate": 1.05,
+        "ex_date": "2016-03-18",
+        "process_date": "2016-04-29",
+    }
+    api.actions = {"cash_dividends": [dividend]}
+    args = ["data", "recheck-actions", "--start", "2016-03-01"]
+    early = [*args[:-1], "2016-02-29"]
+    assert runner.invoke(app, early).exit_code == 0
+    refused = runner.invoke(app, [*early, "--write"])
+    assert refused.exit_code == 1
+    assert "after the research cutoff 2016-02-29" in refused.output
+    first = runner.invoke(app, args)
+    assert first.exit_code == 0, first.output
+    assert "missing: 1, 1 dividend, ex-dates 2016-03-18..2016-03-18" in first.output
+    assert "changed: 0\ngone: 0\nnothing written" in first.output
+    assert "missing: 1" in runner.invoke(app, [*args, "--write"]).output
+    assert "missing: 0\n" in runner.invoke(app, [*args, "--write"]).output
