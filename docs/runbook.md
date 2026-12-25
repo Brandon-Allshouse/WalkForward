@@ -9,7 +9,7 @@ Type the commands in **PowerShell**, in the project folder (`cd C:\Repos\WalkFor
 - [The model reading in January 2028: what to keep](#the-model-reading-in-january-2028-what-to-keep)
 - [Deploy the added corporate actions (once)](#deploy-the-added-corporate-actions-once)
 - [Deploy the late corporate actions (once)](#deploy-the-late-corporate-actions-once)
-- [Deploy the corrected dividends (once)](#deploy-the-corrected-dividends-once)
+- [Deploy the corrected dividends and the check for lost prices (once)](#deploy-the-corrected-dividends-and-the-check-for-lost-prices-once)
 - [What to do at a critical alert](#what-to-do-at-a-critical-alert)
 - [A run is refused: costs below the rules](#a-run-is-refused-costs-below-the-rules)
 
@@ -191,7 +191,7 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    mkdir ~/.walkforward-backups/late-actions && cp data/actions/actions.parquet ~/.walkforward-backups/late-actions/
    ```
 
-2. **Deploy the new version** to all services: first `git pull` in the project folder, then in the order retrainer, runner, collector and dashboard, agent (commands: steps 3 and 6 of the section above, not its steps 4 and 5). Afterwards `docker compose --profile services ps` must show them running, and `docker compose run --rm cli paper status` all four sleeves ready. An older one would go on losing dividends.
+2. **Deploy the new version** to all services: first `git pull` in the project folder, then in the order retrainer, runner, collector and dashboard, agent (commands: steps 3 and 6 of the section above, not its steps 4 and 5). Afterwards `docker compose --profile services ps` must show them running, and the newest alert `paper runner started` in `logs/alerts.log` must say `ready` for all four sleeves (`paper status` doesn't show that). An older one would go on losing dividends.
 3. **The services can stay on:** in the closed market they normally ask for no actions, no row can be stored twice under the same id, and step 5 shows a lost one. **Count first; this writes nothing** (about 110 requests, under a minute): `docker compose run --rm cli data recheck-actions --start 2026-07-01`. On 2026-12-25 it was: `missing: 609` (595 dividends, 12 other, 1 split, 1 spin-off), `changed: 242` (241 of them name changes that were stored in a shorter form), `gone: 1`. It ends with `nothing written (--write adds the missing rows)`. More missing rows are normal for each further day. If a job of the new version ran before this, fewer rows are missing. Many more changed or gone ones aren't normal: stop and ask Claude. `--write` doesn't recognise an entry that Alpaca listed again under a new id; on 2026-12-25 none of the missing rows was one (checked on a copy: no split of the same stock within 60 days, no dividend of the same day and amount).
 4. **Add the missing rows:** the same command with `--write`. It prints the counts once more, still with `missing: 609` (what it found), and ends with `missing rows added`. It only adds rows; what is changed or gone is counted, not touched. It can be repeated: a second run says `missing: 0`. The start in July is after the research cutoff, so no backtest changes; `--write` refuses an earlier one.
 5. **Check:** the count of step 3 once more. It must say `missing: 0`; if not, repeat step 4. `changed` and `gone` stay as in step 3; they are not touched.
@@ -205,9 +205,11 @@ Keep this order: an older retrainer copies the actions that a new run used into 
 
    Then start the services again as in step 2. The new version adds the last 30 days again by itself; only the version from before leaves them out. **That older version (c2de7bd; images `rollback-c2de7bd` and `agent-rollback-c2de7bd`) also starts the two model shadows again,** and its first evening job on a counted day (from 2026-12-29) ends the reading of 2028 for good. So build it with `paper.model_shadows: []` and leave `retrain.configs` filled ([what to keep](#the-model-reading-in-january-2028-what-to-keep)), and deploy it before you start anything. Its number is in `docs/progress.md`, "Deployments". Going back undoes the repair: write that into the entry too, as in step 6. `data/actions/changes.jsonl` can stay: no program reads it.
 
-## Deploy the corrected dividends (once)
+## Deploy the corrected dividends and the check for lost prices (once)
 
-**Merged, not deployed** ([progress](progress.md), "Dividends that Alpaca lists wrongly"). Claude does this while the market is closed and no evening job runs. No order is sent and no position changes.
+**Merged, not deployed** (PRs #98 and #96; [progress](progress.md), "Dividends that Alpaca lists wrongly" and "Prices after a restore"). Both are in the same version, so this is one deployment. Claude does it on a weekend, or Monday to Friday **finished before 08:30** or begun after 21:50. On a weekday without trading, 08:30 to 18:00 is fine too. Never at these times, because a job runs: 01:55 to 02:20 every night (the research agent's copy), Saturday 05:55 to 06:10 (weekly digest), minutes 48 to 53 of any hour, and Sunday from 18:10 until the backup is done, if backups are on. The same times hold for going back. No order is sent and no position changes.
+
+**Until then, build nothing:** no `--build`, no `docker compose build`, no `make build`, `runner-up`, `collect-up`, `retrain-up`, `dashboard` or `agent-up`. The project folder already stands on the new `main`, so a build replaces the image `prod`, and the next `up` would start it without the checks below. `docker compose --profile services --profile agent stop`, `start` and `restart` keep the running version. So does the `up` in "Set up the backup", as long as nothing was built.
 
 1. **Put the private file in place before the pull. Done on this computer** on 2026-12-25, 14:18 ET. Without it the new version stops research and training, and the services use only the public rows and warn. The older version doesn't read it. On another computer it comes back with `data/reserve`, if the daily backup is on; it is off until the owner sets it up, and until then the only copies are on this computer. If it is missing here, in Git Bash, in the project folder:
 
@@ -215,9 +217,72 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    cp ~/.walkforward-backups/doubledividends/dividend_corrections.yaml data/reserve/
    ```
 
-2. **Pull the merged version** (`git pull` in the project folder), then check: `uv run python -m walkforward.data.reserve check`. It must end without `error`. The older version doesn't look for this file and would pass without it.
-3. **Deploy the new version** to all services, in the order retrainer, runner, collector and dashboard, agent (commands: steps 3 and 6 of [Deploy the added corporate actions](#deploy-the-added-corporate-actions-once), not its steps 4 and 5). Afterwards `docker compose --profile services ps` must show them running, and `docker compose run --rm cli paper status` all four sleeves ready.
-4. **Going back** needs only the older version, d64d2cb. The file can stay. (Anything older starts the model shadows again.)
+2. **Pull** (`git pull` in the project folder) and check: `uv run python -m walkforward.data.reserve check`. It must end without `error`. The older version doesn't look for this file and would pass without it.
+3. **Keep the running images and the state,** in Git Bash, before step 4. First only look:
+
+   ```
+   docker images walkforward
+   docker inspect -f '{{.Name}} {{.Image}}' $(docker compose --profile services --profile agent ps -q)
+   ```
+
+   Runner, collector, retrainer and dashboard must have the ID of `prod` and `new-d64d2cb` (`fba7b7cb7068…`), the agent that of `agent` (`3a705c88cead…`). The agent-proxy has an image of its own, which doesn't change. If another ID is wrong, or if a tag `rollback-d64d2cb` or `agent-rollback-d64d2cb` exists already: stop, don't run the next block.
+
+   ```
+   docker tag walkforward:prod walkforward:rollback-d64d2cb
+   docker tag walkforward:agent walkforward:agent-rollback-d64d2cb
+   docker compose run --rm -T cli paper status > ~/.walkforward-backups/status-before.txt
+   ```
+
+4. **Build, but start nothing yet:** `docker compose --profile services build retrainer`. The services go on with the old version. On this computer the tested image is ready. If `git diff --stat 6b4fd98 HEAD -- walkforward configs Dockerfile pyproject.toml uv.lock` prints nothing, `docker tag walkforward:new-6b4fd98 walkforward:prod` replaces the build. If it prints something, the trial of 2026-12-25 doesn't cover this version: repeat it first. This is only the services' image; the agent's is built in step 6.
+5. **Check for lost prices with the new version:** `docker compose run --rm cli data forget-lost`, without `--write`. It must say `nothing to forget` (so it did in a trial on 2026-12-25). If it says anything else, or ends with an error: start nothing, go back with `docker tag walkforward:rollback-d64d2cb walkforward:prod`, and ask Claude. Was a folder only moved? See [Stored prices are missing](#stored-prices-are-missing).
+6. **Start the new version:**
+
+   ```
+   docker compose --profile services up -d --no-build --force-recreate retrainer
+   docker compose --profile services up -d --no-build --force-recreate runner collector dashboard
+   ```
+
+   Then the agent, not during its run (Sun, Mon, Wed and Thu, 20:00). The first line adds the new protected files to its rules:
+
+   ```
+   uv run wf agent settings
+   docker compose --profile agent build agent
+   docker compose --profile agent up -d --no-build agent
+   ```
+
+   The last line only before 19:58 on an evening on which the agent runs, or after its run has ended.
+
+7. **Compare before and after,** two minutes after the start, in Git Bash:
+
+   ```
+   docker images --no-trunc walkforward
+   docker inspect -f '{{.Name}} {{.Image}} {{.State.Status}}' $(docker compose --profile services --profile agent ps -aq)
+   docker compose --profile services ps
+   docker compose run --rm -T cli paper status | diff ~/.walkforward-backups/status-before.txt -
+   tail -n 5 logs/alerts.log
+   ```
+
+   - Runner, collector, retrainer and dashboard must have the ID of `walkforward:prod`, the agent that of `walkforward:agent`, and all must be `running`. The agent-proxy has an image of its own, which doesn't change. Another ID for one of the others: that service still has the old version; repeat its line of step 6.
+   - Runner, collector and retrainer must be `healthy`.
+   - `diff` may show only the line `heartbeat`. (`paper status` reads stored files and counts the open orders. It doesn't show whether the runner works.)
+   - The newest alert is `paper runner started`, with `ready` for all four sleeves. No other new alert is expected. If `stored prices are missing` or `added corporate actions incomplete` comes: ask Claude.
+
+   Nothing else is rebuilt: not the table of tickers that stopped trading, not the agent's copy, and `recheck-actions` isn't needed.
+8. **Going back,** only to d64d2cb. Anything older starts the model shadows again. After step 4 or 5 only the first line is needed: no service has the new version yet. During or after step 6 run all four. They are safe if only some services were changed.
+
+   ```
+   docker tag walkforward:rollback-d64d2cb walkforward:prod
+   docker tag walkforward:agent-rollback-d64d2cb walkforward:agent
+   docker compose --profile services up -d --no-build --force-recreate retrainer runner collector dashboard
+   docker compose --profile agent up -d --no-build agent
+   ```
+
+   - The project folder still stands on the newer version, so again no `up --build` afterwards.
+   - `agent/settings.json` can stay: it only forbids the agent more files.
+   - The private file can stay; d64d2cb doesn't read it. It counts the wrong dividends again as Alpaca lists them.
+   - Prices and corporate actions that the new version fetched can stay: in the trial d64d2cb opened a copy that the new version had used.
+   - After `forget-lost --write` (not part of this deployment) nothing needs to be undone: the list then no longer names what is gone, so the older version should fetch it again too. Not tried.
+   - **Files are missing and not yet forgotten? Repair that first:** d64d2cb has no check for it and would decide on the few prices fetched since.
 
 ## What to do at a critical alert
 
@@ -262,7 +327,7 @@ Closing positions: `docker compose run --rm cli paper flatten <sleeve>`. If it s
 | `not everything could be closed` | `flatten`, the end-of-day close or the daily loss limit left something open, and the alert names it. **`the fate of the order in <symbol> is unclear`:** no answer came. The sleeve sends its own exits again by itself until the close, unless a STOP file is there. **`<symbol>: ... shares have no working exit`:** our book and Alpaca disagree about the shares (then nothing was sent: compare them on the website first; `flatten` sells what Alpaca shows), the order was refused, an older one isn't cancelled yet, an order placed on the website already sells a part, or a split is listed (then don't repeat `flatten`: see `split listed for a held stock`) | Run `paper flatten <sleeve>` again after a minute: it sends what is missing, but never more than the position. Still named? Look on Alpaca's website. An open order of yours there: cancel it and run `flatten` again, or let it close the position. No order, but the position is there: first run `paper halt --sleeve <sleeve>`, so that the runner doesn't sell at the same moment, cancel any open order for it on the website, then close the position there. The old exit is then not sent again, also after a `resume`; the sleeve halts with a mismatch |
 | `kill switch` | A STOP file is there. The alert names the stops and sales that keep working | Nothing, if you did it. `paper resume --all` removes the one for all sleeves, `paper resume <sleeve>` the one of a sleeve |
 | `broker error`, `broker unavailable at startup`, `cancel failed` | Alpaca or the internet is down | Look at Alpaca's status page. The sleeve tries again by itself. After `cancel failed`, cancel the orders on the website |
-| `stored prices are missing` | (once "Prices after a restore" in [progress](progress.md) is deployed) At its start the runner or the collector found none of the files of one kind of prices, or of the corporate actions, although `data/manifest.sqlite` lists them. Nothing was changed. Stops, the loss limit and `paper flatten` work, but no sleeve decides with these prices, so its planned sales aren't made either. If the files go while a service runs, this alert doesn't come. Instead a job fails with `LostFilesError` in the text (`paper job ... failed`, `collector end of day failed`, `retrainer job ... failed`) | "Stored prices are missing" below |
+| `stored prices are missing` | (once "Deploy the corrected dividends and the check for lost prices" is done) At its start the runner or the collector found none of the files of one kind of prices, or of the corporate actions, although `data/manifest.sqlite` lists them. Nothing was changed. Stops, the loss limit and `paper flatten` work, but no sleeve decides with these prices, so its planned sales aren't made either. If the files go while a service runs, this alert doesn't come. Instead a job fails with `LostFilesError` in the text (`paper job ... failed`, `collector end of day failed`, `retrainer job ... failed`) | "Stored prices are missing" below |
 | `<sleeve>: the saved champion can't run in this sleeve` | (from version 791ee63 on) The strategy in `data/live/champion.yaml` doesn't fit the sleeve's options, or its config is missing. The sleeve is halted and keeps its positions, unless the daily loss limit sells them; the others run. If the alert says `NOT started`, nothing is watched there: use Alpaca's website | Ask Claude with the text of the alert. If the champion trades within the day, its positions aren't closed before the close: `docker compose run --rm cli paper flatten <sleeve>` closes them. After the correction restart the runner, and only then `paper resume <sleeve>` |
 | `demoted, but not in the registry: <old> -> <new>` | (from version 791ee63 on) The demotion holds: the sleeve has the new strategy now and trades it from its next decision, unless another alert says that it is halted. Only its entry in the research registry is missing, for example because another program had it locked. Until then the registry names the wrong champion | Nothing to do on Alpaca. Ask Claude to add the entry |
 | `cost table broken` | (from version 8c8be8d on) An approved `data/costs/calibrated.yaml` has a mistake, which the alert names. The runner opens no positions, but exits, `paper halt` and `paper flatten` work. Entries that Alpaca has already accepted stay working. An entry that got no answer isn't sent again (a `held_order` warning, no halt). Sleeves that rotate sell without buying and drift into cash. No challenger is judged or promoted, but the champion can still be demoted. The retrainer trains nothing | Correct the file or move it out of `data/costs/`, then `docker compose restart runner retrainer`. If you need to close positions, do that first: it doesn't need the file. To cancel accepted entries: `paper halt`. Protective stops keep working, and no new exits are sent until `paper resume --all` |
@@ -298,8 +363,8 @@ Closing positions: `docker compose run --rm cli paper flatten <sleeve>`. If it s
 | `paper job ... failed`, `startup failed`, `check for missed jobs failed` | A program error | Ask Claude with the text of the alert. During market hours: `paper halt` first if orders are involved |
 | `Daily review <date>` with "the retrainer has shown no progress" | One of its jobs hangs, or it is down: no refresh, snapshot, merge or backup | `docker compose logs --tail 20 retrainer` names the last finished job. Then `docker compose --profile services restart retrainer`; a missed job runs at its next time (the merge at once). A retrainer stopped on purpose is reported at each daily review until it runs again |
 | `corporate actions not asked again` (warning, once a day) | (from version d64d2cb on) Alpaca didn't answer when asked again for the last 30 days. Trading goes on with the stored actions; a split or dividend entered late can be missing | Nothing for a day. If it comes on a second day: ask Claude |
-| `dividend counted once or not at all` (warning) | (once "Deploy the corrected dividends" is done) Alpaca lists a new dividend twice, or a stock dividend's ratio as dollars; the alert names it. Only one payment is counted, or none | Look at the company's announcement. If the count is right: nothing. If not, add the day with every payment and the source to `configs/dividend_corrections.yaml`; a reserved company's goes only into `data/reserve/dividend_corrections.yaml`, never into git. Then check, and rebuild or restart as in the next row |
-| `added corporate actions incomplete` (warning) | (from version 791ee63 on) `configs/added_actions.yaml` or `data/reserve/added_actions.yaml` is missing or has a mistake (once "Deploy the corrected dividends" is done, also `dividend_corrections.yaml` in either folder); the alert says where. Trading and exits go on. Research stops, and no model is trained | Repair the file (those in `data/reserve` are in the daily backup, if it is on), or ask Claude. Then `uv run python -m walkforward.data.reserve check`, and restart the service that sent it: `docker compose restart retrainer` (or `runner`, `collector`). If the mistake was in `configs/`, a restart isn't enough, as that folder is part of the image: `docker compose --profile services up -d --build --force-recreate retrainer` (or the others). See the next row if a training was due |
+| `dividend counted once or not at all` (warning) | (once "Deploy the corrected dividends and the check for lost prices" is done) Alpaca lists a new dividend twice, or a stock dividend's ratio as dollars; the alert names it. Only one payment is counted, or none | Look at the company's announcement. If the count is right: nothing. If not, add the day with every payment and the source to `configs/dividend_corrections.yaml`; a reserved company's goes only into `data/reserve/dividend_corrections.yaml`, never into git. Then check, and rebuild or restart as in the next row |
+| `added corporate actions incomplete` (warning) | (from version 791ee63 on) `configs/added_actions.yaml` or `data/reserve/added_actions.yaml` is missing or has a mistake (once "Deploy the corrected dividends and the check for lost prices" is done, also `dividend_corrections.yaml` in either folder); the alert says where. Trading and exits go on. Research stops, and no model is trained | Repair the file (those in `data/reserve` are in the daily backup, if it is on), or ask Claude. Then `uv run python -m walkforward.data.reserve check`, and restart the service that sent it: `docker compose restart retrainer` (or `runner`, `collector`). If the mistake was in `configs/`, a restart isn't enough, as that folder is part of the image: `docker compose --profile services up -d --build --force-recreate retrainer` (or the others). See the next row if a training was due |
 | `retrainer job retrain failed`, with "added_actions" in the text | (from version 791ee63 on) The monthly training stopped because of such a file | Repair and restart as in the row above, then `docker compose run --rm cli retrain`. Without it the next training is on the first Saturday of the next month: after a stop in January, in February |
 | `no recent backup`, `backups are set up wrongly`, `retrainer job backup failed` or `missed` | No good backup was made lately | See the next section |
 
@@ -311,7 +376,7 @@ Nothing is broken: this follows from how purchases are checked, and there is no 
 
 Look at `data\bars` and `data\actions` first. Which case is it?
 
-- **A folder was only moved or renamed:** rename it back in one step. No restart is needed.
+- **A folder was only moved or renamed:** rename it back in one step. No restart is needed. The first job that uses these prices then looks at every file once and can wait for it: about 51 seconds for the IEX minute bars, 20 for the SIP daily bars (measured in a container on 2026-12-25).
 - **You have the files elsewhere and must copy them:** stop the services first (`docker compose --profile services stop`), and start them (`docker compose --profile services start`) only when the copy is complete. A start doesn't notice that a part is missing. While they are off, only stops and sales that are already at Alpaca work.
 - **Only a part came back** (the error says `only a part of the files ... is back`), and the rest is gone: stop the services, rename `data\manifest.sqlite` to `manifest.old`, download as in step 8 of "Restore after a lost disk" without its first command, and start the services.
 - **All files of a kind are gone:** `docker compose run --rm cli data forget-lost` shows which. The same with `--write` removes them from the list, after saving the old one as `data/manifest.before-forget-<time>.sqlite`. Then download as in step 8. No restart is needed.
