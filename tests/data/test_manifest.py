@@ -130,3 +130,30 @@ def test_file_sha256(tmp_path: Path) -> None:
     f = tmp_path / "x.bin"
     f.write_bytes(b"abc")
     assert file_sha256(f) == "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+
+
+def test_forget_removes_one_dataset_only(manifest: Manifest) -> None:
+    day = date(2024, 1, 2)
+    for dataset in ("sip/1Day", "iex/1Day"):
+        manifest.add_coverage(dataset, ["A"], day, day)
+        manifest.record_partition(Partition(dataset, "A", "all", "h", 1, 10))
+    manifest.add_coverage("iex/1Min", ["A"], day, day)  # asked, nothing stored
+    assert manifest.stored_datasets() == ["iex/1Day", "sip/1Day"]
+    manifest.add_coverage("notes/sip/1Day", ["A"], day, day)
+    assert manifest.forget(lambda: ["sip/1Day"], lambda d: f"notes/{d}") == ["sip/1Day"]
+    assert manifest.stored_datasets() == ["iex/1Day"]
+    assert manifest.datasets() == ["iex/1Day", "iex/1Min"]
+    assert manifest.coverage("sip/1Day", "A") == []
+    assert manifest.dataset_bytes("sip/1Day") == 0
+
+
+def test_forget_undoes_everything_on_an_error(manifest: Manifest) -> None:
+    day = date(2024, 1, 2)
+    manifest.add_coverage("sip/1Day", ["A"], day, day)
+
+    def broken(_: str) -> str:
+        raise RuntimeError("stop")
+
+    with pytest.raises(RuntimeError):
+        manifest.forget(lambda: ["sip/1Day"], broken)
+    assert manifest.coverage("sip/1Day", "A") == [(day, day)]

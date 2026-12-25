@@ -40,7 +40,7 @@ def _today() -> date:
 
 def _resolve_symbols(spec: str) -> list[str]:
     """Symbols like `wf fetch --universe`: core, universe, universe+core, members+core, or a list."""
-    ctx = service.open_data(load_system_config(), None, offline=True)
+    ctx = service.open_data(load_system_config(), None, offline=True, whatever_lost=True)
     try:
         return service.resolve_symbols(ctx, spec)
     finally:

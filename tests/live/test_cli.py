@@ -565,6 +565,39 @@ def test_the_collector_warns_and_starts_with_broken_added_actions(env, no_tables
     assert text.count("added corporate actions incomplete") == 1
 
 
+def test_the_services_start_and_exits_work_without_the_prices(env, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    """A service that ended here would be restarted again and again, and nobody could close a position."""
+    from datetime import date
+
+    from tests.data.mock_api import config_for
+    from walkforward.data import service as data_service
+    from walkforward.data.bars import Feed, Timeframe
+
+    system, clock, broker, _ = env
+    root = system.data.root
+    system = system.model_copy(update={"data": config_for(root).data})
+    ctx = make_context(root, MockApi())
+    span = (date(2016, 1, 4), date(2016, 1, 29))
+    data_service.fetch(ctx, ["SPY"], *span, Timeframe.DAY1, Feed.SIP)
+    ctx.close()
+    (root / "bars").rename(root / "away")
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    alerter = Alerter(FileSink(tmp_path / "logs" / "lost.log"), now=clock)
+    monkeypatch.setattr(cli, "_alerter", lambda *_a: alerter)
+    monkeypatch.setattr(
+        cli, "PaperService", lambda *a: PaperService(*a, now=clock, broker_factory=lambda k, s: broker,
+                                                    environ={}, root=tmp_path)
+    )  # fmt: skip
+    svc = REAL_SERVICE(system, KEYS)
+    broker.quantities["SPY"], broker.prices["SPY"] = 5, 200.0
+    assert svc.sleeves[0].flatten("test") == 1
+    svc.close()
+    collector = cli._collector_service(system, KEYS)
+    collector.collector.ctx.close()
+    text = (tmp_path / "logs" / "lost.log").read_text(encoding="utf-8")
+    assert text.count("stored prices are missing") == 1  # the collector's; the runner's comes at its start
+
+
 def test_collector_scheduler_jobs_never_raise(env, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
     system, *_ = env
     alerts: list[str] = []

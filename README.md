@@ -846,6 +846,7 @@ the retrainer has merged the registries in the last 24 hours (when it starts and
 |---|---|
 | `wf fetch` | Download bars and corporate actions into the cache (only what's missing; corporate actions of the last 30 days again) |
 | `wf data status` / `wf data quality` | What's cached / a quality report over it |
+| `wf data forget-lost [--write]` | After stored prices are gone for good (a restore): drop them from the cache's list, so that they are fetched again |
 | `wf universe build` / `wf universe show --date D` | Point-in-time stock universe |
 | `wf universe broad sweep`, `listings`, `fetch`, `build`, `endings`, `report`, `missing` | Mid and small-cap universe with delisted names, in that order (`fetch --plan` only estimates; `endings` settles tickers that stopped trading, from the change of 2026-12-23 on also for the top-100 list; `missing` lists price breaks that no corporate action explains); a run selects a band with `symbols: us_broad:mid` ([`docs/broad_universe.md`](docs/broad_universe.md)) |
 | `wf news fetch` / `wf news status` | Download point-in-time news (resumable) / its coverage per month and symbol |
@@ -1010,7 +1011,7 @@ Conventions:
   Once on, the retrainer writes one file at 18:15 ET on weekdays and Sundays and reads it back. It holds the registries, order databases, `data/live/`, `logs/`, `agent/`, news, earnings, reference data, universe and reserve; on Sundays also `experiments/runs/`, the broad earnings store, insider data, the models in use and the two models of the reading in January 2028.
   `CLAUDE.md` and the notes need two optional settings. Never in it: `.env`. Not in it either: `data/collected/`, `reports/`, market prices and other models.
   It needs the package `cryptography`: a checkout older than 2026-12-23 needs `uv sync` once, or `uv run wf` and the tests fail there.
-  Don't copy a database file by hand while services write it: a plain copy can miss the newest entries. After a restore, follow the runbook's order: an old, never sent decision could otherwise go out.
+  Don't copy a database file by hand while services write it: a plain copy can miss the newest entries. After a restore, follow the runbook's order: an old, never sent decision could otherwise go out, and prices, which are in no backup, must be there before the paper runner starts.
 
 ---
 

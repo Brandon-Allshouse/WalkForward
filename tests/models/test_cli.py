@@ -21,6 +21,7 @@ from walkforward.backup.crypt import BackupError
 from walkforward.cli import app
 from walkforward.config import CostTableError, load_system_config
 from walkforward.data import service
+from walkforward.data.lost_files import LostFilesError
 from walkforward.features import base as _base  # noqa: F401  (registry import order)
 from walkforward.live.jobs import ServiceScheduler
 from walkforward.models import cli
@@ -506,3 +507,13 @@ def test_a_retrain_beats_after_each_training_window(env, monkeypatch: pytest.Mon
     assert cli.retrain_once(system, [Path("x.yaml")], date(2027, 1, 2), progress) == ["done"]
     assert hooked == [progress]  # each request and file
     assert len(steps) == 2
+
+
+def test_lost_prices_are_an_error_message_not_a_traceback(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    def lost(s: object, **_kw: object) -> None:
+        raise LostFilesError("sip/1Day: gone")
+
+    monkeypatch.setattr(cli, "_context", lost)
+    result = runner.invoke(app, ["features", "list", "--set", "intraday_v1"])
+    assert result.exit_code == 1
+    assert "error: sip/1Day: gone" in result.output

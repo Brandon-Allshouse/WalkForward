@@ -142,7 +142,12 @@ SECRETS = Secrets.model_validate({"alpaca_api_key": "k", "alpaca_secret_key": "s
 
 
 def make_context(
-    root: Path, api: MockApi, *, offline: bool = False, now: Callable[[], datetime] = lambda: NOW
+    root: Path,
+    api: MockApi,
+    *,
+    offline: bool = False,
+    now: Callable[[], datetime] = lambda: NOW,
+    whatever_lost: bool = False,
 ) -> DataContext:
     return open_data(
         config_for(root),
@@ -150,6 +155,7 @@ def make_context(
         offline=offline,
         transport=httpx.MockTransport(api),
         now=now,
+        whatever_lost=whatever_lost,
     )
 
 

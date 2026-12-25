@@ -11,11 +11,13 @@ from __future__ import annotations
 import hashlib
 import json
 import sqlite3
-from collections.abc import Iterable, Iterator
-from contextlib import contextmanager
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+
+ACTIONS = "actions"  # the corporate actions' dataset: one file for all symbols
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS coverage (
@@ -48,6 +50,18 @@ class Partition:
     sha256: str
     rows: int
     bytes: int
+
+
+def no_bar_name(dataset: str) -> str:
+    """Manifest name under which `dataset`'s empty answers for a session of that same day are noted."""
+    return f"no_bar/{dataset}"
+
+
+def stored_path(root: Path, dataset: str, symbol: str, period: str) -> Path:
+    """Where the file of a partition lies under the data folder."""
+    if dataset == ACTIONS:
+        return root / ACTIONS / "actions.parquet"
+    return root / "bars" / dataset / f"symbol={symbol}" / f"{period}.parquet"
 
 
 def merge_intervals(intervals: Iterable[tuple[date, date]]) -> list[tuple[date, date]]:
@@ -114,6 +128,9 @@ class Manifest:
 
     def __init__(self, path: Path) -> None:
         self.path = path
+        self.guard: Callable[[str], None] = lambda _dataset: (
+            None
+        )  # raises for a lost one (`lost_files.block`)
         path.parent.mkdir(parents=True, exist_ok=True)
         with self._connect() as con:
             con.executescript(_SCHEMA)
@@ -137,6 +154,7 @@ class Manifest:
         return [(date.fromisoformat(s), date.fromisoformat(e)) for s, e in rows]
 
     def coverage_many(self, dataset: str, symbols: Iterable[str]) -> dict[str, list[tuple[date, date]]]:
+        self.guard(dataset)
         wanted = set(symbols)
         out: dict[str, list[tuple[date, date]]] = {s: [] for s in wanted}
         with self._connect() as con:
@@ -208,6 +226,40 @@ class Manifest:
                 "SELECT DISTINCT dataset FROM partitions UNION SELECT DISTINCT dataset FROM coverage"
             ).fetchall()
         return sorted(r[0] for r in rows)
+
+    def stored_datasets(self) -> list[str]:
+        """Datasets with at least one stored file (`datasets` also lists those without one)."""
+        with self._connect() as con:
+            rows = con.execute("SELECT DISTINCT dataset FROM partitions ORDER BY dataset").fetchall()
+        return [r[0] for r in rows]
+
+    def copy_to(self, target: Path) -> None:
+        """A checked copy in one file, made with SQLite's own backup. It gets its name only when complete."""
+        if target.exists():
+            raise FileExistsError(f"{target} exists already")
+        part = target.with_name(target.name + ".part")
+        part.unlink(missing_ok=True)
+        with self._connect() as con, closing(sqlite3.connect(part)) as copy:
+            con.backup(copy)
+            if copy.execute("PRAGMA integrity_check").fetchone() != ("ok",):
+                raise sqlite3.DatabaseError(f"the copy {part} is damaged")
+        part.rename(target)
+
+    def forget(self, chosen: Callable[[], list[str]], notes: Callable[[str], str]) -> list[str]:
+        """Remove everything recorded about the datasets that `chosen` names, and about their `notes`, so that
+        they are fetched again. `chosen` is asked under the write lock: nobody can add to them in between."""
+        with closing(sqlite3.connect(self.path, isolation_level=None)) as con:
+            con.execute("BEGIN IMMEDIATE")
+            try:
+                datasets = chosen()
+                for name in [n for d in datasets for n in (d, notes(d))]:
+                    for table in ("coverage", "partitions"):
+                        con.execute(f"DELETE FROM {table} WHERE dataset=?", (name,))
+            except BaseException:
+                con.execute("ROLLBACK")
+                raise
+            con.execute("COMMIT")
+        return datasets
 
     def dataset_bytes(self, dataset: str) -> int:
         with self._connect() as con:

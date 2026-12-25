@@ -27,6 +27,7 @@ from walkforward.data.calendar import MarketCalendar
 from walkforward.data.close_fixes import load_close_fixes
 from walkforward.data.container import in_container, private_manifest, refuse_shared_folder
 from walkforward.data.corporate_actions import ActionStore, CacheMissError, InheritedActionStore
+from walkforward.data.lost_files import LostFilesError, block, explain, lost_for_good
 from walkforward.data.manifest import Manifest
 from walkforward.data.quality import QualityReport, check_bars, load_allowlist
 from walkforward.data.ratelimit import RateLimiter
@@ -57,6 +58,7 @@ class DataContext:
     universe: str | None = None  # the broad-universe band in use, "us_broad:mid" (`bind_universe`)
     drop_copy: Callable[[], object] | None = None  # deletes the private manifest copy, if there is one
     added_problem: str | None = None  # what is wrong with the added actions; names no company
+    lost_problem: str | None = None  # datasets whose files are gone (`data/lost_files.py`), and what to do
 
     def on_progress(self, report: Callable[[], object]) -> None:
         """Call `report` after each request, stored or read file: long jobs show that they still work."""
@@ -82,9 +84,14 @@ def open_data(
     transport: httpx.BaseTransport | None = None,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     whatever_added: bool = False,
+    whatever_lost: bool = False,
 ) -> DataContext:
     """Build a data context. Online contexts need Alpaca keys in `secrets`. `whatever_added`, for
-    the services: broken tables of added actions stop nothing; `added_problem` then says what is wrong."""
+    the services: broken tables of added actions stop nothing; `added_problem` then says what is wrong.
+
+    If all files of a dataset are gone that the manifest lists, this raises LostFilesError. `whatever_lost`,
+    for the services and for commands that need no bars: it opens, `lost_problem` says so, and only a use of
+    that dataset raises."""
     dc = config.data
     root = dc.root
     calendar = MarketCalendar()
@@ -150,10 +157,16 @@ def open_data(
         retry_minutes=dc.actions_retry_minutes,
         now=now,
     )
-    return DataContext(
+    lost = lost_for_good(root, manifest, dc.lost_files_looks, dc.lost_files_look_seconds)
+    ctx = DataContext(
         config, root, calendar, manifest, cache, actions, http, web, now,
-        drop_copy=drop_copy, added_problem=added_problem,
+        drop_copy=drop_copy, added_problem=added_problem, lost_problem=explain(lost) if lost else None,
     )  # fmt: skip
+    if lost and not whatever_lost:
+        ctx.close()
+        raise LostFilesError(explain(lost))
+    block(root, manifest, lost)
+    return ctx
 
 
 # ---------------------------------------------------------------- symbols

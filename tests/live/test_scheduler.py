@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import sqlite3
 import threading
 from collections.abc import Callable
@@ -31,6 +32,7 @@ from walkforward.config import (
 )
 from walkforward.costs.calibration import CostFit
 from walkforward.data.bars import Feed
+from walkforward.data.lost_files import LOST_FILES
 from walkforward.engine.orders import Side
 from walkforward.live import fits, scheduler
 from walkforward.live.brokers.base import BrokerUnavailableError, LiveOrderKind, LiveTif, OrderState
@@ -125,6 +127,29 @@ def test_the_start_reports_incomplete_added_actions_once(svc) -> None:  # type: 
     assert alerts(service).count("added corporate actions incomplete") == 1
     assert "x.yaml is missing" in alerts(service)
     assert all(s.ready and s.risk.no_entries is None for s in service.sleeves)
+
+
+def test_lost_prices_alert_and_stop_the_decision_but_not_the_service(svc, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    at(clock, broker, utc(date(2016, 6, 28), 16, 20))
+    service.startup()
+    assert LOST_FILES not in alerts(service)
+    service.decide()
+    before = {o.client_order_id for o in service.sleeves[0].oms.orders()}
+    assert before
+    shutil.rmtree(tmp_path / "data" / "bars")
+    ctx = make_context(tmp_path / "data", MockApi(), now=clock, whatever_lost=True)
+    service.ctx = service.data.ctx = ctx
+    at(clock, broker, utc(date(2016, 6, 29), 16, 20))
+    service.startup()
+    assert alerts(service).count(LOST_FILES) == 1
+    assert "data forget-lost" in alerts(service)
+    assert all(s.ready for s in service.sleeves)  # stops, loss limits and `flatten` go on
+    service.sleeves[0].sleep = lambda _: None
+    service.decide()
+    assert "LostFilesError" in alerts(service)
+    assert {o.client_order_id for o in service.sleeves[0].oms.orders()} == before
+    ctx.close()
 
 
 def test_a_failed_repeat_for_corporate_actions_reaches_the_alerts(svc) -> None:  # type: ignore[no-untyped-def]
