@@ -77,7 +77,7 @@ If one model has fewer than 240 valid sessions, the script prints no figure for 
 
 ## What is frozen
 
-- **Commit** `c2de7bdaab50802cca60507e003c9bd15045d45e` (code hash 576bf3add6e050ab…), the version deployed since 2026-12-25, 08:35 ET. The rows of the test below were stored on 2026-12-24 at 16:32 ET by 8c8be8d (code hash 512e7d2faa1b42f9…), two deployments earlier, and it repeats them.
+- **Commit** `c2de7bdaab50802cca60507e003c9bd15045d45e` (code hash 576bf3add6e050ab…), the version deployed on 2026-12-25 from 08:35 to 14:02 ET. The rows of the test below were stored on 2026-12-24 at 16:32 ET by 8c8be8d (code hash 512e7d2faa1b42f9…), two deployments before it, and it repeats them.
 - **Image** `sha256:f98d5e2032f6f411d0c0e29b0ffae5f4b46bf7c9ab635949f4b17d796dd3a32d`: numpy 2.5.5, pandas 3.1.2, scikit-learn 1.10.0, scipy 1.18.1, pyarrow 26.0.1.
 - **Script:** [2026-12-25-shadow-reading.sh](scripts/2026-12-25-shadow-reading.sh) and its Python part. It runs only if these checksums stand here:
 
@@ -96,7 +96,7 @@ If one model has fewer than 240 valid sessions, the script prints no figure for 
 
 - **The evening of 2026-12-24 as a whole: equal to the last bit,** both models (15,870 and 12,995 rows).
 - **Each session calculated alone,** as the reading will do it: 2026-12-24 equal to the last bit. The four earlier ones were written anew by later evenings, together with more rows, and that changes last bits: their predictions differ by at most 2.2e-19, results and end times not at all.
-- **Work:** 65 to 71 seconds a session for both models together, 72 to 77 while the computer also ran our test suite; 750 to 810 MB after five sessions. Memory grows with each session, so the script starts anew after ten (about 1.1 GB, estimated). **252 sessions: about 4.5 to 5.5 hours** (extrapolated). An interrupted run goes on where it was.
+- **Work:** 65 to 71 seconds a session for both models together, 72 to 77 while the computer also ran our test suite, once up to 79; 750 to 810 MB after five sessions. Memory grows with each session, so the script starts anew after ten (about 1.1 GB, estimated). **252 sessions: about 4.5 hours, up to about 5.5** (extrapolated). An interrupted run goes on where it was.
 - *Not shown:* a whole year in one go, and whether the frozen code still reads `data/` as it will look in 2028. A later change of the storage format must keep the old one readable for it; the test above, repeated after such a change, shows it.
 
 ## What must be kept until the look
@@ -120,7 +120,7 @@ New York time. 2028-01-10 is a trading day, so between the morning jobs (last on
    docker compose run --rm cli fetch --universe universe+core --timeframe 1Day --feed iex --start 2026-11-20 --end 2027-12-29
    ```
 
-   Then the same with the frozen image, in PowerShell. Its calendar still expects a day on which the exchange closed unplanned, and the reading would stop because nobody ever asked for that day. In this order, because the frozen version still loses dividends that are paid later; after the first two lines it has none left to ask for. It writes to `data/`: if the storage format has changed by then, try it on a copy first.
+   Then the same with the frozen image, in PowerShell. Its calendar still expects a day on which the exchange closed unplanned, and the reading would stop because nobody ever asked for that day. In this order, because the frozen version still loses dividends that are paid later; after the first two lines it has none left to ask for. It writes to `data/`, so try these two on a copy of `data/` some weeks before the look, above all if the storage format has changed by then.
 
    ```
    docker run --rm --env-file .env -v "${PWD}/data:/app/data" --entrypoint wf walkforward:new-c2de7bd fetch --universe universe+core --timeframe 1Min --feed iex --start 2026-11-20 --end 2027-12-29
@@ -139,9 +139,14 @@ New York time. 2028-01-10 is a trading day, so between the morning jobs (last on
    bash docs/research_journal/scripts/2026-12-25-shadow-reading.sh read OUT
    ```
 
-   If it isn't done by 16:15, stop it and go on the next trading day at 10:00 with the same `OUT`: finished sessions and the copied inputs stay.
+   If it isn't done by 16:15, stop it and go on the next trading day at 10:00 with the same `OUT`: finished sessions and the copied inputs stay. After stopping, check with `docker ps` that no container of the reading is left before the 16:20 job.
 4. Write counts, figures and outcome here, whatever they are, and log the two trials.
 
 ## Repairs and breaks
 
-None since this entry. Each one is added here with its date, cause and rows.
+Each one is added here with its date, cause and rows.
+
+- **2026-12-25, 14:03 ET: the missing dividends are repaired** (condition 2 above). *Reason:* our code dropped corporate actions that Alpaca processes after the day we asked, mostly dividends that are paid later ([progress](../progress.md), "Dividends that were never stored"). *Rows:* 609 added, with ex-dates from 2026-07-02 to 2026-12-24: 595 dividends, 12 other, 1 split, 1 spin-off. Each one stands in `data/actions/changes.jsonl` (`late`). It covers every stored stock, for the days already fetched since 2026-07-01. Four more dividends, with ex-dates up to 2026-06-25, are left out on purpose, so that no backtest changes; the reading looks back only to 2026-11-20. No old row was changed or removed; a second count found none missing. The rows for the test in `KEPT` are from before and stay as they are.
+- **The runner without the two shadows has been running since 2026-12-25, 14:02 ET** (condition 3; version d64d2cb). The last evening they calculated was 2026-12-24.
+
+Both were done before their limits, and this entry has been on `main` since the same day (condition 1). So the start stays **2026-12-29**.
