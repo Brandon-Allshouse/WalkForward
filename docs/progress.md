@@ -1926,7 +1926,7 @@ The one place that says what the services run. Sections below and in the runbook
 - **The deployment of d64d2cb, 2026-12-25** (the same holiday):
   - *Order:* old file of corporate actions copied, retrainer (14:01 ET), runner, collector and dashboard (14:02), the missing corporate actions added (14:03), the agent last (14:06).
   - *Replays, c2de7bd against the new version,* before the deployment: identical in all eight (four sleeves, four strategy shadows).
-  - *The repair:* `recheck-actions --start 2026-07-01` found 609 missing rows (595 dividends, 12 other, 1 split, 1 spin-off), 242 changed and 1 gone, as on the copies; after adding them, 0 missing. The file went from 117,132 to 117,741 rows. No old row changed, nothing changed up to 2026-06-25, no id is there twice.
+  - *The repair:* `recheck-actions --start 2026-07-01` found 609 missing rows (595 dividends, 12 other, 1 split, 1 spin-off), 242 changed and 1 gone, as on the copies; after adding them, 0 missing. The file went from 117,132 to 117,741 rows. No old row changed, nothing changed up to 2026-06-25, no id is there twice for the same symbol.
   - *After it:* four sleeves running, 43 open orders (18 and 25), 8 positions and the accounts as before.
   - *Way back:* images `rollback-c2de7bd` and `agent-rollback-c2de7bd`. They start the model shadows again, so read the [runbook](runbook.md#deploy-the-late-corporate-actions-once), step 7, first.
   - *First session with it:* Mon 2026-12-28. At 09:20 it sends the orders that 8c8be8d decided on 2026-12-24, among them 25 purchases of municipal funds. That evening it decides for the first time.
