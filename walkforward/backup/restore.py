@@ -35,6 +35,7 @@ Nothing live was touched. Next, in this order (docs/runbook.md, "Restore after a
      Is an open order from an earlier session than the last one? Ask Claude BEFORE any resume.
   5. Download the prices BEFORE the runner starts (runbook, step 8): no backup holds them. First
      `docker compose run --rm cli data forget-lost --write`: the restored list still names them.
+     (Leave it out if you renamed data/manifest.sqlite.)
   6. Start the runner, compare positions and cash with Alpaca's website.
   7. Only when everything matches: first `docker compose run --rm cli paper resume --all`, which removes the
      STOP file (sleeves that aren't halted trade again), then `docker compose run --rm cli paper resume

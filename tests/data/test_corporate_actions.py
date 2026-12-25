@@ -26,6 +26,7 @@ from walkforward.data.corporate_actions import (
     normalize_actions,
     share_changes,
 )
+from walkforward.data.lost_files import LostFilesError
 from walkforward.data.manifest import Manifest
 from walkforward.data.ratelimit import RateLimiter
 from walkforward.data.sources.alpaca import AlpacaActionSource, AlpacaHttp
@@ -146,8 +147,10 @@ def test_actions_are_read_from_disk_once_until_the_file_changes(
     store_actions(other, pd.DataFrame([row("A", date(2024, 4, 1), i="4")], columns=columns))  # and another's
     assert len(s.read(["A"])) == 3
     assert len(inherited.read(["A"])) == 3
-    s.path.unlink()
-    assert s.read().empty
+    s.path.unlink()  # gone, but listed in the manifest: never read as "no actions"
+    for gone in (s, inherited):
+        with pytest.raises(LostFilesError):
+            gone.read()
 
 
 def test_cached_unit_splits_read_as_other(tmp_path: Path) -> None:

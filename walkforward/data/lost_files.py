@@ -8,6 +8,8 @@ stops, loss limits and `paper flatten` need no bars, but every use of such a dat
 files go while a program runs, the next download refuses (`refuse_lost`): its new files would hide the loss
 for good.
 
+A read of the corporate actions refuses too; a read of bars that needs no download doesn't notice.
+
 Nothing here deletes by itself: only a person's `wf data forget-lost --write` does (`forget_lost`). Data lost
 in part goes unnoticed: single files are looked at only before a block is lifted, there are tens of
 thousands.
@@ -61,8 +63,9 @@ def explain(datasets: Sequence[str]) -> str:
 
 
 def refuse_lost(root: Path, manifest: Manifest, dataset: str) -> None:
-    """Before a download: if the dataset's files have gone since the program started, blocks it and raises."""
-    if dataset in lost_datasets(root, manifest):
+    """Before a download, and when the file of the corporate actions isn't there: if the dataset's files have
+    gone since the program started, blocks it and raises."""
+    if not _stored(root, dataset) and dataset in manifest.stored_datasets():
         block(root, manifest, [dataset])
         raise LostFilesError(explain([dataset]))
 

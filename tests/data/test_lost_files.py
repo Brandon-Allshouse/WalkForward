@@ -5,7 +5,7 @@ from __future__ import annotations
 import shutil
 import sqlite3
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -20,6 +20,7 @@ from walkforward.data import cli as data_cli
 from walkforward.data import service
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.container import CONTAINER_VARIABLE
+from walkforward.data.corporate_actions import ActionStore
 from walkforward.data.lost_files import LostFilesError, forget_lost
 from walkforward.data.manifest import Manifest, no_bar_name
 from walkforward.data.service import DataContext
@@ -192,6 +193,57 @@ def test_files_that_go_while_a_service_runs_are_not_hidden_by_new_ones(
     assert ctx.cache.ensure(*WHAT).requests == 0
     ctx.actions.settle_days = 0
     assert ctx.actions.ensure(["SPY"], START, END) == 0
+    ctx.close()
+
+
+def test_actions_that_go_while_no_request_is_due_are_not_read_as_none(root: Path, api: MockApi) -> None:
+    ctx = make_context(root, api)
+    saved, rows = ctx.actions.path.read_bytes(), ctx.actions.read(["SPY"])
+    ctx.actions.path.unlink()
+    for _ in range(3):
+        with pytest.raises(LostFilesError, match=r"^actions: "):
+            ctx.actions.read(["SPY"])
+    ctx.actions.path.write_bytes(saved)  # put back: goes on without a restart
+    pd.testing.assert_frame_equal(ctx.actions.read(["SPY"]), rows)
+    ctx.close()
+
+
+@pytest.mark.parametrize(
+    "use",
+    [
+        lambda a: a.ensure(["SPY"], START, date(2016, 2, 5)),
+        lambda a: a.recheck(START, write=True),
+        lambda a: a.recheck(START, write=False),
+    ],
+    ids=["ensure", "recheck and write", "recheck"],
+)
+def test_actions_that_go_during_a_request_are_not_replaced_by_its_answer(
+    root: Path, api: MockApi, monkeypatch: pytest.MonkeyPatch, use: Callable[[ActionStore], object]
+) -> None:
+    ctx = make_context(root, api)
+    before, source = dump(root / "manifest.sqlite"), ctx.actions.source
+    assert source is not None
+    real = source.fetch_actions
+
+    def fetch(symbols: Sequence[str], start: date, end: date) -> pd.DataFrame:
+        ctx.actions.path.unlink()
+        return real(symbols, start, end)
+
+    monkeypatch.setattr(source, "fetch_actions", fetch)
+    with pytest.raises(LostFilesError, match=r"^actions: "):
+        use(ctx.actions)
+    assert not ctx.actions.path.exists()  # so the next start notices it too
+    assert dump(root / "manifest.sqlite") == before
+    ctx.close()
+
+
+def test_a_first_start_without_any_action_reads_none(tmp_path: Path) -> None:
+    ctx = make_context(tmp_path / "data", MockApi())
+    assert ctx.actions.listed().empty
+    assert ctx.actions.ensure(["SPY"], START, END) == 1  # fetched, and there are none: no file
+    assert not ctx.actions.path.exists()
+    assert ctx.actions.listed(["SPY"]).empty
+    assert ctx.actions.recheck(START, write=True).added.empty
     ctx.close()
 
 

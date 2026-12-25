@@ -414,7 +414,8 @@ class ActionStore:
     def listed(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:
         """The vendor's actions as stored, optionally for some symbols only (`normalize_actions` applied)."""
         if not self.path.exists():
-            self.manifest.guard(DATASET)
+            self.manifest.guard(DATASET)  # first: `refuse_lost` would block once more at each read
+            refuse_lost(self.root, self.manifest, DATASET)
             return empty_actions()
         df = self._stored()
         if symbols is not None:
