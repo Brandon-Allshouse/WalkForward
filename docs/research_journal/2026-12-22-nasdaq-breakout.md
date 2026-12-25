@@ -40,3 +40,5 @@ Days won: 46%. Losing years: 2016, 2020 and 2026 (QQQ), 2016 and 2026 (three tim
 - The three-times fund is a model with an assumed cost.
 
 Run: 20261222-203145-c90abb71. Three trials; the registry counts 27,170.
+
+**Added 2026-12-25: the comparison, not the verdict.** Rules 1 and 2 ask for more than SPY. For a trade that is over by the close, bills and the fund's own day are the fairer comparison ([corrected rule](../ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24)). By that measure the table's t of 3.04 at three times lies above the 2.83 of a main test, and the 2.53 of QQQ below. This is a rough reading, not a pass: the three-times fund's cost is assumed, the t isn't calculated exactly as a main test does, and nothing was run again. The idea stays closed because the same rule lost on two other funds (t -2.73, [follow-up](2026-12-22-breakout-follow-up.md)), because it is one of about 250 rules (about 3.5 would be needed after that correction), and because its years are used up. New days would take about nine years even at the full gain.

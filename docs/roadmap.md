@@ -202,7 +202,7 @@ One line each; "measured" is not a test of an idea. Numbers are Sharpe at 1x cos
 - First half hour predicts the last, SPY and QQQ: nothing before costs (`2026-12-21-intraday-momentum`); only on big-move days: the same (`2026-12-21-big-move-close`); only when option dealers are short, in the day's direction: +0.8 bps before 2 of costs, the published size is ruled out (`2026-12-23-dealer-gamma`).
 - Weak nights bought for the day: +3.9 bps before 8 of costs (`2026-12-21-tug-of-war`); strong nights held overnight: +4.8 beyond the average stock (`2026-12-21-overnight-persistence`).
 - Aggressive: earnings-morning gap-ups, no better than random (`2026-12-22-intraday-aggressive`).
-- Nasdaq breakouts, also at three times: level with SPY at best (`2026-12-22-nasdaq-breakout`); they lose on IWM and DIA (`2026-12-22-breakout-follow-up`).
+- Nasdaq breakouts, also at three times: closed because they lose on IWM and DIA (`2026-12-22-breakout-follow-up`) and their years are used up, not because they are only level with SPY (`2026-12-22-nasdaq-breakout`, note of 2026-12-25).
 - Yesterday's weakest funds for the first half hour: +2.2 bps a day before 5.0 of costs; aggressive (the weakest at three times): lost practically everything (`2026-12-22-first-half-hour`).
 - *Shelved, not run:* opening-range breakouts in "stocks in play". The published edge is 7.9 bps a trade before costs, the quoted round trip 11.3 to 15.7 bps (`2026-12-23-stocks-in-play`).
 - *Closed on costs, not run:* overnight gap-ups with a non-earnings 8-K. A round trip at real quotes costs 29.9 bps, 15 were allowed (`2026-12-22-filing-gaps`).
