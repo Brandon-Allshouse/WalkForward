@@ -377,7 +377,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | Several trend speeds together (fast and slow) | Later: our data would probably miss it even if it were true |
 | Longer holding (weeks to months) | Allowed for research since 2026-12-24, and the engine can now run it, as an exploration only; no candidate among stocks, and no search for one now (our judgement; [why](docs/known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown)) |
 | Adaptive position sizes* | By volatility yes, as a building block; by recent results no |
-| Combining strategies* | Only after each has passed alone, and none has |
+| Combining strategies* | Only after each has passed alone, and none has. Several weak signals in one trade: not with the ones we have now, by arithmetic ([why](docs/own_ideas.md#can-several-weak-signals-together-pay-for-one-trade)) |
 | Averaging several models | A building block, not a source of gain |
 | Time-series momentum (an asset's own trend)* | Smaller falls, no proven gain |
 | Risk parity* | Not better than SPY since 2016 |
