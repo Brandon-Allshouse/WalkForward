@@ -120,6 +120,24 @@ def status() -> None:
             )
 
 
+@data_app.command("recheck-actions")
+def recheck_actions(
+    start: Annotated[str, typer.Option("--start", help="First ex-date to ask for again (YYYY-MM-DD).")],
+    write: Annotated[
+        bool, typer.Option("--write", help="Add the missing rows (default: count only).")
+    ] = False,
+) -> None:
+    """Ask Alpaca again for the corporate actions of every stored symbol; missing rows are added, never
+    changed or removed. For days that `wf fetch` counts as fetched (docs/runbook.md)."""
+    with _session(offline=False) as ctx:
+        found = ctx.actions.recheck(date.fromisoformat(start), write=write)
+        for what, rows in (("missing", found.added), ("changed", found.changed), ("gone", found.withdrawn)):
+            days = f", ex-dates {rows['ex_date'].min()}..{rows['ex_date'].max()}" if len(rows) else ""
+            kinds = "".join(f", {n} {kind}" for kind, n in rows["kind"].value_counts().items())
+            typer.echo(f"{what}: {len(rows)}{kinds}{days}")
+        typer.echo("missing rows added" if write else "nothing written (--write adds the missing rows)")
+
+
 @data_app.command("quality")
 def quality(
     universe: UniverseOpt = "core",

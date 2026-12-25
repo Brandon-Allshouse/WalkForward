@@ -9,7 +9,7 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
-from tests.data.conftest import FakeBarSource, daily_bars, fixed_now, minute_bars
+from tests.data.conftest import FakeBarSource, daily_bars, fixed_now, minute_bars, store_actions
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.cache import BarCache, BudgetExceededError, dataset_name, period_of
 from walkforward.data.calendar import MarketCalendar
@@ -298,7 +298,8 @@ def test_adjusted_bars_point_in_time(tmp_path: Path) -> None:
     cache = make_cache(tmp_path, src)
     manifest = cache.manifest
     acts = ActionStore(tmp_path, manifest, None, today=lambda: date(2024, 12, 31))
-    acts._merge(
+    store_actions(
+        acts,
         pd.DataFrame(
             [
                 {
@@ -312,7 +313,7 @@ def test_adjusted_bars_point_in_time(tmp_path: Path) -> None:
                 }
             ],
             columns=list(ACTION_COLUMNS),
-        )
+        ),
     )
     manifest.add_coverage("actions", ["X"], date(2016, 1, 1), date(2024, 12, 31))
     adj = cache.get_bars(["X"], date(2024, 1, 1), date(2024, 1, 31), adjusted=True, actions=acts)
@@ -344,7 +345,8 @@ def test_adjusted_intraday(tmp_path: Path) -> None:
     src = FakeBarSource({Timeframe.DAY1: daily, Timeframe.MIN1: minutes})
     cache = make_cache(tmp_path, src)
     acts = ActionStore(tmp_path, cache.manifest, None)
-    acts._merge(
+    store_actions(
+        acts,
         pd.DataFrame(
             [
                 {
@@ -358,7 +360,7 @@ def test_adjusted_intraday(tmp_path: Path) -> None:
                 }
             ],
             columns=list(ACTION_COLUMNS),
-        )
+        ),
     )
     cache.manifest.add_coverage("actions", ["X"], date(2000, 1, 1), date(2030, 1, 1))
     out = cache.get_bars(["X"], d1, d2, Timeframe.MIN1, adjusted=True, actions=acts)

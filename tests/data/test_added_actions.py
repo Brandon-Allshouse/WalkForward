@@ -11,7 +11,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from tests.data.conftest import CAL, empty_close_fixes
+from tests.data.conftest import CAL, empty_close_fixes, store_actions
 from tests.data.mock_api import REPO_ROOT, MockApi, config_for, make_context
 from tests.data.test_corporate_actions import FakeActions, row
 from tests.engine.conftest import Scripted, daily, once
@@ -311,7 +311,7 @@ def test_joining_keeps_the_stores_order_and_both_frames() -> None:
 def test_added_rows_are_read_but_never_written_to_the_cache(tmp_path: Path) -> None:
     s = store(tmp_path, gci(), [row("GCI", date(2019, 3, 1)), row("X", date(2019, 3, 1), i="2")])
     s.ensure(["GCI", "X"], date(2019, 1, 1), date(2019, 12, 31))
-    s._merge(pd.DataFrame([row("X", date(2019, 4, 1), i="3")], columns=list(ACTION_COLUMNS)))
+    store_actions(s, pd.DataFrame([row("X", date(2019, 4, 1), i="3")], columns=list(ACTION_COLUMNS)))
     assert len(pd.read_parquet(s.path)) == 3
     assert len(s.read()) == 5
     assert len(s.listed()) == 3
@@ -319,7 +319,7 @@ def test_added_rows_are_read_but_never_written_to_the_cache(tmp_path: Path) -> N
     assert len(s.added_in(["GCI", "X"])) == 2
     assert s.added_in(["X"]).empty
     band = InheritedActionStore(s, empty_actions())
-    band._merge(pd.DataFrame([row("X", date(2019, 5, 1), i="4")], columns=list(ACTION_COLUMNS)))
+    store_actions(band, pd.DataFrame([row("X", date(2019, 5, 1), i="4")], columns=list(ACTION_COLUMNS)))
     assert len(pd.read_parquet(s.path)) == 4
     assert len(band.read(["GCI"])) == 3
     with pytest.raises(ValueError, match="calendar"):

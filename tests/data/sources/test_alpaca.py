@@ -213,9 +213,10 @@ def test_corporate_actions_parsing() -> None:
         return httpx.Response(200, json=payload)
 
     http, _ = make_http(handler)
-    src = AlpacaActionSource(http)
+    src = AlpacaActionSource(http, back_days=10, ahead_days=1100)
     df = src.fetch_actions(["AAPL", "GE", "XYZ", "NVDA"], date(2016, 1, 1), date(2024, 1, 1))
-    assert seen[0].url.params["start"] == "2016-01-01"
+    assert seen[0].url.params["start"] == "2015-12-22"  # process dates: 10 days before the first ex-date
+    assert seen[0].url.params["end"] == "2027-01-05"  # ... and 1,100 days after the last
     rows = {(r.symbol, r.kind): r for r in df.itertuples()}
     assert rows[("AAPL", ActionKind.SPLIT.value)].ratio == 4.0
     assert rows[("GE", ActionKind.SPLIT.value)].ratio == pytest.approx(0.125)
@@ -239,11 +240,42 @@ def test_corporate_actions_filter_dates_and_empty() -> None:
         }
     }
     http, _ = make_http(lambda r: httpx.Response(200, json=payload))
-    src = AlpacaActionSource(http)
+    src = AlpacaActionSource(http, back_days=10, ahead_days=1100)
     assert src.fetch_actions(["A"], date(2016, 1, 1), date(2017, 1, 1)).empty
     assert src.fetch_actions([], date(2016, 1, 1), date(2017, 1, 1)).empty
     http2, _ = make_http(lambda r: httpx.Response(200, json={"corporate_actions": {}}))
-    assert AlpacaActionSource(http2).fetch_actions(["A"], date(2016, 1, 1), date(2017, 1, 1)).empty
+    assert (
+        AlpacaActionSource(http2, back_days=10, ahead_days=1100)
+        .fetch_actions(["A"], date(2016, 1, 1), date(2017, 1, 1))
+        .empty
+    )
+
+
+def test_actions_come_by_ex_date_although_alpaca_filters_by_process_date() -> None:
+    """The answers of 2026-12-25: SPY's dividend of 12-18 is processed when it is paid, on 01-29. Asking for
+    12-18 to 12-24 alone returned nothing, and asking for 01-29 later returned a row that was then dropped."""
+    listed = [
+        ("spy", "SPY", "2026-12-18", "2027-01-29"),
+        ("early", "KO", "2026-12-18", "2026-12-15"),
+        ("before", "KO", "2026-12-17", "2027-01-29"),
+        ("ahead", "MU", "2026-12-28", "2027-01-13"),  # its ex-date is still to come: not part of the answer
+    ]
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        p = req.url.params
+        rows = [
+            {"id": i, "symbol": s, "rate": 1.0, "ex_date": ex, "process_date": done}
+            for i, s, ex, done in listed
+            if p["start"] <= done <= p["end"]
+        ]
+        return httpx.Response(200, json={"corporate_actions": {"cash_dividends": rows}})
+
+    def ask(back: int, ahead: int) -> list[str]:
+        source = AlpacaActionSource(make_http(handler)[0], back_days=back, ahead_days=ahead)
+        return sorted(source.fetch_actions(["SPY", "KO", "MU"], date(2026, 12, 18), date(2026, 12, 24))["id"])
+
+    assert ask(0, 0) == []  # as before 2026-12-25
+    assert ask(10, 1100) == ["early", "spy"]
 
 
 def test_fetch_assets() -> None:

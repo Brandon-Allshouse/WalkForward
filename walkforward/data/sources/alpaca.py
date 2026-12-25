@@ -243,10 +243,17 @@ def _action_rows(kind_key: str, item: dict[str, Any]) -> list[dict[str, Any]]:
 
 
 class AlpacaActionSource:
-    """Corporate actions from `/v1/corporate-actions`."""
+    """Corporate actions from `/v1/corporate-actions`.
 
-    def __init__(self, http: AlpacaHttp) -> None:
+    Alpaca filters by the day it processes an action (a dividend: the pay date), not by ex-date. So a request
+    also covers `back_days` before and `ahead_days` after the ex-dates wanted (`data.actions_*`). It lists
+    actions ahead of time; those with a later ex-date than asked for are left out here.
+    """
+
+    def __init__(self, http: AlpacaHttp, *, back_days: int, ahead_days: int) -> None:
         self.http = http
+        self.back = timedelta(days=back_days)
+        self.ahead = timedelta(days=ahead_days)
 
     @property
     def calls(self) -> int:
@@ -257,8 +264,8 @@ class AlpacaActionSource:
             return empty_actions()
         params = {
             "symbols": ",".join(symbols),
-            "start": start.isoformat(),
-            "end": end.isoformat(),
+            "start": (start - self.back).isoformat(),
+            "end": (end + self.ahead).isoformat(),
             "limit": ACTIONS_PAGE_LIMIT,
             "sort": "asc",
         }
