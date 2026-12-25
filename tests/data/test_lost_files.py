@@ -21,7 +21,7 @@ from walkforward.data import service
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.container import CONTAINER_VARIABLE
 from walkforward.data.corporate_actions import ActionStore
-from walkforward.data.lost_files import LostFilesError, forget_lost
+from walkforward.data.lost_files import LostFilesError, forget_lost, refuse_lost
 from walkforward.data.manifest import Manifest, no_bar_name
 from walkforward.data.service import DataContext
 from walkforward.live.inputs import CacheData
@@ -379,3 +379,18 @@ def test_the_command_outside_a_container(
     assert code == 1
     assert "no " in text
     assert not (root / "manifest.sqlite").exists()
+
+
+def test_another_process_storing_the_first_file_is_no_loss(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    manifest = Manifest(tmp_path / "manifest.sqlite")
+
+    def stored_just_now() -> list[str]:  # the other process: the file first, then the list
+        folder = tmp_path / "bars" / "sip/1Day" / "symbol=SPY"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "2016.parquet").touch()
+        return ["sip/1Day"]
+
+    monkeypatch.setattr(manifest, "stored_datasets", stored_just_now)
+    refuse_lost(tmp_path, manifest, "sip/1Day")  # must not raise

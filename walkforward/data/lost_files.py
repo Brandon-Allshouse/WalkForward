@@ -65,7 +65,8 @@ def explain(datasets: Sequence[str]) -> str:
 def refuse_lost(root: Path, manifest: Manifest, dataset: str) -> None:
     """Before a download, and when the file of the corporate actions isn't there: if the dataset's files have
     gone since the program started, blocks it and raises."""
-    if not _stored(root, dataset) and dataset in manifest.stored_datasets():
+    # the list first: a file is written before it is listed, so another process's first file can't look lost
+    if dataset in manifest.stored_datasets() and not _stored(root, dataset):
         block(root, manifest, [dataset])
         raise LostFilesError(explain([dataset]))
 
