@@ -840,9 +840,10 @@ class PaperService:
             missing = f"demoted, but not in the registry: {state.name} -> {new.name}"
             self.alerter.critical(
                 missing,
-                f"The demotion holds: the sleeve trades {new.name} from its next decision. Only the "
-                "entry in the research registry is missing, so it still names the old champion. Nothing to "
-                f"do on Alpaca. Ask Claude to add the entry (docs/runbook.md).\n{type(exc).__name__}: {exc}",
+                f"The demotion holds: the sleeve has {new.name} now and trades it from its next decision, "
+                "unless another alert says that it is halted. Only the entry in the research registry is "
+                "missing, so it still names the old champion. Nothing to do on Alpaca. Ask Claude to add the "
+                f"entry (docs/runbook.md).\n{type(exc).__name__}: {exc}",
             )
         self._look_at_start_checks()  # after the record, as an alert can take half a minute
         return [*lines, f"DEMOTED {state.name} -> {new.name}"]

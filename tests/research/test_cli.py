@@ -275,13 +275,20 @@ def test_reproduce_names_cash_in_lieu(
 ) -> None:
     runner.invoke(app, ["backtest", "-c", str(write_config(tmp_path)), "--fast", "--no-report"])
     run = Registry(env.research.registry).runs()["run_id"].iloc[0]
+    found = {"cash_in_lieu": True}
     monkeypatch.setattr(
-        cli, "reproduce", lambda original, ctx: Reproduction(original, "x", "y", "new", cash_in_lieu=True)
+        cli, "reproduce", lambda original, ctx: Reproduction(original, "x", "y", "new", **found)
     )
     out = runner.invoke(app, ["reproduce", run])
     assert out.exit_code == 1
     assert "repeated with new)" in out.output
-    assert "first difference: `cash_in_lieu`" in out.output
+    assert "first difference in the fills: `cash_in_lieu`" in out.output
+    assert "stored fills" not in out.output
+    found = {"no_stored_fills": True}
+    out = runner.invoke(app, ["reproduce", run])
+    assert out.exit_code == 1
+    assert "the stored fills aren't here, so the reason can't be named" in out.output
+    assert "cash_in_lieu" not in out.output
 
 
 def test_user_errors(env: SystemConfig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

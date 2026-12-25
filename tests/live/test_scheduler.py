@@ -657,7 +657,10 @@ def test_a_demotion_missing_in_the_registry_is_reported(svc, monkeypatch, tmp_pa
     assert state.name == "cash"
     assert "demoted, but not in the registry: bh -> cash" in alerts(service)
     assert "database is locked" in alerts(service)
-    assert "The demotion holds: the sleeve trades cash from its next decision" in alerts(service)
+    assert (
+        "the sleeve has cash now and trades it from its next decision, unless another alert says"
+        in alerts(service)
+    )
     assert "Ask Claude to add the entry" in alerts(service)
     assert "[critical]" in alerts(service).lower() or '"critical"' in alerts(service)
 
@@ -2321,7 +2324,7 @@ def test_the_clock_is_checked_every_morning_and_evening(svc) -> None:  # type: i
 def test_a_new_champions_clock_warning_comes_after_the_record(  # type: ignore[no-untyped-def]
     svc, monkeypatch, tmp_path: Path, change: str
 ) -> None:
-    """An alert can take half a minute: a crash in it must not cost the registry's entry."""
+    """The clock warning can take half a minute: a crash in it must not cost the registry's entry."""
     service, clock, broker = svc
     service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
     service.desk.cfg = service.paper.promotion

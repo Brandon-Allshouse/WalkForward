@@ -1688,7 +1688,8 @@ class Reproduction:
     data_hash: str
     commit: str
     endings_left_out: bool = False  # there are some, but the run is from before they counted outside a band
-    cash_in_lieu: bool = False  # the first difference: cash for a split's fraction of a share, not in the run
+    cash_in_lieu: bool = False  # the fills first differ by the cash for a split's fraction of a share
+    no_stored_fills: bool = False  # another result on the same data, and nothing here to compare it with
 
     @property
     def identical(self) -> bool:
@@ -1724,22 +1725,30 @@ def reproduce(original: RunRecord, ctx: DataContext, *, commit: str | None = Non
         result = run_backtest(resolved, inputs)
         fp, fills = fingerprint(result.fills, result.equity), result.fills
     left_out = None if settled else _ended(ctx, inputs.symbols, resolved.end)
+    unexplained = fp != original.fingerprint and inputs.data_hash == original.data_hash
+    stored = _stored_fills(original) if unexplained else None
     return Reproduction(
         original, fp, inputs.data_hash, current,
         endings_left_out=left_out is not None and len(left_out) > 0,
-        cash_in_lieu=fp != original.fingerprint and _first_differs_by_cash_in_lieu(original, fills),
+        cash_in_lieu=stored is not None and _first_differs_by_cash_in_lieu(stored, fills),
+        no_stored_fills=unexplained and stored is None,
     )  # fmt: skip
 
 
-def _first_differs_by_cash_in_lieu(original: RunRecord, fills: pd.DataFrame) -> bool:
+def _stored_fills(run: RunRecord) -> pd.DataFrame | None:
+    """The run's fills, also in a container if it was made on Windows; None if they aren't here."""
+    path = Path(run.artifacts_path.replace("\\", "/")) / "fills.parquet"
+    return pd.read_parquet(path) if path.is_file() else None
+
+
+def _first_differs_by_cash_in_lieu(old: pd.DataFrame, fills: pd.DataFrame) -> bool:
     """Do the stored fills lack `cash_in_lieu`, and equal the new ones up to the first of them? Later ones
     differ as a consequence, perhaps not only of that."""
-    path = Path(original.artifacts_path) / "fills.parquet"
-    if fills.empty or not path.is_file():
+    if fills.empty or old.empty:
         return False
-    old, reason = pd.read_parquet(path), ExitReason.CASH_IN_LIEU.value
+    reason = ExitReason.CASH_IN_LIEU.value
     paid = fills.index[fills["reason"] == reason]
-    if paid.empty or old.empty or (old["reason"] == reason).any():
+    if paid.empty or (old["reason"] == reason).any():
         return False
 
     def before(frame: pd.DataFrame) -> list[tuple[Any, ...]]:

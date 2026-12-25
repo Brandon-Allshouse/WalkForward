@@ -1093,6 +1093,12 @@ def test_reproduce_finds_a_run_from_before_cash_in_lieu(
     assert not rep.identical
     assert rep.same_data
     assert rep.cash_in_lieu
+    assert not rep.no_stored_fills
+    changed = runner.reproduce(dataclasses.replace(old, data_hash="other"), ctx, commit="new")
+    assert not changed.cash_in_lieu  # the data may be the reason
+    assert not changed.no_stored_fills
+    windows = dataclasses.replace(old, artifacts_path=old.artifacts_path.replace("/", "\\"))
+    assert runner.reproduce(windows, ctx, commit="new").cash_in_lieu
 
     path = Path(old.artifacts_path) / "fills.parquet"
     stored = pd.read_parquet(path)
@@ -1101,7 +1107,8 @@ def test_reproduce_finds_a_run_from_before_cash_in_lieu(
     stored.assign(reason="cash_in_lieu").to_parquet(path)
     assert not runner.reproduce(old, ctx, commit="new").cash_in_lieu  # the run had it too
     path.unlink()
-    assert not runner.reproduce(old, ctx, commit="new").cash_in_lieu  # nothing to compare with
+    rep = runner.reproduce(old, ctx, commit="new")  # nothing to compare with
+    assert (rep.cash_in_lieu, rep.no_stored_fills) == (False, True)
 
 
 def write_endings(root: Path, rows: list[tuple[str, date, float]]) -> None:
