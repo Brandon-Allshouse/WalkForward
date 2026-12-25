@@ -142,6 +142,8 @@ data:
   actions_settle_days: 30    # ex-dates of the last 30 calendar days are asked for again: entries come late, or
                              # move (a reverse split from 12-04 to 12-17)
   actions_recheck_hours: 4   # ... but not more often: once before the open, once for the 16:20 decision
+  actions_retry_minutes: 30  # after a failed repeat none for so long: a hanging Alpaca would stretch the 09:00
+                             # warm-up past 09:20, when the orders go out
   budgets_gb:             # disk caps per dataset; the fetcher refuses to exceed them
     sip/1Min: 20
     iex/1Min: 20

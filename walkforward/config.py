@@ -394,6 +394,7 @@ class DataConfig(StrictModel):
     # The newest ex-dates are asked for again at most this often: entries come late or change.
     actions_settle_days: int = Field(default=30, ge=0)  # calendar days; 0: never again
     actions_recheck_hours: float = Field(default=4.0, gt=0)
+    actions_retry_minutes: float = Field(default=30.0, ge=0)  # no repeat for so long after a failed one
     # Disk caps per dataset ("<feed>/<timeframe>", "actions"), in GB; others use default_budget_gb.
     budgets_gb: dict[str, float] = Field(default_factory=dict)
     default_budget_gb: float = Field(default=20.0, gt=0)

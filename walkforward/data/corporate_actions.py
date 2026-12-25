@@ -7,11 +7,12 @@ ahead, but they can still change, and nothing may use them before their ex-date.
 
 Entries also come late or change. So the ex-dates of the last `settle_days` are
 asked for again, at most every `recheck_hours`. Rows are added, or replaced by
-the same id, never removed: an entry that is missing in an answer can be a fault
-of the answer. Coverage doesn't show the repeats: an offline read is never
-refused for days that were asked for once. `changes.jsonl` beside the file keeps
-what arrived, changed or was gone afterwards and when, because a later replay
-sees it and the live run did not.
+the same id or by their successor under a new one (`_superseded`), never just
+removed: an entry that is missing in an answer can be a fault of the answer.
+Coverage doesn't show the repeats: an offline read is never refused for days
+that were asked for once. `changes.jsonl` beside the file keeps what arrived,
+changed or was gone afterwards and when, because a later replay sees it and the
+live run did not.
 """
 
 from __future__ import annotations
@@ -31,11 +32,13 @@ import pandas as pd
 from walkforward.data.added_actions import not_listed, with_added
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.manifest import Manifest, Partition, file_sha256, gaps, merge_intervals
+from walkforward.data.ratelimit import RetryableError
 from walkforward.data.sources.base import (
     ACTION_COLUMNS,
     STOCK_DIVIDEND,
     ActionKind,
     ActionSource,
+    SourceError,
     empty_actions,
 )
 
@@ -45,6 +48,7 @@ DATASET = "actions"
 KEY = ["id", "symbol", "kind"]
 Keys = set[tuple[str, str, str]]
 REPEAT_FAILED = "corporate actions not asked again"  # the runner's warning
+NO_ANSWER = (RetryableError, SourceError, OSError, ValueError)  # not a fault in our own code (KeyError ...)
 Ranges = list[tuple[date, date]]
 
 
@@ -150,6 +154,20 @@ def compare(stored: pd.DataFrame, answer: pd.DataFrame, asked: tuple[Iterable[st
     return Changes(answer[_keyed(answer, new)], answer[_keyed(answer, other)], there[gone])
 
 
+def _superseded(changes: Changes) -> Keys:
+    """Rows that are gone while the same answer newly brings their successor under another id; if kept, both
+    would count. A split: the same ratio, on whatever day asked for; else the same kind and ex-date."""
+    out: Keys = set()
+    for g in changes.gone.to_dict("records"):
+        for a in changes.added.to_dict("records"):
+            moved = g["kind"] == ActionKind.SPLIT.value and abs(g["ratio"] - a["ratio"]) < 1e-9
+            if (g["symbol"], g["kind"]) == (a["symbol"], a["kind"]) and (
+                moved or g["ex_date"] == a["ex_date"]
+            ):
+                out.add((g["id"], g["symbol"], g["kind"]))
+    return out
+
+
 class ActionStore:
     """Fetch-once store of corporate actions that asks again for the newest ex-dates."""
 
@@ -165,10 +183,12 @@ class ActionStore:
         calendar: MarketCalendar | None = None,
         settle_days: int = 0,
         recheck_hours: float = 0.0,
+        retry_minutes: float = 0.0,
         now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         """`added`: events the vendor doesn't list (`added_actions`); they need the `calendar`.
-        `settle_days`: how many calendar days back `ensure` asks again (0: never)."""
+        `settle_days`: how many calendar days back `ensure` asks again (0: never), after a failure not before
+        `retry_minutes`."""
         if added is not None and len(added) and calendar is None:
             raise ValueError("added actions need the calendar")
         self.path = root / DATASET / "actions.parquet"
@@ -181,8 +201,10 @@ class ActionStore:
         self._loaded: tuple[tuple[int, int, int], pd.DataFrame] | None = None  # file stamp, its rows
         self.settle_days = settle_days
         self.recheck_hours = recheck_hours
+        self.retry_minutes = retry_minutes
         self._now = now  # the wall clock: others can stand still while the computer sleeps
         self._asked: dict[str, tuple[datetime, date]] = {}  # the newest days: asked when, up to which ex-date
+        self._failed: datetime | None = None  # the last repeat without an answer
         self._told: date | None = None  # the day of the last `alert`
         self._gone: Keys = set()  # missing in an answer and noted
         self.alert: Callable[[str, str], object] = lambda title, body: None  # besides the log; once a day
@@ -220,7 +242,7 @@ class ActionStore:
             began = self._now()
             try:
                 answer = normalize_actions(self.source.fetch_actions(batch, s, e))
-            except Exception as exc:
+            except NO_ANSWER as exc:
                 if needed:
                     raise
                 failed = True
@@ -237,7 +259,8 @@ class ActionStore:
         """The days were fetched before, so what is stored is used. Said every day while it lasts."""
         body = f"{type(exc).__name__}: {exc}. Late splits and dividends can be missing until it works again"
         log.warning("%s: %s", REPEAT_FAILED, body)
-        today = self._now().date()
+        self._failed = self._now()
+        today = self._failed.date()
         if self._told != today:
             self._told = today
             self.alert(REPEAT_FAILED, body)
@@ -277,6 +300,8 @@ class ActionStore:
         if not self.settle_days:
             return []
         now, pause = self._now(), timedelta(hours=self.recheck_hours)
+        if self._failed and self._failed <= now < self._failed + timedelta(minutes=self.retry_minutes):
+            return []  # the 09:00 warm-up must not wait for Alpaca at every sleeve
 
         def lately(symbol: str) -> bool:
             when, up_to = self._asked.get(symbol, (None, date.min))
@@ -350,13 +375,14 @@ class ActionStore:
         old = self._own()
         changes = compare(old, answer, asked)
         rows = pd.concat([changes.added, changes.changed]) if replace else changes.added
-        gone = changes.gone[~_keyed(changes.gone, self._gone)]
+        after = _superseded(changes) if replace else set()
+        gone = changes.gone[~_keyed(changes.gone, self._gone | after)]
         cov = self.manifest.coverage_many(DATASET, asked[0])
         late = [
             any(s <= day <= e for s, e in cov.get(str(symbol), []))
             for symbol, day in zip(changes.added["symbol"], changes.added["ex_date"], strict=True)
         ]
-        before = _keyed(old, {*_by_key(rows)})
+        before = _keyed(old, {*_by_key(rows)} | after)
         if len(rows):
             merged = pd.concat([old[~before], rows], ignore_index=True)
             self._write(merged.sort_values(["symbol", "ex_date", "kind"], kind="stable"))
@@ -364,6 +390,7 @@ class ActionStore:
             late=changes.added[pd.Series(late, changes.added.index, bool)],
             changed=changes.changed if replace else empty_actions(),
             before=old[before],
+            replaced=old[_keyed(old, after)],
             gone=gone,
         )
         self._gone.update(_by_key(gone))
@@ -382,27 +409,38 @@ class ActionStore:
         )
 
     def _note(
-        self, *, late: pd.DataFrame, changed: pd.DataFrame, before: pd.DataFrame, gone: pd.DataFrame
+        self,
+        *,
+        late: pd.DataFrame,
+        changed: pd.DataFrame,
+        before: pd.DataFrame,
+        replaced: pd.DataFrame,
+        gone: pd.DataFrame,
     ) -> None:
         """Rows for days that were already read: written down with the time, since a replay sees them now. A
-        changed one with what was stored; one that is gone stays stored and is noted once a process."""
-        if not (len(late) or len(changed) or len(gone)):
+        changed one with what was stored; `replaced`: removed for its successor, which is `late`; one that is
+        gone stays stored and is noted once a process."""
+        if not (len(late) or len(changed) or len(replaced) or len(gone)):
             return
         log.warning(
-            "corporate actions for days already fetched: %d late, %d changed, %d gone (changes.jsonl)",
-            len(late), len(changed), len(gone),
+            "corporate actions for days already fetched: %d late, %d changed, %d replaced, %d gone "
+            "(changes.jsonl)",
+            len(late), len(changed), len(replaced), len(gone),
         )  # fmt: skip
         at = self._now().isoformat(timespec="seconds")
         lines = []
-        for name, rows in (("late", late), ("changed", changed), ("gone", gone)):
+        for name, rows in (("late", late), ("changed", changed), ("replaced", replaced), ("gone", gone)):
             for row in rows[list(ACTION_COLUMNS)].to_dict("records"):
                 line = {"at": at, "change": name, **row}
                 if name == "changed":
                     same = before[_keyed(before, {(row["id"], row["symbol"], row["kind"])})]
                     line["before"] = same[list(ACTION_COLUMNS)].to_dict("records")
                 lines.append(json.dumps(line, default=str) + "\n")
-        with self.path.with_name("changes.jsonl").open("a", encoding="utf-8") as out:
-            out.writelines(lines)
+        try:
+            with self.path.with_name("changes.jsonl").open("a", encoding="utf-8") as out:
+                out.writelines(lines)
+        except OSError as exc:  # the rows are stored: a missing note stops nothing
+            log.warning("changes.jsonl not written: %s", exc)
 
 
 class InheritedActionStore(ActionStore):
@@ -425,6 +463,7 @@ class InheritedActionStore(ActionStore):
             calendar=base.calendar,
             settle_days=base.settle_days,
             recheck_hours=base.recheck_hours,
+            retry_minutes=base.retry_minutes,
             now=base._now,
         )
         self.base = base

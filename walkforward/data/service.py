@@ -147,6 +147,7 @@ def open_data(
         calendar=calendar,
         settle_days=dc.actions_settle_days,
         recheck_hours=dc.actions_recheck_hours,
+        retry_minutes=dc.actions_retry_minutes,
         now=now,
     )
     return DataContext(

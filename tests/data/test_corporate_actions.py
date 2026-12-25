@@ -252,6 +252,7 @@ def settling(tmp_path: Path, src: FakeActions | None, clock: Clock) -> ActionSto
         today=lambda: clock.day,
         settle_days=10,
         recheck_hours=4,
+        retry_minutes=30,
         now=clock,
     )
 
@@ -468,9 +469,9 @@ def test_a_failed_repeat_is_said_once_a_day_and_stops_nothing(tmp_path: Path) ->
 
     src.fetch_actions = down  # type: ignore[method-assign]
     clock.hours = 4
-    for _ in range(2):
+    for clock.hours, tried in ((4, 1), (4.4, 1), (4.5, 2)):  # no new try for 30 minutes
         assert s.ensure(["A", "B"], START, clock.day) == 0
-    assert tries == [["A"], ["A"]]  # the others aren't tried after a failure; the next call tries again
+        assert tries == [["A"]] * tried  # after a failure the others aren't tried
     assert [x.split(".")[0] for x in said] == ["corporate actions not asked again: OSError: down"]
     assert len(s.read()) == 1
     clock.hours = 28
@@ -483,6 +484,61 @@ def test_a_failed_repeat_is_said_once_a_day_and_stops_nothing(tmp_path: Path) ->
         s.ensure(["A"], START, clock.day)  # nor was this day
     src.fetch_actions = good  # type: ignore[method-assign]
     assert s.ensure(["A"], START, clock.day) == 1
+
+
+def test_a_fault_in_our_own_code_is_not_taken_for_a_missing_answer(tmp_path: Path) -> None:
+    clock, src = Clock(), FakeActions([])
+    s = settling(tmp_path, src, clock)
+    s.ensure(["A"], START, clock.day)
+    clock.hours = 4
+    src.fetch_actions = lambda *_: {}["rate"]  # type: ignore
+    with pytest.raises(KeyError):
+        s.ensure(["A"], START, clock.day)
+
+
+def test_an_entry_listed_again_under_a_new_id_replaces_the_old_one(tmp_path: Path) -> None:
+    clock = Clock()
+    src = FakeActions(
+        [
+            row("A", date(2024, 6, 4), "split", "s1") | {"ratio": 0.05},
+            row("A", date(2024, 6, 12), i="d1"),
+            row("B", date(2024, 6, 12), i="regular"),
+            row("C", date(2024, 6, 4), "split", "c1") | {"ratio": 0.05},
+        ]
+    )
+    s = settling(tmp_path, src, clock)
+    s.settle_days = 30
+    s.ensure(["A", "B", "C"], START, clock.day)
+    src.rows = [
+        row("A", date(2024, 6, 17), "split", "s2") | {"ratio": 0.05},  # moved, under a new id
+        row("A", date(2024, 6, 12), i="d2") | {"amount": 0.7},
+        row("B", date(2024, 6, 12), i="regular"),
+        row("B", date(2024, 6, 12), i="special"),  # the first is still listed: two payments
+        row("C", date(2024, 6, 17), "split", "c2") | {"ratio": 0.1},  # another split; c1 may just be missing
+    ]
+    clock.hours = 4
+    s.ensure(["A", "B", "C"], START, clock.day)
+    assert sorted(s.read()["id"]) == ["c1", "c2", "d2", "regular", "s2", "special"]
+    lines = (tmp_path / "actions" / "changes.jsonl").read_text(encoding="utf-8").splitlines()
+    notes = [(r["change"], r["id"]) for r in map(json.loads, lines)]
+    assert sorted(n for n in notes if n[0] != "late") == [
+        ("gone", "c1"),
+        ("replaced", "d1"),
+        ("replaced", "s1"),
+    ]
+    assert len(notes) == 7
+
+
+def test_a_note_that_cant_be_written_stops_nothing(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
+    clock, src = Clock(), FakeActions([])
+    s = settling(tmp_path, src, clock)
+    s.ensure(["A"], START, clock.day)
+    (tmp_path / "actions" / "changes.jsonl").mkdir(parents=True)
+    src.rows = [row("A", date(2024, 6, 18))]
+    clock.hours = 4
+    assert s.ensure(["A"], START, clock.day) == 1
+    assert len(s.read()) == 1
+    assert "changes.jsonl not written" in caplog.text
 
 
 def test_a_clock_that_is_set_back_doesnt_stop_the_repeats(tmp_path: Path) -> None:
