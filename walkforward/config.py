@@ -387,6 +387,9 @@ class DataConfig(StrictModel):
     max_retries: int = Field(default=5, ge=0)
     symbols_per_request: int = Field(default=100, ge=1)
     request_timeout_seconds: float = Field(default=60.0, gt=0)
+    # Files in the manifest but gone (`data/lost_files.py`): looks again before it counts, and the pause.
+    lost_files_looks: int = Field(default=5, ge=0)
+    lost_files_look_seconds: float = Field(default=2.0, ge=0)
     # Corporate actions (`sources/alpaca.py`, `corporate_actions.py`; measured 2026-12-25): Alpaca filters by
     # the day it processes an action, so requests reach from `back` days before the ex-dates to `ahead` after.
     actions_ahead_days: int = Field(default=1100, ge=0)

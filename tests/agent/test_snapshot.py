@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sqlite3
 import time
 from datetime import date
@@ -21,6 +22,7 @@ from walkforward.agent.snapshot import (
     snapshot_now,
 )
 from walkforward.config import ReserveConfig, load_system_config
+from walkforward.data.lost_files import LostFilesError
 from walkforward.data.manifest import Manifest, Partition, file_sha256
 from walkforward.data.reserve import ReserveError, companies, draw, freeze, is_drawn, load_assignment
 
@@ -654,6 +656,26 @@ def test_snapshot_now_uses_the_configured_funds_and_gap(market: Path) -> None:
     with pytest.raises(ReserveError, match="a person draws it once"):
         snapshot_now(system, date(2026, 12, 17))
     assert {p: p.read_bytes() for p in dest.rglob("*") if p.is_file()} == before
+
+
+def test_lost_prices_leave_the_snapshot_as_it_is(market: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The manifest lists files that are gone (a restore): the copy would be emptied without an error."""
+    system = load_system_config()
+    system = system.model_copy(
+        update={
+            "data": system.data.model_copy(update={"root": market}),
+            "agent": system.agent.model_copy(update={"research_dir": market / "research"}),
+            "reserve": ReserveConfig(),
+        }
+    )
+    freeze(market, system.reserve, date(2026, 12, 22))
+    snapshot_now(system, date(2026, 12, 17))
+    before = {p: p.read_bytes() for p in (market / "research").rglob("*") if p.is_file()}
+    shutil.rmtree(market / "bars")
+    monkeypatch.setattr("time.sleep", lambda _: None)
+    with pytest.raises(LostFilesError, match="stays as it is"):
+        snapshot_now(system, date(2026, 12, 17))
+    assert {p: p.read_bytes() for p in (market / "research").rglob("*") if p.is_file()} == before
 
 
 def test_event_tables_hold_nothing_after_the_cutoff(tmp_path: Path) -> None:

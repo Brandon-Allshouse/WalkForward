@@ -32,7 +32,16 @@ import pandas as pd
 
 from walkforward.data.added_actions import INSTEAD, not_listed, paid_on, with_added
 from walkforward.data.calendar import MarketCalendar
-from walkforward.data.manifest import Manifest, Partition, file_sha256, gaps, merge_intervals
+from walkforward.data.lost_files import refuse_lost
+from walkforward.data.manifest import (
+    ACTIONS,
+    Manifest,
+    Partition,
+    file_sha256,
+    gaps,
+    merge_intervals,
+    stored_path,
+)
 from walkforward.data.ratelimit import RetryableError
 from walkforward.data.sources.base import (
     ACTION_COLUMNS,
@@ -45,7 +54,7 @@ from walkforward.data.sources.base import (
 
 log = logging.getLogger(__name__)
 
-DATASET = "actions"
+DATASET = ACTIONS
 KEY = ["id", "symbol", "kind"]
 Keys = set[tuple[str, str, str]]
 REPEAT_FAILED = "corporate actions not asked again"  # the runner's warning
@@ -235,7 +244,8 @@ class ActionStore:
         `retry_minutes`."""
         if added is not None and len(added) and calendar is None:
             raise ValueError("added actions need the calendar")
-        self.path = root / DATASET / "actions.parquet"
+        self.root = root
+        self.path = stored_path(root, DATASET, "*", "all")
         self.manifest = manifest
         self.source = source
         self.symbols_per_request = symbols_per_request
@@ -280,6 +290,8 @@ class ActionStore:
         if start <= end and again[0] <= end:
             for symbol in self._due(symbols, end):
                 todo[symbol] = merge_intervals([*todo.get(symbol, []), again])
+        if todo:  # before the requests, whose errors can be passed over; a new file would hide the loss
+            refuse_lost(self.root, self.manifest, DATASET)
         calls_before, failed = self.source.calls, False
         for batch, s, e in self._batches(todo):
             needed = any(first <= e and last >= s for x in batch for first, last in never.get(x, []))
@@ -402,6 +414,8 @@ class ActionStore:
     def listed(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:
         """The vendor's actions as stored, optionally for some symbols only (`normalize_actions` applied)."""
         if not self.path.exists():
+            self.manifest.guard(DATASET)  # first: `refuse_lost` would block once more at each read
+            refuse_lost(self.root, self.manifest, DATASET)
             return empty_actions()
         df = self._stored()
         if symbols is not None:

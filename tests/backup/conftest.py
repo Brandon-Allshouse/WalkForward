@@ -82,6 +82,8 @@ def project(tmp_path: Path) -> Iterator[Path]:
     write(root / "agent/.credentials.json", "never")
     write(root / "agent/github.key", "never")
     write(root / "data/reserve/assignment.parquet", b"\x00\xff" * 50)
+    write(root / "data/actions/changes.jsonl", "{}")
+    write(root / "data/actions/actions.parquet", b"fetched again")
     write(root / "experiments/runs/r1/config.json", "{}")
     write(root / f"experiments/models/{MODEL}/model.pkl", b"model")
     write(root / "experiments/models/unused-20260101-000000-00000000/model.pkl", b"old")

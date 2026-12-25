@@ -46,7 +46,16 @@ from walkforward.data.bars import (
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.close_fixes import fix_closes
 from walkforward.data.corporate_actions import ActionStore, CacheMissError
-from walkforward.data.manifest import Manifest, Partition, file_sha256, runs, uncovered
+from walkforward.data.lost_files import refuse_lost
+from walkforward.data.manifest import (
+    Manifest,
+    Partition,
+    file_sha256,
+    no_bar_name,
+    runs,
+    stored_path,
+    uncovered,
+)
 from walkforward.data.sources.base import BarSource
 
 log = logging.getLogger(__name__)
@@ -75,11 +84,6 @@ class FetchReport:
 
 def dataset_name(feed: Feed, timeframe: Timeframe) -> str:
     return f"{feed.value}/{timeframe.value}"
-
-
-def no_bar_name(dataset: str) -> str:
-    """Manifest name under which `dataset`'s empty answers for a session of that same day are noted."""
-    return f"no_bar/{dataset}"
 
 
 def period_of(timeframe: Timeframe, session: date) -> str:
@@ -125,7 +129,7 @@ class BarCache:
 
     # ---------------------------------------------------------------- paths and coverage
     def partition_path(self, feed: Feed, timeframe: Timeframe, symbol: str, period: str) -> Path:
-        return self.root / "bars" / feed.value / timeframe.value / f"symbol={symbol}" / f"{period}.parquet"
+        return stored_path(self.root, dataset_name(feed, timeframe), symbol, period)
 
     def available_sessions(self, feed: Feed, start: date, end: date) -> list[date]:
         """Sessions in `[start, end]` whose data exists at the source and is final."""
@@ -205,6 +209,7 @@ class BarCache:
             return report
         if source is None:
             raise CacheMissError(f"{dataset}: {len(todo)} symbol(s) not cached and no source configured")
+        refuse_lost(self.root, self.manifest, dataset)  # new files would hide the loss
         self._check_budget(dataset, timeframe, todo)
         all_sessions = self.calendar.sessions(
             min(min(d) for d in todo.values()), max(max(d) for d in todo.values())

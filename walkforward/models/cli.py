@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Annotated
@@ -81,14 +81,16 @@ def _alerter(system: SystemConfig) -> Alerter:
     return build_alerter(load_secrets(), system.paper.logs_dir)
 
 
-def _context(system: SystemConfig, *, whatever_added: bool = False) -> service.DataContext:
-    return service.open_data(system, None, offline=True, whatever_added=whatever_added)
+def _context(system: SystemConfig, *, symbols_only: bool = False) -> service.DataContext:
+    return service.open_data(
+        system, None, offline=True, whatever_added=symbols_only, whatever_lost=symbols_only
+    )
 
 
 def _resolve_symbols(spec: str) -> list[str]:
     """`universe`, `universe+core`, ... (`service.resolve_symbols`) from the offline cache."""
     system = system_or_defaults(_system)[0]  # symbols cost nothing
-    ctx = _context(system, whatever_added=True)  # and need no corporate action
+    ctx = _context(system, symbols_only=True)  # and need no bar or corporate action
     try:
         return service.resolve_symbols(ctx, spec)
     finally:
@@ -104,14 +106,12 @@ def _set_path(name: str) -> Path:
 def _session() -> Iterator[tuple[SystemConfig, service.DataContext]]:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     system = _system()
-    ctx = _context(system)
     try:
-        yield system, ctx
+        with closing(_context(system)) as ctx:
+            yield system, ctx
     except _USER_ERRORS as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(1) from exc
-    finally:
-        ctx.close()
 
 
 def _trainer(

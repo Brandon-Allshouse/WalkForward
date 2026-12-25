@@ -1,8 +1,9 @@
-"""Data commands: `wf fetch`, `wf data status|quality|bills`, `wf universe build|show`."""
+"""Data commands: `wf fetch`, `wf data status|quality|bills|forget-lost`, `wf universe build|show`."""
 
 from __future__ import annotations
 
 import logging
+import sqlite3
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, date, datetime
@@ -13,12 +14,14 @@ import pandas as pd
 import typer
 
 from walkforward.config import load_system_config
-from walkforward.data import service
+from walkforward.data import lost_files, service
 from walkforward.data.adjustments import action_dates
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.broad_cli import broad_app
 from walkforward.data.cache import BudgetExceededError
+from walkforward.data.container import in_container, refuse_shared_folder
 from walkforward.data.corporate_actions import CacheMissError
+from walkforward.data.manifest import Manifest
 from walkforward.data.ratelimit import RetryableError
 from walkforward.data.sources import treasury
 from walkforward.data.sources.base import SourceError
@@ -45,17 +48,19 @@ def _today() -> date:
     return datetime.now(UTC).date()
 
 
-def _context(offline: bool) -> service.DataContext:
+def _context(offline: bool, whatever_lost: bool = False) -> service.DataContext:
     """Build the data context from configs/system.yaml and .env (replaced in tests)."""
     config = load_system_config()
-    return service.open_data(config, None if offline else load_secrets(), offline=offline)
+    return service.open_data(
+        config, None if offline else load_secrets(), offline=offline, whatever_lost=whatever_lost
+    )
 
 
 @contextmanager
-def _session(offline: bool) -> Iterator[service.DataContext]:
+def _session(offline: bool, whatever_lost: bool = False) -> Iterator[service.DataContext]:
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     try:
-        ctx = _context(offline)
+        ctx = _context(offline, whatever_lost)
     except _USER_ERRORS as exc:
         typer.echo(f"error: {exc}", err=True)
         raise typer.Exit(1) from exc
@@ -110,7 +115,9 @@ def fetch(
 @data_app.command("status")
 def status() -> None:
     """Datasets in the cache: symbols, covered range, files, rows and size."""
-    with _session(offline=True) as ctx:
+    with _session(offline=True, whatever_lost=True) as ctx:
+        if ctx.lost_problem:
+            typer.echo(f"WARNING: {ctx.lost_problem}", err=True)
         rows = ctx.manifest.summary()
         if not rows:
             typer.echo("cache is empty: run `wf fetch`")
@@ -120,6 +127,40 @@ def status() -> None:
                 f"{r['dataset']:<14} {r['symbols']:>6} symbols  {r['first']}..{r['last']}  "
                 f"{r['partitions']:>6} files  {r['rows']:>12,} rows  {int(r['bytes']) / 1024**2:>9,.1f} MB"  # type: ignore[call-overload]
             )
+
+
+@data_app.command("forget-lost")
+def forget_lost(
+    write: Annotated[bool, typer.Option("--write", help="Do it; without this it is only shown.")] = False,
+) -> None:
+    """After files of the cache are lost for good: forget that they were fetched, so that they are again.
+
+    Only datasets without a single file. A copy of the manifest is saved first (docs/runbook.md)."""
+    dc = load_system_config().data
+    path = dc.root / "manifest.sqlite"
+    try:
+        if not in_container():
+            refuse_shared_folder(dc.root)
+        if not path.exists():
+            raise FileNotFoundError(f"no {path}")
+        manifest = Manifest(path)
+        lost = lost_files.lost_for_good(dc.root, manifest, dc.lost_files_looks, dc.lost_files_look_seconds)
+        if not lost:
+            typer.echo("nothing to forget: every dataset in the manifest has files")
+            return
+        typer.echo(f"listed in the manifest, but no file is there: {', '.join(lost)}")
+        if not write:
+            typer.echo(
+                "Nothing changed. Was a folder only moved? Then put it back. If the files are really gone, "
+                "repeat the command with --write"
+            )
+            return
+        gone, copy = lost_files.forget_lost(dc.root, manifest, datetime.now(UTC))
+    except (OSError, sqlite3.Error, ValueError) as exc:
+        typer.echo(f"error: {exc}. Nothing was forgotten", err=True)
+        raise typer.Exit(1) from exc
+    typer.echo(f"forgotten: {', '.join(gone) or 'nothing, the files are back'}. The old manifest: {copy}")
+    typer.echo("Now fetch them again (docs/runbook.md)")
 
 
 @data_app.command("recheck-actions")

@@ -23,7 +23,11 @@ runner = CliRunner()
 @pytest.fixture
 def api(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> MockApi:
     mock = MockApi()
-    monkeypatch.setattr(data_cli, "_context", lambda offline: make_context(tmp_path, mock, offline=offline))
+    monkeypatch.setattr(
+        data_cli,
+        "_context",
+        lambda offline, lost=False: make_context(tmp_path, mock, offline=offline, whatever_lost=lost),
+    )
     monkeypatch.chdir(tmp_path)
     empty_close_fixes(tmp_path)
     return mock
@@ -55,7 +59,7 @@ def test_fetch_reports_source_errors(api: MockApi) -> None:
 
 
 def test_missing_keys_message(monkeypatch: pytest.MonkeyPatch) -> None:
-    def boom(offline: bool) -> service.DataContext:
+    def boom(offline: bool, whatever_lost: bool) -> service.DataContext:
         raise MissingSecretError("ALPACA_API_KEY is not set: add it to .env (see .env.example)")
 
     monkeypatch.setattr(data_cli, "_context", boom)

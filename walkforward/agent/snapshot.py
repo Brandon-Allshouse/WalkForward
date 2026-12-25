@@ -85,6 +85,7 @@ from walkforward.config import ReserveConfig, SystemConfig
 from walkforward.data.bars import NY
 from walkforward.data.broad_universe import MembershipConfig, load_broad_config, traded
 from walkforward.data.calendar import MarketCalendar
+from walkforward.data.lost_files import LostFilesError, explain, lost_for_good
 from walkforward.data.manifest import Manifest, Partition, file_sha256
 from walkforward.data.reserve import (
     CLOSED_LISTS,
@@ -1068,6 +1069,11 @@ def snapshot_now(
     If the reserve's table is missing or was changed, it stops before it touches anything."""
     cutoff = research_cutoff(today, system.evaluator.research_cutoff_months)
     root = system.data.root
+    if (root / "manifest.sqlite").exists():  # with lost prices, the good copy would be emptied
+        d = system.data
+        manifest = Manifest(root / "manifest.sqlite")
+        if lost := lost_for_good(root, manifest, d.lost_files_looks, d.lost_files_look_seconds):
+            raise LostFilesError(f"the snapshot stays as it is: {explain(lost)}")
     needed = any((root / rel).exists() for rel in (*NEED_RESERVE, system.reserve.table))
     needed = needed or _marked_reserve(system.agent.research_dir) is not None
     reserve = load_assignment(root, system.reserve) if needed else None

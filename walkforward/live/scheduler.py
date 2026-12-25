@@ -63,6 +63,7 @@ from walkforward.costs.service import end_of_day as costs_end_of_day
 from walkforward.data.added_actions import ADDED_BROKEN
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.live_bars import LiveBars
+from walkforward.data.lost_files import LOST_FILES
 from walkforward.data.service import DataContext, build_universe_pipeline
 from walkforward.data.sources.alpaca import AlpacaBarSource
 from walkforward.engine.orders import Side
@@ -319,6 +320,8 @@ class PaperService:
             self.alerter.warn("cost table ignored", f"{self.system.costs.calibration_file}: {ignored}")
         if self.ctx.added_problem:
             self.alerter.warn(ADDED_BROKEN, self.ctx.added_problem)
+        if self.ctx.lost_problem:
+            self.alerter.critical(LOST_FILES, self.ctx.lost_problem)
         self._look_at_start_checks()
         self.heartbeat()
 

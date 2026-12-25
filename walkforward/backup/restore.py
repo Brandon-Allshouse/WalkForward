@@ -23,6 +23,7 @@ Nothing live was touched. Next, in this order (docs/runbook.md, "Restore after a
   1. All services off: `docker compose --profile services --profile agent down`.
   2. Move what is in this folder into the project folder. Don't mix it with files of another date. If a
      sleeve keeps an order database (oms.sqlite) older than its strategy_state.pkl, rename the .pkl file.
+     If you keep an old data/bars or data/actions, rename data/manifest.sqlite: it would hide missing days.
   3. Leave data/live/STOP where it is: with it nothing is sent.
   4. Compare the open orders above with Alpaca's website, account by account.
      new        decided in the evening, waiting for the next open. Filled at Alpaca already? Then the sleeve
@@ -32,10 +33,14 @@ Nothing live was touched. Next, in this order (docs/runbook.md, "Restore after a
                 our book and alerts; from today, the sleeve halts, and after a resume it is sent again
                 (until the close).
      Is an open order from an earlier session than the last one? Ask Claude BEFORE any resume.
-  5. Start the runner, compare positions and cash with Alpaca's website, start the other services.
-  6. Only when everything matches: first `docker compose run --rm cli paper resume --all`, which removes the
+  5. Download the prices BEFORE the runner starts (runbook, step 8): no backup holds them. First
+     `docker compose run --rm cli data forget-lost --write`: the restored list still names them.
+     (Leave it out if you renamed data/manifest.sqlite.)
+  6. Start the runner, compare positions and cash with Alpaca's website.
+  7. Only when everything matches: first `docker compose run --rm cli paper resume --all`, which removes the
      STOP file (sleeves that aren't halted trade again), then `docker compose run --rm cli paper resume
-     <sleeve>` for each halted sleeve. The other way round a sleeve can halt again."""
+     <sleeve>` for each halted sleeve. The other way round a sleeve can halt again.
+  8. Start the other services."""
 
 
 def _survives(target: Path) -> bool:
