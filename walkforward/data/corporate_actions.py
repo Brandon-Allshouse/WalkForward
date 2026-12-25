@@ -52,6 +52,8 @@ REPEAT_FAILED = "corporate actions not asked again"  # the runner's warning
 NO_ANSWER = (RetryableError, SourceError, OSError, ValueError)  # not a fault in our own code (KeyError ...)
 Ranges = list[tuple[date, date]]
 MISLISTED = "dividend counted once or not at all"  # the runner's warning
+MISLISTED_RULE = "2026-12-25"  # the version of `mislisted` in a run's record: change it with the rule
+SAME_AMOUNT = 1e-4  # a smaller share, or $0.000001, between two amounts of a day and label is only a rounding
 RATIO_AS_CASH = 1e-4  # a cash amount this near the ratio of the day's stock dividend is that ratio
 
 
@@ -90,13 +92,12 @@ def normalize_actions(df: pd.DataFrame) -> pd.DataFrame:
 def mislisted(actions: pd.DataFrame) -> np.ndarray:
     """Which dividends of the vendor's list weren't paid (`normalize_actions` comes first):
 
-    - the same dividend again (symbol, ex-date, amount, label): Alpaca lists some under two or three ids. Two
-      real payments that look the same stand in `configs/dividend_corrections.yaml`;
+    - the same dividend again (symbol, ex-date, label, and the amount but for a rounding): Alpaca lists some
+      under two or three ids. Two real payments that look the same are in `configs/dividend_corrections.yaml`;
     - the ratio of a stock dividend as dollars: 5% in shares also stands there as $1.05 in cash."""
     cash = (actions["kind"] == ActionKind.DIVIDEND.value).to_numpy()
-    same = ["symbol", "ex_date", "amount", "detail"]
     rows = actions[cash]
-    wrong = rows.assign(amount=rows["amount"].round(6)).duplicated(same).to_numpy()
+    wrong = _again(rows)
     shares = actions[(actions["kind"] == ActionKind.SPLIT.value) & (actions["detail"] == STOCK_DIVIDEND)]
     if len(shares):
         ratios = dict(
@@ -107,6 +108,23 @@ def mislisted(actions: pd.DataFrame) -> np.ndarray:
         wrong = wrong | np.fromiter(as_cash, bool, len(rows))
     out = np.zeros(len(actions), dtype=bool)
     out[cash] = wrong
+    return out
+
+
+def _again(dividends: pd.DataFrame) -> np.ndarray:
+    """Which of these repeat another one of the same symbol, ex-date and label."""
+    same = ["symbol", "ex_date", "detail"]
+    out = np.zeros(len(dividends), dtype=bool)
+    at = np.flatnonzero(dividends.duplicated(same, keep=False))  # few: this runs at every read
+    several = dividends.iloc[at]
+    kept: dict[tuple[object, ...], float] = {}
+    cells = zip(*(several[c] for c in same), several["amount"], at, strict=True)
+    for *day, amount, i in sorted(cells, key=lambda c: c[-2]):  # stable: of equal ones the first stays
+        last = kept.get(tuple(day))
+        if last is not None and amount - last < max(SAME_AMOUNT * last, 1e-6):
+            out[i] = True
+        else:
+            kept[tuple(day)] = amount
     return out
 
 
@@ -234,6 +252,7 @@ class ActionStore:
         self._failed: datetime | None = None  # the last repeat without an answer
         self._told: date | None = None  # the day of the last `alert`
         self._gone: Keys = set()  # missing in an answer and noted
+        self._said: set[tuple[str, date]] = set()  # days of wrong dividends already said
         self.alert: Callable[[str, str], object] = lambda title, body: None  # besides the log; once a day
         self.progress: Callable[[], object] = lambda: None  # called after each request
 
@@ -351,16 +370,21 @@ class ActionStore:
         """What prices are adjusted with and dividends are paid from: `listed` without the `mislisted` rows,
         plus the added actions; optionally for some symbols."""
         symbols = None if symbols is None else set(symbols)
-        listed = self.listed(symbols)
-        added = self._applied(listed, symbols)
-        if not self.as_listed and len(listed) and (wrong := mislisted(listed)).any():
-            listed = listed[~wrong].reset_index(drop=True)
-        return with_added(listed, added)
+        listed = self._paid(symbols)
+        return with_added(listed, self._applied(listed, symbols))
 
     def added_in(self, symbols: Iterable[str]) -> pd.DataFrame:
         """The added actions that `read` joins for these symbols."""
         symbols = set(symbols)
-        return self._applied(self.listed(symbols), symbols)
+        return self._applied(self._paid(symbols), symbols)
+
+    def _paid(self, symbols: set[str] | None) -> pd.DataFrame:
+        """`listed` without the `mislisted` rows. Added rows are compared with this: a wrong row that isn't
+        read must not hide the right one."""
+        listed = self.listed(symbols)
+        if not self.as_listed and len(listed) and (wrong := mislisted(listed)).any():
+            listed = listed[~wrong].reset_index(drop=True)
+        return listed
 
     def _applied(self, listed: pd.DataFrame, symbols: set[str] | None) -> pd.DataFrame:
         added = self.added if symbols is None else self.added[self.added["symbol"].isin(symbols)]
@@ -428,21 +452,22 @@ class ActionStore:
             gone=gone,
         )
         self._gone.update(_by_key(gone))
-        self._say_mislisted(changes.added)
+        self._say_mislisted(answer)
 
-    def _say_mislisted(self, new: pd.DataFrame) -> None:
-        """New rows of the last `settle_days` that `read` leaves out: a person must see whether two such
-        payments are real. Older ones are only corrected: a first fetch brings many."""
-        recent = new[new["ex_date"] >= self._today() - timedelta(days=self.settle_days)]
-        paid = set(zip(recent["symbol"], recent["ex_date"], strict=True))
-        if not self.settle_days or not paid:
+    def _say_mislisted(self, answer: pd.DataFrame) -> None:
+        """Rows of the last `settle_days` that `read` leaves out: a person must see whether two such payments
+        are real. Once a process and day, also if another process stored them: only the runner passes it on.
+        Older ones are only corrected: a first fetch brings many."""
+        recent = answer[answer["ex_date"] >= self._today() - timedelta(days=self.settle_days)]
+        if not self.settle_days or recent.empty:
             return
         known = self.added[self.added["detail"] == INSTEAD]
-        paid -= set(zip(known["symbol"], known["ex_date"], strict=True))
-        rows = self.listed({s for s, _ in paid})
-        wrong = rows[mislisted(rows) & paid_on(rows, paid)]
+        done = self._said | set(zip(known["symbol"], known["ex_date"], strict=True))
+        wrong = recent[mislisted(recent)]
+        wrong = wrong[~paid_on(wrong, done)]
         if wrong.empty:
             return
+        self._said.update(zip(wrong["symbol"], wrong["ex_date"], strict=True))
         cells = zip(wrong["symbol"], wrong["ex_date"], wrong["amount"], strict=True)
         body = "; ".join(f"{s} {d}: ${a:g}" for s, d, a in cells)
         body += ". If they were paid, they belong in dividend_corrections.yaml"

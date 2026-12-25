@@ -200,9 +200,19 @@ def load_corrections(
 
 def load_tables(calendar: MarketCalendar, reserve_table: Path) -> pd.DataFrame:
     """Everything kept by hand: the added actions and the corrected dividends."""
-    return _together(
-        load(calendar, reserve_table=reserve_table) for load in (load_added_actions, load_corrections)
-    )
+    added = load_added_actions(calendar, reserve_table=reserve_table)
+    corrected = load_corrections(calendar, reserve_table=reserve_table)
+    if (twice := _in_both(added, corrected)).any():
+        raise AddedActionsError(_BOTH.format(twice.sum()))
+    return _together([added, corrected])
+
+
+_BOTH = "{} added dividend(s) on a day that dividend_corrections.yaml has too: every payment belongs there"
+
+
+def _in_both(added: pd.DataFrame, corrected: pd.DataFrame) -> np.ndarray:
+    """Added dividends of a day whose payments the corrections list in full: they would be paid twice."""
+    return paid_on(added, set(zip(corrected["symbol"], corrected["ex_date"], strict=True)))
 
 
 def _together(tables: Iterable[pd.DataFrame]) -> pd.DataFrame:
@@ -227,6 +237,11 @@ def load_what_is_there(calendar: MarketCalendar, reserve_table: Path) -> tuple[p
             left = f"{none} is used"
         log.warning("%s: %s. %s", ADDED_BROKEN, problem, left)
         problems.append(f"{problem}. {left}")
+    if len(tables) == 2 and (twice := _in_both(*tables)).any():
+        problem = f"{_BOTH.format(twice.sum())}. Only the corrections are used for it"
+        log.warning("%s: %s", ADDED_BROKEN, problem)
+        problems.append(problem)
+        tables[0] = tables[0][~twice]
     return _together(tables), "; ".join(problems) or None
 
 

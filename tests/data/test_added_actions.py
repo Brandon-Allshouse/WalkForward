@@ -151,7 +151,7 @@ def test_the_repositorys_corrections() -> None:
     got = load_corrections(CAL, REPO_ROOT / CORRECTIONS)
     rows = {(s, d): a for s, d, _, _, a, _ in to_records(got)}
     assert rows["XLF", "2016-09-19"] == 4.44356
-    assert rows["CG", "2017-09-13"] == 0
+    assert rows["CG", "2017-09-13"] == rows["QRTEA", "2021-02-26"] == 0
 
 
 def test_corrections_become_one_row_a_payment(tmp_path: Path) -> None:
@@ -194,6 +194,15 @@ def test_a_missing_second_file_of_corrections_is_said(both: tuple[Path, Path], t
         open_data(config_for(tmp_path), None, offline=True)
     (tmp_path / CORRECTIONS).unlink()
     assert amounts() == []
+    write(tmp_path / ADDED_ACTIONS, entry(symbol="OPEN", kind="dividend", ratio=None, cash=0.5))
+    write_fixed(tmp_path / CORRECTIONS, fixed(0.5, symbol="OPEN", ex_date=entry()["ex_date"]))
+    write_fixed(second)
+    with pytest.raises(AddedActionsError, match=r"1 added dividend\(s\) on a day"):  # it would be paid twice
+        open_data(config_for(tmp_path), None, offline=True)
+    ctx = open_data(config_for(tmp_path), None, offline=True, whatever_added=True)
+    got = ctx.actions.read(["OPEN"])
+    assert got["amount"].tolist() == [0.5]
+    assert "Only the corrections are used" in str(ctx.added_problem)
     assert said[0] is None
     assert "Only the public rows are used" in str(said[1])
     assert "No dividend correction is used" in str(said[2])

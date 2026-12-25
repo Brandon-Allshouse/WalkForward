@@ -602,19 +602,53 @@ def test_wrong_dividends_are_left_out_when_reading(tmp_path: Path) -> None:
         dividend("SHARES", date(2024, 6, 13), 1.05, "11"),
         dividend("SPLIT", day, 1.05, "12"),
         row("SPLIT", day, "split", "13") | {"ratio": 1.05, "detail": "forward_splits"},
+        dividend("ROUND", day, 1.0323297, "14", "cash_dividends foreign"),
+        dividend("ROUND", day, 1.04, "15", "cash_dividends foreign"),
+        dividend("ROUND", day, 1.032329, "16", "cash_dividends foreign"),
+        dividend("ROUND", day, 1.0345, "17", "cash_dividends foreign"),  # 0.2% more: no rounding
+        dividend("TINY", day, 0.001519, "18"),
+        dividend("TINY", day, 0.0015186, "19"),
     ]
     s = settling(tmp_path, None, Clock())
     store_actions(s, pd.DataFrame(rows, columns=list(ACTION_COLUMNS)))
     band = InheritedActionStore(s, empty_actions())
     for store in (s, band):
-        assert sorted(store.read()["id"], key=int) == ["1", "4", "5", "6", "7", "9", "10", "11", "12", "13"]
-        assert len(store.listed()) == len(pd.read_parquet(s.path)) == 13
+        left = {2, 3, 8, 14, 18}
+        assert {int(i) for i in store.read()["id"]} == set(range(1, 20)) - left
+        assert len(store.listed()) == len(pd.read_parquet(s.path)) == 19
         old = store.replace_added(empty_actions(), MarketCalendar(), as_listed=True)
-        assert len(old.read()) == 13
+        assert len(old.read()) == 19
     closes = pd.Series([100.0, 95.0], index=[date(2024, 6, 11), day])
     got = s.read(["SHARES"])
     factor = adjustment_factors(got[got["ex_date"] == day], closes, day).price.iloc[0]
     assert factor == pytest.approx((1 - 0.25 / 100) / 1.05)
+
+
+def test_a_wrong_row_does_not_hide_the_added_one(tmp_path: Path) -> None:
+    """Alpaca lists the ratio 1.05 as $1.05; $1.00 was really paid, within the 10% that count as the same."""
+    day = date(2024, 6, 12)
+    split = row("A", day, "split", "s") | {"ratio": 1.05, "detail": STOCK_DIVIDEND}
+    s = settling(tmp_path, None, Clock())
+    store_actions(s, pd.DataFrame([split, dividend("A", day, 1.05, "d")], columns=list(ACTION_COLUMNS)))
+    added = from_records([("A", day, "dividend", 1.0, 1.0)])
+    new = s.replace_added(added, MarketCalendar())
+    got = new.read()
+    assert got[got["kind"] == "dividend"]["amount"].tolist() == [1.0]
+    assert len(new.added_in(["A"])) == 1
+    old = s.replace_added(added, MarketCalendar(), as_listed=True)
+    assert old.read()["amount"].max() == 1.05
+    assert old.added_in(["A"]).empty
+
+
+def test_a_wrong_dividend_that_another_process_stored_is_said_too(tmp_path: Path) -> None:
+    src = FakeActions([dividend("TWIN", date(2024, 6, 12), 0.04, n) for n in "12"])
+    said: list[str] = []
+    for _ in range(2):  # a manual fetch, then the runner
+        clock = Clock()
+        s = settling(tmp_path, src, clock)
+        s.alert = lambda title, body: said.append(title)
+        s.ensure(["TWIN"], START, clock.day)
+    assert said == [MISLISTED] * 2
 
 
 def test_a_new_wrong_dividend_is_said_once(tmp_path: Path) -> None:

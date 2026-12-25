@@ -15,16 +15,28 @@ corrections:
     paid: [0.122995]
     evidence: likely
     source: https://www.dividendvision.com/dividends/xlf-dividend-history
-    note: "one payment that day, listed three times under two labels. The amount is Alpaca's; other lists disagree on it (from about $0.10 to $0.123)"
+    note: "one payment that day, listed three times under two labels. The amount is Alpaca's and probably too high: by this source's scale it was about $0.10"
   - symbol: XLF
     ex_date: 2016-09-19
     paid: [4.44356]
     evidence: proven
     source: https://stockmarketwatch.com/etf/xlf/dividend
-    note: "0.139146 shares of the real estate fund XLRE for each share, worth $4.44356 at the close of 2016-09-16 by the fund company's announcement (the page rounds to $4.4436). Alpaca lists the number of shares as dollars. With it the price fell 17.7% that day, now +0.5%"
+    note: "0.139146 shares of the real estate fund XLRE for each share, worth $4.44356 at the close of 2016-09-16 by the fund company's announcement (the page rounds to $4.4436). Alpaca lists the number of shares as dollars. With it the adjusted price fell 17.8% that day, now +0.6%"
   - symbol: CG
     ex_date: 2017-09-13
     paid: []
     evidence: proven
     source: https://www.sec.gov/Archives/edgar/data/0001527166/000152716618000008/cg2017123110-k.htm
     note: "Alpaca lists $25 for each unit, more than the unit's price of $22.35. That day the company issued preferred units at $25; the unit rose"
+  - symbol: QRTEA
+    ex_date: 2021-02-26
+    paid: []
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/1355096/000135509621000008/qrte-20210218ex9910f8b7c.htm
+    note: "Alpaca lists $2.00. That is the quarterly dividend of the 8% preferred stock (record date 2021-03-01); the common share rose"
+  - symbol: QRTEA
+    ex_date: 2024-12-02
+    paid: []
+    evidence: proven
+    source: https://www.sec.gov/Archives/edgar/data/1355096/000135509624000048/qrtea-20241119xex99d1.htm
+    note: "Alpaca lists $2.00, more than the share's price of $0.47. That is the quarterly dividend of the 8% preferred stock (record date 2024-12-02)"

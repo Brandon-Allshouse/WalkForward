@@ -40,7 +40,7 @@ from walkforward.config import (
 from walkforward.data import service
 from walkforward.data.added_actions import from_records, to_records
 from walkforward.data.bars import NY, Feed, Timeframe, daily_timestamp
-from walkforward.data.corporate_actions import FIX_COLUMNS, CacheMissError
+from walkforward.data.corporate_actions import FIX_COLUMNS, MISLISTED_RULE, CacheMissError
 from walkforward.data.earnings import TICKER_COLUMNS, EarningsStore, SessionMapper
 from walkforward.data.sources.base import ACTION_COLUMNS, empty_actions
 from walkforward.engine.backtest import STALE_NOTE, Backtest, Ending
@@ -1092,7 +1092,7 @@ def test_reproduce_counts_a_wrong_dividend_if_the_run_did(tmp_path: Path) -> Non
         inp = runner.load_inputs(where, resolved)
         ev = runner.Experiment(resolved, inp, registry, commit="abc").backtest(robustness=False, report=False)
         runs[name] = registry.get_run(ev.run_id)
-    assert runs["new"].metrics["mislisted_dividends"] == "left out"
+    assert runs["new"].metrics["mislisted_dividends"] == MISLISTED_RULE
     del runs["old"].metrics["mislisted_dividends"]  # as it was then
     assert runs["old"].data_hash != runs["new"].data_hash
     assert runs["old"].metrics["total_return"] > runs["new"].metrics["total_return"]

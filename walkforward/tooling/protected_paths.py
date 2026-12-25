@@ -51,6 +51,7 @@ PROTECTED: tuple[str, ...] = (
     "walkforward/data/close_fixes.py",
     "configs/daily_close_fixes.csv",
     "walkforward/data/added_actions.py",
+    "walkforward/data/corporate_actions.py",  # which of the vendor's dividends count
     "configs/added_actions.yaml",
     "configs/dividend_corrections.yaml",
     "walkforward/live/",
@@ -80,6 +81,7 @@ PROTECTED: tuple[str, ...] = (
     "tests/data/test_reserve.py",
     "tests/data/test_close_fixes.py",
     "tests/data/test_added_actions.py",
+    "tests/data/test_corporate_actions.py",
     "tests/live/",
     "tests/backup/",
     "tests/agent/",

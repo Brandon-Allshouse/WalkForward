@@ -66,6 +66,7 @@ from walkforward.data.adjustments import apply_factors
 from walkforward.data.bars import NY, Feed, Timeframe, session_dates, session_ordinals
 from walkforward.data.cache import BarCache
 from walkforward.data.calendar import MarketCalendar
+from walkforward.data.corporate_actions import MISLISTED_RULE
 from walkforward.data.earnings import EarningsStore, load_earnings_config
 from walkforward.data.service import DataContext, load_endings, resolve_symbols, universe_path
 from walkforward.data.universe import index_members
@@ -1271,7 +1272,7 @@ class Experiment:
             "deflated_sharpe": dsr.probability if math.isfinite(dsr.probability) else None,
             "trials": dsr.trials,
         }
-        metrics["mislisted_dividends"] = "left out"  # `reproduce`: a run without this mark counted them
+        metrics["mislisted_dividends"] = MISLISTED_RULE  # left out; a run without this mark counted them
         if self.inputs.added_actions:  # what `reproduce` replays, whatever the table says by then
             metrics["added_actions"] = self.inputs.added_actions
         if self.inputs.endings:  # `reproduce`: outside a band, a run without this mark settled no dead ticker
