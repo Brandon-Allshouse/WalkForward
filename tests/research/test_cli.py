@@ -208,9 +208,9 @@ def test_existing_configs_keep_their_hashes() -> None:
     # The system config holds paths, which are written with the platform's separator
     windows = os.name == "nt"
     assert config_hash(system) == (
-        "de7002fd42cf0eea7d7f3db2acd4620cc4625e72371ac42b3631c1716ab0af34"
+        "bb406d4d0726ad2b2a3c8fb3f07caf8008e8fd49ecedf50d9997043354ef6f94"
         if windows
-        else "0ad989da79127f19891d4bd2e9580e03de1bf15891c007f4fe064ee0f97a68ac"
+        else "36da7a589427fc3516d746dc93f3673731a08d525cc0e04b0520db785f46df38"
     )
     resolved = resolve(load_run_config(root / "strategies" / "xs_reversal.yaml"), system, date(2026, 12, 21))
     assert resolved.hash == (

@@ -5,13 +5,13 @@ from __future__ import annotations
 import sqlite3
 from collections.abc import Iterator
 from contextlib import closing
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
 
 from walkforward.backup import crypt
-from walkforward.config import BackupConfig, SystemConfig, load_config
+from walkforward.config import BackupConfig, ModelShadowConfig, SystemConfig, load_config
 from walkforward.live.oms import SCHEMA as ORDER_SCHEMA
 from walkforward.research.registry import Registry
 from walkforward.secrets import Secrets
@@ -22,6 +22,7 @@ SECRETS = Secrets.model_validate({"backup_dir": "C:/cloud/wf", "backup_password"
 CONTAINER = {"WF_IN_CONTAINER": "1"}
 SUNDAY = datetime(2027, 1, 3, 23, 15, tzinfo=UTC)  # 18:15 in New York
 MODEL = "ridge_15m_lean-20261221-010552-15cc7844"
+SHADOW = ModelShadowConfig(name="ms", model_version=MODEL, start=date(2026, 12, 17))
 
 
 @pytest.fixture(autouse=True)
@@ -105,7 +106,7 @@ def system(tmp_path: Path, cloud: Path) -> SystemConfig:
         "state_file": str(tmp_path / "state" / "state.json"), "database_timeout_seconds": 30,
     }  # fmt: skip
     paper = real.paper.model_copy(
-        update={"sleeves": [], "shadows": [], "model_shadows": real.paper.model_shadows[:1],
+        update={"sleeves": [], "shadows": [], "model_shadows": [SHADOW],
                 "logs_dir": tmp_path / "service-logs"}
     )  # fmt: skip
     return real.model_copy(update={"backup": BackupConfig.model_validate(values), "paper": paper})
