@@ -100,7 +100,7 @@ If one model has fewer than 240 valid sessions, the script prints no figure for 
 - **Both model folders** in `experiments/models/`. The weekly backup names them in `backup.weekly`, now that no shadow does.
 - **The folder `KEPT`,** `~/.walkforward-backups/shadow-reading-20261225`, outside the project. It is on this computer only and in no backup. It holds:
   - the rows and corporate actions of 2026-12-24 for the test (the script knows their checksums);
-  - the image as a file, saved on 2026-12-25, because `docker image prune -a` or a new computer would lose the one in Docker: `image-c2de7bd.tar`, 281,787,904 bytes, sha256 `41647d154ff3fe5bcb7451b47ed93e4910a35d002a1abfb6e0987054a19f7805`. Loading it again is not tested yet ([runbook](../runbook.md#the-model-reading-in-january-2028-what-to-keep)).
+  - the image as a file, saved on 2026-12-25, because `docker image prune -a` or a new computer would lose the one in Docker: `image-c2de7bd.tar`, 281,787,904 bytes, sha256 `41647d154ff3fe5bcb7451b47ed93e4910a35d002a1abfb6e0987054a19f7805`. `docker load` of it was tried on 2026-12-25 and gave the image `f98d5e20…`, but on this computer, where the image was still present, so not on an empty Docker ([runbook](../runbook.md#the-model-reading-in-january-2028-what-to-keep)).
 - **The monthly stock lists** (`data/universe`, in the daily backup).
 - **The bars.** The reading needs IEX minute and daily bars of each month's stocks and the core funds, with 25 sessions before each day. The account `model_sleeve` fetches exactly these before every open, for its own use. So nothing new is needed while it runs, and a test fails if it is removed, switched off or asks for less. In that case add a monthly `wf fetch` with the two lines below.
 
