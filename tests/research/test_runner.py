@@ -42,7 +42,7 @@ from walkforward.data.bars import NY, Feed, Timeframe, daily_timestamp
 from walkforward.data.corporate_actions import FIX_COLUMNS, CacheMissError
 from walkforward.data.earnings import TICKER_COLUMNS, EarningsStore, SessionMapper
 from walkforward.data.sources.base import ACTION_COLUMNS, empty_actions
-from walkforward.engine.backtest import STALE_NOTE, Ending
+from walkforward.engine.backtest import STALE_NOTE, Backtest, Ending
 from walkforward.engine.costs import DollarVolume
 from walkforward.engine.orders import ExitReason
 from walkforward.research import robustness, runner
@@ -1071,6 +1071,44 @@ def test_reproduce_uses_the_added_actions_of_the_run(tmp_path: Path) -> None:
             rep = runner.reproduce(run, under(now), commit="abc")
             assert rep.identical
             assert rep.same_data
+
+
+def test_reproduce_finds_a_run_from_before_cash_in_lieu(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The old engine kept the fraction that a split leaves; the new one pays it in cash."""
+    ctx = cached_context(tmp_path)
+    split = from_records([("AAPL", date(2016, 4, 1), "split", 1.4873, 0.0)])
+    ctx = dataclasses.replace(ctx, actions=ctx.actions.replace_added(split, ctx.calendar))
+    sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+    held = {"strategy": "buy_hold", "params": {"symbol": "AAPL"}, "symbols": "AAPL,MSFT"}
+    cfg = run_config(**held, start=date(2016, 2, 1), end=date(2016, 6, 30), warmup_sessions=5)
+    resolved = runner.resolve(cfg, sys_cfg, TODAY)
+    registry = Registry(sys_cfg.research.registry)
+    exp = runner.Experiment(resolved, runner.load_inputs(ctx, resolved), registry, commit="old")
+    with monkeypatch.context() as m:
+        m.setattr(Backtest, "_pay_fraction", lambda *a: None)
+        old = registry.get_run(exp.backtest(robustness=False, report=False).record.run_id)
+    rep = runner.reproduce(old, ctx, commit="new")
+    assert not rep.identical
+    assert rep.same_data
+    assert rep.cash_in_lieu
+    assert not rep.no_stored_fills
+    changed = runner.reproduce(dataclasses.replace(old, data_hash="other"), ctx, commit="new")
+    assert not changed.cash_in_lieu  # the data may be the reason
+    assert not changed.no_stored_fills
+    windows = dataclasses.replace(old, artifacts_path=old.artifacts_path.replace("/", "\\"))
+    assert runner.reproduce(windows, ctx, commit="new").cash_in_lieu
+
+    path = Path(old.artifacts_path) / "fills.parquet"
+    stored = pd.read_parquet(path)
+    stored.assign(quantity=stored["quantity"] + 1).to_parquet(path)
+    assert not runner.reproduce(old, ctx, commit="new").cash_in_lieu  # they differ before that
+    stored.assign(reason="cash_in_lieu").to_parquet(path)
+    assert not runner.reproduce(old, ctx, commit="new").cash_in_lieu  # the run had it too
+    path.unlink()
+    rep = runner.reproduce(old, ctx, commit="new")  # nothing to compare with
+    assert (rep.cash_in_lieu, rep.no_stored_fills) == (False, True)
 
 
 def write_endings(root: Path, rows: list[tuple[str, date, float]]) -> None:

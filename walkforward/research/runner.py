@@ -1688,6 +1688,8 @@ class Reproduction:
     data_hash: str
     commit: str
     endings_left_out: bool = False  # there are some, but the run is from before they counted outside a band
+    cash_in_lieu: bool = False  # the fills first differ by the cash for a split's fraction of a share
+    no_stored_fills: bool = False  # another result on the same data, and nothing here to compare it with
 
     @property
     def identical(self) -> bool:
@@ -1718,14 +1720,42 @@ def reproduce(original: RunRecord, ctx: DataContext, *, commit: str | None = Non
     current = commit if commit is not None else git_commit()
     if original.kind == "walk_forward":
         ev = _quiet_experiment(resolved, inputs, current).walk_forward(report=False)
-        fp = ev.record.fingerprint
+        fp, fills = ev.record.fingerprint, ev.fills
     else:
         result = run_backtest(resolved, inputs)
-        fp = fingerprint(result.fills, result.equity)
+        fp, fills = fingerprint(result.fills, result.equity), result.fills
     left_out = None if settled else _ended(ctx, inputs.symbols, resolved.end)
+    unexplained = fp != original.fingerprint and inputs.data_hash == original.data_hash
+    stored = _stored_fills(original) if unexplained else None
     return Reproduction(
-        original, fp, inputs.data_hash, current, endings_left_out=left_out is not None and len(left_out) > 0
-    )
+        original, fp, inputs.data_hash, current,
+        endings_left_out=left_out is not None and len(left_out) > 0,
+        cash_in_lieu=stored is not None and _first_differs_by_cash_in_lieu(stored, fills),
+        no_stored_fills=unexplained and stored is None,
+    )  # fmt: skip
+
+
+def _stored_fills(run: RunRecord) -> pd.DataFrame | None:
+    """The run's fills, also in a container if it was made on Windows; None if they aren't here."""
+    path = Path(run.artifacts_path.replace("\\", "/")) / "fills.parquet"
+    return pd.read_parquet(path) if path.is_file() else None
+
+
+def _first_differs_by_cash_in_lieu(old: pd.DataFrame, fills: pd.DataFrame) -> bool:
+    """Do the stored fills lack `cash_in_lieu`, and equal the new ones up to the first of them? Later ones
+    differ as a consequence, perhaps not only of that."""
+    if fills.empty or old.empty:
+        return False
+    reason = ExitReason.CASH_IN_LIEU.value
+    paid = fills.index[fills["reason"] == reason]
+    if paid.empty or (old["reason"] == reason).any():
+        return False
+
+    def before(frame: pd.DataFrame) -> list[tuple[Any, ...]]:
+        early = frame.loc[frame.index < paid[0], ["symbol", "side", "quantity", "price"]]
+        return list(early.itertuples(name=None))
+
+    return before(old) == before(fills)
 
 
 def _quiet_experiment(resolved: ResolvedRun, inputs: RunInputs, commit: str) -> Experiment:

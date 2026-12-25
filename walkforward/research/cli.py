@@ -307,7 +307,19 @@ def reproduce_cmd(run_id: Annotated[str, typer.Argument(help="Run ID (or a uniqu
         if rep.identical:
             typer.echo("result: identical (fills and equity curve match exactly)")
             return
-        typer.echo("result: DIFFERENT from the recorded run", err=True)
+        typer.echo(
+            f"result: DIFFERENT from the recorded run (recorded with commit {original.git_commit}, "
+            f"repeated with {rep.commit})",
+            err=True,
+        )
+        if rep.cash_in_lieu:
+            typer.echo(
+                "first difference in the fills: `cash_in_lieu`. The engine now pays cash for the fraction of "
+                "a share that a split leaves (since 2026-12-24); the recorded run didn't",
+                err=True,
+            )
+        if rep.no_stored_fills:
+            typer.echo("the stored fills aren't here, so the reason can't be named", err=True)
         raise typer.Exit(1)
 
     _guard(action)

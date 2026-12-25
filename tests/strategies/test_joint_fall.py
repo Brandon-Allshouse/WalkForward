@@ -89,7 +89,7 @@ def test_signal_is_causal() -> None:
 def test_signal_is_causal_within_the_day() -> None:
     """With one price a session, "now" and "today's last close" are the same; here every bar has its own."""
     bars = frame(**FELL)
-    prices = ["open", "high", "low", "close"]
+    prices = ["open", "high", "low", "close", "vwap"]
     step = 1 + 0.001 * np.sin(np.arange(len(bars)))
     bars[prices] = bars[prices].mul(step, axis=0)
     assert_causal(make, bars, [0, 26, 51, 100, 130, 137, 154, 155, 156, 170, -1])
@@ -99,6 +99,27 @@ def test_buys_all_near_the_close_and_sells_near_the_next() -> None:
     result = run(frame(**FELL))
     assert ordered(result) == trades("01-09 15:45", "01-10 15:45")
     assert result.rejections == []
+
+
+@pytest.mark.parametrize(
+    ("first", "entry", "exit_"),
+    [
+        (date(2024, 11, 21), "11-29 12:57", "12-02 15:57"),  # the fall is on the half day after Thanksgiving
+        (date(2024, 11, 20), "11-27 15:57", "11-29 12:57"),  # the sale is
+    ],
+)
+def test_minute_bars_trade_three_minutes_before_the_close_also_on_a_half_day(
+    first: date, entry: str, exit_: str
+) -> None:
+    """As in the committed config: the bar that ends at 15:57 (13:00 close: 12:57) decides, the next fills."""
+    days = CAL.sessions(first, date(2024, 12, 3))[:8]
+    closes = CALM + FELL["SPY"]
+    bars = pd.concat(
+        [minutes(s, d, px, Timeframe.MIN1) for s in FUNDS for d, px in zip(days, closes, strict=True)]
+    ).sort_index()
+    p = JointFallParams(vol_sessions=3, weight=0.33, fill_minutes_before_close=3)
+    strategy = JointFall(p, StrategyEnv(calendar=CAL, bar=Timeframe.MIN1.length))
+    assert ordered(Backtest(strategy, bars, calendar=CAL, portfolio=FULL).run()) == trades(entry, exit_)
 
 
 def test_a_second_joint_fall_keeps_the_funds() -> None:

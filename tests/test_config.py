@@ -502,6 +502,19 @@ def test_the_system_costs_are_the_floor_for_stored_runs(
     assert "SPY 1 below 4" in stored_low_costs(own).what  # a broken table approves nothing
 
 
+def test_raising_the_systems_costs_marks_older_runs() -> None:
+    from walkforward.config import CostConfig, stored_low_costs
+
+    run = costed({})  # names no cost of its own: it was charged the system's 4 bps of that day
+    stored = {"run": run.model_dump(mode="json"), "costs": CostConfig().model_dump(mode="json")}
+    assert stored_low_costs(stored, CostConfig()).what == ""
+    low = stored_low_costs(stored, CostConfig(half_spread_bps=5.0))
+    assert low.what == "half_spread_bps 4 below 5"
+    assert not low.allowed
+    # a later change of the approved table by symbol marks nothing
+    assert stored_low_costs(stored, CostConfig(half_spread_by_symbol={"SPY": 9.0})).what == ""
+
+
 @pytest.mark.parametrize("cost", [0.0, -1.0, float("nan")])
 def test_a_resolved_symbol_cost_must_be_above_zero(cost: float) -> None:
     from walkforward.config import CostConfig, stored_low_costs
