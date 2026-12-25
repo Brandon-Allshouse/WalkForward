@@ -283,9 +283,8 @@ def test_actions_come_by_ex_date_although_alpaca_filters_by_process_date() -> No
     [
         ("cash_dividends", {"symbol": "A", "rate": None}, "of A has no rate"),
         ("stock_dividends", {"symbol": "A"}, "of A has no rate"),
-        ("cash_dividends", {"rate": 1.0}, "of None has no symbol"),
         ("forward_splits", {"symbol": "A", "new_rate": 2}, "of A has no old_rate"),
-        ("spin_offs", {"new_symbol": "B"}, "of B has no source_symbol"),
+        ("reverse_splits", {"new_symbol": "A", "new_rate": 1, "old_rate": 0}, "of A has no old_rate"),
     ],
 )
 def test_only_an_unfinished_entry_with_a_wanted_ex_date_matters(
@@ -303,6 +302,24 @@ def test_only_an_unfinished_entry_with_a_wanted_ex_date_matters(
     assert got["id"].tolist() == ["ok"]
     with pytest.raises(SourceError, match=f"entry x1 {missing}"):
         src.fetch_actions(["A"], date(2026, 12, 1), date(2027, 3, 1))
+
+
+@pytest.mark.parametrize(
+    ("kind", "item"),
+    [
+        ("cash_dividends", {"symbol": None, "rate": 1.0}),
+        ("spin_offs", {"source_symbol": None, "new_symbol": "B"}),
+        ("forward_splits", {"new_rate": 2, "old_rate": 1}),
+    ],
+)
+def test_an_entry_without_a_symbol_is_left_out_with_a_warning(
+    kind: str, item: dict[str, Any], caplog: pytest.LogCaptureFixture
+) -> None:
+    answer = {kind: [{"id": "x1", "ex_date": "2026-12-22", **item}]}
+    http, _ = make_http(lambda _: httpx.Response(200, json={"corporate_actions": answer}))
+    src = AlpacaActionSource(http, back_days=10, ahead_days=1100)
+    assert src.fetch_actions(["A", "B"], date(2026, 12, 1), date(2026, 12, 25)).empty
+    assert f"{kind} entry x1 has no symbol" in caplog.text
 
 
 def test_an_answer_that_cant_be_decoded_is_asked_for_again() -> None:

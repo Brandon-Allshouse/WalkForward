@@ -193,12 +193,19 @@ class AlpacaBarSource:
         return normalize_bars(df)
 
 
-NEEDED = {  # without these a record can't be read
+NEEDED = {  # without these numbers a record can't be read
     "forward_splits": ("new_rate", "old_rate"),
     "reverse_splits": ("new_rate", "old_rate"),
     "unit_splits": ("new_rate", "old_rate"),
-    "stock_dividends": ("symbol", "rate"),
-    "cash_dividends": ("symbol", "rate"),
+    "stock_dividends": ("rate",),
+    "cash_dividends": ("rate",),
+}
+SYMBOLS = {  # where a record of these kinds has its symbol
+    "forward_splits": ("symbol", "new_symbol", "old_symbol"),
+    "reverse_splits": ("symbol", "new_symbol", "old_symbol"),
+    "unit_splits": ("symbol", "new_symbol", "old_symbol"),
+    "stock_dividends": ("symbol",),
+    "cash_dividends": ("symbol",),
     "spin_offs": ("source_symbol",),
 }
 
@@ -211,9 +218,12 @@ def _ex_date(item: dict[str, Any]) -> date | None:
 def _action_rows(kind_key: str, item: dict[str, Any]) -> list[dict[str, Any]]:
     """Map one Alpaca corporate-action record to our rows (some types concern two symbols)."""
     for name in NEEDED.get(kind_key, ()):
-        if item.get(name) in (None, ""):
-            symbol = item.get("symbol") or item.get("source_symbol") or item.get("new_symbol")
+        if item.get(name) in (None, "") or (name == "old_rate" and float(item[name]) == 0):
+            symbol = item.get("symbol") or item.get("new_symbol") or item.get("old_symbol")
             raise SourceError(f"Alpaca's {kind_key} entry {item.get('id')} of {symbol} has no {name}")
+    if kind_key in SYMBOLS and not any(item.get(name) for name in SYMBOLS[kind_key]):
+        log.warning("Alpaca's %s entry %s has no symbol: left out", kind_key, item.get("id"))
+        return []
     base = {
         "id": str(item.get("id", "")),
         "ex_date": _ex_date(item),
