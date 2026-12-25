@@ -12,6 +12,7 @@ New York time, every job checking the trading calendar itself (holidays, half-da
     eod_time       (16:30)  reconcile, shadows, paper-vs-simulated tracking, parity, daily summary;
                             on a month's last session also the stock universe for the next month
     backup.check_time (20:30)  every day, if backups are switched on: is the newest good one recent?
+    clock_check_times (07:30, 19:00)  every day: is the computer's clock drifting towards the halt limit?
     every 30 s              heartbeat file (Docker healthcheck); during a job after its steps (`JobBeat`);
                             once per session, from 20:00 or at waking: was it missed?
 
@@ -76,6 +77,7 @@ from walkforward.live.inputs import EXTRA_SESSIONS, CacheData
 from walkforward.live.jobs import GRACE_SECONDS, ServiceScheduler, grace_until
 from walkforward.live.oms import REFUSED_KEY
 from walkforward.live.promotion import ChampionState
+from walkforward.live.reconcile import clock_drift_seconds
 from walkforward.live.runner import EQUITY_START_KEY, LAST_SUBMIT, LAST_TICK_KEY, SleeveRunner
 from walkforward.live.shadow import (
     check_parity,
@@ -107,6 +109,8 @@ RETRAINER_WAIT_SECONDS = 90.0  # it beats every 60 s; after a sleep the review m
 RETRAINER_POLL_SECONDS = 5.0
 DIGEST_GRACE_SECONDS = 3600  # Saturday morning, nothing depends on the minute
 BACKUP_CHECK_GRACE_SECONDS = 10_800  # the evening, and still the same day
+START_CHECK = "start check"  # the kind of clock warning that isn't named after its time
+CLOCK_CHECK_GRACE_SECONDS = 5_400  # after a sleep: from 07:30 to 09:00, well before the orders at 09:20
 MISSED = {
     "decide": "No new orders for the next open. From 16:30 to 20:00 the same day it can be done by hand: "
     "`docker compose run --rm cli paper decide`.",
@@ -169,6 +173,7 @@ class PaperService:
         self.data = data
         self.cost_problem: str | None = None  # see `refuse_entries`
         self._sessions_checked: date | None = None  # see `check_missed_sessions`
+        self._clock_warned: set[tuple[date, str]] = set()  # see `_warn_clock`
         self._mornings: dict[str, MorningTry] = {}  # by sleeve, see `submit_again`
         self.sleeves: list[SleeveRunner] = []
         self.shadow_only: list[SleeveConfig] = []
@@ -241,6 +246,20 @@ class PaperService:
                 self.alerter.critical(
                     f"{s.cfg.name}: paper job {job} failed", f"{type(exc).__name__}: {exc}\n{tb[-1500:]}"
                 )
+        self._look_at_start_checks()
+
+    def _look_at_start_checks(self) -> None:
+        """A start check that passed may have seen the clock close to the limit. After all sleeves had their
+        turn, as an alert can take half a minute; it must not stop the job either. Alpaca isn't asked again,
+        as that could hold up the next checks: after a slow answer this warning can be a false alarm."""
+        seen = [s.clock_drift for s in self.sleeves if s.clock_drift is not None]
+        for s in self.sleeves:
+            s.clock_drift = None
+        if seen:
+            try:
+                self._warn_clock(START_CHECK, max(seen, key=abs))
+            except Exception:
+                log.exception("clock warning failed")
 
     def refuse_entries(self, problem: str, *, alert: bool = True) -> None:
         """The approved cost table is broken: the sleeves only close positions until a restart without it."""
@@ -299,6 +318,7 @@ class PaperService:
             self.alerter.warn("cost table ignored", f"{self.system.costs.calibration_file}: {ignored}")
         if self.ctx.added_problem:
             self.alerter.warn(ADDED_BROKEN, self.ctx.added_problem)
+        self._look_at_start_checks()
         self.heartbeat()
 
     def _eod_file(self) -> Path:
@@ -487,9 +507,10 @@ class PaperService:
 
     def missed_matters(self, job: str, due: datetime) -> bool:
         """Is a missed run worth an alert? The heartbeat has the health check, a decision or end of day is
-        missed only once it can't start any more (`check_missed_sessions` tells it), and on a day without a
-        session (or, for the polls, outside its hours) the jobs do nothing anyway."""
-        if job in ("heartbeat", "decide", "eod", "submit_again"):
+        missed only once it can't start any more (`check_missed_sessions` tells it), the clock is looked at
+        again at the next time or start, and on a day without a session (or, for the polls, outside its
+        hours) the jobs do nothing anyway."""
+        if job in ("heartbeat", "decide", "eod", "submit_again", "clock_check"):
             return False
         if job in ("digest", "backup_check"):
             return True
@@ -505,6 +526,78 @@ class PaperService:
             self.alerter.critical(
                 "no recent backup", f'{problem}. See docs/runbook.md, "No recent backup, or a backup failed".'
             )
+
+    def _clock_file(self) -> Path:
+        return self.paper.state_dir / "clock_warned.json"
+
+    def _clock_warnings(self, today: date) -> set[str]:
+        """The kinds of check that have warned today; none if the file is missing, damaged or old."""
+        noted = {kind for day, kind in self._clock_warned if day == today}
+        try:
+            saved = json.loads(self._clock_file().read_text(encoding="utf-8"))
+            if saved["session"] == today.isoformat():
+                noted |= {str(kind) for kind in saved["kinds"]}
+        except (OSError, ValueError, KeyError, TypeError):
+            pass
+        return noted
+
+    def _read_clock_drift(self) -> float | None:
+        """From the first sleeve's broker only: all ask the same Alpaca, and a silent one must not hold up the
+        other jobs once per sleeve. A slow answer looks like a clock that is behind, so a large difference is
+        read twice and the smaller one counts."""
+        if not self.sleeves:
+            return None
+        s = self.sleeves[0]
+        try:
+            drift = clock_drift_seconds(s.broker, self.now())
+            if abs(drift) > self.paper.warn_clock_drift_seconds:
+                drift = min(drift, clock_drift_seconds(s.broker, self.now()), key=abs)
+        except Exception as exc:  # no answer, or none that makes sense: the next check asks again
+            log.warning("%s: clock not checked: %s: %s", s.cfg.name, type(exc).__name__, exc)
+            return None
+        return drift
+
+    def clock_check(self) -> None:
+        """The scheduled look at the clock, named after the time it was due (it can start late)."""
+        now = self.now().astimezone(self.tz).time()
+        times = sorted(self.paper.clock_check_times)
+        due = max((t for t in times if t <= now), default=times[0])
+        kind = f"{due:%H:%M}"
+        if kind in self._clock_warnings(self.today()):
+            return
+        if (drift := self._read_clock_drift()) is not None:
+            self._warn_clock(kind, drift)
+
+    def _warn_clock(self, kind: str, drift: float) -> None:
+        """Only a warning, before the clock is so far off that a sleeve halts at its start check
+        (`SleeveRunner.startup`). Once a day for each kind of check, also over restarts: an early warning must
+        not silence a later check, when the clock may be worse. It changes nothing in the sleeves."""
+        p, today = self.paper, self.today()
+        if abs(drift) <= p.warn_clock_drift_seconds:
+            return
+        noted = self._clock_warnings(today)
+        if kind in noted:
+            return
+        noted.add(kind)
+        self._clock_warned = {(today, k) for k in noted}
+        self.alerter.warn(
+            "the computer's clock is off",
+            f"It is {abs(drift):.1f} s {'ahead of' if drift > 0 else 'behind'} Alpaca's clock. Beyond "
+            f"{p.max_clock_drift_seconds:g} s a sleeve halts at its next start check (a restart or `paper "
+            "resume`) and trades again only after you resume it.\n"
+            f"Do this before {p.submit_time:%H:%M} New York time: Windows Settings > Time & language > "
+            'Date & time > Sync now. How to check it: docs/runbook.md, "The computer\'s clock is off".',
+        )
+        path = self._clock_file()
+        tmp = path.with_suffix(".tmp")
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            tmp.write_text(
+                json.dumps({"session": today.isoformat(), "kinds": sorted(noted)}), encoding="utf-8"
+            )
+            tmp.replace(path)
+        except OSError as exc:  # then a restart may warn again
+            log.warning("clock warning not noted: %s", exc)
 
     def decide(self) -> None:
         if self.is_session():
@@ -772,6 +865,7 @@ class PaperService:
         new.risk.no_entries = runner.risk.no_entries
         new.startup()
         self.sleeves[self.sleeves.index(runner)] = new
+        self._look_at_start_checks()  # now: by the next job the clock may have been corrected
         return True
 
     def _ex_dates(self, s: SleeveRunner, session: date) -> str:
@@ -1096,6 +1190,9 @@ def build_scheduler(service: PaperService) -> ServiceScheduler:
     again = [first + timedelta(minutes=m) for m in range(1, int((last - first).total_seconds()) // 60 + 1)]
     grace["submit_again"] = grace_until("submit_again", last.time(), LAST_TOLD)
     digest = CronTrigger(day_of_week=review.digest_weekday, hour=review.digest_hour, timezone=tz)
+    clock_times = OrTrigger(
+        [CronTrigger(hour=t.hour, minute=t.minute, timezone=tz) for t in p.clock_check_times]
+    )
     jobs: list[tuple[str, Callable[[], object], object]] = [
         ("decide", service.decide, cron(p.decision_time)),
         ("warm_up", service.warm_up, cron(p.warmup_time)),
@@ -1107,7 +1204,9 @@ def build_scheduler(service: PaperService) -> ServiceScheduler:
         ("digest", service.digest, digest),
         ("intraday", service.intraday, CronTrigger(second=p.poll_second, timezone=tz)),
         ("heartbeat", service.beat, IntervalTrigger(seconds=30, timezone=tz)),
+        ("clock_check", service.clock_check, clock_times),
     ]
+    grace["clock_check"] = CLOCK_CHECK_GRACE_SECONDS
     if service.backups:
         check = service.system.backup.check_time
         daily = CronTrigger(hour=check.hour, minute=check.minute, timezone=tz)

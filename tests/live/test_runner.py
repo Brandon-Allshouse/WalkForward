@@ -1501,6 +1501,7 @@ def test_startup_halts_on_clock_drift_and_outage(daily) -> None:  # type: ignore
     runner = make()
     assert not runner.startup()
     assert "clock" in (runner.halted() or "")
+    assert runner.clock_drift is None  # the halt has its own alert
     runner.resume()
 
     class Down(SimLiveBroker):
@@ -1517,6 +1518,16 @@ def test_startup_halts_on_clock_drift_and_outage(daily) -> None:  # type: ignore
     assert runner.recover()  # back: ready without a restart
     assert runner.can_trade()
     assert runner.recover()
+
+
+@pytest.mark.parametrize(("ahead", "ok"), [(5.0, True), (-5.0, True), (5.1, False), (-5.1, False)])
+def test_the_clock_halts_only_beyond_its_limit(daily, ahead: float, ok: bool) -> None:  # type: ignore[no-untyped-def]
+    make, clock, broker, _ = daily
+    broker.now = clock.now - timedelta(seconds=ahead)
+    runner = make()
+    assert runner.startup() is ok
+    assert (runner.halted() is None) is ok
+    assert runner.clock_drift == (ahead if ok else None)
 
 
 def test_end_of_day_slippage_is_weighted_by_dollars(daily) -> None:  # type: ignore[no-untyped-def]

@@ -203,6 +203,12 @@ def test_paper_config_validates_sleeves() -> None:
     for band in ({"late_price_low": 1.0}, {"late_price_low": 0.0}, {"late_price_high": 1.0}):
         with pytest.raises(ValueError, match="late_price"):
             PaperConfig.model_validate(band)
+    assert (cfg.warn_clock_drift_seconds, cfg.max_clock_drift_seconds) == (3.0, 5.0)
+    for warn in (5.0, 6.0, 0.0):  # it must come before the halt
+        with pytest.raises(ValueError, match="warn_clock_drift_seconds"):
+            PaperConfig.model_validate({"warn_clock_drift_seconds": warn})
+    with pytest.raises(ValueError, match="clock_check_times"):
+        PaperConfig.model_validate({"clock_check_times": []})
     shadow = {"name": "a", "strategy_config": "x.yaml", "feed": "iex", "start": date(2026, 12, 17)}
     with pytest.raises(ValueError, match="unique"):
         PaperConfig.model_validate({"sleeves": [sleeve], "shadows": [shadow]})
