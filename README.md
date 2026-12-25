@@ -370,7 +370,7 @@ For 22 studies of 2026-12-22, both passes among them, git can't show that the ru
 Most of these were ruled out, or parked, by reading, counting and arithmetic. Approaches marked * were also tested in some form: see the tables above.
 
 - **About 300 ideas of our own:** [`docs/own_ideas.md`](docs/own_ideas.md), with the reasons against them. Some appear twice. None is ready for a test.
-- **Twelve well-known approaches:** [`docs/known_approaches.md`](docs/known_approaches.md). About half had been tested here in some form (marked *), and none is shown to beat SPY. They are good for losing less, not for earning more.
+- **Twelve well-known approaches:** [`docs/known_approaches.md`](docs/known_approaches.md). About half had been tested here in some form (marked *), and none is shown to beat SPY. They are good for losing less, not for earning more. Testing them on data back to 1926 wouldn't help either ([why](docs/known_approaches.md#would-a-much-longer-history-help)).
 
 | Approach | In short |
 |---|---|
