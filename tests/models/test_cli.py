@@ -222,6 +222,25 @@ def test_retrain_command(env, monkeypatch: pytest.MonkeyPatch) -> None:  # type:
     assert "; backups off" in result.output
 
 
+def test_the_retrainer_without_models_keeps_its_other_jobs(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """An empty `retrain.configs` must not stop the service: it also refreshes, merges and backs up."""
+    system, *_ = env
+    empty = system.model_copy(update={"retrain": system.retrain.model_copy(update={"configs": []})})
+    monkeypatch.setattr(cli, "_system", lambda: empty)
+    monkeypatch.setattr(cli, "retrain_once", lambda *args: pytest.fail("trained"))
+    names: list[str] = []
+
+    def start(self: ServiceScheduler) -> None:
+        names.extend(j.id for j in self.get_jobs())
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(ServiceScheduler, "start", start)
+    result = runner.invoke(app, ["retrain", "--scheduled"])
+    assert result.exit_code == 0, result.output
+    assert "retrainer running: no model to retrain; research snapshot nightly" in result.output
+    assert names == ["snapshot", "data_refresh", "agent_merge", "heartbeat"]
+
+
 def test_the_retrainer_runs_on_a_broken_cost_table_but_trains_nothing(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     system, _, tmp_path = env
     problem = "calibrated.yaml: half_spread_by_symbol.SPY: wrong"

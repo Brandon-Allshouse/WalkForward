@@ -163,6 +163,7 @@ class PaperService:
         self.now = now
         self.progress = JobBeat(self.heartbeat)  # during a job, when the scheduled beat can't run
         ctx.on_progress(self.progress)
+        ctx.actions.alert = alerter.warn
         self.sleep: Callable[[float], object] = clock.sleep
         self.calendar = ctx.calendar
         self.tz = ZoneInfo(self.paper.timezone)

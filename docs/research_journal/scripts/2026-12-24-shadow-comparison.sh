@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Do several versions write the same rows for the registered model shadows? Before every deployment that changes
-# code, libraries or stored data (docs/runbook.md, "the model shadows"). In Git Bash, in the project folder:
+# Do several versions write the same rows for the registered model shadows? Used before deployments until
+# 2026-12-25, when the shadows' reading was closed. In Git Bash, in the project folder:
 #
 #   bash docs/research_journal/scripts/2026-12-24-shadow-comparison.sh [--last YYYY-MM-DD] VERSION VERSION...
 #

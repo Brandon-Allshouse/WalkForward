@@ -49,7 +49,7 @@ def test_our_adjustment_matches_alpacas(http: AlpacaHttp) -> None:
     start = datetime(2020, 7, 1, tzinfo=UTC)
     end = datetime(2021, 1, 1, tzinfo=UTC)
     raw = AlpacaBarSource(http, Feed.SIP).fetch_bars(["AAPL"], start, end, Timeframe.DAY1)
-    actions = AlpacaActionSource(http).fetch_actions(["AAPL"], first, last)
+    actions = AlpacaActionSource(http, back_days=10, ahead_days=1100).fetch_actions(["AAPL"], first, last)
     closes = pd.Series(
         raw["close"].to_numpy(),
         index=session_dates(pd.DatetimeIndex(raw.index.get_level_values("timestamp"))),

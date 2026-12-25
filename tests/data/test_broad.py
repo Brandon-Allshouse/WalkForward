@@ -12,7 +12,7 @@ import pytest
 import yaml
 
 from tests.data.broad_api import CONFIG, BroadApi, broad_context, directories, reference
-from tests.data.conftest import CAL, daily_bars
+from tests.data.conftest import CAL, daily_bars, store_actions
 from walkforward.data import broad, service
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.broad_universe import RENAME_COLUMNS, BroadConfig
@@ -213,7 +213,7 @@ def test_actions_filed_under_the_old_ticker_follow_the_bars(
         ("6", "BALL", date(2016, 3, 1), "dividend", 1.0, 0.3, ""),
         ("7", "BLL", later, "dividend", 1.0, 0.9, ""),  # a new company with the old ticker
     ]
-    ctx.actions._merge(pd.DataFrame(filed, columns=list(ACTION_COLUMNS)))
+    store_actions(ctx.actions, pd.DataFrame(filed, columns=list(ACTION_COLUMNS)))
     renames = pd.DataFrame(
         [("BLL", "BALL", date(2016, 1, 4), date(2016, 4, 29))], columns=list(RENAME_COLUMNS)
     )
@@ -240,7 +240,7 @@ def test_rows_of_the_company_that_had_the_ticker_before_are_dropped(
         ("5", "COR", date(2016, 5, 16), "dividend", 1.0, 0.3, ""),  # after it
         ("6", "FRC", date(2016, 2, 1), "dividend", 1.0, 0.2, ""),  # filed under the new ticker only
     ]
-    ctx.actions._merge(pd.DataFrame(filed, columns=list(ACTION_COLUMNS)))
+    store_actions(ctx.actions, pd.DataFrame(filed, columns=list(ACTION_COLUMNS)))
     life = (date(2016, 1, 4), date(2016, 4, 29))
     renames = pd.DataFrame([("ABC", "COR", *life), ("FRCB", "FRC", *life)], columns=list(RENAME_COLUMNS))
     listings = broad.load_listings(ctx, swept(ctx, cfg), cfg)
@@ -262,7 +262,7 @@ def test_splits_the_bars_contradict_are_flagged(
         ("2", "NVS", date(2016, 3, 3), "split", 1.05, 0.0, ""),  # too small to judge by one day's move
         ("3", "NVS", date(2016, 1, 4), "split", 0.2, 0.0, ""),  # before the bars
     ]
-    ctx.actions._merge(pd.DataFrame(filed, columns=list(ACTION_COLUMNS)))
+    store_actions(ctx.actions, pd.DataFrame(filed, columns=list(ACTION_COLUMNS)))
     fixes = broad.misfiled_splits(ctx, {"NVS"}, cfg)
     assert fixes[["id", "fix"]].to_dict("records") == [{"id": "1", "fix": "flag"}]
 

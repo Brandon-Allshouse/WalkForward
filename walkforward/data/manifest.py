@@ -154,6 +154,14 @@ class Manifest:
             out[sym].append((date.fromisoformat(s), date.fromisoformat(e)))
         return out
 
+    def symbols(self, dataset: str) -> list[str]:
+        """Every symbol with fetched days in the dataset."""
+        with self._connect() as con:
+            rows = con.execute(
+                "SELECT DISTINCT symbol FROM coverage WHERE dataset=? ORDER BY symbol", (dataset,)
+            ).fetchall()
+        return [r[0] for r in rows]
+
     def add_coverage(self, dataset: str, symbols: Iterable[str], start: date, end: date) -> None:
         """Record `[start, end]` as fetched for each symbol, merging with what's there."""
         with self._connect() as con:

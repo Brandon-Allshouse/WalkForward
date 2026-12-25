@@ -119,7 +119,9 @@ def open_data(
             Feed.SIP: alpaca.AlpacaBarSource(http, Feed.SIP, sip_delay=delay, now=now),
             Feed.IEX: alpaca.AlpacaBarSource(http, Feed.IEX, sip_delay=delay, now=now),
         }
-        action_source = alpaca.AlpacaActionSource(http)
+        action_source = alpaca.AlpacaActionSource(
+            http, back_days=dc.actions_back_days, ahead_days=dc.actions_ahead_days
+        )
     reserve_table = root / config.reserve.table
     if whatever_added:
         added, added_problem = load_what_is_there(calendar, reserve_table)
@@ -150,6 +152,10 @@ def open_data(
         today=lambda: now().date(),
         added=added,
         calendar=calendar,
+        settle_days=dc.actions_settle_days,
+        recheck_hours=dc.actions_recheck_hours,
+        retry_minutes=dc.actions_retry_minutes,
+        now=now,
     )
     lost = lost_for_good(root, manifest, dc.lost_files_looks, dc.lost_files_look_seconds)
     ctx = DataContext(

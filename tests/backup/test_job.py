@@ -200,6 +200,20 @@ def test_models_named_by_a_strategy(system: SystemConfig, project: Path) -> None
     assert found == ([f"experiments/models/{MODEL}"], [])
 
 
+def test_the_models_of_the_reading_in_2028_are_backed_up(system: SystemConfig, project: Path) -> None:
+    """No shadow names them any more, so the weekly list must (journal 2026-12-25-model-shadows-second-reading)."""
+    models = [f"experiments/models/{v}/model.pkl" for v in (MODEL, "ridge_30m_lean-20261221-012334-2b7b429c")]
+    for name in models:
+        write(project / name, b"model")
+    idle = system.model_copy(update={"paper": system.paper.model_copy(update={"model_shadows": []})})
+    assert models_in_use(idle, project) == ([], [])
+    files, absent, problems = job.collect(idle, project, "full")
+    assert set(models) <= set(files)
+    assert problems == []
+    assert not [a for a in absent if "models" in a]
+    assert not set(models) & set(job.collect(idle, project, "daily")[0])
+
+
 def test_files_that_come_and_go(system: SystemConfig, project: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     listed = job.collect
 

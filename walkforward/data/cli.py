@@ -26,6 +26,7 @@ from walkforward.data.ratelimit import RetryableError
 from walkforward.data.sources import treasury
 from walkforward.data.sources.base import SourceError
 from walkforward.data.universe import members_on, tradable_on
+from walkforward.research.splits import research_cutoff
 from walkforward.secrets import MissingSecretError, load_secrets
 
 data_app = typer.Typer(help="Cached market data: status and quality.", no_args_is_help=True)
@@ -94,7 +95,8 @@ def fetch(
     start: StartOpt = None,
     end: EndOpt = None,
 ) -> None:
-    """Fetch historical bars (and corporate actions) into the local cache; re-runs fetch only gaps."""
+    """Fetch historical bars (and corporate actions) into the local cache; re-runs fetch only gaps,
+    and the newest corporate actions again."""
     with _session(offline=False) as ctx:
         symbols = service.resolve_symbols(service.bind_universe(ctx, universe), universe)
         first = _parse_date(start, lambda: ctx.cache.history_start.get(feed, date(2016, 1, 1)))
@@ -159,6 +161,30 @@ def forget_lost(
         raise typer.Exit(1) from exc
     typer.echo(f"forgotten: {', '.join(gone) or 'nothing, the files are back'}. The old manifest: {copy}")
     typer.echo("Now fetch them again (docs/runbook.md)")
+
+
+@data_app.command("recheck-actions")
+def recheck_actions(
+    start: Annotated[str, typer.Option("--start", help="First ex-date to ask for again (YYYY-MM-DD).")],
+    write: Annotated[
+        bool, typer.Option("--write", help="Add the missing rows (default: count only).")
+    ] = False,
+) -> None:
+    """Ask Alpaca again for the corporate actions of every stored symbol; missing rows are added, never
+    changed or removed. For days that `wf fetch` counts as fetched (docs/runbook.md)."""
+    with _session(offline=False) as ctx:
+        first = date.fromisoformat(start)
+        cutoff = research_cutoff(_today(), ctx.config.evaluator.research_cutoff_months)
+        if write and first <= cutoff:
+            raise ValueError(
+                f"--write needs a --start after the research cutoff {cutoff}: backtests would change"
+            )
+        found = ctx.actions.recheck(first, write=write)
+        for what, rows in (("missing", found.added), ("changed", found.changed), ("gone", found.gone)):
+            days = f", ex-dates {rows['ex_date'].min()}..{rows['ex_date'].max()}" if len(rows) else ""
+            kinds = "".join(f", {n} {kind}" for kind, n in rows["kind"].value_counts().items())
+            typer.echo(f"{what}: {len(rows)}{kinds}{days}")
+        typer.echo("missing rows added" if write else "nothing written (--write adds the missing rows)")
 
 
 @data_app.command("quality")

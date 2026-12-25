@@ -6,8 +6,9 @@ Type the commands in **PowerShell**, in the project folder (`cd C:\Repos\WalkFor
 
 - [Set up the backup](#set-up-the-backup)
 - [Restore after a lost disk](#restore-after-a-lost-disk)
-- [Before every deployment: the model shadows](#before-every-deployment-the-model-shadows)
+- [The model reading in January 2028: what to keep](#the-model-reading-in-january-2028-what-to-keep)
 - [Deploy the added corporate actions (once)](#deploy-the-added-corporate-actions-once)
+- [Deploy the late corporate actions (once)](#deploy-the-late-corporate-actions-once)
 - [What to do at a critical alert](#what-to-do-at-a-critical-alert)
 - [A run is refused: costs below the rules](#a-run-is-refused-costs-below-the-rules)
 
@@ -131,34 +132,29 @@ Take your time, and don't start the services early. The order matters: an old or
 
 If you have only a daily backup and no `-full` one, run artifacts, the broad earnings store, insider data and all models are missing too. `model_sleeve` can't start without its model: ask Claude. `data/universe` (with the broad lists), `data/earnings`, `data/news` and `data/reference` (with the bill rates) are in every backup.
 
-## Before every deployment: the model shadows
+## The model reading in January 2028: what to keep
 
-Two model shadows are being watched for one reading on 2028-01-10. If a deployment changes their predictions, that reading is worthless, and only a comparison beforehand can rule it out. Claude normally does this; it changes nothing and sends no order. So before every deployment, until the reading is done:
+On 2028-01-10 two frozen models are run once ([entry](research_journal/2026-12-25-model-shadows-second-reading.md)). Claude does it, by the entry's section "On the day". It takes about 5 hours, on a trading day from 10:00 to about 15:30, between the morning and the evening jobs. The comparison before every deployment is **no longer needed**, because no nightly job depends on the running version. Until then:
 
-1. Run `git fetch origin`, then `git diff --name-only OLD origin/main -- walkforward configs uv.lock pyproject.toml Dockerfile`, with the running version in place of `OLD` (the last deployment in `docs/progress.md`; the shadows' logs hold only a hash of the code, no commit).
-2. Nothing listed, and no step of the deployment changes stored data: go on. Otherwise compare predictions and labels of both versions on the five latest sessions, in Git Bash, while no evening job runs (about 10 minutes; Docker must be running). `NEW` is the version to be deployed; give both as commit numbers, for example `791ee63 c2de7bd`:
+- **Don't put the two versions back into `paper.model_shadows`,** and don't calculate their ranking on days from 2026-12-29 on: a figure seen early ends the reading.
+- **Don't delete these** (`<you>` is your Windows user name):
+  - `experiments/models/ridge_15m_lean-20261221-010552-15cc7844` and `experiments/models/ridge_30m_lean-20261221-012334-2b7b429c`,
+  - the folder `C:\Users\<you>\.walkforward-backups\shadow-reading-20261225`. It holds the rows and corporate actions for the entry's test (there called `KEPT`) and `image-c2de7bd.tar`, the program image as a file (about 280 MB). It is in no backup: copy it to a second disk when there is one.
+- **Is the image gone from Docker?** `docker image prune -a` or a new computer does that. This brings it back, in PowerShell:
 
-   ```
-   bash docs/research_journal/scripts/2026-12-24-shadow-comparison.sh OLD NEW
-   ```
+  ```
+  docker load -i "$HOME\.walkforward-backups\shadow-reading-20261225\image-c2de7bd.tar"
+  docker image inspect sha256:f98d5e2032f6f411d0c0e29b0ffae5f4b46bf7c9ab635949f4b17d796dd3a32d --format ok
+  ```
 
-   It must end with `ALL EQUAL: True`. Two special cases:
-
-   - **`uv.lock`, `pyproject.toml` or the `Dockerfile` is listed:** pull the new version (`git pull`), build its image under another name (`docker build --target prod -t walkforward:next .`), and write `NEW,image=walkforward:next` instead of `NEW`.
-   - **A step changes files in `data/`:** before the step, copy the files it will change into a folder, with the same paths as below `data/`. After the step, and before the next evening job, which writes the first rows with the new data, compare old and new data:
-
-     ```
-     bash docs/research_journal/scripts/2026-12-24-shadow-comparison.sh NEW,data=FOLDER NEW
-     ```
-
-     A file that the step adds can't be compared this way, and neither can a changed `manifest.sqlite`: ask Claude first.
-3. Add the result to the [entry](research_journal/2026-12-23-model-shadows-reading.md), "Changes of the running code". **Deploy only if they are equal.** If it ends with `ALL EQUAL: False` or stops with an error, ask Claude. Before the deployment: don't deploy, the running version simply goes on. After a data step: ask before the next evening job runs, and keep the folder with the old files.
+  The second line must print `ok`.
+- **Does somebody repair stored data** (bars, corporate actions, stock lists) because of an error of ours? Then write the reason, the rows and the date into the entry, "Repairs and breaks", before the reading. After 2027-12-31 no such repair is made at all until the reading is done: the error is named beside the result instead.
+- **If `model_sleeve` is stopped or changed,** its bars must be fetched another way: see the entry, "What must be kept until the look".
+- **Going back to an older version:** every image from before the shadows were stopped starts them again, and its first evening job on a counted day ends the reading for good. If you must go back, build that version with `paper.model_shadows: []`. An older retrainer stops when `retrain.configs` is empty, so leave that list filled there.
 
 ## Deploy the added corporate actions (once)
 
 **Done on 2026-12-24 with version 791ee63** (`docs/progress.md`, "Deployments"). The steps stay here for a computer that is set up again, and because steps 4 to 6 come back whenever the added corporate actions or the known losses change.
-
-**First** the comparison above, "Before every deployment: the model shadows".
 
 Keep this order: an older retrainer copies the actions that a new run used into the agent's registry, and they can name reserved companies. Don't start while an evening job runs, and be done with step 6 before the research agent's next run (Sun, Mon, Wed and Thu, 20:00).
 
@@ -179,6 +175,32 @@ Keep this order: an older retrainer copies the actions that a new run used into 
 7. Only now start the first new backtest, study or training.
 
 **A failed step 4 or 5 does not stop the agent.** The older copy still passes the agent's check, so the agent would work with the old table and book false losses. If either isn't finished ten minutes before its run, stop it yourself: `docker compose --profile agent stop agent`. After a good step 5: `docker compose --profile agent up -d --build agent`. If that is after 20:00, tonight's run is skipped, without an alert.
+
+## Deploy the late corporate actions (once)
+
+**Built on 2026-12-25, not deployed.** Until then, dividends that are paid after the day of the request are lost ([progress](progress.md), "Dividends that were never stored"). Claude does this while the market is closed and no evening job runs, and is done before Monday, 2026-12-28, 09:00. No order is sent and no position changes.
+
+**Together with the end of the two model shadows** (PR #97, [entry](research_journal/2026-12-23-model-shadows-reading.md)): the added dividends change what they calculate, so both changes are deployed at once. No comparison of the shadows is needed.
+
+1. **Keep the old file first,** in Git Bash: the new version adds missing rows by itself as soon as one of its jobs asks. If `mkdir` says that the folder exists, stop: a copy is already there, and `cp` would overwrite it.
+
+   ```
+   mkdir ~/.walkforward-backups/late-actions && cp data/actions/actions.parquet ~/.walkforward-backups/late-actions/
+   ```
+
+2. **Deploy the new version** to all services: first `git pull` in the project folder, then in the order retrainer, runner, collector and dashboard, agent (commands: steps 3 and 6 of the section above, not its steps 4 and 5). Afterwards `docker compose --profile services ps` must show them running, and `docker compose run --rm cli paper status` all four sleeves ready. An older one would go on losing dividends.
+3. **The services can stay on:** in the closed market they normally ask for no actions, no row can be stored twice under the same id, and step 5 shows a lost one. **Count first; this writes nothing** (about 110 requests, under a minute): `docker compose run --rm cli data recheck-actions --start 2026-07-01`. On 2026-12-25 it was: `missing: 609` (595 dividends, 12 other, 1 split, 1 spin-off), `changed: 242` (241 of them name changes that were stored in a shorter form), `gone: 1`. It ends with `nothing written (--write adds the missing rows)`. More missing rows are normal for each further day. If a job of the new version ran before this, fewer rows are missing. Many more changed or gone ones aren't normal: stop and ask Claude. `--write` doesn't recognise an entry that Alpaca listed again under a new id; on 2026-12-25 none of the missing rows was one (checked on a copy: no split of the same stock within 60 days, no dividend of the same day and amount).
+4. **Add the missing rows:** the same command with `--write`. It prints the counts once more, still with `missing: 609` (what it found), and ends with `missing rows added`. It only adds rows; what is changed or gone is counted, not touched. It can be repeated: a second run says `missing: 0`. The start in July is after the research cutoff, so no backtest changes; `--write` refuses an earlier one.
+5. **Check:** the count of step 3 once more. It must say `missing: 0`; if not, repeat step 4. `changed` and `gone` stay as in step 3; they are not touched.
+6. **Write it down** in the [second reading's entry](research_journal/2026-12-25-model-shadows-second-reading.md), "Repairs and breaks": date and time, the reason, and how many rows were added. The repair (step 4) must be done before Mon 2026-12-28, 09:30; if it is later, the reading's start moves by the entry's rule. The note must be committed to `main`.
+7. **Going back,** only if something is wrong with the new rows. In Git Bash:
+
+   ```
+   docker compose --profile services --profile agent stop
+   cp ~/.walkforward-backups/late-actions/actions.parquet data/actions/actions.parquet
+   ```
+
+   Then start the services again as in step 2. The new version adds the last 30 days again by itself; only the version from before leaves them out. **That older version also starts the two model shadows again,** and its first evening job on a counted day (from 2026-12-29) ends the reading of 2028 for good. So build it with `paper.model_shadows: []` and leave `retrain.configs` filled ([what to keep](#the-model-reading-in-january-2028-what-to-keep)), and deploy it before you start anything. Its number is in `docs/progress.md`, "Deployments". Going back undoes the repair: write that into the entry too, as in step 6. `data/actions/changes.jsonl` can stay: no program reads it.
 
 ## What to do at a critical alert
 
@@ -258,6 +280,7 @@ Closing positions: `docker compose run --rm cli paper flatten <sleeve>`. If it s
 | `paper job ... stalled` | A job hangs and blocks the others | `docker compose restart runner`, then look for new alerts |
 | `paper job ... failed`, `startup failed`, `check for missed jobs failed` | A program error | Ask Claude with the text of the alert. During market hours: `paper halt` first if orders are involved |
 | `Daily review <date>` with "the retrainer has shown no progress" | One of its jobs hangs, or it is down: no refresh, snapshot, merge or backup | `docker compose logs --tail 20 retrainer` names the last finished job. Then `docker compose --profile services restart retrainer`; a missed job runs at its next time (the merge at once). A retrainer stopped on purpose is reported at each daily review until it runs again |
+| `corporate actions not asked again` (warning, once a day) | (once "Deploy the late corporate actions" is done) Alpaca didn't answer when asked again for the last 30 days. Trading goes on with the stored actions; a split or dividend entered late can be missing | Nothing for a day. If it comes on a second day: ask Claude |
 | `added corporate actions incomplete` (warning) | (from version 791ee63 on) `configs/added_actions.yaml` or `data/reserve/added_actions.yaml` is missing or has a mistake; the alert says where. Trading and exits go on. Research stops, and no model is trained | Repair the file (the second one is in the daily backup), or ask Claude. Then `uv run python -m walkforward.data.reserve check`, and restart the service that sent it: `docker compose restart retrainer` (or `runner`, `collector`). If the mistake was in `configs/`, a restart isn't enough, as that folder is part of the image: `docker compose --profile services up -d --build --force-recreate retrainer` (or the others). See the next row if a training was due |
 | `retrainer job retrain failed`, with "added_actions" in the text | (from version 791ee63 on) The monthly training stopped because of such a file | Repair and restart as in the row above, then `docker compose run --rm cli retrain`. Without it the next training is on the first Saturday of the next month: after a stop in January, in February |
 | `no recent backup`, `backups are set up wrongly`, `retrainer job backup failed` or `missed` | No good backup was made lately | See the next section |
@@ -289,7 +312,7 @@ This comes from reading the code and those pages; it was not tried.
 
 | | Paper | Live |
 |---|---|---|
-| Dividend | Never paid. The evening summary names it (`ex-dividend`), for information only | Paid on the pay date, weeks after the ex-date |
+| Dividend | Never paid. The evening summary names it (`ex-dividend`), for information only; one that is paid after its ex-date only once the change of 2026-12-25 is deployed ("Deploy the late corporate actions") | Paid on the pay date, weeks after the ex-date |
 | Split | Never booked: the old number of shares at the new price. The books agree, nothing halts, and `paper correct split` refuses | Booked on the payable day, by Alpaca's staff; for a split usually before the first day at the new price. Not seen by us. The books then differ, the sleeve halts: "Correct the order book" |
 | New symbol | Probably the old symbol stays and can't be sold: ask Claude | The books differ, the sleeve halts |
 

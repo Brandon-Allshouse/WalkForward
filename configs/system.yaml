@@ -61,9 +61,8 @@ review:                    # deterministic daily review (`wf review daily`, a ru
 retrain:                   # deterministic retrainer (`wf retrain`, the `retrainer` service): same config and
                            # seed on newer data -> a new model version, skipped while the newest one
                            # already has the same training window; to trade it, name it below and in configs/
-  configs:
-    - configs/models/ridge_15m_lean.yaml
-    - configs/models/ridge_30m_lean.yaml
+  configs: []              # none since the two model shadows were stopped (journal 2026-12-23-model-shadows-
+                           # reading); the service's other jobs go on
   weekday: sat             # the first Saturday of each month
   hour: 6
   job_minutes:             # the heartbeat of a job stops after this long, far above what it takes (snapshot:
@@ -136,6 +135,16 @@ data:
   request_timeout_seconds: 60
   lost_files_looks: 5          # all files of a dataset gone? look again so often, this many seconds apart, ...
   lost_files_look_seconds: 2   # ... before the program refuses to use it (a folder can be away for a moment)
+  # Corporate actions. Alpaca filters by process date (a dividend: the day it is paid), not by ex-date.
+  # Measured 2026-12-25 on 7,114 dividends and 560 splits processed since June: dividends are processed 5 days
+  # before to 1,041 days after their ex-date (half within 15, 99% within 75), splits 4 before to 5 after.
+  actions_ahead_days: 1100   # ask this far beyond the ex-dates wanted; 9 requests at a time for the 522 daily stocks, not 6
+  actions_back_days: 10
+  actions_settle_days: 30    # ex-dates of the last 30 calendar days are asked for again: entries come late, or
+                             # move (a reverse split from 12-04 to 12-17)
+  actions_recheck_hours: 4   # ... but not more often: once before the open, once for the 16:20 decision
+  actions_retry_minutes: 30  # after a failed repeat none for so long: a hanging Alpaca would stretch the 09:00
+                             # warm-up past 09:20, when the orders go out
   budgets_gb:             # disk caps per dataset; the fetcher refuses to exceed them
     sip/1Min: 20
     iex/1Min: 20
@@ -338,14 +347,11 @@ paper:                     # paper trading (SPEC §8, §12.2); times are America
     # as the demotion reference instead of the newest of that name
     # same_purchase_rule: true
     # demotion_runs: {xs_reversal_long: <run id>}
-  model_shadows:           # registered models on forward data: nightly features + predictions, scored
-                           # by forward IC and the research trade simulation (counts toward max_challengers)
-    - name: ridge_15m_lean_shadow   # strongest 15-minute ranking signal (IC +0.019); positive at <= 4 bps round trip
-      model_version: ridge_15m_lean-20261221-010552-15cc7844
-      start: 2026-12-17
-    - name: ridge_30m_lean_shadow   # best-calibrated intraday model; keeps the most edge at 6-8 bps (Sharpe 0.34 at 8)
-      model_version: ridge_30m_lean-20261221-012334-2b7b429c   # journal 2026-12-17-cost-edge
-      start: 2026-12-18
+  model_shadows: []        # registered models on forward data: nightly features + predictions, scored
+                           # by forward IC and the research trade simulation (counts toward max_challengers).
+                           # Don't add ridge_15m_lean-20261221-010552-15cc7844 or ridge_30m_lean-20261221-012334-
+                           # 2b7b429c before 2028-01-10: a ranking figure shown on the counted days ends their
+                           # one reading (journal 2026-12-25-model-shadows-second-reading)
 
 backup:                    # encrypted backups (`wf backup`, the retrainer; SPEC §12.6, docs/runbook.md). Off until
                            # BACKUP_DIR and BACKUP_PASSWORD are set in .env
@@ -373,6 +379,9 @@ backup:                    # encrypted backups (`wf backup`, the retrainer; SPEC
     - experiments/runs
     - data/earnings_broad
     - data/insiders
+    # both read once on 2028-01-10 (journal 2026-12-25-model-shadows-second-reading); keep them until then
+    - experiments/models/ridge_15m_lean-20261221-010552-15cc7844
+    - experiments/models/ridge_30m_lean-20261221-012334-2b7b429c
   keep_daily: 7            # the newest backup of each of the last 7 days with one, ...
   keep_weekly: 4           # ... the newest weekly one of 4 weeks and of 12 months; older ones are deleted
   keep_monthly: 12

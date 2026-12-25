@@ -61,6 +61,23 @@ The next one.
 """
 
 
+SHADOWS = """  model_shadows:
+    - name: ridge_15m_lean_shadow
+      model_version: ridge_15m_lean-20261221-010552-15cc7844
+      start: 2026-12-17
+    - name: ridge_30m_lean_shadow
+      model_version: ridge_30m_lean-20261221-012334-2b7b429c
+      start: 2026-12-18
+"""
+
+
+def with_model_shadows(path: Path) -> None:
+    """The two model shadows that ran until 2026-12, back in a copy of system.yaml (the real list is empty)."""
+    text = path.read_text(encoding="utf-8")
+    line = next(x for x in text.splitlines(keepends=True) if x.startswith("  model_shadows: []"))
+    path.write_text(text.replace(line, SHADOWS), encoding="utf-8")
+
+
 def _jsonl(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
@@ -69,6 +86,7 @@ def _jsonl(path: Path, rows: Sequence[Mapping[str, object]]) -> None:
 @pytest.fixture
 def wf_root(tmp_path: Path) -> Path:
     shutil.copytree(REPO / "configs", tmp_path / "configs")
+    with_model_shadows(tmp_path / "configs" / "system.yaml")
     live = tmp_path / "data" / "live"
 
     # xs_reversal_long: three sessions across a month end, a filled buy, a partial sell, an open order
@@ -192,7 +210,7 @@ def wf_root(tmp_path: Path) -> Path:
             },
         }
         (folder / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
-    # each model shadow's version (pinned in system.yaml), with its research daily returns
+    # each model shadow's version (`SHADOWS`), with its research daily returns
     for name, stamp in [
         ("ridge_15m_lean", "20261221-010552-15cc7844"),
         ("ridge_30m_lean", "20261221-012334-2b7b429c"),
