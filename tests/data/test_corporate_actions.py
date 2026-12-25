@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from collections.abc import Sequence
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pandas as pd
@@ -240,8 +240,8 @@ class Clock:
         self.hours = 0.0
         self.day = date(2024, 6, 20)
 
-    def __call__(self) -> float:
-        return self.hours * 3600
+    def __call__(self) -> datetime:
+        return datetime(2024, 6, 20, tzinfo=UTC) + timedelta(hours=self.hours)
 
 
 def settling(tmp_path: Path, src: FakeActions | None, clock: Clock) -> ActionStore:
@@ -252,7 +252,7 @@ def settling(tmp_path: Path, src: FakeActions | None, clock: Clock) -> ActionSto
         today=lambda: clock.day,
         settle_days=10,
         recheck_hours=4,
-        clock=clock,
+        now=clock,
     )
 
 
@@ -302,44 +302,99 @@ def test_an_entry_three_days_late_comes_with_the_next_days_request(tmp_path: Pat
     assert s.manifest.coverage("actions", "A") == [(START, date(2024, 6, 23))]
 
 
-def test_a_changed_entry_is_replaced_and_a_withdrawn_one_removed(tmp_path: Path) -> None:
+def test_a_changed_entry_is_replaced_and_a_missing_one_kept(tmp_path: Path) -> None:
+    """Missing can mean withdrawn, or an answer that is cut off: a split must not go for that."""
     clock = Clock()
     src = FakeActions(
         [
             row("A", date(2024, 6, 18), i="amount"),
             row("A", date(2024, 6, 19), i="moved"),
-            row("A", date(2024, 6, 20), i="cancelled"),
-            row("A", date(2024, 6, 9), i="old"),
-            row("B", date(2024, 6, 20), i="other"),
+            row("A", date(2024, 6, 20), i="moved far"),
+            row("A", date(2024, 6, 20), "split", i="missing"),
         ]
     )
     s = settling(tmp_path, src, clock)
-    s.ensure(["A", "B"], START, clock.day)
+    s.ensure(["A"], START, clock.day)
     assert noted(tmp_path) == []  # a first answer isn't late
     src.rows = [
         row("A", date(2024, 6, 18), i="amount") | {"amount": 0.7},
         row("A", date(2024, 6, 12), i="moved"),
+        row("A", date(2024, 5, 2), i="moved far"),  # out of the days asked for: as if missing
     ]
-    clock.hours = 5
+    for clock.hours in (5, 10):
+        s.ensure(["A"], START, clock.day)
+        got = s.read()
+        assert list(zip(got["id"], got["ex_date"], got["amount"], strict=True)) == [
+            ("moved", date(2024, 6, 12), 0.5),
+            ("amount", date(2024, 6, 18), 0.7),
+            ("moved far", date(2024, 6, 20), 0.5),
+            ("missing", date(2024, 6, 20), 0.5),
+        ]
+        assert [n[0] for n in noted(tmp_path)] == ["changed", "changed", "gone", "gone"]  # once each
+    lines = (tmp_path / "actions" / "changes.jsonl").read_text(encoding="utf-8").splitlines()
+    before = {r["id"]: r["before"] for r in map(json.loads, lines) if r["change"] == "changed"}
+    assert [r["amount"] for r in before["amount"]] == [0.5]
+    assert [r["ex_date"] for r in before["moved"]] == ["2024-06-19"]
+    src.rows = []
+    clock.hours = 15
     s.ensure(["A"], START, clock.day)
-    got = s.read()
-    assert list(zip(got["id"], got["ex_date"], got["amount"], strict=True)) == [
-        ("old", date(2024, 6, 9), 0.5),  # before the days asked for: kept
-        ("moved", date(2024, 6, 12), 0.5),
-        ("amount", date(2024, 6, 18), 0.7),
-        ("other", date(2024, 6, 20), 0.5),  # not asked for
-    ]
-    assert [n[0] for n in noted(tmp_path)] == ["changed", "changed", "withdrawn"]
+    assert len(s.read()) == 4
 
 
-def test_an_empty_answer_removes_nothing(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
-    clock, src = Clock(), FakeActions([row("A", date(2024, 6, 18), "split")])
+def test_a_row_stored_under_two_dates_is_replaced_by_one(tmp_path: Path) -> None:
+    clock = Clock()
+    src = FakeActions([row("A", date(2024, 6, 18), "split", "s")])
     s = settling(tmp_path, src, clock)
     s.ensure(["A"], START, clock.day)
-    src.rows, clock.hours = [], 4
+    both = [row("A", date(2024, 6, d), "split", "s") for d in (12, 18)]
+    pd.DataFrame(both, columns=list(ACTION_COLUMNS)).to_parquet(s.path, index=False)
+    assert len(s.read()) == 2
+    clock.hours = 5
     s.ensure(["A"], START, clock.day)
     assert s.read()["ex_date"].tolist() == [date(2024, 6, 18)]
-    assert "empty answer: 1 stored" in caplog.text
+
+
+def test_a_row_that_another_process_stored_meanwhile_is_not_stored_twice(tmp_path: Path) -> None:
+    clock, src = Clock(), FakeActions([])
+    s = settling(tmp_path, src, clock)
+    s.ensure(["A"], START, clock.day)
+    s.ensure(["B"], date(2024, 1, 2), clock.day)  # other days: a request of its own, after A's
+    src.rows = [row("A", date(2024, 6, 18), i="late"), row("B", date(2024, 6, 18), i="b")]
+    ask = src.fetch_actions
+
+    def meanwhile(symbols: Sequence[str], start: date, end: date) -> pd.DataFrame:
+        if "B" in symbols:
+            other = pd.DataFrame([src.rows[0]], columns=list(ACTION_COLUMNS))
+            store_actions(settling(tmp_path, None, clock), other)
+        return ask(symbols, start, end)
+
+    src.fetch_actions = meanwhile  # type: ignore[method-assign]
+    assert len(s.recheck(START, write=True).added) == 2
+    assert s.read()["id"].tolist() == ["late", "b"]
+
+
+def test_each_writer_has_its_own_file_and_leaves_none_behind(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    used: list[str] = []
+    real = pd.DataFrame.to_parquet
+
+    def write(self: pd.DataFrame, path: Path, **kw: bool) -> None:
+        used.append(Path(path).name)
+        real(self, path, **kw)  # type: ignore[call-overload]
+        if len(used) == 3:
+            raise OSError("disk full")
+
+    monkeypatch.setattr(pd.DataFrame, "to_parquet", write)
+    for i in "12":
+        rows = pd.DataFrame([row(i, date(2024, 6, 18), i=i)], columns=list(ACTION_COLUMNS))
+        store_actions(store(tmp_path, None), rows)
+    s = store(tmp_path, None)
+    with pytest.raises(OSError, match="disk full"):
+        store_actions(s, pd.DataFrame([row("3", date(2024, 6, 18), i="3")], columns=list(ACTION_COLUMNS)))
+    assert len(set(used)) == 3
+    assert len(s.read()) == 2
+    assert not list(s.path.parent.glob("*.tmp"))
 
 
 def test_an_entry_is_stored_only_from_its_ex_date_on(tmp_path: Path) -> None:
@@ -398,17 +453,46 @@ def test_the_newest_days_are_asked_again_if_the_last_answer_ended_earlier(tmp_pa
     assert s2.ensure(["A"], START, date(2024, 6, 19)) == 0
 
 
-def test_a_failed_request_is_asked_again(tmp_path: Path) -> None:
-    clock, src = Clock(), FakeActions([])
+def test_a_failed_repeat_is_said_once_a_day_and_stops_nothing(tmp_path: Path) -> None:
+    clock, src = Clock(), FakeActions([row("A", date(2024, 6, 18))])
     s = settling(tmp_path, src, clock)
-    s.ensure(["A"], START, clock.day)
+    s.symbols_per_request = 1
+    s.ensure(["A", "B"], START, clock.day)
+    said: list[str] = []
+    s.alert = lambda title, body: said.append(f"{title}: {body}")
+    good, tries = src.fetch_actions, []
+
+    def down(symbols: Sequence[str], start: date, end: date) -> pd.DataFrame:
+        tries.append(symbols)
+        raise OSError("down")
+
+    src.fetch_actions = down  # type: ignore[method-assign]
     clock.hours = 4
-    good = src.fetch_actions
-    src.fetch_actions = lambda *_: (_ for _ in ()).throw(OSError("down"))  # type: ignore[method-assign]
+    for _ in range(2):
+        assert s.ensure(["A", "B"], START, clock.day) == 0
+    assert tries == [["A"], ["A"]]  # the others aren't tried after a failure; the next call tries again
+    assert [x.split(".")[0] for x in said] == ["corporate actions not asked again: OSError: down"]
+    assert len(s.read()) == 1
+    clock.hours = 28
+    s.ensure(["A"], START, clock.day)
+    assert len(said) == 2  # still failing the next day
     with pytest.raises(OSError, match="down"):
-        s.ensure(["A"], START, clock.day)
+        s.ensure(["A", "C"], START, clock.day)  # C was never asked for
+    clock.day = date(2024, 6, 21)
+    with pytest.raises(OSError, match="down"):
+        s.ensure(["A"], START, clock.day)  # nor was this day
     src.fetch_actions = good  # type: ignore[method-assign]
     assert s.ensure(["A"], START, clock.day) == 1
+
+
+def test_a_clock_that_is_set_back_doesnt_stop_the_repeats(tmp_path: Path) -> None:
+    clock, src = Clock(), FakeActions([])
+    s = settling(tmp_path, src, clock)
+    clock.hours = 10
+    s.ensure(["A"], START, clock.day)
+    clock.hours = 9
+    assert s.ensure(["A"], START, clock.day) == 1
+    assert s.ensure(["A"], START, clock.day) == 0
 
 
 def test_recheck_adds_only_what_is_missing_on_days_once_fetched(tmp_path: Path) -> None:
@@ -429,7 +513,7 @@ def test_recheck_adds_only_what_is_missing_on_days_once_fetched(tmp_path: Path) 
         found = InheritedActionStore(s, empty_actions()).recheck(date(2024, 3, 1), write=write)
         assert sorted(found.added["id"]) == ["a", "b"]
         assert found.changed["id"].tolist() == ["kept"]
-        assert found.withdrawn["id"].tolist() == ["gone"]
+        assert found.gone["id"].tolist() == ["gone"]
         assert len(s.read()) == (4 if write else 2)
     assert s.read()["amount"].tolist() == [0.5] * 4  # reported, not touched
     assert not s.recheck(date(2024, 3, 1), write=True).added.size

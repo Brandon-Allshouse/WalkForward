@@ -147,6 +147,7 @@ def open_data(
         calendar=calendar,
         settle_days=dc.actions_settle_days,
         recheck_hours=dc.actions_recheck_hours,
+        now=now,
     )
     return DataContext(
         config, root, calendar, manifest, cache, actions, http, web, now,

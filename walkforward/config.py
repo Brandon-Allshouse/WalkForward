@@ -391,7 +391,7 @@ class DataConfig(StrictModel):
     # the day it processes an action, so requests reach from `back` days before the ex-dates to `ahead` after.
     actions_ahead_days: int = Field(default=1100, ge=0)
     actions_back_days: int = Field(default=10, ge=0)
-    # The newest ex-dates are asked for again at most this often: entries come late, change or are withdrawn.
+    # The newest ex-dates are asked for again at most this often: entries come late or change.
     actions_settle_days: int = Field(default=30, ge=0)  # calendar days; 0: never again
     actions_recheck_hours: float = Field(default=4.0, gt=0)
     # Disk caps per dataset ("<feed>/<timeframe>", "actions"), in GB; others use default_budget_gb.

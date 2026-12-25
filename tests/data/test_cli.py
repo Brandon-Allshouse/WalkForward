@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -174,7 +175,10 @@ def test_bills(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     ]  # fmt: skip
 
 
-def test_recheck_actions_counts_first_and_adds_only_with_write(api: MockApi) -> None:
+def test_recheck_actions_counts_first_and_adds_only_with_write(
+    api: MockApi, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(data_cli, "_today", lambda: date(2016, 8, 29))  # research cutoff 2016-02-29
     fetch = ["fetch", "--universe", "SPY", "--start", "2016-01-01", "--end", "2016-06-30"]
     runner.invoke(app, fetch)
     dividend = {
@@ -186,6 +190,11 @@ def test_recheck_actions_counts_first_and_adds_only_with_write(api: MockApi) -> 
     }
     api.actions = {"cash_dividends": [dividend]}
     args = ["data", "recheck-actions", "--start", "2016-03-01"]
+    early = [*args[:-1], "2016-02-29"]
+    assert runner.invoke(app, early).exit_code == 0
+    refused = runner.invoke(app, [*early, "--write"])
+    assert refused.exit_code == 1
+    assert "after the research cutoff 2016-02-29" in refused.output
     first = runner.invoke(app, args)
     assert first.exit_code == 0, first.output
     assert "missing: 1, 1 dividend, ex-dates 2016-03-18..2016-03-18" in first.output

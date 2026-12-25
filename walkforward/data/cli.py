@@ -23,6 +23,7 @@ from walkforward.data.ratelimit import RetryableError
 from walkforward.data.sources import treasury
 from walkforward.data.sources.base import SourceError
 from walkforward.data.universe import members_on, tradable_on
+from walkforward.research.splits import research_cutoff
 from walkforward.secrets import MissingSecretError, load_secrets
 
 data_app = typer.Typer(help="Cached market data: status and quality.", no_args_is_help=True)
@@ -131,8 +132,14 @@ def recheck_actions(
     """Ask Alpaca again for the corporate actions of every stored symbol; missing rows are added, never
     changed or removed. For days that `wf fetch` counts as fetched (docs/runbook.md)."""
     with _session(offline=False) as ctx:
-        found = ctx.actions.recheck(date.fromisoformat(start), write=write)
-        for what, rows in (("missing", found.added), ("changed", found.changed), ("gone", found.withdrawn)):
+        first = date.fromisoformat(start)
+        cutoff = research_cutoff(_today(), ctx.config.evaluator.research_cutoff_months)
+        if write and first <= cutoff:
+            raise ValueError(
+                f"--write needs a --start after the research cutoff {cutoff}: backtests would change"
+            )
+        found = ctx.actions.recheck(first, write=write)
+        for what, rows in (("missing", found.added), ("changed", found.changed), ("gone", found.gone)):
             days = f", ex-dates {rows['ex_date'].min()}..{rows['ex_date'].max()}" if len(rows) else ""
             kinds = "".join(f", {n} {kind}" for kind, n in rows["kind"].value_counts().items())
             typer.echo(f"{what}: {len(rows)}{kinds}{days}")

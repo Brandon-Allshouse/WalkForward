@@ -127,6 +127,12 @@ def test_the_start_reports_incomplete_added_actions_once(svc) -> None:  # type: 
     assert all(s.ready and s.risk.no_entries is None for s in service.sleeves)
 
 
+def test_a_failed_repeat_for_corporate_actions_reaches_the_alerts(svc) -> None:  # type: ignore[no-untyped-def]
+    service, _, _ = svc
+    service.ctx.actions._not_repeated(OSError("down"))
+    assert "corporate actions not asked again" in alerts(service)
+
+
 def test_the_start_reports_an_ignored_cost_table(svc, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
     service, _, _ = svc
     file = tmp_path / "calibrated.yaml"

@@ -5,25 +5,26 @@ Coverage is tracked in the manifest under the dataset name `actions`, in
 calendar days (ex-dates), and never extends past today: Alpaca lists actions
 ahead, but they can still change, and nothing may use them before their ex-date.
 
-Entries also come late, change or are withdrawn. So the ex-dates of the last
-`settle_days` are asked for again, at most every `recheck_hours`, and the answer
-replaces what is stored for them. Coverage doesn't show this: an offline read is
-never refused for days that were asked for once. `changes.jsonl` beside the file
-keeps what arrived or changed afterwards and when, because a later replay sees
-it and the live run did not.
+Entries also come late or change. So the ex-dates of the last `settle_days` are
+asked for again, at most every `recheck_hours`. Rows are added, or replaced by
+the same id, never removed: an entry that is missing in an answer can be a fault
+of the answer. Coverage doesn't show the repeats: an offline read is never
+refused for days that were asked for once. `changes.jsonl` beside the file keeps
+what arrived, changed or was gone afterwards and when, because a later replay
+sees it and the live run did not.
 """
 
 from __future__ import annotations
 
 import json
 import logging
-import time
 from collections import defaultdict
 from collections.abc import Callable, Iterable, Sequence
 from copy import copy
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
+from uuid import uuid4
 
 import pandas as pd
 
@@ -42,6 +43,8 @@ log = logging.getLogger(__name__)
 
 DATASET = "actions"
 KEY = ["id", "symbol", "kind"]
+Keys = set[tuple[str, str, str]]
+REPEAT_FAILED = "corporate actions not asked again"  # the runner's warning
 Ranges = list[tuple[date, date]]
 
 
@@ -120,11 +123,7 @@ class Changes:
 
     added: pd.DataFrame
     changed: pd.DataFrame  # as they are now; the same `KEY` was stored with other values
-    withdrawn: pd.DataFrame  # stored for the symbols and ex-dates asked for, but no longer listed
-
-    @property
-    def any(self) -> bool:
-        return bool(len(self.added) or len(self.changed) or len(self.withdrawn))
+    gone: pd.DataFrame  # stored for the symbols and ex-dates asked for, but not in the answer
 
 
 def _by_key(rows: pd.DataFrame) -> dict[tuple[str, str, str], tuple[object, ...]]:
@@ -132,7 +131,7 @@ def _by_key(rows: pd.DataFrame) -> dict[tuple[str, str, str], tuple[object, ...]
     return dict(zip(rows[KEY].itertuples(index=False, name=None), values, strict=True))
 
 
-def _keyed(rows: pd.DataFrame, keys: set[tuple[str, str, str]]) -> pd.Series:
+def _keyed(rows: pd.DataFrame, keys: Keys) -> pd.Series:
     return pd.Series([k in keys for k in rows[KEY].itertuples(index=False, name=None)], rows.index, bool)
 
 
@@ -143,12 +142,12 @@ def _within(rows: pd.DataFrame, symbols: Iterable[str], start: date, end: date) 
 def compare(stored: pd.DataFrame, answer: pd.DataFrame, asked: tuple[Iterable[str], date, date]) -> Changes:
     """`answer` against `stored`, where `asked` = (symbols, first ex-date, last ex-date) is all it covers."""
     before, now = _by_key(stored[stored["symbol"].isin(set(answer["symbol"]))]), _by_key(answer)
+    twice = {*stored[stored.duplicated(KEY)][KEY].itertuples(index=False, name=None)}
     new = {k for k in now if k not in before}
-    other = {k for k, row in now.items() if k in before and before[k] != row}
+    other = {k for k, row in now.items() if k in before and (before[k] != row or k in twice)}
     there = _within(stored, *asked)
-    return Changes(
-        answer[_keyed(answer, new)], answer[_keyed(answer, other)], there[~_keyed(there, set(now))]
-    )
+    gone = ~_keyed(there, set(now))
+    return Changes(answer[_keyed(answer, new)], answer[_keyed(answer, other)], there[gone])
 
 
 class ActionStore:
@@ -166,7 +165,7 @@ class ActionStore:
         calendar: MarketCalendar | None = None,
         settle_days: int = 0,
         recheck_hours: float = 0.0,
-        clock: Callable[[], float] = time.monotonic,
+        now: Callable[[], datetime] = lambda: datetime.now(UTC),
     ) -> None:
         """`added`: events the vendor doesn't list (`added_actions`); they need the `calendar`.
         `settle_days`: how many calendar days back `ensure` asks again (0: never)."""
@@ -182,8 +181,11 @@ class ActionStore:
         self._loaded: tuple[tuple[int, int, int], pd.DataFrame] | None = None  # file stamp, its rows
         self.settle_days = settle_days
         self.recheck_hours = recheck_hours
-        self._clock = clock
-        self._asked: dict[str, tuple[float, date]] = {}  # the newest days: asked when, up to which ex-date
+        self._now = now  # the wall clock: others can stand still while the computer sleeps
+        self._asked: dict[str, tuple[datetime, date]] = {}  # the newest days: asked when, up to which ex-date
+        self._told: date | None = None  # the day of the last `alert`
+        self._gone: Keys = set()  # missing in an answer and noted
+        self.alert: Callable[[str, str], object] = lambda title, body: None  # besides the log; once a day
         self.progress: Callable[[], object] = lambda: None  # called after each request
 
     def missing(self, symbols: Iterable[str], start: date, end: date) -> dict[str, list[tuple[date, date]]]:
@@ -205,24 +207,40 @@ class ActionStore:
                     f"corporate actions missing for {len(todo)} symbol(s) and no source configured"
                 )
             return 0
+        never = dict(todo)
         again = (self._today() - timedelta(days=self.settle_days), end)
         if start <= end and again[0] <= end:
             for symbol in self._due(symbols, end):
                 todo[symbol] = merge_intervals([*todo.get(symbol, []), again])
-        calls_before = self.source.calls
+        calls_before, failed = self.source.calls, False
         for batch, s, e in self._batches(todo):
-            began = self._clock()
-            fetched = self.source.fetch_actions(batch, s, e)
-            changes = compare(self._own(), normalize_actions(fetched), (batch, s, e))
-            if fetched.empty and len(changes.withdrawn):  # more likely a fault than all withdrawn
-                log.warning("empty answer: %d stored corporate action(s) kept", len(changes.withdrawn))
-            else:
-                self._store(changes, batch)
+            needed = any(first <= e and last >= s for x in batch for first, last in never.get(x, []))
+            if failed and not needed:
+                continue
+            began = self._now()
+            try:
+                answer = normalize_actions(self.source.fetch_actions(batch, s, e))
+            except Exception as exc:
+                if needed:
+                    raise
+                failed = True
+                self._not_repeated(exc)
+                continue
+            self._store(answer, (batch, s, e))
             self.manifest.add_coverage(DATASET, batch, s, e)
             if s <= again[0] and e == end:
                 self._asked.update(dict.fromkeys(batch, (began, end)))
             self.progress()
         return self.source.calls - calls_before
+
+    def _not_repeated(self, exc: Exception) -> None:
+        """The days were fetched before, so what is stored is used. Said every day while it lasts."""
+        body = f"{type(exc).__name__}: {exc}. Late splits and dividends can be missing until it works again"
+        log.warning("%s: %s", REPEAT_FAILED, body)
+        today = self._now().date()
+        if self._told != today:
+            self._told = today
+            self.alert(REPEAT_FAILED, body)
 
     def recheck(self, start: date, *, write: bool) -> Changes:
         """Ask again for ex-dates from `start` on: every symbol, but only days once fetched. With `write`,
@@ -248,19 +266,24 @@ class ActionStore:
         out = Changes(
             together([c.added for c in found]),
             together([c.changed for c in found]),
-            together([c.withdrawn for c in found]),
+            together([c.gone for c in found]),
         )
         if write:
-            self._store(Changes(out.added, empty_actions(), empty_actions()), list(todo))
+            self._store(out.added, (list(todo), date.max, date.min), replace=False)
         return out
 
     def _due(self, symbols: Iterable[str], end: date) -> list[str]:
         """Those whose newest days weren't asked for lately, or not up to `end`."""
         if not self.settle_days:
             return []
-        old, never = self._clock() - self.recheck_hours * 3600, (float("-inf"), date.min)
-        asked = {s: self._asked.get(s, never) for s in symbols}
-        return [s for s, (when, up_to) in asked.items() if when <= old or up_to < end]
+        now, pause = self._now(), timedelta(hours=self.recheck_hours)
+
+        def lately(symbol: str) -> bool:
+            when, up_to = self._asked.get(symbol, (None, date.min))
+            # a time still to come: the clock was set back
+            return when is not None and when <= now < when + pause and up_to >= end
+
+        return [s for s in symbols if not lately(s)]
 
     def _batches(self, todo: dict[str, Ranges]) -> Iterable[tuple[list[str], date, date]]:
         """Requests for the days in `todo`: symbols with the same days together."""
@@ -318,46 +341,68 @@ class ActionStore:
         """The vendor's rows: never the added or inherited ones, as this is written to the cache."""
         return ActionStore.listed(self)
 
-    def _store(self, changes: Changes, symbols: Sequence[str]) -> None:
-        """Write `changes`, if there are any; the other rows stay as they are and in their order."""
-        if not changes.any:
-            return
-        cov = self.manifest.coverage_many(DATASET, symbols)
+    def _store(
+        self, answer: pd.DataFrame, asked: tuple[Sequence[str], date, date], *, replace: bool = True
+    ) -> None:
+        """Add the rows of `answer`; with `replace` also in place of those with the same `KEY`. The others
+        stay as they are and in their order. Compared with the file as it is now: another process may have
+        stored some of them since the request."""
+        old = self._own()
+        changes = compare(old, answer, asked)
+        rows = pd.concat([changes.added, changes.changed]) if replace else changes.added
+        gone = changes.gone[~_keyed(changes.gone, self._gone)]
+        cov = self.manifest.coverage_many(DATASET, asked[0])
         late = [
             any(s <= day <= e for s, e in cov.get(str(symbol), []))
             for symbol, day in zip(changes.added["symbol"], changes.added["ex_date"], strict=True)
         ]
-        old = self._own()
-        gone = {*_by_key(changes.changed), *_by_key(changes.withdrawn)}
-        merged = pd.concat([old[~_keyed(old, gone)], changes.added, changes.changed], ignore_index=True)
-        merged = merged.sort_values(["symbol", "ex_date", "kind"], kind="stable").reset_index(drop=True)
+        before = _keyed(old, {*_by_key(rows)})
+        if len(rows):
+            merged = pd.concat([old[~before], rows], ignore_index=True)
+            self._write(merged.sort_values(["symbol", "ex_date", "kind"], kind="stable"))
+        self._note(
+            late=changes.added[pd.Series(late, changes.added.index, bool)],
+            changed=changes.changed if replace else empty_actions(),
+            before=old[before],
+            gone=gone,
+        )
+        self._gone.update(_by_key(gone))
+
+    def _write(self, rows: pd.DataFrame) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        merged.to_parquet(tmp, index=False)
-        tmp.replace(self.path)
+        tmp = self.path.with_name(f"actions.{uuid4().hex}.tmp")  # each writer its own, also across containers
+        try:
+            rows.reset_index(drop=True).to_parquet(tmp, index=False)
+            tmp.replace(self.path)
+        finally:
+            tmp.unlink(missing_ok=True)
         self._loaded = None
         self.manifest.record_partition(
-            Partition(DATASET, "*", "all", file_sha256(self.path), len(merged), self.path.stat().st_size)
-        )
-        self._note(
-            {
-                "late": changes.added[pd.Series(late, changes.added.index, bool)],
-                "changed": changes.changed,
-                "withdrawn": changes.withdrawn,
-            }
+            Partition(DATASET, "*", "all", file_sha256(self.path), len(rows), self.path.stat().st_size)
         )
 
-    def _note(self, what: dict[str, pd.DataFrame]) -> None:
-        """Rows for days that were already read: written down with the time, since a replay sees them now."""
-        if not any(len(rows) for rows in what.values()):
+    def _note(
+        self, *, late: pd.DataFrame, changed: pd.DataFrame, before: pd.DataFrame, gone: pd.DataFrame
+    ) -> None:
+        """Rows for days that were already read: written down with the time, since a replay sees them now. A
+        changed one with what was stored; one that is gone stays stored and is noted once a process."""
+        if not (len(late) or len(changed) or len(gone)):
             return
-        counts = ", ".join(f"{len(rows)} {name}" for name, rows in what.items())
-        log.warning("corporate actions for days already fetched: %s (changes.jsonl)", counts)
-        at = datetime.now(UTC).isoformat(timespec="seconds")
+        log.warning(
+            "corporate actions for days already fetched: %d late, %d changed, %d gone (changes.jsonl)",
+            len(late), len(changed), len(gone),
+        )  # fmt: skip
+        at = self._now().isoformat(timespec="seconds")
+        lines = []
+        for name, rows in (("late", late), ("changed", changed), ("gone", gone)):
+            for row in rows[list(ACTION_COLUMNS)].to_dict("records"):
+                line = {"at": at, "change": name, **row}
+                if name == "changed":
+                    same = before[_keyed(before, {(row["id"], row["symbol"], row["kind"])})]
+                    line["before"] = same[list(ACTION_COLUMNS)].to_dict("records")
+                lines.append(json.dumps(line, default=str) + "\n")
         with self.path.with_name("changes.jsonl").open("a", encoding="utf-8") as out:
-            for name, rows in what.items():
-                for row in rows[list(ACTION_COLUMNS)].to_dict("records"):
-                    out.write(json.dumps({"at": at, "change": name, **row}, default=str) + "\n")
+            out.writelines(lines)
 
 
 class InheritedActionStore(ActionStore):
@@ -380,7 +425,7 @@ class InheritedActionStore(ActionStore):
             calendar=base.calendar,
             settle_days=base.settle_days,
             recheck_hours=base.recheck_hours,
-            clock=base._clock,
+            now=base._now,
         )
         self.base = base
         self.inherited = inherited
