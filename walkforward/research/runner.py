@@ -45,10 +45,12 @@ import pandas as pd
 from pydantic import Field
 
 from walkforward.config import (
+    LONG_HOLDS,
     LOW_COSTS_HINT,
     CostConfig,
     EventsConfig,
     ExecutionConfig,
+    LongHoldLimits,
     PortfolioConfig,
     ResearchConfig,
     RunConfig,
@@ -56,6 +58,7 @@ from walkforward.config import (
     StudyBudgetConfig,
     SystemConfig,
     config_hash,
+    load_config,
     stored_low_costs,
 )
 from walkforward.data.added_actions import from_records, to_records
@@ -69,6 +72,7 @@ from walkforward.data.universe import index_members
 from walkforward.engine.backtest import STALE_NOTE, Backtest, BacktestResult, Ending
 from walkforward.engine.costs import DollarVolume, build_cost_model, trailing_dollar_volume
 from walkforward.engine.dataview import MARKET_VOLUME, DataView
+from walkforward.engine.orders import ExitReason
 from walkforward.events.opening import context_columns
 from walkforward.events.relative import GAP_COLUMN, REFERENCE, RELATIVE_COLUMNS, after_known, reference_gap
 from walkforward.events.store import load_events, load_manifest
@@ -115,6 +119,9 @@ from walkforward.strategies.registry import build_strategy, strategy_class
 LOW_COSTS_NOTE = "Costs below the rules, approved"  # start of the note in reports and summaries
 VOLUME_CHUNK = 100  # symbols read at a time for tiered costs
 FEATURE_HASH_NONE = "none"  # rule-based baselines have no feature set (models from milestone 5)
+NO_LONG_MAIN_TEST = "it counts entry days as separate events, but long holds overlap"
+NO_LONG_WALK_FORWARD = "every window starts without positions and would cut the holds"
+LONG_HOLD_NOTE = "Long holds"  # start of the notes of a run with a `long_hold`
 
 
 # ---------------------------------------------------------------- provenance
@@ -212,6 +219,14 @@ class ResolvedRun(StrictModel):
     events: EventsConfig | None = None  # the opening scan's settings, for opening-event runs only
 
     @property
+    def limits(self) -> PortfolioConfig:
+        """What the engine enforces: `portfolio`, with the run's `long_hold` if it has one."""
+        if self.run.long_hold is None:
+            return self.portfolio
+        # model_copy: PortfolioConfig itself refuses this many days, for every other user of it
+        return self.portfolio.model_copy(update={"max_holding_days": self.run.long_hold.max_holding_days})
+
+    @property
     def hash(self) -> str:
         """Hash of everything that can change results (output locations and the warning about stale
         holdings excluded). Unset event settings are left out, so runs from before opening-event research
@@ -227,10 +242,35 @@ class ResolvedRun(StrictModel):
         return hashlib.sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
+def check_long_hold(run: RunConfig, end: date) -> None:
+    """Refuse a `long_hold` above the limit in `LONG_HOLDS`, or a run too short to show enough rounds."""
+    if run.long_hold is None:
+        return
+    if not LONG_HOLDS.exists():
+        raise ValueError(f"{run.name}: a long_hold needs {LONG_HOLDS.as_posix()}")
+    allowed, days = load_config(LONG_HOLDS, LongHoldLimits), run.long_hold.max_holding_days
+    if days > allowed.max_holding_days:
+        raise ValueError(
+            f"{run.name}: long_hold {days} is above the {allowed.max_holding_days} sessions "
+            f"that {LONG_HOLDS.as_posix()} allows"
+        )
+    sessions, needed = len(MarketCalendar().sessions(run.start, end)), allowed.min_rounds * days
+    if sessions < needed:
+        raise ValueError(
+            f"{run.name}: {sessions} sessions are too few for holds of {days}: "
+            f"at least {needed} needed ({allowed.min_rounds} rounds)"
+        )
+
+
 def resolve(run: RunConfig, system: SystemConfig, today: date, include_holdout: bool = False) -> ResolvedRun:
+    if include_holdout:  # paper, live and shadows come here too, after refusing it themselves
+        run.refuse_long_hold(
+            "a run on the holdout", "it is research only, and a few months show no full round"
+        )
     end, holdout = resolve_end(run.end, today, system.evaluator.research_cutoff_months, include_holdout)
     if end < run.start:
         raise ValueError(f"start {run.start} is after the run's end {end}")
+    check_long_hold(run, end)
     return ResolvedRun(
         run=run,
         end=end,
@@ -623,6 +663,54 @@ def stale_notes(messages: Sequence[str]) -> list[str]:
     return [m for m in messages if STALE_NOTE in m]
 
 
+def unsold_cost(result: BacktestResult) -> float:
+    """About what selling the positions still open at the end would cost, at the run's average cost rate."""
+    if result.fills.empty:
+        return 0.0
+    free = [ExitReason.DELISTED.value, ExitReason.CASH_IN_LIEU.value]  # settled, not traded
+    fills = result.fills[~result.fills["reason"].isin(free)]
+    traded = float((fills["quantity"] * fills["price"]).sum())
+    rate = float((fills["slippage_cost"] + fills["commission"]).sum()) / traded
+    return rate * result.portfolio.gross_exposure()
+
+
+def long_hold_notes(days: int, result: BacktestResult) -> list[str]:
+    """What a reader of a run with holds of up to `days` sessions must know."""
+    notes = [
+        f"up to {days} sessions, research only: it can't be a main test, traded or promoted. "
+        "Idle cash earns no interest and taxes aren't counted."
+    ]
+    book = result.portfolio
+    if held := len(book.positions):
+        notes.append(
+            f"{held} still open at the end, {book.gross_exposure() / book.equity():.0%} of the account "
+            f"at the last close. Selling them would cost about ${unsold_cost(result):,.0f} more; only the "
+            "check cost_stress counts that. They aren't in the trade list."
+        )
+    if book.dividends:
+        notes.append(
+            f"${book.dividends:,.0f} of dividends went to cash, which earns no interest; SPY's in the "
+            "comparison are reinvested. They count in the account, not in the trade list."
+        )
+    ended = [f.symbol for f in book.fills if f.reason is ExitReason.DELISTED]
+    if ended:
+        notes.append(f"{len(ended)} ended early, because the ticker stopped trading: settled, not sold.")
+    return [f"{LONG_HOLD_NOTE}: {n}" for n in notes]
+
+
+def few_blocks_note(long_hold: int, sessions: int, block: int) -> list[str]:
+    """A warning if the bootstrap of a long run (`long_hold` isn't 0) had only few blocks to draw from."""
+    if (
+        not long_hold
+        or (blocks := sessions / block) >= load_config(LONG_HOLDS, LongHoldLimits).note_below_blocks
+    ):
+        return []
+    return [
+        f"{LONG_HOLD_NOTE}: the check bootstrap_sharpe says little, with only {blocks:.0f} blocks "
+        f"of {block} sessions."
+    ]
+
+
 def _first_bar_session(resolved: ResolvedRun, inputs: RunInputs, first: date) -> date:
     """The session a run that starts on session `first` reads its first bar from (its warm-up)."""
     warmup = resolved.run.warmup_sessions
@@ -658,16 +746,19 @@ def run_backtest(
     bars = inputs.slice(data_start, last)
     if bars.empty:
         raise ValueError(f"no bars between {first} and {last} for {', '.join(inputs.symbols)}")
+    if run.long_hold is not None and inputs.endings is None:
+        raise ValueError(f"{run.name}: a long_hold needs the endings table, or dead stocks keep their price")
     result = Backtest(
         strategy,
         bars,
         calendar=inputs.calendar,
-        portfolio=resolved.portfolio,
+        portfolio=resolved.limits,
         execution=resolved.execution,
         cost_model=build_cost_model(costs, inputs.dollar_volume, inputs.calendar),
         actions=inputs.actions,
         endings=inputs.endings,
         stale_after_sessions=resolved.research.stale_after_sessions,
+        strict_holds=run.long_hold is not None,
     ).run()
     return _trim(result, sessions[0])
 
@@ -965,6 +1056,7 @@ class Experiment:
         self.low_costs = stored_low_costs(stored, base_costs, by_symbol=True)
         # Benchmarks are logged but aren't candidates: they don't add to the trial count.
         self.is_benchmark = strategy_class(self.cfg.strategy).benchmark
+        self.long_hold = resolved.run.long_hold.max_holding_days if resolved.run.long_hold else 0
 
     # ------------------------------------------------------------ helpers
     def _run_id(self, kind: str) -> str:
@@ -1061,14 +1153,14 @@ class Experiment:
 
     def _statistics(
         self, daily: pd.Series, trades: pd.DataFrame, bars: pd.DataFrame
-    ) -> tuple[BootstrapResult, RandomEntryResult, SubPeriodResult, list[Check]]:
+    ) -> tuple[BootstrapResult, RandomEntryResult | None, SubPeriodResult, list[Check]]:
         r = self.research
         start_cash = self.resolved.portfolio.starting_cash
         returns = daily / daily.shift(1).fillna(start_cash) - 1
         boot = bootstrap(
             returns,
             samples=r.bootstrap_samples,
-            block=r.bootstrap_block_days,
+            block=max(r.bootstrap_block_days, self.long_hold),  # days of one hold belong together
             confidence=r.confidence,
             seed=self.cfg.seed,
             periods=r.periods_per_year,
@@ -1078,16 +1170,18 @@ class Experiment:
         flat = costs.tiered is None and not costs.half_spread_by_symbol
         if not flat and len(trades):  # random trades pay what the real ones did
             rt_cost = float(trades["costs"].sum() / (trades["quantity"] * trades["entry_price"]).sum())
-        rnd = random_entry_benchmark(
-            trades,
-            bars,
-            samples=r.random_entry_samples,
-            percentile=r.random_entry_percentile,
-            round_trip_cost=rt_cost,
-            seed=self.cfg.seed,
-            actions=self.inputs.actions,
-            endings=self.inputs.endings,
-        )
+        rnd = None
+        if not self.long_hold:
+            rnd = random_entry_benchmark(
+                trades,
+                bars,
+                samples=r.random_entry_samples,
+                percentile=r.random_entry_percentile,
+                round_trip_cost=rt_cost,
+                seed=self.cfg.seed,
+                actions=self.inputs.actions,
+                endings=self.inputs.endings,
+            )
         sub = sub_period_consistency(daily, start_cash, top_days=r.top_days)
         lo = (1 - r.confidence) / 2 * 100
         checks = [
@@ -1106,7 +1200,10 @@ class Experiment:
                 rnd.threshold,
                 f"net trade P&L vs the {r.random_entry_percentile:g}th percentile "
                 f"of {rnd.samples} random-entry runs",
-            ),
+            )
+            if rnd is not None
+            # its draws are independent, but long holds overlap and share one market: too easy to beat
+            else Check("random_entry", None, None, None, "not valid for long, overlapping holds; not run"),
             Check(
                 "positive_months",
                 sub.positive_month_share >= r.min_positive_month_share
@@ -1277,8 +1374,12 @@ class Experiment:
         idle = (cash / strategy).clip(0, 1).reindex(index).ffill().shift(1).fillna(1.0)
         return own + idle * bills, bills, spy, bonds, held
 
-    def _check_study(self, robustness: bool = True) -> None:
+    def _check_study(self, robustness: bool = True, walk: bool = False) -> None:
         """Before anything runs: a registered main test runs once, as its study and with every check."""
+        if walk:
+            self.cfg.refuse_long_hold("a walk-forward run", NO_LONG_WALK_FORWARD)
+        if self.study:
+            self.cfg.refuse_long_hold("a main test", NO_LONG_MAIN_TEST)
         if self.study and not robustness:
             raise ValueError("a main test needs the robustness checks: run it without --fast")
         registered = self.registry.registration(self.study) if self.study else None
@@ -1370,10 +1471,13 @@ class Experiment:
         checks: list[Check] = []
         parts: dict[str, Any] = {}
         notes: list[str] = stale_notes(result.messages)
+        if self.long_hold:
+            notes.extend(long_hold_notes(self.long_hold, result))
         if robustness:
-            stressed, _ = self._metrics(
-                run_backtest(self.resolved, self.inputs, cost_multiplier=r.cost_stress_multiplier)
-            )
+            at_stress = run_backtest(self.resolved, self.inputs, cost_multiplier=r.cost_stress_multiplier)
+            stressed, _ = self._metrics(at_stress)
+            # after long holds much is still open at the end, and its sale isn't paid for yet
+            stressed_pnl = stressed.net_pnl - (unsold_cost(at_stress) if self.long_hold else 0.0)
             self._trial(
                 run_id, "diagnostic", {"cost_multiplier": r.cost_stress_multiplier}, stressed, counted=False
             )
@@ -1382,10 +1486,11 @@ class Experiment:
             checks.append(
                 Check(
                     "cost_stress",
-                    stressed.net_pnl > 0,
-                    stressed.net_pnl,
+                    stressed_pnl > 0,
+                    stressed_pnl,
                     0.0,
-                    f"net P&L at {r.cost_stress_multiplier:g}x costs",
+                    f"net P&L at {r.cost_stress_multiplier:g}x costs"
+                    + (", less the cost of selling what is still open" if self.long_hold else ""),
                 )
             )
             retention = delayed.sharpe / m.sharpe if m.sharpe > 0 else math.nan
@@ -1403,6 +1508,7 @@ class Experiment:
                 daily, trades, self.inputs.slice(self.cfg.start, self.resolved.end)
             )
             checks.extend(stat_checks)
+            notes.extend(few_blocks_note(self.long_hold, m.sessions, boot.block))
             parts.update(bootstrap=boot, random_entry=rnd, sub_periods=sub, stress=stressed, delayed=delayed)
             if self.cfg.sweep:
                 table, plat = self._sweep(run_id)
@@ -1463,7 +1569,7 @@ class Experiment:
         """Choose parameters on each training window, trade the next test window, stitch the tests."""
         if self.study:
             raise ValueError("a main test is a `wf backtest`: walk-forward runs have no 2x-cost check")
-        self._check_study()
+        self._check_study(walk=True)
         cfg, wf = self.cfg, self.cfg.walk_forward
         windows = walk_forward_windows(cfg.start, self.resolved.end, wf.train_months, wf.test_months)
         if not windows:
@@ -1606,7 +1712,8 @@ def reproduce(original: RunRecord, ctx: DataContext, *, commit: str | None = Non
     used = from_records(original.metrics.get("added_actions", []))
     ctx = replace(ctx, actions=ctx.actions.replace_added(used, ctx.calendar))
     resolved = ResolvedRun.model_validate(original.config)
-    settled = ctx.universe is not None or bool(original.metrics.get("endings"))
+    long = resolved.run.long_hold is not None  # always used the table, also if nothing of ours had ended
+    settled = ctx.universe is not None or long or bool(original.metrics.get("endings"))
     inputs = load_inputs(ctx, resolved, endings=settled)
     current = commit if commit is not None else git_commit()
     if original.kind == "walk_forward":

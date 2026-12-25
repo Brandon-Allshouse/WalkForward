@@ -83,6 +83,8 @@ cycle. Output of `wf phases <15 run ids>` per cost level.
 
 *Added 2026-12-23:* these runs use the old top-100 list, which never settled tickers that stopped trading. In the runs checked that is worth at most 0.02 of Sharpe and changes no verdict (note in [2026-12-19-vol-scaled-reversal](2026-12-19-vol-scaled-reversal.md)).
 
+*Added 2026-12-24:* a known engine error touches the 2x runs W = 12, 17 and 22, and so all 2x averages below: after a split a fraction of a share was never sold, so one stock couldn't be bought again for the last 19 sessions of one test window. The effect on returns was not measured. The verdict stays, as far as can be judged; the runs aren't repeated, because that would add trials without a new question.
+
 **Across the 15 phases**
 
 | | 1x mean | min | max | spread | 2x mean | min | max | spread |

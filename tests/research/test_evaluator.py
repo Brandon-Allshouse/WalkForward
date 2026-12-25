@@ -129,6 +129,10 @@ def test_refusals(setup, tmp_path: Path) -> None:  # type: ignore[no-untyped-def
     )
     with pytest.raises(EvaluatorError, match="isn't a strategy run"):
         evaluate("model-run", ctx, registry, LOOSE, TODAY, NOW)
+    held = {**base.config, "run": {**base.config["run"], "long_hold": {"max_holding_days": 20}}}
+    registry.record_run(RunRecord(**{**fields, "run_id": "long-run", "config": held}))
+    with pytest.raises(EvaluatorError, match="has a long_hold"):
+        evaluate("long-run", ctx, registry, LOOSE, TODAY, NOW)
     registry.record_run(RunRecord(**{**fields, "run_id": "repro-run", "kind": "reproduce"}))
     with pytest.raises(EvaluatorError, match="is a reproduce run"):
         evaluate("repro-run", ctx, registry, LOOSE, TODAY, NOW)

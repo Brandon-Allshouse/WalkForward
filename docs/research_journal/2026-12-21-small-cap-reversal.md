@@ -110,3 +110,4 @@ docs/broad_universe.md. The same table serves journal 2026-12-21-small-cap-earni
 - **Reading.** A larger reversal in smaller stocks was the reason for this study. After dead tickers are counted, there is
   no sign of one in 2018-2026 for stocks at $10 and up. Runs: 20261222-054116-d4a471cf, -054422-f94374c6 (2x), -055444-a906544d,
   -060032-dee17777, -062137-fa0eefd7, -062339-c205e867, -062612-0faf7b80, -063042-e1f6894c.
+- *Added 2026-12-24:* a known engine error touches the four mid-cap runs (close and open, 1x and 2x): after a split a fraction of a share was never sold, so one stock couldn't be bought again for the last 105 sessions of a test window; at the open also a second one, for 102 sessions of another window. The effect on returns was not measured. The verdict stays, as far as can be judged; the runs aren't repeated, because that would add trials for a failed idea.

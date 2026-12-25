@@ -26,7 +26,7 @@ from walkforward.config import (
     load_system_config,
 )
 from walkforward.data.bars import Feed
-from walkforward.live.champion import ChampionDesk, is_intraday_label
+from walkforward.live.champion import ChampionDesk, _unlike, is_intraday_label
 from walkforward.live.ex_dates import MissedSplit, confirm, write_split
 from walkforward.live.promotion import INTRADAY, SWING, ChampionState, Track
 from walkforward.monitoring.review import DailyReview
@@ -103,7 +103,7 @@ def desk(tmp_path: Path) -> ChampionDesk:
     (100_000 * (1 + better).cumprod()).rename("equity").rename_axis("session").to_frame().to_csv(
         shadow / "equity.csv"
     )
-    fills = [{"timestamp": f"{d}T{t}-05:00", "side": side} for d in SESSIONS[1:9]
+    fills = [{"timestamp": f"{d}T{t}-05:00", "side": side, "reason": "strategy"} for d in SESSIONS[1:9]
              for t, side in (("09:31:00", "buy"), ("15:59:00", "sell"))]  # fmt: skip
     pd.DataFrame(fills).to_csv(shadow / "fills.csv", index=False)
     # the model shadow and its version
@@ -128,6 +128,42 @@ def test_research_run_references(desk: ChampionDesk) -> None:
     # the research agent can't move the champion's demotion floor with a run of its own
     desk.registry.record_run(record(run_id="r-agent", name="vwap", kind="backtest", author="agent"))
     assert desk.research_run("vwap")[0] == "r-vwap"
+
+
+def test_a_long_hold_is_never_a_yardstick(desk: ChampionDesk, tmp_path: Path) -> None:
+    run = load_run_config(tmp_path / "champ.yaml")
+    costs, limits = {"multiplier": 1.0}, {"max_holding_days": 5}
+    plain = {"run": run.model_dump(mode="json"), "costs": costs, "portfolio": limits}
+    long = {**plain, "run": {**plain["run"], "long_hold": {"max_holding_days": 60}}}
+    desk.registry.record_run(
+        record(
+            run_id="r-long",
+            name="champ",
+            kind="backtest",
+            config=long,
+            created_at="2027-01-01T00:00:00+00:00",
+        )
+    )
+    assert desk.research_run("champ")[0] == "r-champ"  # the newest one that may be traded
+    assert _unlike(plain, run) is None
+    assert _unlike(long, run) == "it has a long_hold, which is never traded"
+    desk.cfg = desk.cfg.model_copy(update={"demotion_runs": {"champ": "r-long"}})
+    used, _, note = desk.demotion_reference(run)
+    assert used == "r-champ"
+    assert "r-long can't be used" in note
+
+
+def test_a_paid_fraction_of_a_share_is_no_trade(desk: ChampionDesk) -> None:
+    before = desk.shadow_track(desk.paper.shadows[0])
+    path = desk.paper.state_dir / "shadows" / "vwap_shadow" / "fills.csv"
+    fills = pd.read_csv(path)
+    more = [{"timestamp": f"{SESSIONS[12]}T09:31:00-05:00", "side": "sell", "reason": reason}
+            for reason in ("cash_in_lieu", "forced_holding_limit")]  # fmt: skip
+    pd.concat([fills, pd.DataFrame(more[:1])]).to_csv(path, index=False)
+    assert desk.shadow_track(desk.paper.shadows[0]).sold == before.sold
+    pd.concat([fills, pd.DataFrame(more)]).to_csv(path, index=False)
+    after = desk.shadow_track(desk.paper.shadows[0])
+    assert (after.trades, after.sold) == (before.trades + 1, (*before.sold, SESSIONS[12]))
 
 
 def test_tracks(desk: ChampionDesk, tmp_path: Path) -> None:

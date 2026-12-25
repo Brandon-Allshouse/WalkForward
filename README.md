@@ -62,7 +62,7 @@ flowchart LR
    current bar (asking for a later one raises an error), and orders fill at the next bar or later.
    Fills include spread costs, volume caps, partial fills and limit orders that trade through. It
    uses real splits and dividends and no leverage. Intraday positions are closed before the bell,
-   and nothing is held more than 5 days (a research run may test up to 7). A run can charge costs by liquidity and price (and time of day)
+   and nothing is held more than 5 days (a research run may test up to 7, or months if its config asks, as an exploration only). A run can charge costs by liquidity and price (and time of day)
    instead of one flat number, and broad-universe runs settle a position whose ticker stops trading.
 3. **Strategies and models.**
    - Six classic baselines: opening range breakout, VWAP reversion, RSI(2), overnight drift, and
@@ -127,7 +127,7 @@ Rules that own less of the market in bad times did make the falls smaller, for a
 | Combining strategies | Yes, three studies | [All three failed](#combinations) |
 | Options on index funds | Yes, 26 rules | [None passed; one weak lead, before costs only](#options-on-index-funds) |
 | Our own prediction models | Yes | [Over the next 15 to 60 minutes they rank stocks better than chance, but not by enough to pay for trading; over days they don't. None beat SPY](#our-own-prediction-models) |
-| Holding stocks for 1 to 6 months | **No** (at most 20 sessions, as a side check in two studies) | Allowed for research since 2026-12-24, but the engine can't run it yet; [no candidate yet](docs/own_ideas.md#holding-for-three-weeks-to-twelve-months), and no search in single stocks now (our judgement): the needed gain is larger than any we have found that still holds after publication and costs ([why](docs/known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown)) |
+| Holding stocks for 1 to 6 months | **No** (at most 20 sessions, as a side check in two studies) | Allowed for research since 2026-12-24, and the engine can now run it (up to 126 sessions), as an exploration only; [no candidate yet](docs/own_ideas.md#holding-for-three-weeks-to-twelve-months), and no search in single stocks now (our judgement): the needed gain is larger than any we have found that still holds after publication and costs ([why](docs/known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown)) |
 
 - **The seven directions:** [what we know about each](docs/known_approaches.md#the-owners-seven-directions-2026-12-24) on the owner's list (longer holds, trend, strongest asset classes, adapting, weights by volatility, combining, original strategies).
 - **How much SPY?** [A table](docs/known_approaches.md#how-much-spy-a-table-for-the-owner) shows how far $10,000 could fall with 100%, 80%, 60% and so on of it in SPY, and what it might become in ten years.
@@ -181,8 +181,8 @@ The first number in a row is the strategy's Sharpe after normal costs, against S
 | Passed, not proven | Met the rules written for it, but isn't confirmed | 2 |
 | Lead | Promising in some part; not good enough to trade, and several failed their own test | 9 |
 | Failed | This version doesn't work. The idea's category stays open | 59 |
-| Measured | A measurement or correction, not a strategy | 7 |
-| Waiting | Rules are written, the result isn't in | 3 |
+| Measured | A measurement or correction, not a strategy | 8 |
+| Waiting | Rules are written, the result isn't in | 2 |
 | Not run | Closed before a test, mostly because of its costs | 6 |
 
 #### Long-term trend and asset allocation
@@ -358,9 +358,9 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | What the opening auction costs | n/a | About 5.5 bps a side for $10,000 in a large stock, by a formula | Measured | [opening-auction-cost](docs/research_journal/2026-12-22-opening-auction-cost.md) |
 | Wrong closing prices in our data | n/a | 779 corrected; no verdict changed | Measured | [daily-closes](docs/research_journal/2026-12-22-daily-closes.md) |
 | Can cheaper trading rescue a failed idea? | n/a | No, by arithmetic on finished studies | Measured | [execution-rescue](docs/research_journal/2026-12-22-execution-rescue.md) |
-| The champion's limit for demotion, once sales are counted first | n/a | Rules written, no result yet | Waiting | [demotion-reference](docs/research_journal/2026-12-24-demotion-reference.md) |
+| The champion's limit for demotion, once sales are counted first | n/a | 2.6 to 4.9 points lower than today's (after 63 sessions a loss of 21.2% instead of 17.6%), so a demotion by it is less likely; not in use yet. The run itself: 0.69 against SPY's 0.89 | Measured | [demotion-reference](docs/research_journal/2026-12-24-demotion-reference.md) |
 
-Registry trial count: 32,478 at the last finished study (2026-12-23): every version ever tried, a lower bound, because at least one run was never logged. With so many tries some good-looking results are luck,
+Registry trial count: 32,479 at the last finished study (2026-12-24): every version ever tried, a lower bound, because at least one run was never logged. With so many tries some good-looking results are luck,
 which is why a single good number here proves nothing.
 For 22 studies of 2026-12-22, both passes among them, git can't show that the rules were written before the result ([details](docs/results.md)).
 
@@ -375,7 +375,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 |---|---|
 | Volatility targeting* | Smaller falls, no proven gain. A version that acts only in storms was not run: a fixed 90% in SPY does about as well |
 | Several trend speeds together (fast and slow) | Later: our data would probably miss it even if it were true |
-| Longer holding (weeks to months) | Allowed for research since 2026-12-24; no candidate among stocks, and no search for one now (our judgement; [why](docs/known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown)) |
+| Longer holding (weeks to months) | Allowed for research since 2026-12-24, and the engine can now run it, as an exploration only; no candidate among stocks, and no search for one now (our judgement; [why](docs/known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown)) |
 | Adaptive position sizes* | By volatility yes, as a building block; by recent results no |
 | Combining strategies* | Only after each has passed alone, and none has |
 | Averaging several models | A building block, not a source of gain |
@@ -645,6 +645,16 @@ file in `configs/strategies/`.
 `symbols:` in a run config picks the stocks: `universe` (the top 100), `core`, a list, or a band of the broad
 universe (`us_broad:large`, `us_broad:mid`, `us_broad:small`, with `+core` for the ETFs). Band runs settle
 positions in tickers that stop trading; other runs are unchanged.
+
+**Holds of weeks to months** (merged, not deployed: `uv run wf` on the host can use them, the services not yet) are for research only. In a config with daily bars:
+
+```yaml
+long_hold: {max_holding_days: 63}   # sessions, 126 at most
+```
+
+Then use `wf backtest`. The run must cover at least ten times that long (here 630 sessions). `wf run`, main
+tests and the holdout refuse it, so the result is an exploration, never a pass. The existing stock strategies
+sell after six sessions at most, so this needs a new strategy. Details: [SPEC](docs/SPEC.md) §4.
 
 ### Models
 

@@ -125,6 +125,8 @@ def evaluate(
         raise EvaluatorError(
             f"run {run_id} isn't a strategy run (model runs are evaluated as model strategies)"
         ) from exc
+    if stored.run.long_hold is not None:
+        raise EvaluatorError(f"run {run_id} has a long_hold: research only, the holdout shows no full round")
     probe = stored.model_copy(update={"end": today, "holdout": True})
     inputs = load_inputs(ctx, probe)
     idx = inputs.benchmark_bars.index

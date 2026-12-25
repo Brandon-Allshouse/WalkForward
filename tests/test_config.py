@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 from pathlib import Path
 from typing import Any
 
+import pydantic
 import pytest
 import yaml
 from pydantic import ValidationError
@@ -14,9 +17,11 @@ from walkforward.config import (
     BackupConfig,
     PromotionConfig,
     RunConfig,
+    SleeveConfig,
     StudyBudgetConfig,
     SystemConfig,
     config_hash,
+    load_run_config,
     load_system_config,
     load_yaml,
 )
@@ -620,6 +625,71 @@ def test_only_a_research_run_may_hold_longer_than_five_days() -> None:
     assert plain.trading_portfolio(system.portfolio).max_holding_days == 5
     with pytest.raises(ValidationError):
         RunConfig.model_validate({**base, "portfolio": {"max_holding_days": 8}})
+
+
+def test_a_long_hold_is_asked_for_by_itself_and_never_traded() -> None:
+    from walkforward.config import LONG_HOLDS, RESEARCH_MAX_HOLDING_DAYS, LongHoldLimits, load_config
+
+    base = {"name": "x", "strategy": "buy_hold", "start": "2020-01-02"}
+    system = SystemConfig.model_validate(_minimal())
+    run = RunConfig.model_validate({**base, "long_hold": {"max_holding_days": 60}})
+    assert RunConfig.model_validate(run.model_dump(mode="json")) == run
+    assert run.resolved_portfolio(system.portfolio).max_holding_days == 5  # never in the shared limits
+    with pytest.raises(ValueError, match="trading can't take a long_hold"):
+        run.trading_portfolio(system.portfolio)
+    muni = run.model_copy(update={"name": "muni_new_year", "strategy": "muni_new_year"})
+    with pytest.raises(ValueError, match="trading can't take a long_hold"):  # no way in by the exception
+        muni.sleeve_portfolio(system.portfolio, SleeveConfig.model_validate(_exception_sleeve()))
+    entry = {"minutes": 30}
+    for wrong, message in (
+        ({"long_hold": {"max_holding_days": 7}}, "greater than 7"),
+        ({"portfolio": {"max_holding_days": 60}}, r"at most 7: .* with long_hold: \{max_holding_days: 60\}"),
+        ({"portfolio": {"max_holding_days": 7}, **run.model_dump(include={"long_hold"})}, "limit once"),
+        ({"timeframe": "1Min", **run.model_dump(include={"long_hold"})}, "daily bars"),
+        ({"events": {"minutes": 5}, **run.model_dump(include={"long_hold"})}, "daily bars"),
+        ({"intraday_entry": entry, **run.model_dump(include={"long_hold"})}, "daily bars"),
+    ):
+        with pytest.raises(ValidationError, match=message):
+            RunConfig.model_validate({**base, **wrong})
+    limits = load_config(REPO_ROOT / LONG_HOLDS, LongHoldLimits)
+    assert limits.max_holding_days > RESEARCH_MAX_HOLDING_DAYS
+    for section in ({"portfolio": {"max_holding_days": 60}}, {"long_hold": {"max_holding_days": 60}}):
+        with pytest.raises(ValidationError):
+            SystemConfig.model_validate({**_minimal(), **section})
+
+
+RUN_CONFIGS = sorted((REPO_ROOT / "configs" / "strategies").rglob("*.yaml"))
+
+
+def test_no_config_in_the_repo_changes_by_the_long_hold() -> None:
+    """The option is left out of every stored config that doesn't use it, so each hash is what it was
+    before the option existed: the hash of the same fields without it."""
+    system = load_system_config(REPO_ROOT / "configs" / "system.yaml")
+    assert len(RUN_CONFIGS) > 100
+    for path in RUN_CONFIGS:
+        run = load_run_config(path)
+        assert run.long_hold is None, path
+        dump = run.model_dump(mode="json")
+        assert "long_hold" not in dump, path
+        fields = {k: getattr(run, k) for k in RunConfig.model_fields if k != "long_hold"}
+        types: dict[str, Any] = dict.fromkeys(fields, (Any, ...))
+        before = pydantic.create_model("Before", **types)(**fields)
+        plain = before.model_dump(mode="json")
+        for unset in ("events", "intraday_entry"):
+            if plain[unset] is None:
+                del plain[unset]
+        text = json.dumps(plain, sort_keys=True, separators=(",", ":"))
+        assert config_hash(run) == hashlib.sha256(text.encode()).hexdigest(), path
+        assert run.resolved_portfolio(system.portfolio).max_holding_days <= 7, path
+
+
+def test_every_config_paper_uses_may_be_traded() -> None:
+    """A long hold in a sleeve or shadow is found by CI, not in the evening after a deployment."""
+    system = load_system_config(REPO_ROOT / "configs" / "system.yaml")
+    for sleeve in system.paper.sleeves:
+        load_run_config(REPO_ROOT / sleeve.strategy_config).sleeve_portfolio(system.portfolio, sleeve)
+    for shadow in system.paper.shadows:
+        load_run_config(REPO_ROOT / shadow.strategy_config).trading_portfolio(system.portfolio)
 
 
 def _exception_sleeve(**changes: object) -> dict[str, Any]:

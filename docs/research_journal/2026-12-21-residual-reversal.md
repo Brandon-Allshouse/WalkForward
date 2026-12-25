@@ -83,6 +83,8 @@ block-bootstrap means at or below zero). Deflated Sharpe 0.00 for every run. Sta
 
 *Added 2026-12-23:* these runs use the old top-100 list, which never settled tickers that stopped trading. In the runs checked that is worth at most 0.02 of Sharpe and changes no verdict (note in [2026-12-19-vol-scaled-reversal](2026-12-19-vol-scaled-reversal.md)).
 
+*Added 2026-12-24:* a known engine error touches both sector rows (1x and 2x): after a split a fraction of a share was never sold, so one stock couldn't be bought again for the last 19 sessions of one test window. The effect on returns was not measured. The verdict stays, as far as can be judged; the runs aren't repeated, because that would add trials for a failed idea.
+
 Chosen lookback/hold per test window (1x): champion 1/5 1/1 5/5 1/3 1/5 3/5 3/5 3/5 1/5 5/3 3/5 3/3 5/5 5/1
 3/1 1/5 1/5; residual market 1/5 1/5 1/5 5/3 5/3 5/3 3/5 5/5 3/3 5/3 3/5 3/3 5/5 3/1 5/5 5/3 3/5; residual
 sector 1/5 5/5 3/5 5/3 3/5 5/3 3/5 1/5 1/5 3/1 1/3 3/3 5/5 3/1 3/1 5/3 3/5.

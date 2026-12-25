@@ -197,6 +197,14 @@ def _now() -> str:
     return datetime.now(UTC).isoformat(timespec="seconds")
 
 
+def _max_hold(config: Any) -> int:
+    """The holding limit of a stored strategy run in sessions; 0 for models and study scripts."""
+    run, portfolio = config.get("run"), config.get("portfolio")
+    if not isinstance(run, dict) or not isinstance(portfolio, dict):
+        return 0
+    return int((run.get("long_hold") or portfolio).get("max_holding_days") or 0)
+
+
 def at_1x(value: Any) -> Any:
     """A metric as a number: model runs (milestone 5) store some metrics per cost multiple
     (`{"1.0": ..., "1.5": ..., "2.0": ...}`); the leaderboard compares them at 1x costs."""
@@ -633,6 +641,7 @@ class Registry:
                     "sharpe": at_1x(m.get("sharpe")),
                     "max_drawdown": m.get("max_drawdown"),
                     "trades": m.get("trades"),
+                    "max_hold": _max_hold(json.loads(r["config_json"])),
                     "spy_sharpe": m.get("benchmark_sharpe", m.get("spy_sharpe")),  # model runs: spy_sharpe
                     "spy_return": m.get("benchmark_total_return"),
                     "deflated_sharpe": m.get("deflated_sharpe", m.get("deflated")),  # model runs: deflated

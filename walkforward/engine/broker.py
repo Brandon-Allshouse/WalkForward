@@ -94,14 +94,21 @@ class SimBroker:
                 n += 1
         return n
 
-    def settle(self, symbol: str, position: float, price: float, now: pd.Timestamp) -> Fill:
+    def settle(
+        self,
+        symbol: str,
+        position: float,
+        price: float,
+        now: pd.Timestamp,
+        reason: ExitReason = ExitReason.DELISTED,
+    ) -> Fill:
         """Close `position` (signed) at `price` without a market: its ticker stopped trading."""
         side = Side.SELL if position > 0 else Side.BUY
-        order = Order(symbol, side, abs(position), reason=ExitReason.DELISTED)
+        order = Order(symbol, side, abs(position), reason=reason)
         self.submit(order, now)
         order.filled = order.quantity
         self._finish(order, OrderStatus.FILLED)
-        return Fill(order.id, symbol, now, side, order.quantity, price, price, 0.0, ExitReason.DELISTED)
+        return Fill(order.id, symbol, now, side, order.quantity, price, price, 0.0, reason)
 
     # ---------------------------------------------------------------- simulation
     def _reference_price(self, order: Order, bar: Bar) -> float | None:
