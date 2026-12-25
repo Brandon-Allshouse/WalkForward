@@ -80,7 +80,8 @@ Many banks, insurers and property companies have several nearly equal *preferred
   - *Many falls are correct:* a dividend, an early repayment, bad news. If 3% of the dividend dates are wrong, about one signal in five is false.
   - *The spread eats the rebound.* At 40 bps a third of the gap must close just to break even.
   - *It isn't new as a trade.* A newsletter even publishes self-chosen results. A measured test over many companies with real spreads wasn't found.
-- **Repairs:** test the trades against their siblings, from ask to bid; keep every series until its last trade, not only while a later list shows it; two sources for dividend dates.
+- **Need, corrected on 2026-12-25:** about 16 to 23 bps a trade after costs, against bills (read off the skeptic's simulation with 1,600 trades, so rough), not the 11 of the draft. "The trades minus their siblings" isn't an allowed main test: it can show whether the effect exists, but the account can't hold it ([rule](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24)). The late draft that would test it this way must not be used. No change: dropped for too few cases.
+- **Repairs (proposed before that; the first no longer holds):** test the trades against their siblings, from ask to bid; keep every series until its last trade, not only while a later list shows it; two sources for dividend dates.
 - **Cost check, done and audited independently.** On ordinary days in 2017-2026, the median quoted round trip in preferred shares of 15 very large issuers was 16.5 bps at 15:55 (mean 37; median 22 since 2022). That passes the 25 bps line but is a best case: spreads after the falls the rule buys, and at smaller issuers, weren't measured in this first check.
 - **The line was moved during the check.** It was tightened from 40 to 25 bps at 02:59:46 on 2026-12-24, about three quarters through the collection, after two rows of results had been seen. The result passes both.
 - **Second cost check, at the moments the rule buys: passed** (2026-12-24). 159 signals of 12 large issuers: mean round trip 21.2 bps, 20.7 since 2022 (line 25), median 16.0; no valid quote in 1.3%. Two things helped: the rule refuses spreads above 30 bps at the purchase, and only very large issuers were measured.
@@ -255,7 +256,7 @@ Since 2026-12-24 the owner allows research on longer holds, *in addition* to all
 | Idea | Why not |
 |---|---|
 | Spin-off's second birthday, when a sale gets easier; spin-offs sold by index funds for months | About 80 cases; well known. The spin-off fund trailed SPY (same comparison, past our cutoff) |
-| Shares after a bankruptcy | A dozen a year at most, and our histories have gaps there |
+| Shares after a bankruptcy | From 2010 to 2019 no gain beyond the usual risk factors, and less than that for shares traded on an exchange. The gain before came from shares traded over the counter, which our broker doesn't let us buy (Jiang, Wang and Yang, authors' summary read on 2026-12-25; t and number of cases not seen). Also few cases, and gaps in our histories |
 | Company buys back a tenth of the volume; buyback seen only in the falling share count; buyback announcements held longer | Buyback funds trail SPY; a textbook factor; our own study turns negative |
 | New severance plans for managers; a score that adds up several signs of a sale | One more takeover in a hundred a year; predicted targets earned nothing extra |
 | First investor presentation after years; registration for new shares expires unused | It often wants to sell shares; nobody is forced |

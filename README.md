@@ -127,7 +127,7 @@ Rules that own less of the market in bad times did make the falls smaller, for a
 | Combining strategies | Yes, three studies | [All three failed](#combinations) |
 | Options on index funds | Yes, 26 rules | [None passed; one weak lead, before costs only](#options-on-index-funds) |
 | Our own prediction models | Yes | [Over the next 15 to 60 minutes they rank stocks better than chance, but not by enough to pay for trading; over days they don't. None beat SPY](#our-own-prediction-models) |
-| Holding stocks for 1 to 6 months | **No** (at most 20 sessions, as a side check in two studies) | Allowed for research since 2026-12-24, and the engine can now run it (up to 126 sessions), as an exploration only; [no candidate yet](docs/own_ideas.md#holding-for-three-weeks-to-twelve-months), and no search in single stocks now (our judgement): the needed gain is larger than any we have found that still holds after publication and costs ([why](docs/known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown)) |
+| Holding stocks for 1 to 6 months | **No** (at most 20 sessions, as a side check in two studies) | Allowed for research since 2026-12-24, and the engine can now run it (up to 126 sessions), as an exploration only; [no candidate yet](docs/own_ideas.md#holding-for-three-weeks-to-twelve-months), and no wider search in single stocks now (our judgement): the needed gain is larger than any we have found that still holds after publication and costs ([why](docs/known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown)) |
 
 - **The seven directions:** [what we know about each](docs/known_approaches.md#the-owners-seven-directions-2026-12-24) on the owner's list (longer holds, trend, strongest asset classes, adapting, weights by volatility, combining, original strategies).
 - **How much SPY?** [A table](docs/known_approaches.md#how-much-spy-a-table-for-the-owner) shows how far $10,000 could fall with 100%, 80%, 60% and so on of it in SPY, and what it might become in ten years.
@@ -250,7 +250,7 @@ The champion buys the ten stocks that fell most among the 100 most traded. Most 
 | The last half hour on days with a big move | 30 minutes | −1.49 against SPY's 0.86 | Failed | [big-move-close](docs/research_journal/2026-12-21-big-move-close.md) |
 | Dealer hedging: the last half hour when option dealers must follow the market | 30 minutes | −1.2 bps a trade after costs | Failed | [dealer-gamma](docs/research_journal/2026-12-23-dealer-gamma.md) |
 | Stocks with weak nights, held for the day | open to close | −0.37 against SPY's 0.86 | Failed | [tug-of-war](docs/research_journal/2026-12-21-tug-of-war.md) |
-| Nasdaq breakouts during the day, also at three times (aggressive) | hours | 0.78, and 0.91 at three times, against SPY's 0.89, not significant | Failed | [nasdaq-breakout](docs/research_journal/2026-12-22-nasdaq-breakout.md) |
+| Nasdaq breakouts during the day, also at three times (aggressive) | hours | 0.78, and 0.91 at three times, against SPY's 0.89. For a trade within the day the fairer test is against bills: beyond the Nasdaq fund's own day t 2.53, and 3.04 at three times, the same trades at a lower assumed cost (2.83 needed; at QQQ's cost it is missed too). Closed all the same: the rule lost on two other funds, is one of about 250, and its years are used up | Failed | [nasdaq-breakout](docs/research_journal/2026-12-22-nasdaq-breakout.md) |
 | The same breakouts on other funds, and on top of SPY | hours | −0.69 on two other funds; on top of SPY 0.98 against 0.89, not significant | Failed | [breakout-follow-up](docs/research_journal/2026-12-22-breakout-follow-up.md) |
 | One market moves first, a related fund follows late (4 rules) | hours | Best rule: −2.8 bps a trade after costs | Failed | [lead-lag](docs/research_journal/2026-12-22-lead-lag.md) |
 | Bond auctions, month-end last hour, panic openings, lagging and leading sectors, midday crash | hours | None of six is above zero with any certainty in both periods | Failed | [six-intraday-ideas](docs/research_journal/2026-12-22-six-intraday-ideas.md) |
@@ -276,7 +276,7 @@ The champion buys the ten stocks that fell most among the 100 most traded. Most 
 | Turn of the month, days before holidays, days before Fed statements | 1 to 4 sessions | 0.55 at best, against SPY's 0.84 | Failed | [calendar-effects](docs/research_journal/2026-12-21-calendar-effects.md) |
 | **Month-end rebalancing abroad:** the month's loser of stocks and bonds in its last sessions, four countries | 3 sessions | Passed since 2002 (t 2.97), but only +0.6% a year since 2016 (t 0.64) | Passed, not proven | [month-end-abroad](docs/research_journal/2026-12-22-month-end-abroad.md) |
 | The same in the US | 3 sessions (1980 to 2002), 4 (since 2002) | Failed on the unseen years 1980 to 2002 (t 1.00, 1.65 needed). On top of SPY since 2002, on days already seen: 0.86 against 0.66 | Failed | [month-end-rebalancing](docs/research_journal/2026-12-22-month-end-rebalancing.md) |
-| The same, traded only at the open | 4 nights | Met its written rule by a hair (t 2.17), but since 2016 0.41 against SPY's 0.88 | Failed | [month-end-tradable](docs/research_journal/2026-12-22-month-end-tradable.md) |
+| The same, traded only at the open | 4 nights | Met its written rule by a hair (t 2.17), but that is too small for a proof (2.83 needed), and since 2016 little is left (t 0.64) | Failed | [month-end-tradable](docs/research_journal/2026-12-22-month-end-tradable.md) |
 | **Municipal closed-end funds at New Year,** after December's tax sales | 9 sessions, once a year | +1.5% each New Year beyond an ordinary municipal fund (t 2.19), about +0.6% since 2020; not significant net of the funds' borrowing | Passed, not proven | [forced-sellers](docs/research_journal/2026-12-22-forced-sellers.md) |
 | Trading ahead of funds that rebalance when their mix has drifted | days | 0.74 against SPY's 0.67 (t 0.65); below SPY since 2016 | Failed | [forced-sellers](docs/research_journal/2026-12-22-forced-sellers.md) |
 | Ten timing ideas: month end, three fear signals, Tuesday, option week, bond auctions, moon, gold at night, strongest industries | 1 session to weeks | None works both before and since 2016; month end came closest (t 1.77 since 2016, 2 needed) | Failed | [ten-odd-ideas](docs/research_journal/2026-12-22-ten-odd-ideas.md) |
@@ -375,7 +375,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 |---|---|
 | Volatility targeting* | Smaller falls, no proven gain. A version that acts only in storms was not run: a fixed 90% in SPY does about as well |
 | Several trend speeds together (fast and slow) | Later: our data would probably miss it even if it were true |
-| Longer holding (weeks to months) | Allowed for research since 2026-12-24, and the engine can now run it, as an exploration only; no candidate among stocks, and no search for one now (our judgement; [why](docs/known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown)) |
+| Longer holding (weeks to months) | Allowed for research since 2026-12-24, and the engine can now run it, as an exploration only; no candidate among stocks, none in a search of events on 2026-12-25 either, and no wider search now (our judgement; [why](docs/known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown)) |
 | Adaptive position sizes* | By volatility yes, as a building block; by recent results no |
 | Combining strategies* | Only after each has passed alone, and none has. Several weak signals in one trade: not with the ones we have now, by arithmetic ([why](docs/own_ideas.md#can-several-weak-signals-together-pay-for-one-trade)) |
 | Averaging several models | A building block, not a source of gain |
@@ -386,6 +386,11 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | Quality and low volatility | No: no large fund of this kind is clearly ahead of SPY |
 | Sector rotation | No, by reading; monthly rotation was never tested here, only holds of up to five days |
 
+- **Gains for a small account, held 3 days to 3 months** (searched 2026-12-25 by reading and counting, not backtested): eight mechanisms, **none worth a test** ([figures and reasons](docs/ideas_backlog.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25)).
+  - *Closed-end funds that look cheap, held for months:* half the best published gain would be enough against the average fund of this kind, but not against SPY, and SPY is what counts. For the version by discount we also found no asset values that we may use.
+  - *Too little gain for their cost:* good results in the smallest companies.
+  - *Too few cases or no measured gain:* companies that liquidate, offers for a company's own shares, second share sales of banks, ended US share programmes, rights offerings.
+  - *Buying did worse than the market or similar shares in the one study we found:* companies that announce a "strategic review".
 - **More ideas,** open, tested and dropped, are in the [backlog](docs/ideas_backlog.md).
 
 ### Where to look for more
@@ -402,7 +407,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | What are the rules of the project? | [`docs/SPEC.md`](docs/SPEC.md) |
 
 **For AI agents**
-- *Before proposing anything,* search this page and the three idea pages (`own_ideas.md`, `known_approaches.md`, `ideas_backlog.md`). Then do the [entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): if half of the gain a source supports is below "needed", run no main test and no backtest of a known effect or of another variant of a tested idea. An idea of our own without a source may be explored once, under the conditions written there.
+- *Before proposing anything,* search this page and the three idea pages (`own_ideas.md`, `known_approaches.md`, `ideas_backlog.md`). Then do the [entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): if half of the gain a source supports is below "needed" (measured against what the account would hold instead, usually SPY, not against similar securities), run no main test and no backtest of a known effect or of another variant of a tested idea. An idea of our own without a source may be explored once, under the conditions written there.
 - *Which document counts:* for the rules [`docs/SPEC.md`](docs/SPEC.md); for a study its entry, which outranks every summary; for what is deployed [`docs/progress.md`](docs/progress.md), "Deployments since the night of 2026-12-23".
 - *After a study:* its entry, its line and its place in the index of `docs/journal.md`, its row and the counts on this page, the idea struck through in `docs/ideas_backlog.md`, its place in `docs/roadmap.md`, and the trial count here and in `docs/progress.md`.
 - *After an idea dropped without a test:* one line with the reason in `docs/own_ideas.md` or `docs/ideas_backlog.md`.
