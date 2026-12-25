@@ -2,10 +2,11 @@
 manifest but no prices), or when `data/bars` or `data/actions` was moved.
 
 The cache trusts the manifest and skips files that aren't there. Nothing would be fetched again, reads would
-give empty tables, and a sleeve would decide on the few stocks and days fetched since. So `open_data` looks at
-each dataset's folder and refuses. The services start all the same, because stops, loss limits and
-`paper flatten` need no bars, but every use of such a dataset raises (`block`). If files go while a program
-runs, the next download refuses (`refuse_lost`): its new files would hide the loss for good.
+give empty tables, and a sleeve would decide on the few stocks and days fetched since. So `open_data` looks
+at each dataset's folder for one file and refuses if there is none. The services start all the same, because
+stops, loss limits and `paper flatten` need no bars, but every use of such a dataset raises (`block`). If
+files go while a program runs, the next download refuses (`refuse_lost`): its new files would hide the loss
+for good.
 
 Nothing here deletes by itself: only a person's `wf data forget-lost --write` does (`forget_lost`). Data lost
 in part goes unnoticed: single files are looked at only before a block is lifted, there are tens of
@@ -14,7 +15,6 @@ thousands.
 
 from __future__ import annotations
 
-import os
 import time
 from collections.abc import Sequence
 from datetime import datetime
@@ -32,11 +32,8 @@ class LostFilesError(ValueError):
 def _stored(root: Path, dataset: str) -> bool:
     if dataset == ACTIONS:
         return stored_path(root, ACTIONS, "*", "all").exists()
-    try:
-        with os.scandir(root / "bars" / dataset) as entries:
-            return next(entries, None) is not None
-    except (FileNotFoundError, NotADirectoryError):
-        return False
+    # stops at the first file: empty folders and `.tmp` files of a cut-off write don't count
+    return next((root / "bars" / dataset).glob("symbol=*/*.parquet"), None) is not None
 
 
 def lost_datasets(root: Path, manifest: Manifest) -> list[str]:

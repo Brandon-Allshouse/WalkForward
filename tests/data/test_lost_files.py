@@ -86,6 +86,16 @@ def test_an_open_refuses_and_leaves_the_shared_manifest_alone(
     assert dump(root / "manifest.sqlite") == before
 
 
+def test_empty_symbol_folders_are_no_files(root: Path, api: MockApi) -> None:
+    folders = sorted((root / "bars" / "sip" / "1Day").iterdir())
+    for file in (root / "bars").rglob("*.parquet"):
+        file.unlink()
+    (folders[0] / "all.tmp").write_bytes(b"")  # a write that was cut off
+    assert len(folders) == 2
+    with pytest.raises(LostFilesError, match=r"^sip/1Day: "):
+        make_context(root, api)
+
+
 def test_files_that_come_back_in_time_change_nothing(
     root: Path, api: MockApi, monkeypatch: pytest.MonkeyPatch
 ) -> None:
