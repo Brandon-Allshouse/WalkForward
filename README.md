@@ -863,6 +863,7 @@ the retrainer has merged the registries in the last 24 hours (when it starts and
 | `wf paper` | Run the paper trading service (what `make runner-up` starts) |
 | `wf paper check \| status \| halt \| resume \| flatten \| decide \| eod \| health` | Inspect and control paper trading. Only in Docker, except `halt` and `health`. |
 | `wf collect` | Run the collector (what `make collect-up` starts). Recording live bars and quotes is off: `live_data.record_bars`, `record_quotes` in `configs/system.yaml` |
+| `wf data recheck-actions --start DATE [--write]` | Ask again for corporate actions on days already fetched; counts only, `--write` adds the missing ones |
 | `wf data bills [--full]` | Update the US Treasury's 3-month bill rates (the nightly refresh does it too) |
 | `wf backup run \| list \| verify \| restore` | Encrypted backups: make one, list, check, unpack into an empty folder ([runbook](docs/runbook.md)). Off until set up. `run` only in Docker; on Windows the others need `--folder` |
 | `wf alerts test` | Test message to every alert channel |

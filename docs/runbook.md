@@ -8,6 +8,7 @@ Type the commands in **PowerShell**, in the project folder (`cd C:\Repos\WalkFor
 - [Restore after a lost disk](#restore-after-a-lost-disk)
 - [Before every deployment: the model shadows](#before-every-deployment-the-model-shadows)
 - [Deploy the added corporate actions (once)](#deploy-the-added-corporate-actions-once)
+- [Deploy the late corporate actions (once)](#deploy-the-late-corporate-actions-once)
 - [What to do at a critical alert](#what-to-do-at-a-critical-alert)
 - [A run is refused: costs below the rules](#a-run-is-refused-costs-below-the-rules)
 
@@ -141,6 +142,29 @@ Keep this order: an older retrainer copies the actions that a new run used into 
 7. Only now start the first new backtest, study or training.
 
 **A failed step 4 or 5 does not stop the agent.** The older copy still passes the agent's check, so the agent would work with the old table and book false losses. If either isn't finished ten minutes before its run, stop it yourself: `docker compose --profile agent stop agent`. After a good step 5: `docker compose --profile agent up -d --build agent`. If that is after 20:00, tonight's run is skipped, without an alert.
+
+## Deploy the late corporate actions (once)
+
+**Built on 2026-12-25, not deployed.** Until then, dividends that are paid after the day of the request are lost ([progress](progress.md#dividends-that-were-never-stored-2026-12-25-built-not-deployed)). Claude does this while the market is closed and no evening job runs, and is done before Monday, 09:00. No order is sent and no position changes.
+
+1. **Compare the versions** as in "Before every deployment: the model shadows", with the data as it is: `OLD NEW` must end with `ALL EQUAL: True`. Then deploy the new version to all services as usual. The older one would go on losing dividends.
+2. **Keep the old file**, in Git Bash. The folder must not exist yet:
+
+   ```
+   mkdir -p ~/.walkforward-backups/late-actions/actions
+   cp data/actions/actions.parquet ~/.walkforward-backups/late-actions/actions/
+   ```
+
+3. **Count first; this writes nothing** (about 110 requests, under a minute): `docker compose run --rm cli data recheck-actions --start 2026-07-01`. On 2026-12-25 it was: `missing: 609` (595 dividends, 12 other, 1 split, 1 spin-off), `changed: 242` (241 of them name changes that were stored in a shorter form), `gone: 1`. More missing rows are normal for each further day. Many more changed or gone ones aren't: stop and ask Claude.
+4. **Add the missing rows:** the same command with `--write`. It only adds rows; what is changed or gone is counted, not touched. It can be repeated: a second run says `missing: 0`. The start in July is after the research cutoff, so no backtest changes.
+5. **Compare old and new data,** before the next evening job:
+
+   ```
+   bash docs/research_journal/scripts/2026-12-24-shadow-comparison.sh NEW,data=$HOME/.walkforward-backups/late-actions NEW
+   ```
+
+   **A difference is possible here,** because the shadows' job adjusts prices with these dividends. What it means for the reading of 2028-01-10 is decided before step 4 and written into the [entry](research_journal/2026-12-23-model-shadows-reading.md), "Changes of the running code".
+6. **Going back:** stop the services, copy the old file back to `data/actions/actions.parquet`, start them. The new version then adds the last 30 days again by itself; only an older version leaves them out.
 
 ## What to do at a critical alert
 

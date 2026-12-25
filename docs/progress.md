@@ -2337,6 +2337,22 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **The sample stays unseen,** and the filings are kept. `quotes` and `study` keep refusing without a change of the script, since no accepted result of the reading check stands in the entry.
 - **Nothing to deploy.**
 
+## Dividends that were never stored (2026-12-25): built, not deployed
+
+- **The fault:** Alpaca filters its list of corporate actions by the day it processes them, for a dividend the pay date. We asked for the days wanted and then kept only rows whose ex-date also lay in them. So a daily request lost every dividend that is paid later: SPY's of 12-18 is paid on 01-29. HD's (ex 12-03) was in the answer of 12-17 and was thrown away. The days counted as fetched and were never asked for again.
+- **How much was missing:** 613 rows for the 10,789 stored stocks, 126 of them for the 522 that are used daily (125 dividends, 1 merger). 4 of the 613 have an ex-date before the research cutoff of 2026-06-25, all dividends of stocks outside daily use; the research agent's copy knows 1 of these 4 stocks. Where a bulk download ended (12-01 and 12-15) the same happened to its last weeks. No split of a stock in daily use was missing: splits are processed within 5 days of the ex-date, nearly always on it. One stock dividend, counted as a split, was missing for a stock outside daily use.
+- **What it did since 12-16:**
+  - *Champion, one of three decisions:* on 12-16 it chose GILD, which had gone ex-dividend the day before and should have been left out for two sessions; CRM would have taken its place. The GILD order expired unfilled, so nothing was bought wrongly. The decisions of 12-21 and 12-24 choose the same ten stocks with the dividends. It held no stock into an ex-date whose dividend was missing.
+  - *`overnight_shadow`:* $69.68 of dividends missing on $100,000 (DIA $22.77 and SPY $30.37 on 12-18, QQQ $16.54 on 12-21). It is calculated anew every evening, so its past figures rise after the repair.
+  - *Other shadows:* `month_end_switch_shadow` compares SPY with TLT over the month, and both lacked December's dividend; it has bought once, SPY on 12-23, and held it over no ex-date. `reversal_volrank80_shadow` and `weakest_funds_shadow` have no fill yet.
+  - *Model shadows and the model sleeve:* their inputs are adjusted with the stored dividends, so those of 12-16 to 12-24 can be slightly wrong. Not measured. The model sleeve has not traded.
+  - *Evening replay of the champion:* it bought the same stocks on 12-22 and missed no dividend. The dashboard shows the shadows' figures, so it is wrong by the same amounts.
+- **The fix:** requests reach 1,100 days ahead and 10 back. Measured on 7,114 dividends processed since June: 5 days before to 1,041 days after the ex-date, half within 15, 99% within 75. The last 30 days are asked for again, at most every 4 hours: Alpaca promises no time for its entries, and one reverse split moved from 12-04 to 12-17. Nothing is stored before its ex-date ([SPEC §3.4](SPEC.md)).
+- **Cost:** 9 requests and about 2 seconds for the 522 stocks at the first request of a day (about 6 before, by calculation), and the same at most once more every 4 hours. Polls in between ask nothing.
+- **Repair:** `wf data recheck-actions` ([runbook](runbook.md#deploy-the-late-corporate-actions-once)). Tried on copies: 111 requests, 609 rows added from 07-02 on, all old rows unchanged, nothing changed up to the cutoff, a second run added none. The 4 older rows are left out on purpose, so that no backtest changes. One dividend amount and the moved split stay as stored; both belong to stocks outside daily use.
+- **What replays see now:** the added rows, which the live run didn't have. `data/actions/changes.jsonl` lists them with the time. Stored decisions and signals stay as they were.
+- **Known limits:** a dividend processed more than 1,100 days after its ex-date is still missed. An entry that changes after 30 days is noticed only if its id comes back in a later answer. Two services that write at the same moment can still lose rows, as before; the next request within 30 days brings them back.
+
 ## Small follow-ups (2026-12-25): merged, not deployed
 
 No order, limit or halt changes. The first two points need a new runner. `wf reproduce` has its change on the computer after the merge, in the containers after the next deployment.
