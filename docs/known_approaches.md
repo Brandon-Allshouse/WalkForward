@@ -12,6 +12,7 @@ The twelve approaches on the owner's list, checked by reading, arithmetic and si
 - **The honest tool for smaller falls is the share of SPY.** Nothing here replaces SPY with as much in bills as lets the owner sleep. On $10,000 a typical worst fall in ten years is about $3,300 in SPY alone and $1,900 with 60% SPY and 40% bills, for about two points a year less (simulated); if 2007 to 2009 came again, about $5,500 and $3,700 ([table](#how-much-spy-a-table-for-the-owner)). This page first said $3,800 and $2,300: those were for made-up periods of 20 years, in which a deep crash has more time to come.
 - **The owner's other list,** seven directions for longer holds and for dividing the money, has [a section of its own](#the-owners-seven-directions-2026-12-24).
 - **Holding single stocks for months:** open for ideas, but no search now. With 30 large companies a rule would need about 6% a year more than SPY to have an even chance of being noticed in ten years ([why](#holding-for-months-how-we-would-test-it-and-what-can-be-shown)).
+- **A longer history, back to 1926, wouldn't help the slower rules we looked at:** the one very large gain has mostly gone since about 2005, and the halved small ones are too small even for 95 years ([why](#would-a-much-longer-history-help)).
 
 ## How to read it
 
@@ -257,23 +258,26 @@ The last three columns show what $10,000 typically becomes, and what one decade 
 
 ### Would a much longer history help?
 
-**No, not for what we could trade** (desk study 2026-12-25: reading and arithmetic; no data file was loaded, no return computed). Ten years of data are too noisy for small gains, and US data reaches back to 1926. But the effects with a large published gain lost it after about 2000, and those that kept a little are too small even for 95 years.
+**Not for the classes below** (desk study 2026-12-25: reading and arithmetic; no data file was loaded, no return computed; other rankings, such as value or quality, weren't looked at). Ten years of data are too noisy for small gains, and US data reaches back to 1926. But the one class with a very large published gain, industries by trend, lost most of it after about 2005, and the halved gains of the others are too small even for 95 years. Short-term reversal in large stocks looked better on paper (36% with 60 years), but its figure comes from years we searched, and recent papers find less than it costs.
 
-*Lead* = Sharpe above a mix of SPY and bills with the same swings. *Chance* = that a test passes if the halved gain is real and held in every year, which flatters. Partly built on guessed correlations.
+*Lead* = Sharpe above a mix of SPY and bills with the same swings. *Chance* = that a test passes if the halved gain is real and held in every year, which flatters. The leads of trend and volatility are from [our own study](research_journal/2026-12-22-weekly-market-timing.md) of 1927 to 2026, the others are published. The one for calm stocks comes from a single sentence about minimum-variance portfolios, 1968 to 2005, not from a study we read; an index of calm stocks showed no lead from 2011 to 2026 (extract). How closely each class moves with SPY is partly guessed. The extra 10% our main test adds to the error is left out.
 
-| Class | Lead needed with 30 / 60 / 95 years | Halved published lead | Chance with 60 / 95 years |
+| Class | Lead needed with 30 / 60 / 95 years | Halved lead | Chance with 60 / 95 years |
 |---|---|---|---|
 | Index by its own trend (200 days) | 0.44 / 0.31 / 0.25 | 0.065 | 1% / 2% |
 | Index by volatility | 0.23 / 0.16 / 0.13 | 0.045 | 2% / 3% |
-| Fixed mixes of stocks and bonds | 0.40 / 0.28 / 0.22 | 0.085 | 2% / 4% |
-| Industries by trend (sector funds since 2005) | 0.48 / 0.34 / 0.27 | 0 | 0.2% |
+| Index by two trend speeds (draft B) | 0.40 / 0.28 / 0.22 | 0.085 | 2% / 4% |
+| Stocks and bonds, weighted by their swings | 0.40 / 0.28 / 0.22 | 0.085 | 2% / 4% |
+| Industries by trend (sector funds since 2005) | 0.48 / 0.34 / 0.27 | 0 | 0.2%, by luck |
 | Calm large stocks | 0.28 / 0.20 / 0.16 | 0.095 | 7% / 13% |
 
-- **The trap:** industries by trend had a Sharpe of 1.39 against the market's 0.63 from 1926 to 2024, before costs, but only 0.61 against SPY's 0.59 in sector funds since 2005, with 7.7% a year against 10.0% (Zarattini and Antonacci, "A Century of Profitable Industry Trends", tables read). A test over the whole century would "prove" something that no longer pays.
-- **So, before any look at a long history:** years before 2000 can only reject. All years together, with a half-life of 20 years, need t 2.83. The years since 2000 alone need t 1.96 after today's costs. The lead since 2016 must be above zero. Years already used here don't count (US index timing since 1926, month-end since 1962, stocks with bonds since 1962).
-- **Our own rules would have to change first:** main tests can't start before 2002-07-31 and judge daily gains (SPEC §7.2).
-- **Licences:** Global Factor Data allows non-commercial use, French's library academic use. Choosing what to buy with real money is doubtful under both (our reading, not legal advice). Ask both in writing before a file is loaded.
-- *To reopen:* a published lead of at least about 0.3, buying only, after costs, in years since 2000, on a market not used here.
+- **Why calm large stocks still aren't worth a test:** their 7% and 13% assume that the gain lasted until today. We estimate about 3%. The live index since 2011 earned about 10.5% a year against 13.2% for the S&P 500 (extract; it runs past our research cutoff and is used only to reject). See also approach 11.
+- **Why the 82% for trend over 99 years in the table further up is no contradiction:** there the gain was of the full published size and 5% of useless rules could pass. Here the gain is halved and the bar is a main test's.
+- **The trap:** 48 industries by trend, partly with borrowed money, had a Sharpe of 1.39 against the market's 0.63 from 1926 to 2024, before costs. Since 2005 the same industries had 0.71 before costs, and 31 sector funds 0.61 after costs, against SPY's 0.59. The funds earned 7.7% a year against 10.0%, with a worst fall of 24% against 55% ([Zarattini and Antonacci](https://concretumgroup.com/wp-content/uploads/2026/02/A-Century-of-Profitable-Industry-Trends.pdf), tables read). A test over the whole century would pass easily on gains that have mostly gone.
+- **Proposed rule, not adopted, to be fixed before any look at a long history:** all four must hold. (1) A lead before 2000. (2) All years together, where a year counts half as much for every 20 years it lies back, t 2.83. (3) The years since 2000 alone, after today's costs, t 1.96. (4) A lead above zero since 2016. The third is the real gate: an effect that died in 2000 passes it at most 2.5% of the time, however strong it was. The price: a small gain that is real, like the halved lead of calm stocks, would pass all four only about 5% of the time. Years already used here don't count (US index timing since 1926, month-end and stocks with bonds since 1962, industries partly since 1926).
+- **Our own rules would have to change first:** main tests can't start before 2002-07-31 and judge daily gains (SPEC §7.2). Older years stay open to exploration.
+- **Licences:** [Global Factor Data](https://jkpfactors.com/) is under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/legalcode.en), so for non-commercial use only. [French's library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html) may be used "as academics would, to produce summary statistics, charts, and figures", and may not be passed on. Choosing what to buy with real money is doubtful under both (our reading, not legal advice; [table of sources](own_ideas.md#the-calm-core-on-long-history)). Several of our earlier studies already used French's data. Ask both in writing before more is loaded or anything based on it steers real money.
+- *To reopen:* a published lead of at least about 0.3, buying only, after costs, in years since 2000, on a market not used here. For many countries together, the conditions of draft B hold.
 
 ## What was not checked
 

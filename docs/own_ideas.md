@@ -317,7 +317,7 @@ Since 2026-12-24 the owner allows research on longer holds, *in addition* to all
 | **Allowed** | [Global Factor Data](https://jkpfactors.com/data) (licence CC BY-NC 4.0), for non-commercial research | Daily market returns with dividends: US from 1926, most developed countries from 1986 |
 | **Allowed** | [Federal Reserve Board](https://www.federalreserve.gov/disclaimer.htm) (its ready-made packages of interest rates end on 2027-03-31) and the US energy agency's prices: public domain. Bank of Canada: with the source named. World Bank commodity prices: with the source named, after checking the terms of this one series | Interest rates, oil, commodities |
 | **Allowed with limits** | Bundesbank (don't publish altered series); Bank of England (check the file's own note); the [Macrohistory database](https://www.macrohistory.net/database/) (non-commercial, so steering real money is as unclear as below) | Interest rates; yearly returns of 18 countries |
-| **Unclear** | **Global Factor Data for steering real money:** ask first | |
+| **Unclear** | **Global Factor Data for steering real money:** doubtful, so ask in writing first, before a file that could steer money is loaded | |
 | **Unclear** | [French's library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html): statistics and charts yes, trading rules not mentioned | US from 1926, regions from 1990 |
 | **Unclear** | Shiller's data (monthly averages, no use for daily rules); global-q; Oslo market data | |
 | **Forbidden for us** | [FRED](https://fred.stlouisfed.org/legal/) (no storing), Yahoo, and a large fund manager's library without its consent. The Swedish House of Finance is closed to outsiders | |
