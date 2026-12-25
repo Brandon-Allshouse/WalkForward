@@ -96,7 +96,7 @@ Take your time, and don't start the services early. The order matters: an old or
 
 ## The model reading in January 2028: what to keep
 
-On 2028-01-10 two frozen models are run once ([entry](research_journal/2026-12-25-model-shadows-second-reading.md)). Claude does it, by the entry's section "On the day". It takes about 5 hours, on a trading day from 10:00 to about 15:30, between the morning and the evening jobs. The comparison before every deployment is **no longer needed**, because no nightly job depends on the running version. Until then:
+On 2028-01-10 two frozen models are run once ([entry](research_journal/2026-12-25-model-shadows-second-reading.md)). Claude does it, by the entry's section "On the day". It takes up to about 5.5 hours, on a trading day from 10:00 to about 15:30, between the morning and the evening jobs. The comparison before every deployment is **no longer needed**, because no nightly job depends on the running version. Until then:
 
 - **Don't put the two versions back into `paper.model_shadows`,** and don't calculate their ranking on days from 2026-12-29 on: a figure seen early ends the reading.
 - **Don't delete these** (`<you>` is your Windows user name):
@@ -112,7 +112,7 @@ On 2028-01-10 two frozen models are run once ([entry](research_journal/2026-12-2
   The second line must print `ok`.
 - **Does somebody repair stored data** (bars, corporate actions, stock lists) because of an error of ours? Then write the reason, the rows and the date into the entry, "Repairs and breaks", before the reading. After 2027-12-31 no such repair is made at all until the reading is done: the error is named beside the result instead.
 - **If `model_sleeve` is stopped or changed,** its bars must be fetched another way: see the entry, "What must be kept until the look".
-- **Going back to an older version:** every image from before the shadows were stopped starts them again, and its first evening job on a counted day ends the reading for good. If you must go back, build that version with `paper.model_shadows: []`. An older retrainer stops when `retrain.configs` is empty, so leave that list filled there.
+- **Going back to an older version:** every image from before the shadows were stopped (before d64d2cb, so `rollback-c2de7bd` too) starts them again, and its first evening job on a counted day ends the reading for good. If you must go back, build that version with `paper.model_shadows: []`. An older retrainer stops when `retrain.configs` is empty, so leave that list filled there.
 
 ## Deploy the added corporate actions (once)
 
@@ -140,9 +140,9 @@ Keep this order: an older retrainer copies the actions that a new run used into 
 
 ## Deploy the late corporate actions (once)
 
-**Built on 2026-12-25, not deployed.** Until then, dividends that are paid after the day of the request are lost ([progress](progress.md), "Dividends that were never stored"). Claude does this while the market is closed and no evening job runs, and is done before Monday, 2026-12-28, 09:00. No order is sent and no position changes.
+**Done on 2026-12-25 with version d64d2cb** (`docs/progress.md`, "Deployments"): services from 14:01 to 14:06 ET, rows added at 14:03. Before it, dividends that are paid after the day of the request were lost ([progress](progress.md), "Dividends that were never stored"). No order was sent and no position changed. The steps stay here as a record, and because of step 7.
 
-**Together with the end of the two model shadows** (PR #97, [entry](research_journal/2026-12-23-model-shadows-reading.md)): the added dividends change what they calculate, so both changes are deployed at once. No comparison of the shadows is needed.
+**Together with the end of the two model shadows** (PR #97, [entry](research_journal/2026-12-23-model-shadows-reading.md)): the added dividends change what they calculate, so both changes were deployed at once. No comparison of the shadows was needed.
 
 1. **Keep the old file first,** in Git Bash: the new version adds missing rows by itself as soon as one of its jobs asks. If `mkdir` says that the folder exists, stop: a copy is already there, and `cp` would overwrite it.
 
@@ -154,7 +154,7 @@ Keep this order: an older retrainer copies the actions that a new run used into 
 3. **The services can stay on:** in the closed market they normally ask for no actions, no row can be stored twice under the same id, and step 5 shows a lost one. **Count first; this writes nothing** (about 110 requests, under a minute): `docker compose run --rm cli data recheck-actions --start 2026-07-01`. On 2026-12-25 it was: `missing: 609` (595 dividends, 12 other, 1 split, 1 spin-off), `changed: 242` (241 of them name changes that were stored in a shorter form), `gone: 1`. It ends with `nothing written (--write adds the missing rows)`. More missing rows are normal for each further day. If a job of the new version ran before this, fewer rows are missing. Many more changed or gone ones aren't normal: stop and ask Claude. `--write` doesn't recognise an entry that Alpaca listed again under a new id; on 2026-12-25 none of the missing rows was one (checked on a copy: no split of the same stock within 60 days, no dividend of the same day and amount).
 4. **Add the missing rows:** the same command with `--write`. It prints the counts once more, still with `missing: 609` (what it found), and ends with `missing rows added`. It only adds rows; what is changed or gone is counted, not touched. It can be repeated: a second run says `missing: 0`. The start in July is after the research cutoff, so no backtest changes; `--write` refuses an earlier one.
 5. **Check:** the count of step 3 once more. It must say `missing: 0`; if not, repeat step 4. `changed` and `gone` stay as in step 3; they are not touched.
-6. **Write it down** in the [second reading's entry](research_journal/2026-12-25-model-shadows-second-reading.md), "Repairs and breaks": date and time, the reason, and how many rows were added. The repair (step 4) must be done before Mon 2026-12-28, 09:30; if it is later, the reading's start moves by the entry's rule. The note must be committed to `main`.
+6. **Write it down** in the [second reading's entry](research_journal/2026-12-25-model-shadows-second-reading.md), "Repairs and breaks": date and time, the reason, and how many rows were added. The repair (step 4) had to be done before Mon 2026-12-28, 09:30, or the reading's start would have moved by the entry's rule. The note must be committed to `main`.
 7. **Going back,** only if something is wrong with the new rows. In Git Bash:
 
    ```
@@ -162,7 +162,7 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    cp ~/.walkforward-backups/late-actions/actions.parquet data/actions/actions.parquet
    ```
 
-   Then start the services again as in step 2. The new version adds the last 30 days again by itself; only the version from before leaves them out. **That older version also starts the two model shadows again,** and its first evening job on a counted day (from 2026-12-29) ends the reading of 2028 for good. So build it with `paper.model_shadows: []` and leave `retrain.configs` filled ([what to keep](#the-model-reading-in-january-2028-what-to-keep)), and deploy it before you start anything. Its number is in `docs/progress.md`, "Deployments". Going back undoes the repair: write that into the entry too, as in step 6. `data/actions/changes.jsonl` can stay: no program reads it.
+   Then start the services again as in step 2. The new version adds the last 30 days again by itself; only the version from before leaves them out. **That older version (c2de7bd; images `rollback-c2de7bd` and `agent-rollback-c2de7bd`) also starts the two model shadows again,** and its first evening job on a counted day (from 2026-12-29) ends the reading of 2028 for good. So build it with `paper.model_shadows: []` and leave `retrain.configs` filled ([what to keep](#the-model-reading-in-january-2028-what-to-keep)), and deploy it before you start anything. Its number is in `docs/progress.md`, "Deployments". Going back undoes the repair: write that into the entry too, as in step 6. `data/actions/changes.jsonl` can stay: no program reads it.
 
 ## What to do at a critical alert
 
@@ -241,7 +241,7 @@ Closing positions: `docker compose run --rm cli paper flatten <sleeve>`. If it s
 | `paper job ... stalled` | A job hangs and blocks the others | `docker compose restart runner`, then look for new alerts |
 | `paper job ... failed`, `startup failed`, `check for missed jobs failed` | A program error | Ask Claude with the text of the alert. During market hours: `paper halt` first if orders are involved |
 | `Daily review <date>` with "the retrainer has shown no progress" | One of its jobs hangs, or it is down: no refresh, snapshot, merge or backup | `docker compose logs --tail 20 retrainer` names the last finished job. Then `docker compose --profile services restart retrainer`; a missed job runs at its next time (the merge at once). A retrainer stopped on purpose is reported at each daily review until it runs again |
-| `corporate actions not asked again` (warning, once a day) | (once "Deploy the late corporate actions" is done) Alpaca didn't answer when asked again for the last 30 days. Trading goes on with the stored actions; a split or dividend entered late can be missing | Nothing for a day. If it comes on a second day: ask Claude |
+| `corporate actions not asked again` (warning, once a day) | (from version d64d2cb on) Alpaca didn't answer when asked again for the last 30 days. Trading goes on with the stored actions; a split or dividend entered late can be missing | Nothing for a day. If it comes on a second day: ask Claude |
 | `added corporate actions incomplete` (warning) | (from version 791ee63 on) `configs/added_actions.yaml` or `data/reserve/added_actions.yaml` is missing or has a mistake; the alert says where. Trading and exits go on. Research stops, and no model is trained | Repair the file (the second one is in the daily backup), or ask Claude. Then `uv run python -m walkforward.data.reserve check`, and restart the service that sent it: `docker compose restart retrainer` (or `runner`, `collector`). If the mistake was in `configs/`, a restart isn't enough, as that folder is part of the image: `docker compose --profile services up -d --build --force-recreate retrainer` (or the others). See the next row if a training was due |
 | `retrainer job retrain failed`, with "added_actions" in the text | (from version 791ee63 on) The monthly training stopped because of such a file | Repair and restart as in the row above, then `docker compose run --rm cli retrain`. Without it the next training is on the first Saturday of the next month: after a stop in January, in February |
 | `no recent backup`, `backups are set up wrongly`, `retrainer job backup failed` or `missed` | No good backup was made lately | See the next section |
@@ -273,7 +273,7 @@ This comes from reading the code and those pages; it was not tried.
 
 | | Paper | Live |
 |---|---|---|
-| Dividend | Never paid. The evening summary names it (`ex-dividend`), for information only; one that is paid after its ex-date only once the change of 2026-12-25 is deployed ("Deploy the late corporate actions") | Paid on the pay date, weeks after the ex-date |
+| Dividend | Never paid. The evening summary names it (`ex-dividend`), for information only; one that is paid after its ex-date only from version d64d2cb on ("Deploy the late corporate actions") | Paid on the pay date, weeks after the ex-date |
 | Split | Never booked: the old number of shares at the new price. The books agree, nothing halts, and `paper correct split` refuses | Booked on the payable day, by Alpaca's staff; for a split usually before the first day at the new price. Not seen by us. The books then differ, the sleeve halts: "Correct the order book" |
 | New symbol | Probably the old symbol stays and can't be sold: ask Claude | The books differ, the sleeve halts |
 

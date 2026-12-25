@@ -325,7 +325,7 @@ A measurement without returns, on the stored quote samples up to the research cu
   2026-12-19, journal 2026-12-19-vol-scaled-reversal): trading more in high volatility fails (the long-only
   champion is mostly beta in stress); target-vol scaling fails; half gross in the top fifth of volatility
   (`volrank80_half`) is a weak lead (Sharpe 0.86 / 0.90, max DD -44%); in-sample gate selection beats the
-  champion only at 1x. `volrank80` gets the shadow (above); `volrank80_half` only if one of the six places frees up.
+  champion only at 1x. `volrank80` gets the shadow (above); `volrank80_half` could have one of the two places that are free since 2026-12-25; not decided.
 - Rebalance-phase noise: the reversal's result depends on which session its 1-5-session rebalance cycle
   starts (warm-up 10 vs 300: Sharpe 0.67 vs 0.58). ~~Staggered sub-portfolios~~: falsified 2026-12-20
   (journal 2026-12-20-staggered-reversal): Sharpe 0.45, the daily re-picks churn. ~~Averaging the champion's
@@ -349,7 +349,7 @@ A measurement without returns, on the stored quote samples up to the research cu
 ## Data and engineering, open (audit and efficiency review of 2026-12-22)
 - ~~A fraction of a share left by a split (engine)~~: fixed 2026-12-24, running from version c2de7bd on (`docs/progress.md`, "Fractions of a share after a split are paid out"). The fraction is now paid in cash.
   12 of 271 stored runs had the error, all of studies that failed or of the old top-100 list. The champion's current reference (about 0.59) doesn't rest on them; some quoted study results do: short-term momentum in mid caps (0.05), the reversal in mid caps and beside its sector, the staggered reversal at 2x and the old phase averages at 2x. The effect on their returns was not measured (estimated 0.02 to 0.05 of Sharpe).
-  Five entries have a note; the runs aren't repeated, because that would add trials for ideas already failed. `wf reproduce` names this reason if the fills first differ there (built 2026-12-25, not deployed yet; `docs/progress.md`, "Small follow-ups").
+  Five entries have a note; the runs aren't repeated, because that would add trials for ideas already failed. `wf reproduce` names this reason if the fills first differ there (built 2026-12-25, in the containers from version d64d2cb on; `docs/progress.md`, "Small follow-ups").
 - **Late orders after a missed evening:** solved 2026-12-23 with PR #54, running from version 791ee63 on (`docs/progress.md`, "Late orders get the newest close"). Left: if a morning and the evening after it are both missed, an exit goes out at its old limit and may not fill after a fall of more than the sleeve's offset (3% for the champion, 1% for the municipal funds). The exit at the holding limit then closes the position. Splits that no close shows yet, and small ones such as 5:4, are now caught by the check at 09:20, if Alpaca lists them in time and answers: purchases are stopped, and so are sales after a reverse split. A sale after a 5:4 goes out with a warning and can leave a rest.
 - **A command that enters a split in the order book:** built 2026-12-23, running from version 791ee63 on (`wf paper correct`; `docs/progress.md`, "Correcting a sleeve's order book"). Left: mergers, spin-offs and units exchanged for other securities.
 - **Missing price adjustments:** built 2026-12-23 with PR #57, running from version 791ee63 on (`docs/progress.md`, "Corporate actions that Alpaca doesn't list"): a table kept by hand, SPY's dividend of 2018-06-15 in it, and AQB's own history. Left:
