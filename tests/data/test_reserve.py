@@ -275,6 +275,8 @@ def test_command(root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.Cap
     (root / "configs").mkdir()
     public = root / "configs" / "added_actions.yaml"
     public.write_text("actions: []\n", encoding="utf-8")
+    fixed = public.with_name("dividend_corrections.yaml")
+    fixed.write_text("corrections: []\n", encoding="utf-8")
     losses = '{"known_losses": {}}'
     (root / "configs" / "universe").mkdir()
     text = (REPO_ROOT / "configs/universe/us_broad.yaml").read_text(encoding="utf-8")
@@ -297,7 +299,18 @@ def test_command(root: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.Cap
     assert "SHUX" not in capsys.readouterr().out
     second.write_text("actions:\n" + row % "SHUX", encoding="utf-8")
     second.with_name("known_losses.yaml").write_text(losses, encoding="utf-8")
+    assert reserve.main(["check"]) == 2
+    assert "dividend_corrections.yaml is missing" in capsys.readouterr().out
+    second.with_name(fixed.name).write_text("corrections: []\n", encoding="utf-8")
     assert reserve.main(["check"]) == 0
+    paid = "  - {symbol: SHUX, ex_date: 2020-03-02, paid: [], evidence: proven, source: 'https://e.com', note: n}\n"
+    fixed.write_text("corrections:\n" + paid, encoding="utf-8")
+    capsys.readouterr()
+    assert reserve.main(["check"]) == 2
+    out = capsys.readouterr().out
+    assert "1 tickers in configs/dividend_corrections.yaml belong to the reserve" in out
+    assert "SHUX" not in out
+    fixed.write_text("corrections: []\n", encoding="utf-8")
     public.write_text("actions:\n" + row % "OPEN" + row % "SHUX" + row % "NEW", encoding="utf-8")
     capsys.readouterr()
     assert reserve.main(["check"]) == 2
@@ -319,6 +332,7 @@ def test_the_known_losses_of_a_company_belong_to_its_half(
     broad = root / "configs" / "universe" / "us_broad.yaml"
     broad.parent.mkdir(parents=True)
     (root / "configs" / "added_actions.yaml").write_text("actions: []\n", encoding="utf-8")
+    (root / "configs" / "dividend_corrections.yaml").write_text("corrections: []\n", encoding="utf-8")
     row = "%s: {last_session: %s, loss: 0, note: n}"
 
     def check(public: list[tuple[str, str]], second: list[tuple[str, str]]) -> tuple[int, str]:
@@ -335,6 +349,7 @@ def test_the_known_losses_of_a_company_belong_to_its_half(
     broad.write_text("", encoding="utf-8")
     assert reserve.main(["freeze"]) == 0
     (folder / "added_actions.yaml").write_text("actions: []\n", encoding="utf-8")
+    (folder / "dividend_corrections.yaml").write_text("corrections: []\n", encoding="utf-8")
     closed, opened = ("SHUT", "2020-03-31"), ("SHUT", "2020-04-01")
     assert check([("OPEN", "2020-03-02"), opened], [("SHUX", "2020-03-31")])[0] == 0
     code, out = check([("OPEN", "2020-03-02"), closed, ("NEW", "2020-03-02")], [])

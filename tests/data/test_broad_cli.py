@@ -74,6 +74,7 @@ def test_all_steps(config: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
     assert table[["cause", "loss"]].to_numpy().tolist() == [["known_loss", 0.5]]
     (beside.parent / "assignment.parquet").write_bytes(b"")
     (beside.parent / "added_actions.yaml").write_text("actions: []\n", encoding="utf-8")
+    (beside.parent / "dividend_corrections.yaml").write_text("corrections: []\n", encoding="utf-8")
     beside.unlink()
     stopped = runner.invoke(app, ["universe", "broad", "endings", "-c", config])
     assert stopped.exit_code == 1

@@ -21,11 +21,15 @@ from walkforward.config import load_system_config
 from walkforward.data import added_actions
 from walkforward.data.added_actions import (
     ADDED_ACTIONS,
+    CORRECTIONS,
     AddedAction,
+    AddedActions,
     AddedActionsError,
     from_records,
     load_added_actions,
+    load_corrections,
     not_listed,
+    read_corrections,
     read_rows,
     to_records,
     with_added,
@@ -119,6 +123,122 @@ def test_the_repository_table() -> None:
     assert ("ITUB", "spinoff") not in rows  # inactive
 
 
+def test_the_added_actions_keep_their_form_until_2028() -> None:
+    """Code frozen on 2026-12-25 (c2de7bd) reads `data/reserve/added_actions.yaml` in January 2028 and stops at a
+    field it doesn't know. So no field may be added, removed or allowed more before 2028-01-10, when that
+    reading is over: new things go into files of their own, like the dividend corrections."""
+    fields = ["symbol", "ex_date", "kind", "ratio", "cash", "evidence", "source", "note", "active", "reason"]
+    assert list(AddedAction.model_fields) == fields
+    assert list(AddedActions.model_fields) == ["actions"]
+    for unknown in ({"instead": True}, {"paid": [1.0]}):
+        with pytest.raises(ValueError, match="Extra inputs"):
+            AddedAction.model_validate(entry() | unknown)
+    with pytest.raises(ValueError, match="greater than 0"):
+        AddedAction.model_validate(entry(kind="dividend", ratio=None, cash=0))
+
+
+def fixed(*paid: float, **change: object) -> dict[str, object]:
+    good = {"symbol": "SLGN", "ex_date": date(2017, 5, 30), "paid": list(paid), "evidence": "proven"}
+    return good | {"source": "https://example.com/a", "note": "n"} | change
+
+
+def write_fixed(path: Path, *entries: dict[str, object]) -> Path:
+    path.write_text(yaml.safe_dump({"corrections": list(entries)}), encoding="utf-8")
+    return path
+
+
+def test_the_repositorys_corrections() -> None:
+    got = load_corrections(CAL, REPO_ROOT / CORRECTIONS)
+    rows = {(s, d): a for s, d, _, _, a, _ in to_records(got)}
+    assert rows["XLF", "2016-09-19"] == 4.44356
+    assert rows["CG", "2017-09-13"] == rows["QRTEA", "2021-02-26"] == 0
+
+
+def test_corrections_become_one_row_a_payment(tmp_path: Path) -> None:
+    got = load_corrections(CAL, write_fixed(tmp_path / "a.yaml", fixed(0.04, 0.04), fixed(symbol="NONE")))
+    assert got["amount"].tolist() == [0.04, 0.04, 0.0]
+    got = got[got["symbol"] == "SLGN"]
+    assert got["id"].tolist() == ["added-SLGN-2017-05-30-dividend", "added-SLGN-2017-05-30-dividend-2"]
+    assert got["detail"].tolist() == ["instead"] * 2
+    assert from_records(to_records(got)).equals(got)
+    for wrong, message in (
+        (fixed(1.0), "one row a symbol"),
+        (fixed(0, symbol="ZERO"), "greater than 0"),
+        (fixed(1.0, symbol="SUN", ex_date=date(2017, 5, 28)), "row 2 has no session"),
+        (fixed(1.0, symbol="OLD", ex_date=date(1890, 1, 6)), "row 2 has no session"),
+    ):
+        with pytest.raises(AddedActionsError, match=message):
+            load_corrections(CAL, write_fixed(tmp_path / "a.yaml", fixed(0.04), wrong))
+
+
+def test_a_missing_second_file_of_corrections_is_said(both: tuple[Path, Path], tmp_path: Path) -> None:
+    """Like the added actions: research stops, the services go on with the public rows and warn."""
+    write_fixed(tmp_path / CORRECTIONS, fixed(0.5, symbol="OPEN"))
+    second = write_fixed(both[1].with_name(CORRECTIONS.name), fixed(0.25, symbol="SHUT"))
+
+    def amounts() -> list[float]:
+        ctx = open_data(config_for(tmp_path), None, offline=True, whatever_added=True)
+        said.append(ctx.added_problem)
+        got = ctx.actions.read()
+        assert (got["kind"] == "split").sum() == 2  # the added actions don't depend on this table
+        return got[got["kind"] == "dividend"]["amount"].tolist()
+
+    said: list[str | None] = []
+    assert amounts() == [0.5, 0.25]
+    second.unlink()
+    with pytest.raises(AddedActionsError, match=r"dividend_corrections\.yaml is missing"):
+        open_data(config_for(tmp_path), None, offline=True)
+    assert amounts() == [0.5]
+    write_fixed(second, fixed(0.25, symbol="OPEN"))  # in both files
+    with pytest.raises(AddedActionsError, match="one row a symbol"):
+        open_data(config_for(tmp_path), None, offline=True)
+    (tmp_path / CORRECTIONS).unlink()
+    assert amounts() == []
+    write(tmp_path / ADDED_ACTIONS, entry(symbol="OPEN", kind="dividend", ratio=None, cash=0.5))
+    write_fixed(tmp_path / CORRECTIONS, fixed(0.5, symbol="OPEN", ex_date=entry()["ex_date"]))
+    write_fixed(second)
+    with pytest.raises(AddedActionsError, match=r"1 added dividend\(s\) on a day"):  # it would be paid twice
+        open_data(config_for(tmp_path), None, offline=True)
+    ctx = open_data(config_for(tmp_path), None, offline=True, whatever_added=True)
+    got = ctx.actions.read(["OPEN"])
+    assert got["amount"].tolist() == [0.5]
+    assert "Only the corrections are used" in str(ctx.added_problem)
+    assert said[0] is None
+    assert "Only the public rows are used" in str(said[1])
+    assert "No dividend correction is used" in str(said[2])
+
+
+def test_a_payment_instead_of_the_vendors_by_hand(tmp_path: Path) -> None:
+    """XLF closed at 23.63 on 2016-09-16 and at 19.31 on 09-19, after 0.139146 shares worth $4.44356."""
+    day = date(2016, 9, 19)
+    listed = [
+        row("XLF", day, i="shares") | {"amount": 0.139146},
+        row("XLF", date(2016, 9, 16), i="usual"),
+        row("CG", day, i="units") | {"amount": 25.0},
+        row("CG", day, "split", i="split") | {"ratio": 2.0},
+        row("PAIR", day, i="base") | {"amount": 0.04},
+        row("PAIR", day, i="extra") | {"amount": 0.04},
+    ]
+    payments = [("XLF", 4.44356), ("CG", 0.0), ("PAIR", 0.04), ("PAIR", 0.04)]
+    added = from_records([(s, day, "dividend", 1.0, cash, "instead") for s, cash in payments])
+    s = store(tmp_path, added)
+    store_actions(s, pd.DataFrame(listed, columns=list(ACTION_COLUMNS)))
+    got = s.read()
+    assert list(zip(got["symbol"], got["kind"], got["amount"], strict=True)) == [
+        ("CG", "split", 0.5), ("PAIR", "dividend", 0.04), ("PAIR", "dividend", 0.04),
+        ("XLF", "dividend", 0.5), ("XLF", "dividend", 4.44356),
+    ]  # fmt: skip
+    assert len(s.added_in(["CG"])) == 1  # recorded although nothing was paid
+    closes = pd.Series([23.63, 19.31], index=[date(2016, 9, 16), day])
+    before = adjustment_factors(
+        got[(got["symbol"] == "XLF") & (got["ex_date"] == day)], closes, day
+    ).price.iloc[0]
+    assert before == pytest.approx(1 - 4.44356 / 23.63)
+    assert 19.31 / (23.63 * before) - 1 == pytest.approx(0.0064, abs=1e-4)
+    assert len(pd.read_parquet(s.path)) == 6
+    assert s.read(["CG"])["kind"].tolist() == ["split"]
+
+
 def test_rows_of_the_reserve_join_only_where_they_are(tmp_path: Path) -> None:
     """The agent has neither the reserve list nor its rows: the reader neither fails nor says so."""
     public = write(tmp_path / "added_actions.yaml", entry())
@@ -169,6 +289,7 @@ def test_the_real_table_names_no_company_of_the_reserve() -> None:
     if not (root / system.reserve.table).exists():
         pytest.skip("no reserve list here")
     public = [row.symbol for row in read_rows(REPO_ROOT / ADDED_ACTIONS)]
+    public += [row.symbol for row in read_corrections(REPO_ROOT / CORRECTIONS)]
     given_away = shown(load_assignment(root, system.reserve), public, system.universe.core)
     assert given_away == 0
 
@@ -182,6 +303,7 @@ def both(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path, Path]:
     folder.mkdir()
     (folder / "assignment.parquet").write_bytes(b"")
     beside = write(folder / "added_actions.yaml", entry(symbol="SHUT"))
+    write_fixed(folder / CORRECTIONS.name)
     return write(tmp_path / ADDED_ACTIONS, entry(symbol="OPEN")), beside
 
 
