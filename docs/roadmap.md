@@ -60,7 +60,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
 
 | Study | Note |
 |---|---|
-| Do SPAC shares reach their trust value before the right to redeem ends? (`2026-12-23-spac-trust-value`) | Exploration, no points (decided 2026-12-24). Runs on Saturday 2027-01-09, spare day 01-16; checklist in the entry. Before it, by 2027-01-07: a reading check of 100 trust values; more than 5 too high postpone the day to 01-16 or later (chance to pass about 75%, since values that may still hold tax money are no longer bought, third amendment). Chance of a lead about 15%, and a lead would be no proof: the rules were changed four times on 2026-12-24, before any price, and are frozen since; at most about $60 a year on $1,000. The quotes take about two hours at 50 calls a minute. Closed if the trades fail and the median sale is more than 0.3% below the trust value |
+| Do SPAC shares reach their trust value before the right to redeem ends? (`2026-12-23-spac-trust-value`) | Exploration, no points (decided 2026-12-24). **The reading check of 100 trust values failed on 2026-12-24:** 8 too high, 5 allowed. Runs on Saturday 2027-01-16 at the earliest, only after a new check that passes; how the reader is corrected, or whether the study is dropped, is not decided ([result](research_journal/2026-12-23-spac-trust-value.md#result-of-the-reading-check-of-2026-12-24-failed)). Chance of a lead about 15%, and a lead would be no proof: the rules were changed four times on 2026-12-24, before any price, and are frozen since; at most about $60 a year on $1,000. The quotes take about two hours at 50 calls a minute. Closed if the trades fail and the median sale is more than 0.3% below the trust value |
 | Do the two model shadows still rank stocks? (`2026-12-23-model-shadows-reading`) | One reading on 2028-01-10 of the 252 sessions from 2026-12-24, ranking before costs only. No claim about money, no promotion. Needs a comparison before every deployment ([runbook](runbook.md#before-every-deployment-the-model-shadows)) |
 
 **Our own ideas** ([`own_ideas.md`](own_ideas.md); reading, arithmetic and a few measurements of spreads and price moves; none backtested, not in the count above): none is ready for a test. A skeptic cut the chances of all six ideas it reviewed, and all six are dropped. The last one, preferred shares that fall behind their siblings, passed two checks of its trading costs (mean 21 bps at its signals, line 25). But it probably has too few cases (about 318 of 800, range 121 to 816), for about $80 a year on $10,000; dropped by judgement, since 800 is just inside the range. An aggressive options idea, the wild earnings season, stopped at its first check of how far prices move. A second review round dropped nine of the ten trading ideas left; the tenth waits for a quiet rule that has passed. A search among new rules and products found nothing ready for a test. Holds of three weeks to twelve months have 1 to 2% at best, the calm core on long history about 2%. Twelve well-known approaches were checked too ([known approaches](known_approaches.md)): good for losing less, unlikely to beat SPY.
@@ -70,10 +70,9 @@ No category is closed by this. Nearly all of these are known effects, and known 
 | Day (New York time) | What |
 |---|---|
 | Sat 2027-01-02, spare day Tue 01-05 | Second step of the switch `buy_after_sells`; in the same deployment the champion's new demotion reference is entered (run `20261224-232633-8982885f`, `2026-12-24-demotion-reference`) |
-| Thu 2027-01-07 | Last day to decide whether the SPAC study runs on 01-09 |
 | Fri 2027-01-08, 16:20, to Mon 01-11, 09:50 | No deployment |
-| Sat 2027-01-09, spare day 01-16 | SPAC study: quotes and the one run, only after a passed reading check |
-| Thu 2027-01-14 | If postponed: last day to decide on 01-16 |
+| Thu 2027-01-14 | Last day to decide whether the SPAC study runs on 01-16 (its first reading check failed) |
+| Sat 2027-01-16, or a later Saturday | SPAC study: quotes and the one run, only after a passed reading check |
 
 ## Running (paper and forward data, no real money)
 
@@ -102,7 +101,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
    nothing is close: the hedged skew (leads above) is weak even before costs.
 3. **January's points for main tests: no candidate is left.** Both checks said stop on 2026-12-23, insiders and filing gaps (29.9 bps a round trip, 15 allowed; `2026-12-22-filing-gaps`). The points stay unspent: nothing is tested just to use them.
    A new idea needs an entry of its own, with its chance at measured costs and a sample nobody has looked at. On the costs and gains assumed there, no known effect has more than a 10% chance ([`ideas_backlog.md`](ideas_backlog.md), "Which known effect deserves a main test").
-   Under "Waiting" are `spac-trust-value` (exploration, no points; 2027-01-09) and `model-shadows-reading`, with its fixed day in January 2028.
+   Under "Waiting" are `spac-trust-value` (exploration, no points; 2027-01-16 at the earliest) and `model-shadows-reading`, with its fixed day in January 2028.
 4. **Costs of volatile large caps.** The intraday table prices a random large cap (7.3 bps a round trip); the stocks the 30-minute model picked cost 9.8.
    The next intraday study needs a volatility column, or real quotes at its own trades.
 5. **An opening multiplier per tier** in the cost table (1.0 for $100M a day and up, only for auction orders; `2026-12-22-opening-auction-cost`). Today's
@@ -115,7 +114,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
    **What to spend points on** (a calculation of 2026-12-22, no returns looked at): no present lead deserves a main test in 2027. The filing gaps, then on hold, are closed too since 2026-12-23. With estimates shrunk for luck, none has more than a few percent chance of passing within five years.
    One fixed combination of the leads is at best twice as good and still useless in that time: an 80% chance takes 54 to 92 years. The municipal New Year trade has 19 dates and needs 30, so no verdict before 2037.
    So for new ideas: set part of the data aside *before* looking at it. For mid and small caps that is decided: half of the companies are kept for main tests (the company reserve, SPEC §9.4; in force since 2026-12-23). Always pay 10 points as long as points aren't scarce, and never spend them just to use them up.
-10. **SPACs below their trust value:** still open, not a lead yet. A study, written but not run, asks whether the price reaches the trust value before the right to redeem ends (`2026-12-23-spac-trust-value`). It runs on 2027-01-09 as an exploration, if a reading check passes before, so it can't prove a winner; no past quote has been fetched. Reasons and doubts: [`ideas_backlog.md`](ideas_backlog.md), "SPACs below trust value".
+10. **SPACs below their trust value:** still open, not a lead yet. A study, written but not run, asks whether the price reaches the trust value before the right to redeem ends (`2026-12-23-spac-trust-value`). It runs as an exploration on 2027-01-16 at the earliest, if a new reading check passes (the first failed on 2026-12-24), so it can't prove a winner; no past quote has been fetched. Reasons and doubts: [`ideas_backlog.md`](ideas_backlog.md), "SPACs below trust value".
 
 Decided on 2026-12-23, nothing open:
 - **Shorting stays off.** Market-neutral versions (pairs, for example) need it. The reversal at volatility peaks was closed on 2026-12-23 without a run: too few cases, and it loses when volatility jumps. Alpaca asks for at least $2,000 of equity and whole shares, so it can't start with $1,000; from $2,000 it would be possible, but it stays off. Near twins (one fund bought, its twin sold short) aren't worth building it for ([our own ideas](own_ideas.md)). Shorting on bad news was rejected on 2026-12-22 (see the [backlog](ideas_backlog.md)).

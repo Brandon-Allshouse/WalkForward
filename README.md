@@ -300,7 +300,7 @@ The champion buys the ten stocks that fell most among the 100 most traded. Most 
 | The same on a second set of purchases | 1 day | Closed unread, because the row above failed | Not run | [insider-same-day](docs/research_journal/2026-12-22-insider-same-day.md) |
 | The same on later days, a look planned for 2029 | 1 day | Closed unread, for the same reason | Not run | [insider-forward](docs/research_journal/2026-12-23-insider-forward.md) |
 | Rises on a company filing; small companies that lag their industry | 5 sessions | −0.13 and 0.46 against SPY's 0.89 | Failed | [frequent-stock-rules](docs/research_journal/2026-12-22-frequent-stock-rules.md) |
-| SPAC shares below their trust value | up to 5 sessions | Runs on 2027-01-09 at the earliest; chance of a lead about 15% | Waiting | [spac-trust-value](docs/research_journal/2026-12-23-spac-trust-value.md) |
+| SPAC shares below their trust value | up to 5 sessions | Runs on 2027-01-16 at the earliest: the check of 100 trust values failed on 2026-12-24 (8 too high, 5 allowed), and how to go on is not decided; chance of a lead about 15% if it runs | Waiting | [spac-trust-value](docs/research_journal/2026-12-23-spac-trust-value.md) |
 | Earnings gaps by filing, insider clusters, dividend increases, two changes to our models | hours to days | Expected gains below the costs, or too small to be seen | Not run | [dropped-ideas](docs/research_journal/2026-12-23-dropped-ideas.md) |
 
 #### Options on index funds

@@ -63,9 +63,9 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 ### Every study
 
-**Waiting or running** (rules written, no result yet). Two: a study of SPACs, due 2027-01-09, and a fixed reading of later days in January 2028.
+**Waiting or running** (rules written, no result yet). Two: a study of SPACs, due 2027-01-16 at the earliest, and a fixed reading of later days in January 2028.
 - 2026-12-23 [do SPAC shares reach their trust value before the right to redeem ends?](research_journal/2026-12-23-spac-trust-value.md): votes and payouts of SPACs from 2016 to June 2026, read from SEC
-  filings. The trades of up to five sessions decide; the median gap at the sale (line at 0.3%) only says whether the gap stays open. Events are collected; its first form is void, its rules were changed by amendments of 2026-12-24, before any price. Exploration due 2027-01-09, after a reading check of 100 trust values; chance of a lead about 15%, and a lead would be no proof.
+  filings. The trades of up to five sessions decide; the median gap at the sale (line at 0.3%) only says whether the gap stays open. Events are collected; its first form is void, its rules were changed by amendments of 2026-12-24, before any price. The reading check of 100 trust values failed on 2026-12-24 (8 too high, 5 allowed), so the exploration is due 2027-01-16 at the earliest, after a new check; chance of a lead about 15%, and a lead would be no proof.
 - 2026-12-23 [do the two model shadows still rank stocks?](research_journal/2026-12-23-model-shadows-reading.md): one reading of the 15- and 30-minute shadows' ranking before costs, over the 252 sessions from
   2026-12-24, one look on 2028-01-10. Bar: t of at least 2.0 each, one value a day. No claim about money, no promotion; the daily figures on the dashboard are not evidence.
   Every change of the running code is compared first. So far all equal, but the comparison for the deployment of 2026-12-23 came a day late (noted in the entry).
