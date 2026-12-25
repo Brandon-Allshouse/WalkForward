@@ -131,7 +131,7 @@ Rules that own less of the market in bad times did make the falls smaller, for a
 
 - **The seven directions:** [what we know about each](docs/known_approaches.md#the-owners-seven-directions-2026-12-24) on the owner's list (longer holds, trend, strongest asset classes, adapting, weights by volatility, combining, original strategies).
 - **How much SPY?** [A table](docs/known_approaches.md#how-much-spy-a-table-for-the-owner) shows how far $10,000 could fall with 100%, 80%, 60% and so on of it in SPY, and what it might become in ten years.
-- **How big must an idea's gain be?** [The entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) shows it for 14 kinds of trades. Half of the best gain we have seen covers about 40 to 50% of what a proof needs at best.
+- **How big must an idea's gain be?** [The entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) shows it for 14 kinds of trades, and [a map](docs/ideas_backlog.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate) for brief trades, from 30 minutes to five sessions. Half of the best gain we have seen covers about 40 to 50% of what a proof needs at best.
 
 | Section | What it answers |
 |---|---|
@@ -281,7 +281,7 @@ The champion buys the ten stocks that fell most among the 100 most traded. Most 
 | Trading ahead of funds that rebalance when their mix has drifted | days | 0.74 against SPY's 0.67 (t 0.65); below SPY since 2016 | Failed | [forced-sellers](docs/research_journal/2026-12-22-forced-sellers.md) |
 | Ten timing ideas: month end, three fear signals, Tuesday, option week, bond auctions, moon, gold at night, strongest industries | 1 session to weeks | None works both before and since 2016; month end came closest (t 1.77 since 2016, 2 needed) | Failed | [ten-odd-ideas](docs/research_journal/2026-12-22-ten-odd-ideas.md) |
 | Stocks, Treasuries and gold bought together after a day on which all three fell | 1 session | +1.4 bps a trade before 8 of costs (t 0.18), about 30 needed. Sharpe −0.27 against SPY's 0.89 | Failed | [joint-fall](docs/research_journal/2026-12-24-joint-fall.md) |
-| Month-end payback, bonds at month end, weakest of four assets, home or abroad | 4 sessions | None reaches t 2 both before and since 2016 | Failed | [seven-flow-ideas](docs/research_journal/2026-12-22-seven-flow-ideas.md) |
+| Month-end payback, bonds at month end, weakest of four assets, home or abroad | 4 sessions | None reaches t 2 both before and since 2016; bonds came closest (1.95 and 2.49) | Failed | [seven-flow-ideas](docs/research_journal/2026-12-22-seven-flow-ideas.md) |
 | Betting on calm with a volatility fund (aggressive) | days to weeks | Missed an 84% loss in one night by a hair; not significant against SPY | Failed | [seven-flow-ideas](docs/research_journal/2026-12-22-seven-flow-ideas.md) |
 | Payback and bonds at month end, abroad | 4 sessions | +0.6% and +0.4% a year, not significant | Failed | [flow-follow-ups](docs/research_journal/2026-12-22-flow-follow-ups.md) |
 | Junk bonds the day after stocks rise | 1 session | −3.7% a year beyond SPY and the average fund since 2016 | Failed | [frequent-etf-rules](docs/research_journal/2026-12-22-frequent-etf-rules.md) |
@@ -391,6 +391,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
   - *Too little gain for their cost:* good results in the smallest companies.
   - *Too few cases or no measured gain:* companies that liquidate, offers for a company's own shares, second share sales of banks, ended US share programmes, rights offerings.
   - *Buying did worse than the market or similar shares in the one study we found:* companies that announce a "strategic review".
+- **Brief trades in very liquid funds** (30 minutes to five sessions; searched 2026-12-25 by reading and arithmetic, not backtested): nine ideas, **none worth a test** ([figures and reasons](docs/ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25)). Judged against Treasury bills they need less than thought, but the gains we found are smaller still, old, or already tested here. The nearest were European funds after their home exchanges close, and Treasuries at month end.
 - **More ideas,** open, tested and dropped, are in the [backlog](docs/ideas_backlog.md).
 
 ### Where to look for more

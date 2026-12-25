@@ -43,3 +43,5 @@ Extra = intercept a year after costs, beyond holding the assets used.
 - Junk bonds stopped trending after 2015.
 
 Run: 20261222-203729-9a7d2f8c. 14 trials; the registry then counted 27,190.
+
+**Note of 2026-12-25, rule 2 (bonds at month end); rules, numbers and verdict unchanged.** The two periods together give about t 3.1 (arithmetic from the table, nothing rerun), above the 2.83 that the easiest main test needs. The rule failed here because each period needed t 2, and 1.95 missed it. It stays closed: these years are used, it is one of about 250 rules, which asks for about 3.5, and other data don't confirm it: four other countries together t 1.2 (up in Canada and Australia, down in Japan), the US from 1980 to 2002 t 0.9 (both in 2026-12-22-flow-follow-ups). What would reopen it: [backlog](../ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25).
