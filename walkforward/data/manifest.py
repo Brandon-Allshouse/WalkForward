@@ -201,6 +201,18 @@ class Manifest:
             ).fetchall()
         return sorted(r[0] for r in rows)
 
+    def stored_datasets(self) -> list[str]:
+        """Datasets with at least one stored file (`datasets` also lists those without one)."""
+        with self._connect() as con:
+            rows = con.execute("SELECT DISTINCT dataset FROM partitions ORDER BY dataset").fetchall()
+        return [r[0] for r in rows]
+
+    def forget(self, dataset: str) -> None:
+        """Remove everything recorded about a dataset, so that it is fetched again."""
+        with self._connect() as con:
+            for table in ("coverage", "partitions"):
+                con.execute(f"DELETE FROM {table} WHERE dataset=?", (dataset,))
+
     def dataset_bytes(self, dataset: str) -> int:
         with self._connect() as con:
             (total,) = con.execute(

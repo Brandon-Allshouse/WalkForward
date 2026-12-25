@@ -77,6 +77,7 @@ Take your time, and don't start the services early. The order matters: an old or
 4. **Make sure that all services are off:** `docker compose --profile services --profile agent down`.
 5. **Move everything** from `C:\WalkForwardRestore` into `C:\Repos\WalkForward`. If there are old folders of the same name, rename them first; never mix files of two dates. For the larger data, unpack the newest `-full` backup into another folder and copy only what is missing.
    If you do keep files of another date: is a sleeve's `oms.sqlite` older than its `strategy_state.pkl`? Then rename the `.pkl` file to `strategy_state.old`.
+   Is there an old `data\bars` or `data\actions` that you keep, even in part? Then rename `data\manifest.sqlite` to `manifest.old`. It lists the prices that are stored; with a list of another date, missing days would stay missing. Nothing in it is irreplaceable, and everything is downloaded again.
 6. **Leave the file `data\live\STOP` alone.** The restore puts it there: while it exists, nothing is sent.
 7. **Compare the open orders from step 3 with Alpaca's website**, account by account:
 
@@ -84,14 +85,45 @@ Take your time, and don't start the services early. The order matters: an old or
    |---|---|---|---|
    | `new` | Decided at 16:20, waiting for the next open. A backup from 18:15 normally holds some | Filled | The sleeve halts with "reconciliation mismatch". Normal after a restore: the order book is older than the account |
    | `new` | | Unknown, it was never sent | The runner cancels it at the first 09:20 or 16:20 of a trading day while the STOP file is there. After a resume before that, it is sent at the next 09:20, **even days late** |
-   | `submitted` | Sent, the answer never came | Unknown | Sent on an earlier day, the usual case after a restore: the runner closes it in our book, never sends it again and alerts (`order never reached the broker`). Sent today: the sleeve halts (`held_order`), and **after step 9 it is sent again**, if the market hasn't closed yet. A daily sleeve's order for the day is sent again only until 09:45, through every check; after that it is given up without a halt |
+   | `submitted` | Sent, the answer never came | Unknown | Sent on an earlier day, the usual case after a restore: the runner closes it in our book, never sends it again and alerts (`order never reached the broker`). Sent today: the sleeve halts (`held_order`), and **after step 10 it is sent again**, if the market hasn't closed yet. A daily sleeve's order for the day is sent again only until 09:45, through every check; after that it is given up without a halt |
    | any other | Was working at Alpaca | Filled or cancelled | The runner takes over what Alpaca says |
 
    **Is an open order from an earlier session than the last trading day, or marked `submitted` and unknown to Alpaca? Ask Claude before any `resume`.**
-8. **Start the runner:** `docker compose --profile services up -d --build runner`. Compare positions and cash of each account with Alpaca's website. `resume` can't repair a "reconciliation mismatch"; ask Claude.
-9. **Only when every account matches:** first remove the STOP file for all: `docker compose run --rm cli paper resume --all`. Sleeves that aren't halted trade again from now on; to keep one still, run `docker compose run --rm cli paper halt --sleeve <name>` before that. Then clear each halted sleeve: `docker compose run --rm cli paper resume <sleeve>`. In this order: while the STOP file is there, a sleeve can halt again at its next check.
-10. **Start the rest:** `docker compose --profile services up -d --build`. Then make a new backup (`docker compose run --rm cli backup run`). It reports once that `state.json` is missing and that it compared with the newest backup; that is right after a restore.
-11. Download the market prices again (README, "Download history"), and delete `C:\WalkForwardRestore`.
+8. **Download the prices, before the runner starts.** They are in no backup. All services stay off meanwhile:
+
+   ```
+   docker compose run --rm cli fetch --universe universe+core --timeframe 1Day
+   docker compose run --rm cli fetch --universe universe+core --timeframe 1Min --feed iex
+   docker compose run --rm cli data status
+   ```
+
+   The first takes minutes, the second hours ("How long it takes" below). If one is interrupted, repeat it: it goes on where it stopped. The first command says `the manifest lists stored files, but there are none`: right after a restore. The last must show `sip/1Day`, `iex/1Min` and `actions`. What a sleeve needs beyond that, the runner fetches itself.
+9. **Start the runner:** `docker compose --profile services up -d --build runner`. Compare positions and cash of each account with Alpaca's website. `resume` can't repair a "reconciliation mismatch"; ask Claude.
+10. **Only when every account matches:** first remove the STOP file for all: `docker compose run --rm cli paper resume --all`. Sleeves that aren't halted trade again from now on; to keep one still, run `docker compose run --rm cli paper halt --sleeve <name>` before that. Then clear each halted sleeve: `docker compose run --rm cli paper resume <sleeve>`. In this order: while the STOP file is there, a sleeve can halt again at its next check.
+11. **Start the rest:** `docker compose --profile services up -d --build`. Then make a new backup (`docker compose run --rm cli backup run`). It reports once that `state.json` is missing and that it compared with the newest backup; that is right after a restore.
+12. Delete `C:\WalkForwardRestore`: it is not encrypted. Prices that only research needs can come later, not on weekdays between 09:00 and 09:50 or 16:15 and 16:45:
+
+   ```
+   docker compose run --rm cli universe broad fetch
+   docker compose run --rm cli fetch --universe universe+core --timeframe 1Day --feed iex
+   docker compose run --rm cli fetch --universe SPY,QQQ,IWM,DIA,TLT,GLD,GDX,KRE,SMH,XBI,XHB,XLB,XLE,XLF,XLI,XLK,XLP,XLU,XLV,XLY,XOP,XRT --timeframe 1Min
+   docker compose run --rm cli features build --set intraday_v1
+   ```
+
+**How long it takes** (calculated from the stored rows on 2026-12-25, not tried): all prices are 6.1 GB, about 19,000 requests. At our limit of 190 a minute that is at least 1 hour 40 minutes, of which the minute bars in step 8 are 75 minutes; expect several hours. Building the features and the research agent's copy of the data (made at night by the retrainer) comes on top and wasn't measured.
+
+**What stays lost,** as it is in no backup and no `wf` command brings it back (sizes of 2026-12-25):
+
+| What | Size | Can it be made again? |
+|---|---|---|
+| `data/collected` (live bars, quotes and daily snapshots) | 2.4 GB | No |
+| One-off study data: `data/options` 3.2 GB, `spac_trust` 0.46 GB, `ml_small_caps` 0.44 GB, 20 smaller folders 0.35 GB | 4.5 GB | Mostly, with the scripts in `docs/research_journal/scripts`, in many hours. Not surely the same data; `guidance` and `earnings_fixed` have no script |
+| Models that paper trading doesn't use (`experiments/models`) | up to 2.2 GB | By training again; not surely the same model |
+| `reports` | 0.9 GB | In part, with `wf reproduce` |
+| `data/actions/changes.jsonl` (when a late corporate action came in; exists once PR #95 runs) | small | No. The actions themselves come back |
+| `.env` | | New keys (step 2) |
+
+In a daily backup without a Sunday's `-full` one, also run artifacts, the broad earnings store, insider data and all models are missing. `data/universe` (with the broad lists), `data/earnings`, `data/news` and `data/reference` (with the bill rates) are in every backup.
 
 ## Before every deployment: the model shadows
 

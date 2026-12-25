@@ -22,10 +22,11 @@ from walkforward.config import BAND_SPEC, SystemConfig, normal_symbols
 from walkforward.data.added_actions import load_added_actions, load_what_is_there
 from walkforward.data.adjustments import action_dates
 from walkforward.data.bars import Feed, Timeframe
-from walkforward.data.cache import BarCache, FetchReport, dataset_name
+from walkforward.data.cache import BarCache, FetchReport, dataset_name, no_bar_name
 from walkforward.data.calendar import MarketCalendar
 from walkforward.data.close_fixes import load_close_fixes
 from walkforward.data.container import in_container, private_manifest, refuse_shared_folder
+from walkforward.data.corporate_actions import DATASET as ACTIONS
 from walkforward.data.corporate_actions import ActionStore, CacheMissError, InheritedActionStore
 from walkforward.data.manifest import Manifest
 from walkforward.data.quality import QualityReport, check_bars, load_allowlist
@@ -72,6 +73,28 @@ class DataContext:
             self.web.close()
         if self.drop_copy is not None:
             self.drop_copy()
+
+
+def forget_lost_files(root: Path, manifest: Manifest) -> list[str]:
+    """Remove from the manifest every dataset whose files are all gone, and return their names.
+
+    A backup holds the manifest but no prices. Restored, it would say that everything is there: nothing would
+    be fetched, and a sleeve would decide on the few stocks and days fetched since. Only the folder of each
+    dataset is looked at, not the hundreds of thousands of files: single lost files go unnoticed.
+    """
+    lost = [d for d in manifest.stored_datasets() if not _stored(root, d)]
+    for dataset in lost:
+        log.warning("%s: the manifest lists stored files, but there are none: to be fetched again", dataset)
+        manifest.forget(no_bar_name(dataset))
+        manifest.forget(dataset)
+    return lost
+
+
+def _stored(root: Path, dataset: str) -> bool:
+    if dataset == ACTIONS:
+        return (root / ACTIONS / "actions.parquet").exists()
+    folder = root / "bars" / dataset
+    return folder.is_dir() and next(folder.iterdir(), None) is not None
 
 
 def open_data(
@@ -123,6 +146,7 @@ def open_data(
         manifest, drop_copy = private_manifest(root / "manifest.sqlite")
     else:
         manifest = Manifest(root / "manifest.sqlite")
+    forget_lost_files(root, manifest)
     cache = BarCache(
         root,
         calendar,
