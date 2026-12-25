@@ -1,11 +1,11 @@
 # 2026-12-23: do SPAC shares reach their trust value before the right to redeem ends?
 
-**HOLD: no quotes and no run before 2027-01-16, and none without a passed reading check. The first check failed on 2026-12-24.** The sample can be used unseen only once. The script itself refuses `quotes` and `study` before 2027-01-09, and from then on without a passed reading check.
+**DROPPED on 2026-12-24, before the test. No quote was fetched and none will be; the study is not falsified.** The script keeps refusing `quotes` and `study`: before 2027-01-09 by the date, from then on because no accepted result of the reading check stands here. No code was changed for that.
 
 ## What is valid now (2026-12-24)
 
-- **State:** not run; no past quote of an event has been fetched. **Exploration, no points.** **The reading check failed on 2026-12-24:** 8 of 100 trust values were too high, 5 are allowed. The day moves from 2027-01-09 to 2027-01-16 at the earliest. Before a new check the reader must be corrected, and how is not decided ([result](#result-of-the-reading-check-of-2026-12-24-failed)).
-- **The first form of this study is void.** Its rules were changed after the commit, against its own promise ("Verdicts", last paragraph). What runs is the version with the four amendments of 2026-12-24.
+- **State:** dropped on 2026-12-24, not run. No past quote of an event was ever fetched. **Whether the gap closes stays unanswered.** The reading check failed (8 of 100 trust values too high, 5 allowed), and what a run could still have shown isn't worth more work ([result](#result-of-the-reading-check-of-2026-12-24-failed), [decision](#decision-of-2026-12-24-dropped-before-the-test)).
+- **The first form of this study is void.** Its rules were changed after the commit, against its own promise ("Verdicts", last paragraph). The version with the four amendments of 2026-12-24 was to run; it was dropped.
 - **A lead would be no proof,** only a reason to test the rule on new cases.
 
 | For this | Read | Overtaken |
@@ -16,15 +16,15 @@
 | Chances and false leads | The table in the fourth amendment; a lead about 15% (guess) | "Power": 20% to reach the t is a rough guess; the tables in the first three amendments |
 | Failures, audit of the result | First amendment, points 3 to 9; second amendment, "Audit after every other verdict" | Point 2: the script of the newest amendment counts |
 | Reading check | Second amendment, "Reading check before the first quote", with the safer line of the fourth | The draws with seeds 20270108 and 20270107 |
-| What to do and when | "What must be decided" under the failed check at the very end, then "Steps before 2027-01-09" and the checklist for the day in the first amendment, each a week later or more | In "How to run", step 3: the times of `quotes` |
+| What to do and when | Nothing more. [The decision](#decision-of-2026-12-24-dropped-before-the-test) names what would reopen the idea | "Steps before 2027-01-09", the checklist for the day, "How to run" from step 3 |
 
 ## How it got here
 
-Decided on 2026-12-24: exploration, on 2027-01-09 (moved to 01-16 or later the same day, after the failed reading check). Four amendments of that day stand at the end. **The second and the third make a lead easier to reach, the fourth harder;** its table shows each change. A reading check comes before the first quote. The steps up to the day are at the very end. After the merge of the fourth, limits and rules are frozen. **The reader and the tax rule were changed after 25 and then 24 values had been compared with what was paid later,** so those 49 are the reason for the changes and no test of them.
+Decided on 2026-12-24: exploration, on 2027-01-09 (dropped the same day, after the failed reading check). Four amendments of that day stand at the end. **The second and the third make a lead easier to reach, the fourth harder;** its table shows each change. A reading check comes before the first quote. The steps up to the day are at the very end. After the merge of the fourth, limits and rules are frozen. **The reader and the tax rule were changed after 25 and then 24 values had been compared with what was paid later,** so those 49 are the reason for the changes and no test of them.
 
 **Changed on 2026-12-23 after an audit, before any price was fetched.** The table "Changes after the audit" lists every changed rule with its reason. The rules below are the new ones.
 
-**Exploration, no points. Not run yet.** The best outcome is a lead for a paper shadow.
+**Exploration, no points. Not run, dropped on 2026-12-24.** The best outcome would have been a lead for a paper shadow.
 
 **Question.** A SPAC keeps its investors' cash in a trust until it merges. Before a vote on a merger or an extension, holders can ask for their part of the trust; if the SPAC gives up, everybody is paid. Shares often cost less than that part. Does the gap close in the last sessions before the right ends? If yes, a trade of a few days may exist. If no, only holding for months until the payout is left.
 
@@ -211,6 +211,8 @@ The points below up to "Payouts are incomplete" describe the reading of 2026-12-
 
 ## How to run
 
+**No longer valid since 2026-12-24:** the study is dropped, `quotes` and `study` are not to be run.
+
 In the main checkout, on the Windows host, in this order:
 1. `check`, then `collect` (SEC only, about 25 minutes, resumable), `sample`, `doubts` and `coverage`. No price. Done; it needs no repeat unless a reading rule changes.
 2. Commit this entry and the script. Then `symbols` and `coverage`, and only after them the reading check with `redemption` and `later` (order: "Steps before 2027-01-09").
@@ -259,7 +261,7 @@ With all other limits, our guess stayed about 10% for a lead (second amendment: 
 
 ### Checklist for Saturday 2027-01-09 (spare: 2027-01-16; New York time)
 
-**The first reading check failed on 2026-12-24. The day is 2027-01-16 at the earliest, and only after a passed check.** The times below hold for that Saturday.
+**No longer valid since 2026-12-24:** the study is dropped. Kept as a record only.
 
 By Friday evening:
 1. Main checkout on `main`, up to date, entry and script without local changes.
@@ -534,7 +536,7 @@ Counted on 2026-12-24 in the stored files, without a request:
 
 ### Steps before 2027-01-09
 
-**State since the evening of 2026-12-24:** the steps up to the second reader are done, and more than 5 of 100 values were too high. The row "If more than 5" applies; it waits for a decision ([result](#result-of-the-reading-check-of-2026-12-24-failed)).
+**No longer valid since 2026-12-24:** the steps up to the second reader were done, more than 5 of 100 values were too high, and the study was dropped ([decision](#decision-of-2026-12-24-dropped-before-the-test)). Kept as a record only.
 
 One agent at a time. No price, no `quotes` and no `study` in any of these steps.
 
@@ -557,53 +559,53 @@ One agent at a time. No price, no `quotes` and no `study` in any of these steps.
 
 Read on the evening of 2026-12-24 (seed 20270106, draw `792f86572341`, values `a885f19e23ca`). **No quote and no price of an event had been fetched.** This section changes no rule.
 
-**100 trust values compared, 8 more than 0.3% too high; 5 are allowed. The check failed, and the coordinating agent moved the day from 2027-01-09 to 2027-01-16 at the earliest.** `quotes` and `study` still refuse, as no accepted line stands here.
+**100 trust values compared, 8 more than 0.3% too high; 5 are allowed. The check failed.** By the entry's steps the day would have moved from 2027-01-09 to 2027-01-16 at the earliest; later the same night the study was dropped ([decision](#decision-of-2026-12-24-dropped-before-the-test)).
 
 | | First reader, by the letter of point 2 | Second reader (18 events: the 8 and 10 others, not marked) |
 |---|---|---|
-| Too high | 8: by 0.30, 0.35, 0.37, 0.38, 0.42, 0.43, 0.43 and 1.43% | 6 confirmed, 3 of them with a remark: two by the letter only (coarse totals), one with the stated price as the lower of two. One isn't too high by a later exact total (-0.15%). One rests on a payment that was only announced |
+| Too high | 8: by 0.30 (just over the line), 0.35, 0.37, 0.38, 0.42, 0.43, 0.43 and 1.43% | 6 confirmed, 3 of them with a remark: two by the letter only (coarse totals), one with the stated price as the lower of two. One isn't too high by a later exact total (-0.15%). One rests on a payment that was only announced |
 | Within 0.3% | 67 | The 10 others: none too high |
 | More than 0.3% too low | 25, down to -3.9% | Not judged |
 
 - *Sample:* 174 places of the drawn order were needed. 74 were skipped: no later report found, no amount named, only an estimate, nobody redeemed, or the payment belonged to another vote.
 - *Median* of all 100: -0.02%. The values aren't too high on average.
 - *By size of the trust:* not done. The event list doesn't hold the size.
-- *Method:* the first reader noted money, shares, stated price and source before seeing any of our values. One rule was added by the first reader before the comparison: where the division and the stated price differ by more than 0.15%, the lower one counts. None of the 8 is too high because of it alone, apart from one filing that contradicts itself by 9%; there the division would have made the value too low.
+- *Method:* the first reader noted money, shares, stated price and source before seeing any of our values. One rule was added by the first reader before the comparison: where the division and the stated price differ by more than 0.15%, the lower one counts. None of the 8 is too high because of it alone, apart from one filing that contradicts itself by 9%; there the division would have made the value too low. Without that filing 7 would be too high, so the check would have failed as well.
 
 **Before the check: the 44 symbols.** `symbols` ran on 2026-12-24 after the merge: 44 searches, no refusal, none found. The coverage table, the 5,673 quotes and the 1,324 events of the draw stayed the same.
 
-**Requests for `later`:** 398 to the SEC, one at a time, at least 0.99 seconds apart. No refusal (403 or 429). 38 answers were server errors (500). They stopped the program four times; it was started again each time after about two to four minutes, the same evening. This entry separates such faults from refusals. Places 176 to 200 were named as compared to save requests; they weren't compared and don't count.
+**Requests for `later`:** 398 to the SEC, one at a time, at least 0.99 seconds apart. No refusal (403 or 429). 38 answers were server errors (500). They stopped the program four times; it was started again each time after about two to four minutes, the same evening. This entry separates such faults from refusals. Place 175 was asked for too, but no later report was found, so it was skipped like the 74. Places 176 to 200 were named as compared to save requests, although they weren't. Four of them had been read from reports stored before: one was 1.46% too high, one 0.38% too low, two within 0.3%. They don't count, as 100 were complete at place 174.
 
 ### Why were they too high?
 
-**Our added interest.** The reader had taken the right number from the filing in all of them that we reopened. A number for a past day then grows by 79% of the bill rate, and in these trusts little or none of that reached the holders.
+**Our added interest.** The reader had taken the right number from the filing in all of them that we reopened. A number for a past day then grows by 79% of the bill rate, and here less than that was paid, in most cases nothing. **Why isn't shown:** the interest may not have reached the holders, or the company's number may already have been meant for the day of the vote.
 
 | Of the 8 | Cause |
 |---|---|
 | 3 | Paid was the stated number itself, to within 0.05%. The added interest of 0.30 to 0.41% is the whole error |
 | 1 | Paid was 1.0% more than stated, for a number five months old. We had added 1.4% |
-| 1 | Paid was 0.45% less than stated, after a withdrawal for taxes. We had added 0.35% on top |
+| 1 | Paid was 0.45% less than stated, after a withdrawal for taxes, by the later report. We had added 0.35% on top, so the value was 0.80% too high (the first reader had used the announced payment: 0.35%) |
 | 3 | No error of the reader that can be shown: two totals are rounded so coarsely ("about $2 million") that the division means nothing, and one filing was corrected by a later exact total |
 
-- *It isn't rare.* 73 of the 100 values had grown by interest. In 20 of them nothing more than the stated number was paid, in 3 more less than half of the added interest arrived.
+- *It isn't rare.* 87 of the 100 values had grown by interest, 73 of them by more than 0.02%. In 20 of these 73 the stated number was paid, or less, or at most 0.02% more; in 3 others less than half of the added interest was paid. (Four payments are taken from later or clearer statements here, as in the second reading of the table below.)
 - *On average the interest is right.* In the grown values 0.18% was added in the middle, and more than that was paid. So it is scatter, not a bias.
 - *No sign tells the cases apart beforehand.* We looked at US and foreign companies, the wording of the sentence, bills or bank deposits, the age of the number, mergers and extensions. The groups are small, and none explains the errors. We fitted no rule to them.
 - *Too low is another matter.* In 7 of the 25 the number doesn't grow, by our rules. In the 8 we reopened, the company's own number was mostly older or lower than what it paid. In one, the reader took a pro forma number named 20 times instead of the newer one named five times.
 
-**So there is a clear cause, but no clean correction.** With this reader about 5 to 8% of the values are too high, and the text of the filings doesn't show which.
+**So we know which step makes these values too high, but not why it fails there, and we have no clean correction.** In this sample 5 to 8 of 100 values are too high (95% range of the true rate about 2 to 15%), and we found no sign in the filings that shows which.
 
 ### What would lower the count, and what it costs
 
 Worked out on the same 100 events, after the result was known. **So this is no test,** and none of it is adopted.
 
-| Part of the interest that we add | Too high, letter of the rule | Too high, with later exact totals and stated prices for the three doubtful ones | More than 0.3% too low (same two readings) |
+| Part of the interest that we add | Too high, letter of the rule | Too high, with later exact totals and stated prices for the three doubtful ones, and the payment reported later for a fourth | More than 0.3% too low (same two readings) |
 |---|---|---|---|
 | All (today) | 8 | 5 | 25 / 26 |
 | Three quarters | 3 | 1 | 27 / 28 |
 | Half | 3 | 1 | 27 / 28 |
 | None | 1 | 1 | 37 / 38 |
 
-- *No interest at all* is the only version without a number chosen by the result. It pushes all values down: the typical error in the middle goes from -0.02 to -0.15%. Of the 1,374 sure values 1,113 would fall, half of them by less than 0.13%, 191 by more than 0.3%. Fewer shares would be bought, and the gap at the sale would look smaller.
+- *No interest at all* is the only version without a number chosen by the result. It pushes all values down: the typical error in the middle goes from -0.02 to -0.15%. Of the 1,374 sure values 1,112 would fall, half of them by less than 0.13%, 190 by more than 0.3%. Fewer shares would be bought, and the gap at the sale would look smaller.
 - *A smaller part* would be a number picked because it passes on these events.
 - *Is it allowed?* Not clear. After a failed check only the reader may change. The growth is part of the reader's fingerprint, but it also stands in the pre-registration as a rule for the trust value, and it moves the purchases. **We didn't change it.**
 
@@ -613,25 +615,36 @@ Four points would make sense: leave out totals too coarse to resolve 0.3% (state
 
 **The freeze doesn't allow them.** Only the reader may change, and any other change voids the study. There is a second reason: **they would turn this failure into a pass.** Of the 8, only 4 would be left. A few of the other 92 also rest on announced or calculated payments and would have to be replaced, so the exact count isn't known. A rule written after the result that reverses the result can't be used here.
 
-### What must be decided
+### Decision of 2026-12-24: dropped before the test
 
-By the entry's steps, a new draw needs a corrected reader first. A new draw with the same reader would only roll the dice again. So nothing was read again, no new table was made and no new draw was taken. The script is unchanged.
+**The study is dropped.** Decided by the coordinating agent, on the owner's standing permission. It is not falsified: no quote was ever fetched, and whether the gap closes stays unanswered. No category is closed.
 
-| Way | What it means |
+**Why:**
+- *This reader failed its check,* and a new draw with the same reader would only roll the dice again: about 18% to pass if 8% of the values are too high, 62% if it is 5%.
+- *Without added interest* the check would probably pass, but then too little could be shown:
+
+| | Without added interest |
 |---|---|
-| **Add no interest** | Only if this is judged to be a correction of the reader. Then read the stored filings again, new table, new seed, and leave out all 200 events of the places looked at; 1,124 are left. The line must be accepted by Thu 2027-01-14 for 01-16, otherwise 01-23 or a later Saturday |
-| **Drop the study** | About 5 to 8% of the values are too high, and we can't tell which. A lead was a guess of 15% and would have been no proof |
-| **A new study** | With a clearer comparison and another way to value a trust, written anew. This one is then void |
+| Purchases in the sample | About 140 to 170 (about 200 with it), if 15% of the events look 0.5% cheap today, which is a guess. At 8% it would be about 60, too few for a lead (100 needed) |
+| Gain needed for an even chance in a main test | About 0.29% a trade before costs |
+| Gain expected | About 0.15%: half of a typical gap of 0.6% closes, and that is halved, as we do with every hoped-for gain |
+| Trades a year | 10 to 35 (a judgement; about 11 with the events of 2025) |
+| Money | $20 to $70 a year on $1,000, at a hoped-for 0.2% a trade after costs and the whole account in each |
+| One share that can't be sold (-10%) | $100: one and a half to five years of that gain |
+| Chance of a strategy we could use | About 1% (a judgement) |
 
-**How likely would the next check pass?** Calculated from the counts above, with 100 new values and at most 5 too high:
+- *A lead alone wasn't out of reach:* about 30% in the simulation, about 10% if one trade in 100 can't be sold. But a lead would have been no proof, and this gain is too small to prove on new cases within a few years.
+- *Where the numbers come from:* the purchases, the needed gain and the chances of a lead are simulated with **made-up quotes**, on the real dates and the real added interest of the 1,374 events. Three forms of made-up discounts and two models of the reading error gave nearly the same. No market price was used.
 
-| Too high here | If that is the true rate | With the uncertainty of a rate from only 100 values |
-|---|---|---|
-| 8 (this reader) | 18% | 21% |
-| 6 (this reader) | 44% | 39% |
-| 5 (this reader) | 62% | 51% |
-| 1 (no interest) | 99.9% | 94% |
+**Not taken:**
+- *Calling "no interest" a correction of the reader.* The freeze lets only the reader change, and the interest is also a written rule for the trust value that moves the purchases. Doubtful cases don't count in our favour.
+- *A new registration* with another way to value a trust and a clearer comparison. It would be honest, but a second attempt, and by the table not worth the work.
 
-The last row is too hopeful, as that version was looked at because of these events. Before this check we had guessed 75%.
+**What would reopen the idea** (each alone is reason enough to look again):
+- a source with data from after 2015 that shows at least 0.3% before costs in the last five sessions, at bid and ask;
+- at least 100 trades a year with enough size at the quote;
+- a cheap way to redeem ($100 a request at Alpaca today).
 
-**If a second check fails too:** by the steps above it would go on in the same way, a week later each time. We propose to drop the study then. Each further draw uses up events and lets the reader be fitted once more.
+**What is kept:** the sample stays unseen, as no quote of it was fetched. The filings, texts and tables stay in `data/spac_trust`. The 200 places of this draw count as read.
+
+**The script is unchanged.** `quotes` and `study` stop before 2027-01-09 by the date. From then on they stop because no accepted result of a reading check stands in this entry. None may be added.
