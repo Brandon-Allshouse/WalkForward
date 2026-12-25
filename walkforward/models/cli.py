@@ -256,7 +256,7 @@ def retrain_cmd(
     logging.basicConfig(level=logging.WARNING, format="%(levelname)s %(name)s: %(message)s")
     system, problem = system_or_defaults(_system) if scheduled else (_system(), None)
     configs = list(config or system.retrain.configs)
-    if not configs:
+    if not configs and not scheduled:  # the service has other jobs: snapshot, refresh, merge, backup
         typer.echo("nothing to retrain: no --config and retrain.configs is empty", err=True)
         raise typer.Exit(1)
     if not scheduled:
@@ -342,8 +342,9 @@ def _serve(system: SystemConfig, configs: list[Path], cost_problem: str | None) 
     alerter = _alerter(system)
     alert = alerter.warn
     sched = build_retrain_scheduler(
-        system, job, snapshot_job, refresh_job if refresh.enabled else None, refresh, alert, merge_job, beat
-    )
+        system, job if configs else None, snapshot_job, refresh_job if refresh.enabled else None, refresh,
+        alert, merge_job, beat,
+    )  # fmt: skip
     secrets, b = load_secrets(), system.backup
     if switched_on(secrets):
         add_backup_job(sched, system, backup_job)
@@ -352,8 +353,13 @@ def _serve(system: SystemConfig, configs: list[Path], cost_problem: str | None) 
         except BackupError as exc:  # said now, not only at the first backup
             alerter.critical("backups are set up wrongly", str(exc))
     typer.echo(
-        f"retrainer running: {len(configs)} config(s), first {system.retrain.weekday} of each month; "
-        f"research snapshot nightly at {system.agent.snapshot_hour:02d}:00; "
+        "retrainer running: "
+        + (
+            f"{len(configs)} config(s), first {system.retrain.weekday} of each month; "
+            if configs
+            else "no model to retrain; "
+        )
+        + f"research snapshot nightly at {system.agent.snapshot_hour:02d}:00; "
         "agent registry merged hourly"
         + (f"; data refresh {refresh.day_of_week} {refresh.time}" if refresh.enabled else "")
         + (
@@ -382,7 +388,7 @@ def add_backup_job(sched: jobs.ServiceScheduler, system: SystemConfig, job: Call
 
 def build_retrain_scheduler(
     system: SystemConfig,
-    job: Callable[[], object],
+    job: Callable[[], object] | None,
     snapshot_job: Callable[[], object] | None = None,
     refresh_job: Callable[[], object] | None = None,
     refresh: DataRefreshConfig | None = None,
@@ -390,15 +396,17 @@ def build_retrain_scheduler(
     merge_job: Callable[[], object] | None = None,
     beat: Callable[[], object] | None = None,
 ) -> jobs.ServiceScheduler:
-    """Monthly retraining; with `snapshot_job`, also the agent's nightly research snapshot (§9.4); with
-    `refresh_job`, the nightly data refresh on `refresh`'s schedule (`configs/data_refresh.yaml`);
+    """Monthly retraining (`job` None: there is no model to retrain); with `snapshot_job`, also the
+    agent's nightly research snapshot (§9.4); with `refresh_job`, the nightly data refresh on `refresh`'s
+    schedule (`configs/data_refresh.yaml`);
     with `merge_job`, the merge at the start and every hour of the agent's registry (`agent/merge.py`).
     One worker: a retrain, a snapshot, a refresh and a merge never run at once. `alert` hears of failed
     and missed jobs. `beat`: the heartbeat between them, every minute."""
     r, tz = system.retrain, system.paper.timezone
     sched = jobs.ServiceScheduler("retrainer", tz, alert, matters=lambda name, _due: name != "heartbeat")
     trigger = CronTrigger(day="1-7", day_of_week=r.weekday, hour=r.hour, minute=0, timezone=tz)
-    sched.add("retrain", job, trigger, grace=JOB_GRACE_SECONDS)
+    if job is not None:
+        sched.add("retrain", job, trigger, grace=JOB_GRACE_SECONDS)
     if snapshot_job is not None:
         nightly = CronTrigger(hour=system.agent.snapshot_hour, minute=0, timezone=tz)
         sched.add("snapshot", snapshot_job, nightly, grace=JOB_GRACE_SECONDS)
