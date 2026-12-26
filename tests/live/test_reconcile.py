@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
+import pytest
+
 from walkforward.engine.orders import Side
 from walkforward.live.brokers.base import LiveOrderKind, LiveTif, OrderRequest, OrderState
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
@@ -70,6 +72,71 @@ def test_position_unknown_and_missing_orders(tmp_path: Path) -> None:
     assert ("missing_order", w.client_order_id) in kinds
     assert not report.ok
     assert "position A: expected 10" in report.summary()
+
+
+def during(monkeypatch: pytest.MonkeyPatch, broker: SimLiveBroker, call: str, do: list[object]) -> None:
+    """Each time the broker is asked for `call`, the next entry of `do` happens just before the answer."""
+    real = getattr(broker, call)
+
+    def answer(*args: object) -> object:
+        if do:
+            do.pop(0)()  # type: ignore[operator]
+        return real(*args)
+
+    monkeypatch.setattr(broker, call, answer)
+
+
+@pytest.mark.parametrize("call", ["account", "positions", "open_orders"])
+@pytest.mark.parametrize("shares", [4, 10])
+def test_a_fill_between_the_answers_is_no_mismatch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, call: str, shares: float
+) -> None:
+    broker = SimLiveBroker(cash=10_000)
+    m = make(tmp_path, broker)
+    reconcile(m, broker, T0)
+    o = m.submit(intent())
+    during(monkeypatch, broker, call, [lambda: broker.fill(o.client_order_id, shares, 99)])
+    report = reconcile(m, broker, T0)
+    assert report.mismatches == []
+    if call == "open_orders" and shares == 4:  # after the positions, and still open: the first look agrees
+        assert (report.positions, report.cash) == ({}, 10_000)
+        assert m.events("reconcile_again") == []
+    else:
+        assert (report.positions, report.cash) == ({"A": shares}, 10_000 - 99 * shares)
+        assert len(m.events("reconcile_again")) == 1
+
+
+def test_a_real_mismatch_halts_after_the_second_look_while_orders_fill(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """3 shares of A were sold elsewhere; B fills during the first look, C during the second."""
+    broker = SimLiveBroker(cash=10_000)
+    m = make(tmp_path, broker)
+    reconcile(m, broker, T0)
+    a, b, c = (m.submit(intent(s)) for s in "ABC")
+    broker.fill(a.client_order_id, 10, 100)
+    broker.quantities["A"] = 7
+    fills = [lambda: broker.fill(b.client_order_id, 10, 100), lambda: broker.fill(c.client_order_id, 10, 100)]
+    during(monkeypatch, broker, "positions", list(fills))
+    report = reconcile(m, broker, T0)
+    assert not report.ok
+    assert "position A: expected 10.0, broker has 7" in report.summary()
+    assert "position B" not in report.summary()
+    assert "position B" in m.events("reconcile_again")[0][2]["summary"]
+    assert len(m.events("reconcile_again")) == 1  # no third look
+
+
+def test_the_second_look_sends_nothing(tmp_path: Path) -> None:
+    """An order without an answer goes out again in the first look, as before, and not in the second."""
+    broker = SimLiveBroker(cash=10_000)
+    m = make(tmp_path, broker)
+    reconcile(m, broker, T0)
+    broker.fail_next = [Failure.TIMEOUT_BEFORE, Failure.TIMEOUT_BEFORE]
+    lost = m.submit(intent())
+    assert broker.submit_calls == 1
+    report = reconcile(m, broker, T0)
+    assert broker.submit_calls == 2
+    assert [(x.kind, x.key) for x in report.mismatches] == [("missing_order", lost.client_order_id)]
 
 
 def test_cash_difference_only_warns(tmp_path: Path) -> None:

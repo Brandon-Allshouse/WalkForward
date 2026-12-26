@@ -752,8 +752,9 @@ class OrderManager:
             raise failed
         return n
 
-    def sync(self) -> list[StoredOrder]:
-        """Refresh open orders from the broker and resolve unresolved submissions; returns changed orders."""
+    def sync(self, *, resend: bool = True) -> list[StoredOrder]:
+        """Refresh open orders from the broker and resolve unresolved submissions; returns changed orders.
+        Without `resend` no order is sent: one that would go out again stays as it is."""
         changed = []
         self.held_back = {}
         for order in self.orders(open_only=True):
@@ -763,7 +764,7 @@ class OrderManager:
             if found is not None:
                 after = self._stop_refused(self.apply(found))
             elif order.state is S.SUBMITTED:
-                after = self.resolve(order)
+                after = self.resolve(order, resend=resend)
             else:
                 self.log_event("order_missing_at_broker", client_order_id=order.client_order_id)
                 continue
@@ -810,13 +811,15 @@ class OrderManager:
         ).fetchone()
         return datetime.fromisoformat(row["at"])
 
-    def resolve(self, order: StoredOrder) -> StoredOrder:
+    def resolve(self, order: StoredOrder, *, resend: bool = True) -> StoredOrder:
         """A `submitted` order that the broker doesn't know: send it again, hold it back or close it."""
         cid, now = order.client_order_id, self.now()
         sent = self.first_sent(cid)
         if sent.astimezone(NY).date() == now.astimezone(NY).date():
             why = HELD_REFUSED if self._is_refused(order) else self.hold(order)
-            return self.send(cid) if why is None else self._hold_back(order, why)  # `send` looks once more
+            if why is not None:
+                return self._hold_back(order, why)
+            return self.send(cid) if resend else order  # `send` looks once more
         if order.tif is LiveTif.GTC or now - sent < ARRIVES_WITHIN:
             return self._hold_back(order, "first sent on an earlier day, not sent again")
         found = self.broker.get_order(cid)  # once more: this answer closes the order

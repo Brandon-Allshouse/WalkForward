@@ -12,6 +12,10 @@ order up to date from the broker, then compares:
 - cash against the baseline minus fill notional (warning only: fees aren't orders, and in a live
   account neither are dividends; paper accounts book no dividends and no splits, `ex_dates.py`).
 
+The answers come one after the other: every open order, the account, the positions, the open orders. A fill in
+between looks like a difference. So if the first look finds one that would halt, everything is read a second
+time at once, and only what that look finds counts. No order is sent in the second look.
+
 On first start the account must be flat with no open orders; the runner adopts nothing it didn't
 place. The runner calls this at startup (and refuses to trade until it passes), every few minutes
 during the session, and at the end of the day.
@@ -74,11 +78,28 @@ def reconcile(
     cash_tolerance: float = 1.0,
     sell_fee_bps: float = 0.0,
 ) -> ReconcileReport:
-    """Compare the OMS with the broker account (after syncing every open order).
+    """Compare the OMS with the broker account (after syncing every open order), twice if the first look finds
+    a difference that would halt: an order may have filled while the answers came in.
 
     The ledger has no fees; the broker deducts regulatory fees on sales (SEC fee, FINRA TAF), so its
     cash may fall short of ours by up to `sell_fee_bps` of everything sold, never the other way."""
-    oms.sync()
+    first = _compare(oms, broker, now, cash_tolerance, sell_fee_bps)
+    if first.ok:
+        return first
+    oms.log_event("reconcile_again", summary=first.summary())
+    return _compare(oms, broker, now, cash_tolerance, sell_fee_bps, resend=False)
+
+
+def _compare(
+    oms: OrderManager,
+    broker: Broker,
+    now: datetime,
+    cash_tolerance: float,
+    sell_fee_bps: float,
+    *,
+    resend: bool = True,
+) -> ReconcileReport:
+    oms.sync(resend=resend)
     account = broker.account()
     actual = {s: p.quantity for s, p in broker.positions().items() if abs(p.quantity) > QTY_TOLERANCE}
     broker_open = {o.client_order_id for o in broker.open_orders()}

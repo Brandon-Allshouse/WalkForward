@@ -2483,3 +2483,14 @@ No order, limit or halt changes. The first two points needed a new runner.
 - **Now** only purchases without an answer from Alpaca are added. A confirmed one (accepted, partly filled, cancel under way) is in Alpaca's figure, and so is one placed by hand on the website. One without an answer may be in it or not: it is counted, so the worst case is a purchase too few. If the figure is late after an acceptance, an order too many goes out and Alpaca refuses it. No limit has changed, and the gross limit still counts every open purchase.
 - **Purchases that wait for the sales** (`buy_after_sells`, off): the same check, each minute, with Alpaca's figure of that minute. A sale adds to it only once it has filled.
 - **Not certain:** Alpaca's pages differ on how it counts at multiplier 1. If it doesn't take open purchases off, all 25 go out as well; both are tested. The new event `sending` stores the figure before each order, so Monday will show it.
+
+## Three faults around orders (2026-12-26): built, not deployed
+
+Found in a review of the order code, by simulation on copies of the order books. They don't go out with the buying power fix before Mon 2026-12-28.
+
+**1. A fill during a reconciliation halted the sleeve.**
+
+- **Fault:** the reconciliation asks for each open order, then the account, the positions and the open orders. An order that filled in between made our book and Alpaca differ, and the first difference halted the sleeve and cancelled its open purchases. It hasn't happened on paper so far.
+- **Now** everything is read a second time at once, and only what that look finds counts. A real difference still halts in the same check, also while other orders fill; there is no third look, so a sleeve could still halt falsely if orders fill in both.
+- **How long:** the second look takes about as long as the first. On 2026-12-22 that was about 5 seconds for the champion's 10 orders; 25 orders would take about 12 by proportion. No order is sent in it. An order refused earlier that turns up is still cancelled.
+- **Seen in the order book:** the event `reconcile_again` with what the first look found.
