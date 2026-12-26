@@ -69,8 +69,8 @@ No category is closed by this. Nearly all of these are known effects, and known 
 | Day (New York time) | What |
 |---|---|
 | Sat 2027-01-02, spare day Tue 01-05 | Second step of the switch `buy_after_sells`; in the same deployment the champion's new demotion reference is entered (run `20261224-232633-8982885f`, `2026-12-24-demotion-reference`) |
-| Wed 2027-01-20 and Thu 01-28, after 16:30 | The two looks at the switch, by the rule in [progress](progress.md), "Purchases that wait for the morning's sales" |
 | Fri 2027-01-08, 16:20, to Mon 01-11, 09:50 | No deployment |
+| Wed 2027-01-20 and Thu 01-28, after 16:30 | The two looks at the switch, by the rule in [progress](progress.md), "Purchases that wait for the morning's sales" |
 | After Thu 2027-01-28, and before the first challenger with a research pass starts its clock | A person decides what a challenger that trades at the open pays in its replay ([known limit](ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)) |
 
 ## Running (paper and forward data, no real money)

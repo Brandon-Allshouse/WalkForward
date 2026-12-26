@@ -142,22 +142,22 @@ Rules that own less of the market in bad times did make the falls smaller, for a
 **How to read the numbers**
 - **Sharpe:** gain per unit of ups and downs; higher is better. SPY had about 0.8 to 0.9 since 2016 and about 0.5 over longer periods.
 - **Drawdown** (worst fall): the largest loss from a peak to the low after it.
-- **bps** (basis points): hundredths of a percent; 10 bps of $1,000 is $1.
+- **bps** (basis points): hundredths of a percent; 10 bps of $1,000 is $1. Costs **a side** are paid twice: once for buying, once for selling.
 - **t:** how clearly a result differs from luck; we ask for at least 2, usually more. **Not significant** means it could be luck.
 - **A rule can have the higher number and still fail:** when the lead could be luck, or is gone in recent years.
 - **Aggressive:** a rule that risks large losses for a chance of a large gain. **Ridge** and **LightGBM:** two standard kinds of prediction model, a simple formula and many small decision trees.
 
 ### Running now
 
-All on paper accounts, with fake money. None of these is a proven strategy: they run to measure real costs or to collect results on days nobody has seen.
-Paper trading finds faults and real costs, and shows whether a ranking survives. It can't prove a gain of the size we have measured within two years.
+All on paper accounts, with fake money. None of these is a proven strategy: they run to check our assumed costs or to collect results on days nobody has seen.
+Paper trading finds faults and shows whether a ranking survives. The broker simulates the fills, so they are a check of our costs, not a measurement. It can't prove a gain of the size we have measured within two years.
 "Since" is the first day that counts; the services and the probe's first fills began a day earlier, on 2026-12-16.
 
 | Name | What it does | Since | Orders? | Why it runs |
 |---|---|---|---|---|
 | **Champion** (`xs_reversal_long`) | Buys the ten stocks that fell most over three days, among the 100 most traded, and sells after three days | 2026-12-17 | Yes | The yardstick for the others. Its backtest is below SPY: Sharpe about 0.59 against 0.85, at an assumed 4 bps a side. Quotes just after the open suggest about 9, which would make it lower ([why](docs/ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)) |
-| **Execution probe** (`orb_probe`) | Buys funds that break above their range of the first half hour, and sells before the close | 2026-12-17 | Yes | Only to measure what real orders get. The strategy itself loses |
-| **Model sleeve** (`model_sleeve`) | Buys the stocks that our 15-minute model ranks highest, if the expected gain is worth the cost | 2026-12-17 | Yes | To measure what stocks cost to trade. No trade from 2026-12-17 to 12-22: no expected gain was large enough |
+| **Execution probe** (`orb_probe`) | Buys funds that break above their range of the first half hour, and sells before the close | 2026-12-17 | Yes | Only to compare the fills of paper orders with our assumed cost. The strategy itself loses |
+| **Model sleeve** (`model_sleeve`) | Buys the stocks that our 15-minute model ranks highest, if the expected gain is worth the cost | 2026-12-17 | Yes | To compare fills in stocks with our assumed cost. No trade from 2026-12-17 to 12-22: no expected gain was large enough |
 | **Municipal funds at New Year** (`muni_new_year`) | Buys 25 municipal bond funds after December's tax sales and holds them for nine sessions, once a year, with $1,000 | 2026-12-23 | Yes, first decision 2026-12-24 | Passed its test, but not proven; approved by the owner to collect data |
 | **Overnight shadow** (`overnight_shadow`) | Holds index funds only at night | 2026-12-17 | No | Costs ate its gain in the backtest; it collects new data |
 | **Champion with a volatility switch** (`reversal_volrank80_shadow`) | The champion, but in cash while SPY swings a lot | 2026-12-23 | No | Was a lead, failed its re-test on 2026-12-23; the first to go when its place is needed |
@@ -354,7 +354,7 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | The champion on a corrected stock list | n/a | 0.43 against SPY's 0.86 (outdated: about 0.59 against 0.85 since further corrections) | Measured | [champion-clean-universe](docs/research_journal/2026-12-21-champion-clean-universe.md) |
 | The champion bought at 09:45, at measured costs | n/a | 0.57 against SPY's 1.01 since July 2020; the first test's 0.99 doesn't stand | Measured | [entry-0945-measured-costs](docs/research_journal/2026-12-23-entry-0945-measured-costs.md) |
 | What smaller companies cost to trade | n/a | 9 to 12 bps a side at $25 to 100 million traded a day | Measured | [small-cap-costs](docs/research_journal/2026-12-21-small-cap-costs.md) |
-| What the opening auction costs | n/a | About 5.5 bps a side for $10,000 in a large stock, in the auction itself. Day orders like the paper champion's: about 15. In both 4.2 is a formula, not a measurement ([more](docs/ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)) | Measured | [opening-auction-cost](docs/research_journal/2026-12-22-opening-auction-cost.md) |
+| What the opening auction costs | n/a | About 5.5 bps a side for $10,000 in a large stock in the auction itself, about 15 for orders like the paper champion's, which fill just after it. Of each, 4.2 bps come from a formula, not a measurement ([more](docs/ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)) | Measured | [opening-auction-cost](docs/research_journal/2026-12-22-opening-auction-cost.md) |
 | Wrong closing prices in our data | n/a | 779 corrected; no verdict changed | Measured | [daily-closes](docs/research_journal/2026-12-22-daily-closes.md) |
 | Can cheaper trading rescue a failed idea? | n/a | No, by arithmetic on finished studies | Measured | [execution-rescue](docs/research_journal/2026-12-22-execution-rescue.md) |
 | The champion's limit for demotion, once sales are counted first | n/a | 2.6 to 4.9 points lower than today's (after 63 sessions a loss of 21.2% instead of 17.6%), so a demotion by it is less likely; not in use yet. The run itself: 0.69 against SPY's 0.89 at 4 bps a side, 0.52 at 8, which is nearer to the measured spread ([why](docs/ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)) | Measured | [demotion-reference](docs/research_journal/2026-12-24-demotion-reference.md) |

@@ -209,11 +209,11 @@ The other documents point here. Checked in the code; no new backtest.
 - **Charged: a flat 4 bps a side** (`half_spread_bps` in `configs/system.yaml`), 8 at "2x costs". It applies to the champion's backtest and most of its variants, its replay every evening, and its demotion reference, today's and the one that is to follow on 2027-01-02. Exceptions name a cost table, such as `champion_close` and the clean 09:45 study.
 - **Measured just after the open: about 9 to 11 bps a side.**
 
-| Half-spread a side, top 100 | Mean |
+| Cost of the spread a side, top 100 | Mean |
 |---|---|
 | 09:31, sample of the cost map | 8.7 bps |
-| 09:31, 1,135 fill moments of an earlier backtest of the champion | 8.9 bps (median 6.0) |
-| One second after the auction, 1,200 orders ([entry](research_journal/2026-12-22-opening-auction-cost.md)) | 10.6 bps (9.3 to 12.0) |
+| 09:31, 1,135 fill moments of an earlier backtest of the champion's signal | 8.9 bps (median 6.0) |
+| One second after the auction, against its price: the 1,200 orders that the row above comes from ([entry](research_journal/2026-12-22-opening-auction-cost.md)) | 10.6 bps (9.3 to 12.0) |
 
 - **Up to about 15 with our own price effect,** 4.2 bps for a $10,000 order. That part is a formula, never measured; for $100 it is 0.4. An order that really fills in the opening auction would cost about 5.5, of which 4.2 is again the formula. The paper champion sends day orders, and whether a real broker gets them into the auction isn't known.
 - **So "2x costs" (8 bps) is about the real spread for the champion, not a stress.** The run chosen as the next demotion reference has a Sharpe of 0.69 at 4 bps and 0.52 at 8, against SPY's 0.89. The published 0.59 would be about 0.4 at 9 bps: an estimate by arithmetic, not a run.
