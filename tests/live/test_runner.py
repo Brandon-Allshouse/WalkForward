@@ -2124,17 +2124,147 @@ def test_an_exit_that_filled_at_once_is_fine(daily, monkeypatch) -> None:  # typ
 
 
 def test_new_exits_count_the_orders_of_the_website(daily) -> None:  # type: ignore[no-untyped-def]
-    _, _, broker, _ = daily
+    _, clock, broker, _ = daily
     _, person = two_runners(daily)
     limit = (LiveOrderKind.LIMIT, LiveTif.DAY, 47.0)
     broker.submit(OrderRequest("website", "AAA", Side.SELL, 12, *limit))
-    assert person.flatten("by hand", by_hand=True) == 1  # CCC
+    assert person.flatten("by hand", by_hand=True) == 2  # AAA without the 12
+    assert selling(broker, "AAA") == 212
     [text] = person.not_closed
     assert text.startswith("AAA: 212 shares")
-    assert "other open orders" in text
+    assert "an open order on Alpaca's website counts first" in text
     broker.cancel("website")
-    assert person.flatten("by hand", by_hand=True) == 1  # in the same minute
+    at(clock, broker, clock.now + timedelta(minutes=1))
+    assert person.flatten("by hand", by_hand=True) == 2
+    assert selling(broker, "AAA") == 212
     assert person.not_closed == []
+
+
+def selling(broker: SimLiveBroker, symbol: str) -> float:
+    """Shares in all open sales of the stock."""
+    return sum(
+        o.quantity - o.filled_quantity
+        for o in broker.open_orders()
+        if (o.symbol, o.side) == (symbol, Side.SELL)
+    )
+
+
+def on_the_website(broker: SimLiveBroker, symbol: str, side: Side, quantity: float) -> None:
+    """A person's own order, far from the price. `math.inf`: in dollars, as the adapter shows it."""
+    price = broker.prices[symbol] * (2 if side is Side.SELL else 0.5)
+    broker.submit(OrderRequest("website", symbol, side, quantity, LiveOrderKind.LIMIT, LiveTif.DAY, price))
+
+
+@pytest.mark.parametrize("quantity", [math.inf, 212, 500], ids=["dollars", "all", "more"])
+def test_flatten_keeps_the_stop_if_it_can_send_no_exit(daily, quantity: float) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, _ = daily
+    service, person = two_runners(daily)
+    guard = order(broker, service, "AAA", Side.SELL, 212, stop_price=40.0)
+    other = order(broker, service, "CCC", Side.SELL, 495, stop_price=15.0)
+    entry = order(broker, service, "AAA", Side.BUY, 5)
+    on_the_website(broker, "AAA", Side.SELL, quantity)
+    for _ in range(2):  # repeating it changes nothing
+        assert person.flatten("by hand", by_hand=True) == 1  # CCC
+        assert guard in open_ids(broker)
+        assert not {other, entry} & open_ids(broker)
+        [text] = person.not_closed
+        assert text.startswith("AAA: 212 shares")
+        assert "website may sell all of it" in text
+        assert "a stop of ours that works stays" in text
+        at(clock, broker, clock.now + timedelta(minutes=1))
+    broker.cancel("website")
+    assert person.flatten("by hand", by_hand=True) == 2
+    assert guard not in open_ids(broker)
+    assert selling(broker, "AAA") == 212
+    assert person.not_closed == []
+
+
+@pytest.mark.parametrize("quantity", [1, 211])
+def test_flatten_sells_what_the_website_order_leaves(daily, quantity: float) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, _ = daily
+    service, person = two_runners(daily)
+    guard = order(broker, service, "AAA", Side.SELL, 212, stop_price=40.0)
+    on_the_website(broker, "AAA", Side.SELL, quantity)
+    broker.hold_for_orders = True  # Alpaca refuses a sale of shares that another order holds
+    assert person.flatten("by hand", by_hand=True) == 2
+    assert guard not in open_ids(broker)
+    assert selling(broker, "AAA") == 212
+    broker.process({"AAA": broker.prices["AAA"]})  # the exit fills, the website's order doesn't
+    assert broker.quantities["AAA"] == quantity
+    at(clock, broker, clock.now + timedelta(minutes=1))
+    person.flatten("by hand", by_hand=True)
+    assert selling(broker, "AAA") == quantity  # never more than the position
+
+
+def test_an_unsent_sale_beside_a_website_order_is_cancelled(daily) -> None:  # type: ignore[no-untyped-def]
+    """It protects nothing, and sent later it could sell the shares a second time."""
+    _, clock, broker, _ = daily
+    service, person = two_runners(daily)
+    when = clock.now - timedelta(minutes=5)
+    limit = (LiveOrderKind.LIMIT, LiveTif.DAY, 48.0, 47.0)
+    new = service.oms.create(OrderIntent(SESSIONS[3], when, "AAA", Side.SELL, 212, *limit))
+    on_the_website(broker, "AAA", Side.SELL, math.inf)
+    assert person.flatten("by hand", by_hand=True) == 1  # CCC
+    after = person.oms.get(new.client_order_id)
+    assert after is not None
+    assert after.state is OrderState.CANCELLED
+
+
+def test_a_purchase_on_the_website_is_in_no_exits_way(daily) -> None:  # type: ignore[no-untyped-def]
+    _, _, broker, _ = daily
+    _, person = two_runners(daily)
+    on_the_website(broker, "AAA", Side.BUY, math.inf)
+    assert person.flatten("by hand", by_hand=True) == 2
+    assert selling(broker, "AAA") == 212
+    assert person.not_closed == []
+
+
+def test_an_older_sale_kept_beside_a_website_order_is_still_named(daily) -> None:  # type: ignore[no-untyped-def]
+    """It may be far from the price: the loss exit must not count as done."""
+    _, _, broker, _ = daily
+    service, person = two_runners(daily)
+    sale = order(broker, service, "AAA", Side.SELL, 212, limit_price=90.0)
+    on_the_website(broker, "AAA", Side.SELL, math.inf)
+    assert person.flatten("by hand", by_hand=True) == 1
+    assert sale in open_ids(broker)
+    assert "AAA: 212 shares" in person.not_closed[0]
+
+
+@pytest.mark.parametrize("quantity", [math.inf, 1], ids=["dollars", "one share"])
+def test_the_loss_exit_beside_a_website_order(daily, quantity: float) -> None:  # type: ignore[no-untyped-def]
+    """The position keeps its stop or gets an exit, also in the checks after the halt."""
+    _, clock, broker, _ = daily
+    service, _ = two_runners(daily)
+    guard = order(broker, service, "AAA", Side.SELL, 212, stop_price=40.0)
+    on_the_website(broker, "AAA", Side.SELL, quantity)
+    broker.last_equity = 200_000
+    trip(service, clock)
+    assert "daily loss limit" in (service.halted() or "")
+    before = open_ids(broker)
+    assert (guard in before) == math.isinf(quantity)
+    assert quantity == math.inf or selling(broker, "AAA") == 212
+    at(clock, broker, clock.now + timedelta(minutes=1))
+    service.watch(clock.now)
+    assert open_ids(broker) == before  # the exit keeps its place in the queue
+    broker.cancel("website")
+    at(clock, broker, clock.now + timedelta(minutes=1))
+    service.watch(clock.now)
+    assert guard not in open_ids(broker)
+    assert selling(broker, "AAA") == 212
+    assert not service._loss_pending()
+
+
+def test_the_close_of_the_day_keeps_a_stop_beside_a_website_order(intraday) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker, closes = holding_with_a_stop(intraday)
+    [guard] = open_ids(broker)
+    on_the_website(broker, "SPY", Side.SELL, math.inf)
+    run_minutes(runner, clock, broker, closes, range(380, 386))
+    assert guard in open_ids(broker)
+    assert "SPY: 99 shares have no working exit" in alerts(runner)
+    broker.cancel("website")
+    run_minutes(runner, clock, broker, closes, range(386, 389))
+    assert broker.quantities == {}
+    assert broker.open_orders() == []
 
 
 def test_risk_veto_cancels_order(daily) -> None:  # type: ignore[no-untyped-def]
