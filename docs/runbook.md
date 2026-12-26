@@ -558,10 +558,19 @@ If `wf evaluate` stops (from that version on), no look was used:
 |---|---|
 | `Earlier looks at other families; is one of them the same idea?` | Read the list. Only if none is the same idea, call it again with `--not-the-same-idea <run ID>` once for each run in the list, with its full ID. A missing, extra or shortened ID stops it again, and it says which |
 | `run ... read other data than this version gives` | Data was corrected since the run, for example a dividend that belonged to another company. Repeat the run in research and look at its new result; if it still convinces you, evaluate the new run |
-| `its idea already had one` | Leave it. Only you can allow another look, by a line in `configs/holdout_second_looks.yaml` for a really different idea, never for another cost |
-| `the line for run ... doesn't count` | Commit the file. In a container no line counts, because there is no git: call `uv run wf evaluate` in the repository, with all services stopped (next row) |
-| `the ... service is using ...` | You called it outside the containers while the services run; Windows and the containers don't see each other's locks. Use `docker compose run --rm cli evaluate`. Only if the look needs a signed line: on a day without trading and while no job runs, `docker compose stop` (also ends the dashboard and the agent), wait 15 minutes, call it, then `docker compose start` and look whether the services run again. Not tried yet |
+| `its idea already had one` | Leave it. Only you can allow another look, by a line in `configs/holdout_second_looks.yaml` for a really different idea, never for another cost. The steps are below the table |
+| `was already evaluated`, `already had its look` or `holdout budget spent` | Leave it: no signed line helps. For the budget wait until next month |
+| `the line for run ... doesn't count` | Commit the file, without changes left in it. In a container no line counts, because there is no git: see the steps below the table |
+| `the ... service is using ...` | You called it outside the containers while the services run; Windows and the containers don't see each other's locks. Use `docker compose run --rm cli evaluate --candidate <run>`. Only if the look needs a signed line, follow the steps below the table. If it still says so 15 minutes after the stop, or with an age below 0, a clock was wrong: ask Claude |
 | `another look was entered meanwhile` | Another call was faster. Call it again: it says whether this run may still have its look. A new look at another family stops it once more, because you haven't named it |
+
+**A second look with your signed line** (only you decide this, never an agent, also not in away mode; not tried yet):
+
+1. Call `docker compose run --rm cli evaluate --candidate <run>`. It refuses with `its idea already had one` and lists the runs that count against it. Looks at other families may follow in the same list: they don't belong in the line.
+2. Add a line under `allowed` in `configs/holdout_second_looks.yaml` (the file shows the form; take away the `[]`): `run_id`, `earlier` with **every** run that counts, `differs` and `signed`, all IDs in full. Commit it yourself.
+3. On a day without trading and while no job runs: `docker compose --profile services --profile agent stop`. It also ends the dashboard and the agent; without the profiles it stops nothing and says nothing. Check with `docker ps` that none of them is left, and wait 15 minutes.
+4. In the project folder: `uv run wf evaluate --candidate <run>`, with `--not-the-same-idea <run ID>` for each listed look at another family.
+5. **Before you start the services again, check the clock** ([steps 1 to 3](#the-computers-clock-is-off)): a runner that starts more than 5 seconds off halts its sleeves. Then `docker compose --profile services --profile agent start`, and look whether all of them run.
 
 **To allow an exception from the cost rules** (only you decide this, never an agent, and only with a measured reason such as real full-market spreads):
 

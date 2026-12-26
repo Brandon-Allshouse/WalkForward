@@ -2602,8 +2602,8 @@ Alpaca files corporate actions under the ticker of the day, but prices under the
 - **Runs on a band can now be evaluated.** The rules on looks apply to them as to any run. If a file of the band is missing, it stops and uses no look.
 - **New members don't refuse a run.** `universe` and the bands mean every stock that was ever a member, and that list grows with the monthly refresh (in 28 of the 36 months to June 2026). Without the change a top-100 run would have been refused after the next refresh with a new stock. A run now records the newest month of the file (`members_to`); `wf evaluate` and `wf reproduce` read its symbols up to there. A run without that mark gets today's list, as before.
 - **Costs:** the research time is loaded a second time, for runs on minute bars some minutes.
-- **Not covered:** a model's stored predictions aren't in the fingerprint; the program code may have changed since the run; corrections that lie only after the run's end don't refuse it, they simply count.
-- **Tests:** nine new cases on made-up data and temporary registries; all nine failed before. No `wf evaluate` on real data, the real registry not opened.
+- **Not covered:** a model's stored predictions aren't in the fingerprint; the program code may have changed since the run; corrections that lie only after the run's end don't refuse it, they simply count. Runs of the research agent on stock lists are probably refused, because its copy of the data has only the open half of the companies (read in the code, not tried): a person must repeat such a run on the main data first.
+- **Tests:** nine new cases on made-up data and temporary registries, all failing before, and three from the code review for new members. No `wf evaluate` on real data, the real registry not opened.
 
 **Model training and features: only described, nothing built.** The command opens its data without symbols (`_context` in `models/cli.py`).
 

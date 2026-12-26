@@ -369,7 +369,7 @@ Exceptions are a person's decision, one for each exact config, in `configs/costs
 `wf evaluate` is deliberately scarce: one look per idea and four a month, all logged. A changed cost or a slightly changed
 parameter is no new idea: after one look the whole family of the strategy is refused, unless the owner signs a line in
 `configs/holdout_second_looks.yaml` (*built 2026-12-26, not deployed:* until then a person must refuse it; what the code can't see: [SPEC](SPEC.md) §9.4). The line counts only once it is committed,
-and only outside the containers, which have no git: `uv run wf evaluate` in the repository, with all services stopped ([how](runbook.md#a-run-is-refused-costs-below-the-rules)). If other families had looks, the command stops with their list
+and only outside the containers, which have no git: `uv run wf evaluate` in the repository, with all services stopped ([steps](runbook.md#a-run-is-refused-costs-below-the-rules), "A second look with your signed line"). If other families had looks, the command stops with their list
 and uses no look; if none is the same idea, call it again with `--not-the-same-idea <run ID>` for each run in the list. It does
 not take broad-universe runs yet (*built 2026-12-26, not deployed:* it does, and it refuses a run whose data was corrected since: repeat that run first). Use it for a finished candidate, never to tune one.
 
