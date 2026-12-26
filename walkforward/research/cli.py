@@ -29,6 +29,7 @@ from walkforward.config import (
     low_costs,
 )
 from walkforward.data import service
+from walkforward.data.container import in_container, refuse_shared_folder
 from walkforward.data.corporate_actions import CacheMissError
 from walkforward.research.evaluator import EvaluatorError, evaluate
 from walkforward.research.phases import format_report, load_run, phase_average
@@ -50,6 +51,12 @@ from walkforward.research.runner import (
     stale_notes,
 )
 from walkforward.research.splits import HoldoutError, research_cutoff
+
+LOOK_OUTSIDE = (
+    "a look from outside the containers could damage the registry they share. No look used. Call it in a "
+    "container: `docker compose run --rm cli evaluate --candidate <run>`. Only if it needs a line signed by "
+    "the owner, which counts nowhere else: stop all services first (runbook, `the ... service is using`)"
+)
 
 _USER_ERRORS = (CacheMissError, EvaluatorError, HoldoutError, FileNotFoundError, KeyError, ValueError)
 
@@ -330,25 +337,28 @@ def evaluate_cmd(
         str, typer.Option("--candidate", help="Run ID of a research run (or a unique prefix).")
     ],
     not_the_same_idea: Annotated[
-        bool,
+        list[str] | None,
         typer.Option(
             "--not-the-same-idea",
-            help="Only after reading the list of earlier looks at other families: none is this idea.",
+            help="Full run ID of a listed look at another family that you judged to be another idea. "
+            "Once for each look in the list.",
         ),
-    ] = False,
+    ] = None,
 ) -> None:
     """Holdout evaluation: pass/fail and a few metrics, budgeted per month. Once per idea: refused
     if a strategy of the same family had a look, whatever changed; only the owner can allow it (SPEC 9.4).
-    If other families had looks, it first stops with their list and uses no look."""
+    If other families had looks, it first stops with their list and uses no look, until each is named."""
 
     def action() -> None:
         system = _system()
+        if not in_container():  # before the registry is opened
+            refuse_shared_folder(system.research.registry.parent, danger=LOOK_OUTSIDE)
         registry = Registry(system.research.registry)
         ctx = _data(system)
         try:
             now = datetime.now(UTC)
             result = evaluate(
-                candidate, ctx, registry, system.evaluator, _today(), now, typer.echo, not_the_same_idea
+                candidate, ctx, registry, system.evaluator, _today(), now, typer.echo, not_the_same_idea or ()
             )
         finally:
             ctx.close()

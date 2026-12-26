@@ -554,10 +554,11 @@ If `wf evaluate` stops (from that version on), no look was used:
 
 | It says | Do |
 |---|---|
-| `Earlier looks at other families; is one of them the same idea?` | Read the list. Only if none is the same idea, call it again with `--not-the-same-idea` |
+| `Earlier looks at other families; is one of them the same idea?` | Read the list. Only if none is the same idea, call it again with `--not-the-same-idea <run ID>` once for each run in the list, with its full ID. A missing, extra or shortened ID stops it again, and it says which |
 | `its idea already had one` | Leave it. Only you can allow another look, by a line in `configs/holdout_second_looks.yaml` for a really different idea, never for another cost |
-| `the line for run ... doesn't count` | Commit the file. In a container no line counts, because there is no git: call `uv run wf evaluate` in the repository |
-| `another look was entered meanwhile` | Another call was faster. Call it again; it will say whether this one is still allowed |
+| `the line for run ... doesn't count` | Commit the file. In a container no line counts, because there is no git: call `uv run wf evaluate` in the repository, with all services stopped (next row) |
+| `the ... service is using ...` | You called it outside the containers while the services run; Windows and the containers don't see each other's locks. Use `docker compose run --rm cli evaluate`. Only if the look needs a signed line: on a day without trading and while no job runs, `docker compose stop` (also ends the dashboard and the agent), wait 15 minutes, call it, then `docker compose start` and look whether the services run again. Not tried yet |
+| `another look was entered meanwhile` | Another call was faster. Call it again: it says whether this run may still have its look. A new look at another family stops it once more, because you haven't named it |
 
 **To allow an exception from the cost rules** (only you decide this, never an agent, and only with a measured reason such as real full-market spreads):
 

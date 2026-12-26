@@ -9,7 +9,8 @@ So outside a container
 - an offline data context reads a private copy of the manifest (`private_manifest`);
 - an online one, which writes it, is refused while the services use the folder (`refuse_shared_folder`);
 - the `wf paper` commands that open an order database are refused (`walkforward/live/cli.py`). `wf costs`,
-  `wf review`, `wf agent snapshot` and the experiment registry are not guarded yet: use a container.
+  `wf review`, `wf agent snapshot` and the experiment registry (but for `wf evaluate`, refused like an online
+  data context) are not guarded yet: use a container.
 
 The images say that they are containers with `WF_IN_CONTAINER=1` (Dockerfile): nothing is guessed.
 """
@@ -107,16 +108,21 @@ def private_manifest(source: Path) -> tuple[Manifest, Callable[[], object]]:
 
 
 # ---------------------------------------------------------------- online: not while the services run
-def refuse_shared_folder(root: Path, now: datetime | None = None) -> None:
-    """Raise if the services are using the data folder `root`: their heartbeats, in the `logs` folder that
-    docker-compose.yml mounts from beside it, are fresh. A data folder of one's own has none."""
+FETCHING = (
+    "fetching from outside the containers would damage the manifest they share. Run it in "
+    "a container: `docker compose run --rm cli <command>` for `wf <command>`"
+)
+
+
+def refuse_shared_folder(root: Path, now: datetime | None = None, *, danger: str = FETCHING) -> None:
+    """Raise if the services are using the folder `root` (`data`, or the registry's): their heartbeats, in the
+    `logs` folder that docker-compose.yml mounts from beside it, are fresh. A folder of one's own has none.
+    `danger` tells what could happen and what to do instead."""
     now = now or datetime.now(UTC)
     beats = root.resolve().parent / "logs" / "heartbeat"
     for path in sorted(beats.glob("*.json")):
         age = heartbeat_age_seconds(path, now)
         if age is not None and age <= SERVICE_ALIVE_SECONDS:
             raise SharedFolderError(
-                f"the {path.stem} service is using {root.resolve()} (heartbeat {age:.0f} s ago), and "
-                "fetching from outside the containers would damage the manifest they share. Run it in "
-                "a container: `docker compose run --rm cli <command>` for `wf <command>`"
+                f"the {path.stem} service is using {root.resolve()} (heartbeat {age:.0f} s ago), and {danger}"
             )

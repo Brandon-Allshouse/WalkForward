@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -20,8 +20,10 @@ from walkforward.cli import app
 from walkforward.config import SystemConfig, config_hash, load_config, load_run_config
 from walkforward.data import service
 from walkforward.data.bars import Feed, Timeframe
+from walkforward.data.container import CONTAINER_VARIABLE, SERVICE_ALIVE_SECONDS
 from walkforward.data.corporate_actions import FIX_COLUMNS
 from walkforward.data.sources.base import empty_actions
+from walkforward.monitoring.heartbeat import write_heartbeat
 from walkforward.research import cli
 from walkforward.research.evaluator import HoldoutResult
 from walkforward.research.registry import Registry
@@ -337,21 +339,42 @@ def test_evaluate_command(env: SystemConfig, monkeypatch: pytest.MonkeyPatch) ->
         research_sharpe=0.9, start="2029-07-02", end="2029-12-31", sessions=126, reasons=["3 trades < 10"],
     )  # fmt: skip
 
-    asked: list[bool] = []
+    asked: list[list[str]] = []
 
     def fake(*args: Any) -> HoldoutResult:
         args[6]("an earlier look at another family")
-        asked.append(args[7])
+        asked.append(list(args[7]))
         return shown
 
     monkeypatch.setattr(cli, "evaluate", fake)
     result = runner.invoke(app, ["evaluate", "--candidate", "r"])
     assert result.exit_code == 0, result.output
     assert "an earlier look at another family" in result.output
-    assert runner.invoke(app, ["evaluate", "--candidate", "r", "--not-the-same-idea"]).exit_code == 0
-    assert asked == [False, True]  # a person has to ask for it
+    named = ["--not-the-same-idea", "one", "--not-the-same-idea", "two"]
+    assert runner.invoke(app, ["evaluate", "--candidate", "r", *named]).exit_code == 0
+    assert asked == [[], ["one", "two"]]
+    assert runner.invoke(app, ["evaluate", "--candidate", "r", "--not-the-same-idea"]).exit_code == 2
     assert "FAIL" in result.output
     assert "failed: 3 trades < 10" in result.output
+
+
+def test_evaluate_outside_a_container_is_refused_while_the_services_run(
+    env: SystemConfig, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.delenv(CONTAINER_VARIABLE, raising=False)  # the dev image sets it
+    beat = tmp_path / "logs" / "heartbeat" / "runner.json"
+    write_heartbeat(beat, datetime.now(UTC))
+    result = runner.invoke(app, ["evaluate", "--candidate", "nope"])
+    assert result.exit_code == 1
+    assert "the runner service is using" in result.output
+    assert "stop all services first" in result.output
+    assert "fetching" not in result.output
+    assert not env.research.registry.exists()  # not even opened
+    monkeypatch.setenv(CONTAINER_VARIABLE, "1")
+    assert "no run 'nope'" in runner.invoke(app, ["evaluate", "--candidate", "nope"]).output
+    monkeypatch.delenv(CONTAINER_VARIABLE)
+    write_heartbeat(beat, datetime.now(UTC) - timedelta(seconds=SERVICE_ALIVE_SECONDS + 60))  # stopped
+    assert "no run 'nope'" in runner.invoke(app, ["evaluate", "--candidate", "nope"]).output
 
 
 def test_phases_command(env: SystemConfig, tmp_path: Path) -> None:

@@ -369,8 +369,8 @@ Exceptions are a person's decision, one for each exact config, in `configs/costs
 `wf evaluate` is deliberately scarce: one look per idea and four a month, all logged. A changed cost or a slightly changed
 parameter is no new idea: after one look the whole family of the strategy is refused, unless the owner signs a line in
 `configs/holdout_second_looks.yaml` (*built 2026-12-26, not deployed:* until then a person must refuse it; what the code can't see: [SPEC](SPEC.md) §9.4). The line counts only once it is committed,
-and only outside the containers, which have no git: `uv run wf evaluate` in the repository. If other families had looks, the command stops with their list
-and uses no look; add `--not-the-same-idea` once you have read it and none is the same idea. It does
+and only outside the containers, which have no git: `uv run wf evaluate` in the repository, with all services stopped ([how](runbook.md#a-run-is-refused-costs-below-the-rules)). If other families had looks, the command stops with their list
+and uses no look; if none is the same idea, call it again with `--not-the-same-idea <run ID>` for each run in the list. It does
 not take broad-universe runs yet. Use it for a finished candidate, never to tune one.
 
 ## The research agent
@@ -454,7 +454,7 @@ the retrainer has merged the registries in the last 24 hours (when it starts and
 | `wf train` / `wf retrain [--scheduled]` | Train a model walk-forward / retrain on newer data |
 | `wf market` | Current market regime |
 | `wf costs spreads \| report \| calibrate \| breakeven` | Quoted spreads, slippage report, cost model, cost sensitivity |
-| `wf evaluate --candidate <run>` | Budgeted holdout evaluation. `--not-the-same-idea`: you have read the list of looks at other families and none is this idea |
+| `wf evaluate --candidate <run>` | Budgeted holdout evaluation. `--not-the-same-idea <run ID>`: once for each listed look at another family, if none is this idea |
 | `wf review daily \| weekly` | The daily review / the agent's weekly digest, now |
 | `wf agent budget \| snapshot \| settings \| run` | The research agent: spend and gate, its data, its deny rules, one run |
 | `wf agent merge` | Join the agent's own registry to the main one now. Only in Docker |

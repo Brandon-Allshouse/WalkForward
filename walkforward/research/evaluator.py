@@ -18,8 +18,8 @@ trades, no report, so nothing can be tuned against the holdout.
   `configs/holdout_second_looks.yaml` allows one run another look, and the look keeps that line. Only the
   owner may sign one; the code can't check who did, only that the file is committed. The containers have no
   git, so no line counts there.
-- **Looks at other families** stop it with their list, before any price is loaded, until a person has judged
-  that none is the same idea (`--not-the-same-idea`).
+- **Looks at other families** stop it with their list, before any price is loaded, until a person has read it
+  and names exactly the listed runs as other ideas (`--not-the-same-idea`).
 - The result is shown only once its entry is written, and not if another look was entered meanwhile.
 - **What this can't see**: the same rule copied or registered under a new name; a strategy that lost its base
   class before its first look; strategies that share only a base without a name of its own (that is told,
@@ -32,7 +32,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime
 from pathlib import Path
@@ -233,12 +233,13 @@ def _signed(run_id: str, bars: set[str]) -> dict[str, Any] | None:
 
 
 def check_family(
-    registry: Registry, record: RunRecord, say: Callable[[str], object], different: bool
+    registry: Registry, record: RunRecord, say: Callable[[str], object], different: Collection[str]
 ) -> dict[str, Any]:
     """Refuse a candidate whose family has had a look, whatever changed since (SPEC §9.4). Looks at other
-    families stop it too, with their list, until a person says that none is the same idea (`different`); `say`
-    then gets the list. No result of a look is ever shown. Returns what the new look keeps: the signed line
-    that allowed it and the looks judged to be `different`."""
+    families stop it too, with their list, until a person names exactly these runs, by full ID, as other ideas
+    (`different`), so a look nobody has read is never accepted; `say` then gets the list. No result of a look
+    is ever shown. Returns what the new look keeps: the signed line that allowed it and the looks judged to
+    be `different`."""
     name = _strategy_in(record.config)
     mine, bases = family_of(name), _shared_bases(name)
     bars, rest, judged = [], [], []
@@ -268,9 +269,16 @@ def check_family(
         )
         raise EvaluatorError("\n".join(lines + others))
     signed = [f"{look}: {why}; another look is allowed by a signed line" for look, why in bars]
-    if others and not different:
-        stop = "No look used. If none of these is the same idea, call it again with --not-the-same-idea."
-        raise EvaluatorError("\n".join([*signed, *others, stop]))
+    if set(different) != set(judged):
+        named = [f"{x}: named, but not in this list" for x in sorted(set(different) - set(judged))]
+        missing = [f"{x}: in the list, but not named" for x in sorted(set(judged) - set(different))]
+        stop = "No look used. " + (
+            "Only if none of these is the same idea, call it again and name each by its full run ID: "
+            "--not-the-same-idea <run ID>, once for each."
+            if others
+            else "There are no looks at other families: call it again without --not-the-same-idea."
+        )
+        raise EvaluatorError("\n".join([*signed, *others, *named, *(missing if different else []), stop]))
     for text in signed + others:
         say(text)
     return {"allowed_by": line, "judged_different": judged}
@@ -292,10 +300,10 @@ def _strategy_run(record: RunRecord) -> ResolvedRun:
 
 def evaluate(
     run_id: str, ctx: DataContext, registry: Registry, config: EvaluatorConfig, today: date, now: datetime,
-    say: Callable[[str], object] = lambda line: None, different: bool = False,
+    say: Callable[[str], object] = lambda line: None, different: Collection[str] = (),
 ) -> HoldoutResult:  # fmt: skip
     """Run the candidate once on the holdout and log the query; raises EvaluatorError if it can't, also if
-    there are earlier looks at other families and no person has judged them `different`."""
+    there are earlier looks at other families and `different` doesn't name exactly their runs."""
     try:
         record = registry.get_run(run_id)
     except KeyError as exc:
@@ -358,5 +366,8 @@ def evaluate(
     summary = {**out.summary(), "family": family, **judged}
     # no result leaves this function without its entry: two calls at once can't both pass the checks above
     if not registry.record_holdout_query(key, run_id, out.passed, summary, at=now, looks_before=looks_before):
-        raise EvaluatorError("another look was entered meanwhile: no result shown, no look used")
+        raise EvaluatorError(
+            "another look was entered meanwhile: no result shown, no look used. Call it again: it says "
+            "whether this run may still have its look, and lists the new one if a person has to judge it"
+        )
     return out
