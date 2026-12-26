@@ -20,6 +20,9 @@ trades, no report, so nothing can be tuned against the holdout.
   git, so no line counts there.
 - **Looks at other families** stop it with their list, before any price is loaded, until a person has read it
   and names exactly the listed runs as other ideas (`--not-the-same-idea`).
+- **The same data as the judged run**: bound to the run's symbols like `wf backtest`, so with the same
+  corrections. The run's own time is read again first; if that isn't what the run read, it is refused before
+  any price of the holdout is loaded.
 - The result is shown only once its entry is written, and not if another look was entered meanwhile.
 - **What this can't see**: the same rule copied or registered under a new name; a strategy that lost its base
   class before its first look; strategies that share only a base without a name of its own (that is told,
@@ -43,10 +46,17 @@ from pydantic import Field, ValidationError
 from yaml import YAMLError
 
 from walkforward.config import EvaluatorConfig, StrictModel, load_config, stored_low_costs
-from walkforward.data.service import DataContext
+from walkforward.data.service import DataContext, bind_universe
 from walkforward.research.metrics import metrics_for
 from walkforward.research.registry import Registry, RunRecord
-from walkforward.research.runner import ResolvedRun, committed, load_inputs, run_backtest, run_benchmark
+from walkforward.research.runner import (
+    ResolvedRun,
+    RunInputs,
+    committed,
+    load_inputs,
+    run_backtest,
+    run_benchmark,
+)
 from walkforward.research.splits import research_cutoff
 from walkforward.strategies.base import ParamStrategy, Strategy
 from walkforward.strategies.regime_gate import inner_key
@@ -298,6 +308,21 @@ def _strategy_run(record: RunRecord) -> ResolvedRun:
     return stored
 
 
+def _inputs_as_judged(
+    ctx: DataContext, record: RunRecord, stored: ResolvedRun, probe: ResolvedRun
+) -> RunInputs:
+    """The data of `probe`, bound to the run's symbols, if that still gives what the run read. An older run
+    read rows that are corrected by now: its Sharpe would be compared with a holdout on other data."""
+    ctx = bind_universe(ctx, stored.run.symbols)
+    if load_inputs(ctx, stored).data_hash != record.data_hash:  # its own time only: nothing of the holdout
+        raise EvaluatorError(
+            f"run {record.run_id} read other data than this version gives for the same time (corrected or "
+            "changed since). No look used. Repeat it with `wf backtest` or `wf run`, look at the new result "
+            "again in research, and evaluate the new run"
+        )
+    return load_inputs(ctx, probe)
+
+
 def evaluate(
     run_id: str, ctx: DataContext, registry: Registry, config: EvaluatorConfig, today: date, now: datetime,
     say: Callable[[str], object] = lambda line: None, different: Collection[str] = (),
@@ -324,7 +349,7 @@ def evaluate(
     stored = _strategy_run(record)
     judged = check_family(registry, record, say, different)
     probe = stored.model_copy(update={"end": today, "holdout": True})
-    inputs = load_inputs(ctx, probe)
+    inputs = _inputs_as_judged(ctx, record, stored, probe)
     idx = inputs.benchmark_bars.index
     stamps = idx.get_level_values("timestamp") if isinstance(idx, pd.MultiIndex) else idx
     cached = sorted(set(pd.DatetimeIndex(stamps).tz_convert("America/New_York").date))

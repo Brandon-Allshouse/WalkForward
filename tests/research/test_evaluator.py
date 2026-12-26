@@ -18,10 +18,15 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from tests.data.conftest import store_actions
+from tests.data.mock_api import config_for
 from tests.engine.conftest import CAL, daily
-from tests.research.test_runner import REPO_ROOT, D, experiment, run_config, system
+from tests.research.test_runner import REPO_ROOT, D, cached_context, experiment, run_config, system
 from walkforward.config import EvaluatorConfig, load_config
-from walkforward.data.sources.base import ACTION_COLUMNS
+from walkforward.data import service
+from walkforward.data.added_actions import from_records
+from walkforward.data.corporate_actions import FIX_COLUMNS
+from walkforward.data.sources.base import ACTION_COLUMNS, empty_actions
 from walkforward.research import evaluator, runner
 from walkforward.research.evaluator import EvaluatorError, HoldoutResult, candidate_key, evaluate
 from walkforward.research.registry import Registry, RunRecord
@@ -76,6 +81,7 @@ def sign(*lines: dict[str, object]) -> None:
 @pytest.fixture
 def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
     monkeypatch.setattr(evaluator, "load_inputs", lambda ctx, resolved: rising_inputs())
+    monkeypatch.setattr(evaluator, "bind_universe", lambda ctx, spec: ctx, raising=False)
     monkeypatch.setattr(evaluator, "SECOND_LOOKS", tmp_path / "second_looks.yaml", raising=False)
     # as if every line were committed; the tests of the commit itself use git
     monkeypatch.setattr(
@@ -175,6 +181,145 @@ def test_refusals(setup, tmp_path: Path) -> None:  # type: ignore[no-untyped-def
     with pytest.raises(EvaluatorError, match="is a reproduce run"):
         evaluate("repro-run", ctx, registry, LOOSE, TODAY, NOW)
     assert registry.holdout_queries().empty  # refusals cost nothing
+
+
+# ---------------------------------------------------------------- the same data as the judged run
+SPRING, JUNE = date(2016, 4, 1), date(2016, 6, 1)  # an ex-date in the research time, one in the holdout
+SEEN_TO, LAST = date(2016, 4, 29), date(2016, 6, 30)
+TWO_MONTHS = LOOSE.model_copy(update={"research_cutoff_months": 2})  # the holdout: May and June
+
+
+class Cached:
+    """AAPL with a dividend of $5 in the research time and one in the holdout, from the mock's cache.
+    `fix` says which of them belong to the ticker's earlier owner."""
+
+    def __init__(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.ctx = cached_context(tmp_path)
+        self.system = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+        self.registry = Registry(self.system.research.registry)
+        self.folder = tmp_path / "universe" / "us_broad"
+        self.folder.mkdir(parents=True)
+        paid = from_records([("AAPL", day, "dividend", 1.0, 5.0) for day in (SPRING, JUNE)])
+        store_actions(self.ctx.actions, paid.assign(id=["spring", "june"], detail="cash_dividends"))
+        monkeypatch.setattr(evaluator, "SECOND_LOOKS", tmp_path / "second_looks.yaml")
+        sign()
+        self.loaded: list[tuple[date, list[date]]] = []  # the end of each load, and the dividends in it
+
+        def load(ctx: service.DataContext, resolved: runner.ResolvedRun) -> runner.RunInputs:
+            inputs = runner.load_inputs(ctx, resolved)
+            self.loaded.append((resolved.end, sorted(inputs.actions["ex_date"])))
+            return inputs
+
+        monkeypatch.setattr(evaluator, "load_inputs", load)
+
+    def fix(self, *ids: str) -> None:
+        rows = [(i, "AAPL", {"spring": SPRING, "june": JUNE}[i], "dividend", "drop") for i in ids]
+        table = pd.DataFrame(rows, columns=list(FIX_COLUMNS))
+        table.to_parquet(self.folder / "action_fixes.parquet")
+
+    def band(self, name: str, *symbols: str) -> None:
+        n = len(symbols)
+        members = {"effective_date": [date(2016, 2, 1)] * n, "decision_date": [date(2016, 1, 29)] * n}
+        table = {**members, "rank": range(1, n + 1), "symbol": symbols, "dollar_volume": 1e9, "close": 50.0}
+        pd.DataFrame(table).to_parquet(self.folder / f"{name}.parquet")
+        empty_actions().to_parquet(self.folder / "inherited_actions.parquet")
+        died = {"symbol": ["AAPL"], "last_session": [date(2016, 5, 31)], "cause": "unexplained", "loss": 0.5}
+        pd.DataFrame(died).to_parquet(self.folder / "endings.parquet")
+
+    def research_run(self, symbols: str = "AAPL,MSFT") -> str:
+        cfg = run_config(
+            strategy="buy_hold",
+            params={"symbol": "AAPL"},
+            symbols=symbols,
+            start=date(2016, 2, 1),
+            end=SEEN_TO,
+        )
+        resolved = runner.resolve(cfg, self.system, date(2030, 1, 1))
+        # bound as `wf backtest` does it
+        inputs = runner.load_inputs(service.bind_universe(self.ctx, symbols), resolved)
+        ev = runner.Experiment(resolved, inputs, self.registry, commit="abc")
+        return ev.backtest(robustness=False, report=False).run_id
+
+    def ask(self, run_id: str) -> HoldoutResult:
+        self.loaded.clear()
+        now = datetime(2016, 6, 30, 23, tzinfo=UTC)
+        return evaluate(run_id, self.ctx, self.registry, TWO_MONTHS, LAST, now)
+
+
+@pytest.fixture
+def cached(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Cached:
+    return Cached(tmp_path, monkeypatch)
+
+
+def test_the_holdout_is_read_with_the_rows_that_the_run_read(cached: Cached) -> None:
+    cached.fix()
+    paid = cached.ask(cached.research_run())
+    assert cached.loaded[-1] == (LAST, [SPRING, JUNE])
+    cached.registry = Registry(cached.system.research.registry.with_name("other.db"))  # its own looks
+    cached.fix("spring", "june")
+    unpaid = cached.ask(cached.research_run())
+    assert cached.loaded == [(SEEN_TO, []), (LAST, [])]  # the holdout only after the comparison
+    assert unpaid.total_return < paid.total_return
+    assert unpaid.research_sharpe < paid.research_sharpe  # both sides of the comparison
+
+
+def test_a_run_on_other_data_is_refused_before_the_holdout_is_read(cached: Cached) -> None:
+    cached.fix()
+    old = cached.research_run()
+    cached.fix("spring")
+    with pytest.raises(EvaluatorError, match=rf"run {old} read other data.*No look used.*again in research"):
+        cached.ask(old)
+    assert [end for end, _ in cached.loaded] == [SEEN_TO]
+    assert cached.registry.holdout_queries().empty
+    new = cached.research_run()  # the way out: the same idea, judged on the data it was found on
+    assert cached.ask(new).run_id == new
+    assert cached.loaded[-1] == (LAST, [JUNE])
+
+
+def test_a_correction_after_the_runs_time_refuses_nothing_and_counts(cached: Cached) -> None:
+    cached.fix()
+    run_id = cached.research_run()
+    cached.fix("june")
+    assert cached.ask(run_id).run_id == run_id
+    assert cached.loaded[-1] == (LAST, [SPRING])
+
+
+def test_a_run_from_before_a_dividend_rule_is_refused(cached: Cached) -> None:
+    cached.fix()
+    rows = [("AAPL", d, "dividend", 1.0, 5.0) for d in (SPRING, JUNE)]
+    listed = from_records([*rows, *[("MSFT", SPRING, "dividend", 1.0, 1.0)] * 2])  # one payment, twice
+    store_actions(cached.ctx.actions, listed.assign(id=["spring", "june", "a", "b"], detail="cash_dividends"))
+    today = cached.ctx
+    all_rows = today.actions.replace_added(today.actions.added, today.calendar, rule=None)
+    cached.ctx = dataclasses.replace(today, actions=all_rows)
+    old = cached.research_run()
+    cached.ctx = today
+    with pytest.raises(EvaluatorError, match="read other data"):
+        cached.ask(old)
+    assert cached.registry.holdout_queries().empty
+
+
+def test_a_band_run_reads_exactly_its_band(cached: Cached) -> None:
+    cached.band("mid", "MSFT")
+    cached.band("large", "AAPL", "MSFT")
+    cached.fix("june")
+    run_id = cached.research_run("us_broad:large")
+    cached.ctx = service.bind_universe(cached.ctx, "us_broad:mid")  # whatever was bound before
+    result = cached.ask(run_id)
+    assert cached.loaded == [(SEEN_TO, [SPRING]), (LAST, [SPRING])]
+    assert result.max_drawdown < -0.3  # it died in the holdout, and the look counts the loss
+
+
+@pytest.mark.parametrize("gone", ["large", "action_fixes", "inherited_actions", "endings"])
+def test_a_band_that_cannot_be_read_uses_no_look(cached: Cached, gone: str) -> None:
+    cached.band("large", "AAPL", "MSFT")
+    cached.fix()
+    run_id = cached.research_run("us_broad:large")
+    (cached.folder / f"{gone}.parquet").unlink()
+    with pytest.raises(FileNotFoundError):
+        cached.ask(run_id)
+    assert cached.loaded == []
+    assert cached.registry.look_count() == 0
 
 
 # ---------------------------------------------------------------- one look per family
