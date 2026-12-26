@@ -23,7 +23,15 @@ from walkforward.data.bars import NY
 from walkforward.data.sources.base import ActionKind
 from walkforward.engine.orders import Side
 from walkforward.live.brokers.base import Broker, BrokerOrder, BrokerPosition, OrderState
-from walkforward.live.oms import Correction, FillRecord, OrderManager, in_force, positions_of
+from walkforward.live.oms import (
+    HELD_SALE_KEY,
+    Correction,
+    FillRecord,
+    OrderManager,
+    StoredOrder,
+    in_force,
+    positions_of,
+)
 from walkforward.live.reconcile import BASELINE_KEY, QTY_TOLERANCE
 from walkforward.live.runner import HALT_KEY
 
@@ -141,10 +149,24 @@ def _to_undo(oms: OrderManager, number: int) -> Correction:
     raise CorrectionError(f"can't undo {number}: no such correction, already undone, or itself an undo")
 
 
+def _held_sales(oms: OrderManager) -> list[StoredOrder]:
+    """Unsent sales that wait for the end of the halt: nothing of them is at the broker."""
+    return [
+        o
+        for o in oms.orders(open_only=True)
+        if o.state is OrderState.NEW and oms.get_value(HELD_SALE_KEY + o.client_order_id) is not None
+    ]
+
+
+def _outdated(oms: OrderManager, entry: Correction) -> list[StoredOrder]:
+    """Held sales whose number of shares or symbol the entry changes."""
+    return [o for o in _held_sales(oms) if o.symbol in (entry.symbol, entry.symbol_now)]
+
+
 def _check_allowed(oms: OrderManager, open_orders: Sequence[BrokerOrder], entry: Correction) -> None:
     if not oms.get_value(HALT_KEY):
         raise CorrectionError(f"{oms.sleeve} is not halted: it halts itself once the books differ")
-    if oms.orders(open_only=True) or open_orders:
+    if len(oms.orders(open_only=True)) > len(_held_sales(oms)) or open_orders:
         raise CorrectionError(
             f"{oms.sleeve} has an open order: cancel it first, on Alpaca's website "
             "(one that never got there is closed the next day by itself)"
@@ -223,6 +245,8 @@ def plan(
         for s in sorted(after.keys() | there.keys())
         if abs(after.get(s, 0) - there.get(s, 0)) > QTY_TOLERANCE
     ]
+    for o in _outdated(oms, entry):
+        lines.append(f"the waiting sale of {o.quantity:g} {o.symbol} is cancelled: its number is from before")
     if differ:
         lines.append(f"still different from Alpaca afterwards: {', '.join(differ)}")
     if more:
@@ -250,7 +274,15 @@ def write(
     """Store the entry and return its number. Checked again inside the transaction: the runner may have
     written something since."""
     positions, orders, cash = broker.positions(), broker.open_orders(), broker.account().cash
+    dropped = 0
     try:
+        plan(oms, positions, orders, cash, entry, more, sold)  # raises before anything is cancelled
+        for o in _outdated(oms, entry):  # before the entry: after a crash the sale is missing, never wrong
+            oms.cancel(o.client_order_id)
+            dropped += 1
         return oms.add_correction(entry, lambda: plan(oms, positions, orders, cash, entry, more, sold))
-    except sqlite3.OperationalError as exc:
-        raise CorrectionError(f"{BUSY} ({exc})") from exc
+    except (sqlite3.OperationalError, CorrectionError) as exc:
+        text = str(exc) if isinstance(exc, CorrectionError) else f"{BUSY} ({exc})"
+        if dropped:
+            text += f". But the waiting sale of {entry.symbol} is already cancelled"
+        raise CorrectionError(text) from exc

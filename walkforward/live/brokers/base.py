@@ -119,6 +119,7 @@ class BrokerOrder:
     updated_at: datetime | None = None
     detail: str = ""
     filled_at: datetime | None = None  # the latest execution, by the broker's clock (None: not reported)
+    trouble: str = ""  # why a person must look at it: suspended, or a status we don't know
 
 
 @dataclass(frozen=True)

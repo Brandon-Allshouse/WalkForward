@@ -71,6 +71,7 @@ from walkforward.live.oms import (
     HELD_ENTRY,
     HELD_FOR_CHECKS,
     HELD_REFUSED,
+    HELD_SALE_KEY,
     REFUSED_KEY,
     FillRecord,
     OrderIntent,
@@ -224,7 +225,7 @@ class DayReport:
 
 
 # At the broker, but without a chance to fill (Alpaca's words): such an exit closes nothing.
-NOT_WORKING = frozenset({"pending_cancel", "done_for_day"})
+NOT_WORKING = frozenset({"pending_cancel", "done_for_day", "suspended"})
 
 
 def listing(orders: list[StoredOrder]) -> str:
@@ -276,6 +277,8 @@ class SleeveRunner:
             on_never_arrived=self._never_arrived,
             on_refused_filled=self._refused_filled,
             on_cancel_failed=self._cancel_failed,
+            on_trouble=self._order_trouble,
+            day_over=self._day_over,
         )  # fmt: skip
         self.risk = RiskManager(cfg.risk)
         self.pcfg = check_fit(cfg, run, system)
@@ -414,6 +417,21 @@ class SleeveRunner:
             f"{rest} fill is in our book",
         )
 
+    def _order_trouble(self, order: StoredOrder, why: str) -> None:
+        self.alerter.critical(
+            f"{self.cfg.name}: order in trouble",
+            f"{order.side.value} {order.quantity:g} {order.symbol}: {why}. {order.filled_quantity:g} shares "
+            "traded. The other orders go on. Compare this order and the position on Alpaca's website",
+        )
+
+    def _day_over(self, sent: datetime) -> bool:
+        """Is it a later day than the session for which a day order sent at `sent` counts?"""
+        tz = ZoneInfo(self.paper.timezone)
+        day = sent.astimezone(tz).date()
+        if not self.calendar.is_session(day) or sent >= self.calendar.open_close(day)[1]:
+            day = self.calendar.next_session(day)
+        return self.now().astimezone(tz).date() > day
+
     def _being_sent(self, order: StoredOrder) -> bool:
         """Stored by `flatten` a moment ago, perhaps in another process, and not sent yet."""
         made = self._flattened_at(order)
@@ -421,14 +439,18 @@ class SleeveRunner:
 
     def _cancel_entries(self, why: str) -> list[StoredOrder]:
         """Stopped or halted: cancel every working order except those that only close a position (protective
-        stops, exits), and return these. An order not sent yet (`new`) goes too, unless `_being_sent`.
+        stops, exits), and return these. An order not sent yet (`new`) goes too, unless `_being_sent`; a
+        daily sleeve's exit whose morning is still to come (`_can_wait`) is only held back.
 
         The broker's position decides, not our book, and together the kept orders never exceed it: the newest
         stay, orders placed on the website count first. Every check repeats this, so a stop whose shares were
         sold elsewhere goes too, and a failed cancel is tried again."""
+        self._drop_held_sales()
         if not self.oms.orders(open_only=True):
             return []
         kept: list[StoredOrder] = []
+        held: list[StoredOrder] = []
+        lost: list[StoredOrder] = []
         drop: list[StoredOrder] = []
         too_large: list[StoredOrder] = []
         try:
@@ -439,14 +461,9 @@ class SleeveRunner:
             self._cancel_failed(exc)
             return []
         ours = self.oms.orders(open_only=True)
-        for cid in there.keys() - {o.client_order_id for o in ours}:
-            web = there[cid]
-            left = -web.side.sign * room.get(web.symbol, 0.0)
-            if left > 0:
-                room[web.symbol] = room.get(web.symbol, 0.0) + web.side.sign * min(
-                    left, web.quantity - web.filled_quantity
-                )
-        for o in reversed(ours):
+        self._less_website_orders(room, there, {o.client_order_id for o in ours})
+        waiting = [] if self._loss_pending() else [o for o in ours if self._unsent_for_the_day(o)]
+        for o in [*reversed([o for o in ours if o not in waiting]), *reversed(waiting)]:  # sent ones first
             if self._being_sent(o):
                 continue
             seen = there.get(o.client_order_id)
@@ -456,15 +473,24 @@ class SleeveRunner:
                 room[o.symbol] = room.get(o.symbol, 0.0) + o.side.sign * size
                 kept.append(o)
                 continue
+            if o in waiting and size <= left + EPS:
+                room[o.symbol] = room.get(o.symbol, 0.0) + o.side.sign * size
+                if self._can_wait(o):
+                    held.append(o)
+                    continue
+                lost.append(o)
             drop.append(o)
             if seen is not None and left > 0:
                 too_large.append(o)
         gone = {o.client_order_id for o in drop}
+        stays = {o.client_order_id for o in held}
         try:
             # One sent since then is another process's `flatten`: the next check looks at it.
             self.oms.cancel_all(
                 lambda o: (
-                    self._being_sent(o) or (o.state is not OrderState.NEW and o.client_order_id not in gone)
+                    self._being_sent(o)
+                    or o.client_order_id in stays
+                    or (o.state is not OrderState.NEW and o.client_order_id not in gone)
                 )
             )
         except BrokerError as exc:
@@ -477,7 +503,71 @@ class SleeveRunner:
                 f"{listing(too_large)}: more than Alpaca's position, counted with the other open orders. "
                 "The shares may have no stop now: check Alpaca's website",
             )
+        self._hold_sales(held[::-1], why)
+        self._sales_not_made(lost[::-1])
         return kept[::-1]
+
+    @staticmethod
+    def _less_website_orders(
+        room: dict[str, float], there: Mapping[str, BrokerOrder], ours: set[str]
+    ) -> None:
+        """Take off what orders placed on the website already close."""
+        for cid in there.keys() - ours:
+            web = there[cid]
+            left = -web.side.sign * room.get(web.symbol, 0.0)
+            if left > 0:
+                room[web.symbol] = room.get(web.symbol, 0.0) + web.side.sign * min(
+                    left, web.quantity - web.filled_quantity
+                )
+
+    def _unsent_for_the_day(self, order: StoredOrder) -> bool:
+        return order.state is OrderState.NEW and self._ordinary(order)
+
+    def _can_wait(self, order: StoredOrder) -> bool:
+        """Can an unsent exit still go out on the one morning it was decided for? One held back already waits
+        until the last try of that morning is over."""
+        tz = ZoneInfo(self.paper.timezone)
+        held = self.oms.get_value(HELD_SALE_KEY + order.client_order_id) is not None
+        end = LAST_SUBMIT if held else self.paper.submit_time
+        return self.now() < datetime.combine(self.calendar.next_session(order.session), end, tz)
+
+    def _hold_sales(self, orders: list[StoredOrder], why: str) -> None:
+        new = [o for o in orders if self.oms.get_value(HELD_SALE_KEY + o.client_order_id) is None]
+        if not new:
+            return
+        self.alerter.critical(
+            f"{self.cfg.name}: sales held back",
+            f"{listing(new)}. Not sent while the {why} lasts. If it ends before "
+            f"{self.paper.submit_time:%H:%M} ET on {self.calendar.next_session(new[-1].session)}, they go "
+            "out then, after every check. Else they are cancelled and the positions stay. Unsent purchases "
+            "are cancelled now and don't come back",
+        )
+        for o in new:
+            self.oms.set_value(HELD_SALE_KEY + o.client_order_id, why)
+            self.oms.log_event("held_sale", client_order_id=o.client_order_id, symbol=o.symbol, why=why)
+
+    def _drop_held_sales(self) -> None:
+        """Cancel the exits that were held back and whose morning is over, also if the sleeve trades again:
+        the strategy or the holding limit decides anew, on today's position and price."""
+        late = [
+            o
+            for o in self.oms.orders(open_only=True)
+            if o.state is OrderState.NEW
+            and self.oms.get_value(HELD_SALE_KEY + o.client_order_id) is not None
+            and not self._can_wait(o)
+        ]
+        for o in late:
+            self.oms.cancel(o.client_order_id)
+            self.oms.log_event("too_late", client_order_id=o.client_order_id, symbol=o.symbol)
+        self._sales_not_made(late)
+
+    def _sales_not_made(self, orders: list[StoredOrder]) -> None:
+        if orders:
+            self.alerter.critical(
+                f"{self.cfg.name}: sales not made",
+                f"{listing(orders)}, cancelled because of a halt or a STOP file. The positions stay until "
+                "the strategy or the holding limit sells them; `paper flatten` closes every position now",
+            )
 
     def _cancel_failed(self, exc: BrokerError) -> None:
         self.alerter.critical(f"{self.cfg.name}: cancel failed", f"{exc}. The next check tries again.")
@@ -490,7 +580,7 @@ class SleeveRunner:
         dust = self._dust(positions)
         for o in self.broker.open_orders():
             if o.detail not in NOT_WORKING:
-                size = o.quantity - o.filled_quantity
+                size = o.quantity - o.filled_quantity if math.isfinite(o.quantity) else 0.0  # in dollars
                 cover[o.symbol, o.side] = cover.get((o.symbol, o.side), 0.0) + size
         texts = []
         for symbol, pos in sorted(positions.items()):
@@ -557,6 +647,7 @@ class SleeveRunner:
 
         Ends an unfinished loss exit under a STOP file (the limit is judged afresh when it is gone), and one
         without a halt: the runner died between the two, and a later halt for another reason must not sell."""
+        self._drop_held_sales()
         stop = self.stop_file()
         if (stop or not self.halted()) and (self.oms.get_value(LOSS_KEY) or "").endswith(" pending"):
             self.oms.set_value(LOSS_KEY, "")
@@ -1032,7 +1123,9 @@ class SleeveRunner:
                     self.alerter.warn(f"{self.cfg.name}: order vetoed ({veto.rule})", veto.detail)
             return None
         if self.stop_file() is not None and not self._by_hand:  # written while the orders were going out
-            self._refuse(order)
+            exit_ = self._unsent_for_the_day(order) and not self._increases(order)
+            if not exit_:  # the exits are cancelled by the next look, which names them together
+                self._refuse(order)
             self.oms.log_event("stopped", client_order_id=order.client_order_id, symbol=order.symbol)
             return None
         if order.state is OrderState.NEW:

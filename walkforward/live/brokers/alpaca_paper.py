@@ -9,6 +9,7 @@ The base URL is checked by the mode guard: this adapter cannot point at the live
 from __future__ import annotations
 
 import logging
+import math
 import re
 from collections.abc import Callable
 from datetime import datetime
@@ -39,8 +40,9 @@ log = logging.getLogger(__name__)
 
 PAPER_URL = "https://paper-api.alpaca.markets"
 
-# Alpaca order status -> our state. Transitional statuses (pending_cancel, pending_replace,
-# calculated, done_for_day) map to None: the order keeps the state it had.
+# Alpaca order status -> our state. Statuses that end nothing (pending_cancel, pending_replace, calculated,
+# done_for_day; stopped: a trade is guaranteed but still to come; suspended: Alpaca doesn't call it final) map
+# to None: the order keeps the state it had.
 _STATUS: dict[str, OrderState | None] = {
     "pending_new": OrderState.ACCEPTED,
     "new": OrderState.ACCEPTED,
@@ -50,15 +52,15 @@ _STATUS: dict[str, OrderState | None] = {
     "partially_filled": OrderState.PARTIALLY_FILLED,
     "filled": OrderState.FILLED,
     "canceled": OrderState.CANCELLED,
-    "stopped": OrderState.CANCELLED,
     "replaced": OrderState.CANCELLED,
     "expired": OrderState.EXPIRED,
     "rejected": OrderState.REJECTED,
-    "suspended": OrderState.REJECTED,
     "pending_cancel": None,
     "pending_replace": None,
     "calculated": None,
     "done_for_day": None,
+    "stopped": None,
+    "suspended": None,
 }
 
 
@@ -71,12 +73,17 @@ def _time(value: Any) -> datetime | None:
 
 
 def parse_order(item: dict[str, Any]) -> BrokerOrder:
-    """Alpaca order JSON -> `BrokerOrder`. Unknown statuses are an error (never guessed)."""
+    """Alpaca order JSON -> `BrokerOrder`. An unknown status ends nothing (never guessed): the order stays
+    open in our book, with `trouble`. An error here would keep the caller from every other order too."""
     status = str(item["status"])
-    if status not in _STATUS:
-        raise ValueError(f"unknown Alpaca order status {status!r}")
-    state = _STATUS[status]
+    trouble = "" if status in _STATUS else f"Alpaca gives it a status we don't know, {status!r}"
+    if status == "suspended":
+        trouble = "Alpaca has suspended it, so it can't trade now"
+    state = _STATUS.get(status)
     filled = _float(item.get("filled_qty")) or 0.0
+    quantity = _float(item.get("qty"))
+    if quantity is None:  # placed on the website for an amount in dollars: it may close the whole position
+        quantity = filled if state is not None and state.is_terminal else math.inf
     if state is None:  # transitional: infer from fills
         state = OrderState.PARTIALLY_FILLED if filled > 0 else OrderState.ACCEPTED
     return BrokerOrder(
@@ -84,7 +91,7 @@ def parse_order(item: dict[str, Any]) -> BrokerOrder:
         broker_id=str(item["id"]),
         symbol=str(item["symbol"]),
         side=Side(str(item["side"])),
-        quantity=float(item["qty"]),
+        quantity=quantity,
         state=state,
         filled_quantity=filled,
         filled_avg_price=_float(item.get("filled_avg_price")),
@@ -93,6 +100,7 @@ def parse_order(item: dict[str, Any]) -> BrokerOrder:
         updated_at=_time(item.get("updated_at")),
         detail=status,
         filled_at=_time(item.get("filled_at")),
+        trouble=trouble,
     )
 
 
