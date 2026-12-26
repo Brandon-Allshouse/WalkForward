@@ -862,7 +862,7 @@ Families J, G, K, L (later M5 phases, each with ablation), the research agent (M
   holdout (after the research cutoff, to the newest cached session) at 1x and 2x costs; returns only
   pass/fail and a few metrics. Pass: Sharpe >= 0.5, >= 0.5 x its research Sharpe, positive at 2x costs,
   >= 10 trades (`evaluator:` in system.yaml). Budget: one look per candidate (keyed by strategy, params,
-  symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look; *open fault found 2026-12-26:* one with another cost would, [repair pending](roadmap.md#next)) and 4 a month; every
+  symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look; *open fault found 2026-12-26:* one with another cost or a slightly changed parameter would; a person must refuse it until then, [repair pending](roadmap.md#next)) and 4 a month; every
   query logged in `holdout_queries`. Model runs are refused (they go through the `model` strategy).
 - Verified on synthetic data only. Running it on real data spends a holdout look, which is the
   human's call.
