@@ -368,7 +368,7 @@ Exceptions are a person's decision, one for each exact config, in `configs/costs
 
 `wf evaluate` is deliberately scarce: one look per idea and four a month, all logged. A changed cost or a slightly changed
 parameter is no new idea: after one look the whole family of the strategy is refused, unless the owner signs a line in
-`configs/holdout_second_looks.yaml` (*built 2026-12-26, not deployed*; what the code can't see: [SPEC](SPEC.md) §9.4). It does
+`configs/holdout_second_looks.yaml` (*built 2026-12-26, not deployed:* until then a person must refuse it; what the code can't see: [SPEC](SPEC.md) §9.4). It does
 not take broad-universe runs yet. Use it for a finished candidate, never to tune one.
 
 ## The research agent

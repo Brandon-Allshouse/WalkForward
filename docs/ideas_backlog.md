@@ -453,7 +453,7 @@ Half-spread **a side** in bps, average:
 3. An idea that trades in falls or on nervous days first needs its own measurement of exactly those moments.
 4. One look at the holdout for each idea, whatever its cost. Doubled costs stay part of every test.
 
-**Fault repaired on 2026-12-26, not deployed: the holdout key contains the costs.** The key that gives each candidate one look (`candidate_key` in `walkforward/research/evaluator.py`) also covers its own and the system's costs, so the same idea with another cost would have got a second look. Nobody used that: on 2026-12-26 the registry held no look at all, and none of its 382 runs reached into the holdout. The key stays; a second check by family of strategies now stands behind it ([SPEC](SPEC.md) §9.4). So an approved lower cost buys no second look.
+**Fault with a repair built on 2026-12-26, not deployed: the holdout key contains the costs.** The key that gives each candidate one look (`candidate_key` in `walkforward/research/evaluator.py`) also covers its own and the system's costs, so the same idea with another cost would have got a second look. Nobody used that: on 2026-12-26 the registry held no look at all, and none of its 382 runs reached into the holdout. The key stays; a second check by family of strategies now stands behind it ([SPEC](SPEC.md) §9.4). So with it an approved lower cost buys no second look. Until it is installed a person must refuse one.
 
 ### What the champion's costs really are (2026-12-25)
 The other documents point here. Checked in the code; no new backtest.

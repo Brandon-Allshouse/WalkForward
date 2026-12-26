@@ -330,8 +330,8 @@ def evaluate_cmd(
         str, typer.Option("--candidate", help="Run ID of a research run (or a unique prefix).")
     ],
 ) -> None:
-    """Holdout evaluation: pass/fail and a few metrics, budgeted per month. Once per idea; a changed cost or
-    parameter is no new idea (SPEC 9.4)."""
+    """Holdout evaluation: pass/fail and a few metrics, budgeted per month. Once per idea: refused
+    if a strategy of the same family had a look, whatever changed; only the owner can allow it (SPEC 9.4)."""
 
     def action() -> None:
         system = _system()

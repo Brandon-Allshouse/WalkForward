@@ -348,6 +348,38 @@ def test_the_family_stored_with_a_look_outlives_the_code(net: Net, monkeypatch: 
     assert "same family (buy_hold)" in net.ask(net.base.run_id)
 
 
+def test_a_renamed_strategy_gets_no_look_of_its_own(net: Net, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setitem(STRATEGIES, "old_name", Cash)
+    net.looked(net.run("first", strategy="old_name"), family=["old_name"])
+    assert net.ask(net.base.run_id) == ""  # registered: another family
+    monkeypatch.delitem(STRATEGIES, "old_name")
+    monkeypatch.setitem(STRATEGIES, "new_name", Cash)
+    text = net.ask(net.run("second", strategy="new_name"))
+    assert re.search(r"first .*old_name\): its strategy is gone", text)
+
+
+@pytest.mark.parametrize("how", ["wf evaluate", "--include-holdout"])
+def test_of_two_calls_at_once_only_one_shows_a_result(
+    net: Net, monkeypatch: pytest.MonkeyPatch, how: str
+) -> None:
+    second = net.run("second", costs={"half_spread_bps": 5.0})
+    real = runner.run_backtest
+
+    def other_look_meanwhile(*args: Any, **kwargs: Any) -> Any:
+        monkeypatch.setattr(evaluator, "run_backtest", real)
+        if how == "wf evaluate":
+            evaluate(second, net.ctx, net.registry, LOOSE, TODAY, NOW)
+        else:
+            net.record("peek", net.base.config, holdout=True)
+        return real(*args, **kwargs)
+
+    monkeypatch.setattr(evaluator, "run_backtest", other_look_meanwhile)
+    with pytest.raises(EvaluatorError, match="entered meanwhile: no result shown"):
+        evaluate(net.base.run_id, net.ctx, net.registry, LOOSE, TODAY, NOW)
+    assert net.registry.look_count() == 1
+    assert "same family" in net.ask(net.base.run_id)
+
+
 def test_todays_family_counts_next_to_the_stored_one(net: Net) -> None:
     net.looked(net.run("first", strategy="xs_reversal_moc"), family=["something_older"])
     assert "same family (xs_reversal" in net.ask(net.run("second", strategy="xs_reversal"))

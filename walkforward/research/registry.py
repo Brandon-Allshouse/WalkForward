@@ -189,6 +189,7 @@ CALENDAR = MarketCalendar()  # a main test has one return for each of its sessio
 TESTS = ("gain", "gain_without_exposure", "gain_over_holding")
 CASH = "cash"  # the benchmark of a main test against T-bill returns, whose own Sharpe ratio says nothing
 
+LOOK_COUNT = "SELECT (SELECT COUNT(*) FROM holdout_queries) + (SELECT COUNT(*) FROM runs WHERE holdout = 1)"
 RUN_KINDS = ("backtest", "walk_forward", "reproduce")
 TRIAL_KINDS = ("backtest", "sweep", "walk_forward_train", "walk_forward_test", "diagnostic")
 
@@ -1044,16 +1045,25 @@ class Registry:
 
     # ---------------------------------------------------------------- holdout queries
     def record_holdout_query(
-        self, candidate: str, run_id: str, passed: bool, summary: dict[str, Any], at: datetime | None = None
-    ) -> None:
-        """Log one holdout evaluation (the evaluator's budget is counted from this table)."""
+        self, candidate: str, run_id: str, passed: bool, summary: dict[str, Any], at: datetime | None = None,
+        looks_before: int | None = None,
+    ) -> bool:  # fmt: skip
+        """Log one holdout evaluation (the evaluator's budget is counted from this table). With `looks_before`
+        only if `look_count` is still that, compared and written in one step; False: nothing was written."""
         when = at.astimezone(UTC).isoformat(timespec="seconds") if at is not None else _now()
+        text = json.dumps(summary, sort_keys=True, default=str)
         with self._connect() as con:
-            con.execute(
+            done = con.execute(
                 "INSERT INTO holdout_queries (created_at, candidate, run_id, passed, summary_json) "
-                "VALUES (?, ?, ?, ?, ?)",
-                (when, candidate, run_id, int(passed), json.dumps(summary, sort_keys=True, default=str)),
+                f"SELECT ?, ?, ?, ?, ? WHERE ? IS NULL OR ({LOOK_COUNT}) = ?",
+                (when, candidate, run_id, int(passed), text, looks_before, looks_before),
             )
+            return done.rowcount == 1
+
+    def look_count(self) -> int:
+        """Looks at the holdout so far: evaluations, and runs that were allowed to reach into it."""
+        with self._connect() as con:
+            return int(con.execute(LOOK_COUNT).fetchone()[0])
 
     def holdout_queries(self) -> pd.DataFrame:
         with self._connect() as con:

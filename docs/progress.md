@@ -868,7 +868,7 @@ Families J, G, K, L (later M5 phases, each with ablation), the research agent (M
   holdout (after the research cutoff, to the newest cached session) at 1x and 2x costs; returns only
   pass/fail and a few metrics. Pass: Sharpe >= 0.5, >= 0.5 x its research Sharpe, positive at 2x costs,
   >= 10 trades (`evaluator:` in system.yaml). Budget: one look per candidate (keyed by strategy, params,
-  symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look; *fault found 2026-12-26:* one with another cost or a slightly changed parameter did; [repaired](#one-look-at-the-holdout-per-family-2026-12-26-built-not-deployed)) and 4 a month; every
+  symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look; *fault found 2026-12-26:* one with another cost or a slightly changed parameter would; [repair built, not deployed](#one-look-at-the-holdout-per-family-2026-12-26-built-not-deployed), until then a person must refuse it) and 4 a month; every
   query logged in `holdout_queries`. Model runs are refused (they go through the `model` strategy).
 - Verified on synthetic data only. Running it on real data spends a holdout look, which is the
   human's call.
@@ -2490,7 +2490,7 @@ No order, limit or halt changes. The first two points needed a new runner.
 - **Older fault, not changed here:** `live_model` saves its loaded model with its variables, and the `gated_` strategies save their inner strategy with its parameters. After an edit of `model_version`, or of an inner parameter, under the same name, the old one would come back from the file (found by reading the code). Today no sleeve has a gated strategy, and the model sleeve's version is fixed. Before such an edit, stop the runner and rename the sleeve's `strategy_state.pkl`.
 - **To deploy:** a new runner, together with the three changes before it, by the [runbook](runbook.md#deploy-the-corrected-dividends-and-the-check-for-lost-prices-once). The dry run of 2026-12-25 doesn't cover it; the repeated one also has to read the four sleeves' files with both versions in the containers. No change to limits, promotion rules or the orders of a strategy that stays.
 
-## Buying power counted open purchases twice (2026-12-26): built, not deployed
+## Buying power counted open purchases twice (2026-12-26): merged, not deployed
 
 - **This loosens a protected check, in favour of our own paper orders.** An agent built it and agents checked it; no person has reviewed it. No limit's value changes. Live trading stays off, but it would use the same check, so a person should read this change before any real money.
 - **Fault:** the risk check compared Alpaca's `buying_power` with the new purchase plus all our open ones. By its page on orders, Alpaca's figure is [already reduced](https://docs.alpaca.markets/us/docs/orders-at-alpaca) by open purchases, so they counted twice. In all versions until now.
@@ -2499,6 +2499,13 @@ No order, limit or halt changes. The first two points needed a new runner.
 - **Now** only purchases without an answer from Alpaca are added. A confirmed one (accepted, partly filled, cancel under way) is in Alpaca's figure by that page, and so is one placed by hand on the website. One without an answer may be in it or not: it is counted, so at worst purchases are missing. If the figure is late after an acceptance, an order too many goes out, and we expect Alpaca to refuse it (not tried). The gross limit still counts every open purchase of ours, at the last price. For the week account it is 97% and limits lie at most 1% higher, so its purchases stay below the $1,000 in any case. A sleeve with a gross limit of 100% could order a few percent more than its cash if Alpaca's figure doesn't fall.
 - **Purchases that wait for the sales** (`buy_after_sells`, off): the same check, each minute, with Alpaca's figure of that minute. A sale adds to it only once it has filled.
 - **Not certain:** Alpaca's pages contradict each other for multiplier 1. The one on orders says that open purchases reduce the figure; the one on [the account](https://docs.alpaca.markets/us/docs/account-plans) says `buying_power = cash`. If it doesn't take open purchases off, all 25 go out as well; both are tested. The new event `sending` stores the figure read before each order, so Monday will show it. It is written after the order, and an error in writing it stops no order.
+- **To deploy:** a new runner, together with the four changes before it, by the [runbook](runbook.md#deploy-the-corrected-dividends-and-the-check-for-lost-prices-once), before Mon 2026-12-28, 09:20 ET.
+- **Dry run of that deployment, 2026-12-26** (02:31 to 02:45 ET, version 5b18c82, on copies of the state of 2026-12-25, 18:15, in containers without network and with invented keys; nothing was deployed):
+  - In code and configs the images differ from those of 7e0978c only in the three changed files.
+  - The orders waiting for Monday, sent to a simulated broker that takes open purchases off the buying power: the new version sends all 25 purchases of the municipal sleeve, d64d2cb 13. The champion's 8 sales and 2 purchases go out with both; its other 8 purchases are refused by the gross limit, also with both. All of it took 1.2 s, without Alpaca's answering time.
+  - Replays of the eight sleeves and shadows through 2026-12-24, and a simulated Monday from 09:35 to 12:00 with the evening decision: identical to d64d2cb.
+  - Going back: d64d2cb went on for five simulated sessions with the new version's files, with the same orders and positions as the new version, and its status, daily review and dashboard read an order book with the new event.
+  - Not tried: Alpaca and Discord, the evening jobs and an agent's run.
 
 ## One look at the holdout per family (2026-12-26): built, not deployed
 
@@ -2506,9 +2513,9 @@ No order, limit or halt changes. The first two points needed a new runner.
 - **Fault:** the key of a look (`candidate_key`) contains costs, parameters and spelling. A cost of 4.01 instead of 4 bps, a parameter changed by 0.1% or `UNIVERSE` for `universe` bought another look. Nobody used it.
 - **Now** the key is compared as before. Behind it, `check_family` refuses a candidate if a strategy of its family had a look, before any price is loaded. The rule is in [SPEC](SPEC.md) §9.4.
 - **The family is stored with each look,** in the existing summary; the database is unchanged. Stored and today's family both count. Today's ten relatives are also pinned in the code, and a test fails if a new relative isn't.
-- **The owner's file** `configs/holdout_second_looks.yaml` is empty and protected. A line names the full run IDs, because a run with `--include-holdout` has no number among the looks. It never lifts the same key, nor a run that already had its look, so it works once. A missing or damaged file allows nothing.
-- **A side effect to know:** a model or study run made with `--include-holdout` names no strategy we could read, so it would block every candidate until the owner signs.
+- **The owner's file** `configs/holdout_second_looks.yaml` is empty and protected. A line names the full run IDs, because a run with `--include-holdout` has no number among the looks. It never lifts the same key, nor a run that already had its look, so it works once. A missing or damaged file allows nothing. The code can't tell who signed; that is what the review of the change is for.
+- **A side effect to know:** a run marked as reaching into the holdout whose strategy can't be read blocks every candidate until the owner signs. Today's commands make none: `--include-holdout` exists only for `wf backtest` and `wf run`, and their runs name their strategy.
 - **Tests:** the 37 new cases of `test_evaluator.py` failed with the old code (four of them only because the function or file was missing). In 3,000 made-up histories without a signed line, everything the key refuses is refused by the family too, and the family refuses exactly what a separate list of relatives says.
 - **Not covered:** listed in SPEC §9.4. The weakest point is a rule copied under a new name.
-- **To deploy:** nothing runs it as a service; it is a command. Not part of the next deployment, and not to be merged before it.
-- **For the owner:** `agent/AGENT.md` isn't in git and wasn't changed. It should tell the research agent that a candidate from a family with an earlier look needs the owner's signature.
+- **To deploy:** nothing runs it as a service; it is a command. `docker compose run --rm cli evaluate` has the check only after new images; until then a person must refuse a second look. Not part of the next deployment, and not to be merged before it.
+- **For the owner:** `agent/AGENT.md` isn't in git and wasn't changed. The research agent can't know which families had a look, because looks are kept from it on purpose. So it should only be asked to name the strategy, and what it is built on, beside `Holdout candidate`; a person compares.

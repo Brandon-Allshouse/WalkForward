@@ -13,11 +13,14 @@ trades, no report, so nothing can be tuned against the holdout.
   all candidates. Every query is logged in the registry's `holdout_queries` table, which is also where the
   budget is counted. Refused are the same key (`candidate_key`: strategy, parameters, costs and so on) and,
   whatever changed, any strategy of a family that has had a look (`check_family`). A run with
-  `--include-holdout` counts as a look, and a look that can't be read counts against everybody. Only a line
-  signed by the owner in `configs/holdout_second_looks.yaml` allows one run another look.
-- **What this can't see**: the same rule copied under a new name; a strategy that lost its base class before
-  its first look; strategies that share only a base without a name of its own (that is told, not refused);
-  looks in another registry (an older restored copy or another folder forgets them).
+  `--include-holdout` counts as a look, and a look that can't be read, or whose strategy is no longer
+  registered (perhaps renamed), counts against everybody. Only a line in
+  `configs/holdout_second_looks.yaml` allows one run another look. Only the owner may sign one; the code
+  can't check who did. The result is shown only once its entry is written, and not if another look was
+  entered meanwhile.
+- **What this can't see**: the same rule copied or registered under a new name; a strategy that lost its base
+  class before its first look; strategies that share only a base without a name of its own (that is told,
+  not refused); looks in another registry (an older restored copy or another folder forgets them).
 - Walk-forward runs are evaluated with their configured parameters: the holdout is out of sample for
   any parameter choice made on research data.
 """
@@ -229,6 +232,8 @@ def check_family(registry: Registry, record: RunRecord, say: Callable[[str], obj
             bars.append((look, f"{what} strategy can't be read, so it counts against everybody"))
         elif shared := mine & look.family:
             bars.append((look, f"same family ({', '.join(sorted(shared))})"))
+        elif inner_key(look.strategy or "") not in STRATEGIES:
+            bars.append((look, "its strategy is gone, perhaps renamed, so it counts against everybody"))
         else:
             also = ", ".join(sorted(bases & _shared_bases(look.strategy)))
             rest.append(f"{look}" + (f": not refused, but both are built on {also}" if also else ""))
@@ -280,6 +285,7 @@ def evaluate(
     if not (low := stored_low_costs(record.config)).allowed:
         raise EvaluatorError(f"run {run_id}: {low.refusal()}")
     key = candidate_key(record)
+    looks_before = registry.look_count()  # before the checks, so that a look during them is noticed too
     check_budget(registry, key, config, now)
 
     cutoff = research_cutoff(today, config.research_cutoff_months)
@@ -326,5 +332,8 @@ def evaluate(
         start=start.isoformat(), end=end.isoformat(), sessions=len(sessions), reasons=reasons,
     )  # fmt: skip
     family = sorted(family_of(stored.run.strategy) or ())
-    registry.record_holdout_query(key, run_id, out.passed, {**out.summary(), "family": family}, at=now)
+    summary = {**out.summary(), "family": family}
+    # no result leaves this function without its entry: two calls at once can't both pass the checks above
+    if not registry.record_holdout_query(key, run_id, out.passed, summary, at=now, looks_before=looks_before):
+        raise EvaluatorError("another look was entered meanwhile: no result shown, no look used")
     return out
