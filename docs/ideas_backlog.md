@@ -213,7 +213,7 @@ Half, or three quarters for a rule that was measured again after its publication
 | The book of our weak rankings | up to 1.0 | No published figure of its own |
 | The quiet book | 0.8 | A back-test by the index's seller |
 
-**The temptation:** to call a similar older paper "the same rule". That is why both papers must be named, and why doubt means half. *Searched the same night:* over 90 known rules, 24 of them true repeats by their dates; none passes ([list](known_rules_again.md)). The nearest is QQQ after a weak close (share 0.8, the best of 31 funds, and our own test failed). Another broad search for repeats isn't planned.
+**The temptation:** to call a similar older paper "the same rule". That is why both papers must be named, and why doubt means half. *Searched the same night:* over 90 known rules, 24 of them repeats by their dates, 17 by our rule (7 come from sellers of such strategies); none passes ([list](known_rules_again.md)). The nearest is QQQ after a weak close (share 0.8, picked afterwards, and our own test failed). Another broad search for repeats isn't planned.
 
 ### What a test of holds for months would find (2026-12-25)
 **Made-up data only:** 150 shares in ten industries, 30 held, a sixth of the book renewed every month and held 126 sessions, about ten years. 1,000 samples a cell, judged by the three parts of today's main test at 10 points. *Gain* = what the account truly earns a year beyond SPY, after costs. *Swing* = how much that difference moves in a year.

@@ -6,15 +6,15 @@
 
 ## In short
 
-- **24 are true repeats:** the same rule, measured only on days after it was published. None passes our [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
-- **The buying side is mostly what dies.** What survives sits mostly in selling short, in small companies, or needs borrowed money. In the one large study with a figure for it, the stocks one would buy were 0.04% a month *behind* the market on average (170 known rules, since 2006, the largest stocks that make up 90% of the market's value: [Chen and Welch, July 2026](https://arxiv.org/pdf/2607.06502), table read).
-- **None of the 24 shows the t of 3.9 we would need, but 17 of them give no t at all.** The other 7 are about zero or negative.
+- **24 are repeats by their dates, 17 of them by [our rule](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24):** the same rule, measured only on days after it was published. The other 7 (rows 1 to 3 and 18 to 21, marked *) come from people who sell such strategies or funds, and our rule doesn't accept those. They are shown because all but one speak against the rule they test. Of the 17, four start in the year of publication (marked °), so 13 are beyond doubt. None of the 24 passes our [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
+- **For a buyer hardly anything is left.** What survives sits mostly in selling short, in small companies, or needs borrowed money. In the one large study with a figure for it, the stocks one would buy were 0.04% a month *behind* the market on average (170 known rules, since 2006, the largest stocks that make up 90% of the market's value: [Chen and Welch, July 2026](https://arxiv.org/pdf/2607.06502), table read). Their t-values look like pure chance (average -0.31), and the authors conclude that any lead of the bought stocks "is entirely due to luck". That is the best evidence on this page; the single rows are weaker.
+- **Whether one of the 24 reaches the t of 3.9 we would need is mostly unknown: 17 give no t at all.** The other 7 are about zero or negative. Without the sellers' 7 it is 15 of 17 without a t. Those rows fail because the gain is too small or missing, not because of a t.
 - **The three nearest** are below their need: the Nasdaq fund after a weak close, Treasuries at month end, companies with much research spending ([sums](#the-nearest-ones)).
 - **"Repeat" is a trap word.** Most papers that check an old rule start right after the *old sample's* end, years before its publication. We keep only half of such figures.
 
 ## How far to trust this
 
-- **The evidence is thin.** 13 of the 24 true repeats come from one website, QuanterLab, which sells software and which nobody has reviewed. 7 come from people who sell strategies or funds; by our own rule such a source never earns the higher share, and here it only speaks against the rules. The other four: a blog, a website, a collection rebuilt by AI, and one working paper.
+- **The evidence is thin.** 13 of the 24 (13 of the 17 that our rule accepts) come from one website, QuanterLab. It runs a platform for back-tests, and nobody has reviewed it. If its method has a fault, most of the first table falls. 7 come from people who sell strategies or funds; by our own rule such a source never earns the higher share, and here it only speaks against the rules. The other four: a blog, a website, a collection rebuilt by AI, and one working paper.
 - They have no obvious reason to talk these rules down, and where a second source exists it mostly points the same way. That is our judgement.
 - **A verdict here is about the figures found,** in the stocks and years named. It is not a proof that a rule never works. "Not judged" means that no usable figure was found.
 - *Not read, because behind a wall:* NBER, SSRN, Springer, S&P Global, some university pages. About 25 more packages of the collection M weren't opened.
@@ -29,10 +29,10 @@
 | M | [Muravyev, "Does Empirical Finance Replicate?"](https://dmurav.com/replications), September 2026: rebuilt by AI, may contain errors, before costs |
 | CW | Chen and Welch, working paper |
 | C | Runs past the last day our research may see. Only sums over all its years were read. Nothing here may be used to choose a rule for the holdout |
-| * | Would not earn three quarters by our rule: the source sells such strategies |
+| * | A repeat by its dates, but not by our rule: the source sells such strategies. Would keep only half |
 | ° | Starts in the year of publication, so perhaps a little too early |
 | # | Our own t, from six yearly values read off a chart. Rough |
-| ? | Unconfirmed: assigned by order from a table whose lines the PDF text shifts. The authors named on the same lines fit, but the page itself wasn't seen |
+| ? | The PDF text shifts the names of this table. Assigned by the paper's authors, who stand on the same lines as the figures (checked twice); the page itself wasn't seen |
 | - | Not given, or not noted |
 
 *True repeat* = the same signal, side, kind of security, time of buying and holding time, all counted days after the first publication ([rule](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24), point 2). "No" usually means that the repeat starts before the publication. *A against B* = yearly return of the rule against simply holding, unless noted. Before costs unless noted.
@@ -43,11 +43,12 @@
 
 | Idea (row) | Measured, buying | Kept | Need | Share | What stands against it |
 |---|---|---|---|---|---|
-| Nasdaq fund QQQ after a weak close (24) | 17.3 bps beyond a normal day | 13 | 16 | 0.8 | The best of 31 funds, picked afterwards; our own test of the rule failed (`2026-12-22-weak-close-etfs`) |
+| Nasdaq fund QQQ after a weak close (24) | 17.3 bps beyond a normal day | 13 | 16 | 0.8 (0.5 with half, as the repeat starts a little early) | The best of the three US funds, picked afterwards; our own test of the rule failed (`2026-12-22-weak-close-etfs`) |
 | SPY, QQQ and IWM together (24) | 10.7 | 8 | 16 | 0.5 | Failed here |
-| 28 country funds (24) | 11.0 | 8.3 | 22 | 0.4 | Refused before |
+| 28 country funds (24) | 11.0 | 8.3 | 22 | 0.4 | Refused before. The best single one, South Korea, had 24.4 (share about 0.8), also picked afterwards from 31; four more were ahead of QQQ |
 | Treasuries at month end (7) | 39 bps a case, from a chart | 20; 29 if it counted as a repeat | 39 | 0.5; 0.74 | Same market and years as our own test, closed 2026-12-22. The source calls its result "not achievable in reality" |
-| Companies with much research spending (48) | 4.0% a year ? | 3.0 | 3.9 (50 stocks) to 9.2 (20) | 0.3 to 0.8 | One of the best of 170; held for months, where [a test finds little](ideas_backlog.md#what-a-test-of-holds-for-months-would-find-2026-12-25) |
+| Companies with much research spending (48) | 4.0% a year ? | 3.0 | 3.9 (50 stocks) to 9.2 (20) | 0.3 to 0.8 | One of the best of 170, and allowing for that choice the paper itself puts it at zero; held for months, where [a test finds little](ideas_backlog.md#what-a-test-of-holds-for-months-would-find-2026-12-25) |
+| Options dearer than the stock's own swings (67) | 4.2% a year | 2.1 | 3.9 (50 stocks) to 9.2 (20) | 0.2 to 0.5 | Starts before its publication; the paper puts it at zero too; needs option prices of every stock each month |
 | High volume, small companies (25) | 58 bps in 10 sessions | 29 | above 49 | below 0.6 | Never tested here. Starts before the publication; the group trails SPY |
 | High volume, large companies (25) | 25 bps in 20 sessions | 12.5 | above 26 | below 0.5 | Never tested here |
 | Dips with the VIX above 20 (62) | about 20 bps beyond SPY in 5 sessions, our estimate | 10 | 28 or more | 0.35 | The VIX part was added later; all cases lie in a few weeks |
@@ -65,7 +66,7 @@
 | 4 | Winners of 12 months, 20 large stocks | Jegadeesh and Titman 1993 | [QL](https://quanterlab.com/research/the-number-on-every-brokerage-screen-mostly-tells-you-where-the-market-is) | 2010 to 2025 | 11.2% against 10.0% for all stocks equally | - | Yes | Too small; since 2006 behind (4.9 against 7.5) |
 | 5 | Near the 52-week high | George and Hwang 2004 | QL, same page | 2010 to 2025 | 9.2% against 10.0% | - | Yes | Behind |
 | 6 | Turn of the month: last day and first three | Ariel 1987; McConnell and Xu 2008 | [QL](https://quanterlab.com/research/in-search-of-the-market-s-payday) C | 2012 to June 2026 | SPY 41% in all, a fifth always in SPY 43%; IWM -2% | - (beats 58% of random days) | Yes | No gain; failed here too |
-| 7 | Treasuries over a month's last sessions | Hartley and Schwarz, Nov 2019 | [Valuelytica](https://valuelytica.substack.com/) W | 2020 to 2025 | TLT about +4.7% a year | about 2.1 # | No: fund and days differ | Below the need, see above |
+| 7 | Treasuries over a month's last sessions | Hartley and Schwarz, Nov 2019 | [Valuelytica](https://valuelytica.substack.com/p/the-hidden-calendar-pattern-in-bonds) W | 2020 to 2025 | TLT about +4.7% a year | about 2.1 # | No: fund and days differ | Below the need, see above |
 | 8 | Last half hour follows the first, funds | Gao and others 2018 | [García Arano](https://deadsignalslab.substack.com/p/replication-intraday-momentum-eight) W | After 2018 | IWM +0.08 bps a day, both sides; nothing in SPY, QQQ, DIA | about 0 | Yes | No gain; failed here too |
 | 9 | After good earnings surprises, S&P 500 | Bernard and Thomas 1989; Livnat and Mendenhall 2006 | [QL](https://quanterlab.com/research/post-earnings-drift-decomposed-81-walks-a-predictability-spread-that-was-market-) | 2006 to 2025 | After costs behind the index in all 36 versions, by 8.7 points a year on average (75% of the money idle) | - | Yes ° | Behind; failed here too |
 | 10 | Insiders' purchases, S&P 500, held a quarter | Lakonishok and Lee 2001 | [QL](https://quanterlab.com/research/insider-buying-strategy-tested-apart-investment-manipulation-protection) | April 2006 to March 2026 | 9.1% against 9.8%, after costs | - | Yes | Behind |
@@ -86,7 +87,7 @@
 
 Rows 4 to 6: prices without dividends. Rows 10 to 17: with dividends, renewed monthly to yearly. Row 9: on the money actually at work the picks did better than all announcements (14.6 against 9.9% a year); the gain a case against the market isn't shown. Rows 18 to 21: three years in which SPY gained 22.9% a year, after 5 bps a side; no link, because the only copy found is one of an SSRN paper.
 
-## Rules with a buying side, rows 25 to 66
+## Rules with a buying side, rows 25 to 67
 
 Nearly all start before their publication, so we keep half.
 
@@ -134,6 +135,7 @@ Nearly all start before their publication, so we keep half.
 | 64 | Dropped from the Nasdaq-100 | - | QL | Before and since 2016 | +18.7 points a year before 2016, -16.3 since | - | No | Reversed |
 | 65 | What the stock pickers bought | - | QL | not noted | 10.4% against 10.2%; what they sold 11.8% | - | No | No gain |
 | 66 | Four books' recipes: breakouts after quiet, trend templates, CAN SLIM, Triple Screen | - | QL | not noted | Behind the index in all four | - | No | Behind |
+| 67 | Options dearer than the stock's own swings: buy the stocks whose price swung least in the last 30 days compared with what their options price in, sell the opposite, renew monthly | Bali and Hovakimian 2009 | CW | From 2006 | +0.35 ? | - | No | Below the need, see above |
 
 "A month" in M's rows: average return of the bought group in the paper's own holding time, mostly weighted by size. CW: the bought side less the market.
 
