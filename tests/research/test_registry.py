@@ -151,6 +151,27 @@ def test_leaderboard_and_csv(tmp_path: Path) -> None:
     assert len(pd.read_csv(path)) == 6
 
 
+def test_runs_on_holdout(tmp_path: Path) -> None:
+    reg = Registry(tmp_path / "r.db")
+    assert reg.runs_on_holdout() == []
+    reg.record_run(run("r-01"))
+    reg.record_run(run("r-02", holdout=True, kind="reproduce"))
+    [(run_id, created_at)] = reg.runs_on_holdout()
+    assert run_id == "r-02"
+    assert created_at == reg.get_run("r-02").created_at
+
+
+def test_a_look_is_entered_only_if_no_other_came_first(tmp_path: Path) -> None:
+    reg = Registry(tmp_path / "r.db")
+    reg.record_run(run("r-01", holdout=True))
+    assert reg.look_count() == 1
+    assert reg.record_holdout_query("a", "r-02", True, {}, looks_before=1)
+    assert not reg.record_holdout_query("b", "r-03", True, {}, looks_before=1)
+    assert list(reg.holdout_queries()["candidate"]) == ["a"]
+    assert reg.record_holdout_query("c", "r-04", True, {})  # without a count: always
+    assert reg.look_count() == 3
+
+
 def test_runs_show_the_holding_limit(tmp_path: Path) -> None:
     reg = Registry(tmp_path / "r.db")
     configs: list[dict[str, object]] = [
