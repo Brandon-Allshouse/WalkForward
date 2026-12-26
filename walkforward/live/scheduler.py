@@ -68,6 +68,7 @@ from walkforward.data.service import DataContext, build_universe_pipeline
 from walkforward.data.sources.alpaca import AlpacaBarSource
 from walkforward.engine.orders import Side
 from walkforward.features.ablation import journal
+from walkforward.live import champion_seen
 from walkforward.live.brokers.alpaca_paper import AlpacaPaperBroker
 from walkforward.live.brokers.base import Broker, BrokerError, OrderState
 from walkforward.live.champion import ChampionDesk, unfit_champion
@@ -90,6 +91,7 @@ from walkforward.live.shadow import (
     split_early,
     summarize,
 )
+from walkforward.live.state_owner import aside
 from walkforward.models.forward import ForwardModel
 from walkforward.monitoring.alerts import Alerter
 from walkforward.monitoring.digest import WeeklyDigest
@@ -322,8 +324,31 @@ class PaperService:
             self.alerter.warn(ADDED_BROKEN, self.ctx.added_problem)
         if self.ctx.lost_problem:
             self.alerter.critical(LOST_FILES, self.ctx.lost_problem)
+        self._look_at_champion()
         self._look_at_start_checks()
         self.heartbeat()
+
+    def _look_at_champion(self) -> None:
+        """Alert if the champion isn't the one of the last start. Never stops the start; an alert that
+        Discord takes slowly delays it, like the others above."""
+        try:
+            sleeve = self.desk.champion_sleeve()
+            if sleeve is None:
+                return
+            state = self.desk.state()
+            source = self.paper.promotion.state_file.as_posix()
+            if state is None:
+                name = load_run_config(sleeve.strategy_config).name
+                state = ChampionState(name, sleeve.strategy_config, sleeve.start)
+                source = f"the sleeve {sleeve.name} in configs/system.yaml"
+            new = champion_seen.seen_now(state, self.now())
+            # critical: the record makes it a single one, and only these are sent again if they don't arrive
+            champion_seen.check(self._champion_file(), new, source, self.alerter.critical)
+        except Exception:
+            log.exception("the champion was not compared with the last start's")
+
+    def _champion_file(self) -> Path:
+        return self.paper.state_dir / champion_seen.FILE
 
     def _eod_file(self) -> Path:
         return self.paper.state_dir / "end_of_day.json"
@@ -866,10 +891,14 @@ class PaperService:
         state.save(self.paper.promotion.state_file)
         journal(why, self.paper.state_dir / "journal.md", self.now())
         self.alerter.warn("champion changed", why)
+        try:  # after the alert: a crash in between reports twice, never not at all
+            champion_seen.write(self._champion_file(), champion_seen.seen_now(state, self.now()))
+        except Exception:
+            log.exception("the new champion was not recorded: the next start reports it again")
         runner.close()
         saved = runner.dir / "strategy_state.pkl"
         if saved.exists():  # the old strategy's variables mean nothing to the new one
-            saved.replace(runner.dir / f"strategy_state.{runner.version.replace('@', '-')}.pkl")
+            saved.replace(aside(saved, runner.version))
         new = SleeveRunner(
             runner.cfg, load_run_config(state.strategy_config), self.system, runner.broker, self.data,
             self.alerter, self.calendar, now=self.now,

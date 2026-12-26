@@ -34,10 +34,11 @@ from walkforward.costs.calibration import CostFit
 from walkforward.data.bars import Feed
 from walkforward.data.lost_files import LOST_FILES
 from walkforward.engine.orders import Side
-from walkforward.live import fits, scheduler
+from walkforward.live import champion_seen, fits, scheduler
 from walkforward.live.brokers.base import BrokerUnavailableError, LiveOrderKind, LiveTif, OrderState
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
 from walkforward.live.champion import Review
+from walkforward.live.driver import StrategyDriver
 from walkforward.live.ex_dates import confirm, read_splits, write_split
 from walkforward.live.guards import ModeGuardError
 from walkforward.live.jobs import ServiceScheduler
@@ -46,10 +47,12 @@ from walkforward.live.promotion import SWING, ChampionState, Track, Verdict
 from walkforward.live.runner import EQUITY_START_KEY, LAST_TICK_KEY, WAITING_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler, guarded
 from walkforward.live.shadow import compare, replay
+from walkforward.live.state_owner import Owner, marked
 from walkforward.monitoring import heartbeat
-from walkforward.monitoring.alerts import Alerter, FileSink
+from walkforward.monitoring.alerts import Alert, Alerter, FileSink, NotDeliveredError
 from walkforward.monitoring.heartbeat import heartbeat_age_seconds, write_heartbeat
 from walkforward.secrets import Secrets
+from walkforward.strategies.buy_hold import BuyAndHold
 
 KEYS = Secrets.model_validate({"alpaca_api_key": "k", "alpaca_secret_key": "s"})
 
@@ -601,6 +604,223 @@ def test_a_demotion_records_the_pinned_run_of_the_next_champion(svc, monkeypatch
     assert service.desk.registry.champion() == f"pinned-{service.sleeves[0].run.name}"
 
 
+def test_the_start_says_once_if_the_champion_was_edited(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg, service.desk.paper = service.paper.promotion, service.paper
+    record = tmp_path / "live" / champion_seen.FILE
+    service.startup()  # the first one ever
+    first = champion_seen.read(record)
+    assert first is not None
+    assert (first.name, first.since) == ("bh", "2016-06-01")
+    service.startup()
+    assert champion_seen.TITLE not in alerts(service)
+
+    # a file written by hand
+    edited = write_config(tmp_path, "bh2")
+    ChampionState("bh2", edited, date(2016, 6, 28)).save(service.desk.cfg.state_file)
+    service.startup()
+    service.startup()
+    assert alerts(service).count(champion_seen.TITLE) == 1
+    assert "champion.yaml" in alerts(service)
+
+    # the same name with another content
+    edited.write_text(edited.read_text().replace("0.1", "0.2"))
+    service.startup()
+    assert alerts(service).count(champion_seen.TITLE) == 2
+    assert "Different: version." in alerts(service)
+
+    # a demotion alerts by itself and is recorded, so the next start is silent
+    at(clock, broker, utc(date(2016, 6, 29), 16, 30))
+    monkeypatch.setattr(service.desk, "review", lambda champion, judge: DEMOTED)
+    assert "DEMOTED bh2 -> cash" in service._promotion(date(2016, 6, 29))
+    service.startup()
+    assert alerts(service).count("champion changed") == 1
+    assert alerts(service).count(champion_seen.TITLE) == 2
+
+    # a crash after the new champion was saved and before its alert
+    ChampionState("bh", tmp_path / "bh.yaml", date(2016, 6, 30)).save(service.desk.cfg.state_file)
+    service.startup()
+    assert alerts(service).count(champion_seen.TITLE) == 3
+
+
+def test_a_changed_champion_is_said_after_the_start_and_again_if_it_did_not_arrive(  # type: ignore[no-untyped-def]
+    svc, tmp_path: Path
+) -> None:
+    service, _, _ = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg, service.desk.paper = service.paper.promotion, service.paper
+    state_file = service.desk.cfg.state_file
+    ChampionState("bh2", write_config(tmp_path, "bh2"), date(2016, 6, 28)).save(state_file)
+    service.startup()
+    state_file.unlink()  # back to the sleeve's own config
+    for s in service.sleeves:
+        s.ready = False  # a new process
+
+    class Discord:
+        name = "discord"
+        up = False
+
+        def __init__(self) -> None:
+            self.got: list[str] = []
+
+        def send(self, alert: Alert) -> None:
+            assert all(s.ready for s in service.sleeves)  # the sleeves come first
+            if not self.up:
+                raise NotDeliveredError("no internet yet")
+            self.got.append(alert.title)
+
+    discord = Discord()
+    service.alerter.remote = [discord]
+    service.alerter.keep_unsent(tmp_path / "unsent.json")
+    service.startup()
+    assert "set by the sleeve bh in configs/system.yaml" in alerts(service)
+    discord.up = True
+    service.alerter.resend()
+    assert discord.got == [champion_seen.TITLE]
+    service.startup()
+    assert discord.got.count(champion_seen.TITLE) == 1
+
+
+def test_a_failed_look_at_the_champion_stops_neither_start_nor_change(  # type: ignore[no-untyped-def]
+    svc, monkeypatch, tmp_path: Path
+) -> None:
+    service, clock, broker = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg, service.desk.paper = service.paper.promotion, service.paper
+
+    def fail(*args: object) -> None:
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(champion_seen, "read", fail)
+    service.startup()
+    assert all(s.ready for s in service.sleeves)
+    monkeypatch.setattr(champion_seen, "write", fail)
+    at(clock, broker, utc(date(2016, 6, 29), 16, 30))
+    monkeypatch.setattr(service.desk, "review", lambda champion, judge: DEMOTED)
+    assert "DEMOTED bh -> cash" in service._promotion(date(2016, 6, 29))
+    assert service.sleeves[0].run.strategy == "cash"
+    assert "in use" not in alerts(service)
+    service.desk.cfg.state_file.write_text("name: [", encoding="utf-8")
+    service._look_at_champion()
+    service.paper = service.desk.paper = service.paper.model_copy(update={"sleeves": []})
+    service._look_at_champion()  # no champion's sleeve: nothing to compare
+    assert not (tmp_path / "live" / champion_seen.FILE).exists()
+
+
+@pytest.mark.parametrize("tick_saved", [True, False])
+@pytest.mark.parametrize("told", [True, False])
+def test_a_champion_changed_by_a_crash_or_by_hand_does_not_get_the_old_state(  # type: ignore[no-untyped-def]
+    svc, monkeypatch, tmp_path: Path, tick_saved: bool, told: bool
+) -> None:
+    """The champion file names another strategy, and the change's other steps never ran."""
+    service, clock, broker = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.system = service.system.model_copy(update={"paper": service.paper})
+    seen: list[tuple[date, int]] = []
+    on_bar = BuyAndHold.on_bar
+
+    def counting(self, ctx, data):  # type: ignore[no-untyped-def]
+        self.decisions = getattr(self, "decisions", 0) + 1
+        seen.append((ctx.session, self.decisions))
+        return on_bar(self, ctx, data)
+
+    monkeypatch.setattr(BuyAndHold, "on_bar", counting)
+    first, second = date(2016, 6, 28), date(2016, 6, 29)
+    at(clock, broker, utc(first, 16, 20))
+    service.startup()
+    before = service.sleeves[0].oms.get_value(LAST_TICK_KEY)
+    service.decide()
+    if not tick_saved:  # the crash came between the old strategy's state and its last tick
+        service.sleeves[0].oms.set_value(LAST_TICK_KEY, before or "")
+    orders = {o.client_order_id for o in service.sleeves[0].oms.orders()}
+    assert orders
+    config = write_config(tmp_path, "bh2")
+    config.write_text(config.read_text().replace("0.1", "0.2"))
+    ChampionState("bh2", config, first).save(service.paper.promotion.state_file)
+    service.close()
+
+    if not told:
+
+        def fail(*_: object) -> None:
+            raise OSError("no alert")
+
+        monkeypatch.setattr(service.alerter, "critical", fail)
+    new = PaperService(
+        service.system, KEYS, service.ctx, service.alerter, now=clock, broker_factory=lambda k, s: broker,
+        environ={}, root=tmp_path,
+    )  # fmt: skip
+    sleeve = new.sleeves[0]
+    assert sleeve.run.name == "bh2"
+    monkeypatch.setattr(new, "_look_at_champion", lambda: None)  # it alerts too
+    new.startup()
+    if not tick_saved:  # the same evening again: that bar is decided, its orders stay as they are
+        sleeve.decide(first)
+        assert {o.client_order_id for o in sleeve.oms.orders()} == orders
+    at(clock, broker, utc(second, 16, 20))
+    sleeve.decide(second)
+    assert seen == [(first, 1), (second, 1)]
+    title = "saved state of another strategy not used"
+    assert alerts(new).count(title) == (1 if told else 0)
+    assert len(list(sleeve.dir.glob("strategy_state.bh-*.pkl"))) == 1
+    new.close()
+
+
+@pytest.mark.parametrize("fails", ["", "before the save", "after the save"])
+def test_state_not_used_is_said_after_the_orders_and_again_if_it_did_not_arrive(  # type: ignore[no-untyped-def]
+    svc, monkeypatch, tmp_path: Path, fails: str
+) -> None:
+    service, clock, broker = svc
+    sleeve = service.sleeves[0]
+    sleeve.dir.mkdir(parents=True, exist_ok=True)
+    state = sleeve.dir / "strategy_state.pkl"
+    state.write_bytes(marked(b"never unpickled", Owner("other", "cash", "other@1", "h")))
+    day = date(2016, 6, 28)
+    at(clock, broker, utc(day, 16, 20))
+    service.startup()
+
+    class Discord:
+        name = "discord"
+        up = False
+
+        def __init__(self) -> None:
+            self.got: list[str] = []
+
+        def send(self, alert: Alert) -> None:
+            assert sleeve.oms.orders()  # they come first
+            if not self.up:
+                raise NotDeliveredError("no internet")
+            self.got.append(alert.title)
+
+    discord = Discord()
+    service.alerter.remote = [discord]
+    service.alerter.keep_unsent(tmp_path / "unsent.json")
+    title = "bh: saved state of another strategy not used"
+    if fails:
+        set_value = sleeve.oms.set_value
+
+        def broken(*args: object) -> None:
+            if fails == "before the save" or args[0] == LAST_TICK_KEY:
+                raise OSError("disk full")
+            set_value(*args)
+
+        with monkeypatch.context() as m:
+            if fails == "before the save":
+                m.setattr(StrategyDriver, "save_state", broken)
+            else:
+                m.setattr(sleeve.oms, "set_value", broken)
+            with pytest.raises(OSError, match="disk full"):
+                sleeve.decide(day)
+        assert alerts(service).count(title) == (1 if fails == "after the save" else 0)
+    sleeve.decide(day)
+    assert alerts(service).count(title) == 1
+    discord.up = True
+    service.alerter.resend()
+    assert discord.got == [title]
+    assert (sleeve.dir / "strategy_state.other-1.pkl").read_bytes().startswith(b"never unpickled")
+    assert len(sleeve.oms.orders()) == 1
+
+
 DEMOTED = Review(Verdict("bh", False, ["drawdown -20% beyond -15%"], {}, champion=True))
 
 
@@ -836,11 +1056,17 @@ def test_an_unfit_saved_champion_halts_only_its_own_sleeve(unfit, tmp_path: Path
     beat = json.loads((tmp_path / "logs" / "heartbeat" / "runner.json").read_text(encoding="utf-8"))
     assert beat["sleeves"] == {"bh": "halted", "other": "ready"}
 
+    state = bh.dir / "strategy_state.pkl"  # of the saved champion, which comes back after the correction
+    state.write_bytes(marked(b"its variables", Owner("gone", "buy_hold", "gone@1", "h")))
+    kept = state.read_bytes()
+
     bh.resume()  # by hand, before the correction: cash would sell everything this evening
     at(clock, broker, utc(date(2016, 6, 29), 16, 20))
     service.decide()
     assert bh.halted()
     assert bh.oms.get_value(LAST_TICK_KEY) is None
+    assert state.read_bytes() == kept  # cash doesn't set it aside
+    state.unlink()
     assert other.oms.get_value(LAST_TICK_KEY) is not None
     at(clock, broker, utc(date(2016, 6, 29), 16, 30))
     out = service.end_of_day()
