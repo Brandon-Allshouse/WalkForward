@@ -310,6 +310,7 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | Several small gains in one book | made-up returns | Not with the ideas we have: about 8 to 10% chance to pass ([figures](docs/ideas_backlog.md#one-book-of-several-small-gains-2026-12-25)) |
 | Losses capped from the start (options, small stakes) | 19 ideas | None passes; options as a whole stay open ([each one](docs/ideas_backlog.md#strategies-with-a-capped-loss-could-one-beat-spy-clearly-2026-12-26)) |
 | Better trading of the same signals | stored runs recalculated | Even free trading wouldn't make the champion a winner ([figures](docs/ideas_backlog.md#would-the-same-signals-earn-more-if-we-traded-them-better-2026-12-26)) |
+| Trading near the close, where it is cheapest | the closed ideas again, and 8 new ones | None passes, not even at the lower costs we measured. Of the ideas that costs had killed, the best (yesterday's weakest funds) reaches 0.4 of what a proof needs ([closed ideas](docs/ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26), [new ones](docs/own_ideas.md#cheap-trades-near-the-close-2026-12-26)) |
 | Corners nobody had looked at, among them yes/no contracts on events | the whole map | No strong evidence of a large gain is lying around ([search map](docs/search_map.md)) |
 | Is our own check too strict? | made-up data | It can't see small gains; even two famous effects, cheap stocks and recent winners, would fail it ([how strict it is](docs/ideas_backlog.md#how-strict-is-this-check-2026-12-25)) |
 

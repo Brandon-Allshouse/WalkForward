@@ -2,7 +2,7 @@
 
 **None of these ideas was backtested.** They come from one night, and the morning after it, of reading, counting, arithmetic and simulations on made-up numbers. No profit was computed from our data, nothing was registered, no money was used. Two checks used past price moves, but no gain after a signal: the preferred shares (falls up to the moment of a purchase) and [the wild earnings season](#the-dropped-ideas-and-why) (size of moves only). This page keeps every idea, also the bad ones, so that nobody has to search twice.
 
-**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes.
+**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26 stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either.
 
 ## The bottom line
 
@@ -440,6 +440,30 @@ The question: our rankings of stocks are real but too weak to pay for a trade al
 | 31 weak daily signals in one ranking ([entry](research_journal/2026-12-23-ml-small-caps.md)) | +0.13 bps a day above the average of all eligible stocks, t 0.04 |
 
 *To reopen:* one ranking that lasts for days and passes alone. Then choosing the moment with the 15-minute model is a cheap extra.
+
+### Cheap trades near the close (2026-12-26)
+
+Eight ideas for the time of day at which trading is cheapest. Reading and arithmetic only, no backtest. **None passes the [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24),** neither at 4 bps a side nor at the measured costs, which the owner hasn't approved. The closed ideas held against the same costs are in the [backlog](ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26). *Share* = the part of the gain we keep, divided by the need; 1.0 would pass. *(e)* = estimate.
+
+| | Idea | Held | Gain we may count on | Share: 4 bps / measured cost | Why not |
+|---|---|---|---|---|---|
+| O1 | Wild by night, calm by day: a chip fund from close to open, a consumer staples fund by day | always invested | 3.5 bps a day *(e)*, half of a [paper's](https://www.aeaweb.org/conference/2019/preliminary/paper/G852NrtR) figure for US stocks, 1992 to 2016 | 0.1 / 0.3 | Too small: two round trips a day cost 5.9 *(e)* |
+| O2 | The 3 weakest of 16 funds, bought at the *same* close at 15:55 | 1 session | none measured; 2.6 bps borrowed from the tested relative | 0.2 / 0.4 | No figure |
+| O3 | The 3 strongest sectors instead of SPY in the week before month end and on the day after it | 5 sessions, then 1 | 0.5% a year, half of a [blog's](https://quantpedia.com/sectoral-intramonth-momentum-cycle/) figure (not reviewed; December 1998 to June 2026) | 0.1 / 0.15 *(e)* | Too small: real costs take 0.5% too |
+| O4 | **The S&P 500's strongest stocks as a fund,** instead of the whole index | months | 1.4 to 2.0% a year; see below | 0.17 to 0.25 at either cost *(e)* | Can't be shown |
+| O5 | Options, capped loss: sell an SPY put spread at 15:55, buy it back at 10:00 | 1 night | about $1 a contract *(e)*, from a [paper](https://fmai.memberclicks.net/assets/docs/Derivatives2025/Terstegge.pdf) (table A.6, hedged puts, 2011 to 2023) | below 0.1 | Too small: one round trip costs $6.39 |
+| O6 | The day's worst large stocks from 15:55 to 10:00 (aggressive) | 1 night | 1.1 to 2.2 bps *(e)*, from a [paper](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf) on last *month's* losers, 1993 to 2013 | 0.1 / 0.1 to 0.2 | Too small; a [newer paper](ideas_backlog.md#one-search-per-trading-style-2026-12-24) finds the day's losers behind its winners over that night |
+| O7 | Trend switch on the same evening instead of a session later | months | no source | - | No figure |
+| O8 | A double S&P fund at night, bills by day (aggressive) | 1 night | none beyond the market | - | Too small: SPY's nights are worse than SPY for their risk (Sharpe 0.77 against 0.86, before costs) |
+
+**O4 isn't new to us, and the evidence for it is weak:**
+- An index of large companies with strong past prices was refused on 2026-12-24; its provider's own fact sheet, which was read, shows [no lead over the last ten years](known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown).
+- The lead assumed here, 2.7% a year on average for two funds, comes from comparison pages of which only search summaries were seen, and they disagree with each other and with that fact sheet. The better fund alone (4%) would reach 0.25 to 0.4, but it was picked afterwards.
+- *Half or three quarters?* Three quarters give 2.0% and 0.25. Our rule allows them only if two papers with dates are named; they weren't, so half (1.4%, 0.17) is the figure that counts.
+- With a swing of 9% a year against SPY *(e)*, an even chance in a test would take about 175 years at 2.0% and 415 at 1.4%. Owning such a fund would be a preference, not a proven strategy.
+- **Its final test is no longer fully unseen** ([SPEC](SPEC.md) §9.4).
+
+*What would reopen O1, O2 and O4:* the [search map](search_map.md#look-again-when), table C. *Sources:* the figures for O1, O3, O5 and O6 were looked up again in the papers and the blog; the step from their figures to ours is an estimate. The figures behind O3 and O4 run past our research cutoff and were used only to refuse.
 
 ### What this part taught us
 
