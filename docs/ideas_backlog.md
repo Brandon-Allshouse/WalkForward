@@ -536,7 +536,7 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 - *Sources, read in part:* [Lou, Polk and Skouras](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf) (nights after a weak *month*, both sides, 1993 to 2013); [De Groot, Huij and Zhou](https://efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2011-Braga/papers/0259_update.pdf) (keeping losers longer, 100 largest US stocks, 1990 to 2009). Neither uses our three-day signal.
 
 ### Does trading near the close bring a closed idea back? (2026-12-26)
-**No.** Near the close funds and large stocks are cheapest to trade, so the finished ideas were held against the [entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) again, once at today's 4 bps a side and once at the [measured quotes](#what-funds-really-cost-2026-12-26), which the owner has **not** approved. Reading and arithmetic only: no backtest, no new return, nothing registered. Eight new ideas for the close failed too: [own ideas](own_ideas.md#cheap-trades-near-the-close-2026-12-26).
+**No.** Near the close funds and large stocks are cheapest to trade, so the finished ideas were held against the [entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) again, once at today's 4 bps a side and once at the [measured quotes](#what-funds-really-cost-2026-12-26), which the owner has **not** approved. Reading and arithmetic only: no backtest, no new return, nothing registered. Eight more ideas, one of them refused before, failed too: [own ideas](own_ideas.md#cheap-trades-near-the-close-2026-12-26).
 
 *Share* = half the gain divided by the need; 1.0 would pass. *Whole* = the same without halving, at the measured cost. Gain and round trip in bps a trade, gain before costs. *(d)* = t derived by us from published figures, *(e)* = estimate.
 
@@ -544,11 +544,13 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 |---|---|---|---|---|---|
 | Yesterday's 3 weakest of 16 funds, 1 session ([entry](research_journal/2026-12-22-yesterdays-losers.md)) | 5.2 | 3.3 | 2.0 *(e)* | 0.21 / **0.40** | 0.8 |
 | Yesterday's 4 weakest of 19 country funds (same entry) | 1.9 | 2.8 | 2.0 *(e)* | 0.09 / 0.24 | 0.5 |
-| Gold only at night ([entry](research_journal/2026-12-22-ten-odd-ideas.md)), since 2016 | 2.4 | 2.7 *(d)* | 1.0 | 0.07 / **0.34** | 0.7 |
+| Gold only at night ([entry](research_journal/2026-12-22-ten-odd-ideas.md)), since 2016 | 2.4 | 2.7 *(d)* | 1.0 | 0.07 to 0.11 / **0.34** | 0.7 |
 | Stocks with strong nights ([entry](research_journal/2026-12-21-overnight-persistence.md)); sold at the open, so the close helps one side only | 6.7 beyond SPY's night | 3.0 *(d)*; 2.2 beyond the average stock | 10.3 | 0.20 / 0.20 | 0.4 |
 | 30-minute model ([entry](research_journal/2026-12-22-passive-orders.md)) | 8.1 | 1.7 | 4.3 | 0.17 / 0.23 | 0.5 |
 | 15-minute model ([entry](research_journal/2026-12-17-cost-edge.md)) | 3.7 | 3.4 *(e)* | 4.2 | 0.12 / 0.22 | 0.4 |
 
+- *The column "4 bps" has two exceptions:* strong nights and the 30-minute model stand there at their measured round trips (10.3 and 9.8 bps), as in the entry check. At 8 bps they would have 0.24 and 0.19.
+- *Gold, 0.07 to 0.11:* the higher figure takes off what gold itself earns at night, as far as that can matter; how much it was isn't calculated.
 - **Once trading is cheap, luck is the obstacle.** Half the funds' gain (2.6) pays one round trip, but not two; and the noise alone asks for 4.5.
 - **The funds' gain was measured from open to open and has faded:** 3.2 bps (t 1.3) since June 2022, a share of 0.18. The night right after the fall would be new and has never been measured here.
 - **Gold is the clearest case of "only the costs".** It was charged 4 bps a round trip, about 10% a year; real quotes would take about 2.5%. That leaves about 3.5% a year since 2016 and 2.4% over both periods beyond holding gold, on years already used and with a t below 2 *(d)*.

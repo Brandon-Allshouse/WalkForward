@@ -2,7 +2,7 @@
 
 **None of these ideas was backtested.** They come from one night, and the morning after it, of reading, counting, arithmetic and simulations on made-up numbers. No profit was computed from our data, nothing was registered, no money was used. Two checks used past price moves, but no gain after a signal: the preferred shares (falls up to the moment of a purchase) and [the wild earnings season](#the-dropped-ideas-and-why) (size of moves only). This page keeps every idea, also the bad ones, so that nobody has to search twice.
 
-**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26 stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either.
+**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either.
 
 ## The bottom line
 
@@ -443,7 +443,7 @@ The question: our rankings of stocks are real but too weak to pay for a trade al
 
 ### Cheap trades near the close (2026-12-26)
 
-Eight ideas for the time of day at which trading is cheapest. Reading and arithmetic only, no backtest. **None passes the [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24),** neither at 4 bps a side nor at the measured costs, which the owner hasn't approved. The closed ideas held against the same costs are in the [backlog](ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26). *Share* = the part of the gain we keep, divided by the need; 1.0 would pass. *(e)* = estimate.
+Eight ideas for the time of day at which trading is cheapest; O4 had been refused before, and O2 and O5 to O8 are relatives of tested ideas. Reading and arithmetic only, no backtest. **None passes the [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24),** neither at 4 bps a side nor at the measured costs, which the owner hasn't approved. The closed ideas held against the same costs are in the [backlog](ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26). *Share* = the part of the gain we keep, divided by the need; 1.0 would pass. *(e)* = estimate.
 
 | | Idea | Held | Gain we may count on | Share: 4 bps / measured cost | Why not |
 |---|---|---|---|---|---|
