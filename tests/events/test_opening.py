@@ -86,7 +86,9 @@ def test_adjusted_prev_close() -> None:
     prev = adjusted_prev_close(DAYS, closes, adj, CAL)
     assert np.isnan(prev.iloc[0])  # the session before the 4th isn't in the closes
     assert prev.iloc[1] == 100.0
-    assert prev.iloc[2] == pytest.approx(101.0 / 4 - 0.25)  # split and dividend on the 6th
+    assert prev.iloc[2] == pytest.approx(
+        (101.0 - 0.25) / 4
+    )  # split and dividend on the 6th: 25.1875, paid for each old share
     assert prev.iloc[3] == 102.0
     assert prev.iloc[4] == 103.0
 

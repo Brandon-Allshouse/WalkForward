@@ -151,6 +151,7 @@ def test_the_repositorys_corrections() -> None:
     got = load_corrections(CAL, REPO_ROOT / CORRECTIONS)
     rows = {(s, d): a for s, d, _, _, a, _ in to_records(got)}
     assert rows["XLF", "2016-09-19"] == 4.44356
+    assert rows["FSK", "2020-06-16"] == 0.15  # for each old share, not the $0.60 for each new one
     assert rows["CG", "2017-09-13"] == rows["QRTEA", "2021-02-26"] == 0
 
 

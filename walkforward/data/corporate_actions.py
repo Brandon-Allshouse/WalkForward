@@ -71,8 +71,9 @@ MOVED = "dividend listed on another day"  # the runner's warning
 MISSING = "missing.json"  # beside the actions: key -> [missing since, already said]
 UNTOLD = "untold.jsonl"  # beside the actions: [title, body] of alerts by processes that can't send any
 FORGET = timedelta(days=7)  # an older first answer no longer makes "two in a row"
-MISLISTED_RULE = "2026-12-25"  # the version of `mislisted` in a run's record: change it with the rule
+MISLISTED_RULE = "2026-12-26"  # the version of `mislisted` in a run's record: change it with the rule
 SAME_AMOUNT = 1e-4  # a smaller share, or $0.000001, between two amounts of a day and label is only a rounding
+SAME_PAYMENT = 5e-3  # how near two amounts must be to the split's ratio to be one payment
 RATIO_AS_CASH = 1e-4  # a cash amount this near the ratio of the day's stock dividend is that ratio
 
 
@@ -113,7 +114,9 @@ def mislisted(actions: pd.DataFrame) -> np.ndarray:
 
     - the same dividend again (symbol, ex-date, label, and the amount but for a rounding): Alpaca lists some
       under two or three ids. Two real payments that look the same are in `configs/dividend_corrections.yaml`;
-    - the ratio of a stock dividend as dollars: 5% in shares also stands there as $1.05 in cash."""
+    - the ratio of a stock dividend as dollars: 5% in shares also stands there as $1.05 in cash;
+    - the payment for each new share, if the one for each old share is listed too: on the day of a reverse
+      split 1:4, $0.15 also stood there as $0.60. The engine pays dividends for old shares."""
     cash = (actions["kind"] == ActionKind.DIVIDEND.value).to_numpy()
     rows = actions[cash]
     wrong = _again(rows)
@@ -125,6 +128,8 @@ def mislisted(actions: pd.DataFrame) -> np.ndarray:
         paid = zip(rows["symbol"], rows["ex_date"], rows["amount"], strict=True)
         as_cash = (abs(float(a) - ratios.get((s, d), np.inf)) < RATIO_AS_CASH for s, d, a in paid)
         wrong = wrong | np.fromiter(as_cash, bool, len(rows))
+    left = ~wrong  # only these: a stock dividend's ratio as dollars is no payment for old shares
+    wrong[left] = _per_new_share(rows[left], actions)
     out = np.zeros(len(actions), dtype=bool)
     out[cash] = wrong
     return out
@@ -144,6 +149,27 @@ def _again(dividends: pd.DataFrame) -> np.ndarray:
             out[i] = True
         else:
             kept[tuple(day)] = amount
+    return out
+
+
+def _per_new_share(dividends: pd.DataFrame, actions: pd.DataFrame) -> np.ndarray:
+    """Which of these are another one of the same symbol, ex-date and label, over the day's split ratio."""
+    out = np.zeros(len(dividends), dtype=bool)
+    at = np.flatnonzero(dividends.duplicated(["symbol", "ex_date", "detail"], keep=False))
+    if not len(at):
+        return out
+    several = dividends.iloc[at]
+    split = actions[(actions["kind"] == ActionKind.SPLIT.value) & actions["symbol"].isin(several["symbol"])]
+    ratios = split.groupby(["symbol", "ex_date"])["ratio"].prod()
+    amounts = [float(a) for a in several["amount"]]
+    listed: dict[tuple[object, ...], list[float]] = {}
+    days = list(zip(several["symbol"], several["ex_date"], several["detail"], strict=True))
+    for day, amount in zip(days, amounts, strict=True):
+        listed.setdefault(day, []).append(amount)
+    for i, day, amount in zip(at, days, amounts, strict=True):
+        ratio = float(ratios.get(day[:2], 1.0))
+        if abs(ratio - 1) > SAME_PAYMENT:
+            out[i] = any(old > 0 and abs(amount * ratio / old - 1) < SAME_PAYMENT for old in listed[day])
     return out
 
 
