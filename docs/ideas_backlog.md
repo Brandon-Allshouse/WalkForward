@@ -228,7 +228,7 @@ Half, or three quarters for a rule that was measured again after its publication
 | Volatility funds near the close | 17 / 38 | 206 / 471 (at today's estimate, less than half) |
 | Treasuries, last three days of the month | 22 / 50 | 87 / 199 |
 | New listings, day 2 to 5 | 22 / 51 | 90 / 205 |
-| QQQ after a weak close | 32 / 74 | 128 / 292 |
+| QQQ after a weak close (the best of three US funds, picked afterwards) | 32 / 74 | 128 / 292 |
 
 - **Lower limits.** Many of the swings behind the table are worked back from published t-values or from our own error tables; the one for volatility funds is a guess. The formula assumes normal swings, a steady gain and no costs.
 - **Several at once take longer,** because each needs a higher bar: with six, 45 instead of 27 months for the first row at 80%. In made-up results for six ideas at least one passed within a year in 8% of cases if one in five earns half its claim, and in 5% if none earns anything. A pass would tell us almost nothing.
