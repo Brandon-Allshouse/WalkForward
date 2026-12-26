@@ -417,6 +417,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
   - *Options bought for one night (a bet on a large move in QQQ, or on a rise in SPY before economic data):* the sources contradict each other.
   - *Bets on large moves in single stocks:* buyers lost even before costs, or earned far less than a trade costs.
   - *Our own 14, from staking only the interest to early closes and oil stocks:* no better than SPY, too few cases, or no measured gain.
+- **Where have we looked, and when do we look again?** [The search map](docs/search_map.md) shows it by payer, market and holding time, why ideas failed, and a monthly list of what would bring one back. Nearly every kind of idea has been touched at least once, often only by reading, and no strong evidence of a large gain is lying around. The last large blank found, yes/no contracts on events at Alpaca, falls by its costs (by reading, not tested).
 - **More ideas,** open, tested and dropped, are in the [backlog](docs/ideas_backlog.md).
 
 ### Where to look for more
@@ -429,6 +430,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | The results told in more detail, as this page had them until 2026-12-24 | [`docs/results.md`](docs/results.md) |
 | What works, waits, runs and comes next? | [`docs/roadmap.md`](docs/roadmap.md) |
 | Has somebody already thought of this idea? | [`docs/own_ideas.md`](docs/own_ideas.md), [`docs/known_approaches.md`](docs/known_approaches.md), [`docs/ideas_backlog.md`](docs/ideas_backlog.md); published rules: [`docs/known_rules_again.md`](docs/known_rules_again.md) |
+| Which corners have been searched, and what would make us look again? | [`docs/search_map.md`](docs/search_map.md) |
 | What was built, decided and deployed, and when? | [`docs/progress.md`](docs/progress.md) |
 | What are the rules of the project? | [`docs/SPEC.md`](docs/SPEC.md) |
 

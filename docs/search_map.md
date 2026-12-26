@@ -1,0 +1,238 @@
+# Where have we looked, and when do we look again?
+
+A map of the whole search, for the owner and for agents (as of 2026-12-26). It adds no test: documents, published papers and arithmetic only; no return was computed on our data and nothing was registered. *(e)* = estimate.
+
+- **What the search says:** no strong evidence of a large gain is lying around. That is not the same as "nothing works": our tests can't see small gains ([what our rules shut out](#what-our-own-rules-make-impossible-to-pass)).
+- **Nearly every kind of idea has been touched at least once,** but only about 4 in 10 cells of the maps were tested with our data; most others were dropped by reading or arithmetic. None of the ten blanks looked at on 2026-12-26 (briefly, in one night) looks better than the places we know.
+- **What to do with that:** no more wide searches by type for now. Once a month somebody goes through the list ["Look again when..."](#look-again-when).
+- **No category is closed,** only single ideas.
+
+| Question | Section |
+|---|---|
+| Has this corner been looked at? | [The map](#the-map) |
+| Why did ideas fail? | [Reasons](#why-closed-ideas-failed) |
+| What about yes/no contracts on events? | [Event contracts](#event-contracts-at-alpaca) |
+| Which blanks were filled last? | [The other nine](#the-other-nine-blanks) |
+| What would bring a closed idea back? | [Look again when...](#look-again-when) |
+| What could never pass here? | [Our own rules](#what-our-own-rules-make-impossible-to-pass) |
+
+## The map
+**T** = tested with our data. **R** = dropped by reading, counting or arithmetic. **N** = blank until 2026-12-26, then looked at and dropped. **-** = still blank. A letter means that at least one idea of this kind was handled, not that the corner is exhausted. The letters are a judgement from our tables, not a count.
+
+**Who pays us, and for how long do we hold?**
+
+| Who is on the other side | Minutes, hours | One day or night | 2 to 10 days | Weeks, months | Years | Where |
+|---|---|---|---|---|---|---|
+| People forced to sell (tax, fund outflows, limits) | T | T | T | R | N | [calendar and flows](../README.md#calendar-and-flows), [forced sellers](research_journal/2026-12-22-forced-sellers.md), [W1 to W46](ideas_backlog.md#all-ideas-by-type) |
+| Index funds and others who trade on a known date | T | T | T | R | N | [month end](research_journal/2026-12-22-month-end-rebalancing.md), [expiry morning](research_journal/2026-12-22-expiry-morning.md), [D21 to D25](ideas_backlog.md#all-ideas-by-type) |
+| Leveraged and volatility funds, option dealers | T | T | T | R | R | [dealer gamma](research_journal/2026-12-23-dealer-gamma.md), [frequent stock rules](research_journal/2026-12-22-frequent-stock-rules.md), [V2, V10](ideas_backlog.md#all-ideas-by-type) |
+| Buyers of insurance | R | T | T | T | R | [options on index funds](../README.md#options-on-index-funds), [K1, K7, K8](ideas_backlog.md#all-ideas-by-type) |
+| People in a hurry | T | T | T | R | - | [reversal](../README.md#reversal-buying-what-fell), [passive orders](research_journal/2026-12-22-passive-orders.md) |
+| Those who hear news late | T | T | T | R | R | [company events](../README.md#company-events-and-insiders), [L1 to L18](ideas_backlog.md#all-ideas-by-type), [N1 to N5](ideas_backlog.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25) |
+| Winners go on winning (trends) | T | T | T | R; funds and coins T | T | [momentum](../README.md#momentum-and-relative-strength), [long-term trend](../README.md#long-term-trend-and-asset-allocation), [known rules](known_rules_again.md) |
+| Long overreaction (cheap, or fallen for years) | no meaning | no meaning | no meaning | R | N | [known rules](known_rules_again.md) 11 to 13 and 54 to 57 |
+| Limits on others (law, size, mandate) | R | R | R | R | R | [D26 to D40, W26 to W46](ideas_backlog.md#all-ideas-by-type) |
+| Too small for large investors | R | R | R | R | R | [only for a tiny account](own_ideas.md#only-for-a-tiny-account) |
+| Bettors who love long shots | N | R, N | N | N | - | [below](#event-contracts-at-alpaca) |
+
+**Which market?** For the single ideas search the tables of the [README](../README.md#everything-we-have-tested), the [backlog](ideas_backlog.md) and the [own ideas](own_ideas.md).
+
+| Market | Minutes, hours | One day or night | 2 to 10 days | Weeks, months | Years |
+|---|---|---|---|---|---|
+| Large stocks | T | T | T | R | R, N |
+| Mid and small stocks | R | T | T | T (one model), R | R, N |
+| US stock and sector funds | T | T | T | T | T |
+| Foreign funds | R | T | T | T (in mixes), N | T (in mixes), R, N |
+| Bond funds | T | T | T | T | T (in mixes) |
+| Gold and commodity funds | R | T | T | R | T (gold) |
+| Closed-end funds | - | R | T (New Year), R | R | R |
+| Preferred shares, small listed bonds | R | R | R | N | R (as cash only) |
+| Listed property | - | - | only in mixes | only in mixes, N | only in mixes |
+| Options on index funds | R | T | T | T | R |
+| Options on single stocks | R | R | R | R | - |
+| Crypto (coins, funds) | R | T | R | T | N |
+| Event contracts | N | N | N | N | - |
+
+- *Rightly still blank:* closed-end funds and property within the day (spreads of 15 bps and more, nobody forced to trade), options on single stocks held for years (one contract is larger than the account).
+- *Not for us:* single bonds and new shares at the issue price. Alpaca offers them only to firms that build on its Broker API ([bonds](https://docs.alpaca.markets/us/docs/fixed-income.md), [new issues](https://docs.alpaca.markets/us/docs/us-ipos-initial-public-offerings.md)).
+
+## Why closed ideas failed
+476 entries: 106 rows of the README (99 tested, 7 closed without a run), 183 of the 184 [ideas of 2026-12-25](ideas_backlog.md#all-ideas-by-type) and 187 older quick rejections. **Read this as a rough picture:** it counts the first reason named in each entry, sorted by one agent in one pass, and relatives count several times. An auditor sorted 40 random entries again from the same lines: the same reason in 30, the same holding time in 26, both in 20. In that sample the auditor found "no gain" more often (21 against 15) and "costs" and "too few cases" about equally often (8 against 7, 8 against 8). So "no gain" stays the first reason, at a third or more; the share of the other two and single cells are rough.
+
+| Held for | Entries | No gain, or the price was right | Costs | Too few cases, too much noise | Gone in later years | Only the market's own rise | Not possible for us | No data | No figure |
+|---|---|---|---|---|---|---|---|---|---|
+| Minutes, hours | 109 | **32%** | 27% | 20% | 1% | 0% | 8% | 7% | 5% |
+| One day or night | 47 | 28% | **36%** | 15% | 6% | 2% | 2% | 0% | 11% |
+| 2 to 10 days | 170 | **35%** | 15% | 27% | 5% | 2% | 8% | 4% | 3% |
+| Weeks, months | 111 | 26% | 6% | **40%** | 8% | 5% | 9% | 2% | 5% |
+| Years | 39 | **33%** | 5% | 26% | 0% | 23% | 13% | 0% | 0% |
+| **All** | 476 | **32%** | 17% | 27% | 4% | 4% | 8% | 4% | 4% |
+
+- **The pattern:** short trades often die of their costs, long ones of doubt (too few cases). At 2 to 10 days "no gain" is the most frequent reason, about a third. *Beware:* many README rows give only the result after costs, so "no gain" and "costs" can't always be told apart.
+- **Among the 106 README rows** costs weigh more: 36% no gain, 30% costs, 12% only the market's rise, 11% gone, 10% too few cases.
+- **"Gone in later years" is too low here,** because most entries name an earlier obstacle. The [known rules](known_rules_again.md) say more: for somebody who only buys, hardly anything survived its publication.
+- **What a small account really has:** nobody can force it to trade or to sell. "Too small for large investors" sounds better than it is: there a fixed fee or a wide spread takes the gain.
+
+## Event contracts at Alpaca
+The one large blank that turned up. Alpaca now passes on yes/no contracts of a US prediction exchange: elections, weather, economic data, sport. A contract pays $1 or nothing. Paper accounts can trade them ([page](https://docs.alpaca.markets/us/docs/prediction-markets.md), [questions](https://docs.alpaca.markets/us/docs/prediction-markets-faqs.md), versions of 2026-12-02): limit orders only, whole contracts, cash only, no short sales.
+
+**Why it looked good:** small bettors do overpay for long shots, there are thousands of events, they don't move with SPY, and most contracts are too small for a fund.
+
+**Why it is refused: the fee.** Alpaca takes **2 cents a contract and side** (1 for the exchange, 1 for itself), and its page adds: "Additional fees may apply." Which ones isn't said, so 2 cents is the least. Buying the favourite at 85 to 95 cents and holding it to the end earned 1.2 to 1.5 cents before fees; **halved, as our entry check asks, 0.6 to 0.8.** Buying alone costs more than that. The spread, about 1 cent *(e)*, comes on top.
+
+| Idea | Published, before fees | Halved | Needed | Why not |
+|---|---|---|---|---|
+| Buy favourites of all kinds | 1.2 to 1.5 cents ([Bürgi, Deng, Whelan 2026](https://www2.gwu.edu/~forcpgm/2026-001.pdf), 46,282 contracts, 2021 to April 2025; tables read, our mean of both sides) | 0.6 to 0.8 | 6 or more *(e)* | The fee |
+| Politics only, at 75 cents | 13.6 cents in [one paper](https://arxiv.org/pdf/2602.19520) that counts every trade, so that a few huge elections decide; 0.5 in the paper above, which counts each contract and day | 6.8 or 0.3 | 6.7 to 10.7 *(e)* | We trust the second count more. A [third paper](https://arxiv.org/pdf/2609.12878), on another exchange, has about 1.0 to 1.4% at 90 cents and more |
+| **Our own:** daily high temperatures by city, free forecasts against the price | None | - | 6 to 10 cents a contract *(e)* | No figure. Everybody reads the same forecast, and the sources disagree even on whether favourites are too cheap |
+
+- *No category helps:* the best one, halved, gives 1.3 cents. Placing a bid and waiting earned more in the paper (about 1 cent after halving), still less than the fee.
+- *No past prices at Alpaca,* so a study would need another source, whose terms must be read first.
+- **Look again when** a source from after 2024 that counts each event once shows a gain before costs of **at least four times the whole cost of a purchase** (all fees plus the spread): half is kept, and the kept half must cover the cost twice. With 2 cents of fees and 1 of spread that is 12 cents. For the weather idea the same, from forecasts. The number of events must then still pass the noise part of the entry check.
+- **A lower fee alone** doesn't reopen buying at the asking price: even with no fee, half a cent (half of a 1-cent spread) would ask for 2 cents, and the published gain over all kinds is 1.2 to 1.5. It would allow a new look only at *waiting at the bid*, which earned about 2 cents in the paper: once all fees together are half a cent a contract or less.
+- *Not checked:* real spreads, whether a live account of ours may trade them and in which state, taxes, the exchange's data terms.
+
+## The other nine blanks
+*Halved* and *needed* are beside SPY or the world market, in % a year. Ten blanks were weighed: buying favourites, and nine others. Two of the nine, politics and weather, are in the table above; these are the other seven.
+
+| Idea | Published | Halved | Needed | Why not |
+|---|---|---|---|---|
+| Stocks thrown out of an index, held up to five years | about 5%, by the seller of such an index | 2.5 | about 17 | Swings of 19% a year beside SPY; by the same source not ahead of SPY in the last ten years |
+| The stronger half of 17 to 23 countries, renewed twice a year | [2.75%](https://blog.iese.edu/jestrada/files/2025/10/LMMS.pdf) beyond the world index before costs, 1970 to 2024 (table read) | 1.4 | about 7.5 | A close relative failed here; about 290 years to show it |
+| The cheapest countries by ten-year profits | 4 to 7%, 1980 to 2011 ([summary](https://www.cxoadvisory.com/fundamental-valuation/trading-country-stock-markets-based-on-relative-pe10/)); the author sells such a fund | not counted, too old | about 9 *(e)* | Old figure only; his fund is said to have trailed since 2014 (extract). Our own look at countries that paid least over ten years found nothing against SPY either ([The lost decade](own_ideas.md)) |
+| Stocks that fell for three to five years | "Minimal" since 2000 (one study of 338 large companies, probably survivors only; extract) | about 0 | not calculated | No gain in the only newer source we saw, a weak one; held for years it couldn't be shown either |
+| A fund of small cheap companies instead of SPY | 0.5%, one fund, to 2018 (extract) | 0.25 | about 7 *(e)* | Can't be shown |
+| Preferred shares: last months' losers or winners | None found in a brief search | - | - | No figure |
+| Listed property priced below its buildings | 0.9 to 1.8% a *month*, both sides, old ([abstract](https://www.nber.org/papers/w10850)) | not counted, too old | - | Only measured with both sides, so the bought half is unknown; building values cost money |
+
+**Three more, looked at briefly:** bonds just cut to junk (compared with other junk funds, not with SPY), several coins by their trend (a round trip costs 60 to 115 bps, and our own bitcoin rule failed), and a small fixed share of bitcoin (a decision, not a strategy).
+
+## Look again when...
+**Once a month, first weekend, about an hour.** A trigger that is met is no pass: the idea goes back to the [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) with the new figure. Ideas without a clear trigger aren't listed; most of the older ones only say "no gain found". Running tests and their dates are in the [roadmap](roadmap.md#waiting-pre-registered-or-written-not-run).
+
+1. **An agent** reads the pages and dates of table A.
+2. **The owner** says whether anything in table B has changed.
+3. **An agent** searches once per group of table C for new papers, and notes "looked, nothing" with the date in [`progress.md`](progress.md).
+
+**A. A fee, a product or a date (an agent checks)**
+
+| Idea | Look again when | Where to check |
+|---|---|---|
+| Event contracts, favourites bought by waiting at the bid | All fees together are 0.5 cents a contract or less (at least 2 on 2026-12-26) | [Alpaca's questions page](https://docs.alpaca.markets/us/docs/prediction-markets-faqs.md); [details](#event-contracts-at-alpaca) |
+| Coins picked by the week | Taker fees are 10 bps or less at our size (25 on 2026-12-26; 10 only from $100 million a month), **and** a gain is published (table C) | Alpaca's crypto fees; [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Storm bonds beside SPY (K1); volatility funds near the close (V2) | A fund we can buy and hold, **and** a gain is published (table C) | New listings; [details](ideas_backlog.md#the-nearest-ones) |
+| Small stocks that jump 30% or more, sold short | From about **March 2027:** count how many Alpaca had marked easy to borrow the evening before. Under 10%: closed for good | Our own nightly flags; [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
+| Company results on the prediction exchange (S11) | From **2028:** two years of its prices | Its page for results; [details](ideas_backlog.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25) |
+| Korea fund after yesterday's move in US chips | From about **May 2028:** two years of data. For good if Korea limits these funds | Our prices; [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
+| Against the Fed statement's move, at the press conference | The new chair has held 16 press conferences, about **mid-2028** *(e)*, with the same sign | Fed calendar; [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
+| Last night's losers, bought at the open | A round trip in the 100 largest stocks costs under about 2 bps at the open (about 10 measured). Our version earned 3.9 bps, which must cover two round trips | Past quotes, measured again (no returns); [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
+| The day's losers among the smallest stocks, last half hour | A round trip costs about 3 bps or less in them | The same; [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Small gaps on company filings | A round trip costs about 15 bps or less, or a gain above about 60 bps is published | The same; [details](ideas_backlog.md#filings-and-options) |
+| Trading after hours on filings | The mean evening half-spread of these stocks is below 50 bps | The same; [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| A calm mix with borrowed money | Borrowing costs at most 0.5 points more than bills **and** ten-year Treasuries pay at least 2 points more than bills | Alpaca's margin rate, Treasury yields; [details](known_approaches.md#can-a-calm-mix-with-borrowed-money-beat-spy-2026-12-26) |
+| SPACs below trust value, last five sessions | A cheap way to redeem shares, or at least 100 trades a year with enough size (or a source, table C) | Alpaca's documents; [details](ideas_backlog.md#calendar-flows-and-funds) |
+
+**B. The account, the owner or a purchase (the owner says)**
+
+| Idea | Look again when | More |
+|---|---|---|
+| One-year calls on SPY, the rest in bills (A, K7) | The account reaches about $40,000 **and** the owner wants this as a form of SPY. Then measure first whether the calls are at most one volatility point too dear | [details](ideas_backlog.md#strategies-with-a-capped-loss-could-one-beat-spy-clearly-2026-12-26) |
+| Anything that sells short: near twins, reversal at volatility peaks, hedged European funds | Shorting is allowed; Alpaca asks for at least $2,000. Each idea also needs its figure (table C) | [details](roadmap.md#next) |
+| Calls against 100 shares, one-month options of single stocks | An account that can hold 100 shares, real fills at a quarter of the spread, and a gain (table C) | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Same-day iron flies on the small-cap fund | Paid quotes within the day ($80 a month) are bought for another reason, the round trip of four legs is $5 or less, and a gain (table C) | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Iron flies over earnings | Past option quotes of single stocks are bought for another reason (or a gain, table C) | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
+| Quoting one index option on both sides | A real options account with live quotes exists anyway. Then 100 trips, stop at -$300, at least +$4 a trip after fees | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| SPY in the hour when European investors sell | The owner's answer on testing funds at a lower cost, **and** evidence that they do sell at that hour | [details](ideas_backlog.md#which-idea-without-a-figure-deserves-a-first-look-2026-12-26) |
+| Less SPY in a storm; two trend speeds | The French data library allows our use, or another source of ten or more countries over 50 years | [details](known_approaches.md#draft-a-own-less-only-in-a-storm) |
+| Closed-end funds and quiet bond funds by discount | A source of daily asset values, with times of publication, whose terms allow our use (and a gain, table C) | [details](ideas_backlog.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25), [bond funds](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+
+**C. A published figure (an agent searches)**
+
+Unless the row says otherwise: buying only, before costs, on data from after 2015. The figures are what the source must show, usually twice the need, because we count only half. The linked entry has the exact conditions and decides.
+
+| Idea | The source must show at least | More |
+|---|---|---|
+| **Within the day** | | |
+| Breakouts of a chip fund | 11 bps a day after costs, on that fund | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
+| Stock funds after a bond auction | 5 bps a trade, from an independent source | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
+| Bond funds before a 30-year auction | 10 bps, auctions after 2020 | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
+| Treasuries after an auction | 16 bps in TLT, for the hours after it alone | [details](ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25) |
+| Treasuries around 16:00 | 8 bps, and a direction known beforehand | [details](ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25) |
+| SPY every 15 minutes from many groups' returns | Still pays at 2 bps a side or more, purchases only, after 2020 | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
+| SPY when Europe closes | 16 to 18 bps a case | [details](ideas_backlog.md#which-idea-without-a-figure-deserves-a-first-look-2026-12-26) |
+| Volatility funds near the close (V2) | 27 bps a day after 2018, in funds we can hold | [details](ideas_backlog.md#the-nearest-ones) |
+| Settlement morning, inverse fund (H8) | A fall of 30 bps from the open to noon, after 2021 | [details](ideas_backlog.md#the-nearest-ones) |
+| Bitcoin funds' pricing hour (V3) | 32 bps in that hour after days of inflow | [details](ideas_backlog.md#the-nearest-ones) |
+| Bitcoin at a certain hour, through a fund | 15 bps a day | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Oil's last half hour after the stock report | 10 bps a purchase, after 2019 | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| **One night to ten days** | | |
+| European funds after their home close | 48 bps with 33 cases a year, 62 with 21 | [details](ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25) |
+| The same, hedged by selling SPY short | 32 to 40 bps with 33 cases, 41 to 52 with 21 | [details](ideas_backlog.md#less-noise-instead-of-more-gain-2026-12-26) |
+| Treasuries on the month's last three days | 40 bps in IEF, in years or markets we haven't used | [details](ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25) |
+| SPY after a weak last half hour; over night after heavy selling | 44 bps with 50 cases a year, 20 with 150; 12 to 22 after 2021 | [details](ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25) |
+| Funds that leveraged funds had to sell | 15 bps (sectors) or 26 (industries) | [details](ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25) |
+| Sector funds that open lower; country funds with a weak close | 18 to 21 bps; 30 bps, both at a price after the signal | [details](ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25) |
+| Corporate bond fund that lags (C11) | 7 to 10 bps a night | [details](ideas_backlog.md#the-nearest-ones) |
+| Notes tied to one stock (D1) | 20 bps on pricing dates, or a permitted list of dates | [details](ideas_backlog.md#the-nearest-ones) |
+| The strongest of five factor funds | 9 bps a week after costs, after 2016 | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
+| Against the 24-hour move before the Fed | 25 bps without the best meeting, after 2020 | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
+| Unchanged risk factors in company reports | 100 to 115 bps beyond similar stocks, or 75 to 95 beyond SPY, in five sessions | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Closed-end funds far behind similar ones | 175 bps beyond similar funds or 145 beyond SPY in five sessions; held always, 95 or 65 | [details](ideas_backlog.md#calendar-flows-and-funds) |
+| SPACs, last five sessions | 0.3% at bid and ask | [details](ideas_backlog.md#calendar-flows-and-funds) |
+| Large new listings on the fifth trading day | 765 to 1,030 bps for these listings alone | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| End of the quiet period (day 25) | A gain that reaches the need when halved | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Dividends | 300 bps for special ones, 105 for increases | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Coins picked by the week | 130 bps a week beyond an equal mix, after mid-2022, buying only | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| News tone, attention | 32 bps in five sessions, or 30 per shock for news tone | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Gas fund by weather forecast | 25 bps a day, forecasts as really published, after 2019 | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Taxable closed-end funds in January | 124 bps after costs in the days held | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Staff shares sold for tax | A rebound of 20 bps in large companies | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Stocks, Treasuries and gold after a common fall | A named seller, and a gain that reaches the need | [details](ideas_backlog.md#calendar-flows-and-funds) |
+| **Weeks to years** | | |
+| The quiet book (L3) | 2.2% a year in a live record, as close to the S&P 500 | [details](ideas_backlog.md#the-nearest-ones) |
+| Stocks that funds must trim (W4) | 4.6% or 22% a year (by the way it is built), in years the paper didn't use | [details](ideas_backlog.md#the-nearest-ones) |
+| Storm bonds beside SPY (K1) | 6.5% a year above bills after fees, over ten years | [details](ideas_backlog.md#the-nearest-ones) |
+| Visa employers (N1); patents (N2); state orders (N3) | 5%; 14%; about 18% a year (the first two beyond the industry) | [details](ideas_backlog.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25) |
+| Cash targets in mergers, small ones | 0.6% a month after costs, after 2010 | [details](ideas_backlog.md#calendar-flows-and-funds) |
+| Stocks sold by funds that lose investors | 1,100 bps in six months, 970 without tiny ones; beyond SPY 520 or 390 | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Closed-end funds that fell furthest behind, held for months | 17% a year beyond the S&P 500 at equal risk, without the first days | [details](ideas_backlog.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25) |
+| Good, cheap or profitable companies | A buying rule that beats SPY by 2% a year after its publication | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| A trend fund on SPY, or a fund of calm stocks, with some bills | Ahead of SPY | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
+| Stocks, bonds, property and gold mixed | A better Sharpe than SPY after costs, after 2016 | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
+| Quiet bond funds | About 8% a year above bills, beyond stocks and long bonds | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| High volume in large companies; research spending | A table from 2002 on, buying only; a t and the number of stocks | [details](known_rules_again.md#the-nearest-ones) |
+| Trend futures and similar funds | A Sharpe of 0.5 beyond stocks and bonds after costs, after 2010 | [details](ideas_backlog.md#how-big-must-an-edge-be-idea-search-2026-12-22) |
+| A calm mix with borrowed money | A gain over SPY at the same fall after fees, without resting on gold | [details](known_approaches.md#can-a-calm-mix-with-borrowed-money-beat-spy-2026-12-26) |
+| **Options, short sales, events** | | |
+| One-night QQQ straddles (B); SPY calls before data (C) | $70 to $86 a contract after costs in 2022 to 2026, same sign on the S&P; the index itself rising on such days after 2015 | [details](ideas_backlog.md#strategies-with-a-capped-loss-could-one-beat-spy-clearly-2026-12-26) |
+| Iron flies over earnings | 8% of the straddle's price after real costs | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
+| Same-day iron flies, small-cap fund; small S&P options | $26 a trade after 2022; $98 a contract | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Small S&P options dearer than large ones | $170 a contract | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| One-month calls on low-priced stocks | 0.8% a week at the middle price, after 2017 | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Call spreads on the VIX; straddles after a volatility jump | $110 a spread; 20% of the premium, sold side alone | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Calls sold over the monthly roll | A result for index options after 2014; for single stocks about 17% of the option's price (four times the cost of 4.3%; the older line in the backlog, "above 4.3%", only breaks even) | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
+| Reversal at volatility peaks, bought and sold short | 80 bps a hold with borrowing fees known, or daily prices back to 2001 with dead companies | [details](ideas_backlog.md#regime-gates-gated_strategy-journal-2026-12-18-regime-filters) |
+| Near twins, one side sold short | 5 bps a trade after real spreads, after 2018 | [details](own_ideas.md#does-short-selling-open-up-near-twins) |
+| Short sale of what insiders sell; worst tenth of results | 80 to 90 bps; 135 bps, in stocks that are cheap to borrow | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Event contracts: favourites, politics or weather | Four times the whole cost of a purchase, today at least 12 cents a contract, each event counted once, after 2024 | [details](#event-contracts-at-alpaca) |
+
+## What our own rules make impossible to pass
+Said openly, so that nobody reads "refused" as "bad". **No loosening is proposed:** looser rules would mostly let in the same near misses ([how strict is the check?](ideas_backlog.md#how-strict-is-this-check-2026-12-25)).
+
+| Rule or fact | What it shuts out |
+|---|---|
+| About ten years of prices for single stocks | Small gains. A true 4% a year whose lead over SPY swings by 10% passes a main test in at most 6% of cases |
+| Half of the published gain must reach the need | A source must show about 1.75 times its yearly swing. Value and momentum, as first published, would have reached 0.31 and 0.35 of the need. Ten good ideas of 4% a year at a swing of 10% would still give zero passes in about 99% of cases |
+| Compared with SPY, not with bills | Quiet things that earn 4 to 7% a year. Right for the goal, but a good place for cash never "passes" |
+| Main tests only for holds of up to 7 sessions | All slow ideas, at least 150 of the 476 entries above. They can only be [explored](known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown) |
+| A main test must also beat always holding the same | "Just own this kind of share", whatever it gains |
+| One look, then the years are used up | Large stocks, funds and index options are practically used up, and the best leads are there |
+| 8 bps a round trip charged in core funds; SPY really costs about 0.4 from 10:00 on | Gains of 4 to 8 bps in SPY. Here the figure itself is in question; it is [with the owner](roadmap.md#needs-a-human-decision) ([measurement](ideas_backlog.md#what-funds-really-cost-2026-12-26)) |
+| Research stops six months before today | New products. Event contracts at Alpaca since about December 2026 can't be studied on its own prices before mid-2027, and only if somebody has recorded them |
+| Buying only | Everything that must be sold short, where most of the surviving effects are. After borrowing fees they earned about nothing anyway |
+
+## What was not checked
+- The letters of the map and the 476 reasons are one agent's judgement. An auditor drew 20 cells: all ten "tested" ones were tested, but three of ten "blank" ones had been touched before; these and a few other cells are corrected. "Blank" rests on a word search, so an idea in other words may be hidden.
+- Some papers and pages on event contracts reach past our research cutoff. They were used only to refuse, never to choose.
+- Several figures are extracts or summaries, marked as such.
+- The triggers were collected on 2026-12-26 from the backlog, own ideas, known approaches and known rules, not from every single study entry. A new closed idea with a clear trigger gets its line here in the same change.
