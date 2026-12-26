@@ -84,6 +84,12 @@ corrections:
     source: https://www.stocktitan.net/news/GLPI/gaming-and-leisure-properties-inc-announces-shareholder-election-knuct3zyu4i8.html
     note: "One dividend of $0.60 for holders of 2020-05-13: $0.12 in cash and $0.48 in shares unless a holder chose otherwise. The shares are counted here at their value, as Alpaca lists no stock dividend. It lists $1.48 beside the $0.60"
   - symbol: METCB
+    ex_date: 2024-12-02
+    paid: []
+    evidence: proven
+    source: https://itiger.com/hant/news/2484019228
+    note: "The $0.2364 was paid in class B shares, by the close of that day (at $9.96: 0.023735 for each), which Alpaca also lists as a stock dividend. Cash only for fractions"
+  - symbol: METCB
     ex_date: 2025-09-05
     paid: []
     evidence: proven
@@ -95,3 +101,21 @@ corrections:
     evidence: proven
     source: https://www.prnewswire.com/news-releases/ramaco-resources-announces-fourth-quarter-class-b-stock-dividend-details-302634804.html
     note: "The $0.1780 was paid in shares (0.01439 for each), which Alpaca also lists as a stock dividend. Cash only for fractions"
+  - symbol: TAL
+    ex_date: 2016-03-08
+    paid: []
+    evidence: proven
+    source: https://ir.tal.com/image/Fiscal+Year+2022+Annual+Report.pdf
+    note: "Alpaca lists $0.45, a dividend of TAL International, which had this ticker until its merger into Triton in 2016. The stored prices are TAL Education's, then XRS and TAL only from 2016-12-01. By its annual report that company paid cash dividends in 2010, 2012 and 2017; it names no other"
+  - symbol: TAL
+    ex_date: 2016-05-10
+    paid: []
+    evidence: proven
+    source: https://ir.tal.com/image/Fiscal+Year+2022+Annual+Report.pdf
+    note: "Alpaca lists $0.45, a dividend of TAL International, which had this ticker until its merger into Triton in 2016. The stored prices are TAL Education's, then XRS and TAL only from 2016-12-01. By its annual report that company paid cash dividends in 2010, 2012 and 2017; it names no other"
+  - symbol: TAL
+    ex_date: 2016-06-15
+    paid: []
+    evidence: proven
+    source: https://ir.tal.com/image/Fiscal+Year+2022+Annual+Report.pdf
+    note: "Alpaca lists $0.54, a dividend of TAL International, which had this ticker until its merger into Triton in 2016. The stored prices are TAL Education's, then XRS and TAL only from 2016-12-01. By its annual report that company paid cash dividends in 2010, 2012 and 2017; it names no other"
