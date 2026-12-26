@@ -656,7 +656,7 @@ In bps a case before costs. *Halved* = half the published gain, partly converted
 
 | Idea | Cases a year | Needed | Halved | Why not | To reopen |
 |---|---|---|---|---|---|
-| **European funds after 11:30, when their home exchanges close:** bought at the US close when they fell with the US, sold a session later | 45 assumed; not known, 40 to 83 separate days fit the source | 20 (23 before the spreads were measured) | 18.7 | The source ends in 2004, and our rule asks for years after 2015; the Asian version earned about 1.2 a case here since 2016 (`frequent-etf-rules`, rule 8). Chance about 2% | About 45, measured after 2015 |
+| **European funds after 11:30, when their home exchanges close:** bought at the US close when they fell with the US, sold a session later | 45 assumed; not known, 40 to 83 separate days fit the source | 20 (23 before the spreads were measured) | 18.7 | The source ends in 2004, and our rule asks for years after 2015; the Asian version earned about 1.2 a case here since 2016 (`frequent-etf-rules`, rule 8). Chance about 2% | About 45, measured after 2015 (a little above twice the need, because spreads on wild days weren't measured) |
 | **Treasuries on the month's last three days:** index funds must lengthen | 12 | 20 (IEF) | 12.5 | Tested here, see below | 40 in IEF, and years or markets we haven't used |
 | Treasuries in the hours after an auction | about 24 | 8 (TLT) | 3.5 | Tested here: -4.3 and +2.1, neither significant (`six-intraday-ideas`) | 16 in TLT, for the hours *after* the auction alone |
 | SPY for two sessions after a weak last half hour, when hedgers' selling should come back | 50 / 150 | 22 / 10 | 5.5 / 2.5 | Too small; nothing separate for after 2015 | 44 / 20 |
@@ -675,14 +675,14 @@ In bps a case before costs. *Halved* = half the published gain, partly converted
 ## Our own ideas, from days to years (2026-12-25)
 Desk studies of one evening: reading, counting, arithmetic, measured swings and spreads. **None of 184 entries passes, so none gets a test.** That means: no published gain, halved, reaches its need under our entry rules. It doesn't mean that none works. No study was run, no average gain of ours was computed, and the registry is unchanged. A second reader checked the reports; the figures here are the corrected ones.
 
-**How many tries that really is:** 184 entries in four searches (86 for days and months, 36 long-term, 36 within the day, 26 in five cheap funds), not 184 separate ideas. Many are relatives. The legal limit on large funds appears four times (D21, W4, K9, H16), double oil and gas funds three times (D8, H2, V1), broken takeovers three times (D3, W1, W21), and funds with a fixed volatility (D2, H9), volatility funds (D6, V2) and municipal against Treasury bonds (W11, W22) twice each. 64 repeat or closely follow ideas closed before (*S*; borderline cases are our judgement). The nine [brief trades](#brief-trades-in-very-liquid-funds-2026-12-25) aren't in the count. With 184 tries one or two would look good at t 2.5 by luck alone: one more reason not to run just the nearest ones.
+**How many tries that really is:** 184 entries in four searches (86 for days and months, 36 long-term, 36 within the day, 26 in five cheap funds), not 184 separate ideas. Many are relatives. The legal limit on large funds appears four times (D21, W4, K9, H16), double oil and gas funds three times (D8, H2, V1), broken takeovers three times (D3, W1, W21), and funds with a fixed volatility (D2, H9), volatility funds (D6, V2) and municipal against Treasury bonds (W11, W22) twice each. 66 repeat or closely follow ideas closed before (*S*; borderline cases are our judgement). The nine [brief trades](#brief-trades-in-very-liquid-funds-2026-12-25) aren't in the count. With 184 tries one or two would look good at t 2.5 by luck alone: one more reason not to run just the nearest ones.
 
 *Need* and *share* as in the [entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): need = 2.83 errors plus a round trip, at least two round trips; share = expected gain divided by need, 1.0 or more would pass. *Expected* = half the published gain, or our guess where marked *(e)*. Before costs, bps a case or % a year. Chances are judgements.
 
 ### The nearest ones
 | Idea | Need | Expected | Share | Why not | To reopen (buying only, before costs) |
 |---|---|---|---|---|---|
-| **V2 Volatility funds must buy near the close** after a jump: hold such a fund for the last 30 to 60 minutes | 13 to 15 | 9.5; about 4 *(e)* today | 0.6 to 0.7; about 0.3 *(e)* today | The figure ends in 2017 and the paper itself finds the profit competed away; two round trips alone are 11 to 12 | 27 bps a day after 2018, in funds we can hold |
+| **V2 Volatility funds must trade near the close:** every day, hold such a fund for the last 30 to 60 minutes if volatility is up, its inverse if it is down | 13 to 15 | 9.5; about 4 *(e)* today | 0.6 to 0.7; about 0.3 *(e)* today | The figure ends in 2017 and the paper itself finds the profit competed away; two round trips alone are 11 to 12 | 27 bps a day after 2018, in funds we can hold |
 | **L3 The quiet book:** about 280 large companies near index weight, a little more of the profitable, cheap and strong ones | 1.09% | 0.60% after costs | 0.55 | A back-test by the index's seller, and its years are used up; the fall is SPY's | A live record after 2015, as close to the S&P 500, of 2.2% a year |
 | **H8 Settlement morning:** an inverse S&P fund from 09:35 to noon on the third Friday | 15 | 7 | 0.5 | The push of the night before, which should come back, is gone since 2022 (`expiry-morning`) | A fall of 30 bps from the open to noon, after 2021 |
 | **K1 The reserve insures storms:** a fund of catastrophe bonds beside SPY instead of bills | 3.23% | 1.25% | 0.39 | It earns less than SPY; a premium for always holding one fund is no timing; the listed fund is too young | Funds a small account can buy, 6.5% a year above bills after fees over ten years, and a rule for when to hold them |
@@ -694,13 +694,15 @@ Desk studies of one evening: reading, counting, arithmetic, measured swings and 
 
 At doubled costs the shares of the first four are about 0.4 to 0.5, 0.53, 0.41 and 0.36, and that of C11 0.13 to 0.26. Each has a chance of 1 to 3% at most to be shown.
 
-- **V2** *(read)*: first two volatility futures, last 45 minutes, in the day's direction, December 2010 to 2017: about 21 bps by our conversion, halved for the funds we can buy ([paper](https://research-api.cbs.dk/ws/portalfiles/portal/64811551/s_ren_bundgaard_br_gger_03_2021.pdf)). After February 2018 the large funds cut their leverage.
-- **L3:** +1.24% a year at a distance of 1.25% from its parent list, 2004 to 2026, before costs. That list isn't SPY, so our need is a lower limit. Unhalved it would pass. Company accounts in other forms were closed on 2026-12-23.
+- **V2** *(read)*: first two volatility futures, last 45 minutes, in the day's direction, December 2010 to 2017: about 21 bps by our conversion, 19 in the funds we can buy, halved 9.5 ([paper](https://research-api.cbs.dk/ws/portalfiles/portal/64811551/s_ren_bundgaard_br_gger_03_2021.pdf)). After February 2018 the large funds cut their leverage.
+- **L3** *(table read)*: +1.24% a year at a distance (swing of the difference) of 1.25% from its parent list, May 2004 to May 2026, a back-test by the seller, before costs ([paper](https://web.stoxx.com/hubfs/Whitepapers/2026%20whitepapers/Real-world%20diversification%20in%20multifactor%20indices.pdf)). That list isn't SPY, so our need is a lower limit. Unhalved it would pass. Our raw idea was another book, of 100 shares; this version comes from the reading. Company accounts in other forms were closed on 2026-12-23.
 - **H8** *(read)*: futures rise 14 bps into the settlement and give it back by noon, 2003 to 2021 ([paper](https://www.aeaweb.org/conference/2025/program/paper/N7rsBN2N)). No table gives the morning's fall itself, and we could buy only at 09:35. Quarterly dates alone: 13 of 27.
 - **K1** *(read in part)*: the average fund earned 3.9% a year after fees, January 2006 to May 2023 ([report](https://publishedresearch.cambridgeassociates.com/wp-content/uploads/2023/10/2023-10-Shelter-from-the-Storms-Diversification-and-Opportunity-for-Pensions-in-Insurance-Linked-Securities.pdf)); bills paid 1.2%. Over those 17.4 years the share would be 0.50. It could improve a mix of SPY and bills, but one record storm could cost such a fund 25% or more *(e)*.
 - **W4** *(read)*: +1.68% a year for all such stocks (t 1.88), +7.91% for the wilder half (t 1.82), beyond four factors; with holdings as late as they are published +1.65% (t 1.71) and +9.74% (t 2.12) ([paper](https://bfi.uchicago.edu/wp-content/uploads/2026/03/BFI_WP_2026-51.pdf)). The authors call that strategy seemingly exploitable and cheap to trade, and the evidence short. "Large technology stocks did well" would look the same.
-- **D1** *(extracts)*: gains only on dates on which the bank profits from a higher close. A search summary gives 9 bps, not significant, for the last 23 issues of one product.
-- **W46** *(read)*: 0.36% a month, 0.29% weighted by size, 1980 to 2018, beyond four factors; stronger in small firms, and smaller since 2002.
+- **D1** *(abstract and extracts)*: gains only on dates on which the bank profits from a higher close ([paper](https://ideas.repec.org/a/eee/jfinec/v137y2020i1p108-128.html)); size, costs and years not seen, so the 2 to 5 bps are our guess. A search summary gives 9 bps, not significant, for the last 23 issues of one product.
+- **W46** *(read)*: 0.36% a month, 0.29% weighted by size, 1980 to 2018, beyond four factors, before costs ([paper](https://www.pbcsf.tsinghua.edu.cn/__local/1/F1/95/EE831A4231515AB0E2A98DBEA79_68D1C346_8AA47.pdf?e=.pdf)); stronger in small firms. The funds' selling itself, not the gain, was measured as weaker since 2002.
+- **V3** *(extract)*: the share of bitcoin trading in that hour rose from 4.5 to 6.7% ([Kaiko](https://research.kaiko.com/insights/btc-etfs-impact-on-spot-market-structure), 2024). That is volume, not a gain; the 3 to 8 bps are our guess.
+- **C11:** our own idea, no source for a gain; the 0.6 to 1.2 bps are our guess. Against it: the fund is usually ahead of its bonds, not behind ([MSCI](https://www.msci.com/research-and-insights/blog-post/bond-etfs-and-underlying-price-uncertainty)), so a gap is mostly news.
 
 ### All ideas by type
 The rows not named above stay closed until a source from after 2015, buying only and before costs, shows twice the need.
@@ -769,7 +771,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 
 | No. | Idea | Need (see above) | Why refused |
 |---|---|---|---|
-| D26 | Before a vote's record date, when funds call back lent shares | 37 to 46 | Prices fall before that date, by 6 to 9; many more shares stay on offer than are lent |
+| D26 | Before a vote's record date, when funds call back lent shares | 37 to 46 | Prices fall before that date, by about 15 in six days; many more shares stay on offer than are lent |
 | D27 | Losers that trade $1 to 5 million a day *(S)* | above 54 | The small-company reversal failed; no data that thin here |
 | D28 | After private buyers of new shares may resell | 54 to 77 | The one published hint is negative (extract) |
 | D29 | Allowance for selling new shares is used up | 54 to 77 | No figure; the companies come back a year later |
@@ -789,7 +791,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 | W28 | Too large for the funds of small companies *(S)* | about 13% | 1.7% expected; the gain fell from 48 to 28 bps a month after 2007 |
 | W29 | Sound tiny companies *(S)* | 16% or more | A premium only in the very smallest (extract), where costs are highest |
 | W30 | Good results in tiny companies *(S)* | 4.1% a case | 0.7% left, costs about 1.5% |
-| W31 | Partnerships that small investors avoid for their tax form | far above 11% | One industry; five of them fell 73% in 2020 (extract) |
+| W31 | Large listed partnerships that pension and mutual funds avoid for their tax form | far above 11% | One industry; five of them fell 73% in 2020 (extract) |
 | W32 | Partnership becomes a company *(S)* | - | A few in all |
 | W33 | Raised to investment grade, months | 13 to 16% | As D37 |
 | W34 | Cut to junk, bought a month later *(S)* | 13 to 16% | Such shares go on falling for up to a year (extract) |
@@ -797,7 +799,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 | W36 | Insurers sell after a downgrade *(S)* | - | Bonds we can't trade |
 | W37 | A large holder leaves *(S)* | 13 to 16% | 74 cases in ten years |
 | W38 | Small companies after months of fund outflows *(S)* | 9.9% plus lag | Gain too small, counted before |
-| W39 | Tobacco, weapons, gambling, which many may not hold | 9 to 11% | The gain turned negative after 2007 |
+| W39 | Tobacco, weapons, gambling, which many may not hold | 9 to 11% | The gain turned negative after 2007 (not significant) |
 | W40 | Several share classes allowed back into the index *(S)* | - | One date |
 | W41 | One year after a listing *(S)* | 16% or more | New listings are poor holdings on average |
 | W42 | Listed here, in no index fund | about 13% | Under 1.7% expected (estimate) |
@@ -817,7 +819,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 | L5 | Drug makers until just before the approval decision | about 24% | No measured gain; the authority may decide early |
 | L6 | Leveraged bond funds after the first cut of short rates | about 14% a case | Four cycles since 2001 (estimate) |
 | L7 | Insurers after a year of record storms | about 19% a case | About five cases since 2002 (estimate) |
-| L8 | Sell a one-year put spread on the index after a panic | about 38% of the stake | 3 to 5% expected (estimate); about nine panics since 2002 |
+| L8 | Sell a one-year put spread on the index after a panic *(S)* | about 38% of the stake | 3 to 5% expected (estimate); about nine panics since 2002 |
 | L9 | One-year call spreads while options are cheap | - | Buyers of options pay a premium even in calm times |
 | L10 | Junk bonds after investors fled for a quarter | about 5% a case | About eight cases (estimate), mostly stock-market risk |
 | L11 | Freshly downgraded bonds after a record wave *(S)* | - | Three or four waves |
@@ -837,7 +839,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 | K2 | A reserve of four refused risks (storms, takeovers, trend futures, loans) | 2.0% (17.4 years) | 0.75% expected (estimate); parts of it fall with stocks, four fees |
 | K3 | S&P shares held singly, losses set against wages | - | Tax arithmetic, not a strategy; small, and nearly gone after five years |
 | K4 | A fund that sidesteps SPY's dividends | - | Its fee takes about what the tax saves |
-| K5 | Box spreads or their fund instead of bills | - | Earns about as much as bills; the tax gain is only postponed |
+| K5 | Box spreads or their fund instead of bills *(S)* | - | Earns about as much as bills; the tax gain is only postponed |
 | K6 | The government's inflation savings bond | - | Real, but a savings decision: not at our broker, locked for a year |
 | K7 | Stocks through one-year calls, the rest in bills | - | The smaller fall is paid for by dear options |
 | K8 | SPY with a yearly put spread, paid for by sold options | - | 5.9 to 6.3% a year in made-up decades; SPY and bills with the same fall 6.8% |
@@ -880,7 +882,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 | No. | Idea | Need (bps a case) | Why refused |
 |---|---|---|---|
 | V1 | Double gas fund after the settlement at 14:30, after a fall of 4% | 50 | At best 20 expected (estimate); 25 cases a year |
-| V2 | Volatility funds must buy near the close after a jump *(S)* | 13 to 15 | Nearest of its kind, above |
+| V2 | Volatility funds must buy near the close after a rise and sell after a fall *(S)* | 13 to 15 | Nearest of its kind, above |
 | V3 | The hour in which bitcoin funds fix their price, after days of inflow *(S)* | 16 | 3 to 8 expected (estimate), no source; 2.4 years of data |
 | V4 | A share the day after its convertible bond is priced | 42 | 6 on 2000 to 2008, a loss after |
 | V5 | Short sellers squeezed on strong mornings | - | Purchases forced by losses are followed by low returns (extract) |
@@ -928,6 +930,8 @@ The rows not named above stay closed until a source from after 2015, buying only
 | C24 | SPY up, LQD down; one session *(S)* | 6.0 | Our junk-bond rule failed; no source. Held three sessions it needs more |
 | C25 | C1, C3, C5 and C22 vote | - | Four ideas without a gain don't make one |
 | C26 | LQD only after calm days | 3.6 | No reason why calm nights should pay more |
+
+**Sources of the rows with a published figure** (read at least in part unless marked): D14 [elections](https://mpra.ub.uni-muenchen.de/302/1/MPRA_paper_302.pdf); D26 [votes](https://www.law.nyu.edu/sites/default/files/Price%20of%20Vote%20October%202021.pdf), [lent shares](https://www.unsw.edu.au/business/sites/default/files/seminars-conferences/seminar-pedro-saffi.pdf); W6 [insiders and buybacks](https://corpgov.law.harvard.edu/2016/05/04/what-do-insiders-know/) (summary); W26 [buybacks](https://www.business.kaist.ac.kr/faculty/inmoo/Articles/RepurchasesHaveChanged_June2019_final.pdf); W28, W42 [index demand](https://www.aeaweb.org/conference/2021/preliminary/paper/T4TdR8bh); W39 [shunned companies](https://dmurav.com/replications/releases/v2026-09-06/reports/paper-b5c2a9c165f9.pdf); L12 [parents](https://business.purdue.edu/faculty/mcconnell/publications/The%20Stock%20Price...2013%20jpm.2015.42.1.143.pdf); L14 [sector model](https://cdn.ihsmarkit.com/www/pdf/Sector_Rotation_model_for_US_markets.pdf) (extract); K3 [tax losses](https://www.aqr.com/-/media/AQR/Documents/Journal-Articles/AQR-The-Tax-Benefits-of-Direct-Indexing.pdf?sc_lang=en); K10 [jobs and prices](https://www.cxoadvisory.com/economic-indicators/combining-market-unemployment-and-interest-rate-trends/) (extract); V4 [convertible bonds](https://www.gla.ac.uk/media/media_199412_en.pdf); V6 [options by day](https://www3.nd.edu/~zda/IntraOption.pdf); C6 [closing auctions](https://arxiv.org/pdf/2003.10353v1); C7 [currency fixings](https://www.wu.ac.at/fileadmin/wu/d/ri/isk/VSFX_2022/Paper/Session_III_1a_Krohn__foreign_Exchange_Fixings_Returns_Around_The_Clock_0712.pdf); C16 [before the Fed](https://en.saif.sjtu.edu.cn/junpan/FOMC_new.pdf); C18 [news days](https://faculty.wharton.upenn.edu/wp-content/uploads/2012/04/Draft20111128p_edited.pdf).
 
 ### What the evening taught us
 - **Few cases kill calendar and "wild day" ideas:** with 4 to 15 a year they need 35 to 140 bps.

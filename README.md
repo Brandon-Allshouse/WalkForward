@@ -399,8 +399,8 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
   | 2 to 10 sessions (our 5 to 7 days) | 25 | Banks that must buy a stock for notes tied to it | 0.25 to 0.6, a guess |
   | Weeks to months | 25 | Stocks that large funds must trim at a legal limit | 0.36 to 0.41 |
   | Limits on large investors, days to months | 36 | Funds that sit on large gains or losses | 0.1 to 0.2; up to 0.45 in large companies, where the effect isn't reliable |
-  | 3 to 12 months | 18 | The S&P 500 with a little more of the good companies | 0.55 |
-  | Core, for years | 18 | Storm insurance bonds instead of bills beside SPY | 0.39 |
+  | 3 to 12 months | 18 | The S&P 500 with a little more of the good companies | 0.55, on a back-test by the seller of the index |
+  | Core, for years | 18 | Storm insurance bonds instead of bills beside SPY | 0.39 against bills; earns less than SPY |
   | Within the day | 18 | The fall after index options settle | 0.5 |
   | Very aggressive, within the day | 18 | Volatility funds that must buy near the close | 0.6 to 0.7 on figures up to 2017, about 0.3 today (estimate) |
   | Five cheap funds, hours to three sessions | 26 | A corporate bond fund that lags Treasuries | 0.2 to 0.3, a guess |
