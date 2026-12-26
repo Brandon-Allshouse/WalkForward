@@ -183,6 +183,27 @@ def test_the_top_100_leaves_out_a_tickers_earlier_owner(tmp_path: Path) -> None:
         pd.testing.assert_frame_equal(cut, got[got["ex_date"] <= t].reset_index(drop=True))
 
 
+def test_joined_on_is_the_first_month_on_the_list(tmp_path: Path) -> None:
+    ctx = make_context(tmp_path, MockApi(), offline=True)
+    feb, mar, apr = date(2016, 2, 1), date(2016, 3, 1), date(2016, 4, 1)
+    rows = [(feb, "OLD"), (mar, "OLD"), (mar, "NEW"), (feb, "BACK"), (apr, "BACK"), (feb, "SPY")]
+    table = pd.DataFrame(rows, columns=["effective_date", "symbol"])
+    band = service.bind_universe(ctx, "us_broad:mid")
+    for path in (service.universe_path(ctx), service.universe_path(band)):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        table.to_parquet(path)
+    want = {"OLD": feb, "NEW": mar, "BACK": feb}  # not the core fund
+    for where, spec in (
+        (ctx, "universe"),
+        (ctx, " Universe+core"),
+        (band, "us_broad:mid"),
+        (band, "us_broad:mid+core"),
+    ):
+        assert service.joined_on(where, spec) == want
+    for spec in ("core", "members+core", "OLD,NEW"):
+        assert service.joined_on(ctx, spec) == {}
+
+
 def test_broad_bands_need_a_bound_context(tmp_path: Path) -> None:
     """Symbols and membership always come from the same universe, or nothing resolves."""
     ctx = make_context(tmp_path, MockApi(), offline=True)

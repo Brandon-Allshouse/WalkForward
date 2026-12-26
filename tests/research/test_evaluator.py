@@ -110,7 +110,7 @@ def test_pass_returns_only_a_verdict_and_a_few_metrics(setup) -> None:  # type: 
     assert date.fromisoformat(result.start) > date(2023, 9, 1)  # after the research cutoff
     assert result.end == TODAY.isoformat()
     assert result.sessions > 100
-    assert result.sharpe_2x <= result.sharpe  # more costs never help
+    assert result.sharpe_2x < result.sharpe  # really run at higher costs
     assert "PASS" in result.lines()[0]
     assert set(result.summary()) == set(HoldoutResult.__dataclass_fields__)  # nothing else leaks
     [query] = registry.holdout_queries().to_dict("records")
@@ -353,6 +353,27 @@ def test_members_and_bars_that_came_after_the_run_refuse_nothing(
     record = made.registry.get_run(run_id)
     again = runner.reproduce(record, service.bind_universe(made.ctx, symbols), commit="abc")
     assert again.same_data
+
+
+def test_an_order_before_a_stock_joins_gives_no_result_and_no_look(
+    cached: Cached, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The refusal doesn't say which stock or day: that would be a trade in the holdout."""
+    cached.band("large", "AAPL", "MSFT")
+    cached.fix()
+    run_id = cached.research_run("us_broad:large")
+    counted = cached.registry.look_count()
+
+    def late(ctx: service.DataContext, resolved: runner.ResolvedRun) -> runner.RunInputs:
+        return dataclasses.replace(runner.load_inputs(ctx, resolved), joined={"AAPL": date(2030, 1, 1)})
+
+    monkeypatch.setattr(evaluator, "load_inputs", late)
+    with pytest.raises(EvaluatorError, match="before they join its list") as caught:
+        cached.ask(run_id)
+    assert "AAPL" not in str(caught.value)
+    assert caught.value.__cause__ is None
+    assert caught.value.__suppress_context__
+    assert cached.registry.look_count() == counted
 
 
 @pytest.mark.parametrize("gone", ["large", "action_fixes", "inherited_actions", "endings"])
