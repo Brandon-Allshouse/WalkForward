@@ -91,6 +91,7 @@ from walkforward.live.shadow import (
     split_early,
     summarize,
 )
+from walkforward.live.state_owner import aside
 from walkforward.models.forward import ForwardModel
 from walkforward.monitoring.alerts import Alerter
 from walkforward.monitoring.digest import WeeklyDigest
@@ -897,7 +898,7 @@ class PaperService:
         runner.close()
         saved = runner.dir / "strategy_state.pkl"
         if saved.exists():  # the old strategy's variables mean nothing to the new one
-            saved.replace(runner.dir / f"strategy_state.{runner.version.replace('@', '-')}.pkl")
+            saved.replace(aside(saved, runner.version))
         new = SleeveRunner(
             runner.cfg, load_run_config(state.strategy_config), self.system, runner.broker, self.data,
             self.alerter, self.calendar, now=self.now,

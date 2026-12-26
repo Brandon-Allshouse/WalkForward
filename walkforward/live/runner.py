@@ -86,6 +86,7 @@ from walkforward.live.reconcile import (
     reconcile,
 )
 from walkforward.live.risk import NO_ENTRIES, RiskContext, RiskManager, RiskVeto
+from walkforward.live.state_owner import owner_of
 from walkforward.monitoring.alerts import Alerter, Level
 from walkforward.strategies.registry import build_strategy
 
@@ -1132,8 +1133,24 @@ class SleeveRunner:
             return []
         strategy = build_strategy(self.run.strategy, self.run.params, window.env)
         driver = StrategyDriver(
-            strategy, self.calendar, self.pcfg, self.dir / "strategy_state.pkl", self.run.params
-        )
+            strategy, self.calendar, self.pcfg, self.dir / "strategy_state.pkl", self.run.params,
+            owner_of(self.run, self.version),
+        )  # fmt: skip
+        try:
+            return self._decide_on(driver, window, session, now)
+        finally:  # after the orders: an alert can take half a minute
+            if driver.not_loaded:
+                self._tell_not_loaded(driver.not_loaded)
+
+    def _tell_not_loaded(self, text: str) -> None:
+        try:
+            self.oms.log_event("state_set_aside", detail=text)
+            self.alerter.warn(f"{self.cfg.name}: saved state of another strategy not used", text)
+        except Exception:
+            log.exception("%s: not told: %s", self.cfg.name, text)
+
+    def _decide_on(self, driver: StrategyDriver, window: Window, session: date, now: datetime) -> list[Step]:
+        bars = window.bars
         stamps = pd.DatetimeIndex(bars.index.get_level_values("timestamp")).unique().sort_values()
         saved = self.oms.get_value(LAST_TICK_KEY)
         after = pd.Timestamp(saved) if saved else (stamps[-2] if len(stamps) > 1 else None)
