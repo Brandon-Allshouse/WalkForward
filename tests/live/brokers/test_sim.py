@@ -77,6 +77,21 @@ def test_process_marketable_and_costs() -> None:
     assert b.process({"A": 100.0}) == []
 
 
+def test_open_purchases_reduce_the_buying_power() -> None:
+    b = SimLiveBroker(cash=1_000)
+    b.set_price("B", 20.0)
+    b.submit(req("a", qty=10, limit=40))  # at its limit: $400
+    b.submit(req("b", qty=5, sym="B"))  # a market order at the last price: $100
+    assert (b.account().cash, b.account().buying_power) == (1_000, 500)
+    b.fill("a", 4, 39.0)  # $156 paid, $240 still held back
+    assert b.account().buying_power == pytest.approx(1_000 - 156 - 240 - 100)
+    b.cancel("a")
+    b.submit(req("sale", Side.SELL, 4, limit=39))  # a sale gives nothing before it fills
+    assert b.account().buying_power == pytest.approx(1_000 - 156 - 100)
+    b.reserves_purchases = False
+    assert b.account().buying_power == pytest.approx(1_000 - 156)
+
+
 def test_failures_and_duplicates() -> None:
     b = SimLiveBroker()
     b.fail_next = [Failure.TIMEOUT_BEFORE, Failure.UNAVAILABLE, Failure.REJECT, Failure.TIMEOUT_AFTER]

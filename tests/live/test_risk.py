@@ -37,10 +37,12 @@ def intent(
     return OrderIntent(date(2027, 1, 4), NOW, symbol, side, qty, kind, LiveTif.DAY, 100.0, limit)
 
 
-def working(symbol: str, side: Side, qty: float, limit: float = 100.0) -> StoredOrder:
+def working(
+    symbol: str, side: Side, qty: float, limit: float = 100.0, state: OrderState = OrderState.ACCEPTED
+) -> StoredOrder:
     return StoredOrder(
         f"wf-{symbol}{side}", "s", "v", date(2027, 1, 4), NOW, symbol, side, qty, LiveOrderKind.LIMIT,
-        LiveTif.DAY, limit, None, 100.0, "strategy", OrderState.ACCEPTED, "b", 0.0, None, "",
+        LiveTif.DAY, limit, None, 100.0, "strategy", state, "b", 0.0, None, "",
     )  # fmt: skip
 
 
@@ -86,11 +88,30 @@ def test_ok_order_passes() -> None:
         (intent(qty=60), ctx({"B": 950}), "gross"),  # 95% + 6% > 1x
         (intent(qty=60), ctx({"B": 900}, orders=[working("C", Side.BUY, 50)]), "gross"),
         (intent(qty=60), ctx(buying_power=5_000), "buying_power"),
-        (intent(qty=30), ctx(buying_power=5_000, orders=[working("B", Side.BUY, 25)]), "buying_power"),
+        (
+            intent(qty=30),
+            ctx(buying_power=5_000, orders=[working("B", Side.BUY, 25, state=OrderState.SUBMITTED)]),
+            "buying_power",
+        ),
     ],
 )
 def test_vetoes(order: OrderIntent, context: RiskContext, expected: str) -> None:
     assert rule(order, context) == expected
+
+
+@pytest.mark.parametrize("state", [OrderState.ACCEPTED, OrderState.PARTIALLY_FILLED])
+def test_purchases_the_broker_has_confirmed_are_already_in_its_buying_power(state: OrderState) -> None:
+    """Counted a second time they refused half of a basket. The gross limit still counts them."""
+    order = working("B", Side.BUY, 25, state=state)
+    assert rule(intent(qty=30), ctx(buying_power=3_000, orders=[order])) is None
+    assert rule(intent(qty=30), ctx(buying_power=2_999, orders=[order])) == "buying_power"
+    assert rule(intent(qty=60), ctx({"C": 920}, orders=[order], buying_power=1e6)) == "gross"
+
+
+def test_a_sale_without_an_answer_neither_takes_nor_gives_buying_power() -> None:
+    sale = working("B", Side.SELL, 25, state=OrderState.SUBMITTED)
+    assert rule(intent(qty=30), ctx({"B": 25}, orders=[sale], buying_power=3_000)) is None
+    assert rule(intent(qty=30), ctx({"B": 25}, orders=[sale], buying_power=2_999)) == "buying_power"
 
 
 def test_gross_edge_is_allowed() -> None:
