@@ -13,10 +13,11 @@ so a restarted runner continues where it stopped.
 from __future__ import annotations
 
 import hashlib
+import logging
 import math
 import pickle
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -32,7 +33,10 @@ from walkforward.engine.orders import ExitReason, Order, OrderType, Side, TimeIn
 from walkforward.engine.sizing import SizingIssue, clip_targets, rebalance_orders
 from walkforward.live.brokers.base import LiveOrderKind, LiveTif
 from walkforward.live.oms import OrderIntent, StoredOrder
+from walkforward.live.state_owner import Owner, marked, read_mark, set_aside
 from walkforward.strategies.base import Context, Strategy
+
+log = logging.getLogger(__name__)
 
 STATE_SKIP = frozenset({"p", "env"})  # parameters and environment are rebuilt from config, not saved
 
@@ -94,12 +98,16 @@ class StrategyDriver:
         portfolio: PortfolioConfig,
         state_path: Path | None = None,
         params: dict[str, Any] | None = None,
+        owner: Owner | None = None,
     ) -> None:
         self.strategy = strategy
         self.calendar = calendar
         self.pcfg = portfolio
         self.state_path = state_path
         self.params = params or {}
+        self.owner = owner  # None: the state file is neither marked nor checked
+        self.not_loaded = ""  # what to tell once another strategy's state file was set aside
+        self._others: Owner | None = None  # the other strategy whose file lies at `state_path`
         self.decided: pd.Timestamp | None = None  # the newest bar whose decision the saved state includes
         self.load_state()
 
@@ -110,8 +118,18 @@ class StrategyDriver:
     def load_state(self) -> None:
         if self.state_path is None or not self.state_path.exists():
             return
-        with self.state_path.open("rb") as fh:
-            saved: dict[str, Any] = pickle.load(fh)  # our own state file
+        content = self.state_path.read_bytes()
+        theirs = None if self.owner is None else read_mark(content)
+        if self.owner is not None and theirs is not None and theirs.version != self.owner.version:
+            if not theirs.same_strategy(self.owner):
+                # The decision itself stands: its orders are stored, and nobody decides on that bar again.
+                self.decided = pd.Timestamp(theirs.decided) if theirs.decided else None
+                # The file stays until the new variables are saved: a crash before that loses nothing.
+                self._others = theirs
+                log.warning("%s doesn't load the variables of %s", self.owner.version, theirs.version)
+                return
+            log.info("%s goes on with the saved variables of %s", self.owner.version, theirs.version)
+        saved: dict[str, Any] = pickle.loads(content)  # our own state file; it ends before the mark
         at = saved.pop(DECIDED, None)  # files from before 2026-12-23 don't have it
         self.decided = None if at is None else pd.Timestamp(at)
         vars(self.strategy).update(saved)
@@ -123,8 +141,13 @@ class StrategyDriver:
             return
         self.state_path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.state_path.with_suffix(".tmp")
-        with tmp.open("wb") as fh:
-            pickle.dump({**self.state(), DECIDED: decided.isoformat()}, fh)
+        content = pickle.dumps({**self.state(), DECIDED: decided.isoformat()})
+        if self.owner is not None:
+            content = marked(content, replace(self.owner, decided=decided.isoformat()))
+        tmp.write_bytes(content)
+        if self.owner is not None and self._others is not None:
+            self.not_loaded = set_aside(self.state_path, self._others, self.owner)
+            self._others = None
         tmp.replace(self.state_path)
 
     # ---------------------------------------------------------------- stepping
