@@ -110,7 +110,7 @@ def test_pass_returns_only_a_verdict_and_a_few_metrics(setup) -> None:  # type: 
     assert date.fromisoformat(result.start) > date(2023, 9, 1)  # after the research cutoff
     assert result.end == TODAY.isoformat()
     assert result.sessions > 100
-    assert result.sharpe_2x <= result.sharpe  # more costs never help
+    assert result.sharpe_2x < result.sharpe  # really run at higher costs
     assert "PASS" in result.lines()[0]
     assert set(result.summary()) == set(HoldoutResult.__dataclass_fields__)  # nothing else leaks
     [query] = registry.holdout_queries().to_dict("records")

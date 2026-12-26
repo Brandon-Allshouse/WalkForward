@@ -2628,4 +2628,5 @@ Alpaca files corporate actions under the ticker of the day, but prices under the
 - **`wf evaluate`:** if it happens in the holdout, there is no result and no look is used. The message names neither the stock nor the day.
 - **Not covered:**
   - A *signal* that uses stocks before they join, for example a rank or an average over all bars. No order shows that; a review must.
+  - A ticker that belonged to another company before: it counts from the first owner's month, so the later company could be bought before it joined itself. Small, and found by reading the code only.
   - `members+core`, this month's members, used in a backtest. It is made for paper sleeves; the live model uses it. Refusing it in research would be a separate change.

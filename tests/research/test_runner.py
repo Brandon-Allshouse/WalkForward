@@ -258,6 +258,8 @@ def test_a_stock_is_not_ordered_before_it_joins(
     amount = 0.05 if weights else 1.0
     with pytest.raises(runner.NotYetMemberError, match=f"buys orders B on {D[39]}, .* only on {D[40]}"):
         bought(D[39], amount)
+    with pytest.raises(runner.NotYetMemberError, match=f"buys orders B on {D[39]}"):
+        bought(D[39], -amount)  # a short
     assert bought(D[40], amount) == 1
     assert bought(D[60], amount) == 1  # it may have left the list by then: only the first month counts
     assert bought(D[29], amount) == 0  # warm-up: nothing is ordered, so nothing is refused
