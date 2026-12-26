@@ -16,10 +16,12 @@ from tests.features.conftest import CAL, noisy_bars
 from tests.models.test_forward import FEATURES, ctx
 from walkforward.config import PortfolioConfig, load_system_config
 from walkforward.data.bars import Timeframe
+from walkforward.engine.orders import Side
+from walkforward.features import check
 from walkforward.features import store as store_mod
 from walkforward.features.registry import load_feature_set
 from walkforward.features.store import DatasetBuilder, FeatureStore
-from walkforward.live.driver import StrategyDriver
+from walkforward.live.driver import AccountView, StrategyDriver
 from walkforward.models.linear import RidgeModel
 from walkforward.models.registry import ModelConfig, save_model
 from walkforward.strategies.base import ADJ_FACTOR, StrategyEnv
@@ -172,3 +174,43 @@ def test_an_edited_model_version_is_used_after_a_restart(setup) -> None:  # type
     assert np.allclose(pred[on_bars], expected[on_bars])
     # whatever is added to the strategy later has to be sorted into one of the two
     assert set(vars(after)) == {"p", "env", "entered"} | after.rebuilt
+
+
+def test_with_other_features_it_only_closes(setup, caplog) -> None:  # type: ignore[no-untyped-def]
+    """An edited feature: no prediction, no purchase, but a position that is due is sold."""
+    tmp_path, bars, *_ = setup
+    folder = tmp_path / "models" / "m-20270104-090000-aaaaaaaa"
+    check.save(load_feature_set(tmp_path / "fs.yaml"), folder / check.FILE)
+    stamps = bars.index.get_level_values("timestamp").unique().sort_values()
+
+    def orders(positions: dict[str, float]) -> tuple[LiveModelStrategy, set[tuple[str, Side]]]:
+        s = strategy(tmp_path, edge_cost_multiple=1.0)
+        s.label_cost = 1.0  # every prediction clears the bar
+        driver = StrategyDriver(s, CAL, PortfolioConfig())
+        account = AccountView(100_000, 100_000, positions, [])
+        steps = driver.steps(bars, stamps[-40], lambda: account)
+        return s, {(o.symbol, o.side) for step in steps for o in step.orders}
+
+    fine, sent = orders({"AAA": 10.0})
+    assert fine.problem == ""
+    assert {("AAA", Side.SELL), ("BBB", Side.BUY)} <= sent
+    kept = json.loads((folder / check.FILE).read_text())
+    kept["values"][FEATURES[0]][-1] += 1.0
+    (folder / check.FILE).write_text(json.dumps(kept) + " ")
+    stopped, sent = orders({"AAA": 10.0})
+    assert stopped.problem.startswith("m-20270104-090000-aaaaaaaa: other values than at the training")
+    assert sent == {("AAA", Side.SELL)}
+    assert "no new positions: m-20270104-090000-aaaaaaaa: other values" in caplog.text
+    assert stopped.prepare(bars)["pred"].isna().all()
+
+
+def test_an_older_model_is_checked_by_its_stored_hash(setup, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Without a file of its own; one whose hash nobody kept trades as before."""
+    tmp_path, *_ = setup
+    folder = tmp_path / "models" / "m-20270104-090000-aaaaaaaa"
+    monkeypatch.setattr(check, "CHECKS", tmp_path)
+    (tmp_path / "x-0123456789ab.json").write_text("{}")  # nothing in it fits
+    summary = json.loads((folder / "summary.json").read_text())
+    for stored, stops in (("0123456789abcdef", True), ("f" * 16, False)):
+        (folder / "summary.json").write_text(json.dumps({**summary, "feature_set_hash": stored}))
+        assert bool(strategy(tmp_path).problem) is stops

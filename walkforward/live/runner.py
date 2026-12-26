@@ -117,6 +117,7 @@ EVENING_CLOSES_KEY = "evening_closes"  # a daily sleeve's newest closes of the s
 WAITING_KEY = "waiting:"  # + order id: a purchase that waits for the sales: the day it may go out, and why
 GIVEN_UP_TOLD_KEY = "given_up_told:"  # + order id
 GIVEN_UP_KEY = "given_up"  # orders without an answer that are not sent again, until an alert has told it
+PROBLEM_KEY = "strategy_problem"  # the last session on which a strategy's `problem` was told
 ROOM_RULES = ("gross", "buying_power")  # what a filled sale can make room for
 DUST_KEY = "dust"  # leftovers under $1 that have been reported
 EQUITY_START_KEY = "equity_start"  # first equity on record: the sleeve's forward P&L baseline
@@ -1141,12 +1142,25 @@ class SleeveRunner:
         finally:  # after the orders: an alert can take half a minute
             if driver.not_loaded:
                 self._tell_not_loaded(driver.not_loaded)
+            if strategy.problem:
+                self._tell_problem(strategy.problem, session)
 
     def _tell_not_loaded(self, text: str) -> None:
         try:
             self.oms.log_event("state_set_aside", detail=text)
             # critical: it is said once, and only these are sent again if they don't arrive
             self.alerter.critical(f"{self.cfg.name}: saved state of another strategy not used", text)
+        except Exception:
+            log.exception("%s: not told: %s", self.cfg.name, text)
+
+    def _tell_problem(self, text: str, session: date) -> None:
+        """Once a session: the strategy is built again at each poll."""
+        try:
+            if self.oms.get_value(PROBLEM_KEY) == session.isoformat():
+                return
+            self.oms.set_value(PROBLEM_KEY, session.isoformat())
+            self.oms.log_event("strategy_problem", detail=text)
+            self.alerter.critical(f"{self.cfg.name}: the strategy opens nothing", text)
         except Exception:
             log.exception("%s: not told: %s", self.cfg.name, text)
 

@@ -126,6 +126,8 @@ class Strategy(ABC):
     # Attributes that `__init__` builds from the settings or from files. The live driver doesn't restore
     # them from a sleeve's saved state, so that an edited config counts (`live/driver.py`, `restore`).
     rebuilt: ClassVar[frozenset[str]] = frozenset()
+    # Why the strategy opens nothing although it runs; the live runner sends it as an alert once a session.
+    problem: str = ""
 
     def required_symbols(self) -> list[str]:
         """Symbols the strategy trades or reads beyond the run's symbol list (e.g. hedges)."""

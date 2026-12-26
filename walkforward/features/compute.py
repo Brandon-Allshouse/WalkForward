@@ -52,6 +52,33 @@ def with_cross_features(panel: pd.DataFrame, fset: FeatureSet) -> pd.DataFrame:
     return panel.drop(columns=[f.name for f in fset.helpers if f.name in panel.columns])
 
 
+def live_panel(
+    bars: pd.DataFrame, fset: FeatureSet, calendar: MarketCalendar, members: Membership | None = None
+) -> pd.DataFrame:
+    """The feature rows on the decision bars of `bars` ([timestamp, symbol], raw prices + ADJ_FACTOR), only
+    of `members` if given."""
+    parts = []
+    for symbol in sorted(set(bars.index.get_level_values("symbol"))):
+        one: pd.DataFrame = bars.xs(symbol, level="symbol")  # type: ignore[assignment]
+        frame = intraday_frame(one, calendar)
+        grid = frame.df
+        values = symbol_values(frame, fset)
+        rows = decision_rows(grid, calendar, fset.config.grid_minutes)
+        if not len(rows):
+            continue
+        part = pd.DataFrame({k: v.to_numpy()[rows] for k, v in values.items()}, index=grid.index[rows])
+        if members is not None:
+            sessions = [date.fromordinal(int(o)) for o in grid["session"].to_numpy()[rows]]
+            part = part[[symbol in members.members(d) for d in sessions]]
+        part["symbol"] = symbol
+        parts.append(part)
+    if not parts:
+        return pd.DataFrame()
+    panel = pd.concat(parts)
+    panel.index.name = "timestamp"
+    return with_cross_features(panel.set_index("symbol", append=True).sort_index(), fset)
+
+
 class Membership:
     """Point-in-time universe membership per session (latest monthly list on or before the session)."""
 
