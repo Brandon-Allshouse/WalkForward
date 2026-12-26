@@ -1,5 +1,7 @@
 # Research roadmap
 
+**In short (2026-12-26):** nothing is proven to beat SPY after costs, two small effects passed a test but aren't proven, and no idea is ready for a main test. What runs is under [Running](#running-paper-and-forward-data-no-real-money), what the owner has to decide under [Needs a human decision](#needs-a-human-decision). Sharpe, t, bps and other words are explained in the [README](../README.md#words-used-here).
+
 What works, what waits, what runs and what failed, one line each. The results are in [`journal.md`](journal.md), the full
 list of ideas (untested, tested, and dropped without a test) in [`ideas_backlog.md`](ideas_backlog.md). A name such as
 `2026-12-22-options` is a file in [`research_journal/`](research_journal/).
@@ -10,7 +12,7 @@ costs, no holdout, every run in the registry, a journal entry even when it fails
 **Not provable so far:** for 22 studies of 2026-12-22, both passes below included, the first trial was logged 3 to 107 seconds after the time stated for the written rules, and no entry was in git before its results.
 That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; the study under "Waiting" is (`2026-12-25-model-shadows-second-reading`, before its first counted day), and so were `2026-12-23-model-shadows-reading` (39be4ef, c866a58 and 41882a8, broken by our own repair), `2026-12-23-spac-trust-value` (ea32bd8, dropped without a run), `2026-12-22-expiry-morning` (43114ff), `2026-12-23-ml-small-caps` (1689f20), `2026-12-23-dealer-gamma` (a94f17c), `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` (b9b195e) and `2026-12-22-last-half-hour` (70a1014, dated amendment in b9b195e), `2026-12-23-explained-losers` (f568c07) and `2026-12-23-entry-0945-measured-costs` (bc5c144, its follow-up in 047ac46) and `2026-12-24-demotion-reference` (bdf7dc0) and `2026-12-24-joint-fall` (1005e14).
 
-**Count (2026-12-24): 79 finished studies**, 71 of them ideas put to a test and 8 measurements or corrections (marked "measured" below).
+**Count (2026-12-26): 79 finished studies**, 71 of them ideas put to a test and 8 measurements or corrections (marked "measured" below).
 *Definition:* one file in `docs/research_journal/` is one study, however many rules it holds, and it is finished once its results are
 written, so it is no longer under "Waiting" in the journal. Three more studies were shelved on their costs before any run (`2026-12-22-options-term-structure`, `2026-12-23-stocks-in-play`, `2026-12-22-filing-gaps`) and are not counted, nor are two that another study closed before any run (`2026-12-22-insider-same-day`, `2026-12-23-insider-forward`), one entry on five ideas dropped after counting (`2026-12-23-dropped-ideas`), one dropped after a failed check of its data (`2026-12-23-spac-trust-value`), and one broken by our own repair (`2026-12-23-model-shadows-reading`). The 11 feature-family ablations are not included.
 

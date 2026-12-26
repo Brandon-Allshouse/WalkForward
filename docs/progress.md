@@ -1,15 +1,17 @@
 # Progress
 
-## Current status (2026-12-24)
+## Current status (2026-12-26)
 
-- **Champion reference, 2026-12-23: phase-averaged Sharpe about 0.59 at 1x, max drawdown -44%, SPY 0.85,** on the corrected top-100 list with prices corrected since (journal 2026-12-22-volatility-gate-clean-list). It replaces the 0.43 of the next line; most of the difference is luck in the choice of parameters. Assumes 4 bps a side; the measured spread at 09:31 is about 9 ([what that means](ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)).
+**In short:** paper trading runs every market day with version d64d2cb ([deployments](#deployments-since-the-night-of-2026-12-23)); no real money is used. Nothing tested is proven to beat SPY, and no idea is ready for a main test. Newer changes are built, not deployed. For a plain overview read the [README](../README.md) first (it also explains Sharpe, t and bps); this page is the detailed log.
+
+- **Champion reference, 2026-12-23: phase-averaged Sharpe about 0.59 at 1x, max drawdown -44%, SPY 0.85,** on the corrected top-100 list with prices corrected since (journal 2026-12-22-volatility-gate-clean-list). It replaces the 0.43 below; most of the difference is luck in the choice of parameters. Assumes 4 bps a side; the measured spread at 09:31 is about 9 ([what that means](ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)).
   It also carries some of a fault in the backtest's purchase rule: a full book swings between full and empty. What it costs isn't known; no verdict changes ("A full book swings between full and empty" below).
-- *Outdated:* **champion reference restated (2026-12-22): phase-averaged Sharpe 0.43 at 1x, max drawdown -54%, on the corrected
+- **Second independent review (2026-12-22):** no lookahead found; eight faults fixed before any mid or small run (share mergers
+  settled too high, forced delistings read as deals, renames far from the end, checking scripts' exclusion and rule 5b).
+- *Outdated:* **champion reference restated (2026-12-22, replaced by the first point): phase-averaged Sharpe 0.43 at 1x, max drawdown -54%, on the corrected
   top-100 list** (0.68 on the original one, SPY 0.86). Same signal; the walk-forward's parameter choice is mostly noise
   (journal 2026-12-21-champion-clean-universe). The paper sleeve is unchanged.
   SPY's 0.86 is slightly too high: with corrected closes and the missing dividend of 2018-06-15 it is about 0.84, so the comparison errs against our strategies.
-- **Second independent review (2026-12-22):** no lookahead found; eight faults fixed before any mid or small run (share mergers
-  settled too high, forced delistings read as deals, renames far from the end, checking scripts' exclusion and rule 5b).
 
 - Milestones 0-7 merged; milestone 8 (dashboard) in its lean version (nine pages); 9 and 10 not started.
 - Paper sleeves: `xs_reversal_long` (champion, daily), `orb_probe` (intraday execution probe: collects real
@@ -1630,7 +1632,7 @@ Data only, no study was run. Full report: `docs/earnings_coverage.md`.
    *Side effect:* that day's daily summary says "no live decisions today" for this sleeve, because it ran before the repeat.
 4. **Fix, deployed at 18:27 ET:** a daily sleeve reads its bars up to 4 times, 30 s apart, before anything is decided or stored (`paper.decision_attempts`,
    `paper.decision_retry_seconds` in `configs/system.yaml`; `live/runner.py`).
-5. **Operating rule from now on:** no downloads into the data cache from the host around the paper jobs, on weekdays 09:00-09:50 and 16:15-16:45 ET (README, "Download history").
+5. **Operating rule from now on:** no downloads into the data cache from the host around the paper jobs, on weekdays 09:00-09:50 and 16:15-16:45 ET (now in the [manual](manual.md#3-download-history-one-off)).
    *Stricter since the same evening:* none from the host at all while the services run ("Fixes from the efficiency review" below).
 
 ## Code audit (2026-12-22, evening): fixes deployed 18:27 ET
@@ -1747,7 +1749,7 @@ The fixes were approved by the owner. The code review found four more points in 
 | A crash while orders were being stored left a partial basket, taken for complete after the restart | Orders are stored first, then the state, then the last tick (`live/runner.py`, `live/driver.py`). The basket is completed by `paper decide`, not by the restart itself |
 
 *Also seen:* with Alpaca unreachable, two sleeves together kept retrying for 7 min 8 s.
-What to do at each alert: README, "When something's wrong".
+What to do at each alert: [manual](manual.md#when-somethings-wrong), "When something's wrong".
 
 ## Main tests and one promotion look (2026-12-22, night): deployed 22:26 ET
 
@@ -1792,7 +1794,7 @@ All services run and are healthy, the agent with a fresh clone.
 
 ## The company reserve (2026-12-22, night): deployed 2026-12-23, 00:22 ET
 
-Decided by the owner on 2026-12-22. Rules: SPEC §9.4; code: `data/reserve.py`, `agent/snapshot.py`; steps to switch it on: README, "The company reserve". The table was frozen on 2026-12-23 (founding hash 286a6739...) and the code runs as commit b9b195e.
+Decided by the owner on 2026-12-22. Rules: SPEC §9.4; code: `data/reserve.py`, `agent/snapshot.py`; steps to switch it on: [manual](manual.md#the-research-agent), "The company reserve". The table was frozen on 2026-12-23 (founding hash 286a6739...) and the code runs as commit b9b195e.
 The agent's data was rebuilt without the reserved companies (complete 2026-12-23, 00:42 ET, with the founding hash; no reserved company among its mid and small members), and its container has been running since 00:43 ET.
 
 - **What:** half of the companies ranked 101 to 1,500 are kept for main tests in all years. A fixed hash of the company number decides, so nobody can choose. Drawn were 2,050 of the 4,122 companies that were ever in the mid or small band (2,070 of 4,152 with the large band). Tickers, share classes and renamed companies count together. The large band, the top 100 and funds stay open.
@@ -2324,6 +2326,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Corrected in the older documents,** each against its entry or config: how many regime gates lower the reversal's Sharpe, the champion's three sessions (not five), what market timing costs a year, the earnings drift after its rerun, and in `2026-12-22-options-strategies` two dated notes (seven strategies, and options stay open as a category).
 - **Agent instructions not changed:** `agent/AGENT.md` tells the research agent only about the journal; it should also name the README row. That file is protected and not in git.
 - **No deployment needed.** One file of the dashboard changed (`dashboard_research.py`), without a change in what it shows; it runs from version c2de7bd on. No backtest was run; no cost, limit or verdict changed.
+- **Shortened on 2026-12-26** (the owner wants to see at a glance what was done): a plain beginning, words explained once, what comes next, each study's result in everyday words, one row for each search by reading. Set-up, commands, settings and safety details moved to the new [manual](manual.md), "How it works" and the milestones to [architecture](architecture.md). A script compared both versions: every study row is still there with the same verdict and entry, and every link is there or on a page linked from it. No code changed.
 
 ## The owner's seven directions, and how much SPY (2026-12-24)
 
