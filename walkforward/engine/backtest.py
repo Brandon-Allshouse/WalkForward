@@ -27,7 +27,8 @@ Per clock tick (bar timestamp):
 
 With `strict_holds` (opt-in, for holds of weeks to months) the run fails if something happened to a
 holding that the books can't show: a spin-off or another action that changes its value, a split or
-dividend on a day the run has no bar for, or a stock that stopped trading without an ending.
+dividend on a day the run has no bar for, a dividend at or above the last price (adjusted prices leave it
+out, so signal and account would disagree), or a stock that stopped trading without an ending.
 
 Benchmarks (`Strategy.benchmark`) skip the holding-period and per-position limits only.
 """
@@ -384,6 +385,12 @@ class Backtest:
                 for o in self.broker.open_orders(symbol):  # prices/quantities are stale after a split
                     self.broker.cancel(o.id)
             elif kind == ActionKind.DIVIDEND.value:
+                if self._strict and self.portfolio.quantity(symbol):
+                    price = self.portfolio.last_price[symbol]
+                    if amount >= price:
+                        self._unbooked.append(
+                            f"{session} {symbol} dividend {amount:g} at or above the last price {price:g}"
+                        )
                 self.portfolio.apply_dividend(symbol, amount)
                 paid[symbol] += amount
         if not self.pcfg.fractional_shares:

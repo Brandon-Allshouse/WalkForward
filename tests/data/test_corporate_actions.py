@@ -20,6 +20,9 @@ from walkforward.data.calendar import MarketCalendar
 from walkforward.data.corporate_actions import (
     FIX_COLUMNS,
     MISLISTED,
+    MISSING,
+    MOVED,
+    WITHDRAWN,
     ActionStore,
     CacheMissError,
     InheritedActionStore,
@@ -544,6 +547,114 @@ def test_an_entry_listed_again_under_a_new_id_replaces_the_old_one(tmp_path: Pat
         ("replaced", "s1"),
     ]
     assert len(notes) == 7
+
+
+D12, D17 = date(2024, 6, 12), date(2024, 6, 17)
+REVERSE = {"ratio": 0.1}
+
+
+def answers(
+    tmp_path: Path, *steps: list[dict[str, object]], hours: float = 4
+) -> tuple[ActionStore, list[str]]:
+    """Each answer goes to a new process, `hours` after the one before. Also returns the alerts."""
+    clock, said = Clock(), []
+    for i, rows in enumerate(steps):
+        clock.hours = hours * i
+        s = settling(tmp_path, FakeActions(rows), clock)
+        s.alert = lambda title, body: said.append(f"{title}: {body}")
+        s.ensure(["A"], START, clock.day)
+    return s, said
+
+
+def test_a_split_listed_beside_its_successor_goes_once_it_is_missing_twice(tmp_path: Path) -> None:
+    """1:10 moved from the 12th to the 17th under a new id, both listed for a while. Real move: none."""
+    old, new = row("A", D12, "split", "a") | REVERSE, row("A", D17, "split", "c") | REVERSE
+    days = [date(2024, 6, 11), D12, D17]
+    closes = pd.Series([10.0, 10.0, 100.0], index=days)
+    s, said = answers(tmp_path / "once", [old], [old, new], [new])
+    assert s.read()["id"].tolist() == ["a", "c"]  # one answer can be incomplete
+    assert said == []
+    s, said = answers(tmp_path / "twice", [old], [old, new], [new], [new])
+    assert s.read()["id"].tolist() == ["c"]
+    assert adjustment_factors(s.read(), closes, D17).price.tolist() == pytest.approx([10.0, 10.0, 1.0])
+    assert noted(tmp_path / "twice") == [
+        ("late", "A", "2024-06-17"), ("gone", "A", "2024-06-12"), ("replaced", "A", "2024-06-12"),
+    ]  # fmt: skip
+    ((alert,),) = (said,)
+    assert alert.startswith(f"{WITHDRAWN}: A split of 2024-06-12 (0.1), instead 2024-06-17 (0.1)")
+    s, said = answers(tmp_path / "first", [old, new], [new], [new])  # both in the first answer
+    assert (s.read()["id"].tolist(), len(said)) == (["c"], 1)
+
+
+def test_a_dividend_listed_beside_its_correction_goes_once_it_is_missing_twice(tmp_path: Path) -> None:
+    old, new = row("A", D12, i="a"), row("A", D12, i="c") | {"amount": 0.7}
+    s, said = answers(tmp_path, [old], [old, new], [new], [new])
+    assert s.read()["amount"].tolist() == [0.7]
+    assert len(said) == 1
+
+
+def test_a_real_repeat_stays_and_comes_back(tmp_path: Path) -> None:
+    one, two = row("A", D12, "split", "1") | REVERSE, row("A", D17, "split", "2") | REVERSE
+    both, part = [one, two], [two]
+    s, said = answers(tmp_path / "not in a row", both, part, both, part, both)
+    assert (len(s.read()), said) == (2, [])
+    s, said = answers(tmp_path / "at once", both, part, part, hours=1.9)  # two services, one faulty hour
+    assert (len(s.read()), said) == (2, [])
+    s, said = answers(tmp_path / "nothing there", both, [], [], [])  # no successor in the answers
+    assert (len(s.read()), said) == (2, [])
+    s, said = answers(tmp_path / "missing twice", both, part, part, both)
+    assert (len(s.read()), len(said)) == (2, 1)  # wrongly taken out and said; back when listed again
+
+
+@pytest.mark.parametrize(
+    "other",
+    [
+        row("A", D12, i="c") | {"detail": "cash_dividends special", "amount": 0.7},  # two payments
+        row("A", D12, i="c"),  # the same twice: `read` counts it once already
+        row("A", D12, "split", "c") | REVERSE,
+        row("A", D17, i="c") | {"amount": 0.7},
+    ],
+)
+def test_what_is_no_successor(tmp_path: Path, other: dict[str, object]) -> None:
+    old = row("A", D12, i="a")
+    s, said = answers(tmp_path, [old, other], [other], [other], [other])
+    assert sorted(s.listed()["id"]) == ["a", "c"]
+    assert [x for x in said if not x.startswith(MISLISTED)] == []
+
+
+def test_splits_far_apart_are_two(tmp_path: Path) -> None:
+    clock = Clock()
+    rows = [row("A", d, "split", i) | REVERSE for d, i in ((date(2024, 6, 1), "1"), (D17, "2"))]
+    src = FakeActions(rows)
+    s = settling(tmp_path, src, clock)
+    s.ensure(["A"], START, clock.day)
+    src.rows = rows[1:]
+    for _ in range(3):
+        clock.hours += 4
+        s._store(src.fetch_actions(["A"], START, clock.day), (["A"], START, clock.day))
+    assert len(s.read()) == 2  # 16 days; the store asks for 10 again
+
+
+def test_a_dividend_moved_to_another_day_is_only_said(tmp_path: Path) -> None:
+    old, new = row("A", D12, i="a"), row("A", date(2024, 6, 13), i="c")
+    s, said = answers(tmp_path, [old], [new], [new], [new], [new])
+    assert s.read()["id"].tolist() == ["a", "c"]  # a fund can pay the same amount again
+    ((alert,),) = (said,)
+    assert alert.startswith(f"{MOVED}: A dividend of 2024-06-12 (0.5), listed 2024-06-13 (0.5)")
+
+
+def test_a_damaged_memory_of_missing_rows_starts_anew(tmp_path: Path) -> None:
+    old, new = row("A", D12, "split", "a") | REVERSE, row("A", D17, "split", "c") | REVERSE
+    answers(tmp_path, [old, new], [new])
+    memory = tmp_path / "actions" / MISSING
+    for damage in ("{", "[]", '{"a": 1}', '{"[1]": ["never", false]}'):
+        memory.write_text(damage, encoding="utf-8")
+        s, said = answers(tmp_path, [new])
+        assert (len(s.read()), said) == (2, [])
+    memory.unlink()
+    memory.mkdir()  # can't be written: nothing is taken out, nothing stops
+    s, said = answers(tmp_path, [new], [new], [new])
+    assert (len(s.read()), said) == (2, [])
 
 
 def test_a_note_that_cant_be_written_stops_nothing(tmp_path: Path, caplog: pytest.LogCaptureFixture) -> None:
