@@ -243,11 +243,26 @@ def _ever_members(ctx: DataContext, path: Path) -> set[str]:
     return set(table["symbol"])
 
 
+def _is_membership(spec: str) -> bool:
+    """Does `spec` mean everybody who was ever a member?"""
+    key = normal_symbols(spec)
+    return BAND_SPEC.match(key) is not None or key in ("universe", "universe+core")
+
+
+def joined_on(ctx: DataContext, spec: str) -> dict[str, date]:
+    """The first month of each stock in the membership file if `spec` means everybody who was ever a member,
+    else nothing. Before it nobody could know that the stock would be on the list. Core funds are left out."""
+    if not _is_membership(spec):
+        return {}
+    table = pd.read_parquet(universe_path(ctx), columns=["effective_date", "symbol"])
+    first = table.groupby("symbol")["effective_date"].min()
+    return {str(s): d for s, d in first.items() if s not in ctx.config.universe.core}
+
+
 def last_members(ctx: DataContext, spec: str) -> date | None:
     """The newest month in the membership file if `spec` means everybody who was ever a member, else None.
     That list grows each month: a run records it, so that its symbols can be found again."""
-    key = normal_symbols(spec)
-    if BAND_SPEC.match(key) is None and key not in ("universe", "universe+core"):
+    if not _is_membership(spec):
         return None
     months = pd.read_parquet(universe_path(ctx), columns=["effective_date"])["effective_date"]
     return None if months.empty else months.max()
@@ -256,7 +271,10 @@ def last_members(ctx: DataContext, spec: str) -> date | None:
 def resolve_symbols(ctx: DataContext, spec: str) -> list[str]:
     """`core`, `universe` (every symbol ever a member), `universe+core`, `members+core` (the latest
     month's members plus the core ETFs: for live sleeves only, it isn't point-in-time), a broad-universe
-    band (`us_broad:mid`, `us_broad:mid+core`: needs `bind_universe`), or a list."""
+    band (`us_broad:mid`, `us_broad:mid+core`: needs `bind_universe`), or a list.
+
+    `universe` and the bands also hold stocks that joined later: a run stops at an order in one of them
+    before its first month (`joined_on`, `research.runner.WarmupGate`)."""
     key = normal_symbols(spec)
     band = BAND_SPEC.match(key)
     if (band["band"] if band else None) != _bound(ctx):

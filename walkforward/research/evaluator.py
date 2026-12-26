@@ -47,9 +47,11 @@ from yaml import YAMLError
 
 from walkforward.config import EvaluatorConfig, StrictModel, load_config, stored_low_costs
 from walkforward.data.service import DataContext, bind_universe
+from walkforward.engine.backtest import BacktestResult
 from walkforward.research.metrics import metrics_for
 from walkforward.research.registry import Registry, RunRecord
 from walkforward.research.runner import (
+    NotYetMemberError,
     ResolvedRun,
     RunInputs,
     committed,
@@ -325,6 +327,17 @@ def _inputs_as_judged(
     return load_inputs(ctx, probe)
 
 
+def _holdout_run(
+    run_id: str, resolved: ResolvedRun, inputs: RunInputs, start: date, end: date, costs: float
+) -> BacktestResult:
+    try:
+        return run_backtest(resolved, inputs, start=start, end=end, cost_multiplier=costs)
+    except NotYetMemberError:  # not which stock and when: that is a trade in the holdout
+        raise EvaluatorError(
+            f"run {run_id} orders stocks before they join its list: lookahead. No result, no look used"
+        ) from None
+
+
 def evaluate(
     run_id: str, ctx: DataContext, registry: Registry, config: EvaluatorConfig, today: date, now: datetime,
     say: Callable[[str], object] = lambda line: None, different: Collection[str] = (),
@@ -361,8 +374,7 @@ def evaluate(
     start, end = sessions[0], sessions[-1]
     resolved = probe.model_copy(update={"end": end})
 
-    result = run_backtest(resolved, inputs, start=start, end=end)
-    stressed = run_backtest(resolved, inputs, start=start, end=end, cost_multiplier=2.0)
+    result, stressed = (_holdout_run(run_id, resolved, inputs, start, end, costs) for costs in (1.0, 2.0))
     periods = resolved.research.periods_per_year
     m, _ = metrics_for(result, inputs.actions, inputs.calendar, periods)
     m2, _ = metrics_for(stressed, inputs.actions, inputs.calendar, periods)
