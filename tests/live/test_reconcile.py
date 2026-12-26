@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -156,6 +157,51 @@ def test_a_suspended_order_missing_in_the_list_neither_halts_nor_stays_for_ever(
     assert m.orders(open_only=True) == []
     broker.fill(o.client_order_id, 10, 100)  # it traded after all: the shares show it
     assert not reconcile(m, broker, clock[0]).ok
+
+
+@pytest.mark.parametrize(
+    ("kind", "tif"),
+    [
+        (LiveOrderKind.STOP, LiveTif.DAY),
+        (LiveOrderKind.STOP, LiveTif.GTC),
+        (LiveOrderKind.LIMIT, LiveTif.GTC),
+    ],
+)
+def test_a_suspended_stop_missing_in_the_list_halts_while_it_counts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: LiveOrderKind, tif: LiveTif
+) -> None:
+    """The position may have no protection. A day stop is closed the next day, one without an end never is."""
+    broker, clock = SimLiveBroker(cash=10_000), [T0]
+    m = OrderManager(tmp_path / "oms.sqlite", broker, sleeve="s", strategy_version="v1", now=lambda: clock[0])
+    reconcile(m, broker, T0)
+    o = m.submit(replace(intent(), side=Side.SELL, kind=kind, tif=tif, stop_price=90.0))
+    broker.orders[o.client_order_id].trouble = "suspended"
+    monkeypatch.setattr(broker, "open_orders", lambda: [])
+    assert "missing_order" in reconcile(m, broker, T0).summary()
+    clock[0] = T0 + timedelta(days=1)
+    assert reconcile(m, broker, clock[0]).ok is (tif is LiveTif.DAY)
+    assert bool(m.orders(open_only=True)) is (tif is LiveTif.GTC)
+
+
+def test_a_stopped_order_missing_in_the_list_is_told(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """`stopped` alone is no trouble; missing in the list it is, and so is closing it."""
+    broker, clock = SimLiveBroker(cash=10_000), [T0]
+    told: list[str] = []
+    m = OrderManager(
+        tmp_path / "oms.sqlite", broker, sleeve="s", strategy_version="v1", now=lambda: clock[0],
+        on_trouble=lambda order, why: told.append(f"{order.state.value}: {why}"),
+    )  # fmt: skip
+    reconcile(m, broker, T0)
+    m.submit(intent())
+    look = broker.get_order
+    monkeypatch.setattr(broker, "get_order", lambda cid: (v := look(cid)) and replace(v, detail="stopped"))
+    assert reconcile(m, broker, T0).ok
+    assert told == []
+    monkeypatch.setattr(broker, "open_orders", lambda: [])
+    for days in (0, 0, 1, 1):
+        clock[0] = T0 + timedelta(days=days)
+        assert reconcile(m, broker, clock[0]).mismatches == []
+    assert [t.split(":")[0] for t in told] == ["accepted", "expired"]
 
 
 def test_a_lost_order_missing_in_the_list_still_halts(

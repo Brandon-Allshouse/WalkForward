@@ -396,13 +396,15 @@ class OrderManager:
         on_refused_filled: Callable[[StoredOrder], None] = lambda order: None,
         on_cancel_failed: Callable[[BrokerError], None] = lambda exc: None,
         on_trouble: Callable[[StoredOrder, str], None] = lambda order, why: None,
+        day_over: Callable[[datetime], bool] | None = None,
     ) -> None:
         """`hold(order)`: why an order that the broker doesn't know must not be sent again now (None: it may).
         It then stays `submitted`, and reconciliation reports it. `on_never_arrived` hears of every
         order that is closed because it never reached the broker, `on_refused_filled` of every new fill of
         an order that a check had refused, `on_cancel_failed` of the first failed cancel of each of them,
         `on_trouble` once of an accepted order that the broker rejects or suspends, or that it describes in a
-        way that doesn't fit."""
+        way that doesn't fit. `day_over(sent)`: is the session over for which a day order sent then counts?
+        One sent after the close counts for the next. Without it: is it a later day?"""
         db_path.parent.mkdir(parents=True, exist_ok=True)
         self.db_path = db_path
         self.broker = broker
@@ -414,6 +416,7 @@ class OrderManager:
         self.on_refused_filled = on_refused_filled
         self.on_cancel_failed = on_cancel_failed
         self.on_trouble = on_trouble
+        self.day_over = day_over or self._later_day
         self.held_back: dict[str, str] = {}  # as of the last `sync`: orders not sent again, and why
         self._held_noted: set[str] = set()
         self.unreachable = False  # the last order sent did not get through to the broker
@@ -423,6 +426,9 @@ class OrderManager:
         self._db.row_factory = sqlite3.Row
         self._db.execute("PRAGMA journal_mode=WAL")
         self._db.executescript(SCHEMA)
+
+    def _later_day(self, sent: datetime) -> bool:
+        return sent.astimezone(NY).date() < self.now().astimezone(NY).date()
 
     def close(self) -> None:
         self._db.close()
@@ -795,7 +801,7 @@ class OrderManager:
             if after != order:
                 changed.append(after)
             if order.state is S.SUBMITTED and after.state is S.REJECTED:
-                self._tell_trouble(after, "Alpaca rejected it, but its answer had not reached us")
+                self._tell_trouble(after, "Alpaca rejected it, after a try without an answer")
         return changed
 
     def _is_refused(self, order: StoredOrder) -> bool:
@@ -860,19 +866,24 @@ class OrderManager:
 
     def stuck(self, cid: str) -> bool:
         """Is an open order that the broker's list of open orders lacks only stopped, suspended or in a state
-        we don't know? Then it is no mismatch. From an earlier day a day order can't trade any more, so it is
-        closed in our book, or it would stand in the way of every later one. Shares it traded unseen show in
-        the positions."""
+        we don't know? Then it is no mismatch, and a person is told. Once its day is over a day order can't
+        trade any more, so it is closed in our book, or it would stand in the way of every later one. Shares
+        it traded unseen show in the positions. Until then a protective stop stays a mismatch: a position
+        that counts on it may have no protection."""
         order, view = self._require(cid), self.broker.get_order(cid)
         if view is None or view.state.is_terminal or not (view.trouble or view.detail == "stopped"):
             return False
         order = self.apply(view)
-        if (
-            order.tif is LiveTif.DAY
-            and self.first_sent(cid).astimezone(NY).date() < self.now().astimezone(NY).date()
-        ):
+        unlisted = f"Alpaca calls it {view.detail or 'in trouble'} and doesn't list it as open"
+        if order.tif is LiveTif.DAY and self.day_over(self.first_sent(cid)):
             with self._tx() as db:
-                self._transition(db, order, S.EXPIRED, f"{view.detail or view.trouble}, from an earlier day")
+                self._transition(db, order, S.EXPIRED, f"{view.detail or view.trouble}, its day is over")
+            self._tell_trouble(self._require(cid), f"{unlisted}. Its day is over, so our book closes it")
+            return True
+        if order.kind is LiveOrderKind.STOP or order.tif is LiveTif.GTC:
+            return False
+        if not view.trouble:  # else `apply` has told it
+            self._tell_trouble(order, unlisted)
         return True
 
     def _hold_back(self, order: StoredOrder, why: str) -> StoredOrder:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import os
 import sqlite3
 from collections.abc import Iterable
@@ -3029,6 +3030,21 @@ def test_a_sale_held_back_keeps_nobody_from_correcting_the_book(daily, monkeypat
     runner.close()
 
 
+def test_a_correction_that_fails_after_the_waiting_sale_is_cancelled_says_so(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker = stopped_overnight(daily, monkeypatch)
+    broker.quantities["AAA"] -= 100
+    entry = by_hand("AAA", Side.SELL, 100, 50.0, clock.now, "sold on the website")
+
+    def busy(*args: object) -> int:
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(runner.oms, "add_correction", busy)
+    with pytest.raises(ValueError, match=r"nothing written.*already cancelled"):
+        write(runner.oms, broker, entry)
+    assert states(runner)["AAA"] is OrderState.CANCELLED
+    runner.close()
+
+
 def test_a_sale_rejected_without_an_answer_is_told(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     runner, clock, broker = at_the_open(daily, monkeypatch, [Order("AAA", Side.SELL, 212)])
     broker.fail_next = [Failure.TIMEOUT_AFTER]
@@ -3710,6 +3726,34 @@ def holding_with_a_stop(intraday: Any) -> tuple[SleeveRunner, Clock, SimLiveBrok
     assert broker.quantities == {"SPY": 99}
     assert [o.kind for o in runner.oms.orders(open_only=True)] == [LiveOrderKind.STOP]
     return runner, clock, broker, closes
+
+
+@pytest.mark.parametrize(
+    ("change", "named"),
+    [({}, False), ({"detail": "suspended"}, True), ({"quantity": math.inf}, True)],
+    ids=["working", "suspended", "in dollars"],
+)
+def test_what_may_not_sell_the_whole_position_is_no_protection(intraday, monkeypatch, change, named) -> None:  # type: ignore[no-untyped-def]
+    runner, _, broker, _ = holding_with_a_stop(intraday)
+    [guard] = broker.open_orders()
+    monkeypatch.setattr(broker, "open_orders", lambda: [replace(guard, **change)])
+    runner._name_unprotected(DAY)
+    assert ("not fully protected" in alerts(runner)) is named
+
+
+def test_a_day_order_sent_after_the_close_counts_for_the_next_session(daily) -> None:  # type: ignore[no-untyped-def]
+    make, clock, _, _ = daily
+    runner = make()
+    friday = date(2026, 12, 18)
+    morning, evening = utc(friday, 9, 20), utc(friday, 18, 0)
+    clock.now = utc(friday, 20, 0)
+    assert not runner.oms.day_over(morning)
+    clock.now = utc(date(2026, 12, 21), 9, 0)
+    assert runner.oms.day_over(morning)
+    assert not runner.oms.day_over(evening)
+    clock.now = utc(date(2026, 12, 22), 9, 0)
+    assert runner.oms.day_over(evening)
+    runner.close()
 
 
 @pytest.mark.parametrize("restart", [False, True])

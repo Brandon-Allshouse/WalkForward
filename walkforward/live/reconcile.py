@@ -8,7 +8,8 @@ order up to date from the broker, then compares:
 - open orders (an order at the broker the OMS doesn't know, or the reverse: halt; the reverse includes an
   unresolved order that isn't sent again: the sleeve is stopped or halted, or it is from an earlier day;
   only a warning for an entry held back because of a broken cost table, and nothing for a daily sleeve's
-  order that waits for the next try before the open, or that a check refused on such a try),
+  order that waits for the next try before the open, or that a check refused on such a try, or for one that
+  the broker stopped, suspended or gave an unknown state, `OrderManager.stuck`: a person is told of it),
 - cash against the baseline minus fill notional (warning only: fees aren't orders, and in a live
   account neither are dividends; paper accounts book no dividends and no splits, `ex_dates.py`).
 

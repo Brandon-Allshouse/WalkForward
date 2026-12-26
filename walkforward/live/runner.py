@@ -278,6 +278,7 @@ class SleeveRunner:
             on_refused_filled=self._refused_filled,
             on_cancel_failed=self._cancel_failed,
             on_trouble=self._order_trouble,
+            day_over=self._day_over,
         )  # fmt: skip
         self.risk = RiskManager(cfg.risk)
         self.pcfg = check_fit(cfg, run, system)
@@ -422,6 +423,14 @@ class SleeveRunner:
             f"{order.side.value} {order.quantity:g} {order.symbol}: {why}. {order.filled_quantity:g} shares "
             "traded. The other orders go on. Compare this order and the position on Alpaca's website",
         )
+
+    def _day_over(self, sent: datetime) -> bool:
+        """Is it a later day than the session for which a day order sent at `sent` counts?"""
+        tz = ZoneInfo(self.paper.timezone)
+        day = sent.astimezone(tz).date()
+        if not self.calendar.is_session(day) or sent >= self.calendar.open_close(day)[1]:
+            day = self.calendar.next_session(day)
+        return self.now().astimezone(tz).date() > day
 
     def _being_sent(self, order: StoredOrder) -> bool:
         """Stored by `flatten` a moment ago, perhaps in another process, and not sent yet."""

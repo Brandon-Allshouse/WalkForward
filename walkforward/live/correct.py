@@ -274,10 +274,15 @@ def write(
     """Store the entry and return its number. Checked again inside the transaction: the runner may have
     written something since."""
     positions, orders, cash = broker.positions(), broker.open_orders(), broker.account().cash
+    dropped = 0
     try:
         plan(oms, positions, orders, cash, entry, more, sold)  # raises before anything is cancelled
         for o in _outdated(oms, entry):  # before the entry: after a crash the sale is missing, never wrong
             oms.cancel(o.client_order_id)
+            dropped += 1
         return oms.add_correction(entry, lambda: plan(oms, positions, orders, cash, entry, more, sold))
-    except sqlite3.OperationalError as exc:
-        raise CorrectionError(f"{BUSY} ({exc})") from exc
+    except (sqlite3.OperationalError, CorrectionError) as exc:
+        text = str(exc) if isinstance(exc, CorrectionError) else f"{BUSY} ({exc})"
+        if dropped:
+            text += f". But the waiting sale of {entry.symbol} is already cancelled"
+        raise CorrectionError(text) from exc

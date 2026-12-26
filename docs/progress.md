@@ -2503,7 +2503,7 @@ Found in a review of the order code, by simulation on copies of the order books.
 
 **These change protected checks.** An agent built them; no person has reviewed them. No limit's value changes.
 
-- *Looser:* a first difference in the reconciliation no longer halts, only one in the second look. An answer about an order that doesn't fit our book is an alert and no longer an error that stops everything. After a halt that ends in time, sales go out that were cancelled before; no purchase does.
+- *Looser:* a first difference in the reconciliation no longer halts, only one in the second look. An answer about an order that doesn't fit our book is an alert and no longer an error that stops everything. After a halt that ends in time, sales go out that were cancelled before; no purchase does. An open order missing in Alpaca's list no longer halts if Alpaca calls it stopped, suspended or something we don't know, unless it is a protective stop or has no end. `paper correct` works while sales wait.
 - *Tighter:* a suspended, stopped or unknown order counts as open and is cancelled at 09:45. A suspended one no longer counts as protection. Sales that a halt cancels are named in an alert.
 
 **1. A fill during a reconciliation halted the sleeve.**
@@ -2520,7 +2520,8 @@ Found in a review of the order code, by simulation on copies of the order books.
 - **Three statuses are read differently**, after [Alpaca's list](https://docs.alpaca.markets/us/docs/orders-at-alpaca): `stopped` was taken for cancelled, but means that a trade is guaranteed and still to come; `suspended` was taken for rejected, but Alpaca doesn't call it final; an unknown one was an error. All three now stay open in our book, so they are looked at again, cancelled at 09:45 and counted by the limits.
 - **Told once** for each order, as the critical alert `order in trouble` ([runbook](runbook.md#what-to-do-at-a-critical-alert)), also if Alpaca rejects an accepted order that hasn't traded; before, that was only a line in the log.
 - **An order placed on the website for an amount in dollars** has no number of shares, and reading it ended with an error (tried with a made-up answer). Now it counts as large enough to close the whole position, so no exit of ours is sent beside it. The reconciliation still halts, as for every unknown order.
-- **Whether Alpaca lists a suspended or stopped order among the open ones isn't known.** If it doesn't, that alone doesn't halt the sleeve, and such a day order is closed in our book on the next day.
+- **Whether Alpaca lists a suspended or stopped order among the open ones isn't known.** If it doesn't, that alone doesn't halt the sleeve any more; `order in trouble` says so, also for `stopped`. After its day such a day order is closed in our book, with the same alert (one sent after the close counts for the next session). *Exceptions:* a protective stop, or an order without an end, still halts, because a position may count on it; a stop for the day until it is closed, one without an end until somebody cancels it.
+- **An order rejected without an answer reaching us** was told to nobody. Now `order in trouble` names it.
 
 **3. A halt before the open cancelled the sales too.**
 
@@ -2528,6 +2529,7 @@ Found in a review of the order code, by simulation on copies of the order books.
 - **Now** the purchases are still cancelled, and the sales wait. If the stop ends before 09:20 of the morning they were decided for, they go out then through every check: reconciliation, loss limit, splits, price, position. The alert `sales held back` names them and the day.
 - **Never on a later day:** from 09:27 of that morning they are cancelled, whether the stop has ended or not, and the alert `sales not made` names them. The strategy decides anew, or the holding limit sells.
 - **A stop while the orders go out** (09:20 to 09:27) cancels the rest, sales too, as before; new is that `sales not made` says so.
+- **`paper correct` works while they wait.** The waiting sale of the corrected stock is cancelled first, because its number is from before; the preview says so. If the entry then fails, the error says that the sale is gone. The sales of other stocks wait on.
 - **Not held back:** a sale larger than Alpaca's position, any order of an intraday sleeve, and every order once the loss limit has tripped, as that sells every position itself.
 - **What a person will notice:** after `resume` the sales go out without their purchases, so the sleeve holds more cash until its next rebalance.
 - **On Mon 2026-12-28 the old rule still holds:** a halt before 09:20 cancels the champion's 8 sales.
