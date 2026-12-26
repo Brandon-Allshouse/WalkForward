@@ -14,6 +14,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import shutil
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -66,25 +67,28 @@ def read_mark(content: bytes) -> Owner | None:
 
 
 def aside(path: Path, version: str) -> Path:
-    """An unused name beside `path` for the state of `version`: nothing set aside earlier is replaced."""
+    """A name beside `path` for the state of `version`: nothing set aside earlier is replaced, but the same
+    content (after a crash) isn't kept twice."""
     stem = f"{path.stem}.{re.sub(r'[^A-Za-z0-9_.-]', '-', version)}"
     out, n = path.with_name(f"{stem}{path.suffix}"), 1
-    while out.exists():
+    while out.exists() and out.read_bytes() != path.read_bytes():
         n += 1
         out = path.with_name(f"{stem}.{n}{path.suffix}")
     return out
 
 
 def set_aside(path: Path, owner: Owner, now: Owner) -> str:
-    """Rename a state file of another strategy, just before the new one's takes its place. Returns what to
-    tell; a failure is told, not raised, because the variables aren't used either way."""
+    """Keep a copy of another strategy's state file, just before the new one's replaces it. Copied, not
+    renamed: after a crash in between the file is still there, and the next try finds and tells the same.
+    Returns what to tell; a failure is told, not raised, because the variables aren't used either way."""
     text = f"The saved variables belong to {owner.version}, but the sleeve runs {now.version} now. "
     try:
         kept = aside(path, owner.version)
-        path.replace(kept)
+        shutil.copyfile(path, tmp := kept.with_suffix(".tmp"))
+        tmp.replace(kept)
         text += f"They were not loaded; the file is kept as {kept.name}. "
     except OSError as exc:
-        text += f"They were not loaded and not kept: {path.name} can't be renamed ({type(exc).__name__}). "
+        text += f"They were not loaded and not kept: {path.name} can't be copied ({type(exc).__name__}). "
     return text + (
         f"{now.name} started afresh, as after a normal change of champion, and has made its first decision. "
         "If nobody changed the strategy, look at its config and at the champion file."
