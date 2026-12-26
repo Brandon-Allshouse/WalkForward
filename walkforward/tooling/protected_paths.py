@@ -45,6 +45,8 @@ PROTECTED: tuple[str, ...] = (
     # Which stocks a band run sees and what a holder loses when one disappears.
     "walkforward/data/endings.py",
     "configs/universe/",
+    # What the features of older models gave at their training: the live check compares with it.
+    "configs/features/checks/",
     # Which companies are kept for main tests and hidden from the agent.
     "walkforward/data/reserve.py",
     # Corrections of wrong vendor prices.

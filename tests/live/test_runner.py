@@ -613,6 +613,25 @@ def critical(runner: SleeveRunner, title: str) -> list[str]:
     return [r["body"] for r in rows if r["level"] == "critical" and title in r["title"]]
 
 
+def test_a_strategy_that_opens_nothing_is_told_once_a_session(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    exits: Decision = [Order("AAA", Side.SELL, 212)]
+    runner, clock, broker, script = holding(daily, monkeypatch, {SESSIONS[3]: exits})
+    title = "the strategy opens nothing"
+    assert critical(runner, title) == []
+    script.problem = "model x: other values"
+    assert evening(runner, clock, broker, 3) == 1  # its exits go out all the same
+    runner._steps(SESSIONS[3], clock())  # as the next poll of an intraday sleeve
+    assert critical(runner, title) == ["model x: other values"]
+
+    def locked(*_: object) -> None:
+        raise OSError("locked")
+
+    monkeypatch.setattr(runner.alerter, "critical", locked)
+    morning(runner, clock, broker, 4)
+    evening(runner, clock, broker, 4)  # an alert that fails stops nothing
+    runner.close()
+
+
 TWO_ORDERS: Decision = [Order("AAA", Side.SELL, 212), Order("BBB", Side.BUY, 5)]
 
 

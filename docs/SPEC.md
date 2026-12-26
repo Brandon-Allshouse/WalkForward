@@ -258,6 +258,8 @@ Each phase goes through ablation before the next starts.
 ### 6.6 Model registry
 Every trained model is saved with: model version, feature set hash, training window, data hash, code commit, hyperparameters, and validation metrics. The live runner loads models only by registry version.
 
+**Same features as at the training** (built 2026-12-26, not deployed; `features/check.py`): the feature set hash covers the text of the feature functions, not the code they share, and it changes with a comment or the order of imports. So `live_model` compares values instead: it computes the model's features on small made-up bars and compares them with those kept at the training (`feature_check.json` in the model's folder; for older models of `intraday_v1`, `configs/features/checks/`), with a tolerance of 1e-4. If they differ, or the check fails, it opens nothing, exits go on, and the runner sends a critical alert once a session. A `summary.json` that is missing or unreadable counts as a failed check. A failed check is tried again at the next poll; a real difference stays until the restart. A model with neither file of kept values isn't checked.
+
 ---
 
 ## 7. Evaluation
@@ -824,7 +826,7 @@ walkforward/
                broad_universe.py  broad.py  broad_cli.py  endings.py  news.py  news_cli.py  earnings.py
                earnings_cli.py  cik_map.py  earnings_broad.py  earnings_broad_cli.py
   engine/      clock.py  dataview.py  broker.py  costs.py  portfolio.py  orders.py  sizing.py  backtest.py
-  features/    base.py  registry.py  store.py  availability.py (stub)  selection.py  ablation.py  market.py
+  features/    base.py  registry.py  check.py  store.py  availability.py (stub)  selection.py  ablation.py  market.py
                price_action.py  trend.py  momentum.py  mean_reversion.py  volatility.py  volume_flow.py
                microstructure.py (stub)  relative.py  regime.py  regime_daily.py  cross_asset.py  positioning.py (stub)
                news_events.py (stub)  calendar.py  own_execution.py (stub)  compute.py  daily.py

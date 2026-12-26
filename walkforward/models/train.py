@@ -27,6 +27,7 @@ import pandas as pd
 from walkforward.config import SystemConfig
 from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.service import DataContext
+from walkforward.features import check
 from walkforward.features.base import Family
 from walkforward.features.registry import FeatureSet, load_feature_set
 from walkforward.features.selection import clustered_importance
@@ -247,6 +248,7 @@ class Trainer:
                    "features": features, "windows": [w.window.__dict__ for w in result.windows],
                    "label_cost": label_cost, "trade_cost": paid}  # fmt: skip
         (folder / "summary.json").write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
+        check.save(fset, folder / check.FILE)
 
     def _report(
         self, version: str, config: ModelConfig, fset: FeatureSet, result: WalkForwardResult,
