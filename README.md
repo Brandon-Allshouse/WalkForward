@@ -87,7 +87,7 @@ Also running: a [research agent](docs/manual.md#the-research-agent) that looks f
 
 | When | What |
 |---|---|
-| Mon 2026-12-28, at the open | The municipal funds are bought. With the repair of 2026-12-26 ("Buying power counted open purchases twice") all 25 purchases should go out that morning; without it probably only 13 (both seen with a simulated broker), and most of the others over the next two days. Whether the repair is running: [deployments](docs/progress.md#deployments-since-the-night-of-2026-12-23) |
+| Mon 2026-12-28, at the open | The municipal funds are bought. With the repair that has been running since 2026-12-26 ("Buying power counted open purchases twice") all 25 purchases should go out that morning; without it probably only 13 (both seen with a simulated broker, not at Alpaca). More: [deployments](docs/progress.md#deployments-since-the-night-of-2026-12-23) |
 | From Fri 2027-01-01 | Main tests become possible. **No idea is ready for one,** and the points aren't spent just to use them |
 | Sat 2027-01-02 (spare day 01-05) | Second step of a change that lets purchases wait for the morning's sales |
 | Mon 2027-01-11, at the open | The municipal funds are sold |
