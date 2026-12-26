@@ -176,6 +176,27 @@ def test_split_rescales_open_lots() -> None:
     assert t.iloc[0].pnl == pytest.approx(200.0)
 
 
+def test_an_ended_ticker_is_settled_before_the_split_of_that_day() -> None:
+    """As in the engine: the old shares are settled at their last close, then the split counts."""
+    out = (ts(D[2]), 2, "X", "sell", 1000, 10.0, 0, 0)
+    f = fills([(ts(D[0]), 1, "X", "buy", 1000, 10.0, 0, 0), out])
+    split = {"symbol": "X", "ex_date": D[2], "kind": "split", "amount": 0.0}
+    for ratio in (2.0, 0.1):
+        actions = pd.DataFrame([split | {"ratio": ratio}])
+        settled = metrics.round_trips(f.assign(reason=["strategy", "delisted"]), actions)
+        assert settled[["quantity", "pnl"]].to_numpy().tolist() == [[1000.0, 0.0]]
+    # an ordinary sale on that day comes after the split, also under a ticker that is used again
+    again = [(ts(D[2], "10:00"), 3, "X", "buy", 100, 5.0, 0, 0), (ts(D[3]), 4, "X", "sell", 100, 6.0, 0, 0)]
+    f = fills([(ts(D[0]), 1, "X", "buy", 1000, 10.0, 0, 0), out, *again])
+    actions = pd.DataFrame([split | {"ratio": 2.0}])
+    t = metrics.round_trips(f.assign(reason=["strategy", "delisted", "strategy", "strategy"]), actions)
+    assert t["pnl"].tolist() == [0.0, 100.0]
+    before = actions.assign(ex_date=[D[1]])  # a split before it counts first
+    f = fills([(ts(D[0]), 1, "X", "buy", 500, 20.0, 0, 0), out])
+    t = metrics.round_trips(f.assign(reason=["strategy", "delisted"]), before)
+    assert t["pnl"].tolist() == [0.0]
+
+
 def test_shorts_and_flips() -> None:
     f = fills(
         [

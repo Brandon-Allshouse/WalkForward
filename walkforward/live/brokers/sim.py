@@ -50,6 +50,7 @@ class _Order:
     notional: float = 0.0  # sum of fill qty * price
     submitted_at: datetime | None = None
     cancel_polls: int = -1  # asynchronous cancel: reads left before it takes effect (-1: none pending)
+    trouble: str = ""
 
     def view(self) -> BrokerOrder:
         r = self.request
@@ -65,6 +66,7 @@ class _Order:
             limit_price=r.limit_price,
             submitted_at=self.submitted_at,
             detail="pending_cancel" if self.cancel_polls > 0 else "",
+            trouble=self.trouble,
         )
 
 
