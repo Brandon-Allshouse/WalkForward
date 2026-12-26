@@ -821,6 +821,60 @@ def test_wrong_dividends_are_left_out_when_reading(tmp_path: Path) -> None:
     assert factor == pytest.approx((1 - 0.25 / 100) / 1.05)
 
 
+def test_one_payment_listed_for_old_and_new_shares_counts_once(tmp_path: Path) -> None:
+    """As Alpaca listed FSK on 2020-06-16: $0.15 for each old share is $0.60 after a reverse split 1:4."""
+    day = date(2024, 6, 12)
+    reverse, forward = {"ratio": 0.25}, {"ratio": 2.0, "detail": "forward_splits"}
+    rows = [
+        row("REV", day, "split", "1") | reverse,
+        dividend("REV", day, 0.6, "2"),
+        dividend("REV", day, 0.15, "3"),
+        row("FWD", day, "split", "4") | forward,
+        dividend("FWD", day, 0.0334, "5"),
+        dividend("FWD", day, 0.01671, "6"),  # half, but for a rounding
+        row("LABEL", day, "split", "7") | reverse,
+        dividend("LABEL", day, 0.15, "8"),
+        dividend("LABEL", day, 0.6, "9", "cash_dividends special"),
+        row("OTHER", day, "split", "10") | reverse,
+        dividend("OTHER", day, 0.15, "11"),
+        dividend("OTHER", day, 0.61, "12"),  # 1.7% more: another payment
+        row("LATER", date(2024, 6, 13), "split", "13") | reverse,
+        dividend("LATER", day, 0.15, "14"),
+        dividend("LATER", day, 0.6, "15"),
+        row("ONE", day, "split", "16") | reverse,
+        dividend("ONE", day, 0.6, "17"),
+        row("UNIT", day, "split", "18") | {"ratio": 1.0},
+        dividend("UNIT", day, 0.15, "19"),
+        dividend("UNIT", day, 0.1502, "20"),
+        row("TWO", day, "split", "21") | {"ratio": 0.5},
+        row("TWO", day, "split", "22") | {"ratio": 0.2},
+        dividend("TWO", day, 0.1, "23"),
+        dividend("TWO", day, 1.0, "24"),  # both splits together 1:10
+        row("CASH", day, "split", "25") | {"ratio": 1.01, "detail": STOCK_DIVIDEND},
+        dividend("CASH", day, 1.01, "26"),  # the share ratio as dollars, so $1.00 is no part of it
+        dividend("CASH", day, 1.0, "27"),
+    ]
+    s = settling(tmp_path, None, Clock())
+    store_actions(s, pd.DataFrame(rows, columns=list(ACTION_COLUMNS)))
+    assert {int(i) for i in s.read()["id"]} == set(range(1, 28)) - {2, 6, 24, 26}
+    closes = pd.Series([4.2, 16.7], index=[date(2024, 6, 11), day])
+    assert 4.2 * adjustment_factors(s.read(["REV"]), closes, day).price.iloc[0] == pytest.approx(16.2)
+
+
+def test_a_payment_listed_for_old_and_new_shares_is_said(tmp_path: Path) -> None:
+    day, clock = date(2024, 6, 12), Clock()
+    split = row("REV", day, "split", "s") | {"ratio": 0.25}
+    s = settling(
+        tmp_path, FakeActions([split, dividend("REV", day, 0.15, "a"), dividend("REV", day, 0.6, "b")]), clock
+    )
+    said: list[tuple[str, str]] = []
+    s.alert = lambda title, body: said.append((title, body))
+    s.ensure(["REV"], START, clock.day)
+    ((title, body),) = said
+    assert title == MISLISTED
+    assert body.startswith("REV 2024-06-12: $0.6. If")
+
+
 def test_a_wrong_row_does_not_hide_the_added_one(tmp_path: Path) -> None:
     """Alpaca lists the ratio 1.05 as $1.05; $1.00 was really paid, within the 10% that count as the same."""
     day = date(2024, 6, 12)

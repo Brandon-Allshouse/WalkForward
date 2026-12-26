@@ -8,8 +8,9 @@ For every session with at least one bar in its opening window `[open, open + min
   range, last close, volume, volume-weighted price and bar count, from the traded feed's minute bars
   (IEX for stocks: train the way you trade).
 - `prev_close`: the previous session's official close (SIP daily), *adjusted to this session's share
-  basis* with the corporate actions whose ex-date is this session (`/ split ratio - cash dividend`),
-  which are announced in advance, so a split morning is not a -75% "gap".
+  basis* with the corporate actions whose ex-date is this session (`(close - cash dividend) / split
+  ratio`: a dividend is for each old share, as in the engine), which are announced in
+  advance, so a split morning is not a -75% "gap".
 - `gap_open`, `gap_k`: `open_px` and `close_k` against `prev_close`.
 - `rvol_base`: the mean `volume_k` of the previous `lookback` sessions that had a window (NaN until there
   are `lookback` of them), in this session's share basis (earlier volumes times the splits since, which
@@ -67,7 +68,7 @@ def adjusted_prev_close(
     adj = adjustments.reindex(sessions)
     ratio = adj["ratio"].fillna(1.0).to_numpy(dtype=float)
     dividend = adj["dividend"].fillna(0.0).to_numpy(dtype=float)
-    return pd.Series(raw / ratio - dividend, index=pd.Index(sessions, name="session"))
+    return pd.Series((raw - dividend) / ratio, index=pd.Index(sessions, name="session"))
 
 
 def split_basis(sessions: pd.Index, ratios: pd.Series | None) -> np.ndarray:
