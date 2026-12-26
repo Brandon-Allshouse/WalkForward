@@ -106,8 +106,8 @@ class StrategyDriver:
         self.state_path = state_path
         self.params = params or {}
         self.owner = owner  # None: the state file is neither marked nor checked
-        self.not_loaded = ""  # what to tell if the state file belonged to another strategy
-        self._others: Owner | None = None  # whose file still lies at `state_path`, if it can't be renamed
+        self.not_loaded = ""  # what to tell once another strategy's state file was set aside
+        self._others: Owner | None = None  # the other strategy whose file lies at `state_path`
         self.decided: pd.Timestamp | None = None  # the newest bar whose decision the saved state includes
         self.load_state()
 
@@ -124,9 +124,9 @@ class StrategyDriver:
             if not theirs.same_strategy(self.owner):
                 # The decision itself stands: its orders are stored, and nobody decides on that bar again.
                 self.decided = pd.Timestamp(theirs.decided) if theirs.decided else None
-                self.not_loaded = set_aside(self.state_path, theirs, self.owner)
-                self._others = theirs if self.state_path.exists() else None
-                log.warning("%s", self.not_loaded)
+                # The file stays until the new variables are saved: a crash before that loses nothing.
+                self._others = theirs
+                log.warning("%s doesn't load the variables of %s", self.owner.version, theirs.version)
                 return
             log.info("%s goes on with the saved variables of %s", self.owner.version, theirs.version)
         saved: dict[str, Any] = pickle.loads(content)  # our own state file; it ends before the mark
@@ -146,7 +146,7 @@ class StrategyDriver:
             content = marked(content, replace(self.owner, decided=decided.isoformat()))
         tmp.write_bytes(content)
         if self.owner is not None and self._others is not None:
-            set_aside(self.state_path, self._others, self.owner)
+            self.not_loaded = set_aside(self.state_path, self._others, self.owner)
             self._others = None
         tmp.replace(self.state_path)
 

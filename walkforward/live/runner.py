@@ -1145,7 +1145,8 @@ class SleeveRunner:
     def _tell_not_loaded(self, text: str) -> None:
         try:
             self.oms.log_event("state_set_aside", detail=text)
-            self.alerter.warn(f"{self.cfg.name}: saved state of another strategy not used", text)
+            # critical: it is said once, and only these are sent again if they don't arrive
+            self.alerter.critical(f"{self.cfg.name}: saved state of another strategy not used", text)
         except Exception:
             log.exception("%s: not told: %s", self.cfg.name, text)
 

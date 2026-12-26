@@ -38,6 +38,7 @@ from walkforward.live import champion_seen, fits, scheduler
 from walkforward.live.brokers.base import BrokerUnavailableError, LiveOrderKind, LiveTif, OrderState
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
 from walkforward.live.champion import Review
+from walkforward.live.driver import StrategyDriver
 from walkforward.live.ex_dates import confirm, read_splits, write_split
 from walkforward.live.guards import ModeGuardError
 from walkforward.live.jobs import ServiceScheduler
@@ -744,7 +745,7 @@ def test_a_champion_changed_by_a_crash_or_by_hand_does_not_get_the_old_state(  #
         def fail(*_: object) -> None:
             raise OSError("no alert")
 
-        monkeypatch.setattr(service.alerter, "warn", fail)
+        monkeypatch.setattr(service.alerter, "critical", fail)
     new = PaperService(
         service.system, KEYS, service.ctx, service.alerter, now=clock, broker_factory=lambda k, s: broker,
         environ={}, root=tmp_path,
@@ -763,6 +764,61 @@ def test_a_champion_changed_by_a_crash_or_by_hand_does_not_get_the_old_state(  #
     assert alerts(new).count(title) == (1 if told else 0)
     assert len(list(sleeve.dir.glob("strategy_state.bh-*.pkl"))) == 1
     new.close()
+
+
+@pytest.mark.parametrize("fails", ["", "before the save", "after the save"])
+def test_state_not_used_is_said_after_the_orders_and_again_if_it_did_not_arrive(  # type: ignore[no-untyped-def]
+    svc, monkeypatch, tmp_path: Path, fails: str
+) -> None:
+    service, clock, broker = svc
+    sleeve = service.sleeves[0]
+    sleeve.dir.mkdir(parents=True, exist_ok=True)
+    state = sleeve.dir / "strategy_state.pkl"
+    state.write_bytes(marked(b"never unpickled", Owner("other", "cash", "other@1", "h")))
+    day = date(2016, 6, 28)
+    at(clock, broker, utc(day, 16, 20))
+    service.startup()
+
+    class Discord:
+        name = "discord"
+        up = False
+
+        def __init__(self) -> None:
+            self.got: list[str] = []
+
+        def send(self, alert: Alert) -> None:
+            assert sleeve.oms.orders()  # they come first
+            if not self.up:
+                raise NotDeliveredError("no internet")
+            self.got.append(alert.title)
+
+    discord = Discord()
+    service.alerter.remote = [discord]
+    service.alerter.keep_unsent(tmp_path / "unsent.json")
+    title = "bh: saved state of another strategy not used"
+    if fails:
+        set_value = sleeve.oms.set_value
+
+        def broken(*args: object) -> None:
+            if fails == "before the save" or args[0] == LAST_TICK_KEY:
+                raise OSError("disk full")
+            set_value(*args)
+
+        with monkeypatch.context() as m:
+            if fails == "before the save":
+                m.setattr(StrategyDriver, "save_state", broken)
+            else:
+                m.setattr(sleeve.oms, "set_value", broken)
+            with pytest.raises(OSError, match="disk full"):
+                sleeve.decide(day)
+        assert alerts(service).count(title) == (1 if fails == "after the save" else 0)
+    sleeve.decide(day)
+    assert alerts(service).count(title) == 1
+    discord.up = True
+    service.alerter.resend()
+    assert discord.got == [title]
+    assert (sleeve.dir / "strategy_state.other-1.pkl").read_bytes().startswith(b"never unpickled")
+    assert len(sleeve.oms.orders()) == 1
 
 
 DEMOTED = Review(Verdict("bh", False, ["drawdown -20% beyond -15%"], {}, champion=True))

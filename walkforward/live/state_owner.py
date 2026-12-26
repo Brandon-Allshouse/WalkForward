@@ -76,20 +76,16 @@ def aside(path: Path, version: str) -> Path:
 
 
 def set_aside(path: Path, owner: Owner, now: Owner) -> str:
-    """Rename a state file of another strategy. Returns what to tell; a failure is told, not raised, because
-    the variables aren't used either way."""
+    """Rename a state file of another strategy, just before the new one's takes its place. Returns what to
+    tell; a failure is told, not raised, because the variables aren't used either way."""
     text = f"The saved variables belong to {owner.version}, but the sleeve runs {now.version} now. "
     try:
         kept = aside(path, owner.version)
         path.replace(kept)
         text += f"They were not loaded; the file is kept as {kept.name}. "
     except OSError as exc:
-        text += (
-            f"They were not loaded, but {path.name} can't be renamed ({type(exc).__name__}). The next save "
-            "tries again, and replaces it if that fails too. "
-        )
+        text += f"They were not loaded and not kept: {path.name} can't be renamed ({type(exc).__name__}). "
     return text + (
-        f"{now.name} starts afresh, as after a normal change of champion: positions and orders stay, and it "
-        "makes its first decision at the next bar. If nobody changed the strategy, look at its config and at "
-        "the champion file."
+        f"{now.name} started afresh, as after a normal change of champion, and has made its first decision. "
+        "If nobody changed the strategy, look at its config and at the champion file."
     )

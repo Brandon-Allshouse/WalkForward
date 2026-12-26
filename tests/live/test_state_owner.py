@@ -63,12 +63,18 @@ def test_another_strategy_starts_afresh_and_the_file_is_kept(tmp_path: Path) -> 
     rec, driver = loaded(path, new)
     assert rec.count == 0
     assert driver.decided == BAR  # that bar's orders are stored: it isn't decided again
+    assert driver.not_loaded == ""
+    assert path.read_bytes() == content  # a crash before the save: the next start finds the same again
+    rec, driver = loaded(path, new)
+    assert (rec.count, driver.decided) == (0, BAR)
+    driver.save_state(BAR)
     kept = tmp_path / f"strategy_state.{owner().version.replace('@', '-')}.pkl"
     assert kept.name in driver.not_loaded
     assert kept.read_bytes() == content
-    assert not path.exists()
-    driver.save_state(BAR)
-    assert loaded(path, new)[1].not_loaded == ""
+    after = loaded(path, new)[1]
+    after.save_state(BAR)
+    assert after.not_loaded == ""
+    assert len(list(tmp_path.iterdir())) == 2
 
 
 @pytest.mark.parametrize(
@@ -85,8 +91,9 @@ def test_what_counts_as_the_same_strategy(tmp_path: Path, changes: dict[str, obj
     saved(path, owner())
     rec, driver = loaded(path, owner(**changes))
     assert rec.count == (3 if same else 0)
+    driver.save_state(BAR)
     assert (driver.not_loaded == "") is same
-    assert path.exists() is same
+    assert len(list(tmp_path.iterdir())) == (1 if same else 2)
 
 
 def test_a_file_without_a_mark_loads_as_before(tmp_path: Path) -> None:
@@ -140,21 +147,22 @@ def test_nothing_set_aside_earlier_is_replaced(tmp_path: Path) -> None:
     assert aside(path, "c").name == "strategy_state.c.pkl"
 
 
-def test_a_failed_rename_stops_nothing_and_is_tried_again(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+def test_a_failed_rename_is_told_and_stops_nothing(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     path = tmp_path / "strategy_state.pkl"
-    content = saved(path, owner())
+    saved(path, owner())
     new = owner(name="y", strategy="cash")
+    rename = Path.replace
 
-    def in_use(*_: object) -> None:
-        raise PermissionError("in use")
+    def in_use(self: Path, target: Path) -> Path:
+        if self == path:
+            raise PermissionError("in use")
+        return rename(self, target)
 
-    with monkeypatch.context() as m:
-        m.setattr(Path, "replace", in_use)
-        rec, driver = loaded(path, new)
+    monkeypatch.setattr(Path, "replace", in_use)
+    rec, driver = loaded(path, new)
     assert (rec.count, driver.decided) == (0, BAR)
-    assert "can't be renamed (PermissionError)" in driver.not_loaded
-    assert path.read_bytes() == content
     driver.save_state(BAR)
-    kept = tmp_path / f"strategy_state.{owner().version.replace('@', '-')}.pkl"
-    assert kept.read_bytes() == content
-    assert loaded(path, new)[1].not_loaded == ""
+    assert "can't be renamed (PermissionError)" in driver.not_loaded
+    mark = read_mark(path.read_bytes())
+    assert mark is not None
+    assert mark.version == new.version
