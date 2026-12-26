@@ -183,6 +183,28 @@ def test_a_suspended_stop_missing_in_the_list_halts_while_it_counts(
     assert bool(m.orders(open_only=True)) is (tif is LiveTif.GTC)
 
 
+def test_a_suspended_order_for_the_opening_ends_with_its_day_too(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    broker, clock = SimLiveBroker(cash=10_000), [T0]
+    told: list[str] = []
+    m = OrderManager(
+        tmp_path / "oms.sqlite", broker, sleeve="s", strategy_version="v1", now=lambda: clock[0],
+        on_trouble=lambda order, why: told.append(why),
+    )  # fmt: skip
+    reconcile(m, broker, T0)
+    o = m.submit(replace(intent(), kind=LiveOrderKind.LIMIT, tif=LiveTif.OPG))
+    broker.orders[o.client_order_id].trouble = "suspended"
+    monkeypatch.setattr(broker, "open_orders", lambda: [])
+    for _ in range(3):
+        assert reconcile(m, broker, T0).ok
+    assert told == ["suspended"]  # once, not at every check
+    assert m.orders(open_only=True)
+    clock[0] = T0 + timedelta(days=1)
+    assert reconcile(m, broker, clock[0]).ok
+    assert not m.orders(open_only=True)
+
+
 def test_a_stopped_order_missing_in_the_list_is_told(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """`stopped` alone is no trouble; missing in the list it is, and so is closing it."""
     broker, clock = SimLiveBroker(cash=10_000), [T0]

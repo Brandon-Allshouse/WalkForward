@@ -3741,6 +3741,16 @@ def test_what_may_not_sell_the_whole_position_is_no_protection(intraday, monkeyp
     assert ("not fully protected" in alerts(runner)) is named
 
 
+def test_an_order_in_dollars_leaves_our_stop_in_place_at_a_halt(intraday, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, _, broker, _ = holding_with_a_stop(intraday)
+    [stop] = broker.open_orders()
+    for quantity, kept in ((math.inf, 1), (1.0, 0)):  # a number of shares counts first, as before
+        web = replace(stop, client_order_id="website", quantity=quantity)
+        monkeypatch.setattr(broker, "open_orders", lambda web=web: [stop, web])
+        assert len(runner._cancel_entries("halt")) == kept
+        assert ("exit cancelled" in alerts(runner)) is not bool(kept)
+
+
 def test_a_day_order_sent_after_the_close_counts_for_the_next_session(daily) -> None:  # type: ignore[no-untyped-def]
     make, clock, _, _ = daily
     runner = make()

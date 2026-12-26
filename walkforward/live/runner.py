@@ -511,9 +511,12 @@ class SleeveRunner:
     def _less_website_orders(
         room: dict[str, float], there: Mapping[str, BrokerOrder], ours: set[str]
     ) -> None:
-        """Take off what orders placed on the website already close."""
+        """Take off what orders placed on the website already close. Not one for an amount in dollars: how
+        much it closes isn't known, and for $50 our stop for the whole position must not go."""
         for cid in there.keys() - ours:
             web = there[cid]
+            if not math.isfinite(web.quantity):
+                continue
             left = -web.side.sign * room.get(web.symbol, 0.0)
             if left > 0:
                 room[web.symbol] = room.get(web.symbol, 0.0) + web.side.sign * min(

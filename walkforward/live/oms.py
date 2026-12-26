@@ -866,16 +866,16 @@ class OrderManager:
 
     def stuck(self, cid: str) -> bool:
         """Is an open order that the broker's list of open orders lacks only stopped, suspended or in a state
-        we don't know? Then it is no mismatch, and a person is told. Once its day is over a day order can't
-        trade any more, so it is closed in our book, or it would stand in the way of every later one. Shares
-        it traded unseen show in the positions. Until then a protective stop stays a mismatch: a position
-        that counts on it may have no protection."""
+        we don't know? Then it is no mismatch, and a person is told. Once its day is over an order with an
+        end (for the day, for the opening) can't trade any more, so it is closed in our book, or it would
+        stand in the way of every later one. Shares it traded unseen show in the positions. Until then a
+        protective stop stays a mismatch: a position that counts on it may have no protection."""
         order, view = self._require(cid), self.broker.get_order(cid)
         if view is None or view.state.is_terminal or not (view.trouble or view.detail == "stopped"):
             return False
         order = self.apply(view)
         unlisted = f"Alpaca calls it {view.detail or 'in trouble'} and doesn't list it as open"
-        if order.tif is LiveTif.DAY and self.day_over(self.first_sent(cid)):
+        if order.tif is not LiveTif.GTC and self.day_over(self.first_sent(cid)):
             with self._tx() as db:
                 self._transition(db, order, S.EXPIRED, f"{view.detail or view.trouble}, its day is over")
             self._tell_trouble(self._require(cid), f"{unlisted}. Its day is over, so our book closes it")
