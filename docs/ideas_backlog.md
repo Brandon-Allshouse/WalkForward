@@ -452,7 +452,7 @@ Half-spread **a side** in bps, average:
 3. An idea that trades in falls or on nervous days first needs its own measurement of exactly those moments.
 4. One look at the holdout for each idea, whatever its cost. Doubled costs stay part of every test.
 
-**Open fault: the holdout key contains the costs.** The key that gives each candidate one look (`candidate_key` in `walkforward/research/evaluator.py`) also covers its own and the system's costs. So the same idea with another cost would get a second look; any change of the system's costs does the same. As far as we know nobody has used that; the registry wasn't checked for it. The repair is [pending](roadmap.md#next). It must also give past looks their new key, or it would hand out second looks itself. Until then whoever approves must refuse a second look.
+**Open fault: the holdout key contains the costs.** The key that gives each candidate one look (`candidate_key` in `walkforward/research/evaluator.py`) also covers its own and the system's costs. So the same idea with another cost would get a second look; any change of the system's costs does the same. As far as we know nobody has used that; the registry wasn't checked for it. The repair is [pending](roadmap.md#next) (11): a second net by family of strategies, without a new key, so that no past look can get lost. Until then a person must refuse a second look ([SPEC](SPEC.md) §9.4).
 
 ### What the champion's costs really are (2026-12-25)
 The other documents point here. Checked in the code; no new backtest.
