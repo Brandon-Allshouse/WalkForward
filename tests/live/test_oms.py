@@ -319,6 +319,54 @@ def test_expiry_and_partial_then_cancel(tmp_path: Path, broker: SimLiveBroker) -
     assert m.orders(session=date(2027, 1, 4), open_only=True) == []
 
 
+@pytest.mark.parametrize("filled", [0, 3])
+def test_a_rejection_after_the_acceptance_is_booked_and_told_once(
+    tmp_path: Path, broker: SimLiveBroker, filled: float
+) -> None:
+    m = oms(tmp_path, broker)
+    told: list[tuple[str, float, str]] = []
+    m.on_trouble = lambda order, why: told.append((order.symbol, order.filled_quantity, why))
+    a, b = m.submit(intent()), m.submit(intent("B"))
+    if filled:
+        broker.fill(a.client_order_id, filled, 99)
+        m.sync()
+    broker.orders[a.client_order_id].state = S.REJECTED
+    broker.fill(b.client_order_id, 10, 100)
+    m.sync()
+    m.sync()
+    got = [m.get(o.client_order_id) for o in (a, b)]
+    assert [(o.state, o.filled_quantity) for o in got if o] == [(S.REJECTED, filled), (S.FILLED, 10)]
+    assert m.expected_positions() == ({"A": 3, "B": 10} if filled else {"B": 10})
+    assert told == [("A", filled, "Alpaca rejected it after accepting it, so nothing more of it trades")]
+
+
+def test_a_suspended_order_stays_open_and_is_told_once(tmp_path: Path, broker: SimLiveBroker) -> None:
+    m = oms(tmp_path, broker)
+    told: list[str] = []
+    m.on_trouble = lambda order, why: told.append(why)
+    a = m.submit(intent())
+    broker.orders[a.client_order_id].trouble = "suspended"
+    m.sync()
+    m.sync()
+    assert told == ["suspended"]
+    assert m.get(a.client_order_id).state is S.ACCEPTED  # type: ignore[union-attr]
+    broker.fill(a.client_order_id, 10, 100)  # it trades after all
+    m.sync()
+    assert m.expected_positions() == {"A": 10}
+
+
+def test_a_fill_after_the_end_in_our_book_is_booked(tmp_path: Path, broker: SimLiveBroker) -> None:
+    """We have it as cancelled with 0 shares, the broker as filled: the shares are real."""
+    m = oms(tmp_path, broker)
+    o = m.submit(intent())
+    with m._tx() as db:
+        m._transition(db, o, S.CANCELLED)
+    after = m.apply(broker.fill(o.client_order_id, 10, 100))
+    assert after.state is S.CANCELLED
+    assert m.expected_positions() == {"A": 10}
+    assert len(m.events("order_trouble")) == 1
+
+
 def test_illegal_transitions_raise(tmp_path: Path, broker: SimLiveBroker) -> None:
     m = oms(tmp_path, broker)
     o = m.submit(intent())
@@ -327,8 +375,12 @@ def test_illegal_transitions_raise(tmp_path: Path, broker: SimLiveBroker) -> Non
     filled = broker.get_order(o.client_order_id)
     assert filled is not None
     stale = BrokerOrder(o.client_order_id, "x", "A", Side.BUY, 10, S.ACCEPTED, 10, 100)
-    with pytest.raises(IllegalTransitionError):
-        m.apply(stale)
+    done = m.get(o.client_order_id)
+    assert done is not None
+    with pytest.raises(IllegalTransitionError), m._tx() as db:
+        m._transition(db, done, S.ACCEPTED)
+    assert m.apply(stale).state is S.FILLED  # the broker's word raises nothing: it is told
+    assert m.events("order_trouble")[0][2]["why"] == "Alpaca calls it accepted, in our book it is filled"
     assert all(not ALLOWED[s] for s in S if s.is_terminal)
     assert S.NEW not in set().union(*ALLOWED.values())  # nothing goes back to new
 

@@ -2494,3 +2494,11 @@ Found in a review of the order code, by simulation on copies of the order books.
 - **Now** everything is read a second time at once, and only what that look finds counts. A real difference still halts in the same check, also while other orders fill; there is no third look, so a sleeve could still halt falsely if orders fill in both.
 - **How long:** the second look takes about as long as the first. On 2026-12-22 that was about 5 seconds for the champion's 10 orders; 25 orders would take about 12 by proportion. No order is sent in it. An order refused earlier that turns up is still cancelled.
 - **Seen in the order book:** the event `reconcile_again` with what the first look found.
+
+**2. One order that Alpaca rejected after a partial fill blocked its whole sleeve.**
+
+- **Fault:** our order book didn't allow the step from partly filled to rejected, so every look at the orders ended with an error. The check at 09:45 cancelled nothing, nor did a STOP file or a halt, the loss limit didn't act, and a restart failed too. A status we don't know did the same. Rare: Alpaca says such states occur "on rare occasions", and our books have none.
+- **Now** the step is allowed, and nothing that Alpaca says about one order raises an error any more. If its state can't follow ours, the shares it traded are booked, our state stays, and the reconciliation judges the rest.
+- **Three statuses are read differently**, after [Alpaca's list](https://docs.alpaca.markets/us/docs/orders-at-alpaca): `stopped` was taken for cancelled, but means that a trade is guaranteed and still to come; `suspended` was taken for rejected, but Alpaca doesn't call it final; an unknown one was an error. All three now stay open in our book, so they are looked at again, cancelled at 09:45 and counted by the limits.
+- **Told once** for each order, as the critical alert `order in trouble` ([runbook](runbook.md#what-to-do-at-a-critical-alert)), also if Alpaca rejects an accepted order that hasn't traded; before, that was only a line in the log.
+- **Not solved:** an order placed on the website for an amount in dollars has no number of shares, and reading it still ends with an error (tried with a made-up answer).

@@ -4,7 +4,9 @@ Every order goes through one state machine, persisted in SQLite before anything 
 
     new -> submitted -> accepted -> partially_filled -> filled / cancelled / rejected / expired
 
-Every transition is written to `transitions` with a timestamp. Illegal transitions raise.
+Every transition is written to `transitions` with a timestamp. Illegal transitions raise. But an answer of the
+broker that doesn't fit our state never does, since that would keep the caller from every other order: its
+fills are booked, the state stays, and a person is told (`on_trouble`).
 
 Idempotency: an order's `client_order_id` is derived from the decision (sleeve, strategy version,
 decision time, symbol, side), so recomputing the same decision after a crash yields the same id.
@@ -68,7 +70,7 @@ ALLOWED: dict[OrderState, frozenset[OrderState]] = {
     S.NEW: frozenset({S.SUBMITTED, S.CANCELLED}),
     S.SUBMITTED: frozenset({S.ACCEPTED, S.PARTIALLY_FILLED, S.FILLED, S.CANCELLED, S.REJECTED, S.EXPIRED}),
     S.ACCEPTED: frozenset({S.PARTIALLY_FILLED, S.FILLED, S.CANCELLED, S.REJECTED, S.EXPIRED}),
-    S.PARTIALLY_FILLED: frozenset({S.PARTIALLY_FILLED, S.FILLED, S.CANCELLED, S.EXPIRED}),
+    S.PARTIALLY_FILLED: frozenset({S.PARTIALLY_FILLED, S.FILLED, S.CANCELLED, S.REJECTED, S.EXPIRED}),
     S.FILLED: frozenset(),
     S.CANCELLED: frozenset(),
     S.REJECTED: frozenset(),
@@ -373,6 +375,7 @@ HELD_ENTRY = "not sent again: no new positions while the cost table is broken or
 HELD_FOR_CHECKS = "not sent again before this morning's checks"
 HELD_REFUSED = "not sent again: refused by a check after a try without an answer"
 CANCEL_TOLD_KEY = "cancel_failed:"  # + client order id: its failed cancel has been alerted
+TROUBLE_KEY = "trouble:"  # + client order id: what has been alerted about it
 REFUSED_KEY = "refused:"  # + client order id: such an order
 
 
@@ -391,11 +394,14 @@ class OrderManager:
         on_never_arrived: Callable[[StoredOrder], None] = lambda order: None,
         on_refused_filled: Callable[[StoredOrder], None] = lambda order: None,
         on_cancel_failed: Callable[[BrokerError], None] = lambda exc: None,
+        on_trouble: Callable[[StoredOrder, str], None] = lambda order, why: None,
     ) -> None:
         """`hold(order)`: why an order that the broker doesn't know must not be sent again now (None: it may).
         It then stays `submitted`, and reconciliation reports it. `on_never_arrived` hears of every
         order that is closed because it never reached the broker, `on_refused_filled` of every new fill of
-        an order that a check had refused, `on_cancel_failed` of the first failed cancel of each of them."""
+        an order that a check had refused, `on_cancel_failed` of the first failed cancel of each of them,
+        `on_trouble` once of an accepted order that the broker rejects or suspends, or that it describes in a
+        way that doesn't fit."""
         db_path.parent.mkdir(parents=True, exist_ok=True)
         self.db_path = db_path
         self.broker = broker
@@ -406,6 +412,7 @@ class OrderManager:
         self.on_never_arrived = on_never_arrived
         self.on_refused_filled = on_refused_filled
         self.on_cancel_failed = on_cancel_failed
+        self.on_trouble = on_trouble
         self.held_back: dict[str, str] = {}  # as of the last `sync`: orders not sent again, and why
         self._held_noted: set[str] = set()
         self.unreachable = False  # the last order sent did not get through to the broker
@@ -662,8 +669,10 @@ class OrderManager:
         return self.send(self.create(intent).client_order_id)
 
     def apply(self, view: BrokerOrder) -> StoredOrder:
-        """Update an order from the broker's view: state, broker id, and new fills."""
+        """Update an order from the broker's view: state, broker id, and new fills. Never raises because of
+        what the broker says about the order."""
         order = self._require(view.client_order_id)
+        trouble = view.trouble
         new_filled = view.filled_quantity - order.filled_quantity
         with self._tx() as db:
             if new_filled > EPS:
@@ -705,12 +714,26 @@ class OrderManager:
                 pass  # no change
             elif target is S.ACCEPTED and order.state is S.PARTIALLY_FILLED:
                 pass  # broker reports a transitional status; keep the more advanced state
+            elif target is not order.state and target not in ALLOWED[order.state]:
+                trouble = f"Alpaca calls it {target.value}, in our book it is {order.state.value}"
             elif target is not order.state:
                 self._transition(db, order, target, view.detail)
+                if target is S.REJECTED and order.state is not S.SUBMITTED:  # else the sender tells it
+                    trouble = "Alpaca rejected it after accepting it, so nothing more of it trades"
         after = self._require(view.client_order_id)
+        if trouble:
+            self._tell_trouble(after, trouble)
         if new_filled > EPS and self._is_refused(after):
             self.on_refused_filled(after)
         return after
+
+    def _tell_trouble(self, order: StoredOrder, why: str) -> None:
+        key = TROUBLE_KEY + order.client_order_id
+        if self.get_value(key) == why:
+            return
+        self.log_event("order_trouble", client_order_id=order.client_order_id, symbol=order.symbol, why=why)
+        self.on_trouble(order, why)
+        self.set_value(key, why)
 
     def _fill_time(self, db: sqlite3.Connection, view: BrokerOrder) -> str:
         """When the newly seen shares traded. A time before the order existed or in the future can't be

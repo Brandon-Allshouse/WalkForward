@@ -2876,6 +2876,51 @@ def test_an_exit_left_unsent_for_minutes_is_cancelled(daily, monkeypatch) -> Non
     assert service.oms.orders(open_only=True) == []
 
 
+@pytest.mark.parametrize("what", ["fill check", "STOP", "halt", "loss", "restart"])
+def test_a_rejected_rest_does_not_stop_the_other_orders(daily, monkeypatch, what: str) -> None:  # type: ignore[no-untyped-def]
+    """BBB's purchase trades 2 of 5 shares, then Alpaca rejects the rest. DDD's purchase and AAA's sale still
+    work. Before, every one of these checks ended with an error."""
+    orders = [Order("BBB", Side.BUY, 5), Order("DDD", Side.BUY, 3), Order("AAA", Side.SELL, 212)]
+    runner, clock, broker = at_the_open(daily, monkeypatch, orders)
+    assert runner.submit_pending() == 3
+    [bad] = [o for o in broker.orders.values() if o.request.symbol == "BBB"]
+    at(clock, broker, utc(SESSIONS[4], 9, 31))
+    broker.fill(bad.request.client_order_id, 2, 82.0)
+    runner.oms.sync()
+    bad.state = OrderState.REJECTED
+    at(clock, broker, utc(SESSIONS[4], 9, 45))
+    sale, buy = ("AAA", Side.SELL, 212), ("DDD", Side.BUY, 3)
+    if what == "fill check":
+        runner.check_fills()
+        left = set()
+    elif what == "STOP":
+        (runner.dir / "STOP").touch()
+        runner.watch(clock.now)
+        left = {sale}
+    elif what == "halt":
+        runner.halt("test")
+        left = {sale}
+    elif what == "loss":
+        broker.last_equity = 200_000
+        runner.check(clock.now)
+        at(clock, broker, utc(SESSIONS[4], 9, 46))
+        runner.watch(clock.now)
+        assert "daily loss" in (runner.halted() or "")
+        left = {sale, ("BBB", Side.SELL, 2), ("CCC", Side.SELL, 495)}  # every position, at today's price
+    else:
+        runner.close()
+        runner = daily[0]()
+        assert runner.startup()
+        left = {sale, buy}
+    assert {(o.symbol, o.side, o.quantity) for o in broker.open_orders()} == left
+    [got] = [o for o in runner.oms.orders(session=SESSIONS[3]) if o.symbol == "BBB"]
+    assert (got.state, got.filled_quantity) == (OrderState.REJECTED, 2)
+    log = alerts(runner)
+    assert log.count("order in trouble") == 1
+    assert "buy 5 BBB: Alpaca rejected it after accepting it, so nothing more of it trades. 2 shares" in log
+    runner.close()
+
+
 @pytest.mark.parametrize("what", ["submit", "loss", "hand"])
 def test_a_stop_in_the_middle_of_sending(daily, monkeypatch, what: str) -> None:  # type: ignore[no-untyped-def]
     make, clock, broker, system = daily

@@ -224,7 +224,7 @@ class DayReport:
 
 
 # At the broker, but without a chance to fill (Alpaca's words): such an exit closes nothing.
-NOT_WORKING = frozenset({"pending_cancel", "done_for_day"})
+NOT_WORKING = frozenset({"pending_cancel", "done_for_day", "suspended"})
 
 
 def listing(orders: list[StoredOrder]) -> str:
@@ -276,6 +276,7 @@ class SleeveRunner:
             on_never_arrived=self._never_arrived,
             on_refused_filled=self._refused_filled,
             on_cancel_failed=self._cancel_failed,
+            on_trouble=self._order_trouble,
         )  # fmt: skip
         self.risk = RiskManager(cfg.risk)
         self.pcfg = check_fit(cfg, run, system)
@@ -412,6 +413,13 @@ class SleeveRunner:
             "The order had got no answer, then a check refused it or its time ran out, but it had reached "
             "Alpaca. "
             f"{rest} fill is in our book",
+        )
+
+    def _order_trouble(self, order: StoredOrder, why: str) -> None:
+        self.alerter.critical(
+            f"{self.cfg.name}: order in trouble",
+            f"{order.side.value} {order.quantity:g} {order.symbol}: {why}. {order.filled_quantity:g} shares "
+            "traded. The other orders go on. Compare this order and the position on Alpaca's website",
         )
 
     def _being_sent(self, order: StoredOrder) -> bool:
