@@ -1891,6 +1891,9 @@ class SleeveRunner:
         sale could then make a short position. Its symbol is left alone. `not_closed` and an alert name it,
         and every position that ends up without a working exit for its full size, for a person to check.
 
+        Orders placed on the website count first: the exit is for the shares they leave. If they may close all
+        of them, no exit can go out, and the sleeve's own stop or exit in the stock isn't cancelled either.
+
         `leave`: stocks not to touch, with the reason; their stops keep working. Exits that nobody asked for
         leave out those whose number of shares is in doubt (`_leave`).
         `by_hand`: a person asked for it, so it also sends under a STOP file, and leaves out only a stock with
@@ -1930,21 +1933,10 @@ class SleeveRunner:
         self.not_closed = []
         sent = self._resend_exits(leave)
         good = self._good_exits(now) if patient else set()
-        cancelled = []
-        unsent: dict[str, StoredOrder] = {}  # an error came between storing and sending
-        for o in self.oms.orders(open_only=True):
-            if o.symbol in leave or o.client_order_id in good:
-                continue
-            if o.decision_time == minute and self._flattened_at(o) is not None:
-                # From this very minute: cancelled, it could not be made anew (same id).
-                self._mark_flattened(o)
-                if o.state is OrderState.NEW:
-                    unsent[o.symbol] = o
-                continue
-            if o.reason == ExitReason.STRATEGY.value or (now - o.decision_time) > timedelta(seconds=55):
-                self.oms.cancel(o.client_order_id)
-                cancelled.append(o.client_order_id)
-        self._confirm_cancels(cancelled)
+        there = self.broker.positions()
+        left = self._left_by_website(there)
+        taken = {s: p.quantity for s, p in there.items() if p.quantity and abs(left[s]) <= EPS}
+        cancelled, unsent = self._cancel_older(now, leave, good, taken)
         waiting = {o.client_order_id for o in unsent.values()}
         still = {
             o.symbol
@@ -1952,14 +1944,25 @@ class SleeveRunner:
             if o.client_order_id not in waiting and not self._lost_purchase(o)
         }
         there = self.broker.positions()
+        left = self._left_by_website(there)
         dust = self._dust(there)
         for symbol, pos in sorted(there.items()):
             if symbol in leave:
                 notes[symbol] = leave[symbol]
                 continue
-            if not pos.quantity or symbol in still or symbol in dust:
+            if not pos.quantity or symbol in dust:
                 continue
-            stored = self._store_exit(pos, minute, reason, unsent.get(symbol))
+            if symbol in taken or abs(left[symbol]) <= EPS:
+                notes[symbol] = (
+                    f"an open order on Alpaca's website may {'sell' if pos.quantity > 0 else 'buy back'} "
+                    "all of it, so no exit of ours goes out, and a stop of ours that works stays"
+                )
+                continue
+            if symbol in still:
+                continue
+            if left[symbol] != pos.quantity:
+                notes[symbol] = "an open order on Alpaca's website counts first, ours is for the rest"
+            stored = self._store_exit(pos, left[symbol], minute, reason, unsent.get(symbol))
             if stored is None:
                 notes[symbol] = "other open orders already close a part, or it has just changed"
             elif stored.state is OrderState.NEW:
@@ -1975,12 +1978,40 @@ class SleeveRunner:
             if o.state is OrderState.SUBMITTED and (self._by_hand or not self._lost_purchase(o))
         ]
         self._name({o.client_order_id: unclear_text(o) for o in self.unclear})
-        live = self._name_open_positions(set(cancelled), notes)
+        live = self._name_open_positions(set(cancelled), notes, set(taken))
         filled = {o.client_order_id for o in self.oms.orders() if o.state is OrderState.FILLED}
         count = len(set(sent) & (live | filled))
         if count:
             self.oms.log_event("flatten", why=why, orders=count)
         return count
+
+    def _cancel_older(
+        self, now: datetime, leave: Mapping[str, str], good: set[str], taken: Mapping[str, float]
+    ) -> tuple[list[str], dict[str, StoredOrder]]:
+        """Cancel what stands in the way of new exits, stops too, and wait for it. But in a stock whose shares
+        (`taken`) an order on the website may all close, no exit can follow: what closes it stays.
+
+        Returns the ids, and by symbol the exits that an error left unsent within this minute."""
+        minute = now.replace(second=0, microsecond=0)
+        cancelled: list[str] = []
+        unsent: dict[str, StoredOrder] = {}
+        for o in self.oms.orders(open_only=True):
+            if o.symbol in leave or o.client_order_id in good:
+                continue
+            if o.decision_time == minute and self._flattened_at(o) is not None:
+                # From this very minute: cancelled, it could not be made anew (same id).
+                self._mark_flattened(o)
+                if o.state is OrderState.NEW:
+                    unsent[o.symbol] = o
+                continue
+            works = o.state not in (OrderState.NEW, OrderState.SUBMITTED)
+            if works and o.side.sign * taken.get(o.symbol, 0.0) < 0:
+                continue
+            if o.reason == ExitReason.STRATEGY.value or (now - o.decision_time) > timedelta(seconds=55):
+                self.oms.cancel(o.client_order_id)
+                cancelled.append(o.client_order_id)
+        self._confirm_cancels(cancelled)
+        return cancelled, unsent
 
     def _lost_purchase(self, order: StoredOrder) -> bool:
         """Never sent again, and cancelled if it turns up: it is in no exit's way."""
@@ -1988,11 +2019,13 @@ class SleeveRunner:
         return silent and order.side is Side.BUY and self._is_refused(order)
 
     def _good_exits(self, now: datetime) -> set[str]:
-        """Working exits of an earlier `flatten` that need no new price yet: for the whole position, not older
-        than `EXIT_AGAIN`, and the market has not moved beyond their limit. A new order would lose the place
-        in the queue, and costs about ten calls: too many for 25 funds every minute."""
+        """Working exits of an earlier `flatten` that need no new price yet: for all shares that orders on the
+        website leave, not older than `EXIT_AGAIN`, and the market has not moved beyond their limit. A new
+        order would lose the place in the queue, and costs about ten calls: too many for 25 funds every
+        minute."""
         there = {o.client_order_id: o for o in self.broker.open_orders()}
         positions = self.broker.positions()
+        left = self._left_by_website(positions)
         good = set()
         for o in self.oms.orders(open_only=True):
             seen, pos = there.get(o.client_order_id), positions.get(o.symbol)
@@ -2002,7 +2035,7 @@ class SleeveRunner:
                 self._flattened_at(o) is not None
                 and now - o.decision_time <= EXIT_AGAIN
                 and seen.detail not in NOT_WORKING
-                and seen.quantity - seen.filled_quantity + EPS >= abs(pos.quantity)
+                and seen.quantity - seen.filled_quantity + EPS >= abs(left[o.symbol])
                 and o.side.sign * (o.limit_price - pos.market_value / pos.quantity) >= 0
             ):
                 good.add(o.client_order_id)
@@ -2051,25 +2084,42 @@ class SleeveRunner:
             elif o.side is Side.BUY and not self._is_refused(o):
                 self._give_up(o)
 
+    def _left_by_website(self, positions: Mapping[str, BrokerPosition]) -> dict[str, float]:
+        """The shares of each position that open orders placed on the website don't close already. One for an
+        amount in dollars may close them all: an exit beside it could sell too many."""
+        room = {s: p.quantity for s, p in positions.items()}
+        there = {o.client_order_id: o for o in self.broker.open_orders()}
+        ours = {o.client_order_id for o in self.oms.orders(open_only=True)}
+        self._less_website_orders(room, there, ours)
+        for web in (o for cid, o in there.items() if cid not in ours and not math.isfinite(o.quantity)):
+            if web.side.sign * room.get(web.symbol, 0.0) < 0:
+                room[web.symbol] = 0.0
+        return room
+
     def _store_exit(
-        self, pos: BrokerPosition, minute: datetime, reason: ExitReason, unsent: StoredOrder | None
+        self,
+        pos: BrokerPosition,
+        left: float,
+        minute: datetime,
+        reason: ExitReason,
+        unsent: StoredOrder | None,
     ) -> StoredOrder | None:
-        """The exit for a position: a new one, or the one an error left `unsent`. None: it would sell (or buy
-        back) more than the position, counting the other open orders."""
+        """The exit for the shares `left` of a position: a new one, or the one an error left `unsent`. None:
+        it would sell (or buy back) more than the position, counting the other open orders."""
         price = abs(pos.market_value / pos.quantity)
         self._prices[pos.symbol] = price
         if unsent is not None:
             fits = self._only_closes(pos.symbol, unsent.side, unsent.quantity, unsent.client_order_id)
             return unsent if fits else None
         side = Side.SELL if pos.quantity > 0 else Side.BUY
-        if not self._only_closes(pos.symbol, side, abs(pos.quantity)):
+        if not self._only_closes(pos.symbol, side, abs(left)):
             return None
         intent = OrderIntent(
             minute.astimezone(ZoneInfo(self.paper.timezone)).date(),
             minute,
             pos.symbol,
             side,
-            abs(pos.quantity),
+            abs(left),
             LiveOrderKind.LIMIT,
             LiveTif.DAY,
             price,
@@ -2081,8 +2131,9 @@ class SleeveRunner:
         self.oms.set_value(FLATTEN_KEY + cid, self.now().isoformat())
         return self.oms.create(intent)
 
-    def _name_open_positions(self, cancelled: set[str], notes: dict[str, str]) -> set[str]:
-        """Name every position without working exits for its full size; returns the ids of working orders."""
+    def _name_open_positions(self, cancelled: set[str], notes: dict[str, str], taken: set[str]) -> set[str]:
+        """Name every position without working exits for its full size, and those `taken` by an order on the
+        website: what still works there is older than this call. Returns the ids of working orders."""
         live: set[str] = set()
         closing: dict[tuple[str, Side], float] = {}
         for o in self.oms.orders(open_only=True):
@@ -2108,7 +2159,7 @@ class SleeveRunner:
             if (
                 symbol in dust
                 or symbol in unclear
-                or closing.get((symbol, side), 0.0) + EPS >= abs(pos.quantity)
+                or (symbol not in taken and closing.get((symbol, side), 0.0) + EPS >= abs(pos.quantity))
             ):
                 continue
             note = notes.get(symbol, "no order, or it was refused or cancelled")
