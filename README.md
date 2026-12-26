@@ -799,7 +799,8 @@ from historical quotes: `configs/costs/us_stocks.yaml`, and `us_stocks_intraday.
 **A run may not charge less than the cost rules** (*built 2026-12-24*). A run config may raise a cost, never lower it, and a table must fit its bars. Otherwise `wf backtest`, `wf run` and `wf study register` refuse it with `costs below the rules` and the reason, before any data is loaded.
 Exceptions are a person's decision, one for each exact config, in `configs/costs/approved_lower.yaml` ([runbook](docs/runbook.md#a-run-is-refused-costs-below-the-rules)). What the check doesn't see is listed in [SPEC](docs/SPEC.md) §3.3.
 
-`wf evaluate` is deliberately scarce: one look per candidate and four a month, all logged. It does
+`wf evaluate` is deliberately scarce: one look per idea and four a month, all logged. A changed cost or a slightly changed
+parameter is no new idea; the code doesn't notice that yet, so a person must refuse it ([SPEC](docs/SPEC.md) §9.4). It does
 not take broad-universe runs yet. Use it for a finished candidate, never to tune one.
 
 ---
