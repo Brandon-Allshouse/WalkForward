@@ -16,10 +16,11 @@ Gross exposure counts every held share until its sell fills. With `net_pending_s
 default) a long's working sells for the same session count as filled, so a rebalance's buys fit once
 its exits are at the broker (they must be sent first). Buying power is still checked as before.
 
-Buying power is the broker's figure, and Alpaca has already taken off the purchases it has accepted. So only
-those without an answer yet (`submitted`) are added to the new one; they may or may not be in the figure. If
-it lags behind an acceptance, an order too many goes out and the broker refuses it: the gross limit counts
-them all.
+Buying power is the broker's figure. By Alpaca's page on orders, the purchases it has accepted are already
+taken off (its account page says plain cash at multiplier 1). So only those without an answer yet
+(`submitted`) are added to the new one; they may or may not be in the figure. If it lags behind an
+acceptance, an order too many goes out and the broker refuses it: the gross limit counts them all, at the
+last price.
 """
 
 from __future__ import annotations

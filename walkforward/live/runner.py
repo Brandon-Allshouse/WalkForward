@@ -1121,10 +1121,13 @@ class SleeveRunner:
             return None
         if order.state is OrderState.NEW:
             self.risk.record_sent(now)
-        self.oms.log_event(  # shows how Alpaca counts purchases that still work
-            "sending", client_order_id=order.client_order_id, buying_power=ctx.buying_power
-        )
         sent = self.oms.send(order.client_order_id)
+        try:  # shows how Alpaca counts purchases that still work; after the order, which it must not stop
+            self.oms.log_event(
+                "sending", client_order_id=order.client_order_id, buying_power=ctx.buying_power
+            )
+        except Exception:
+            log.exception("%s: buying power before %s not stored", self.cfg.name, order.symbol)
         if sent.state is OrderState.REJECTED:
             self.alerter.warn(
                 f"{self.cfg.name}: order rejected",

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Callable, Iterator
 from datetime import date, datetime
 from pathlib import Path
@@ -213,6 +214,21 @@ def test_the_basket_fits_the_buying_power_of_a_small_account(world: World, reser
         assert world.sleeve._send(world.sleeve.oms.create(intent)) is None
         [veto] = world.sleeve.oms.events("veto")
         assert veto[2]["rule"] == "buying_power"
+
+
+def test_a_note_that_cannot_be_stored_stops_no_order(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    world.run(last=D24)
+    log_event = world.sleeve.oms.log_event
+
+    def locked(kind: str, **detail: Any) -> None:
+        if kind == "sending":
+            raise sqlite3.OperationalError("database is locked")
+        log_event(kind, **detail)
+
+    monkeypatch.setattr(world.sleeve.oms, "log_event", locked)
+    world.at(D26, 9, 20)
+    world.service.submit()
+    assert [o.state for o in world.sleeve.oms.orders()] == [OrderState.ACCEPTED] * 25
 
 
 def test_restart_in_mid_trade(world: World) -> None:
