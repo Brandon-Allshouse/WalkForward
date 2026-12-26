@@ -13,7 +13,7 @@ the entry's name.
 - **Noise:** 2.83 standard errors plus one round trip.
 - **Doubled costs:** two round trips, because the account itself must also earn money at 2x costs. The market's own rise counts there, so where the gain is measured beyond SPY or similar securities, what the market earns during the trade is taken off.
 
-**Corrected on 2026-12-25, for every idea: need is always measured against what the account would hold instead** (SPY, or bills for a trade that is in the market only briefly), with the group's own lag added. A comparison with similar securities may show *whether* an effect exists; it can't earn a main test alone. *Why:* an idea in closed-end funds passed this check against similar funds and would still have been expected to trail SPY ([below](#a-small-account-holds-of-3-days-to-3-months-2026-12-25)). **The main test also asks for more than always holding the same securities.** So a rule needs both: beyond its own securities, and beyond SPY or bills. That is why a rule that merely picks a strong market doesn't get through against bills.
+**Corrected on 2026-12-25, for every idea: need is always measured against what the account would hold instead** (SPY, or bills for a trade that is in the market only briefly), with the group's own lag added. *Held beside SPY, not in its place:* also write down gain, error and lag at the same exposure to SPY, and how much more or less than SPY the money would earn. This is information; the need stays against SPY. For up to 7 sessions a main test against `cash` measures this too, as one of its three tests; it is meant for strategies without market exposure (SPEC §7.2). Longer holds have no main test today (SPEC §4), so they can only be explored. A comparison with similar securities may show *whether* an effect exists; it can't earn a main test alone. *Why:* an idea in closed-end funds passed this check against similar funds and would still have been expected to trail SPY ([below](#a-small-account-holds-of-3-days-to-3-months-2026-12-25)). **The main test also asks for more than always holding the same securities.** So a rule needs both: beyond its own securities, and beyond SPY or bills. That is why a rule that merely picks a strong market doesn't get through against bills.
 
 *Earlier ideas checked against this on 2026-12-25,* by reading and arithmetic: about 95 tested rows, the 14 classes below and about 60 ideas judged by calculation; the long lists of quick rejections only by keyword. **One verdict changed,** the closed-end funds held for months, from "passes" to refused. None changed from refused to passed. That doesn't mean that all of them have a small t: a few are above 2.83 on years already looked at (for example the US month end sold at the close, calendar effects abroad, the municipal bond trend, and our own rule for Treasuries at month end, whose two periods together give about 3.1: [why it stays closed](#brief-trades-in-very-liquid-funds-2026-12-25)). They stay closed or unproven because they fail on other years or markets, not because of the yardstick. Two needs in the table went up, two ideas stay closed for another reason (Nasdaq breakouts, and the US month end traded at the open), and some conditions to reopen are stricter.
 
@@ -47,6 +47,8 @@ In bps a trade, options in $ a contract. *Half* = half of the best gain on recor
 3. **Below "needed":** no main test, and no backtest of a known effect or of another variant of a tested idea.
    - *An idea of our own without a source* may be explored once: one rule fixed beforehand, few trials, to measure its gain, error and cost. Write down first the gain it would need, why someone would pay that much, and which measurement without returns comes first.
    - This stops an idea in this form, never its category. Write one line here with the reason and what would reopen it.
+   - *Write which of three it is* (for refusals from 2026-12-26 on; older ones aren't relabelled): **no figure** (nothing measured), **too small** (half the gain doesn't cover its costs), or **can't be shown** (it covers them, but not the need). The third is no verdict on the idea: value and momentum would end there too ([how strict is this check?](#how-strict-is-this-check-2026-12-25)). If it is the doubled costs that it doesn't cover, say so.
+   - *Several that can't be shown* aren't tested one by one. A fixed book of several independent ones may be checked as one idea: unrelated gains add up faster than their swings. About five to nine, each truly earning 0.3 to 0.4 of its swing a year after costs, could together reach an even chance (arithmetic). Related rankings of the same stocks don't do this ([tried](own_ideas.md#can-several-weak-signals-together-pay-for-one-trade)). The book must pass all three parts of the main test like any other, and hold for at most 7 sessions to be tested at all.
 4. *Stricter:* for an 80% chance add 0.9 errors to both figures. With 3 points use 3.26 errors instead of 2.83, with 1 point 3.62.
 
 *Example:* a source says 30 bps in five sessions after an event in small stocks. Halved that is 15; the class needs about 49: no test.
@@ -105,6 +107,66 @@ For a trade that is in the market only briefly, look here first (map of 2026-12-
 - *Against the table of classes above:* those rows rest on tested rules, most of which trade every day or many names at once, so their needs can be lower than here.
 
 What was looked at with this map, and why nothing is tested: [brief trades in very liquid funds](#brief-trades-in-very-liquid-funds-2026-12-25).
+
+### How strict is this check? (2026-12-25)
+Asked after a night in which none of 184 ideas passed: is the check too strict? Made-up data, our published noise figures and published t-values; no return of ours was looked at. **Its numbers stay. But it is made to keep weak proofs out, not to find every good idea.**
+
+**How often it finds a true gain.** For ideas with a published source of ten years. *True gain* = what the idea earns beyond SPY today, a year, after costs. *Swing* = how much that difference moves in a year.
+
+| Swing | True gain | The check lets it through | A main test would find it, **at most** | Both, at most |
+|---|---|---|---|---|
+| 5% | 2% | 0% | 6% | 0% |
+| 5% | 4% | 12% | 40% | 5% |
+| 5% | 6% | 86% | 85% | 73% |
+| 5% | 10% | 100% | 100% | 100% |
+| 10% | 2% | 0% | 2% | 0% |
+| 10% | 4% | 0.1% | 6% | 0% |
+| 10% | 6% | 1.3% | 19% | 0.3% |
+| 10% | 10% | 50% | 66% | 33% |
+| 15% | 2% | 0% | 1% | 0% |
+| 15% | 4% | 0% | 3% | 0% |
+| 15% | 6% | 0.1% | 6% | 0% |
+| 15% | 10% | 3% | 25% | 1% |
+
+- **The last two columns are upper limits.** One simple test was simulated; the real main test asks three questions, and the worst answer counts (SPEC §7.2). And holds of more than seven sessions have no main test at all today (SPEC §4), whatever they earn.
+- **What that zero means:** nothing large and well documented was on the list. Where the difference to SPY swings by 10% a year or more, it says almost nothing about gains of 2 to 5% a year: ten good ideas of 4% would still have given zero in about 99% of cases. Quieter ideas have a better chance: at a swing of 5%, a gain of 5% gets through about half the time, one of 2% never. And many of the 184 have no published figure at all, only our guess. **What was missing was mostly evidence.**
+- **Most of it lies in ten years of data,** not in the check: without it, the main test would still find the 4% at a swing of 10% in 6% of cases at most.
+- **Worthless ideas hardly get through,** with one exception: effects that were once very strong and are gone. One that earned twice its swing a year and earns nothing today gets through in 56 to 82% of cases. The main test then has to stop it.
+
+**Known effects would have failed too:**
+
+| Effect, in the paper of its day | t | Share of the need (1.0 passes) |
+|---|---|---|
+| Stocks against bills, 1963 to 1991 | 1.76 | 0.19 |
+| Value, 1963 to 1991 | 2.91 | 0.31 |
+| Momentum, 1965 to 1989 | 3.07 | 0.35 |
+| Trend in 58 futures, 1985 to 2009 | 7.99 | 0.91 |
+
+Costs are left out, which flatters all four, and **the last three also sell short, which our account can't.** So "refused" can't mean "bad". An effect as strong as value or momentum in those papers needs about 21 to 27 years for an even chance in a test, stocks against bills about 74. We hold SPY because of a century of data and a reason why it should pay, not because of a test of ours. Proof in ten years is what we ask of something that is to *replace* it. *Sources, tables read:* [value and the market](https://people.hec.edu/rosu/wp-content/uploads/sites/43/2023/09/Fama-French-Common-risk-factors-1993.pdf), [trend](https://fairmodel.econ.yale.edu/ec439/jpde.pdf); momentum from Jegadeesh and Titman, 1993 (scan).
+
+**Which refused ideas would pass under looser rules** (shares rounded):
+
+| Looser rule | Of the 184 | Refused earlier |
+|---|---|---|
+| No halving | The quiet book (1.1); volatility funds near the close (1.3 to 1.5, but its own paper calls the profit competed away) | European funds after their home close (1.9); closed-end funds behind their group (1.7) *g*; Treasuries at month end (1.25); the book of our weak rankings (1.1); large stocks after three weak sessions, if the lower error holds (1.05) |
+| Keep three quarters instead of half | Volatility funds, just (about 1.0) | European funds (1.4); closed-end funds behind their group (1.3) *g* |
+| A 10% chance in the test is enough | The quiet book, just at the line | European funds; Treasuries at month end; closed-end funds behind their group *g* |
+| Sources from before 2016 count, halved | None | European funds, if there are more than about 52 days a year |
+
+*g* = only if that group had kept up with SPY. It trailed far behind; with that lag it passes nowhere here.
+
+**Why we don't loosen it:**
+- These are the ideas we already called "nearest". A line moved now would be moved for them.
+- Half is about right. Published gains were 26% lower outside the source's own years and 58% lower after publication ([McLean and Pontiff](https://www.gwern.net/doc/economics/2016-mclean.pdf)), and short sources are mostly noise: in a cautious made-up world 26 to 57% of a ten-year figure was real even in its own years.
+- A recent source and our test often use the same years. A lucky source then confirms itself: 9% of worthless published ideas would reach t 2.83 on the same years, 0.2% on fresh ones.
+- Every main test uses up its years, for related ideas too.
+
+**Limits of this simulation**
+- The made-up world is simple: normal swings, one steady gain, each idea alone. Real gains come and go, which makes everything harder to show.
+- The 26% and 58% are averages of 97 published effects that buy and sell short; for buying only there is no such figure. How many ideas are real at all is assumed; nobody knows.
+- The table holds for ideas with a published figure. An idea of our own without one can't pass the check; it may only be explored once (point 2 of "The rule" asks for a source).
+- Earlier refusals were searched by keyword, not all read again, so one more could belong in the last table.
+- The scripts are outside the repo.
 
 ## How big must an edge be? (idea search, 2026-12-22)
 **Use the [entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) above first:** it has mostly measured costs and the rule on doubled costs, which this older table leaves out. This one still helps for shapes of trades that are missing there.

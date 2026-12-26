@@ -144,6 +144,7 @@ Why it is hard, and what follows for new ideas:
 | Earnings filings (SEC 8-K) | Built for the top 100 (`data/earnings/`: Item 2.02 from 2004-08, Item 12 from 2003-07) and for mid and small caps ([`earnings_coverage.md`](earnings_coverage.md): 98.6% of live and 97.2% of delisted domestic member months have a recent filing). Refreshed nightly; 12 wrong mappings (XOM and 11 more) fixed | Drift: falsified. Explained against unexplained gaps: closed on costs, not run |
 | News | Built (`wf news fetch`), but its history starts 2026-04-29, about 7 weeks before the research cutoff | News counts, once a year has accumulated |
 | Point-in-time sectors, XLC and XLRE bars | Needs a dated source of sectors and two more ETF histories | The sector-relative studies again, without today's map |
+| A main test for holds of weeks to months | **Open point.** The engine can hold for up to 126 sessions, but `wf study register` and the run refuse a main test for more than 7 ([SPEC](SPEC.md) §4), because long holds overlap. So such an idea can be explored, never proven. A design is being written; not built, and any change needs its own review | None chosen |
 | Quote features (family G) | Need months of quotes. Full-market quotes of past days can be downloaded, so nothing has to be recorded first; not built | Spread and imbalance in the 15-minute ranker |
 
 ## Needs a human decision
