@@ -233,8 +233,21 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    docker compose run --rm -T cli paper status > ~/.walkforward-backups/status-before.txt
    ```
 
-4. **Build, but start nothing yet:** `docker compose --profile services build retrainer`. The services go on with the old version. **Don't use the image `new-6b4fd98` from the trial of 2026-12-25:** it lacks PRs #104 and #107. Before this step Claude repeats the trial with an image of the new version under a name of its own (`new-<commit>`), this time also, on a copy of `data/live`, with the comparison of the champion and with the `strategy_state.pkl` of all four sleeves: the new version must load them, and d64d2cb what the new version saved. If `git diff --stat <commit> HEAD -- walkforward configs Dockerfile pyproject.toml uv.lock` then prints nothing, `docker tag walkforward:new-<commit> walkforward:prod` replaces the build. If it prints something, the trial doesn't cover this version: repeat it. This is only the services' image; the agent's is built in step 6.
-5. **Check for lost prices with the new version:** `docker compose run --rm cli data forget-lost`, without `--write`. It must say `nothing to forget` (so it did in a trial on 2026-12-25). If it says anything else, or ends with an error: start nothing, go back with `docker tag walkforward:rollback-d64d2cb walkforward:prod`, and ask Claude. Was a folder only moved? See [Stored prices are missing](#stored-prices-are-missing).
+4. **Give the tried image the name `prod`, but start nothing yet.** On 2026-12-26 Claude tried this version with two images: `new-7e0978c` for the services and `agent-new-7e0978c` for the agent. They are on this computer. First check that nothing in them has changed since:
+
+   ```
+   git diff --stat 7e0978c HEAD -- walkforward configs Dockerfile docker-compose.yml .dockerignore pyproject.toml uv.lock
+   docker images walkforward
+   ```
+
+   The first command must print nothing, and `new-7e0978c` must have the ID `cdbddf84aec0`, `agent-new-7e0978c` the ID `1c962437b9d5`. Then:
+
+   ```
+   docker tag walkforward:new-7e0978c walkforward:prod
+   ```
+
+   The services go on with the old version. The agent's image gets its name in step 6. If the first command prints something, or an ID is wrong: stop. The trial doesn't cover that version, and Claude repeats it with new images. Don't use `new-6b4fd98` from the trial of 2026-12-25: it lacks PRs #104 and #107.
+5. **Check for lost prices with the new version:** `docker compose run --rm cli data forget-lost`, without `--write`. It must say `nothing to forget` (so it did in the trials on 2026-12-25 and 26). If it says anything else, or ends with an error: start nothing, go back with `docker tag walkforward:rollback-d64d2cb walkforward:prod`, and ask Claude. Was a folder only moved? See [Stored prices are missing](#stored-prices-are-missing).
 6. **Start the new version:**
 
    ```
@@ -242,11 +255,11 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    docker compose --profile services up -d --no-build --force-recreate runner collector dashboard
    ```
 
-   Then the agent, not during its run (Sun, Mon, Wed and Thu, 20:00). The first line adds the new protected files to its rules:
+   Then the agent, not during its run (Sun, Mon, Wed and Thu, 20:00). The first line adds the new protected files to its rules (three lines more in the trial):
 
    ```
    uv run wf agent settings
-   docker compose --profile agent build agent
+   docker tag walkforward:agent-new-7e0978c walkforward:agent
    docker compose --profile agent up -d --no-build agent
    ```
 
