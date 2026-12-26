@@ -57,6 +57,7 @@ class LiveModelStrategy(ParamStrategy[LiveModelParams]):
     name = "live_model"
     horizon = "intraday"
     params_model = LiveModelParams
+    rebuilt = frozenset({"version", "config", "horizon_minutes", "model", "fset", "label_cost", "cost"})
 
     def __init__(self, params: LiveModelParams, env: StrategyEnv | None = None) -> None:
         super().__init__(params, env)
