@@ -94,6 +94,8 @@ class SimLiveBroker:
         self.fail_next: list[Failure] = []
         self.submit_calls = 0
         self.cancel_delay_polls = 0  # >0: a cancel takes effect only after this many get_order reads
+        # Alpaca: "buying power is reduced by existing open buy long and sell short orders"
+        self.reserves_purchases = True
         self.hold_for_orders = False  # Alpaca: shares held by open sell orders can't be sold again
 
     # ---------------------------------------------------------------- test controls
@@ -231,9 +233,21 @@ class SimLiveBroker:
 
     def account(self) -> Account:
         equity = self.cash + sum(p.market_value for p in self.positions().values())
-        return Account(
-            equity=equity, cash=self.cash, buying_power=max(self.cash, 0.0), last_equity=self.last_equity
+        reserved = sum(
+            (o.request.quantity - o.filled) * self._value(o.request)
+            for o in self.orders.values()
+            if self.reserves_purchases and o.state.is_open and o.request.side is Side.BUY
         )
+        return Account(
+            equity=equity,
+            cash=self.cash,
+            buying_power=max(self.cash - reserved, 0.0),
+            last_equity=self.last_equity,
+        )
+
+    def _value(self, request: OrderRequest) -> float:
+        """What one share of an open purchase holds back: its limit, else its stop, else the last price."""
+        return request.limit_price or request.stop_price or self.prices.get(request.symbol, 0.0)
 
     def clock(self) -> BrokerClock:
         return BrokerClock(self.now, self.is_open)
