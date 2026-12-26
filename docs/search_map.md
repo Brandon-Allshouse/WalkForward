@@ -96,33 +96,33 @@ The one large blank that turned up. Alpaca now passes on yes/no contracts of a U
 ## The other nine blanks
 Ten blanks were weighed: buying favourites, and nine others. Two of the nine, politics and weather, are in the table above. The other seven were read again properly in the same night, now **the bought side alone,** because we can't sell short. **None deserves a study.** Three refusals had been worded too strongly: for losers, property and preferred shares the answer is *unknown for us*, not *disproved*.
 
-In % a year. *Kept* = half the published gain. *Needed* = 0.9 times the yearly swing beside SPY, plus costs: an even chance in ten years. Marks: *(1)* = one source only, *(s)* = by somebody who sells it, *(w)* = fund page or data site, *(x)* = extract or summary, *(e)* = estimate.
+In % a year. *Kept* = half the published gain. *Needed* = 0.9 times the yearly swing, plus costs: an even chance in ten years. One formula for all, but not one yardstick: the swing is measured beside SPY for index leavers and property, beside the whole US market for small cheap companies, beside a world index for the stronger countries. Beside SPY the country needs are higher. Marks: *(1)* = one source only, *(s)* = by somebody who sells it, *(w)* = fund page or data site, *(x)* = extract or summary, *(e)* = estimate.
 
 | Idea | Published, bought side, before costs | Latest years | Kept | Needed | What it comes to |
 |---|---|---|---|---|---|
-| Stocks thrown out of an index, up to five years | 5 beyond the market, 1991 to 2023 *(s, 1)* | [One year after removal](https://rpc.cfainstitute.org/sites/default/files/docs/research-reports/rf_arnott-wu_active-indexing_online.pdf) 20.4% ahead of the market to June 2021, **11.9% behind** from July 2021 to May 2024 (29 cases) *(s)* | 2.5 | about 17 | Gone in later years |
+| Stocks thrown out of an index, up to five years | 5 beyond the market, 1991 to 2023 *(s, 1)* | [One year after removal](https://rpc.cfainstitute.org/sites/default/files/docs/research-reports/rf_arnott-wu_active-indexing_online.pdf) 20.4% ahead of the market to June 2021, **11.9% behind** from July 2021 to May 2024 (29 cases, no t; both figures are beyond the market) *(s)* | 2.5 | about 17 | No rebound in the latest years, on few cases; far too noisy in any case |
 | The stronger half (or third) of the countries, renewed twice a year | [2.8](https://blog.iese.edu/jestrada/files/2025/10/LMMS.pdf) beyond the world index, 1970 to 2024 | [15 country funds](https://www.mdpi.com/2227-7072/14/12/345), 2013 to 2025: 0.3 ahead of the equal mix, 3.2 **behind** a world fund that includes the US | 0.2 to 1.4 | about 7.5 | Too small |
-| The cheapest countries | [About 5](https://zaguan.unizar.es/record/130945/files/texto_completo.pdf?version=1) beyond a country index, 1996 to 2017; nothing significant after costs | The fund that does it: 1.9 a year behind the world in ten years *(w)* | none | - | Failed live |
-| Stocks that fell for three to five years | About 3.6 for the worst tenth, 1968 to 2001; [without January](https://www.bauer.uh.edu/tgeorge/papers/gh5-paper.pdf) about 0.7 and not significant *(1)* | Losers minus winners -1.9 from 2004 to 2025 *(1, an unreviewed article)*. **The bought side alone: not found** | 1.8 | about 10 *(e)* | Unknown since 2004, and far too noisy for us |
-| Small cheap companies instead of SPY | About 4 beyond the market, 1991 to 2019 (t 1.52, Fama and French) | Two funds 3.5 and 4.9 a year behind SPY in ten years *(w)* | 2.0 | about 12.4 | A question of which fund to own, not a strategy |
+| The cheapest countries | [About 5](https://zaguan.unizar.es/record/130945/files/texto_completo.pdf?version=1) beyond a country index, 1996 to 2017; nothing significant after costs | The fund that does it: 2.0 a year behind the world from 2016 to 2025, 5.1 without its one great year, 2025 (+56%) *(w)* | none after costs | about 14 beside SPY | Behind in ten years, ahead of the world in the last five; can't be shown either way |
+| Stocks that fell for three to five years | About 3.6 for the worst tenth, 1968 to 2001; [without January](https://www.bauer.uh.edu/tgeorge/papers/gh5-paper.pdf) about 0.7 and not significant *(1)* | Losers minus winners +0.9 from 1983 to 2025 (t 0.6): +3.8 to 2003, -1.9 since. The author split at 2004 with hindsight, because the gain peaked there *(1, an [unreviewed article](https://github.com/JerBouma/jerbouma.github.io/pull/1514))*. **The bought side alone: not found** | 1.8 | 12 or more *(e)* | Unknown since 2004, and far too noisy for us |
+| Small cheap companies instead of SPY | About 4 beyond the market, 1991 to 2019 (t 1.52, Fama and French) | Two funds 4.3 and 5.3 a year behind SPY from 2016 to 2025 *(w)* | 2.0 | about 12.4 | A question of which fund to own, not a strategy |
 | Preferred shares, chosen by a rule | **No figure after ten searches** | - | - | - | Unknown, not disproved |
-| Listed property priced below its buildings | About 4.5 to 6 beyond [*other property shares*](https://benny.aeaweb.org/conference/2020/preliminary/paper/5anGsyry), 2001 to 2015 *(1; no t for the difference)* | The opposite in Britain, 2014 to 2022 *(s)*; the cheapest US property sectors behind, 2011 to about 2019 *(s, only a chart)* | 2.3 to 3 | 9 or more *(e)* | Old, and no free data on building values |
+| Listed property priced below its buildings | About 4.5 to 6 beyond [*other property shares*](https://benny.aeaweb.org/conference/2020/preliminary/paper/5anGsyry), 2001 to 2015 *(1; no t for the difference)* | The opposite in Britain, 2014 to 2022 *(s)*; the cheapest US property sectors behind, 2011 to about 2019 *(s, only a chart)* | 2.3 to 3, but beside other property shares, not SPY | about 11 | Old, and no free data on building values |
 
-**Funds that already sell it,** ten years to 2026-06-30 unless noted, after their costs *(w, partly x)*. The figures run past our research cutoff and were used only to refuse:
+**Funds that already sell it,** all for the same ten calendar years, 2016 to 2025, dividends reinvested, after the funds' own fees ([source](https://totalrealreturns.com/n/SPY,DFSVX,IJS,PFF), yearly figures, our sum):
 
-| Fund | Idea | A year | SPY or the world in the same span |
+| Fund | Idea | A year | Beside it |
 |---|---|---|---|
-| DFSVX; IJS (AVUV is a third, not compared) | Small cheap companies | 11.9%; 10.5% | SPY 15.4% |
-| GVAL, to December 2025 | Cheapest countries | 9.8% | World 11.7% |
-| PFF, dates not given | All preferred shares, no choice | 2.8% | SPY 12.0% |
+| DFSVX; IJS (AVUV is a third, not compared) | Small cheap companies | 10.4%; 9.4% | SPY 14.7% |
+| GVAL | Cheapest countries | 9.9% (5.7% to 2024) | World 11.9% (10.8% to 2024), SPY 14.7% |
+| PFF | All preferred shares, no choice | 3.5% | SPY 14.7% |
 | NIXT | Stocks thrown out of an index | too young to compare | - |
 
-- *The older years did pay for small cheap companies:* DFSVX earned about 11.5% a year since 1993, SPY about 10.6% *(w; not quite the same months)*. That can be a reason to own such a fund, not a proof of a strategy.
+- *The older years did pay for small cheap companies:* from 1994 to 2025 DFSVX earned 11.0% a year, SPY 10.7% *(w)*. Nearly all of the lead came from 2000 to 2010 (11.0 against 0.4%); since 2011 it is 9.9 against 13.9%. That can be a reason to own such a fund, not a proof of a strategy.
 - *Costs aren't the obstacle:* $2 to $7 a year on $1,000. The gains are too small beside the swings.
 
 **Two corrections of the first look** (the page of the same night was built on it):
 1. *Small cheap companies:* 0.33% a **month** beyond the market from 1991 to 2019, so about 4 a year and 2.0 kept. Before, this page had 0.5% a year from one fund, halved to 0.25, with a need of about 7. The verdict is the same.
-2. *Gold within the day:* the [table of needs](ideas_backlog.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate) shows 6.2 bps for half an hour from 10:00, for gold, silver, oil and miners together. The gold fund GLD alone is much quieter: it swung by about 20 bps in the half hour from 10:05 (1,511 days, 2016 to 2021), so in ten years a look would see a gain of about 1.1 bps. What stands in the way there is the cost, not the noise.
+2. *Gold within the day:* the [table of needs](ideas_backlog.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate) shows 6.2 bps for half an hour from 10:00, for gold, silver, oil and miners together. The gold fund GLD alone is much quieter: it swung by about 25 bps in the half hour from 10:05 (2,630 days, 2016 to mid-June 2026; 20 up to 2021, 32 since), so in ten years a look would see a gain of about 1.4 bps. What stands in the way there is the cost, not the noise.
 
 *Before, in the short version:* "nothing there" for losers (from one weak study of large companies since 2000), only the figure for both sides for property, "none found in a brief search" for preferred shares.
 
@@ -131,7 +131,7 @@ Of the cells dropped only by reading, these would tell us most. Each would be an
 
 | Look | Cases | Seen | Plausible *(e)* | Why not now |
 |---|---|---|---|---|
-| **Gold after the London fixing:** GLD from 10:05 for half an hour, two hours or to the close | about 2,600 days | 1.1, 1.9 or 2.6 bps | 1 to 2 bps, a guess | **No reason for a side.** The fixing has a fixed time, but nobody who must buy or sell. And two round trips at our charge are 6 bps (about 1.6 at the spread of calm days). By far the clearest answer of the three, over 90% *(e)*, but to a question without a trade |
+| **Gold after the London fixing:** GLD from 10:05 for half an hour, two hours or to the close | about 2,600 days | 1.4, 2.1 or 2.9 bps | 1 to 2 bps, a guess | **No reason for a side.** The fixing has a fixed time, but nobody who must buy or sell. Two round trips are 16 bps at today's charge (4 a side), 6 at the careful value measured for GLD (1.5 a side, [not adopted](ideas_backlog.md#what-funds-really-cost-2026-12-26)), 1.6 at its plain quoted spread (0.4). Over 90% *(e)* is the chance of ruling out a gain of 6 bps, not of finding one; 3 bps could be ruled out in only about 15 to 98% of cases, by length and true gain. **The lower cost alone changes nothing:** at the quoted spread about 2 to 4 bps would do, but that needs a published gain of 4 to 8 with a side, and we have none |
 | **100 of our largest stocks,** past winners, industries balanced, held six months | 10.4 years | 4.3% a year | 1.2% a year | It could rule out 4% a year, which we nearly know, but would see 1.2% in only about 11% of cases. The published figures are sellers' indexes, partly calculated backwards |
 | **Index leavers,** bought after the news, 30 sessions | 103 on 53 dates since 2016, about half if many are in the company reserve | 4.3% a case, or 6.1% | 1.3% a case | Too few cases; our gate asks for 300 on 250 dates. The sources disagree about the first weeks: [+2.4 to +2.9%](http://www.accessecon.com/Pubs/EB/2023/Volume43/EB-23-V43-I4-P143.pdf) for 190 stocks moved to a lower index, 2010 to 2019; [about -2%](https://www.biz.uiowa.edu/faculty/avijh/SP_1.pdf) in another study |
 
@@ -197,7 +197,7 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Bitcoin funds' pricing hour (V3) | 32 bps in that hour after days of inflow | [details](ideas_backlog.md#the-nearest-ones) |
 | Bitcoin at a certain hour, through a fund | 15 bps a day | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Oil's last half hour after the stock report | 10 bps a purchase, after 2019 | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
-| Gold after the London fixing | 12 bps in one direction, known beforehand, since March 2015 | [details](#three-tests-we-could-run-with-data-we-have-and-why-we-dont) |
+| Gold after the London fixing | 12 bps in one direction, known beforehand, since March 2015 (at 1.5 bps a side; 32 at today's charge of 4) | [details](#three-tests-we-could-run-with-data-we-have-and-why-we-dont) |
 | **One night to ten days** | | |
 | European funds after their home close | 48 bps with 33 cases a year, 62 with 21 | [details](ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25) |
 | The same, hedged by selling SPY short | 32 to 40 bps with 33 cases, 41 to 52 with 21 | [details](ideas_backlog.md#less-noise-instead-of-more-gain-2026-12-26) |
@@ -235,9 +235,9 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Stocks, bonds, property and gold mixed | A better Sharpe than SPY after costs, after 2016 | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
 | Quiet bond funds | About 8% a year above bills, beyond stocks and long bonds | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | High volume in large companies; research spending | A table from 2002 on, buying only; a t and the number of stocks | [details](known_rules_again.md#the-nearest-ones) |
-| Stocks that fell for three to five years | A figure for the bought side alone, after 2004 and outside January, of about 20% a year *(e)* beyond SPY | [details](#the-other-nine-blanks) |
+| Stocks that fell for three to five years | A figure for the bought side alone, after 2004 and outside January, of about 25% a year *(e)* beyond SPY. Hardly to be expected | [details](#the-other-nine-blanks) |
 | Preferred shares, chosen by a rule | Any measured rule, bought side; then the entry check | [details](#the-other-nine-blanks) |
-| Listed property below its buildings | About 18% a year *(e)* beyond SPY after 2016, **and** a free history of building values. Hardly to be expected | [details](#the-other-nine-blanks) |
+| Listed property below its buildings | About 22% a year *(e)* beyond SPY after 2016, **and** a free history of building values. Hardly to be expected | [details](#the-other-nine-blanks) |
 | Trend futures and similar funds | A Sharpe of 0.5 beyond stocks and bonds after costs, after 2010 | [details](ideas_backlog.md#how-big-must-an-edge-be-idea-search-2026-12-22) |
 | A calm mix with borrowed money | A gain over SPY at the same fall after fees, without resting on gold | [details](known_approaches.md#can-a-calm-mix-with-borrowed-money-beat-spy-2026-12-26) |
 | **Options, short sales, events** | | |
