@@ -6,6 +6,7 @@ import dataclasses
 import json
 import random
 import re
+import shutil
 import sqlite3
 import subprocess
 from collections.abc import Callable, Sequence
@@ -19,12 +20,13 @@ import pandas as pd
 import pytest
 
 from tests.data.conftest import store_actions
-from tests.data.mock_api import config_for
+from tests.data.mock_api import MockApi, config_for, make_context
 from tests.engine.conftest import CAL, daily
 from tests.research.test_runner import REPO_ROOT, D, cached_context, experiment, run_config, system
 from walkforward.config import EvaluatorConfig, load_config
 from walkforward.data import service
 from walkforward.data.added_actions import from_records
+from walkforward.data.bars import Feed, Timeframe
 from walkforward.data.corporate_actions import FIX_COLUMNS
 from walkforward.data.sources.base import ACTION_COLUMNS, empty_actions
 from walkforward.research import evaluator, runner
@@ -308,6 +310,49 @@ def test_a_band_run_reads_exactly_its_band(cached: Cached) -> None:
     result = cached.ask(run_id)
     assert cached.loaded == [(SEEN_TO, [SPRING]), (LAST, [SPRING])]
     assert result.max_drawdown < -0.3  # it died in the holdout, and the look counts the loss
+
+
+@pytest.mark.parametrize("symbols", ["universe", "universe+core", "us_broad:large"])
+def test_members_and_bars_that_came_after_the_run_refuse_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, symbols: str
+) -> None:
+    """The top 100 gets new stocks in most months, and its file is refreshed each month. Through the real cache,
+    with the holdout's bars downloaded only after the run."""
+    api = MockApi()
+
+    def fetch(names: list[str], end: date) -> service.DataContext:
+        online = make_context(tmp_path, api)
+        service.fetch(online, names, date(2016, 1, 4), end, Timeframe.DAY1, Feed.SIP)
+        online.close()
+        return make_context(tmp_path, api, offline=True)
+
+    def members(*rows: tuple[date, str]) -> None:
+        table = pd.DataFrame(rows, columns=["effective_date", "symbol"])
+        for path in (tmp_path / "universe" / "universe.parquet", made.folder / "large.parquet"):
+            table.to_parquet(path)
+
+    made = Cached(tmp_path, monkeypatch)
+    shutil.rmtree(tmp_path / "bars")
+    (tmp_path / "manifest.sqlite").unlink()
+    core = tuple(made.system.universe.core[:2])
+    small = made.system.universe.model_copy(update={"core": core})
+
+    def context(names: list[str], end: date) -> service.DataContext:
+        ctx = fetch([*core, *names], end)
+        return dataclasses.replace(ctx, config=ctx.config.model_copy(update={"universe": small}))
+
+    made.band("large", "AAPL")
+    made.fix()
+    members((date(2016, 2, 1), "AAPL"))
+    made.ctx = context(["AAPL"], SEEN_TO)
+    run_id = made.research_run(symbols)
+    assert made.registry.get_run(run_id).metrics["members_to"] == "2016-02-01"
+    members((date(2016, 2, 1), "AAPL"), (date(2016, 6, 1), "MSFT"))
+    made.ctx = context(["AAPL", "MSFT"], LAST)
+    assert made.ask(run_id).run_id == run_id
+    record = made.registry.get_run(run_id)
+    again = runner.reproduce(record, service.bind_universe(made.ctx, symbols), commit="abc")
+    assert again.same_data
 
 
 @pytest.mark.parametrize("gone", ["large", "action_fixes", "inherited_actions", "endings"])

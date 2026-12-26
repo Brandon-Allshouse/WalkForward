@@ -71,6 +71,7 @@ from walkforward.data.earnings import EarningsStore, load_earnings_config
 from walkforward.data.service import (
     DataContext,
     bind_universe,
+    last_members,
     load_endings,
     resolve_symbols,
     universe_path,
@@ -326,6 +327,7 @@ class RunInputs:
     endings: dict[str, list[Ending]] | None = None  # None: no table (or left out)
     added_actions: list[list[object]] = field(default_factory=list)  # hand-kept rows used (`added_actions`)
     action_fixes: bool = False  # read without the rows of tickers' earlier owners, outside a band too
+    members_to: date | None = None  # the membership file's newest month, if every member's data was read
 
     def __post_init__(self) -> None:
         self._last_slice: tuple[date, date, pd.DataFrame] | None = None
@@ -608,7 +610,15 @@ def load_inputs(ctx: DataContext, resolved: ResolvedRun, *, endings: bool = True
         endings=ended,
         added_actions=to_records(added_rows[added_rows["ex_date"] <= end]),
         action_fixes=isinstance(ctx.actions, InheritedActionStore),
+        members_to=ctx.members_to or last_members(ctx, run.symbols),
     )
+
+
+def with_run_members(ctx: DataContext, record: RunRecord) -> DataContext:
+    """`ctx` without the stocks that became members after the run: they are in its `data_hash`, although it
+    could never trade them. A run from before 2026-12-26 doesn't say which it had, and gets today's list."""
+    month = record.metrics.get("members_to")
+    return replace(ctx, members_to=date.fromisoformat(month)) if month else ctx
 
 
 def load_dollar_volume(
@@ -1299,6 +1309,8 @@ class Experiment:
         metrics["mislisted_dividends"] = MISLISTED_RULE  # left out; a run without this mark counted them
         if self.inputs.action_fixes:  # `reproduce`: outside a band, a run without this mark read all rows
             metrics["action_fixes"] = True
+        if self.inputs.members_to is not None:  # `with_run_members`
+            metrics["members_to"] = self.inputs.members_to.isoformat()
         if self.inputs.added_actions:  # what `reproduce` replays, whatever the table says by then
             metrics["added_actions"] = self.inputs.added_actions
         if self.inputs.endings:  # `reproduce`: outside a band, a run without this mark settled no dead ticker
@@ -1747,6 +1759,7 @@ def reproduce(original: RunRecord, ctx: DataContext, *, commit: str | None = Non
     used = from_records(original.metrics.get("added_actions", []))
     rule = original.metrics.get("mislisted_dividends")  # an unknown one is refused
     ctx = replace(ctx, actions=ctx.actions.replace_added(used, ctx.calendar, rule=rule))
+    ctx = with_run_members(ctx, original)
     resolved = ResolvedRun.model_validate(original.config)
     long = resolved.run.long_hold is not None  # always used the table, also if nothing of ours had ended
     settled = ctx.universe is not None or long or bool(original.metrics.get("endings"))

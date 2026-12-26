@@ -56,6 +56,7 @@ from walkforward.research.runner import (
     load_inputs,
     run_backtest,
     run_benchmark,
+    with_run_members,
 )
 from walkforward.research.splits import research_cutoff
 from walkforward.strategies.base import ParamStrategy, Strategy
@@ -314,7 +315,8 @@ def _inputs_as_judged(
     """The data of `probe`, bound to the run's symbols, if that still gives what the run read. An older run
     read rows that are corrected by now: its Sharpe would be compared with a holdout on other data."""
     ctx = bind_universe(ctx, stored.run.symbols)
-    if load_inputs(ctx, stored).data_hash != record.data_hash:  # its own time only: nothing of the holdout
+    # its own time and members only: nothing of the holdout
+    if load_inputs(with_run_members(ctx, record), stored).data_hash != record.data_hash:
         raise EvaluatorError(
             f"run {record.run_id} read other data than this version gives for the same time (corrected or "
             "changed since). No look used. Repeat it with `wf backtest` or `wf run`, look at the new result "
