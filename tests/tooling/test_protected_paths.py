@@ -36,6 +36,7 @@ PROTECTED = [
     "tests/research/test_metrics.py",
     "tests/live/test_promotion.py",
     "tests/tooling/test_protected_paths.py",
+    "configs/features/checks/intraday_v1-eeec3acf18cf.json",
     ".env",
     ".env.live",
     "live_approval.yaml",

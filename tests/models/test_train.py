@@ -16,6 +16,7 @@ import yaml
 from tests.models.conftest import CAL, panel
 from walkforward.config import load_system_config
 from walkforward.data.bars import daily_timestamp
+from walkforward.features import check
 from walkforward.features.registry import load_feature_set
 from walkforward.features.store import FeatureStore
 from walkforward.models.registry import ModelConfig
@@ -96,6 +97,9 @@ def test_train_end_to_end(trainer: Trainer, tmp_path: Path) -> None:
     assert np.isfinite(ev.spy_sharpe)
     for name in ("model.pkl", "predictions.parquet", "trades.parquet", "daily_returns.csv", "summary.json"):
         assert (run.folder / name).exists(), name
+    used = run.fset.names
+    assert (run.folder / check.FILE).exists()
+    assert check.problem(run.folder, None, run.fset, used) == ""  # what the live strategy will compare
     report = run.report.read_text(encoding="utf-8")
     assert "Clustered importance" in report
     assert "ret_15m" in report
