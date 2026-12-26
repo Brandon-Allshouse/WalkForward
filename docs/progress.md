@@ -2526,3 +2526,19 @@ FSK on 2020-06-16, the open point of the section above. Agents wrote and checked
 - **Other studies without a stored configuration:** FSK stands in the tables of two, insider purchases and the frequent stock rules, first on 2021-11-22. Their prices look back 60 sessions at most. Studies that keep no table for each stock weren't checked.
 - **The stored opening scan** (479,690 rows) has none of the 56 days, so the new formula changes none of its rows.
 - **To deploy:** new images after the next deployment, no other step.
+
+## Eight dividends that were not paid as listed (2026-12-26): built, not deployed
+
+Found in a search through the half open to research. Agents wrote and checked this; no person has reviewed it, although `configs/dividend_corrections.yaml` is protected. **NOT in the next deployment.**
+
+- **New rows in `configs/dividend_corrections.yaml`,** each with a page that we opened:
+  - *Cancelled or put off in spring 2020:* LYG 2020-04-16, AEG 2020-05-19, IHG 2020-04-02, OSW 2020-04-08, MFGP 2020-04-13. OSW's was still owed at the end of 2022 (search summary of its filing, not opened).
+  - *Paid in shares that are also listed as a stock dividend:* METCB 2025-09-05 and 2025-12-05. A holder got the payment twice.
+  - *Wrong amount beside the right one:* GLPI 2020-05-12, $0.60 ($0.12 in cash and $0.48 in shares, counted at their value), not also $1.48.
+- **Stored rows:** exactly these eight payments no longer count (107,095 dividends read before, 107,087 after). The stored file stays as it is.
+- **The rule for wrong dividends and its version (2026-12-26) stay the same.** A run records the rows by hand it used, so `wf reproduce` repeats older runs without them.
+- **Stored runs:** no trade was open over one of these days in the 277 trade lists with entry and exit. Only IHG and GLPI were in the broad list at the time, both in `small`. The four reversal runs there left both out for the three sessions whose returns contain the day. Without its row IHG is no longer left out, so a new run could pick it then; that wasn't recomputed. The closed small-cap model has 40 rows of IHG and 252 of GLPI within a year after the day, whose inputs can be slightly off; it wasn't fitted again.
+- **Foreign dividends stay as Alpaca lists them (decided 2026-12-26).** From spring 2023 on many are listed after withholding tax: Magna declared $0.475 in 2024, we store $0.4037, 85% of it. Before that most are listed in full, but not all: Aegon's EUR 0.16 and Philips's EUR 0.85 of May 2020 stand there as $0.147 and $0.795, which only fits after 15% Dutch tax. The bank's fee for foreign receipts is probably taken off too: IHG's and Micro Focus's amounts are $0.02 below the declared ones. A US account usually receives the smaller amount. A taxable one can mostly claim the tax as a credit, a retirement account can't. As a price falls by about the full amount, the adjusted return of a holder is slightly too low before tax (median 0.09% of the price for each payment found) and about right for a retirement account. Where the full amount is listed, it is slightly too high for that one.
+- **No warning added.** It would need prices while actions are fetched, and the only clear pattern (cash equal to the value of the new shares) comes from one company.
+- **Open:** QRTEA 2020-09-15 ($1.03 stands for 0.03 preferred share; its price that day is missing), and without a source AEG 2024-12-02. Sources for two more were found, their rows aren't added yet: METCB 2024-12-02 ([paid in shares](https://itiger.com/hant/news/2484019228)) and PHG 2020-05-05 ([replaced by shares on 2020-06-30](https://www.philips.com/about/news-and-insights/press-release/philips-to-convene-extraordinary-general-meeting-of-shareholders)).
+- **To deploy:** new images after the next deployment, no other step.
