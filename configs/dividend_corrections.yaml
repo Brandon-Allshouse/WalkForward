@@ -5,6 +5,7 @@
 # - two real payments of the same amount and label (Alpaca lists many dividends twice, so the second is ignored);
 # - one payment listed under two labels (such pairs otherwise count as two, a regular and a special dividend);
 # - a wrong amount.
+# - a dividend that was cancelled, or paid in shares that Alpaca also lists as a stock dividend.
 # Only with a source that was opened and states the payment.
 #
 # This file is public and in the research agent's clone. A company of the reserve (SPEC 9.4) must not appear in it: its
@@ -46,3 +47,51 @@ corrections:
     evidence: proven
     source: https://www.prnewswire.com/news-releases/fs-kkr-capital-corp-announces-further-detail-on-expected-reverse-stock-split-301071503.html
     note: "One payment on the day of a reverse split 1:4, listed twice by Alpaca: $0.15 for each old share and $0.60 for each new one. By the company's release of 2020-06-05 the declared $0.15 'will instead be $0.60 per share' because of the split. The ex-date is Alpaca's; https://equibles.com/stocks/fsk/dividends has the same"
+  - symbol: LYG
+    ex_date: 2020-04-16
+    paid: []
+    evidence: proven
+    source: https://www.rttnews.com/3082679/lloyds-banking-suspends-dividend-shares-buyback.aspx
+    note: "Alpaca lists $0.10494, the final dividend for 2019. Lloyds cancelled it on 2020-03-31 at the regulator's request, before the ex-date"
+  - symbol: AEG
+    ex_date: 2020-05-19
+    paid: []
+    evidence: proven
+    source: https://www.xprimm.com/Dutch-groups-AEGON-and-NN-suspended-the-dividend-distributions-as-a-consequence-of-the-COVID-19-pandemic-articol-171-14998.htm
+    note: "Alpaca lists $0.147465, the final dividend for 2019 (EUR 0.16). Aegon said in April 2020 that it will forego it"
+  - symbol: IHG
+    ex_date: 2020-04-02
+    paid: []
+    evidence: proven
+    source: https://www.franchising.com/news/20200320_intercontinental_hotels_group_plc_business_update.html
+    note: "Alpaca lists $0.839, the final dividend for 2019 ($0.859). IHG withdrew it on 2020-03-20"
+  - symbol: OSW
+    ex_date: 2020-04-08
+    paid: []
+    evidence: proven
+    source: https://www.fool.com/earnings/call-transcripts/2020/05/13/onespaworld-holdings-ltd-osw-q1-2020-earnings-call.aspx
+    note: "Alpaca lists $0.04, declared on 2020-02-26. The company put the payment off until its board approves it; whether it was ever paid wasn't found"
+  - symbol: MFGP
+    ex_date: 2020-04-13
+    paid: []
+    evidence: proven
+    source: https://www.ii.co.uk/analysis-commentary/ii-view-shares-slump-after-micro-focus-plunges-red-ii512274
+    note: "Alpaca lists $0.5633, the proposed final dividend of $0.5833. Micro Focus scrapped it in March 2020"
+  - symbol: GLPI
+    ex_date: 2020-05-12
+    paid: [0.60]
+    evidence: proven
+    source: https://www.fool.com/earnings/call-transcripts/2020/07/31/gaming-and-leisure-properties-inc-glpi-q2-2020-ear.aspx
+    note: "One dividend of $0.60, 80% of it paid in shares and counted here at its value. Alpaca lists $1.48 beside it"
+  - symbol: METCB
+    ex_date: 2025-09-05
+    paid: []
+    evidence: proven
+    source: https://www.gurufocus.com/news/3099648/ramaco-resources-announces-third-quarter-class-b-stock-dividend-details-metc-stock-news
+    note: "The $0.1918 was paid in shares (0.011988 for each), which Alpaca also lists as a stock dividend. Cash only for fractions"
+  - symbol: METCB
+    ex_date: 2025-12-05
+    paid: []
+    evidence: proven
+    source: https://www.prnewswire.com/news-releases/ramaco-resources-announces-fourth-quarter-class-b-stock-dividend-details-302634804.html
+    note: "The $0.1780 was paid in shares (0.01439 for each), which Alpaca also lists as a stock dividend. Cash only for fractions"

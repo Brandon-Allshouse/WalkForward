@@ -152,7 +152,22 @@ def test_the_repositorys_corrections() -> None:
     rows = {(s, d): a for s, d, _, _, a, _ in to_records(got)}
     assert rows["XLF", "2016-09-19"] == 4.44356
     assert rows["FSK", "2020-06-16"] == 0.15  # for each old share, not the $0.60 for each new one
+    assert rows["GLPI", "2020-05-12"] == 0.6  # not also $1.48
+    unpaid = [("LYG", "2020-04-16"), ("AEG", "2020-05-19"), ("IHG", "2020-04-02"), ("OSW", "2020-04-08")]
+    unpaid += [("MFGP", "2020-04-13"), ("METCB", "2025-09-05"), ("METCB", "2025-12-05")]
+    assert all(rows[day] == 0 for day in unpaid)
     assert rows["CG", "2017-09-13"] == rows["QRTEA", "2021-02-26"] == 0
+
+
+def test_a_dividend_paid_in_shares_counts_only_as_shares(tmp_path: Path) -> None:
+    """METCB on 2025-12-05: $0.1780 was paid as 0.01439 shares at $12.37. With the cash the holder gets it twice."""
+    day = date(2025, 12, 5)
+    listed = from_records([("METCB", day, "split", 1.01439, 0.0), ("METCB", day, "dividend", 1.0, 0.178)])
+    fixed_rows = load_corrections(CAL, REPO_ROOT / CORRECTIONS)
+    got = with_added(listed, fixed_rows[(fixed_rows["symbol"] == "METCB") & (fixed_rows["ex_date"] == day)])
+    assert got["kind"].tolist() == ["split"]
+    worth = 100 * got["ratio"].iloc[0] * 12.37  # of 100 old shares after the payment
+    assert worth == pytest.approx(1254.80, abs=0.01)  # 1,237.00 and 17.80 in shares, no other 17.80 in cash
 
 
 def test_corrections_become_one_row_a_payment(tmp_path: Path) -> None:
