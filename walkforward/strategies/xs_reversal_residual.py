@@ -60,6 +60,7 @@ class XsReversalResidual(XsReversal):
     name = "xs_reversal_residual"
     params_model = XsReversalResidualParams
     p: XsReversalResidualParams
+    rebuilt = frozenset({"sector_of"})
 
     def __init__(self, params: XsReversalParams, env: StrategyEnv | None = None) -> None:
         super().__init__(params, env)
