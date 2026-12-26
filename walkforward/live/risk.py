@@ -15,6 +15,11 @@ broker has blocked.
 Gross exposure counts every held share until its sell fills. With `net_pending_sells` (opt-in, off by
 default) a long's working sells for the same session count as filled, so a rebalance's buys fit once
 its exits are at the broker (they must be sent first). Buying power is still checked as before.
+
+Buying power is the broker's figure, and Alpaca has already taken off the purchases it has accepted. So only
+those without an answer yet (`submitted`) are added to the new one; they may or may not be in the figure. If
+it lags behind an acceptance, an order too many goes out and the broker refuses it: the gross limit counts
+them all.
 """
 
 from __future__ import annotations
@@ -25,7 +30,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from walkforward.config import RiskLimits
-from walkforward.live.brokers.base import LiveOrderKind
+from walkforward.live.brokers.base import LiveOrderKind, OrderState
 from walkforward.live.oms import OrderIntent, StoredOrder
 
 EPS = 1e-9
@@ -140,7 +145,7 @@ class RiskManager:
             pending_buys = sum(
                 o.remaining * (o.limit_price or ctx.prices.get(o.symbol, 0.0))
                 for o in ctx.open_orders
-                if o.side.sign > 0
+                if o.side.sign > 0 and o.state is OrderState.SUBMITTED  # the others are in the figure
             )
             if value + pending_buys > ctx.buying_power + EPS:
                 need = value + pending_buys

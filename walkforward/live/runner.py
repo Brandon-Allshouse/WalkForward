@@ -1017,7 +1017,8 @@ class SleeveRunner:
             if order.tif is not LiveTif.DAY:
                 self.alerter.warn(f"{self.cfg.name}: order not sent", f"{order.symbol}: {why}")
             return None
-        veto = self.risk.check(intent, self._risk_ctx(order.client_order_id), now)
+        ctx = self._risk_ctx(order.client_order_id)
+        veto = self.risk.check(intent, ctx, now)
         if veto is not None and self._waits(order, veto, now):
             return None
         if veto is not None:
@@ -1036,6 +1037,9 @@ class SleeveRunner:
             return None
         if order.state is OrderState.NEW:
             self.risk.record_sent(now)
+        self.oms.log_event(  # shows how Alpaca counts purchases that still work
+            "sending", client_order_id=order.client_order_id, buying_power=ctx.buying_power
+        )
         sent = self.oms.send(order.client_order_id)
         if sent.state is OrderState.REJECTED:
             self.alerter.warn(
