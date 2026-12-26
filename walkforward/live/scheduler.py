@@ -68,6 +68,7 @@ from walkforward.data.service import DataContext, build_universe_pipeline
 from walkforward.data.sources.alpaca import AlpacaBarSource
 from walkforward.engine.orders import Side
 from walkforward.features.ablation import journal
+from walkforward.live import champion_seen
 from walkforward.live.brokers.alpaca_paper import AlpacaPaperBroker
 from walkforward.live.brokers.base import Broker, BrokerError, OrderState
 from walkforward.live.champion import ChampionDesk, unfit_champion
@@ -322,8 +323,29 @@ class PaperService:
             self.alerter.warn(ADDED_BROKEN, self.ctx.added_problem)
         if self.ctx.lost_problem:
             self.alerter.critical(LOST_FILES, self.ctx.lost_problem)
+        self._look_at_champion()
         self._look_at_start_checks()
         self.heartbeat()
+
+    def _look_at_champion(self) -> None:
+        """Warn if the champion isn't the one of the last start. Never stops the start."""
+        try:
+            sleeve = self.desk.champion_sleeve()
+            if sleeve is None:
+                return
+            state = self.desk.state()
+            source = self.paper.promotion.state_file.as_posix()
+            if state is None:
+                name = load_run_config(sleeve.strategy_config).name
+                state = ChampionState(name, sleeve.strategy_config, sleeve.start)
+                source = f"the sleeve {sleeve.name} in configs/system.yaml"
+            new = champion_seen.seen_now(state, self.now())
+            champion_seen.check(self._champion_file(), new, source, self.alerter.warn)
+        except Exception:
+            log.exception("the champion was not compared with the last start's")
+
+    def _champion_file(self) -> Path:
+        return self.paper.state_dir / champion_seen.FILE
 
     def _eod_file(self) -> Path:
         return self.paper.state_dir / "end_of_day.json"
@@ -866,6 +888,10 @@ class PaperService:
         state.save(self.paper.promotion.state_file)
         journal(why, self.paper.state_dir / "journal.md", self.now())
         self.alerter.warn("champion changed", why)
+        try:  # after the alert: a crash in between reports twice, never not at all
+            champion_seen.write(self._champion_file(), champion_seen.seen_now(state, self.now()))
+        except Exception:
+            log.exception("the new champion was not recorded: the next start reports it again")
         runner.close()
         saved = runner.dir / "strategy_state.pkl"
         if saved.exists():  # the old strategy's variables mean nothing to the new one

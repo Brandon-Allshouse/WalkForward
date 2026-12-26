@@ -2436,3 +2436,14 @@ No order, limit or halt changes. The first two points needed a new runner.
   - *Dividends:* 155 repeated rows and 100 share ratios left out, as counted above. `reserve check` passed, and the research agent's data opened without the private file.
   - *Going back:* d64d2cb opened the copy that the new version had used.
   - *Not tried:* the real start of the services, the agent's image, the nightly copy for the agent, and how the new version behaves without the private file (only the tests of PR #98 cover that).
+
+## Warning if the champion changed unnoticed (2026-12-25): built, not deployed
+
+- **Before:** a promotion or demotion sends `champion changed`. Three other changes said nothing: an edited `champion.yaml` or another `strategy_config` for the champion's sleeve, changed content of the champion's config under the same name, and a crash between saving a new champion and its alert.
+- **Now:** at each start the runner compares the champion's name, config path and version with `data/live/champion_seen.json` and sends the warning `champion differs from the last start` once, with old, new, since when, and the file that sets it ([runbook](runbook.md#what-to-do-at-a-critical-alert)). A promotion or demotion updates the record after its own alert, so it isn't reported twice.
+- **What it can't do:** it stops nothing and decides nothing. A failure of the check is a line in the log; the start goes on. The first start records silently, and so does one that finds a damaged record.
+- **A crash between an alert and its record** reports the change twice, never not at all.
+- **Not noticed:** changed code of a strategy (the version is a hash of its config), and an edit while the runner runs, until its next start. Until then the sleeve trades the old strategy, but the evening review already judges by the edited file; that was so before and isn't changed here. After a restore from a backup the record is as old as the champion file, so an older champion that comes back isn't reported.
+- **The version** also changes after a deployment that touched the strategy's config or the form of all run configs. The alert says so.
+- **Other programs:** the file is in the daily backup with the rest of `data/live` (once the backup is on). No other program reads it, nor does c2de7bd, the version kept for January 2028: in the main folder of `data/live` it opens only files that it knows by name (looked up in its code, not run).
+- **To deploy:** a new runner, no other step. An older version ignores the file. If the champion changes while an older one runs, the first start of a newer one reports it once more.
