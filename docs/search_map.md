@@ -211,6 +211,9 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Against the 24-hour move before the Fed | 25 bps without the best meeting, after 2020 | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
 | Unchanged risk factors in company reports | 100 to 115 bps beyond similar stocks, or 75 to 95 beyond SPY, in five sessions | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Closed-end funds far behind similar ones | 175 bps beyond similar funds or 145 beyond SPY in five sessions; held always, 95 or 65 | [details](ideas_backlog.md#calendar-flows-and-funds) |
+| Yesterday's weakest sector and industry funds, at the *same* close (O2) | 13 bps a session beyond the average fund, from a price before the close, at the measured cost (2 bps a round trip, not approved); 25 at today's 4 a side | [details](ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26) |
+| Gold only at night | 7 bps a night beyond holding gold at the measured cost (not approved), about 18% a year; 21 to 32 at today's. Hardly to be expected | [details](ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26) |
+| Wild funds by night, calm ones by day (O1) | 24 bps a day after 2016 at the measured cost (not approved) *(e)*; 64 at today's | [details](own_ideas.md#cheap-trades-near-the-close-2026-12-26) |
 | The champion's losers, bought at the same day's close | 19 bps in the first night after a loss over several days, beyond the night three sessions later; largest stocks, after 2010 | [details](ideas_backlog.md#would-the-same-signals-earn-more-if-we-traded-them-better-2026-12-26) |
 | SPACs, last five sessions | 0.3% at bid and ask | [details](ideas_backlog.md#calendar-flows-and-funds) |
 | Large new listings on the fifth trading day | 765 to 1,030 bps for these listings alone | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
@@ -230,6 +233,7 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Cash targets in mergers, small ones | 0.6% a month after costs, after 2010 | [details](ideas_backlog.md#calendar-flows-and-funds) |
 | Stocks sold by funds that lose investors | 1,100 bps in six months, 970 without tiny ones; beyond SPY 520 or 390 | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Closed-end funds that fell furthest behind, held for months | 17% a year beyond the S&P 500 at equal risk, without the first days | [details](ideas_backlog.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25) |
+| The S&P 500's strongest stocks as a fund (O4) | 16% a year beyond SPY, or 11% if it repeats a rule published before. Hardly to be expected | [details](own_ideas.md#cheap-trades-near-the-close-2026-12-26) |
 | Good, cheap or profitable companies | A buying rule that beats SPY by 2% a year after its publication | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | A trend fund on SPY, or a fund of calm stocks, with some bills | Ahead of SPY | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
 | Stocks, bonds, property and gold mixed | A better Sharpe than SPY after costs, after 2016 | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
