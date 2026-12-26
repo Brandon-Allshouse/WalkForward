@@ -209,16 +209,17 @@ The last three columns show what $10,000 typically becomes, and what one decade 
 
 **Our judgement for now: no search for single stocks to hold for months.**
 - *Why:* by luck alone 30 large stocks stray so far from SPY (about 7% a year) that a rule must earn about 6% a year more than SPY to have an even chance of being noticed in ten years. The best published figure we found that reaches to the present is 2.3% a year since 1994 (large companies, partly a backtest), and over the last ten years even that index was slightly behind.
-- *The category stays open.* An idea is welcome if an outside source supports a gain that passes the sum below, or if it is quieter than these books: a fixed end value, funds, a very broad book. Quieter means against what the account would hold instead, not only against similar shares ([corrected rule](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24)). The owner can decide otherwise. Explorations of long holds stay allowed; they can't prove anything.
+- *The category stays open.* An idea is welcome if an outside source supports a gain that passes the sum below, or if it is quieter than these books: a fixed end value, funds, a very broad book. Quieter means against what the account would hold instead, not only against similar shares ([corrected rule](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24)). The owner can decide otherwise. Explorations of long holds stay allowed; an exploration can't prove anything.
 
 *Basis:* made-up numbers, arithmetic and published figures of 2026-12-24, attacked by a skeptic with worlds of his own. No strategy was tested.
 
 **The test:**
 - **First comparison, against SPY:** the daily gain of the whole account, with idle money in SPY, so overlapping holds aren't counted twice. Counting each trade as a separate result is wrong: useless rules then passed in up to 28% of samples instead of 0.5%.
-- **Second comparison, required too:** the same test against similar shares. A whole kind of share can do well for years by luck.
-- **Today neither can be run as a proof:** the engine can hold for up to 126 sessions since 2026-12-24, but main tests, walk-forward runs and the holdout refuse such runs ([SPEC](SPEC.md) §4), and the second comparison isn't built. Until then every long run is an exploration, never a pass.
+- **Second comparison, useful too** (called required until 2026-12-25): the same test against similar shares. A whole kind of share can do well for years by luck. But the main test's own third part, always holding the same shares, already takes most of that off.
+- **As a proof only through a study script:** `wf backtest`, walk-forward runs and the holdout refuse such runs ([SPEC](SPEC.md) §4). The comparison with similar shares isn't built. On made-up data the main test's third part did its work: at most 0.6% of worthless rules passed in any of the worlds tried, where 0.5% was paid for. Against SPY alone it was up to 20%.
+- **No own build for now** (decided 2026-12-25): [how often a true gain would be found](ideas_backlog.md#what-a-test-of-holds-for-months-would-find-2026-12-25), and [when we would build it](roadmap.md#builds-that-would-open-new-tests).
 
-**What a rule must earn above its yardstick to have an even chance** (always invested, evenly spread entries). *Noise* = yearly swing of the difference; only published figures are measured. The test is set at 10 points of our yearly error budget: not a gain, but its strictness. A useless rule may pass in 0.5% of cases.
+**What a rule must earn above its yardstick to have an even chance** (always invested, evenly spread entries). *Noise* = yearly swing of the difference; only published figures are measured. The test is set at 10 points of our yearly error budget: not a gain, but its strictness. A useless rule may pass in 0.5% of cases. One simple test was assumed; all three parts of the main test together find a little less ([newer table](ideas_backlog.md#what-a-test-of-holds-for-months-would-find-2026-12-25)).
 
 | Holding | Noise | Needed a year: 10.5 years / 24 years of data | Chance if it truly earns 4% |
 |---|---|---|---|
@@ -243,9 +244,9 @@ The last three columns show what $10,000 typically becomes, and what one decade 
 
 **1,000 events held a year are worse.** Drifts: 4 to 15% pass against SPY, 0 to 0.9% both. A missing trait that earns 3 / 6 points lets 1.3 / 10.4% pass both, and a rare crash (-50% every 15 years) that may not lie in the sample 1.4% (1,500 samples a row).
 
-**Ten yearly blocks added to the test against SPY are no safe way out.** They cut the false passes, but in strongly drifting worlds (typically 10 points a year) 3 to 10% of useless rules still pass. Only the second comparison helps there.
+**Ten yearly blocks added to the test against SPY are no safe way out.** They cut the false passes, but in strongly drifting worlds (typically 10 points a year) 3 to 10% of useless rules still pass. Of the comparisons tried here, only the second helps there; always holding the same shares wasn't among them.
 
-**Rules, should an idea ever qualify:** one rule and one hold, fixed beforehand. Similar shares match in size, industry, past-year gain and volatility, and are held like the position, not evened out daily, which inflates small shares' returns. Estimate the noise first, without looking at the gain; **run the study only if the gain that a source outside our data supports gives at least an even chance** (our choice; needed gain = 0.9 x noise over ten years).
+**Rules, should an idea ever qualify:** one rule and one hold, fixed beforehand. Similar shares, if they are compared, match in size, industry, past-year gain and volatility, and are held like the position, not evened out daily, which inflates small shares' returns. Estimate the noise first, without looking at the gain; **run the study only if the gain that a source outside our data supports gives at least an even chance** (our choice; needed gain = 0.9 x noise over ten years).
 
 **A contractual end value, judged against bills, is the one kind of long hold we found where it could work:** the noise is small enough. But [no case we looked at](own_ideas.md#known-end-values-against-treasury-bills) has enough supported gain: bond funds that pay out have a chance of about 15%, cash mergers about 6%, the rest 3% or less. The [SPAC trust study](research_journal/2026-12-23-spac-trust-value.md), the only one planned, was dropped on 2026-12-24 before its test. All of this would be a better place for cash, not a replacement for SPY.
 
