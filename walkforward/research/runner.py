@@ -71,6 +71,7 @@ from walkforward.data.earnings import EarningsStore, load_earnings_config
 from walkforward.data.service import (
     DataContext,
     bind_universe,
+    joined_on,
     last_members,
     load_endings,
     resolve_symbols,
@@ -328,6 +329,9 @@ class RunInputs:
     added_actions: list[list[object]] = field(default_factory=list)  # hand-kept rows used (`added_actions`)
     action_fixes: bool = False  # read without the rows of tickers' earlier owners, outside a band too
     members_to: date | None = None  # the membership file's newest month, if every member's data was read
+    joined: dict[str, date] = field(
+        default_factory=dict
+    )  # stock -> its first month on the list (`joined_on`)
 
     def __post_init__(self) -> None:
         self._last_slice: tuple[date, date, pd.DataFrame] | None = None
@@ -611,6 +615,7 @@ def load_inputs(ctx: DataContext, resolved: ResolvedRun, *, endings: bool = True
         added_actions=to_records(added_rows[added_rows["ex_date"] <= end]),
         action_fixes=isinstance(ctx.actions, InheritedActionStore),
         members_to=ctx.members_to or last_members(ctx, run.symbols),
+        joined=joined_on(ctx, run.symbols),
     )
 
 
@@ -649,12 +654,21 @@ def load_dollar_volume(
 
 
 # ---------------------------------------------------------------- single runs
-class WarmupGate(Strategy):
-    """Lets a strategy see history before `first_session` (indicator warm-up) but not trade before it."""
+class NotYetMemberError(ValueError):
+    """A strategy ordered a stock before it was on the run's list."""
 
-    def __init__(self, inner: Strategy, first_session: date) -> None:
+
+class WarmupGate(Strategy):
+    """Lets a strategy see history before `first_session` (indicator warm-up) but not trade before it, and
+    refuses orders in a stock before its month in `joined`: that it will join is known only later. A stock
+    that left the list may still be sold, or bought by a rule that picked it while it was a member."""
+
+    def __init__(
+        self, inner: Strategy, first_session: date, joined: Mapping[str, date] | None = None
+    ) -> None:
         self.inner = inner
         self.first_session = first_session
+        self.joined = joined or {}
         self.name = inner.name
         self.horizon = inner.horizon
         self.benchmark = inner.benchmark
@@ -667,7 +681,20 @@ class WarmupGate(Strategy):
 
     def on_bar(self, ctx: Context, data: DataView) -> Decision:
         decision = self.inner.on_bar(ctx, data)
-        return decision if ctx.session >= self.first_session else None
+        if ctx.session < self.first_session:
+            return None
+        if self.joined and decision:
+            wanted = decision if isinstance(decision, dict) else {o.symbol: o.quantity for o in decision}
+            for symbol, amount in wanted.items():
+                since = self.joined.get(symbol)
+                if amount and since is not None and since > ctx.session:
+                    raise NotYetMemberError(
+                        f"{self.name} orders {symbol} on {ctx.session}, but it joined the run's list only on "
+                        f"{since}: lookahead. `universe` and the bands hold every stock that was ever a "
+                        "member; choose among `members_on(env.universe, ctx.session)`, with "
+                        "`needs_universe = True`"
+                    )
+        return decision
 
     def on_end(self, ctx: Context) -> None:
         self.inner.on_end(ctx)
@@ -776,7 +803,7 @@ def run_backtest(
     data_start = _first_bar_session(resolved, inputs, sessions[0]) if run.warmup_sessions else first
     env = dataclasses.replace(strategy_env(resolved, inputs), first_session=sessions[0])
     strategy: Strategy = build_strategy(run.strategy, run.params if params is None else params, env)
-    strategy = WarmupGate(strategy, sessions[0])
+    strategy = WarmupGate(strategy, sessions[0], inputs.joined)
     if delay:
         strategy = Delayed(strategy, delay)
     costs = resolved.costs.model_copy(update={"multiplier": resolved.costs.multiplier * cost_multiplier})

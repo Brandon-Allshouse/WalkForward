@@ -121,7 +121,8 @@ class Strategy(ABC):
     horizon: Horizon = "swing"
     # Benchmarks (buy & hold SPY) are exempt from the holding-period and per-position limits.
     benchmark: bool = False
-    # Needs the point-in-time stock universe (`StrategyEnv.universe`).
+    # Needs the point-in-time stock universe (`StrategyEnv.universe`), as every strategy that picks stocks
+    # from `universe` or a band: the bars also hold stocks that join later, and orders in those are refused.
     needs_universe: ClassVar[bool] = False
 
     def required_symbols(self) -> list[str]:

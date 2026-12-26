@@ -355,6 +355,27 @@ def test_members_and_bars_that_came_after_the_run_refuse_nothing(
     assert again.same_data
 
 
+def test_an_order_before_a_stock_joins_gives_no_result_and_no_look(
+    cached: Cached, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The refusal doesn't say which stock or day: that would be a trade in the holdout."""
+    cached.band("large", "AAPL", "MSFT")
+    cached.fix()
+    run_id = cached.research_run("us_broad:large")
+    counted = cached.registry.look_count()
+
+    def late(ctx: service.DataContext, resolved: runner.ResolvedRun) -> runner.RunInputs:
+        return dataclasses.replace(runner.load_inputs(ctx, resolved), joined={"AAPL": date(2030, 1, 1)})
+
+    monkeypatch.setattr(evaluator, "load_inputs", late)
+    with pytest.raises(EvaluatorError, match="before they join its list") as caught:
+        cached.ask(run_id)
+    assert "AAPL" not in str(caught.value)
+    assert caught.value.__cause__ is None
+    assert caught.value.__suppress_context__
+    assert cached.registry.look_count() == counted
+
+
 @pytest.mark.parametrize("gone", ["large", "action_fixes", "inherited_actions", "endings"])
 def test_a_band_that_cannot_be_read_uses_no_look(cached: Cached, gone: str) -> None:
     cached.band("large", "AAPL", "MSFT")
