@@ -2564,16 +2564,16 @@ Alpaca files corporate actions under the ticker of the day, but prices under the
 - **Now** `bind_universe` gives the same table to the top 100 and to fixed lists of symbols. Without the table they read all rows, as before.
 - **What changes in the top 100:** 11 rows of five tickers. 8 dividends and one name change (META 2022-01-31, filed by the ticker's earlier owner) are gone. 2 splits that the prices contradict are only flagged. Rows read for all members ever: 9,798 before, 9,789 after.
   - The name change matters although it moves no price: rules that skip stocks with a recent action skipped META around that day.
-  - All 135 stored top-100 runs have at least two of these rows in their time. A new run of the same configuration therefore gets another data hash and can give another result. None was repeated, so how much changes isn't known.
-- **Paper sleeves: nothing changes.** They don't call `bind_universe`. Checked on copies of 2026-12-25: none of the 140 symbols (members, core funds, everything in the four order books) has a changed row. If the sleeves did read the table, META's row of 2022 would be the only difference.
+  - All 135 stored top-100 runs have at least two of these rows in their time: 105 have at least nine, 30 have two. A new run of the same configuration therefore gets another data hash and can give another result. None was repeated, so how much changes isn't known.
+- **Paper sleeves: nothing changes.** They don't call `bind_universe`. Checked on copies of 2026-12-25 for 140 symbols (members, core funds, everything in the four order books): the four corrections below concern none of them. If the sleeves did read the table, META's row of 2022 would be the only difference.
 - **`wf reproduce`:**
   - A run records `action_fixes`. Outside a band, a run without that mark is repeated with all rows.
-  - It only looked whether a run had recorded a rule for wrong dividends, not which one. A run with the rule of 2026-12-25 would have been repeated with that of 2026-12-26. Now it uses the recorded one and refuses one it doesn't know.
+  - It only looked whether a run had recorded a rule for wrong dividends, not which one. A run with the rule of 2026-12-25 would have been repeated with that of 2026-12-26. Now it uses the recorded one and refuses one it doesn't know. None of the 275 stored runs with a configuration has recorded a rule yet: all are repeated with all rows, and for each the same rows are read as before this change (checked with their settings on copies, without repeating a run).
 - **Four more days in `configs/dividend_corrections.yaml`** on which no cash was paid:
   - TAL 2016-03-08, 2016-05-10 and 2016-06-15: dividends of TAL International. The prices are TAL Education's, whose [annual report](https://ir.tal.com/image/Fiscal+Year+2022+Annual+Report.pdf) names dividends in 2010, 2012 and 2017 only, and the new ticker from 2016-12-01. The broad universe's table misses these rows.
   - METCB 2024-12-02: [paid in class B shares](https://itiger.com/hant/news/2484019228), which are also listed as a stock dividend.
   - Dividends read, over all symbols (without the added actions): 107,087 before, 107,083 after.
-- **Still read with the old rows:** model training, the features built for it, and `wf evaluate`. For `wf evaluate` that is a difference from the research run it judges; one of the flagged splits lies in the six months it looks at.
+- **Still read with the old rows:** model training and the features built for it. A new research run of a model on the top 100 therefore computes its features without these rows, although the model was trained with them. `wf evaluate` did so too; [changed the same day](#wf-evaluate-reads-the-judged-runs-data-2026-12-26-built-not-deployed).
 
 ## One look at the holdout per family (2026-12-26): built, not deployed
 
@@ -2590,3 +2590,22 @@ Alpaca files corporate actions under the ticker of the day, but prices under the
 - **Not covered:** listed in SPEC §9.4. The weakest point is a rule copied under a new name: the list helps only if the person judges it well: the option asks for the listed IDs, not for a reason. A commit doesn't show who signed, nor that it was reviewed or is on `main`.
 - **To deploy:** nothing runs it as a service; it is a command. `docker compose run --rm cli evaluate` has the check only after new images; until then a person must refuse a second look. Not part of the next deployment, and not to be merged before it.
 - **For the owner:** `agent/AGENT.md` isn't in git and wasn't changed. Proposed sentence: "Beside `Holdout candidate`, name the strategy and what it is built on; a person compares it with earlier looks." The research agent can't know which families had a look, because looks are kept from it on purpose.
+
+## `wf evaluate` reads the judged run's data (2026-12-26): built, not deployed
+
+`wf evaluate` opened the data without telling it which symbols the run used. So it read dividends and splits of a ticker's earlier owner that `wf backtest` leaves out, and it refused every run on a band. Agents wrote this; **no person has reviewed it**, although `research/evaluator.py` is protected. **NOT in the next deployment.** It needs the two changes above it.
+
+- **Now** the evaluation is bound to the run's symbols, as `wf backtest` does it: same band, same corrections, same table of finished tickers.
+- **Before any price of the holdout is loaded,** it loads the run's own time once more and compares the fingerprint of the data (`data_hash`) with the one stored in the run. If they differ, it refuses and uses no look. So the research Sharpe and the holdout Sharpe that are compared come from the same data rules.
+- **Why it doesn't repeat an old run's old rows,** as `wf reproduce` does: the holdout would be judged with rows known to be wrong, and hand-kept rows are stored only up to the run's end, so for the holdout nothing says what the run would have read.
+- **What to do with an older run:** repeat it in research (one more trial, no look) and evaluate the new run. All 135 stored top-100 runs have at least two corrected rows in their time, so expect a refusal; how many of the other runs are refused isn't known, none was tried.
+- **Runs on a band can now be evaluated.** The rules on looks apply to them as to any run. If a file of the band is missing, it stops and uses no look.
+- **Costs:** the research time is loaded a second time, for runs on minute bars some minutes.
+- **Not covered:** a model's stored predictions aren't in the fingerprint; the program code may have changed since the run; corrections that lie only after the run's end don't refuse it, they simply count.
+- **Tests:** nine new cases on made-up data and temporary registries; all nine failed before. No `wf evaluate` on real data, the real registry not opened.
+
+**Model training and features: only described, nothing built.** The command opens its data without symbols (`_context` in `models/cli.py`).
+
+- *What would change on the top 100:* eight dividends up to June 2022 (seven of 2016 and 2017, one of 2022) would no longer enter the adjusted prices. The name change of 2022 moves no price, and flagged splits stay.
+- *Stored models:* all 45 in `experiments/models` were trained with such rows or on funds only: 5 on `daily_v1` (from 2016, all eight dividends), 37 on `intraday_v1` and `intraday_lean_j` (from July 2020, the one of 2022), 3 on funds (none). Among the 37 are the two that wait for their reading in January 2028.
+- *Why not now:* those two and their files must stay as version c2de7bd reads them until 2028-01-10. The fingerprint of a feature set doesn't contain the corrections, so new and old features would share one folder. Paper trading (`live/inputs.py`) and the nightly predictions (`models/forward.py`) compute the same features and would have to change at the same moment.

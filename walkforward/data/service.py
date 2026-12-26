@@ -210,8 +210,8 @@ def bind_universe(ctx: DataContext, spec: str) -> DataContext:
     Other specs keep the top-100 universe. Symbols and membership must come from one universe, and callers
     of `universe_path` don't see the spec: `resolve_symbols` refuses a context bound to another one.
     A band's context also reads the actions filed under its members' earlier tickers. Every context leaves out
-    those of a ticker's earlier owner (`action_fixes`, one table as for `load_endings`); without the table the
-    top 100 and fixed lists read all rows, as they did before 2026-12-26.
+    those of a ticker's earlier owner and only flags splits that the prices contradict (`action_fixes`, one
+    table as for `load_endings`). Without the table the top 100 and fixed lists read all rows, as before.
     """
     m = BAND_SPEC.match(normal_symbols(spec))
     plain = ctx.actions.base if isinstance(ctx.actions, InheritedActionStore) else ctx.actions
