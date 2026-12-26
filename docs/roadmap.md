@@ -154,6 +154,14 @@ Why it is hard, and what follows for new ideas:
   daily bid and ask from 2008; not verified for delisted tickers; the free quotes on DoltHub may be used for a rough check only, never for a pass), as our notes say that Alpaca's option history has no quotes (tried on 2026-12-24: 404). Expected to fail or be marginal: published returns after
   the spread are about zero for buyers and sellers. About 3,400 events since 2016 can only detect an edge of about 3% of the straddle's price. One contract at 2%
   risk needs roughly $35,000.
+- **Interest, fees and tax: proposals, nothing changed** (2026-12-26, [figures](live_readiness.md#what-is-certain-interest-fees-and-tax-2026-12-26)). In the order we would take them:
+  1. *Proposal, nothing changed:* before going live the owner asks Alpaca the two questions there (does the interest programme cover an account that trades daily, does unsettled money earn interest), and a tax professional whether a normal or a retirement account fits.
+  2. *Proposal, nothing changed:* a line "after tax" in every report, the rule at 12, 22 and 32% beside SPY held to the end (protected files).
+  3. *Proposal, nothing changed:* "extra needed for tax" as information in the entry check and the rules for going live: about 1 to 1.5 points a year over SPY for rules that sell within a year, more at high rates. Tests stay before tax, because the rate is personal.
+  4. *Proposal, nothing changed:* build the tax export before the first live dollar, with wash sales over all accounts (`live/tax.py`, protected).
+  5. *Proposal, nothing changed:* the dress rehearsal charges fees with the daily cent at live size (cost model, protected).
+  6. *Proposal, nothing changed:* interest on idle cash as a second line in reports, at bills less 0.4 points, never in the main result (protected).
+  7. *Proposal, nothing changed:* no bill fund inside the champion; perhaps for a sleeve that waits for months.
 - **May a live account send auction orders? Ask Alpaca, before any live step that needs them.** Alpaca's [plan page](https://alpaca.markets/elite) (read 2026-12-22) lists orders for the opening and closing auction, and IOC orders, as "Not included" in the
   commission-free plan. They are included in Smart Router: at least $30,000 net deposit and a commission, for example $0.0040 a share. The [order documentation](https://docs.alpaca.markets/docs/orders-at-alpaca) says "Yes*", contact the sales team, and "No" for
   fractional shares. Not confirmed with Alpaca. The paper account accepts such orders, so success on paper doesn't show that a live account may send them.
