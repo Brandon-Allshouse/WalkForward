@@ -49,7 +49,7 @@ In bps a trade, options in $ a contract. *Half* = half of the best gain on recor
    - **Write down how many of our years the source didn't use.** On shared years a main test isn't a second proof: it can't notice that a gain has ended since.
 3. **First set the noise to zero.** The need is then the larger of two figures: one round trip plus the group's lag, or two round trips (less what the market earns during the trade, if the gain is measured beyond it). **If the kept gain is below that, less noise can't help:** no hedge and no larger number of names saves the idea, unless it also raises the gain or lowers the cost ([tried on 27 entries](#less-noise-instead-of-more-gain-2026-12-26)). *Round trip* = all costs of one trade, so also those of a hedge, interest and borrow fees. For figures by the year take a year's costs. If the source has already taken costs off, add them back first.
    **Below "needed":** no main test, and no backtest of a known effect or of another variant of a tested idea.
-   - *An idea of our own without a source* may be explored once: one rule fixed beforehand, few trials, to measure its gain, error and cost. Write down first the gain it would need, why someone would pay that much, and which measurement without returns comes first.
+   - *An idea of our own without a source* may be explored once: one rule fixed beforehand, few trials, to measure its gain, error and cost. Write down first the gain it would need, why someone would pay that much, and which measurement without returns comes first. ([38 ranked on 2026-12-26: none is worth it now](#which-idea-without-a-figure-deserves-a-first-look-2026-12-26).)
    - This stops an idea in this form, never its category. Write one line here with the reason and what would reopen it.
    - *Write why it is refused* (from 2026-12-26 on; older refusals aren't relabelled). Go down this list and take the first that fits. *Gain* = beyond what the account would hold instead, with the group's lag taken off:
      1. **Closed for another reason:** it or a close relative failed here, the source finds the opposite sign, we can't buy it, or we may not use the data. Name the reason. The labels below never replace it.
@@ -874,7 +874,7 @@ In bps a case before costs. *Halved* = half the published gain, partly converted
 | **Own idea:** funds that leveraged funds had to sell at the close, held over night | 150 | 7.5 (sectors), 13 (industries) | about 0.5 | One usual step (standard deviation) more forced trading moves a stock by about 3, and about a third of these funds' part comes back by 10:00 | 15 (sectors) or 26 (industries), after days with large forced selling |
 | SPY over night after heavy selling at the close | 50 to 150 | 6 to 11 | about 0 | The best hour, 2:00 to 3:00, earned 3.7% a year from 1998 to 2020 and about zero from 2021 to 2025 | 12 to 22, from after 2021 |
 | Sector funds that open lower, bought after the open, sold at the close | 100 / 150 | 11 / 9 | none usable | The paper buys at the same opening price that gives the signal, and loses to holding in all ten funds at 2 bps a trade; relatives failed here | 21 / 18, bought after the signal is known |
-| **Own idea:** Treasuries around 16:00, when bond indexes take their prices (since 2021) | 150 or more | 4 | no source | Whether funds buy or sell that day isn't public, so there is no rule | A sign known beforehand, and 8 |
+| **Own idea:** Treasuries around 16:00, when bond indexes take their prices (since 2021) | 150 or more | 4 | no source | Whether funds buy or sell that day isn't public, so there is no rule, and [no first look](#which-idea-without-a-figure-deserves-a-first-look-2026-12-26) either | A sign known beforehand, and 8 |
 | Country funds with a weak close, held one session | 150 or more | 15 | none given; since found: 8.3 (three quarters of 11.0 beyond a normal day, about 49 cases a year, where 22 are needed) | First only a Sharpe for buying and selling short together; the newer figure is from an [unreviewed website](known_rules_again.md#the-nearest-ones). Both at the close that gives the signal; our country rules showed nothing | 30, at a price after the signal |
 
 - **European funds, the nearest one.** *For it:* US-listed German, UK and French funds gained 28, 53 and 41 bps in the session after closing more than 50 bps below their estimated home value (235, 104 and 147 trades, July 1998 to May 2004). The correction comes at the US open, which most of our country rules missed because they bought there. *Against it:* home values were estimated from noon currency rates and last trades, which flatters, and European index futures now trade until the US close, so the missing home price exists when we would buy. **Since the count of the same night the sum refuses it too** (searched again on 2026-12-25; no return of a Europe fund computed):
@@ -922,7 +922,7 @@ At doubled costs the shares of the first four are about 0.4 to 0.5, 0.53, 0.41 a
 - **C11:** our own idea, no source for a gain; the 0.6 to 1.2 bps are our guess. Against it: the fund is usually ahead of its bonds, not behind ([MSCI](https://www.msci.com/research-and-insights/blog-post/bond-etfs-and-underlying-price-uncertainty)), so a gap is mostly news.
 
 ### All ideas by type
-The rows not named above stay closed until a source from after 2015, buying only and before costs, shows twice the need.
+The rows not named above stay closed until a source from after 2015, buying only and before costs, shows twice the need. **"No source" and "no figure" don't mean "open for a first look":** [none deserves one now](#which-idea-without-a-figure-deserves-a-first-look-2026-12-26).
 
 **2 to 10 sessions** (D1 to D25)
 
@@ -1029,7 +1029,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 
 | No. | Idea | Need (a year unless marked) | Why refused |
 |---|---|---|---|
-| L1 | Holders of a jumped stock sell once a year is over, for the lower tax | 12 to 16% | About 4% expected (estimate), no figure found; 1,663 cases counted, 665 of them in 2021 alone |
+| L1 | Holders of a jumped stock sell once a year is over, for the lower tax | 12 to 16% | About 4% expected (estimate), no figure found; 1,663 cases counted, 665 of them in 2021 alone. The best candidate for a first look, still [not worth one](#which-idea-without-a-figure-deserves-a-first-look-2026-12-26) |
 | L2 | First year of profit, so the S&P 500 may add the company | 11 to 14% | About 1% expected (estimate) |
 | L3 | The quiet book: large companies near index weight, a little more of the good ones *(S)* | 1.09% | Nearest of its kind, above |
 | L4 | Utilities while a request for higher rates is open | 12.8% | Nearly every utility always has one open; about 1% hoped for (estimate) |
@@ -1078,7 +1078,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 | H1 | Bystanders: sector funds dragged down by one other sector, noon to 15:55 | 15 | 2 to 4 expected (estimate), no source: such pressure takes days to go |
 | H2 | Oil producers after oil's settlement at 14:30, after a fall of 2% | 15 | 1 to 3 expected (estimate): the double oil funds' trades are too small |
 | H3 | Producers follow the weekly oil report | 18 | The first reaction in oil reverts quickly (extract) |
-| H4 | European investors close US trades at 11:30; SPY's morning move partly reverses *(S)* | 3 to 8 | No source for SPY |
+| H4 | European investors close US trades at 11:30; SPY's morning move partly reverses *(S)* | 3 to 8 | No source for SPY; closed as a close relative of a rule that failed here ([a judgement](#which-idea-without-a-figure-deserves-a-first-look-2026-12-26)) |
 | H5 | SPY falls but the volatility fund doesn't rise | 5 to 8 | No source; the two prices are tied within seconds |
 | H6 | Junk-bond fund rises against SPY; buy SPY *(S)* | - | Four "one follows the other" rules failed here |
 | H7 | Good growth news at 10:00: stocks up, bonds down; SPY to noon | 16 | 1 to 2 expected (estimate); 103 days since 2016 |
@@ -1158,6 +1158,33 @@ The rows not named above stay closed until a source from after 2015, buying only
 - **Quick check for "it lags, so it will catch up":** which part of the gap must come back to reach the need? Above a third: stop (our judgement). It takes no returns. For LQD (C11) it is 31%, for VGK and EWJ against SPY 32 and 40%. More cases don't help: with 127 instead of 74 a year LQD's need falls from 5.0 to 3.7, but the average gap from 18.2 to 12.7 bps, so the part stays at 28 to 29%.
 - **Inverse index funds are cheap:** 1.8 to 2.3 bps a round trip for each unit of index (20 days, 2024 to 2026). Falling markets could be traded for an hour or two without selling short; no idea yet has the gain.
 
+### Which idea without a figure deserves a first look? (2026-12-26)
+Point 3 of [the rule](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) lets us explore an idea of our own without a source once. **None of 38 candidates is worth that now.** So "no figure" or "no source" in the tables here doesn't mean "still open for a look". The ranking rule was written before it was used; signal days were counted for a few ideas, and no return was computed. A first look can give a lead at most, never a pass, and it uses up its years for a main test.
+
+**Five gates, in this order; the first that stops an idea counts**
+
+| Gate | Stops | Examples |
+|---|---|---|
+| 1. We hold the data | 18 | Bond fund LQD that lags (C11), the hour of the bitcoin funds' price (V3), trial records (N4), IWM straddles within the day |
+| 2. Neither the idea nor a close relative was looked at with our data | 2 | SPY after a morning fall (H4), tax sales when staff stock vests |
+| 3. Somebody must trade at a known time, and that fixes our side | 5 | Bystander sectors (H1), Treasuries at 16:00, companies just large enough for funds (W19) |
+| 4. At least 300 cases on 250 dates since 2016 | 7 | Oil producers after the settlement (H2), gold miners (H18), share price back over $5 (D31) |
+| 5. The plausible gain covers two round trips | 5 | The lonely fall, the hour of the earnings call, shorts locked out after a 10% fall |
+| **Then the share:** plausible gain (upper end) divided by the smallest gain a look shows in 80% of cases at t 2; at least 0.5 | 1 | The tax birthday (L1) |
+
+**The plausible gains are guesses,** mostly the ones already in this backlog. Where there was none, a tenth of the move that sets off the trade was taken. The first four gates don't depend on them. Missing fund prices could be fetched for free; those ideas were checked further and fail later too.
+
+**The two best**
+- **The tax birthday (L1):** holders of a share that jumped may wait a year for the lower tax and then sell; we would buy afterwards. It has a real reason, a date for each share, prices we hold, and no tested relative. But the guessed 4% a year is only 0.25 to 0.33 of the 12 to 16% a look could show. If the 4% were true, a look would reach t 2 in about 10 to 15% of cases; a worthless idea does in 2.3%. If 3 in 100 such ideas are real (a guess), about 6 of 7 "leads" would be false. Also, 40% of the cases come from 2021, and half of the companies are reserved. *To reopen:* a published gain of at least 7% a year for buying after the anniversary, or evidence that the effect sits on a few days and is at least half as large as what those days could show.
+- **SPY after a morning fall, once Europe closes (H4):** 543 days, share about 0.8 with a guessed 7 bps, a generous guess. **Closed as a close relative** of rule 6 in [six-intraday-ideas](research_journal/2026-12-22-six-intraday-ideas.md): SPY at least 1.5% down at noon, held at three times to the close, lost in both periods (t -2.03 and -1.30, 103 days). *That is a judgement:* H4 would buy after smaller falls, from 11:30, for about two hours. *To reopen:* a source from after 2015 with twice the need, as for the other rows.
+
+**What would make a first look worthwhile**
+1. Somebody who must trade by the clock in SPY, QQQ or IWM on at least 50 days a year, and a reason for 4 to 5 bps or more. There a look can show 7 to 9 bps, the smallest gains we can see.
+2. Part of the years left unseen for a main test. A look at only half of them raises the smallest visible gain by about 40%.
+3. The cost that `wf` charges for core funds is an open point for the owner; nothing is decided here.
+
+*Limits:* the lists were searched for the marked words, so an idea worded differently may be missing. What counts as a close relative is a judgement.
+
 ### One book of several small gains (2026-12-25)
 Can refused ideas pass together? Desk study: made-up returns, and swings of random picks from our prices; no gain of ours computed, nothing registered. The order of the ideas was fixed before the sums, by quality of source. **No book is worth a main test.** *Chance* = all three parts of the main test pass, at normal costs; *weighted* = more money in the ideas with more gain for their swing.
 
@@ -1188,7 +1215,7 @@ A search of one night for data we don't have yet: reading and arithmetic, no stu
 | **N4** | **Silent good news in drug trial records** (our own): end date at least 90 days earlier, planned patients up by 25% or more, or enrolment complete ahead of plan, without a press release; buy at the next open | 5 sessions | none found | none | about 106 bps a trade, on a guessed swing | No figure to halve; good changes may be paperwork | The first check below; then a source with twice the need |
 | **N5** | **Jumps in tomorrow's Texas power price** (our own): when the average for tomorrow's 16 peak hours is above three times its median of 30 days, buy the listed power producers there at 14:45 ET | to the next close | none found | none | about 47 bps a trade, on a guessed swing | No figure to halve; a handful of shares; the weather forecast says the same days earlier; a plant that fails in a cold spell loses money | At least 15 separate spells a year (counted without returns), and a source with twice the need |
 
-**N4, the one allowed first check (no returns).** *First* a person reads the current [terms page](https://clinicaltrials.gov/about-site/terms-conditions) in a browser; no download before that. Then match the sponsors to listed companies (second and third phase, one listed sponsor) and count the usable changes a year, and the days between each change and the company's own press release. **Close it if fewer than about 150 a year remain, or if the press release came first in more than half.** About 3 hours. Passing it is no permission for a study: the need stays.
+**N4, the one allowed first check (no returns).** *First* a person reads the current [terms page](https://clinicaltrials.gov/about-site/terms-conditions) in a browser; no download before that. Then match the sponsors to listed companies (second and third phase, one listed sponsor) and count the usable changes a year, and the days between each change and the company's own press release. **Close it if fewer than about 150 a year remain, or if the press release came first in more than half.** About 3 hours. Passing it is no permission for a study: the need stays. Nor for a first look at returns: ranked on 2026-12-26, N4 already fails because we don't hold the data ([gates](#which-idea-without-a-figure-deserves-a-first-look-2026-12-26)).
 
 **What the needs rest on** (recomputed while writing):
 - *N1:* +2.28% a year, t 2.87, October 2008 to December 2020 give a yearly swing of 2.8% against the industry. The source's top fifth holds about 200 companies, ours would hold 100, so the true need is probably higher. Without the largest companies the paper finds over 3% beyond the usual factors, instead of 1.8 to 2.3%, so among the 500 largest the gain may be smaller.
