@@ -868,7 +868,7 @@ Families J, G, K, L (later M5 phases, each with ablation), the research agent (M
   holdout (after the research cutoff, to the newest cached session) at 1x and 2x costs; returns only
   pass/fail and a few metrics. Pass: Sharpe >= 0.5, >= 0.5 x its research Sharpe, positive at 2x costs,
   >= 10 trades (`evaluator:` in system.yaml). Budget: one look per candidate (keyed by strategy, params,
-  symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look; *open fault found 2026-12-26:* one with another cost or a slightly changed parameter would; a person must refuse it until then, [repair pending](roadmap.md#next)) and 4 a month; every
+  symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look; *fault found 2026-12-26:* one with another cost or a slightly changed parameter would; [repair built, not deployed](#one-look-at-the-holdout-per-family-2026-12-26-built-not-deployed), until then a person must refuse it) and 4 a month; every
   query logged in `holdout_queries`. Model runs are refused (they go through the `model` strategy).
 - Verified on synthetic data only. Running it on real data spends a holdout look, which is the
   human's call.
@@ -2506,3 +2506,19 @@ No order, limit or halt changes. The first two points needed a new runner.
   - Replays of the eight sleeves and shadows through 2026-12-24, and a simulated Monday from 09:35 to 12:00 with the evening decision: identical to d64d2cb.
   - Going back: d64d2cb went on for five simulated sessions with the new version's files, with the same orders and positions as the new version, and its status, daily review and dashboard read an order book with the new event.
   - Not tried: Alpaca and Discord, the evening jobs and an agent's run.
+
+## One look at the holdout per family (2026-12-26): built, not deployed
+
+- **Stricter than before, never looser.** An agent built it in away mode; no person has reviewed it. Neither `wf evaluate` nor the real registry was used for it: made-up runs and temporary registries only.
+- **Fault:** the key of a look (`candidate_key`) contains costs, parameters and spelling. A cost of 4.01 instead of 4 bps, a parameter changed by 0.1% or `UNIVERSE` for `universe` bought another look. Nobody used it.
+- **Now** the key is compared as before. Behind it, `check_family` refuses a candidate if a strategy of its family had a look, before any price is loaded. The rule is in [SPEC](SPEC.md) §9.4.
+- **The family is stored with each look,** in the existing summary; the database is unchanged. Stored and today's family both count. Today's ten relatives are also pinned in the code, and a test fails if a new relative isn't.
+- **The owner's file** `configs/holdout_second_looks.yaml` is empty and protected. A line names the full run IDs, because a run with `--include-holdout` has no number among the looks. It never lifts the same key, nor a run that already had its look, so it works once. A missing or damaged file allows nothing. The code can't tell who signed; that is what the review of the change is for.
+- **A line counts only once it is committed** (and the file unchanged since), and the look stores the line with the commit. The containers have no git, so no line counts there: that look needs `uv run wf evaluate` in the repository, which hasn't been tried on real data.
+- **`wf evaluate` outside the containers is refused while the services run,** before the registry is opened: the check on heartbeats that already protects the manifest (`refuse_shared_folder`). So a look with a signed line needs all services stopped for 15 minutes ([runbook](runbook.md#a-run-is-refused-costs-below-the-rules)). *Not seen:* the dashboard and a single `docker compose run`, which have no heartbeat. The other commands on the registry are still not guarded.
+- **Looks at other families stop the command** before any price is loaded: it shows the list and uses no look. It goes on only if `--not-the-same-idea` names exactly the listed runs by their full IDs, once for each; a missing, extra or shortened one stops it again. So a look entered in between is never accepted unread. The look stores these IDs. Without such looks nothing stops.
+- **A side effect to know:** a run marked as reaching into the holdout whose strategy can't be read blocks every candidate until the owner signs. Today's commands make none: `--include-holdout` exists only for `wf backtest` and `wf run`, and their runs name their strategy.
+- **Tests:** 52 new cases in `test_evaluator.py`. The first 37 failed with the old code (four of them only because the function or file was missing), and those for the list, the commit, the named runs and the refusal on Windows failed before these were built. In 3,000 made-up histories without a signed line, everything the key refuses is refused by the family too, and the family refuses exactly what a separate list of relatives says.
+- **Not covered:** listed in SPEC §9.4. The weakest point is a rule copied under a new name: the list helps only if the person judges it well: the option asks for the listed IDs, not for a reason. A commit doesn't show who signed, nor that it was reviewed or is on `main`.
+- **To deploy:** nothing runs it as a service; it is a command. `docker compose run --rm cli evaluate` has the check only after new images; until then a person must refuse a second look. Not part of the next deployment, and not to be merged before it.
+- **For the owner:** `agent/AGENT.md` isn't in git and wasn't changed. Proposed sentence: "Beside `Holdout candidate`, name the strategy and what it is built on; a person compares it with earlier looks." The research agent can't know which families had a look, because looks are kept from it on purpose.

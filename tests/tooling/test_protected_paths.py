@@ -53,6 +53,7 @@ PROTECTED = [
     "configs/added_actions.yaml",
     "configs/dividend_corrections.yaml",
     "configs/long_holds.yaml",
+    "configs/holdout_second_looks.yaml",
     "tests/data/test_added_actions.py",
     "tests/data/test_corporate_actions.py",
     "tests/data/test_reserve.py",
