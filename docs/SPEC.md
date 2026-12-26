@@ -258,7 +258,7 @@ Each phase goes through ablation before the next starts.
 ### 6.6 Model registry
 Every trained model is saved with: model version, feature set hash, training window, data hash, code commit, hyperparameters, and validation metrics. The live runner loads models only by registry version.
 
-**Same features as at the training** (built 2026-12-26, not deployed; `features/check.py`): the feature set hash covers the text of the feature functions, not the code they share, and it changes with a comment or the order of imports. So `live_model` compares values instead: it computes the model's features on small made-up bars and compares them with those kept at the training (`feature_check.json` in the model's folder; for older models of `intraday_v1`, `configs/features/checks/`), with a tolerance of 1e-4. If they differ, or the check fails, it opens nothing, exits go on, and the runner sends a critical alert once a session. A model with neither file isn't checked.
+**Same features as at the training** (built 2026-12-26, not deployed; `features/check.py`): the feature set hash covers the text of the feature functions, not the code they share, and it changes with a comment or the order of imports. So `live_model` compares values instead: it computes the model's features on small made-up bars and compares them with those kept at the training (`feature_check.json` in the model's folder; for older models of `intraday_v1`, `configs/features/checks/`), with a tolerance of 1e-4. If they differ, or the check fails, it opens nothing, exits go on, and the runner sends a critical alert once a session. A model with neither file isn't checked, nor is an older one whose `summary.json` is missing, because its hash stands there.
 
 ---
 
