@@ -11,7 +11,8 @@ the same id or by their successor under a new one (`_superseded`), never just
 removed: an entry that is missing in an answer can be a fault of the answer. If
 the successor was already stored, the old one goes once it is missing in two
 answers in a row that list the successor (`_missing_twice`), with an alert; the
-file `MISSING` remembers the first of the two.
+file `MISSING` remembers the first of the two. This is said only once, perhaps
+by a process that sends no alerts: `UNTOLD` keeps it for one that does.
 Coverage doesn't show the repeats: an offline read is never refused for days
 that were asked for once. `changes.jsonl` beside the file keeps what arrived,
 changed or was gone afterwards and when, because a later replay sees it and the
@@ -68,6 +69,8 @@ MISLISTED = "dividend counted once or not at all"  # the runner's warning
 WITHDRAWN = "corporate action replaced"  # the runner's warning
 MOVED = "dividend listed on another day"  # the runner's warning
 MISSING = "missing.json"  # beside the actions: key -> [missing since, already said]
+UNTOLD = "untold.jsonl"  # beside the actions: [title, body] of alerts by processes that can't send any
+FORGET = timedelta(days=7)  # an older first answer no longer makes "two in a row"
 MISLISTED_RULE = "2026-12-25"  # the version of `mislisted` in a run's record: change it with the rule
 SAME_AMOUNT = 1e-4  # a smaller share, or $0.000001, between two amounts of a day and label is only a rounding
 RATIO_AS_CASH = 1e-4  # a cash amount this near the ratio of the day's stock dividend is that ratio
@@ -318,7 +321,7 @@ class ActionStore:
         self._told: date | None = None  # the day of the last `alert`
         self._gone: Keys = set()  # missing in an answer and noted
         self._said: set[tuple[str, date]] = set()  # days of wrong dividends already said
-        self.alert: Callable[[str, str], object] = lambda title, body: None  # besides the log; once a day
+        self.alert: Callable[[str, str], object] | None = None  # besides the log; only the runner has one
         self.progress: Callable[[], object] = lambda: None  # called after each request
 
     def missing(self, symbols: Iterable[str], start: date, end: date) -> dict[str, list[tuple[date, date]]]:
@@ -376,7 +379,7 @@ class ActionStore:
         today = self._failed.date()
         if self._told != today:
             self._told = today
-            self.alert(REPEAT_FAILED, body)
+            self._tell(REPEAT_FAILED, body)
 
     def recheck(self, start: date, *, write: bool) -> Changes:
         """Ask again for ex-dates from `start` on: every symbol, but only days once fetched. With `write`,
@@ -499,6 +502,7 @@ class ActionStore:
         """Add the rows of `answer`; with `replace` also in place of those with the same `KEY`. The others
         stay as they are and in their order. Compared with the file as it is now: another process may have
         stored some of them since the request."""
+        self._pass_on()
         old = self._own()
         changes = compare(old, answer, asked)
         rows = pd.concat([changes.added, changes.changed]) if replace else changes.added
@@ -538,9 +542,39 @@ class ActionStore:
             )
         self._say_mislisted(answer)
 
+    def _tell(self, title: str, body: str) -> None:
+        if self.alert is not None:
+            self.alert(title, body)
+
     def _say(self, title: str, body: str) -> None:
+        """For what no other process will notice again: without an `alert` it waits in a file."""
         log.warning("%s: %s", title, body)
-        self.alert(title, body)
+        self._tell(title, body)
+        if self.alert is None:
+            try:
+                with self.path.with_name(UNTOLD).open("a", encoding="utf-8") as out:
+                    out.write(json.dumps([title, body]) + "\n")
+            except OSError as exc:
+                log.warning("%s not written: %s", UNTOLD, exc)
+
+    def _pass_on(self) -> None:
+        """Send what other processes left in `UNTOLD`."""
+        path = self.path.with_name(UNTOLD)
+        if self.alert is None or not path.exists():
+            return
+        try:
+            lines = path.read_text(encoding="utf-8").splitlines()
+            path.unlink()
+        except (OSError, ValueError) as exc:
+            log.warning("%s can't be read: %s", UNTOLD, exc)
+            return
+        for line in lines:
+            try:
+                title, body = json.loads(line)
+            except (ValueError, TypeError):  # half a line after a crash
+                log.warning("%s: a line can't be read", UNTOLD)
+                continue
+            self.alert(str(title), str(body))
 
     def _missing_twice(
         self, old: pd.DataFrame, answer: pd.DataFrame, asked: tuple[Sequence[str], date, date], done: Keys
@@ -563,7 +597,9 @@ class ActionStore:
         say: dict[Key, str] = {}
         for key, text in {**twice, **moved}.items():
             since, said = known.get(key, (now, False))
-            since = min(since, now)  # the clock was set back
+            # the clock was set back; or nobody asked for long, or an older version did, which keeps no memory
+            if since > now or (not said and now - since > FORGET):
+                since = now
             if key in known and now - since >= timedelta(hours=self.recheck_hours / 2):
                 if key in twice:
                     out[key] = text
@@ -602,7 +638,7 @@ class ActionStore:
         body = "; ".join(f"{s} {d}: ${a:g}" for s, d, a in cells)
         body += ". If they were paid, they belong in dividend_corrections.yaml"
         log.warning("%s: %s", MISLISTED, body)
-        self.alert(MISLISTED, body)
+        self._tell(MISLISTED, body)
 
     def _write(self, rows: pd.DataFrame) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)

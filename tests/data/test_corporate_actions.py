@@ -22,6 +22,7 @@ from walkforward.data.corporate_actions import (
     MISLISTED,
     MISSING,
     MOVED,
+    UNTOLD,
     WITHDRAWN,
     ActionStore,
     CacheMissError,
@@ -641,6 +642,67 @@ def test_a_dividend_moved_to_another_day_is_only_said(tmp_path: Path) -> None:
     assert s.read()["id"].tolist() == ["a", "c"]  # a fund can pay the same amount again
     ((alert,),) = (said,)
     assert alert.startswith(f"{MOVED}: A dividend of 2024-06-12 (0.5), listed 2024-06-13 (0.5)")
+
+
+def asked_by(
+    tmp_path: Path, rows: list[dict[str, object]], hours: float, said: list[str] | None = None
+) -> ActionStore:
+    """One request by a new process; without `said` it is one that sends no alerts."""
+    clock = Clock()
+    clock.hours = hours
+    s = settling(tmp_path, FakeActions(rows), clock)
+    if said is not None:
+        s.alert = lambda title, body: said.append(f"{title}: {body}")
+    s.ensure(["A"], START, clock.day)
+    return s
+
+
+def test_what_a_process_without_alerts_finds_is_told_by_the_next_with_one(tmp_path: Path) -> None:
+    split = row("A", D12, "split", "a") | REVERSE, row("A", D17, "split", "c") | REVERSE
+    paid = row("A", D12, i="d"), row("A", date(2024, 6, 13), i="e")
+    said: list[str] = []
+    asked_by(tmp_path, [*split, paid[0]], 0, said)
+    now = [split[1], paid[1]]
+    asked_by(tmp_path, now, 4, said)
+    assert asked_by(tmp_path, now, 8).listed()["id"].tolist() == ["d", "e", "c"]
+    assert said == []
+    waiting = tmp_path / "actions" / UNTOLD
+    with waiting.open("a", encoding="utf-8") as out:
+        out.write('["half a li\n')
+    asked_by(tmp_path, now, 12, said)
+    asked_by(tmp_path, now, 16, said)
+    assert [x.split(":")[0] for x in said] == [WITHDRAWN, MOVED]
+    assert not waiting.exists()
+
+
+def test_alerts_that_cant_be_left_or_read_stop_nothing(tmp_path: Path) -> None:
+    old, new = row("A", D12, "split", "a") | REVERSE, row("A", D17, "split", "c") | REVERSE
+    asked_by(tmp_path, [old, new], 0)
+    asked_by(tmp_path, [new], 4)
+    (tmp_path / "actions" / UNTOLD).mkdir()
+    assert asked_by(tmp_path, [new], 8).read()["id"].tolist() == ["c"]
+    said: list[str] = []
+    asked_by(tmp_path, [new], 12, said)
+    assert said == []
+
+
+def test_an_old_first_answer_is_not_the_one_before(tmp_path: Path) -> None:
+    """Back from an older version, which kept no memory: the row may have been listed in between."""
+    old, new = row("A", D12, "split", "a") | REVERSE, row("A", D17, "split", "c") | REVERSE
+    asked_by(tmp_path, [old, new], 0)
+    asked_by(tmp_path, [new], 4)
+    week = 7 * 24
+    assert len(asked_by(tmp_path, [new], 5 + week).read()) == 2
+    assert len(asked_by(tmp_path, [new], 9 + week).read()) == 1
+
+
+def test_the_time_between_the_two_answers(tmp_path: Path) -> None:
+    old, new = row("A", D12, "split", "a") | REVERSE, row("A", D17, "split", "c") | REVERSE
+    asked_by(tmp_path, [old, new], 0)
+    asked_by(tmp_path, [new], 100)
+    assert len(asked_by(tmp_path, [new], 4).read()) == 2  # the clock was set back: counted from now
+    assert len(asked_by(tmp_path, [new], 5.9).read()) == 2
+    assert len(asked_by(tmp_path, [new], 6).read()) == 1
 
 
 def test_a_damaged_memory_of_missing_rows_starts_anew(tmp_path: Path) -> None:
