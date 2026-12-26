@@ -37,23 +37,26 @@ In bps a trade, options in $ a contract. *Half* = half of the best gain on recor
 | Index options, hedged skew | $11.97 | $0.62 (18) | in the gain | **$24** | $1.20 | 0.03 |
 
 - ***a*** = assumed. ***e*** = estimated, at least in part; for the market roughly 5 bps a session. ***t*** = charged from our cost table, not measured on these trades. ***l*** = with the group's lag behind SPY, a stand-in taken from averages of whole groups: 15 bps a week for closed-end funds, 11.5 in five sessions for mid and small companies. The other costs are measured quotes. *Error* = standard error of the average gain, mostly the published gain divided by its t.
-- *Why half:* the records are the best of many tries, and published gains lose about 58% after publication.
+- *Why half:* the records are the best of many tries, and published gains lose about half to 58% after the source's years and publication. A high t of the source hardly protects against that ([evidence](#which-part-of-a-published-gain-we-keep-2026-12-25)).
 - *Raised on 2026-12-25 by the corrected rule:* closed-end funds from 26 to about 47, five sessions after an event from 37 to about 49 (about 58 at 15 bps of cost). Both had been measured against similar securities. For small and mid companies only the lag was added; the error is still the one against similar stocks, so 49, 58, 550 and 480 are lower limits. No verdict changes. Older needs of 35 to 47 bps further down for such trades are too low for the same reason.
 - **No class reaches its need,** and none would with the whole record either, except large stocks over 3 sessions if the lower error of 5.9 holds (21 against 20).
 
 **The rule** (our choice, not part of the main test)
 1. **Find the class;** for a brief trade the map below gives the need. A new class needs its round trip (quotes of the stocks it would pick, not of the average stock) and its error: **the swing of the average of all trades opened on the same day**, divided by the square root of the number of such days (for trades that overlap, the number of separate holding periods). First guesses for the swing are in the next section.
-2. **Name a source for the gain:** from after 2015, buying only, before costs. Halve it, unless it was measured on days nobody chose from.
+2. **Name a source for the gain:** from after 2015, buying only, before costs. (New text for ideas judged from 2026-12-26 on; [why](#which-part-of-a-published-gain-we-keep-2026-12-25).)
+   - **Keep half,** reviewed or not, whatever its t. A recent source isn't an exception: gains fade after its own years.
+   - **Keep three quarters** only if the same rule (signal, side, holding time) had been published before the first day the source measured. Name both papers. If in doubt, half.
+   - **Write down how many of our years the source didn't use.** On shared years a main test isn't a second proof: it can't notice that a gain has ended since.
 3. **Below "needed":** no main test, and no backtest of a known effect or of another variant of a tested idea.
    - *An idea of our own without a source* may be explored once: one rule fixed beforehand, few trials, to measure its gain, error and cost. Write down first the gain it would need, why someone would pay that much, and which measurement without returns comes first.
    - This stops an idea in this form, never its category. Write one line here with the reason and what would reopen it.
    - *Write why it is refused* (from 2026-12-26 on; older refusals aren't relabelled). Go down this list and take the first that fits. *Gain* = beyond what the account would hold instead, with the group's lag taken off:
      1. **Closed for another reason:** it or a close relative failed here, the source finds the opposite sign, we can't buy it, or we may not use the data. Name the reason. The labels below never replace it.
      2. **No figure:** no source gives an average gain that can be turned into buying only, before costs. A guess of ours is not a figure. An old figure (before 2016) is one, but write "old" next to it.
-     3. **Too small:** half the gain doesn't cover one round trip, or not the doubled costs (second point of *Needed* above). No amount of data would get it through. Say which of the two.
-     4. **Can't be shown:** half the gain covers both of these, but not 2.83 errors plus one round trip. Write down how many years would give it an even chance: (2.83 × yearly swing / (half the yearly gain less costs)) squared. This is no verdict on the idea: value and momentum would end here too, if we could trade them ([how strict is this check?](#how-strict-is-this-check-2026-12-25)).
+     3. **Too small:** the part we keep doesn't cover one round trip, or not the doubled costs (second point of *Needed* above). No amount of data would get it through. Say which of the two.
+     4. **Can't be shown:** the part we keep covers both of these, but not 2.83 errors plus one round trip. Write down how many years would give it an even chance: (2.83 × yearly swing / (the part we keep of the yearly gain, less costs)) squared. This is no verdict on the idea: value and momentum would end here too, if we could trade them ([how strict is this check?](#how-strict-is-this-check-2026-12-25)).
    - **No label keeps an idea alive.** All four mean refused: no test, no shadow, no waiting list. Only its condition to reopen counts.
-   - *Several that can't be shown* aren't tested one by one. A fixed book of several independent ones may be checked as one idea: unrelated gains add up faster than their swings. But it takes many: if each truly earns 0.3 of its swing a year after costs, an even chance in the first of the main test's three parts takes about 9 unrelated ones, 52 if they move together by 0.1, and at 0.4 no number is enough. The third part takes 18 if the names are held half the time anyway. (Arithmetic; all three parts together take somewhat more.) Today at most three ideas fit the conditions that follow, and for two of them we lack data, so no such book is worth a test now ([search](#one-book-of-several-small-gains-2026-12-25)). Related rankings of the same stocks don't do this ([tried](own_ideas.md#can-several-weak-signals-together-pay-for-one-trade)). *So that it doesn't become a back door:* every member is labelled "can't be shown" and has a figure of its own from after 2015, halved; none is closed for another reason. The members, their weights and the reason why they are unrelated are written down before the book's need is calculated. Nobody swaps a member afterwards, and a refused book isn't tried again with others. The book must pass all three parts of the main test like any other, and hold for at most 7 sessions to be tested at all.
+   - *Several that can't be shown* aren't tested one by one. A fixed book of several independent ones may be checked as one idea: unrelated gains add up faster than their swings. But it takes many: if each truly earns 0.3 of its swing a year after costs, an even chance in the first of the main test's three parts takes about 9 unrelated ones, 52 if they move together by 0.1, and at 0.4 no number is enough. The third part takes 18 if the names are held half the time anyway. (Arithmetic; all three parts together take somewhat more.) Today at most three ideas fit the conditions that follow, and for two of them we lack data, so no such book is worth a test now ([search](#one-book-of-several-small-gains-2026-12-25)). Related rankings of the same stocks don't do this ([tried](own_ideas.md#can-several-weak-signals-together-pay-for-one-trade)). *So that it doesn't become a back door:* every member is labelled "can't be shown" and has a figure of its own from after 2015, halved (always, also if it repeats a published rule); none is closed for another reason. The members, their weights and the reason why they are unrelated are written down before the book's need is calculated. Nobody swaps a member afterwards, and a refused book isn't tried again with others. The book must pass all three parts of the main test like any other, and hold for at most 7 sessions to be tested at all.
 4. *Stricter:* for an 80% chance add 0.9 errors to both figures. With 3 points use 3.26 errors instead of 2.83, with 1 point 3.62.
 
 *Example:* a source says 30 bps in five sessions after an event in small stocks. Halved that is 15; the class needs about 49: no test.
@@ -90,7 +93,7 @@ For a trade that is in the market only briefly, look here first (map of 2026-12-
 | 3 sessions | 13 (27) | 16 (29) | 26 (45) | 8.4 (14) | 34 (50) | 23 (36) | 21 (36) | 34 (60) |
 | 5 sessions | 17 (35) | 21 (37) | 35 (59) | 11 (18) | 49 (68) | 31 (46) | 28 (46) | 46 (75) |
 
-**How to use it:** a source must show **about twice** the figure, because we halve it. In SPY, QQQ or IWM with 150 trades a year that is about 5 to 10 bps for a trade within the day (up to two hours), 12 over night and 15 for one session. Below that: no test, by the rule above. Reaching it only means that the idea may be looked at further. If the signal comes on days after large moves, add about a quarter to the need first.
+**How to use it:** a source must show **about twice** the figure, because we halve it (a third more than the figure if it repeats a rule published before). In SPY, QQQ or IWM with 150 trades a year that is about 5 to 10 bps for a trade within the day (up to two hours), 12 over night and 15 for one session. Below that: no test, by the rule above. Reaching it only means that the idea may be looked at further. If the signal comes on days after large moves, add about a quarter to the need first.
 
 - **More cases help more than a shorter trade:** from 50 to 150 a year most needs fall by 30 to 50%, until doubled costs take over. With 12 a year one session needs 17 (bond funds) to 66 (one stock).
 - **The gain must be beyond what is usual.** What a fund earns in that window anyway doesn't count.
@@ -114,9 +117,9 @@ For a trade that is in the market only briefly, look here first (map of 2026-12-
 What was looked at with this map, and why nothing is tested: [brief trades in very liquid funds](#brief-trades-in-very-liquid-funds-2026-12-25).
 
 ### How strict is this check? (2026-12-25)
-Asked after a night in which none of 184 ideas passed: is the check too strict? Made-up data, our published noise figures and published t-values; no return of ours was looked at. **Its numbers stay. But it is made to keep weak proofs out, not to find every good idea.**
+Asked after a night in which none of 184 ideas passed: is the check too strict? Made-up data, our published noise figures and published t-values; no return of ours was looked at. **Its numbers stay, except the part kept of a repeated rule (point 2 above, changed the same night). But it is made to keep weak proofs out, not to find every good idea.**
 
-**How often it finds a true gain.** For ideas with a published source of ten years. *True gain* = what the idea earns beyond SPY today, a year, after costs. *Swing* = how much that difference moves in a year. *Assumed:* 10.45 years of our own data, costs of 0.5% a year, and only sources with a t above 1.96 get published. *Faded* = the source measured the gain in better times, 1.76 times today's (from the 26% and 58% below). *Not faded* = the source is as recent as our rule asks, and the gain is the same today.
+**How often it finds a true gain.** For ideas with a published source of ten years, halved. *True gain* = what the idea earns beyond SPY today, a year, after costs. *Swing* = how much that difference moves in a year. *Assumed:* 10.45 years of our own data, costs of 0.5% a year, and only sources with a t above 1.96 get published. *Faded* = the source measured the gain in better times, 1.76 times today's (from the 26% and 58% below). *Not faded* = the source is as recent as our rule asks, and the gain is the same today.
 
 | Swing | True gain | The check lets it through, faded | The check lets it through, not faded | A main test alone would find it, **at most** |
 |---|---|---|---|---|
@@ -133,7 +136,7 @@ Asked after a night in which none of 184 ideas passed: is the check too strict? 
 | 15% | 6% | 0.1% | 0% | 6% |
 | 15% | 10% | 3% | 0% | 25% |
 
-- **What a source must show:** a gain of about 1.75 times its yearly swing, plus costs. In ten years that is a t of about 5.7. Hence the fourth column: if a recent source is honest and the gain hasn't faded, halving is too strict for it. We can't tell such a source from a lucky one, so half stays (reasons below).
+- **What a source must show:** a gain of about 1.75 times its yearly swing, plus costs. In ten years that is a t of about 5.7. Hence the fourth column: if the gain never fades, halving is too strict. From outside we can't tell such a source from one about to fade, so half stays. Only a rule measured again after its publication keeps three quarters: a true 10% at a swing of 10% then gets through in 31% of cases instead of 0.6%, and a t of about 3.9 is enough.
 - **The last column is an upper limit** for a main test against SPY. One simple test was simulated; the real one asks three questions, and the worst answer counts (SPEC §7.2). And holds of more than seven sessions have no main test at all today (SPEC §4), whatever they earn.
 - **One after the other** they find at most the smaller of the two figures. If source and test use different years, it is their product (50% and 66% give 33%). If they use the same years, nearly everything that gets through the check also passes, by luck too.
 - **What that zero means:** nothing large and well documented was on the list. Where the difference to SPY swings by 10% a year or more, it says almost nothing about gains of 2 to 5% a year: ten good ideas of 4% would still have given zero in about 99% of cases. At a swing of 5% it depends on the source: ten good ideas of 4% would have given zero in about 27% of cases if their gains had faded, in about 99% if not. And many of the 184 have no published figure at all, only our guess. **What was missing was mostly evidence.**
@@ -156,7 +159,7 @@ Costs are left out, which flatters all four, and **the last three also sell shor
 | Looser rule | Of the 184 | Refused earlier |
 |---|---|---|
 | No halving | The quiet book (1.1); volatility funds near the close (1.3 to 1.5, but its own paper calls the profit competed away) | European funds after their home close (1.9); closed-end funds behind their group (1.7) *g*; Treasuries at month end (1.25); the book of our weak rankings (1.1); large stocks after three weak sessions, if the lower error holds (1.05); index funds buying new listings on day five (1.3 to 1.5) *n*; limited-loss straddles on IWM, at the upper end of a guess (0.8 to 1.4) |
-| Keep three quarters instead of half | Volatility funds, just (about 1.0) | European funds (1.4); closed-end funds behind their group (1.3) *g*; new listings on day five, just (1.0 to 1.1) *n*; the book of our weak rankings, if the lower error holds (1.0); the straddles on IWM, only at the very top of the guess (0.6 to 1.05) |
+| Keep three quarters for every source, not only for repeats | Volatility funds, just (about 1.0) | European funds (1.4); closed-end funds behind their group (1.3) *g*; new listings on day five, just (1.0 to 1.1) *n*; the book of our weak rankings, if the lower error holds (1.0); the straddles on IWM, only at the very top of the guess (0.6 to 1.05) |
 | A 10% chance in the test is enough | The quiet book, just at the line | European funds; Treasuries at month end; closed-end funds behind their group *g*; new listings on day five *n*; the book of our weak rankings, if the lower error holds. Not volatility funds: half their gain is less than two round trips |
 | Sources from before 2016 count, halved | None | European funds, if there are more than about 52 days a year |
 
@@ -164,8 +167,8 @@ Costs are left out, which flatters all four, and **the last three also sell shor
 *n* = only if the whole published gain were ours. It is measured against other new listings, not SPY, and includes a night before we could buy. The need is the one with smaller positions in wild listings.
 
 **Why we don't loosen it:**
-- These are the ideas we already called "nearest". A line moved now would be moved for them.
-- Half is about right. Published gains were 26% lower outside the source's own years and 58% lower after publication ([McLean and Pontiff](https://www.gwern.net/doc/economics/2016-mclean.pdf)), and short sources are mostly noise: in a cautious made-up world 26 to 57% of a ten-year figure was real even in its own years.
+- These are the ideas we already called "nearest". A line moved now would be moved for them. The one change made, three quarters for a repeat, lets none of them through ([below](#which-part-of-a-published-gain-we-keep-2026-12-25)).
+- Half is about right for a first source. Published gains were 26% lower outside the source's own years and 58% lower after publication ([McLean and Pontiff](https://www.gwern.net/doc/economics/2016-mclean.pdf)), and short sources are mostly noise: in a cautious made-up world 26 to 57% of a ten-year figure was real even in its own years.
 - A recent source and our test often use the same years. A lucky source then confirms itself: 9% of worthless published ideas would reach t 2.83 on the same years, 0.2% on fresh ones.
 - Every main test uses up its years, for related ideas too.
 
@@ -176,6 +179,41 @@ Costs are left out, which flatters all four, and **the last three also sell shor
 - The table holds for ideas with a published figure. An idea of our own without one can't pass the check; it may only be explored once (point 2 of "The rule" asks for a source).
 - Earlier refusals were searched by keyword, not all read again, so one more could belong in the last table.
 - The scripts are outside the repo.
+
+### Which part of a published gain we keep (2026-12-25)
+Half, or three quarters for a rule that was measured again after its publication (point 2 of "The rule"). This replaces the old exception, which kept the whole gain if it was "measured on days nobody chose from". **The exception is stricter now, not looser:** it kept all and keeps three quarters. No waiting or running study used the old one. Reading and made-up data; no return of ours was looked at.
+
+**What the sources measured**
+
+| Source | What is left |
+|---|---|
+| [97 effects](https://www.gwern.net/doc/economics/2016-mclean.pdf) | 26% less after the source's years, 58% less after publication. Larger gains lose more |
+| [Published against data-mined effects](https://arxiv.org/pdf/2212.10317) | About half after the source's years, reviewed or not |
+| [72 effects](https://arxiv.org/pdf/2105.01380) | The Sharpe falls by about half after publication; the t says little about how much |
+| [Effects in many countries](https://research-api.cbs.dk/ws/portalfiles/portal/95651880/theis_ingerslev_jensen_et_al_is_there_a_replication_crisis_in_finance_publishersversion.pdf) | 47% less after the source's years (0.49 to 0.26% a month) |
+| [Luck in published effects](https://www.federalreserve.gov/econres/feds/files/2018033pap.pdf) | Luck alone explains about 12% of a gain; most of the fall comes from elsewhere |
+
+**How far to trust this**
+- All of it is for effects that buy *and* sell short, mostly from before 2015 and before costs. We found no such figure for buying only, for trades of days or hours, or for sources after 2015 alone.
+- **Three quarters is derived, not measured.** It leans on the 26% lost after the source's years but before publication, and on an estimate of luck. We found no study of what a repeated rule loses afterwards, and a repeat can still fade. If most ideas are worthless, three quarters is too kind.
+- The 31% and 0.6% are for the check alone, one swing (10% a year) and a gain that never fades. With one simple test on fresh years behind it, it is 20% and 0.4%.
+- *The price:* a dead effect that was once strong gets in more easily if it was repeated. One that earned its yearly swing: 26% instead of 0.4%; one and a half times: 80% instead of 13%. The main test must then stop it, and can do so only on years the source didn't use.
+- *Only a summary read, not used for the shares:* [banks' back-tested products](https://www.cxoadvisory.com/big-ideas/live-performance-of-alternative-beta-products/), whose Sharpe fell from 1.20 to 0.31 once they were live.
+
+**No idea known to us passes because of the change** (searched by keyword, not every entry read again). *Share* = with three quarters, if they were allowed them:
+
+| Near idea | Share | Why it doesn't count as a repeat |
+|---|---|---|
+| Closed-end funds behind their group | 1.3, only if the group had kept up with SPY | The nearest case. Buying cheap funds is an old published idea, but the UK source uses another signal, and the group trailed SPY |
+| European funds after their home close | 1.4 | The source ends in 2004; no repeat known |
+| Volatility funds near the close | about 1.0 | First source (2010 to 2017) |
+| New listings on day five | 1.0 to 1.1 | First source, and only a summary was read |
+| Treasuries at month end | 0.94 | An earlier rule, but our own years are used up and other countries don't confirm it |
+| Straddles on IWM | up to 1.05 | No published figure of their own |
+| The book of our weak rankings | up to 1.0 | No published figure of its own |
+| The quiet book | 0.8 | A back-test by the index's seller |
+
+**The temptation:** to call a similar older paper "the same rule". That is why both papers must be named, and why doubt means half. *Useful for searches:* look first for known rules that somebody measured again on years after 2015.
 
 ## How big must an edge be? (idea search, 2026-12-22)
 **Use the [entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) above first:** it has mostly measured costs and the rule on doubled costs, which this older table leaves out. This one still helps for shapes of trades that are missing there.
@@ -1271,7 +1309,7 @@ These are single ideas, not categories: don't scout the same one again without a
   - *To reopen:* a study on data after 2015, in stocks that are cheap to borrow, the short side alone over five sessions, with at least 80 to 90 bps before costs for insider sales or 135 for the worst tenth of results.
 - **Quiet bond funds and near-identical pairs** (2026-12-23; costs and volatility measured, no rule's return computed): no study. The 10-day trend on eight unused credit funds needs about 3.1% a year after costs against bills, with stock and long-bond exposure taken off (2.2% without spring 2020) against a plausible 0 to 1.5% (a judgement), and those funds correlate 0.90 with the four already tested.
   Switching to the cheaper of two similar funds is quiet (0.7% a year) but worth at most about $5 a year on $1,000. The pairs' 1- and 5-day spreads were seen, so 2016-2026 is not blind for them (GOOG/GOOGL included). Distribution nights: +1.6 bps published against 8 to 11 needed before costs.
-  - *To reopen:* a permitted source of daily net asset values with publication times, or evidence after 2015 of about 8% a year before costs, beyond bills and after exposure to stocks and long bonds (twice the need of about 3.9; 4% is enough only if it was measured on data nobody chose from). It must also beat always holding the same funds.
+  - *To reopen:* a permitted source of daily net asset values with publication times, or evidence after 2015 of about 8% a year before costs, beyond bills and after exposure to stocks and long bonds (twice the need of about 3.9; about 5.2% is enough only if it repeats a rule published before). It must also beat always holding the same funds.
 - **Trading outside regular hours** (2026-12-23; spreads measured, no returns looked at): no study. Alpaca allows limit orders, also fractional ones, from 04:00 to 20:00 and overnight, but spreads are wide: half-spread a side, mean, for the top 100 stocks 58 bps at 07:00, 26 at 09:15, 24 at 18:00; 17 fifteen minutes after results filed in the evening. (49 to 61 random moments each, unusable quotes left out, so rather too low.) Core funds stay cheap (0.6 to 4 bps on average; TLT and GLD up to 8).
   Closest: buying insider purchases five minutes after an evening filing. Its limit was set before measuring (mean half-spread of 50 bps); measured 84 (standard error 7.5) in the 65 of 100 events with a usable quote; the other 35 had none or a spread above 5%, so it is closed. Overnight drift in SPY has been about zero since 2021 by published work. Overnight trading has too short a history to prove anything (Alpaca's data starts in September 2024).
   - *To reopen:* a mean evening half-spread below 50 bps for these stocks, or published evidence after 2016 at real after-hours quotes. *Useful:* a sale of a core fund at 16:05 costs only 0.2 to 0.8 bps (median), without an auction order.
