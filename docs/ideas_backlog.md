@@ -47,15 +47,16 @@ In bps a trade, options in $ a contract. *Half* = half of the best gain on recor
    - **Keep half,** reviewed or not, whatever its t. A recent source isn't an exception: gains fade after its own years.
    - **Keep three quarters** only if the same rule had been published before the first day the source measured. *Same* = signal, side, kind of security, time of buying and holding time. Only the newer figure counts, never the old one, and only from days after the first publication. Name both papers with their dates. A back-test by someone who sells the product isn't a repeat. If in doubt, half.
    - **Write down how many of our years the source didn't use.** On shared years a main test isn't a second proof: it can't notice that a gain has ended since.
-3. **Below "needed":** no main test, and no backtest of a known effect or of another variant of a tested idea.
-   - *An idea of our own without a source* may be explored once: one rule fixed beforehand, few trials, to measure its gain, error and cost. Write down first the gain it would need, why someone would pay that much, and which measurement without returns comes first.
+3. **First set the noise to zero.** The need is then the larger of two figures: one round trip plus the group's lag, or two round trips (less what the market earns during the trade, if the gain is measured beyond it). **If the kept gain is below that, less noise can't help:** no hedge and no larger number of names saves the idea, unless it also raises the gain or lowers the cost ([tried on 27 entries](#less-noise-instead-of-more-gain-2026-12-26)). *Round trip* = all costs of one trade, so also those of a hedge, interest and borrow fees. For figures by the year take a year's costs. If the source has already taken costs off, add them back first.
+   **Below "needed":** no main test, and no backtest of a known effect or of another variant of a tested idea.
+   - *An idea of our own without a source* may be explored once: one rule fixed beforehand, few trials, to measure its gain, error and cost. Write down first the gain it would need, why someone would pay that much, and which measurement without returns comes first. ([38 ranked on 2026-12-26: none is worth it now](#which-idea-without-a-figure-deserves-a-first-look-2026-12-26).)
    - This stops an idea in this form, never its category. Write one line here with the reason and what would reopen it.
    - *Write why it is refused* (from 2026-12-26 on; older refusals aren't relabelled). Go down this list and take the first that fits. *Gain* = beyond what the account would hold instead, with the group's lag taken off:
      1. **Closed for another reason:** it or a close relative failed here, the source finds the opposite sign, we can't buy it, or we may not use the data. Name the reason. The labels below never replace it.
      2. **No figure:** no source gives an average gain that can be turned into buying only, before costs. A guess of ours is not a figure. An old figure (before 2016) is one, but write "old" next to it.
      3. **Too small:** the part we keep doesn't cover one round trip, or not the doubled costs (second point of *Needed* above). No amount of data would get it through. Say which of the two.
      4. **Can't be shown:** the part we keep covers both of these, but not 2.83 errors plus one round trip. Write down how many years would give it an even chance: (2.83 × yearly swing / (the part we keep of the yearly gain, less costs)) squared. This is no verdict on the idea: value and momentum would end here too, if we could trade them ([how strict is this check?](#how-strict-is-this-check-2026-12-25)).
-   - **No label keeps an idea alive.** All four mean refused: no test, no shadow, no waiting list. Only its condition to reopen counts.
+   - **No label keeps an idea alive.** All four mean refused: no test, no shadow, no waiting list ([why not follow them on new days?](#why-we-dont-follow-near-misses-on-new-days-2026-12-26)). Only its condition to reopen counts.
    - *Several that can't be shown* aren't tested one by one. A fixed book of several independent ones may be checked as one idea: unrelated gains add up faster than their swings. But it takes many: if each truly earns 0.3 of its swing a year after costs, an even chance in the first of the main test's three parts takes about 9 unrelated ones, 52 if they move together by 0.1, and at 0.4 no number is enough. The third part takes 18 if the names are held half the time anyway. (Arithmetic; all three parts together take somewhat more.) Today at most three ideas fit the conditions that follow, and for two of them we lack data, so no such book is worth a test now ([search](#one-book-of-several-small-gains-2026-12-25)). Related rankings of the same stocks don't do this ([tried](own_ideas.md#can-several-weak-signals-together-pay-for-one-trade)). *So that it doesn't become a back door:* every member is labelled "can't be shown" and has a figure of its own from after 2015, halved (always, also if it repeats a published rule); none is closed for another reason. The members, their weights and the reason why they are unrelated are written down before the book's need is calculated. Nobody swaps a member afterwards, and a refused book isn't tried again with others. The book must pass all three parts of the main test like any other, and hold for at most 7 sessions to be tested at all.
 4. *Stricter:* for an 80% chance add 0.9 errors to both figures. With 3 points use 3.26 errors instead of 2.83, with 1 point 3.62.
 
@@ -99,8 +100,8 @@ For a trade that is in the market only briefly, look here first (map of 2026-12-
 - **The gain must be beyond what is usual.** What a fund earns in that window anyway doesn't count.
 - **Measured:** the swings. On random days since 2016 (to 2026-06-18, about 10.4 years) one random member of the group was held (25 draws a cell), and only the error was computed, never a gain. One constant exposure to SPY and long bonds is taken off, as the main test does; for a brief trade that helps little, since most of the exposure on the days in the market stays. The larger of this error and the one against always holding the group counts. *Needed* is 2.83 errors plus a round trip, or two round trips if that is more; the 2.83 already contain the safety margin of 1.10.
 - **These are lower limits:** real signals pick wilder days than chance does. Measured on Europe funds, a night after a move of 0.7% or more in SPY swings about a quarter more (126 instead of 99 bps).
-- **Round trips, from our measured quotes** (rounded, partly combined; the second figure if one side is at the open): SPY group 0.8; sectors 1.6 and 2.1; industries 2.6 and 5.5; stocks 3.2 and 10.3. **Assumed:** bonds 2 and 3, commodities 2.5 and 4, countries 6 and 10. Five funds of these groups are measured since, next point.
-- **Five funds are cheaper than their columns** (measured on the evening of 2026-12-25: full spread, 40 random days from January 2024 to June 2026). Median round trip at 15:55, in bps: EFA 1.2, VGK 1.4, EWJ 1.4, IEF 1.05, LQD 0.9; at 09:31 1.2, 1.8, 1.6, 1.05 and 0.9. That is one cent, the smallest step, on nearly every day at the close. Early in the day VGK is unsteady: median 5.3 on nine days of 2026. Used here: 1.3 for the country funds and 1.0 for the bond funds, with the open 1.6 and 1.0. Wild days are hardly in it. **For these five, 150 a year (50) need:**
+- **Round trips, from our measured quotes** (rounded, partly combined; the second figure if one side is at the open): SPY group 0.8; sectors 1.6 and 2.1; industries 2.6 and 5.5; stocks 3.2 and 10.3. **Assumed:** bonds 2 and 3, commodities 2.5 and 4, countries 6 and 10. Five funds of these groups are measured since, next point. *Measured again on 2026-12-26* on [60 days since 2016](#what-funds-really-cost-2026-12-26), average round trip from 10:00 on and at 09:31: SPY 0.4 and 0.4, QQQ 0.6 and 0.7, IWM 0.8 and 1.0 (group 0.6 and 0.7, so the 0.8 is on the safe side); sectors 1.7 and 2.8, or 2.2 with one side at the open; TLT 0.9 and 1.1, GLD 0.8 and 1.1, so the assumed figures for these two were too high.
+- **Five funds are cheaper than their columns** (measured on the evening of 2026-12-25: full spread, 40 random days from January 2024 to June 2026). Median round trip at 15:55, in bps: EFA 1.2, VGK 1.4, EWJ 1.4, IEF 1.05, LQD 0.9; at 09:31 1.2, 1.8, 1.6, 1.05 and 0.9. That is one cent, the smallest step, on nearly every day at the close. Early in the day VGK is unsteady: median 5.3 on nine days of 2026. Used here: 1.3 for the country funds and 1.0 for the bond funds, with the open 1.6 and 1.0. Wild days are hardly in it. *Corrected on 2026-12-26 by the [longer sample](#what-funds-really-cost-2026-12-26) with 25 nervous days:* average round trip at 15:55 and at 09:31 is EFA 1.5 and 1.5, VGK 1.8 and 2.5, EWJ 2.2 and 3.0, IEF 1.0 and 1.2, LQD 0.9 and 2.2. These are averages, the figures before medians, and both EWJ and LQD are pulled up by few days: EWJ by 2016, when a share cost about $11, and both by the morning of 2020-03-23 (13 to 14 bps a side). *Since 2024* the averages at 15:55 are EFA 1.2, VGK 1.4, EWJ 1.4, as measured before. So the 1.3 for the country funds fits today and is too low over all years; their needs below rise by about 0.2 to 0.9 bps, with a side at the open by up to about 1.0 (LQD there by about 0.6). No verdict changes. **For these five, 150 a year (50) need:**
 
   | Held | EFA, VGK, EWJ | IEF, LQD |
   |---|---|---|
@@ -158,13 +159,14 @@ Costs are left out, which flatters all four, and **the last three also sell shor
 
 | Looser rule | Of the 184 | Refused earlier |
 |---|---|---|
-| No halving | The quiet book (1.1); volatility funds near the close (1.3 to 1.5, but its own paper calls the profit competed away) | European funds after their home close (1.2 to 1.6; before their days were counted, 1.9); closed-end funds behind their group (1.7) *g*; Treasuries at month end (1.25); the book of our weak rankings (1.1); large stocks after three weak sessions, if the lower error holds (1.05); index funds buying new listings on day five (1.3 to 1.5) *n*; limited-loss straddles on IWM, at the upper end of a guess (0.8 to 1.4) |
+| No halving | The quiet book (1.1); volatility funds near the close (1.3 to 1.5, but its own paper calls the profit competed away) | European funds after their home close (1.2 to 1.6; before their days were counted, 1.9); closed-end funds behind their group (1.7) *g*; ~~Treasuries at month end (1.25)~~ (corrected 2026-12-26: 0.95, so not even this way) *z*; the book of our weak rankings (1.1); large stocks after three weak sessions, if the lower error holds (1.05); index funds buying new listings on day five (1.3 to 1.5) *n*; limited-loss straddles on IWM, at the upper end of a guess (0.8 to 1.4) |
 | Keep three quarters for every source, not only for repeats | Volatility funds, just (about 1.0) | European funds, only at the higher count of days (0.9 to 1.2; before, 1.4); closed-end funds behind their group (1.3) *g*; new listings on day five, just (1.0 to 1.1) *n*; the book of our weak rankings, if the lower error holds (1.0); the straddles on IWM, only at the very top of the guess (0.6 to 1.05) |
-| A 10% chance in the test is enough | The quiet book, just at the line | European funds; Treasuries at month end; closed-end funds behind their group *g*; new listings on day five *n*; the book of our weak rankings, if the lower error holds. Not volatility funds: half their gain is less than two round trips |
+| A 10% chance in the test is enough | The quiet book, just at the line | European funds; ~~Treasuries at month end~~ (corrected 2026-12-26: about 6%, not 13%) *z*; closed-end funds behind their group *g*; new listings on day five *n*; the book of our weak rankings, if the lower error holds. Not volatility funds: half their gain is less than two round trips |
 | Sources from before 2016 count, halved | None | None. European funds would need about 52 days a year; counted are 21 to 33 |
 
 *g* = only if that group had kept up with SPY. It trailed far behind; with that lag it passes nowhere here.
 *n* = only if the whole published gain were ours. It is measured against other new listings, not SPY, and includes a night before we could buy. The need is the one with smaller positions in wild listings.
+*z* = the published 25 bps belong to a note that moves more than IEF; about 19 are left for IEF ([correction](#brief-trades-in-very-liquid-funds-2026-12-25)).
 
 **Why we don't loosen it:**
 - These are the ideas we already called "nearest". A line moved now would be moved for them. The one change made, three quarters for a repeat, lets none of them through ([below](#which-part-of-a-published-gain-we-keep-2026-12-25)).
@@ -208,12 +210,73 @@ Half, or three quarters for a rule that was measured again after its publication
 | European funds after their home close | 0.9 to 1.2 | The source ends in 2004; no repeat of this rule found. The nearest one uses another signal and shows only 5 to 8 bps a case after 2013 ([details](#brief-trades-in-very-liquid-funds-2026-12-25)) |
 | Volatility funds near the close | about 1.0 | First source (2010 to 2017) |
 | New listings on day five | 1.0 to 1.1 | First source, and only a summary was read |
-| Treasuries at month end | 0.94 | An earlier rule, but our own years are used up and other countries don't confirm it |
+| Treasuries at month end | 0.71 (corrected 2026-12-26; before, 0.94) | An earlier rule, but our own years are used up and other countries don't confirm it |
 | Straddles on IWM | up to 1.05 | No published figure of their own |
 | The book of our weak rankings | up to 1.0 | No published figure of its own |
 | The quiet book | 0.8 | A back-test by the index's seller |
 
-**The temptation:** to call a similar older paper "the same rule". That is why both papers must be named, and why doubt means half. *Useful for searches:* look first for known rules that somebody measured again on years after 2015.
+**The temptation:** to call a similar older paper "the same rule". That is why both papers must be named, and why doubt means half. *Searched the same night:* over 90 known rules, 24 of them repeats by their dates, 17 by our rule (7 come from sellers of such strategies); none passes ([list](known_rules_again.md)). The nearest is QQQ after a weak close (share 0.8, picked afterwards, and our own test failed). Another broad search for repeats isn't planned.
+
+### Why we don't follow near misses on new days (2026-12-26)
+**Decision: "no shadow, no waiting list" stays.** Nobody has seen new days, so they are the cleanest proof. But they come slowly: with the swings of recent years none of our near misses would give a clear answer (an 80% chance of seeing a true gain) within two years, even if its whole published gain is true.
+
+**Formula only, no return of ours was looked at.** *Months* = until a true gain shows with a chance of 50 / 80%, if one idea is followed alone (one-sided 5%, a far easier bar than a main test).
+
+| Near miss | If the whole published gain is true | If half is true |
+|---|---|---|
+| Last half hour, single stocks: buy losers, sell winners | 12 / 27 | 48 / 110 |
+| European funds after their home close, 40 cases a year | 12 / 28 | 48 / 111 |
+| The same with the 21 to 33 cases we counted | 16 to 27 / 36 to 62 | 63 to 109 / 144 to 249 |
+| Volatility funds near the close | 17 / 38 | 206 / 471 (at today's estimate, less than half) |
+| Treasuries (IEF), last three days of the month (corrected 2026-12-26; before, 24 / 56 and 97 / 223) | 42 / 96 | 169 / 385 |
+| New listings, day 2 to 5 | 22 / 51 | 90 / 205 |
+| QQQ after a weak close (the best of three US funds, picked afterwards) | 32 / 74 | 128 / 292 |
+
+- **Mostly lower limits.** The swings come from our own error tables or are worked back from published t-values; the one for volatility funds is a guess. The formula assumes normal swings, a steady gain and no costs.
+- *One exception:* the first row uses the swing of 2023 to 2026 (about 29 bps a day). In 2016 to 2019 it was about 13. If days were that calm again, 5 months would do for the whole gain and 21 for half of it (80%). It would still be below its costs.
+- **Several at once take longer,** because each needs a higher bar: with six, 45 instead of 27 months for the first row at 80%. In made-up results for six ideas at least one passed within a year in 8 to 9% of cases if one in five earns half its claim, and in 5% if none earns anything. A pass would tell us almost nothing.
+- **Many cases a day don't help either.** The first row earns 3.05 bps before 3.2 of costs, and part of it comes from selling short. A yes couldn't be traded.
+- **A no is worth little:** these ideas are refused already.
+- **Waiting costs little.** Past prices and quotes can be fetched later.
+
+**The planned forward test stays the only one:** [one calculation with two frozen models](research_journal/2026-12-25-model-shadows-second-reading.md) on 2028-01-10. The 15-minute model ranks about 100 stocks 25 times a day, so a year is enough: it passes in about 81% of cases if half its strength is left. That is about ranking before costs, not about money. The running shadows only collect evidence; their results are visible every evening.
+
+**When an exception could be made.** Both must hold for the part we keep of the published gain:
+1. it covers two round trips, and
+2. in a year, before costs, it is at least 1.8 times its yearly swing. That gives about 80% within 24 months for one idea alone.
+
+None comes near. Of those that cover two round trips the best has about 0.8 (European funds at 40 cases a year; 0.55 to 0.7 at the cases we counted). With enough past data such an idea would pass the noise part of the entry check anyway: about 3 years if a round trip takes a tenth of the gain, 4 to 5 if it takes a quarter, 10 if it takes half. So the exception matters only where the past is shorter or used up. It would allow one reading with rules fixed beforehand, no order and no promotion.
+
+**To be solved before any exception:** our research cutoff moves along, six months behind today. From July 2027 ordinary studies see the days of January 2027. "Nobody looks before the reading" would then need a ban on related studies until the reading is done.
+
+### Less noise instead of more gain (2026-12-26)
+**Question:** does a near miss pass if the same gain comes with less noise? **No.** Of 27 entries held up to 20 sessions (European funds count twice, with an old and a newer figure), the part we keep doesn't cover two round trips in 14. That includes all entries held within the day. No cut in noise saves these, with three reservations:
+- *28 country funds and the Bitcoin fund* rest on assumed costs (6 and 4 bps). At the 1.3 bps measured for three large country funds the first would cover two round trips easily. It would still be refused: our country rules showed nothing.
+- *European funds with the newer figure* (2.5 against 2.6) miss only because the usual daily rise isn't counted. Their noise is far too large anyway.
+- *Mid and small companies after an event* cover one round trip. They fail because their group lags behind SPY.
+
+For the other 13 the noise can't be cut enough, or the gain goes with it. Two reach their need only on the kindest assumptions, and both are refused for another reason (European funds and QQQ, below). Published figures, formula and our stored noise figures only; no return of ours was computed. The measures were written down before the sums.
+
+| Measure | Noise falls by | Price, and what happens to the gain |
+|---|---|---|
+| Sell SPY short against the trade | European funds: 6 to 27% in the source, about 39% at the kindest | A second round trip of 0.8 bps (SPY alone about 0.4, measured since); from $2,000, whole shares; switched off here. The gain mostly survives in European funds, not in trades of SPY or QQQ |
+| Buy an inverse fund instead | The same | About 2.3 bps, any account size, but about half the money sits in it |
+| Take the sector out too | 11% more (large stocks) | A second round trip of about 1.6 bps; gain unknown |
+| Puts on the index | The same or less | One contract covers tens of thousands of dollars: not possible up to $10,000 |
+| 30 names instead of 10 | 39% | About a third of the gain goes too |
+| Shorter window (Treasuries, last day instead of three) | 42% | 44% of the gain goes too |
+| Smaller positions when it is wild | 10 to 30% | Unknown |
+| Leave out wild days | 20 to 25% (European funds) | There the wild day *is* the signal |
+| Pairs of nearly equal funds | Most of it | Two round trips, and hardly any gain to protect |
+
+- **It doesn't help rules that are always invested:** the main test already takes a constant share of SPY and long bonds off.
+- **The nearest: European funds after their home close, with SPY sold short.** In the [source](https://www.efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2005-Milan/papers/237-simon_paper.pdf) (table 6 read, 1998 to 2004) the gain survives the hedge: 34 instead of 37 bps on average, half is 17. With 33 cases a year the share of the need rises from 0.77 to 0.84 with the source's own cut in noise (about 21%), and to 1.06 with the kindest (39%). With 21 cases it is 0.66 to 0.83.
+- **1.06 is above 1, and it is still refused,** by the first reason on [our list](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24), "closed for another reason": a close relative failed here (our Asian version earned about 1.2 bps), and selling short is switched off. Two more doubts:
+  1. The figure ends in 2004. A near relative earned only 5 to 8 bps after 2013, about 3 of them the usual daily rise.
+  2. The 1.06 rests on a correlation of 0.79 between European funds and SPY that we know only from a search extract, without how it was measured.
+- **QQQ after a weak close, with SPY sold short:** 1.24 if its whole gain survived the hedge, but about 0.6 is likelier: SPY rises after weak closes too, so about half of the gain goes. Refused for the same reason: our own test of the rule failed (`2026-12-22-weak-close-etfs`).
+- *To reopen European funds:* selling short allowed, and a figure from after 2015 for the *hedged* purchase of about 32 to 40 bps with 33 cases a year, 41 to 52 with 21. Without a hedge it stays 48 and 62.
+- *Kind to the ideas:* the noise cuts come mostly from random picks, are treated as independent, and the best measure was chosen for each idea afterwards.
 
 ### What a test of holds for months would find (2026-12-25)
 **Made-up data only:** 150 shares in ten industries, 30 held, a sixth of the book renewed every month and held 126 sessions, about ten years. 1,000 samples a cell, judged by the three parts of today's main test at 10 points. *Gain* = what the account truly earns a year beyond SPY, after costs. *Swing* = how much that difference moves in a year.
@@ -279,7 +342,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - ~~Guard for main tests against `cash`~~: deployed 2026-12-23, 00:22 ET. Bill interest and exposure to long Treasury bonds no longer count as gain (SPEC §7.2). The premiums of short bonds, credit and any other fund that is just held: closed by a third test, beating always holding the same positions (built 2026-12-23). Left to the audit: rules whose look-back plus holding time is more than a year, or that wait for a price; trades within a day, and the positions that study scripts hand in. Timing a single fund that is held half the time or more can hardly pass now, so such ideas are at best leads.
 - ~~Rescue a finished study by trading it more cheaply~~ (passive orders, auctions, fewer trades, longer holds): closed 2026-12-22 by a desk study (journal 2026-12-22-execution-rescue). Measured price improvement of our own small live orders, clearly
   better than 44% of the spread, could perhaps reopen the 15-minute model (insider purchases were closed at real quotes on 2026-12-23). The 30-minute model and the strong nights fail even with free trading, and the weakest funds have faded since 2022. For new ideas: ask for an edge before costs of at least three times the round trip before running.
-- **Forward evidence** (2026-12-23; reading and arithmetic): no extra paper sleeve and no nightly recorder. Filing times and SIP quotes of past days can be fetched later, so a rule committed today and run once later gives the same evidence. No present lead can be shown to earn money after costs within 24 months; the insider rise before costs could have been, but that look is closed unread, because the rise doesn't pay (journal 2026-12-23-insider-forward). The two model shadows have one fixed reading (2026-12-23-model-shadows-reading).
+- **Forward evidence** (2026-12-23; reading and arithmetic; [with figures since 2026-12-26](#why-we-dont-follow-near-misses-on-new-days-2026-12-26)): no extra paper sleeve and no nightly recorder. Filing times and SIP quotes of past days can be fetched later, so a rule committed today and run once later gives the same evidence. No present lead can be shown to earn money after costs within 24 months; the insider rise before costs could have been, but that look is closed unread, because the rise doesn't pay (journal 2026-12-23-insider-forward). The two model shadows have one fixed reading (2026-12-23-model-shadows-reading).
   - *Paper fills* teach operations (rejections, halts, late jobs), not prices: Alpaca simulates them from the quote.
 - **Patient orders for closed leads, asked again** (2026-12-23; reading and arithmetic, no returns, no new quotes): still no. At the main test's bar (t 3.26) insider purchases from open to close could pay about 12 bps a round trip (about 10 by the "go" rule of `insider-real-costs`), against 15 to 25 expected; waiting at the bid kept only 13 to 40% of the entry's half-spread in our one measurement (+1.8 bps, SE 2.0).
   The 15-minute model could pay about 0.2 bps (1.0 at t 2.5; rough), at or below the one-cent fee on a $100 sale. The others need a cost near zero or fail even at zero. Never measured: orders at the midpoint or a step inside, and resting exits.
@@ -323,11 +386,74 @@ A measurement without returns, on the stored quote samples up to the research cu
 | Top 100 at 15:57 | 1.6 bps | 6 bps |
 
 - **The daily table is a deliberate reserve,** not a mistake: it takes the 75th percentile and rounds up. Most of this was known from `2026-12-21-small-cap-costs` and `2026-12-22-opening-auction-cost`.
-- **The flat 4 bps are too low for smaller stocks** (the real average at midday was 8.5 bps a side at $10M a day and more, on about 160 stock-days, and far more below that) and too high for core funds (about 0.6, but only six days). No config on mid or small stocks uses them. They are also too low for the top 100 at the open: 8.7 at 09:31, 8.9 at the champion's fill moments of an earlier backtest. The champion, its replay, its reference and most of its variants use them ([below](#what-the-champions-costs-really-are-2026-12-25)).
+- **The flat 4 bps are too low for smaller stocks** (the real average at midday was 8.5 bps a side at $10M a day and more, on about 160 stock-days, and far more below that) and too high for core funds (about 0.6, but only six days; [measured again on 60 days](#what-funds-really-cost-2026-12-26): 0.65 from 10:00 on, 1.0 at 09:31, average of the 15). No config on mid or small stocks uses them. They are also too low for the top 100 at the open: 8.7 at 09:31, 8.9 at the champion's fill moments of an earlier backtest. The champion, its replay, its reference and most of its variants use them ([below](#what-the-champions-costs-really-are-2026-12-25)).
 - **New:** in the top 100 volatility matters. Calm stocks cost about a third of what the intraday table charges, volatile ones all of it. In smaller stocks this failed its check.
 - **Missing:** market impact. Quotes only show what a tiny order pays, and nothing about auction fills.
 - **No verdict changes.** Ten finished studies charged clearly too much at their main fills. The closest, the overlay before Fed statements (`2026-12-21-calendar-effects`), would nominally reach t 2.04 against 2. That is the best of three, and 1.88 at 1 bp a side, so it stays closed.
 - **Not a reason to rerun anything:** no finished study is run again at lower costs, and no config may charge less than the tables or defaults because of this map. New studies use the costs in force. For run configs the code now enforces this (built 2026-12-24, running from version c2de7bd on; SPEC §3.3, with the exceptions and with what it can't check, such as costs that a study script calculates itself).
+
+### What funds really cost (2026-12-26)
+**Nothing is decided. Today's 4 bps a side stay for every fund until the owner answers the [question](roadmap.md#needs-a-human-decision).** No idea is waiting for it.
+
+**How it was measured:** 20 funds on 60 full days from May 2016 to May 2026, 25 of them nervous (VIX, the market's fear gauge, at 25 or more). Five times a day (09:31, 10:00, 12:30, 15:30, 15:55), three moments each: 900 requests for past full-market quotes, 98% of the quotes usable. Days, moments and the rule for the values were written down before the first request (by the file times on this computer, the last change 12 seconds before it), but with the earlier, smaller samples known. Nervous days are 42% of the sample and 14% of history, so averages over all 60 days are a little too high. Spreads only, no return. The crash mornings are 12 and 18 March 2020, from the older quote sample.
+
+Half-spread **a side** in bps, average:
+
+| Fund | Calm day, from 10:00 | Nervous day, from 10:00 | Nervous day, 09:31 | Crash mornings, 09:31: average / worse | Value by the rule | *The same, only from 10:00* |
+|---|---|---|---|---|---|---|
+| **SPY** | 0.2 | 0.3 | 0.2 | 0.8 / 1.1 | **1.0** | 1.0 |
+| **QQQ** | 0.3 | 0.3 | 0.4 | 2.7 / 3.1 | **1.0** | 1.0 |
+| **IWM** | 0.3 | 0.5 | 0.6 | 3.3 / 4.0 | **1.5** | 1.5 |
+| DIA | 0.4 | 0.7 | 0.9 | 7.2 / 10 | 2.0 | 1.5 |
+| TLT | 0.5 | 0.5 | 0.6 | 6.4 / 9.1 | 1.0 | 1.0 |
+| GLD | 0.4 | 0.4 | 0.6 | 1.3 / 1.9 | 1.5 | 1.5 |
+| IEF | 0.5 | 0.5 | 0.6 | not measured | 1.5 | 1.0 |
+| LQD | 0.4 | 0.5 | 1.5 | not measured | 2.5 | 1.0 |
+| EFA | 0.7 | 0.8 | 0.8 | not measured | 2.0 | 2.0 |
+| VGK | 0.9 | 1.0 | 1.5 | not measured | 3.0 | 2.5 |
+| EWJ | 1.3 | 0.9 | 1.6 | not measured | 4 | 4 |
+| XLP | 0.8 | 0.8 | 1.2 | 18 / 18 | 2.5 | 2.0 |
+| XLK | 0.7 | 0.6 | 1.5 | 8.3 / 11 | 3.0 | 2.5 |
+| XLU | 0.9 | 0.8 | 1.6 | 14 / 15 | 3.0 | 2.0 |
+| XLI | 0.6 | 0.7 | 1.4 | 16 / 17 | 3.5 | 2.0 |
+| XLE | 0.8 | 1.0 | 1.4 | 10 / 11 | 3.5 | 3.5 |
+| XLB | 0.8 | 0.8 | 2.5 | 30 / 37 | 4 | 2.0 |
+| XLF | 1.6 | 1.7 | 1.7 | 9.8 / 16 | 4 | 4 |
+| XLV | 0.5 | 0.5 | 1.5 | 11 / 15 | 4 | 1.5 |
+| XLY | 0.5 | 0.8 | 3.0 | 13 / 16 | 4 | 2.5 |
+
+- **The rule for the value is careful on purpose:** the dearest of the five times of day, there the dearest tenth of days; or half a cent at the fund's lowest price, if that is more. Times 1.5, rounded up to the next half, at least 1.0, at most 4. The last column isn't part of the rule: information, not a proposal of its own.
+- **10:00 itself is a dear moment** (SPY 0.26 against 0.19 at 12:30, all days). The values contain it.
+- **On the crash mornings the 15 core funds cost 9 to 11 bps a side at 09:31,** more than twice the 4 we charge. Quotes show what a tiny order pays, not delay.
+- **The limit of 10:00 doesn't cover every bad hour.** On 18 March 2020 IWM still cost 2.1 at 12:30 and 1.5 at 15:30, QQQ 1.1 at 15:30. In the 60 days each of the three was dearer than its value once from 10:00 on, always at 10:00: SPY 1.2 and QQQ 2.2 on 2025-04-11, IWM 2.3 on 2020-03-23.
+- Six industry funds (such as KRE or XBI) weren't in this sample. They stay at 4, and an older sample shows most of them dearer than that at the open.
+
+**What a lower cost would open in the three funds of the question:** only brief trades in SPY and QQQ, and somewhat less in IWM. (TLT comes out at 1.0 by the rule too, but isn't in the question.) Needed gain a trade in bps, before costs and **before halving**, so a source must show about twice as much:
+
+| Held | Today, 4 a side: 150 / 50 trades a year | At 1.0 a side: 150 / 50 trades a year | A source must show, at 1.0: 150 / 50 |
+|---|---|---|---|
+| 30 minutes from 10:00 | 16 / 16 | **4.5** / 6.3 | 9 / 13 |
+| 30 minutes from 12:30 | 16 / 16 | **4.0** / 4.7 | 8 / 9 |
+| 30 minutes from 15:25 | 16 / 16 | **4.0** / 5.6 | 8 / 11 |
+| 2 hours from 10:00 | 16 / 16 | **6.1** / 9.3 | 12 / 19 |
+| Night, sold at 10:00 or later *(too low)* | 16 / 18 | **7.2** / 12 | 14 / 24 |
+| Night, sold at the open, where that side pays 4 | 16 / 18 | **10** / 15 | 20 / 30 |
+| 1 session, close to close | 16 / 23 | **8.7** / 17 | 17 / 34 |
+
+*Too low* = it uses the swing of a night up to the open only. For IWM at 1.5 add about 1 bp, up to 2 where the need is 4.0 to 4.5.
+
+**What it wouldn't open:**
+- Holds of several days and ideas with a dozen cases a year: there noise decides, not cost.
+- The ranking of funds every 15 minutes: it gains 0.9 and would still pay 2.0.
+- Any finished study. **The overlay before Fed statements stays closed,** also at SPY's real cost: it would only just reach its old line of 2, as the best of three tries.
+
+**Rules that would hold with a yes**
+1. New ideas only, each approved by the owner by name, in `configs/costs/approved_lower.yaml`. Not through `data/costs/calibrated.yaml`: that would change every run at once.
+2. Never for a trade before 10:00; there the 4 stay. **The code can't enforce that yet,** because a cost by symbol holds for the whole day. Until it can, only an idea that never trades before 10:00 may be approved.
+3. An idea that trades in falls or on nervous days first needs its own measurement of exactly those moments.
+4. One look at the holdout for each idea, whatever its cost. Doubled costs stay part of every test.
+
+**Open fault: the holdout key contains the costs.** The key that gives each candidate one look (`candidate_key` in `walkforward/research/evaluator.py`) also covers its own and the system's costs. So the same idea with another cost would get a second look; any change of the system's costs does the same. As far as we know nobody has used that; the registry wasn't checked for it. The repair is [pending](roadmap.md#next). It must also give past looks their new key, or it would hand out second looks itself. Until then whoever approves must refuse a second look.
 
 ### What the champion's costs really are (2026-12-25)
 The other documents point here. Checked in the code; no new backtest.
@@ -350,7 +476,7 @@ The other documents point here. Checked in the code; no new backtest.
 **Known limit, to be decided after 2027-01-28** and before the first challenger with a research pass starts its clock: the promotion gate would compare a challenger charged 4 bps with an account that pays the full spread. For a challenger that trades large stocks at the open as often as the champion, that is roughly 5 to 8% a year in its favour (5 bps on 100 to 155 times the account a year, arithmetic). For one that trades core funds it is the reverse: 4 charged, about 0.6 real at midday. No challenger is affected today: none has a research pass, so none is judged. The table by time of day is no way out: it isn't allowed for daily bars, which the champion trades on.
 
 **Nobody may raise `half_spread_bps` in `configs/system.yaml` to repair this.** Stored runs are measured by today's system costs, so every run made at 4 would become `NOT ALLOWED`, both demotion references included, and the champion would lose its floor (the 15% drawdown limit stays). Checked on 2026-12-25 with 9 bps: all 275 stored runs with a run config are allowed now, none would be.
-- **Proposed, not built** (protected code, needs its own review): a multiplier for the open per dollar-volume tier and a column for the close in the daily table, a volatility column for the top 100 that at first may only raise costs, a row of their own for core funds after a larger sample, and no flat 4 bps for single stocks outside the top 100 or near the open.
+- **Proposed, not built** (protected code, needs its own review): a multiplier for the open per dollar-volume tier and a column for the close in the daily table, a volatility column for the top 100 that at first may only raise costs, a row of their own for core funds after a larger sample ([measured since](#what-funds-really-cost-2026-12-26), for the owner to decide), and no flat 4 bps for single stocks outside the top 100 or near the open.
 
 ## Labels and models
 - Meta-labeling: a classifier that decides whether to take the primary model's trade.
@@ -444,7 +570,7 @@ The other documents point here. Checked in the code; no new backtest.
 - ~~Month-end rebalancing (the month's loser of stocks and bonds)~~: tested 2026-12-22. Passes in four other countries together, but not since 2016 (t 0.64), and fails in the older US; its shadow is
   deployed since 2026-12-22, 20:49 ET (roadmap, "Running").
 - ~~Stocks, Treasuries and gold bought together after a day on which all three fell~~ (our own idea): falsified 2026-12-24 (journal 2026-12-24-joint-fall). +1.4 bps a trade before costs (error 7.6, 67 trades in ten years), 29.5 needed. The upper end of the 95% range, 16, is also below that. No other threshold or holding time is tried: that was fixed before the run. *To reopen:* a source with data from after 2015 that names who has to sell all three, and a gain which, halved, reaches the need. Only this form is closed, not trades in core funds.
-  *For later ideas in core funds:* `wf` charges them the default 8 bps a round trip, not the 1.2 in the entry check's table. A lower cost needs the owner's approval (SPEC §3.3). Without it, a rule in `wf` must earn more than 8 bps a trade before costs just to break even, and about 16 at doubled costs.
+  *For later ideas in core funds:* `wf` charges them the default 8 bps a round trip, not the 1.2 in the entry check's table ([measured by fund](#what-funds-really-cost-2026-12-26)). A lower cost needs the owner's approval (SPEC §3.3). Without it, a rule in `wf` must earn more than 8 bps a trade before costs just to break even, and about 16 at doubled costs.
 - ~~Municipal closed-end funds at New Year; threshold rebalancing~~: tested 2026-12-22 (journal 2026-12-22-forced-sellers). The first passes, though not significantly net of the funds' leverage, and is
   approved for paper to collect data; its sleeve is deployed (roadmap, "Running"); the second fails.
 - ~~Eight daily and weekly rankings of liquid funds~~: tested 2026-12-22 (journal 2026-12-22-frequent-etf-rules), none passes. A lead before costs: yesterday's
@@ -805,24 +931,26 @@ In bps a case before costs. *Halved* = half the published gain, partly converted
 | Idea | Cases a year | Needed | Halved | Why not | To reopen |
 |---|---|---|---|---|---|
 | **European funds after 11:30, when their home exchanges close:** bought at the US close when they fell with the US, sold a session later | 21 to 33 counted (45 assumed before) | 31 to 24 | 18.7 | Below its need: share 0.60 to 0.78. The source ends in 2004, a near relative shrank to 5 to 8 after 2013, and the Asian version earned about 1.2 a case here since 2016 (`frequent-etf-rules`, rule 8). Our chance for a pass: about 1%, a judgement (if half the old gain were still there, 12 to 25% in the first of the main test's three parts) | About 48 with 33 cases a year, 62 with 21 (32 and 42 only for an exact repeat of the older rule) |
-| **Treasuries on the month's last three days:** index funds must lengthen | 12 | 20 (IEF) | 12.5 | Tested here, see below | 40 in IEF, and years or markets we haven't used |
+| **Treasuries on the month's last three days:** index funds must lengthen | 12 | 20 (IEF) | 9.5 (corrected 2026-12-26; before, 12.5) | Tested here, see below | 40 in IEF, and years or markets we haven't used |
 | Treasuries in the hours after an auction | about 24 | 8 (TLT) | 3.5 | Tested here: -4.3 and +2.1, neither significant (`six-intraday-ideas`) | 16 in TLT, for the hours *after* the auction alone |
 | SPY for two sessions after a weak last half hour, when hedgers' selling should come back | 50 / 150 | 22 / 10 | 5.5 / 2.5 | Too small; nothing separate for after 2015 | 44 / 20 |
 | **Own idea:** funds that leveraged funds had to sell at the close, held over night | 150 | 7.5 (sectors), 13 (industries) | about 0.5 | One usual step (standard deviation) more forced trading moves a stock by about 3, and about a third of these funds' part comes back by 10:00 | 15 (sectors) or 26 (industries), after days with large forced selling |
 | SPY over night after heavy selling at the close | 50 to 150 | 6 to 11 | about 0 | The best hour, 2:00 to 3:00, earned 3.7% a year from 1998 to 2020 and about zero from 2021 to 2025 | 12 to 22, from after 2021 |
 | Sector funds that open lower, bought after the open, sold at the close | 100 / 150 | 11 / 9 | none usable | The paper buys at the same opening price that gives the signal, and loses to holding in all ten funds at 2 bps a trade; relatives failed here | 21 / 18, bought after the signal is known |
-| **Own idea:** Treasuries around 16:00, when bond indexes take their prices (since 2021) | 150 or more | 4 | no source | Whether funds buy or sell that day isn't public, so there is no rule | A sign known beforehand, and 8 |
-| Country funds with a weak close, held one session | 150 or more | 15 | none given | Only a Sharpe for buying and selling short together, without commissions, at the close that gives the signal; our country rules showed nothing | 30, at a price after the signal |
+| **Own idea:** Treasuries around 16:00, when bond indexes take their prices (since 2021) | 150 or more | 4 | no source | Whether funds buy or sell that day isn't public, so there is no rule, and [no first look](#which-idea-without-a-figure-deserves-a-first-look-2026-12-26) either | A sign known beforehand, and 8 |
+| Country funds with a weak close, held one session | 150 or more | 15 | none given; since found: 8.3 (three quarters of 11.0 beyond a normal day, about 49 cases a year, where 22 are needed) | First only a Sharpe for buying and selling short together; the newer figure is from an [unreviewed website](known_rules_again.md#the-nearest-ones). Both at the close that gives the signal; our country rules showed nothing | 30, at a price after the signal |
 
 - **European funds, the nearest one.** *For it:* US-listed German, UK and French funds gained 28, 53 and 41 bps in the session after closing more than 50 bps below their estimated home value (235, 104 and 147 trades, July 1998 to May 2004). The correction comes at the US open, which most of our country rules missed because they bought there. *Against it:* home values were estimated from noon currency rates and last trades, which flatters, and European index futures now trade until the US close, so the missing home price exists when we would buy. **Since the count of the same night the sum refuses it too** (searched again on 2026-12-25; no return of a Europe fund computed):
   - *Days counted:* SPY fell 0.7% or more from the open to 15:55 on 33 days a year, from 11:30 to 15:55 on 21 (January 2016 to June 2026; half of the latter in 2018, 2020 and 2022). They stand in for falls shared with Europe, and are if anything too many, since the fund must have fallen too. The need rises from 20 (45 days assumed) to 24 and 31, at the 1.3 bps measured for EFA and VGK on ordinary days; halved gain divided by need is **0.78 and 0.60**. It would cross 1.0 only from about 52 days on.
   - *After 2015:* no study of this rule was found in about 17 searches. The nearest one buys after a weak close, whether or not the US fell too: Germany 6.9, France 8.4, UK 5.0 and EFA 8.1 bps to the next close (December 2013 to November 2026, about 580 to 620 cases each, before costs, the usual daily rise of about 3 included; it runs past our research cutoff, so only averages over all its years were read; [web article](https://quantstr.at/quant-strategies/mean-reversion/), not reviewed). Before 2013 the same rule showed 27 to 35 ([original](https://www.naaim.org/wp-content/uploads/2014/04/00V_Alexander_Pagonidis_The-IBS-Effect-Mean-Reversion-in-Equity-ETFs-1.pdf)). A larger gain on shared falls alone could hide in it, but on few days.
   - *Another relative:* a Japan fund's gap to its home value had already shown up in the futures by the US close; its author calls it not tradeable ([private project](https://github.com/hyardim/etf-arb), January 2018 to September 2026).
   - *Past our cutoff:* these two sources run beyond the last day our research may see. Only their averages over all years were read, no yearly figures.
-- **Treasuries at month end, our own rule:** TLT over the last four sessions earned +2.8% a year to 2015 (t 1.95) and +3.6% since (t 2.49) after costs, beyond holding TLT (`seven-flow-ideas`). Each period needed t 2. **Both together give about t 3.1, above 2.83** (our arithmetic). It stays closed: all these years are used, it is one of about 250 rules, which asks for about 3.5, and other data don't confirm it (four other countries together +0.4% a year, t 1.2: up in Canada and Australia, t about 2.5 each, down in Japan, t -2.7; US 1980 to 2002 +0.6%, t 0.9). New days alone would take well over ten years at 12 cases a year. The published +25 bps a month (10-year note, 1990 to 2018) is from a summary. Trading around 16:00 on the last day has grown from 11.6% to 20.4% of the day between 2021 and 2025, but that source gives no price effect.
+- **Treasuries at month end, our own rule:** TLT over the last four sessions earned +2.8% a year to 2015 (t 1.95) and +3.6% since (t 2.49) after costs, beyond holding TLT (`seven-flow-ideas`). Each period needed t 2. **Both together give about t 3.1, above 2.83** (our arithmetic). It stays closed: all these years are used, it is one of about 250 rules, which asks for about 3.5, and other data don't confirm it (four other countries together +0.4% a year, t 1.2: up in Canada and Australia, t about 2.5 each, down in Japan, t -2.7; US 1980 to 2002 +0.6%, t 0.9). New days alone would take well over ten years at 12 cases a year. The published +25 bps a month (1990 to 2018) is now read in the [paper](https://rodneywhitecenter.wharton.upenn.edu/wp-content/uploads/2019/12/17-19.Schwarz.pdf), table 1. Trading around 16:00 on the last day has grown from 11.6% to 20.4% of the day between 2021 and 2025, but that source gives no price effect.
+  - ***Corrected on 2026-12-26:* the 25 bps don't belong to IEF.** The paper calculates them for a ten-year note *without coupons*, from a smoothed yield curve and after the cost of borrowing. It swings about 98 bps in these three days (from its Sharpe of 0.88), IEF about 75. **For IEF about 19 are left, half is 9.5** (our conversion); before, we had used 25 and 12.5. The share of the need falls from 0.62 to 0.47. The verdict stays.
+  - *Checks:* the paper's futures with a duration of about 6 years gained 17 bps, which gives about 20 for IEF. For 2015 to 2018 alone it shows 27 for the note without coupons (error 10), so about 20 for IEF: half of that is still only half of the need.
 - **Closed before, no new argument found:** option dealers' hedging in the last half hour, the night before settlement, futures rolls, stock index changes, currency hedging at month end, days with economic data, fund creations.
 - **Learned:** a forced trade in very liquid funds seems to be worth 1 to 5 bps where there are many cases and 10 to 40 where there are 12 to 40 a year (estimate from these sources). Neither reaches the map.
-- *Sources* (read in part unless marked): Europe [Simon and Sternberg](https://www.efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2005-Milan/papers/237-simon_paper.pdf), [Levy and Lieberman](https://econ.biu.ac.il/sites/econ/files/shared/riedp_1-13.pdf); month end [summary of Hartley and Schwarz](https://www.cxoadvisory.com/bonds/term-premium-end-of-month-effect/) (extract); [volumes at 16:00](https://libertystreeteconomics.newyorkfed.org/2026/09/treasury-trading-at-the-close/); [auctions](https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr1188.pdf); [last half hour](https://www3.nd.edu/~zda/intramom.pdf); [leveraged funds](https://www.alexandria.unisg.ch/server/api/core/bitstreams/5a99db31-0d37-4f86-9502-8cb0f3bff4fe/content); [SPY at night](https://libertystreeteconomics.newyorkfed.org/?p=43261); [sector funds](https://www.mdpi.com/2227-9091/14/4/84/htm); [country funds](https://arxiv.org/html/2306.12434v1) (preprint).
+- *Sources* (read in part unless marked): Europe [Simon and Sternberg](https://www.efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2005-Milan/papers/237-simon_paper.pdf), [Levy and Lieberman](https://econ.biu.ac.il/sites/econ/files/shared/riedp_1-13.pdf); month end [Hartley and Schwarz](https://rodneywhitecenter.wharton.upenn.edu/wp-content/uploads/2019/12/17-19.Schwarz.pdf) (tables read since 2026-12-26; before, only a [summary](https://www.cxoadvisory.com/bonds/term-premium-end-of-month-effect/)); [volumes at 16:00](https://libertystreeteconomics.newyorkfed.org/2026/09/treasury-trading-at-the-close/); [auctions](https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr1188.pdf); [last half hour](https://www3.nd.edu/~zda/intramom.pdf); [leveraged funds](https://www.alexandria.unisg.ch/server/api/core/bitstreams/5a99db31-0d37-4f86-9502-8cb0f3bff4fe/content); [SPY at night](https://libertystreeteconomics.newyorkfed.org/?p=43261); [sector funds](https://www.mdpi.com/2227-9091/14/4/84/htm); [country funds](https://arxiv.org/html/2306.12434v1) (preprint).
 
 ## Our own ideas, from days to years (2026-12-25)
 Desk studies of one evening: reading, counting, arithmetic, measured swings and spreads. **None of 184 entries passes, so none gets a test.** That means: no published gain, halved, reaches its need under our entry rules. It doesn't mean that none works. No study was run, no average gain of ours was computed, and the registry is unchanged. A second reader checked the reports; the figures here are the corrected ones.
@@ -857,7 +985,7 @@ At doubled costs the shares of the first four are about 0.4 to 0.5, 0.53, 0.41 a
 - **C11:** our own idea, no source for a gain; the 0.6 to 1.2 bps are our guess. Against it: the fund is usually ahead of its bonds, not behind ([MSCI](https://www.msci.com/research-and-insights/blog-post/bond-etfs-and-underlying-price-uncertainty)), so a gap is mostly news.
 
 ### All ideas by type
-The rows not named above stay closed until a source from after 2015, buying only and before costs, shows twice the need.
+The rows not named above stay closed until a source from after 2015, buying only and before costs, shows twice the need. **"No source" and "no figure" don't mean "open for a first look":** [none deserves one now](#which-idea-without-a-figure-deserves-a-first-look-2026-12-26).
 
 **2 to 10 sessions** (D1 to D25)
 
@@ -964,7 +1092,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 
 | No. | Idea | Need (a year unless marked) | Why refused |
 |---|---|---|---|
-| L1 | Holders of a jumped stock sell once a year is over, for the lower tax | 12 to 16% | About 4% expected (estimate), no figure found; 1,663 cases counted, 665 of them in 2021 alone |
+| L1 | Holders of a jumped stock sell once a year is over, for the lower tax | 12 to 16% | About 4% expected (estimate), no figure found; 1,663 cases counted, 665 of them in 2021 alone. The best candidate for a first look, still [not worth one](#which-idea-without-a-figure-deserves-a-first-look-2026-12-26) |
 | L2 | First year of profit, so the S&P 500 may add the company | 11 to 14% | About 1% expected (estimate) |
 | L3 | The quiet book: large companies near index weight, a little more of the good ones *(S)* | 1.09% | Nearest of its kind, above |
 | L4 | Utilities while a request for higher rates is open | 12.8% | Nearly every utility always has one open; about 1% hoped for (estimate) |
@@ -1013,7 +1141,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 | H1 | Bystanders: sector funds dragged down by one other sector, noon to 15:55 | 15 | 2 to 4 expected (estimate), no source: such pressure takes days to go |
 | H2 | Oil producers after oil's settlement at 14:30, after a fall of 2% | 15 | 1 to 3 expected (estimate): the double oil funds' trades are too small |
 | H3 | Producers follow the weekly oil report | 18 | The first reaction in oil reverts quickly (extract) |
-| H4 | European investors close US trades at 11:30; SPY's morning move partly reverses *(S)* | 3 to 8 | No source for SPY |
+| H4 | European investors close US trades at 11:30; SPY's morning move partly reverses *(S)* | 3 to 8 | No source for SPY; nobody has to trade at that time, and buying funds far below the day's average price earned nothing here ([why no first look](#which-idea-without-a-figure-deserves-a-first-look-2026-12-26)) |
 | H5 | SPY falls but the volatility fund doesn't rise | 5 to 8 | No source; the two prices are tied within seconds |
 | H6 | Junk-bond fund rises against SPY; buy SPY *(S)* | - | Four "one follows the other" rules failed here |
 | H7 | Good growth news at 10:00: stocks up, bonds down; SPY to noon | 16 | 1 to 2 expected (estimate); 103 days since 2016 |
@@ -1093,14 +1221,46 @@ The rows not named above stay closed until a source from after 2015, buying only
 - **Quick check for "it lags, so it will catch up":** which part of the gap must come back to reach the need? Above a third: stop (our judgement). It takes no returns. For LQD (C11) it is 31%, for VGK and EWJ against SPY 32 and 40%. More cases don't help: with 127 instead of 74 a year LQD's need falls from 5.0 to 3.7, but the average gap from 18.2 to 12.7 bps, so the part stays at 28 to 29%.
 - **Inverse index funds are cheap:** 1.8 to 2.3 bps a round trip for each unit of index (20 days, 2024 to 2026). Falling markets could be traded for an hour or two without selling short; no idea yet has the gain.
 
+### Which idea without a figure deserves a first look? (2026-12-26)
+Point 3 of [the rule](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) lets us explore an idea of our own without a source once. **None of 38 candidates is worth that now.** So "no figure" or "no source" in the tables here doesn't mean "still open for a look". The ranking rule was written before it was used; signal days were counted for a few ideas, and no return was computed. A first look can give a lead at most, never a pass, and it uses up its years for a main test.
+
+**Five gates, in this order; the first that stops an idea counts**
+
+| Gate | Stops | Examples |
+|---|---|---|
+| 1. We hold the data | 18 | Bond fund LQD that lags (C11), the hour of the bitcoin funds' price (V3), trial records (N4), IWM straddles within the day |
+| 2. Neither the idea nor a close relative was looked at with our data | 2 | SPY after a morning fall (H4), tax sales when staff stock vests |
+| 3. Somebody must trade at a known time, and that fixes our side | 5 | Bystander sectors (H1), Treasuries at 16:00, companies just large enough for funds (W19) |
+| 4. At least 300 cases on 250 dates since 2016 | 7 | Oil producers after the settlement (H2), gold miners (H18), share price back over $5 (D31) |
+| 5. The plausible gain covers two round trips | 5 | The lonely fall, the hour of the earnings call, shorts locked out after a 10% fall |
+| **Then the share:** plausible gain (upper end) divided by the smallest gain a look shows in 80% of cases at t 2; at least 0.5 | 1 | The tax birthday (L1) |
+
+**The plausible gains are guesses,** mostly the ones already in this backlog. Where there was none, a tenth of the move that sets off the trade was taken. The first four gates don't depend on them. "We hold the data" is the weakest gate: fund prices could be fetched for free. So these ideas were checked further, and nearly all fail later too: nobody has to trade (C3, C8, C9, C14, H5), too few cases (V1, V8, W25), too small a share (C11, D23) or a failed relative (C17, C24). **The bitcoin funds' hour (V3) is the exception, right on the line:** at the top of its guess (3 to 8 bps) the share is 0.5 and the gain just covers two round trips at an assumed cost. What is missing there is a history of daily inflows, not prices; without it there is no signal.
+
+**The two best**
+- **The tax birthday (L1):** holders of a share that jumped may wait a year for the lower tax and then sell; we would buy afterwards. It has a real reason, a date for each share, prices we hold, and no tested relative. But the guessed 4% a year is only 0.25 to 0.33 of the 12 to 16% a look could show. If the 4% were true, a look would reach t 2 in about 10 to 15% of cases; a worthless idea does in 2.3%. If 3 in 100 such ideas are real (a guess), about 6 of 7 "leads" would be false. Also, 40% of the cases come from 2021, and half of the companies are reserved. *To reopen:* a published gain of at least 7% a year for buying after the anniversary, or evidence that the effect sits on a few days and is at least half as large as what those days could show.
+- **SPY after a morning fall, once Europe closes (H4):** 543 days, share about 0.8 with a guessed 7 bps, a generous guess. **No first look, for three reasons:**
+  1. *Nobody has to trade at 11:30* (gate 3). That Europeans caused the morning's fall and stop then is our assumption; US shares can be traded from Europe until the US close. Other ideas in this list fail for the same reason.
+  2. *Close relatives were looked at* (gate 2). The nearest is `vwap_reversion`: buy 15 funds, SPY among them, when they are far below the day's average price, and sell when they are back, from 2016 on. It earned about nothing before costs ([baselines](results.md#baseline-strategies)). Rule 6 in [six-intraday-ideas](research_journal/2026-12-22-six-intraday-ideas.md) is a more distant one: SPY at least 1.5% down at noon, held at three times to the close, lost in both periods (t -2.03 and -1.30, 103 days). Such days are 88 of the 543, and they have the largest falls.
+  3. *The count rests on the kindest limit.* 543 days need a fall of only 0.3% from the open to 11:25, and the limits were tried after the gates were written. At 0.5% there are 298 days, below the 300 of gate 4. The 7 bps are a tenth of the average fall (68 bps); what we have learned about forced trades with many cases is 1 to 5.
+
+  *What stays a judgement:* no test here bought SPY at just this hour. At the 8 bps a round trip that `wf` charges for core funds, 7 bps would lose anyway; at SPY's measured cost (about 0.4; the 0.8 used before is the group's with IWM and QQQ) they wouldn't. *To reopen for a first look:* evidence, without returns, that European investors sell US shares in the morning and stop when Europe closes, and the owner's decision on the cost of core funds. *For a main test:* a source from after 2015, buying only, with about 16 to 18 bps a case before costs (twice the need).
+
+**What would make a first look worthwhile**
+1. Somebody who must trade by the clock in SPY, QQQ or IWM on at least 50 days a year, and a reason for 4 to 5 bps or more. There a look can show 7 to 9 bps, the smallest gains we can see.
+2. Part of the years left unseen for a main test. A look at only half of them raises the smallest visible gain by about 40%.
+3. The cost that `wf` charges for core funds (8 bps a round trip; SPY's measured cost is about 0.4, corrected from 0.8 on 2026-12-26: [figures](#what-funds-really-cost-2026-12-26)) is an open point for the owner; nothing is decided here. Until then no gain of 4 to 8 bps in SPY can show a profit in a run.
+
+*Limits:* the lists were searched for the marked words, so an idea worded differently may be missing. What counts as a close relative, and who "has to" trade, is a judgement.
+
 ### One book of several small gains (2026-12-25)
 Can refused ideas pass together? Desk study: made-up returns, and swings of random picks from our prices; no gain of ours computed, nothing registered. The order of the ideas was fixed before the sums, by quality of source. **No book is worth a main test.** *Chance* = all three parts of the main test pass, at normal costs; *weighted* = more money in the ideas with more gain for their swing.
 
 | Book, holds of up to 7 sessions | Every idea earns half its published gain | Half of them are worthless | Why not |
 |---|---|---|---|
 | **Three that fit our rules:** new listings before index funds buy, the night before the Fed's last quiet day, days with many dividend payments | 8% (weighted 10%) | 4% | Nearly all of it is new listings, which alone have 9%. For the other two we store no data |
-| **Six:** also Treasuries at month end, days with big rate news, SPY after a weak last half hour | 9 to 13% (weighted 26%) | 3% (weighted 7%) | Month end is used up, the rate news source ends in 2009, and relatives of the last one failed here |
-| **Five:** the three, Treasuries at month end and European funds after their home close | 37 to 45% (weighted 64%) | 11% (weighted 16%) | It rests on European funds: their source ends in 2004, and the Asian version earned almost nothing here. Calculated with 45 cases a year; counted since are 21 to 33, so the true chances are lower |
+| **Six:** also Treasuries at month end, days with big rate news, SPY after a weak last half hour | 9 to 13% (weighted 26%) | 3% (weighted 7%) | Calculated with 12.5 bps for month end, corrected since to 9.5, so the chances are lower. Month end is used up, the rate news source ends in 2009, and relatives of the last one failed here |
+| **Five:** the three, Treasuries at month end and European funds after their home close | 37 to 45% (weighted 64%) | 11% (weighted 16%) | It rests on European funds: their source ends in 2004, and the Asian version earned almost nothing here. Calculated with 45 cases a year; counted since are 21 to 33, and month end has 9.5 bps instead of 12.5, so the true chances are lower |
 
 - **Held for months:** three to eight ideas would reach 1 to 3% in a main test, which today only a study script could run. All shift money among the same large companies, so they move together, and without borrowing the book earns the average of their gains, not the sum.
 - *Ranges:* the lower figure lets the copy that "always holds the same" earn its share of the gain too, as in the real third test. The scripts are outside the repo.
@@ -1123,7 +1283,7 @@ A search of one night for data we don't have yet: reading and arithmetic, no stu
 | **N4** | **Silent good news in drug trial records** (our own): end date at least 90 days earlier, planned patients up by 25% or more, or enrolment complete ahead of plan, without a press release; buy at the next open | 5 sessions | none found | none | about 106 bps a trade, on a guessed swing | No figure to halve; good changes may be paperwork | The first check below; then a source with twice the need |
 | **N5** | **Jumps in tomorrow's Texas power price** (our own): when the average for tomorrow's 16 peak hours is above three times its median of 30 days, buy the listed power producers there at 14:45 ET | to the next close | none found | none | about 47 bps a trade, on a guessed swing | No figure to halve; a handful of shares; the weather forecast says the same days earlier; a plant that fails in a cold spell loses money | At least 15 separate spells a year (counted without returns), and a source with twice the need |
 
-**N4, the one allowed first check (no returns).** *First* a person reads the current [terms page](https://clinicaltrials.gov/about-site/terms-conditions) in a browser; no download before that. Then match the sponsors to listed companies (second and third phase, one listed sponsor) and count the usable changes a year, and the days between each change and the company's own press release. **Close it if fewer than about 150 a year remain, or if the press release came first in more than half.** About 3 hours. Passing it is no permission for a study: the need stays.
+**N4, the one allowed first check (no returns).** *First* a person reads the current [terms page](https://clinicaltrials.gov/about-site/terms-conditions) in a browser; no download before that. Then match the sponsors to listed companies (second and third phase, one listed sponsor) and count the usable changes a year, and the days between each change and the company's own press release. **Close it if fewer than about 150 a year remain, or if the press release came first in more than half.** About 3 hours. Passing it is no permission for a study: the need stays. Nor for a first look at returns: ranked on 2026-12-26, N4 already fails because we don't hold the data ([gates](#which-idea-without-a-figure-deserves-a-first-look-2026-12-26)).
 
 **What the needs rest on** (recomputed while writing):
 - *N1:* +2.28% a year, t 2.87, October 2008 to December 2020 give a yearly swing of 2.8% against the industry. The source's top fifth holds about 200 companies, ours would hold 100, so the true need is probably higher. Without the largest companies the paper finds over 3% beyond the usual factors, instead of 1.8 to 2.3%, so among the 500 largest the gain may be smaller.
@@ -1324,7 +1484,11 @@ These are single ideas, not categories: don't scout the same one again without a
     A short's loss has no limit, and SEC Rule 201 restricts shorting after a fall of 10%.
   - *More money doesn't fix it.* Bps after costs per trade of five sessions, at half the published size, against what 10 points need: insider sales -9 to -1 against 22 to 27; late notices +1 against 138 (24 events a year);
     bad earnings surprises about -18 against 38 to 48 (no measurable fall on days 2 to 5 since 2011 outside tiny companies).
-  - *Main source:* [Muravyev, Pearson, Pollet](https://conference.nber.org/conf_papers/f184100/f184100.pdf) (read in part). Over 162 known effects the short side earns about 0.2 bps a month once stocks with borrow fees above 1% a year are left out.
+  - *Main source:* [Muravyev, Pearson, Pollet](https://conference.nber.org/conf_papers/f184100/f184100.pdf) (read in part). Over 162 known effects the short side earns about nothing once stocks with borrow fees above 1% a year are left out. (Corrected 2026-12-25: here stood "about 0.2 bps a month", but that is the return of the shares, t 0.04, not of the short seller.)
+    Table, July 2006 to December 2020, the tenth of stocks to sell short, a month, against similar stocks, before trading costs: all stocks -24 bps, -1 after borrow fees (t -0.10), 0 without the dear ones. So the gain sits where borrowing is dear, and the fee takes it.
+  - *Looked at again 2026-12-25* (reading only): **shorting stays off.** The [known rules looked up again](known_rules_again.md) don't meet the condition below: stocks that many have sold short fell by 16 bps a month weighted by size (t -2.2) and 40 equally weighted (t -4.6), 2003 to 2024, fees not taken off. That is 4 to 9 bps a week.
+  - *Fees at Alpaca* (page read 2026-12-25): [no locate or borrow fee](https://docs.alpaca.markets/docs/margin-and-short-selling) on more than 5,000 shares that are easy to borrow. Others must be reserved first, through the interface, for a fee that isn't refunded, plus a daily one, both by the 100 shares. Our cost model goes on charging 0.5% a year, which is stricter for the easy ones and too little for the dear ones. It changes nothing: in shares that are cheap to borrow, the source finds no gain.
+  - *Not checked:* shares called back by the lender, dividends owed on a short, fees of single companies, and our own account's terms. The main source ends in 2020; no later one was found that splits by borrow fee.
   - *No past borrow data here,* so a backtest could only reject the idea, never prove it.
   - *Tried before, none passed after costs:* shorts in the minute models, in intraday momentum (journal 2026-12-21-intraday-momentum) and in the tug of war (journal 2026-12-21-tug-of-war).
   - *To reopen:* a study on data after 2015, in stocks that are cheap to borrow, the short side alone over five sessions, with at least 80 to 90 bps before costs for insider sales or 135 for the worst tenth of results.

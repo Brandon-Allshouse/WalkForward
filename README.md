@@ -130,6 +130,8 @@ Rules that own less of the market in bad times did make the falls smaller, for a
 
 - **The seven directions:** [what we know about each](docs/known_approaches.md#the-owners-seven-directions-2026-12-24) on the owner's list (longer holds, trend, strongest asset classes, adapting, weights by volatility, combining, original strategies).
 - **How much SPY?** [A table](docs/known_approaches.md#how-much-spy-a-table-for-the-owner) shows how far $10,000 could fall with 100%, 80%, 60% and so on of it in SPY, and what it might become in ten years.
+- **What do the largest funds cost to trade?** SPY, QQQ and IWM really cost 2 to 5 cents for each $1,000 bought or sold from 10:00 on, our tests charge 40; whether new ideas may be tested at 10 to 15 cents is [for the owner to decide](docs/roadmap.md#needs-a-human-decision), and until then nothing changes.
+- **What is certain with real money?** [Interest, fees and tax](docs/live_readiness.md#what-is-certain-interest-fees-and-tax-2026-12-26): in the US a strategy that is always invested and sells within a year must earn roughly 1 to 1.5 points a year more than SPY (2.2 to 3.6 at high tax rates), only to leave as much after federal tax as SPY held for ten years. General arithmetic with an assumed 7 to 9% for SPY, not tax advice: ask a tax professional.
 - **How big must an idea's gain be?** [The entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) shows it for 14 kinds of trades, and [a map](docs/ideas_backlog.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate) for brief trades, from 30 minutes to five sessions. Half of the best gain we have seen covers about 40 to 50% of what a proof needs at best.
 
 | Section | What it answers |
@@ -164,7 +166,7 @@ Paper trading finds faults and shows whether a ranking survives. The broker simu
 | **Month-end switch** (`month_end_switch_shadow`) | Holds SPY, and long Treasuries in a month's last sessions if SPY did better that month | 2026-12-23 | No | Does the month-end effect still exist? Little sign of it since 2016 |
 | **Yesterday's weakest funds** (`weakest_funds_shadow`) | Buys yesterday's three weakest of 16 sector and industry funds for one day | 2026-12-24 | No | A lead before costs; failed after them |
 
-A *shadow* only writes down what it would have done. Four of six places for shadows are taken. The two of our 15- and 30-minute models are stopped since 2026-12-25; the last evening they calculated was 2026-12-24. [One calculation in January 2028](docs/research_journal/2026-12-25-model-shadows-second-reading.md) replaces them. Two more $1,000 paper accounts stay empty.
+A *shadow* only writes down what it would have done. Four of six places for shadows are taken. The two of our 15- and 30-minute models are stopped since 2026-12-25; the last evening they calculated was 2026-12-24. [One calculation in January 2028](docs/research_journal/2026-12-25-model-shadows-second-reading.md) replaces them. Ideas that just missed our bar aren't followed on new days: at half their published gain a clear answer would take many years ([figures](docs/ideas_backlog.md#why-we-dont-follow-near-misses-on-new-days-2026-12-26)). Two more $1,000 paper accounts stay empty.
 
 ### Everything we have tested
 
@@ -380,18 +382,20 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | Averaging several models | A building block, not a source of gain |
 | Time-series momentum (an asset's own trend)* | Smaller falls, no proven gain |
 | Risk parity* | Not better than SPY since 2016 |
+| A calm mix of shares and bonds, raised with borrowed money to SPY's risk* | Not expected to beat SPY, and we couldn't prove it. Of seven real funds of this kind six trailed SPY over their two to seven full years to 2025; one with gold on top of shares was far ahead (49.9 against 22.9% a year, 2023 to 2025), because gold rose strongly. A loan at our broker costs 6.75% a year, more than Treasuries pay ([figures](docs/known_approaches.md#can-a-calm-mix-with-borrowed-money-beat-spy-2026-12-26)) |
 | Drawdown management (holding less after losses)* | Kept as an emergency brake only |
 | Minimum variance | No: much effort for what cash does as well |
-| Quality and low volatility | No: no large fund of this kind is clearly ahead of SPY |
-| Sector rotation | No, by reading; monthly rotation was never tested here, only holds of up to five days |
+| Quality and low volatility | No: no large fund of this kind is clearly ahead of SPY. Newer figures of others agree: marks from the accounts, high profit and calm stocks were level with or behind the index ([rows 11 to 13 and 57](docs/known_rules_again.md); one unreviewed website) |
+| Selling short* | Stays off. In a study of 162 known rules (2006 to 2020) the short side earned about nothing in shares that are cheap to borrow, and where it earned something, the borrow fee took it. Our own tests with short sales failed too ([why](docs/ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22), "Shorting on bad news") |
+| Sector rotation | No, by reading; monthly rotation was never tested here, only holds of up to five days. In others' figures the best three of nine sector funds were level with all nine (8.7 against 8.9% a year since 2000; [row 34](docs/known_rules_again.md), an unreviewed website) |
 
 - **Gains for a small account, held 3 days to 3 months** (searched 2026-12-25 by reading and counting, not backtested): eight mechanisms, **none worth a test** ([figures and reasons](docs/ideas_backlog.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25)).
   - *Closed-end funds that look cheap, held for months:* half the best published gain would be enough against the average fund of this kind, but not against SPY, and SPY is what counts. For the version by discount we also found no asset values that we may use.
   - *Too little gain for their cost:* good results in the smallest companies.
   - *Too few cases or no measured gain:* companies that liquidate, offers for a company's own shares, second share sales of banks, ended US share programmes, rights offerings.
   - *Buying did worse than the market or similar shares in the one study we found:* companies that announce a "strategic review".
-- **Brief trades in very liquid funds** (30 minutes to five sessions; searched 2026-12-25 by reading and arithmetic, not backtested): nine ideas, **none worth a test** ([figures and reasons](docs/ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25)). Judged against Treasury bills they need less than thought, but the gains we found are smaller still, old, or already tested here. The nearest were European funds after their home exchanges close, and Treasuries at month end.
-- **Our own ideas, every horizon** (searched on the evening of 2026-12-25 by reading, counting and arithmetic): **184 entries, none passes:** no published gain, halved, reaches what a proof needs. That doesn't mean that none works, only that no idea came with strong evidence of a large gain. Ten years of prices are too short to tell a gain of 2 to 5% a year beyond SPY from luck, unless it is unusually steady. Even two famous effects, buying cheap stocks (value) and buying recent winners (momentum), would have failed this check ([how strict it is](docs/ideas_backlog.md#how-strict-is-this-check-2026-12-25)). No study was run, and the trial count is unchanged. *Share* = expected gain divided by the gain a test could show; 1.0 would pass. Every idea with its reason is in the [backlog](docs/ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25).
+- **Brief trades in very liquid funds** (30 minutes to five sessions; searched 2026-12-25 by reading and arithmetic, not backtested): nine ideas, **none worth a test** ([figures and reasons](docs/ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25)). Judged against Treasury bills they need less than thought, but the gains we found are smaller still, old, or already tested here. The nearest were European funds after their home exchanges close, and Treasuries at month end. Cutting their noise, for example by selling SPY short against them, earns none a test; European funds (with a gain measured up to 2004) and QQQ after a weak close get there only on the kindest assumptions, and both kinds of trade failed in our own tests ([figures](docs/ideas_backlog.md#less-noise-instead-of-more-gain-2026-12-26)).
+- **Our own ideas, every horizon** (searched on the evening of 2026-12-25 by reading, counting and arithmetic): **184 entries, none passes:** no published gain, halved, reaches what a proof needs. That doesn't mean that none works, only that no idea came with strong evidence of a large gain. Ten years of prices are too short to tell a gain of 2 to 5% a year beyond SPY from luck, unless it is unusually steady. Even two famous effects, buying cheap stocks (value) and buying recent winners (momentum), would have failed this check ([how strict it is](docs/ideas_backlog.md#how-strict-is-this-check-2026-12-25)). No study was run, and the trial count is unchanged. *Share* = expected gain divided by the gain a test could show; 1.0 would pass. Every idea with its reason is in the [backlog](docs/ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). Of 38 ideas without a published figure none is worth even a first look at our data now ([why](docs/ideas_backlog.md#which-idea-without-a-figure-deserves-a-first-look-2026-12-26)).
 
   | Type | Ideas | Nearest | Share |
   |---|---|---|---|
@@ -407,6 +411,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
   They are entries, not separate ideas: many are relatives of each other or of ideas closed earlier, and the legal limit on large funds alone appears four times.
 - **New kinds of data** (searched in the night of 2026-12-25 by reading and arithmetic, not backtested): a search for data that few small traders use. 56 sources, from visa applications to power prices, **none good enough for a test** ([each with its reason](docs/ideas_backlog.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25)). The best measured one: in a published study, large users of skilled-worker visas gained about 2.3% a year more than their industry (2008 to 2020, before costs). We count on half of a published gain, so 1.1%, and with ten years of data we could only prove about 2.5%. For one idea of our own, quiet changes in the public records of drug trials, a count without returns is still allowed.
 - **Several small gains in one book** (searched in the night of 2026-12-25 with made-up returns, not backtested): could ideas that are too weak alone pass together? **Not with those we have** ([figures](docs/ideas_backlog.md#one-book-of-several-small-gains-2026-12-25)). It takes at least nine unrelated ones. Three at most fit our rules, and together they would pass our test in about 8 to 10% of cases, even if each really earned half of its published gain.
+- **Known rules looked up again** (night of 2026-12-25, by reading, not backtested): over 90 published rules. 17 were measured again only after their publication by somebody who doesn't sell them, 7 more by sellers of such strategies. **None is good enough for a test:** for somebody who only buys, hardly anything is left. *Thin evidence:* 13 of the 17 come from one website that nobody has reviewed, and 15 give no measure of luck ([every rule with its figures](docs/known_rules_again.md)).
 - **More ideas,** open, tested and dropped, are in the [backlog](docs/ideas_backlog.md).
 
 ### Where to look for more
@@ -418,12 +423,12 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | All studies with a summary each, newest first | [`docs/journal.md`](docs/journal.md) |
 | The results told in more detail, as this page had them until 2026-12-24 | [`docs/results.md`](docs/results.md) |
 | What works, waits, runs and comes next? | [`docs/roadmap.md`](docs/roadmap.md) |
-| Has somebody already thought of this idea? | [`docs/own_ideas.md`](docs/own_ideas.md), [`docs/known_approaches.md`](docs/known_approaches.md), [`docs/ideas_backlog.md`](docs/ideas_backlog.md) |
+| Has somebody already thought of this idea? | [`docs/own_ideas.md`](docs/own_ideas.md), [`docs/known_approaches.md`](docs/known_approaches.md), [`docs/ideas_backlog.md`](docs/ideas_backlog.md); published rules: [`docs/known_rules_again.md`](docs/known_rules_again.md) |
 | What was built, decided and deployed, and when? | [`docs/progress.md`](docs/progress.md) |
 | What are the rules of the project? | [`docs/SPEC.md`](docs/SPEC.md) |
 
 **For AI agents**
-- *Before proposing anything,* search this page and the three idea pages (`own_ideas.md`, `known_approaches.md`, `ideas_backlog.md`). Then do the [entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): if half of the gain a source supports (three quarters if it repeats a rule published before; conditions there) is below "needed" (measured against what the account would hold instead, usually SPY, not against similar securities), run no main test and no backtest of a known effect or of another variant of a tested idea. An idea of our own without a source may be explored once, under the conditions written there.
+- *Before proposing anything,* search this page and the four idea pages (`own_ideas.md`, `known_approaches.md`, `ideas_backlog.md`, `known_rules_again.md`). Then do the [entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): if half of the gain a source supports (three quarters if it repeats a rule published before; conditions there) is below "needed" (measured against what the account would hold instead, usually SPY, not against similar securities), run no main test and no backtest of a known effect or of another variant of a tested idea. An idea of our own without a source may be explored once, under the conditions written there.
 - *Which document counts:* for the rules [`docs/SPEC.md`](docs/SPEC.md); for a study its entry, which outranks every summary; for what is deployed [`docs/progress.md`](docs/progress.md), "Deployments since the night of 2026-12-23".
 - *After a study:* its entry, its line and its place in the index of `docs/journal.md`, its row and the counts on this page, the idea struck through in `docs/ideas_backlog.md`, its place in `docs/roadmap.md`, and the trial count here and in `docs/progress.md`.
 - *After an idea dropped without a test:* one line with the reason in `docs/own_ideas.md` or `docs/ideas_backlog.md`.
@@ -546,7 +551,7 @@ make dashboard      # the read-only dashboard at http://127.0.0.1:8501
 
 They start again after a crash and report health to Docker (`docker ps` shows `healthy`). A hung service is shown as
 `unhealthy` but not restarted: do that by hand (`docker compose restart runner`). After a code
-change, run the same command again: it rebuilds the image and recreates the container.
+change, run the same command again: it rebuilds the image and recreates the container. Not while a merged version waits for its deployment: then follow its section in the [runbook](docs/runbook.md) instead.
 
 ---
 
@@ -611,7 +616,7 @@ Where to look:
 | `data/live/<sleeve>/` | The sleeve's order database, daily equity, decision signals, paper-vs-simulation tracking |
 | `data/live/shadows/`, `data/live/models/` | Challenger results |
 | `data/live/champion.yaml`, `data/live/journal.md` | The current champion (written at the first promotion or demotion) and the promotion history |
-| `data/live/champion_seen.json` | The champion at the runner's last start or last promotion or demotion, to warn at the next start if it changed unnoticed (built, not deployed) |
+| `data/live/champion_seen.json` | The champion at the runner's last start or last promotion or demotion, to warn at the next start if it changed unnoticed (merged, not deployed) |
 
 ### When something's wrong
 
