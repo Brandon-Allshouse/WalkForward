@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import sqlite3
 from collections.abc import Callable, Iterator
 from datetime import date, datetime
 from pathlib import Path
@@ -19,6 +20,7 @@ from walkforward.data.bars import daily_timestamp
 from walkforward.engine.orders import Side
 from walkforward.live.brokers.base import OrderState
 from walkforward.live.brokers.sim import SimLiveBroker
+from walkforward.live.oms import OrderIntent
 from walkforward.live.runner import SleeveRunner
 from walkforward.live.scheduler import PaperService
 from walkforward.live.shadow import replay
@@ -184,6 +186,49 @@ def test_a_whole_new_year(world: World) -> None:
     assert "parity: 175 live values match" in world.summaries[J8]
     # The other sleeve traded as if alone.
     assert world.main.quantities == {"SPY": 16}  # 10% of $100,000 at $600
+
+
+@pytest.mark.parametrize("reserves", [True, False])
+def test_the_basket_fits_the_buying_power_of_a_small_account(world: World, reserves: bool) -> None:
+    """Under $2,000 Alpaca lends nothing. It says that open purchases are taken off its figure; both ways all
+    25 go out, and an order for more than is left does not."""
+    world.week.reserves_purchases = reserves
+    world.run(last=D24)
+    world.at(D26, 9, 20)
+    world.service.submit()
+    orders = world.sleeve.oms.orders()
+    assert len(orders) == 25
+    assert {o.state for o in orders} == {OrderState.ACCEPTED}
+    seen = [e["buying_power"] for _, _, e in world.sleeve.oms.events("sending")]
+    values = [o.quantity * (o.limit_price or 0.0) for o in orders]
+    left = [1_000 - (sum(values[:i]) if reserves else 0.0) for i in range(25)]
+    assert seen == pytest.approx(left)
+    if reserves:
+        rest = world.week.account().buying_power
+        world.sleeve.risk.limits = world.sleeve.cfg.risk.model_copy(update={"max_gross_exposure": 9.0})
+        o = orders[0]
+        intent = OrderIntent(
+            o.session, o.decision_time, "SPY", o.side, 1.0, o.kind, o.tif, rest, rest + 0.01
+        )  # fmt: skip
+        world.sleeve._prices["SPY"] = rest
+        assert world.sleeve._send(world.sleeve.oms.create(intent)) is None
+        [veto] = world.sleeve.oms.events("veto")
+        assert veto[2]["rule"] == "buying_power"
+
+
+def test_a_note_that_cannot_be_stored_stops_no_order(world: World, monkeypatch: pytest.MonkeyPatch) -> None:
+    world.run(last=D24)
+    log_event = world.sleeve.oms.log_event
+
+    def locked(kind: str, **detail: Any) -> None:
+        if kind == "sending":
+            raise sqlite3.OperationalError("database is locked")
+        log_event(kind, **detail)
+
+    monkeypatch.setattr(world.sleeve.oms, "log_event", locked)
+    world.at(D26, 9, 20)
+    world.service.submit()
+    assert [o.state for o in world.sleeve.oms.orders()] == [OrderState.ACCEPTED] * 25
 
 
 def test_restart_in_mid_trade(world: World) -> None:

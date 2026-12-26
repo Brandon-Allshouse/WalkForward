@@ -16,7 +16,7 @@ Everything runs in Docker Compose on one host, from one image (`walkforward:prod
 | `agent` + `agent-proxy` | `wf agent run --scheduled` | The research sessions, Sunday, Monday, Wednesday and Thursday evenings (Claude Code, headless) behind an egress allowlist | a clone of the repo, branches and pull requests, its trials (`experiments/agent/`) |
 | `dashboard` | `streamlit run …/dashboard.py` | The read-only UI | nothing |
 
-All times are US Eastern; the schedule is in the README.
+All times are US Eastern; the schedule is in the [manual](manual.md#running-it-every-day).
 
 ## Data flow
 
@@ -53,6 +53,79 @@ registries, data/live, logs, agent/, small datasets ──► retrainer, 18:15 E
                          └─► data/backup/state.json (row counts, age) ──► runner, 20:30: alert if too old   (off until set up)
 experiments/agent/registry.db ◄── retrainer, hourly ──► experiments/registry.db            (new trials in; what it may know out)
 ```
+
+## From data to paper trading, step by step
+
+Moved here from the README on 2026-12-26. *Sharpe*, *t*, *holdout* and *main test* are explained [there](../README.md#words-used-here).
+
+```mermaid
+flowchart LR
+    A[Market data<br/>Alpaca SIP + IEX,<br/>our own collector] --> B[Features + labels<br/>causal, net of costs]
+    B --> C[Strategies + models<br/>baselines, ridge, LightGBM]
+    C --> D[Backtest + evaluation<br/>walk-forward, robustness,<br/>deflated Sharpe]
+    D --> E[Paper trading<br/>champion + up to 6 challengers]
+    E --> F{Promotion gates<br/>on forward data}
+    F -->|beats champion| E
+    E -->|fills + quotes| G[Check of the cost model<br/>against our own trades]
+    F -.->|years later, human approval| H[Live, small capital]
+```
+
+1. **Data.** Daily and minute bars come from Alpaca: the full market (SIP) for history and IEX for
+   what the live feed sees. Corporate actions are applied point in time, so a later split never
+   rewrites earlier prices. There's a monthly point-in-time universe of the 100 most liquid stocks,
+   plus 15 core ETFs, and for research a wider one of mid and small caps that keeps delisted stocks
+   ([`broad_universe.md`](broad_universe.md)). Every evening the day's
+   IEX minute bars are added, and what can't be fetched later is recorded: Alpaca's asset flags.
+2. **Backtester.** It's event-driven and written from scratch. A strategy sees data only up to the
+   current bar (asking for a later one raises an error), and orders fill at the next bar or later.
+   Fills include spread costs, volume caps, partial fills and limit orders that trade through. It
+   uses real splits and dividends and no leverage. Intraday positions are closed before the bell,
+   and nothing is held more than 5 days (a research run may test up to 7, or months if its config asks, as an exploration only). A run can charge costs by liquidity and price (and time of day)
+   instead of one flat number, and broad-universe runs settle a position whose ticker stops trading.
+3. **Strategies and models.**
+   - Six classic baselines: opening range breakout, VWAP reversion, RSI(2), overnight drift, and
+     cross-sectional reversal in long-only and market-neutral forms.
+   - Event-driven intraday: opening gaps (gap-and-go, gap reversal), on raw gaps or gaps net of the
+     market's and the sector's.
+   - Rules tested in the research journal: variants of the reversal, post-earnings drift, calendar and
+     time-of-day effects, overnight effects, short-term momentum, range breakouts, the month-end switch,
+     municipal funds at New Year and yesterday's weakest funds.
+   - Regime gates that switch any of them off in chosen market states (trend, volatility, breadth,
+     drawdown).
+   - Our own models, which predict 15-, 30- and 60-minute, to-the-close and 1–5 day returns **net of
+     costs**. They choose from 89 features across price action, trend, momentum, mean reversion, volatility,
+     volume, relative strength (also against the sector), market regime and calendar.
+4. **Evaluation.** Parameters are chosen on past windows and tested on the next one (walk-forward).
+   Every result is shown at 1x and 2x costs, with a bootstrap, random-entry and one-bar-delay
+   checks, monthly consistency and parameter plateaus. Every variant ever tried counts toward the
+   **deflated Sharpe ratio**, so trying thousands of variants and reporting the best one doesn't look like skill.
+   With today's count it asks for an annual Sharpe above about 7, which no realistic strategy reaches: failing it says little, and it errs on the strict side.
+   It is only a label: neither the holdout evaluator nor the promotion reads it. What will decide instead is **one main test a study**, deployed since 2026-12-22 ([SPEC](SPEC.md) §7.2, [proposal](multiple_testing_proposal.md)): named, committed and paid for
+   from a yearly error budget before the study runs. The budget aims at about a 10% chance of any false pass a year. An audit measured more when returns depend on each other from day to day or a rule has rare large losses; fixed after two audits. A long sample now needs a t of about 3.62, 3.26 or 2.83 for 1, 3 or 10 points.
+   Known limit: the code can't detect a wrong declaration, such as a rare large loss that nobody named. The audit before each merge must. The bar is high: with ten years of data and 3 points, a true Sharpe of 1.0 passes a bit under half the time, 1.5 more than nine times in ten and 0.5 almost never. The first main tests are possible on 2027-01-01.
+   The last 6 months are a **holdout** that research never touches; only a budgeted evaluator may
+   look at it.
+5. **Paper trading.** The **champion** (best strategy so far) trades an Alpaca paper account. The
+   service uses the backtest's own strategy code on live bars, an order database whose retries can
+   never double-submit, an independent risk check on every order, and reconciliation with the
+   broker. A second account runs an **intraday execution probe** that measures real minute-level
+   fills. Up to six **challengers** run on the same forward data without placing orders.
+6. **Promotion.** Only a challenger with a research pass (item 4) can be promoted, and it is judged once, ever, on
+   its first 252 sessions after that pass. It takes over if it has at least 100 trades, beats the champion with 90%
+   confidence and its results stay within the range its backtest predicted. No current challenger has a pass, so all of them only collect data.
+   A champion that falls below its own backtest's 5th percentile is demoted, judged only on its own time as champion.
+7. **Costs checked against our own trades.** Every paper fill is compared with the price at decision time.
+   Fills decided on one day and made on the next don't count: the market's overnight move is not a cost.
+   From 200 intraday marketable fills on they are compared with the cost model every month. They never change a cost,
+   because the broker simulates them.
+
+**Ground rules** (SPEC §2):
+- No lookahead.
+- Costs always on.
+- Forward data is the final judge.
+- The holdout is never tuned against.
+- Every trial is counted (known gap: one engine run was never logged).
+- Train the way you trade: same data feed, point in time.
 
 ## Packages
 
@@ -112,3 +185,21 @@ experiments/agent/registry.db ◄── retrainer, hourly ──► experiments/
   guardrails. CI fails any agent pull request that touches them.
 - **Live trading is a human action.** Nothing in code or UI can enable it, approve a version or change live limits.
 - **The UI only reads.** The dashboard gets no secrets and mounts every folder read-only. It opens the registry over a read-only SQLite connection, so it cannot change it.
+
+## Milestones
+
+| # | Milestone | Status |
+|---|---|---|
+| 0 | Repo setup: tooling, Docker, CI, git hygiene | ✅ |
+| 1 | Data: historical cache, quality report, point-in-time universe | ✅ |
+| 2 | Backtest engine | ✅ |
+| 3 | Baseline strategies, evaluation, registry, reports | ✅ |
+| 4 | Paper trading v1: order management, risk, reconciliation, collector, alerts | ✅ |
+| 5 | Own models: features, labels, purged CV, ridge/LightGBM, ablation | ✅ |
+| 6 | Champion/challenger: model shadows, holdout evaluator, promotion, retrainer, costs from fills | ✅ |
+| 7 | Research agent: daily review, AI research sessions several evenings a week under guardrails | ✅ (supervised `propose` weeks running) |
+| 8 | UI: dashboard for every result, trade and decision | 🚧 (lean version: nine pages) |
+| 9 | Live readiness (still paper): chaos tests, runbook, 3 months incident-free | |
+| 10 | Live stage 1: small capital, human-approved, hard limits | |
+
+Details for each are in [`docs/SPEC.md`](SPEC.md) §17.
