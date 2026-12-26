@@ -99,6 +99,7 @@ class MonthEndSwitch(ParamStrategy[MonthEndSwitchParams]):
     name = "month_end_switch"
     horizon = "swing"
     params_model = MonthEndSwitchParams
+    rebuilt = frozenset({"windows"})  # from the calendar and the settings, when first needed
 
     def __init__(self, params: MonthEndSwitchParams, env: StrategyEnv | None = None) -> None:
         super().__init__(params, env)
