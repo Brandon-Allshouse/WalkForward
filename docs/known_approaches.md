@@ -232,10 +232,10 @@ The last three columns show what $10,000 typically becomes, and what one decade 
 ¹ The fund's year begins at its start early in 2022, SPY's is the whole year. ² Not given: the page's figure lies past our research cutoff.
 
 - **One fund beat SPY, and by far: GDE,** shares with gold on top. Gold rose strongly in just these three years. That is one asset and a short time, so it doesn't tell whether it goes on. Our own mixes also owed their lead to gold (`2026-12-22-diversified-core`).
-- **The others trailed SPY,** though not every year: NTSX was ahead in 2019, 2020 and 2025.
+- **The others trailed SPY,** though not every year: NTSX was ahead in 2019, 2020 and 2025, and in 2025 all funds with borrowed money but SWAN were ahead of SPY.
 - **Similar deepest falls hide different crashes.** SPY's came in 2020. The funds with bonds had theirs in 2022 and 2023, when bonds fell too: NTSX fell 31% then, SPY about 24%. Over the year 2020 the bonds helped.
 - **Two or three years say little,** and the years since 2016 were unusually good for US shares. A fair future might be kinder to such funds.
-- *Funds we saw only in summaries:* four mutual funds of this kind trailed SPY or a plain 60/40 mix over about ten years. At least three risk parity funds have closed; one of them, with about $1.3 billion, had lost 2.2% in all from 2018 to 2024. The list isn't complete.
+- *Funds we saw only in summaries:* three mutual funds of this kind trailed SPY or a plain 60/40 mix over about ten years (for two of them these years run into 2026, past our research cutoff). At least three risk parity funds have closed; one of them, with about $1.3 billion, had lost 2.2% in all from 2018 to 2024. The list isn't complete.
 - *A century instead:* 60/40 raised to the swings of shares earned 10.7% a year against 10.2%, 1926 to February 2024 (a fund house's paper that argues against the idea, one table read; same swings, not same fall; cheap borrowing, no trading costs).
 
 **What borrowing costs**
@@ -263,11 +263,11 @@ The last three columns show what $10,000 typically becomes, and what one decade 
 - *Without borrowing* the same sum gives 60/40 6.3% a year, and SPY with bills 6.2% at the same fall: no difference.
 - *Left out:* taxes, and margin calls after a deep fall.
 
-**Verdict: closed, no study and no paper sleeve.** First reason on [the list](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): a close relative failed here. In `2026-12-22-diversified-core` all four mixes, one of them with threefold funds, had a lower Sharpe than SPY since 2016 (0.63 to 0.67 against 0.75). A mix with a lower Sharpe can't beat SPY at SPY's swings, even with free borrowing.
+**Verdict: closed, no study and no paper sleeve.** First reason on [the list](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): a close relative failed here. In `2026-12-22-diversified-core` all four mixes, one of them with threefold funds, had a lower Sharpe than SPY since 2016 (0.63 to 0.67 against 0.75). A mix with a lower Sharpe can't beat SPY at SPY's swings, even if borrowing costs no more than bills. *For the idea:* since 2005 the best of them had 0.67 against SPY's 0.55, but that lead is well within luck (t 0.80) and is gone without gold's gain (0.46).
 
 *To reopen, one of the two:* borrowing at no more than 0.5 points above bills **and** ten-year Treasuries that pay at least 2 points more than bills (our judgement); or a published gain over SPY at the same fall, from after 2015, after fees, that doesn't rest on gold.
 
-*Sources and limits:* fund figures from a public return calculator (each fund's link; yearly tables read, averages calculated by us). The pages run to December 2026, past our research cutoff; only full years to 2025 and falls that ended before the cutoff are used here, and nothing in this section may be used to choose a rule for the holdout. What the funds hold is from memory and page titles.
+*Sources and limits:* fund figures from a public return calculator (each fund's link; yearly tables read, averages calculated by us). The pages run to December 2026, past our research cutoff; the table uses only full years to 2025 and falls that ended before the cutoff; the mutual funds seen in summaries are the exception. Nothing in this section may be used to choose a rule for the holdout. What the funds hold is from memory and page titles.
 
 ### Holding for months: how we would test it, and what can be shown
 
