@@ -47,7 +47,7 @@ In bps a trade, options in $ a contract. *Half* = half of the best gain on recor
    - **Keep half,** reviewed or not, whatever its t. A recent source isn't an exception: gains fade after its own years.
    - **Keep three quarters** only if the same rule had been published before the first day the source measured. *Same* = signal, side, kind of security, time of buying and holding time. Only the newer figure counts, never the old one, and only from days after the first publication. Name both papers with their dates. A back-test by someone who sells the product isn't a repeat. If in doubt, half.
    - **Write down how many of our years the source didn't use.** On shared years a main test isn't a second proof: it can't notice that a gain has ended since.
-3. **First divide the kept gain by two round trips. Below 1, less noise can't help:** no hedge, no other window and no larger number of names saves the idea ([tried on 27 entries](#less-noise-instead-of-more-gain-2026-12-26)).
+3. **First set the noise to zero.** The need is then the larger of two figures: one round trip plus the group's lag, or two round trips (less what the market earns during the trade, if the gain is measured beyond it). **If the kept gain is below that, less noise can't help:** no hedge and no larger number of names saves the idea, unless it also raises the gain or lowers the cost ([tried on 27 entries](#less-noise-instead-of-more-gain-2026-12-26)). *Round trip* = all costs of one trade, so also those of a hedge, interest and borrow fees. For figures by the year take a year's costs. If the source has already taken costs off, add them back first.
    **Below "needed":** no main test, and no backtest of a known effect or of another variant of a tested idea.
    - *An idea of our own without a source* may be explored once: one rule fixed beforehand, few trials, to measure its gain, error and cost. Write down first the gain it would need, why someone would pay that much, and which measurement without returns comes first.
    - This stops an idea in this form, never its category. Write one line here with the reason and what would reopen it.
@@ -250,7 +250,12 @@ None comes near. Of those that cover two round trips the best has about 0.8 (Eur
 **To be solved before any exception:** our research cutoff moves along, six months behind today. From July 2027 ordinary studies see the days of January 2027. "Nobody looks before the reading" would then need a ban on related studies until the reading is done.
 
 ### Less noise instead of more gain (2026-12-26)
-**Question:** does a near miss pass if the same gain comes with less noise? **No.** Of 27 entries held up to 20 sessions, 14 couldn't pass even without any noise: the part we keep doesn't cover two round trips. That includes every idea within the day for which we have a gain. For the other 13 the noise can't be cut enough, or the gain goes with it; one reaches its need only on the kindest assumptions and is refused for another reason (European funds, below). Published figures, formula and our stored noise figures only; no return of ours was computed. The measures were written down before the sums.
+**Question:** does a near miss pass if the same gain comes with less noise? **No.** Of 27 entries held up to 20 sessions (European funds count twice, with an old and a newer figure), the part we keep doesn't cover two round trips in 14. That includes all entries held within the day. No cut in noise saves these, with three reservations:
+- *28 country funds and the Bitcoin fund* rest on assumed costs (6 and 4 bps). At the 1.3 bps measured for three large country funds the first would cover two round trips easily. It would still be refused: our country rules showed nothing.
+- *European funds with the newer figure* (2.5 against 2.6) miss only because the usual daily rise isn't counted. Their noise is far too large anyway.
+- *Mid and small companies after an event* cover one round trip. They fail because their group lags behind SPY.
+
+For the other 13 the noise can't be cut enough, or the gain goes with it. Two reach their need only on the kindest assumptions, and both are refused for another reason (European funds and QQQ, below). Published figures, formula and our stored noise figures only; no return of ours was computed. The measures were written down before the sums.
 
 | Measure | Noise falls by | Price, and what happens to the gain |
 |---|---|---|
@@ -266,10 +271,11 @@ None comes near. Of those that cover two round trips the best has about 0.8 (Eur
 
 - **It doesn't help rules that are always invested:** the main test already takes a constant share of SPY and long bonds off.
 - **The nearest: European funds after their home close, with SPY sold short.** In the [source](https://www.efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2005-Milan/papers/237-simon_paper.pdf) (table 6 read, 1998 to 2004) the gain survives the hedge: 34 instead of 37 bps on average, half is 17. With 33 cases a year the share of the need rises from 0.77 to 0.84 with the source's own cut in noise (about 21%), and to 1.06 with the kindest (39%). With 21 cases it is 0.66 to 0.83.
-- **Two caveats, so it still doesn't count:**
-  1. The figure ends in 2004. A near relative earned only 5 to 8 bps after 2013, about 3 of them the usual daily rise, and our Asian version about 1.2.
+- **1.06 is above 1, and it is still refused,** by the first reason on [our list](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24), "closed for another reason": a close relative failed here (our Asian version earned about 1.2 bps), and selling short is switched off. Two more doubts:
+  1. The figure ends in 2004. A near relative earned only 5 to 8 bps after 2013, about 3 of them the usual daily rise.
   2. The 1.06 rests on a correlation of 0.79 between European funds and SPY that we know only from a search extract, without how it was measured.
-- *To reopen:* selling short allowed, and a figure from after 2015 for the *hedged* purchase of about 32 to 40 bps with 33 cases a year, 41 to 52 with 21. Without a hedge it stays 48 and 62.
+- **QQQ after a weak close, with SPY sold short:** 1.24 if its whole gain survived the hedge, but about 0.6 is likelier: SPY rises after weak closes too, so about half of the gain goes. Refused for the same reason: our own test of the rule failed (`2026-12-22-weak-close-etfs`).
+- *To reopen European funds:* selling short allowed, and a figure from after 2015 for the *hedged* purchase of about 32 to 40 bps with 33 cases a year, 41 to 52 with 21. Without a hedge it stays 48 and 62.
 - *Kind to the ideas:* the noise cuts come mostly from random picks, are treated as independent, and the best measure was chosen for each idea afterwards.
 
 ### What a test of holds for months would find (2026-12-25)
