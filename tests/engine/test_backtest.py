@@ -12,6 +12,7 @@ import pytest
 
 from tests.engine.conftest import CAL, Scripted, bars_from, daily, minutes, once, sessions
 from walkforward.config import CostConfig, ExecutionConfig, PortfolioConfig
+from walkforward.data.adjustments import adjustment_factors
 from walkforward.data.bars import Timeframe
 from walkforward.data.sources.base import ACTION_COLUMNS
 from walkforward.engine.backtest import STALE_NOTE, Backtest, BacktestResult, Ending
@@ -1026,6 +1027,20 @@ def test_strict_holds_accept_what_changes_nothing() -> None:
     ]
     r = strict(once(Order("X", Side.BUY, 100)), daily("X", LONG, [30.0] * 30), actions=frame(*rows))
     assert r.final_equity == pytest.approx(100_000)
+
+
+@pytest.mark.parametrize("amount", [50.0, 60.0])
+def test_strict_holds_refuse_a_dividend_that_the_adjusted_prices_leave_out(amount: float) -> None:
+    """`adjustment_factors` can't take $50 or more off a $50 close, while the account would be paid."""
+    bars, buy = daily("X", LONG, [50.0] * 30), Order("X", Side.BUY, 100)
+    big = frame(event("X", LONG[5], "dividend", amount=amount))
+    assert adjustment_factors(big, pd.Series([50.0] * 30, index=LONG), LONG[-1]).skipped
+    with pytest.raises(ValueError, match=f"{LONG[5]} X dividend {amount:g} at or above the last price 50"):
+        strict(once(buy), bars, actions=big)
+    strict(lambda ctx, data: None, bars, actions=big)  # not held
+    assert strict(once(Order("X", Side.BUY, 100)), bars, actions=big, strict_holds=False).final_equity > 1e5
+    fine = frame(event("X", LONG[5], "dividend", amount=49.0))
+    assert strict(once(Order("X", Side.BUY, 100)), bars, actions=fine).final_equity == pytest.approx(104_900)
 
 
 def test_strict_holds_refuse_a_dead_stock_without_an_ending() -> None:

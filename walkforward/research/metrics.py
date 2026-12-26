@@ -30,6 +30,7 @@ import pandas as pd
 
 from walkforward.data.bars import NY
 from walkforward.data.calendar import MarketCalendar
+from walkforward.engine.orders import ExitReason
 
 if TYPE_CHECKING:
     from walkforward.engine.backtest import BacktestResult
@@ -226,9 +227,12 @@ def _session_counter(sessions: list[date], calendar: MarketCalendar | None) -> d
     return index
 
 
-def _apply_splits(queue: deque[_Lot], splits: list[tuple[date, float]], done: int, session: date) -> int:
-    """Rescale open lots for splits with ex-date on or before `session`; returns splits applied so far."""
-    while done < len(splits) and splits[done][0] <= session:
+def _apply_splits(
+    queue: deque[_Lot], splits: list[tuple[date, float]], done: int, session: date, *, settled: bool
+) -> int:
+    """Rescale open lots for splits with ex-date on or before `session`; returns splits applied so far.
+    `settled`: an ended ticker, whose old shares the engine settles before that day's split."""
+    while done < len(splits) and (splits[done][0] < session if settled else splits[done][0] <= session):
         ratio = splits[done][1]
         for lot in queue:
             lot.quantity *= ratio
@@ -270,7 +274,10 @@ def round_trips(
         symbol = str(cols["symbol"][i])
         session = sessions[i]
         queue = lots[symbol]
-        applied[symbol] = _apply_splits(queue, splits.get(symbol, []), applied[symbol], session)
+        settled = str(cols["reason"][i]) == ExitReason.DELISTED.value
+        applied[symbol] = _apply_splits(
+            queue, splits.get(symbol, []), applied[symbol], session, settled=settled
+        )
         qty = float(cols["quantity"][i])
         signed = qty if cols["side"][i] == "buy" else -qty
         price = float(cols["price"][i])
