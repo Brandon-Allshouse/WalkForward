@@ -478,6 +478,56 @@ The other documents point here. Checked in the code; no new backtest.
 **Nobody may raise `half_spread_bps` in `configs/system.yaml` to repair this.** Stored runs are measured by today's system costs, so every run made at 4 would become `NOT ALLOWED`, both demotion references included, and the champion would lose its floor (the 15% drawdown limit stays). Checked on 2026-12-25 with 9 bps: all 275 stored runs with a run config are allowed now, none would be.
 - **Proposed, not built** (protected code, needs its own review): a multiplier for the open per dollar-volume tier and a column for the close in the daily table, a volatility column for the top 100 that at first may only raise costs, a row of their own for core funds after a larger sample ([measured since](#what-funds-really-cost-2026-12-26), for the owner to decide), and no flat 4 bps for single stocks outside the top 100 or near the open.
 
+### Would the same signals earn more if we traded them better? (2026-12-26)
+**No new study.** Reading, arithmetic and stored quotes only: no backtest, no new return, nothing registered. *(e)* = estimate.
+
+- **Even with free trading the champion would only about equal SPY for its risk, with far deeper falls.** In the stored run without any costs its Sharpe is 0.89 against SPY's 0.85, a difference that means nothing (t 0.14), and it falls by 53% where SPY falls by 34% ([entry](research_journal/2026-12-22-opening-auction-cost.md)). For the reference run of 2026-12-24 we estimate 0.86 against 0.89.
+- **The one change worth money is known:** trade near the close instead of just after the open. The price is the same there, only the spread is smaller. That makes the champion less bad, not a winner.
+- **The champion stays as it is.** Moving it would break the comparison with its new reference run, for a strategy that isn't better than SPY either way.
+
+**What each charge would mean for the champion, beside SPY** (May 2018 to June 2026)
+
+| Trading | Charge a side | Sharpe | Gain a year | Deepest fall |
+|---|---|---|---|---|
+| As today, day orders after the open | about 11 bps | about 0.41 | about 9% | between 58 and 64% |
+| Near the close, orders up to $10,000 | 2 to 5 bps | 0.66 to 0.79 | about 19 to 25% | between 53 and 58% |
+| Free | 0 | 0.89 *(stored)* | about 29% | 53% *(stored)* |
+| SPY | | 0.85 *(stored)* | about 15% | 34% *(stored)* |
+
+*Straight-line estimates between stored runs, not new runs; only the cells marked "stored" were measured. The falls are read off between those runs.* As a check, the line gives 0.49 for the stored run at the close, which had 0.48. The higher yearly gains come with about twice SPY's swings. These years also flatter the champion: it was chosen on them, among many variants. The uncertainty of the price alone is worth 5.5 points a year either way.
+
+**Which trading choices were already looked at?** Checked against the entries and the stored configs, not against the registry.
+
+| Choice | State | What came out |
+|---|---|---|
+| Buy and sell at the next close | **Tested** ([entry](research_journal/2026-12-22-champion-at-the-close.md)) | Price the same: -0.2 bps a day (t -0.18) if both times are charged alike. Sharpe 0.48, SPY 0.85 |
+| The same near 15:57, tested once more | **Dropped** ([why](#regime-gates-gated_strategy-journal-2026-12-18-regime-filters)) | The result was largely known before |
+| Buy at 09:45 | **Tested** twice ([first](research_journal/2026-12-19-delayed-reversal-entry.md), [at measured costs](research_journal/2026-12-23-entry-0945-measured-costs.md)) | +1.4 bps a day (t 2.0), but +0.5 (t 0.8) if both times are charged alike |
+| Buy in the opening auction | **Measured** ([entry](research_journal/2026-12-22-opening-auction-cost.md)) | About 5.5 bps a side for $10,000 orders, most of it from a formula; day orders up to about 15. Probably not open to a commission-free account |
+| Patient limit orders | **Tested on the 30-minute model,** not on the champion ([entry](research_journal/2026-12-22-passive-orders.md)) | Only 13 to 40% of the half-spread was kept; the missed orders ran away by 51 bps |
+| Three overlapping books, one renewed each day | **Tested** ([entry](research_journal/2026-12-20-staggered-reversal.md)) | 0.45 against 0.67: it trades more, not less |
+| Hold 1, 3 or 5 sessions | **Tested** in the champion's own search ([config](../configs/strategies/xs_reversal.yaml)) | In other strategies longer holds lost the gain as fast as they saved costs ([desk study](research_journal/2026-12-22-execution-rescue.md)) |
+| Trade one session later | Only a check beside a run ([entry](research_journal/2026-12-24-demotion-reference.md)) | 0.74 against 0.69; no finding |
+| Sell first, buy with the money | **Tested, failed** ([entry](research_journal/2026-12-19-sells-first-rebalance.md)) | Comes on 2027-01-02 as a repair of the paper account, not as a gain |
+| Fewer, larger trades | **Dropped** by reasoning ([desk study](research_journal/2026-12-22-execution-rescue.md)) | No fixed fee to save |
+| Weakest funds in the auction, or for the first half hour only | **Tested, failed** ([auction](research_journal/2026-12-22-losers-in-the-auction.md), [half hour](research_journal/2026-12-22-first-half-hour.md)) | The charge takes the gain; the half hour had too little |
+| Buy at the *same* day's close, deciding at about 15:45 | **Never asked** for this signal | +0.4 to +1.5 bps a day after halving *(e)*, 3.1 needed: 37 years at the very best |
+| Keep a loser until it has recovered | **Not tested.** Named as an open variant on 2026-12-20 and not run ([entry](research_journal/2026-12-20-staggered-reversal.md)); a rule like it was tried with [strong nights](research_journal/2026-12-21-overnight-persistence.md) | Saves 0.7 to 3.6 bps a day at today's charge, gives up 0.4 to 3.1 *(e)*; near the close it saves only 0.2 to 0.8. It would also break the limit of five sessions |
+| Five stocks instead of ten | **Never asked;** more names were weighed ([30 instead of 10](#less-noise-instead-of-more-gain-2026-12-26)) | Saves nothing; 4 to 6 bps a day needed *(e)* |
+| Trade at midday | **Never asked** for this signal | Saves less than the close; no difference in price was found at 09:45 or at the close |
+| Sell the strong nights at 10:31 instead of at the open | **Never asked** | The round trip falls from 10.3 to 5.3 bps, but the picks earn only 4.8 more than the average stock |
+
+**What moving to the close would save** *(e)*: 3.9 to 5.6 bps of the account a day if we pay the whole quoted spread, 2.0 to 2.4 if our broker improves the price by as much as is published on average, 0.5 at the best published figure. Quoted half-spreads of large stocks, 2021 to 2026: 6.4 bps at 09:35, 2.8 at 13:01, 1.6 at 15:57. The champion's own picks just after the open: 8.9 to 10.6.
+
+**Why comparing two versions day by day doesn't help:** the price part has been measured, and there was none. The cost part can't be settled that way, because a backtest only gives back the charge we put in. It takes quotes and real fills; paper fills are made from quotes.
+
+**Rule for planning, without a new test:** a strategy in large stocks that passes one day is planned near the close from the start, unless its gain lies in the morning.
+
+**The other strategies have little to save.** The breakout probe loses before costs matter, the municipal funds would gain about $1 a year on $1,000, and the weakest funds earn their gain in the morning or over the session, not at the close.
+
+- *To reopen the same day's close:* a source that measures, after 2010, the first night after a loss over *several days* in the largest stocks, at 19 bps or more beyond the night three sessions later. Half of that is 3.1 bps a day, just what could be shown.
+- *Sources, read in part:* [Lou, Polk and Skouras](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf) (nights after a weak *month*, both sides, 1993 to 2013); [De Groot, Huij and Zhou](https://efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2011-Braga/papers/0259_update.pdf) (keeping losers longer, 100 largest US stocks, 1990 to 2009). Neither uses our three-day signal.
+
 ## Labels and models
 - Meta-labeling: a classifier that decides whether to take the primary model's trade.
 - ~~Hurst trade-state filter ("Petri Dish", external unreviewed write-up)~~: tested 2026-12-18 as a post-hoc
