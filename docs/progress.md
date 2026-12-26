@@ -2542,3 +2542,19 @@ Found in a review of the order code, by simulation on copies of the order books.
 - 320 random Mondays with lost answers, restarts, partial fills and slow cancels: no order sent twice, no fill lost or counted twice, and no halt (one before).
 - 80 more in which orders also fill between two answers, far more often than in real trading: 7 false halts, 37 without these changes. The 7 are fills in both looks.
 - A clock 6 seconds off at the start: after `resume` the champion's 8 sales go out on Monday at 09:20 (none before). The 25 purchases of the municipal funds and the champion's 10 stay cancelled.
+
+## `flatten` beside an order from the website (2026-12-26): built, not deployed
+
+**This changes a protected check.** An agent built it; no person has reviewed it. No limit's value changes. Not part of the next deployment.
+
+- **Fault, shown by tests that failed first:** `flatten` cancelled our own stop, then sent no exit if an order placed on Alpaca's website was open for the same stock, even for one share. An alert named the position, but it had neither stop nor exit. The loss limit, the close of an intraday sleeve, positions held over a close and `paper flatten` all use this path. It isn't known to have happened.
+- **Now** `flatten` first looks at what the website orders leave:
+  - *Some shares left:* our stop is cancelled and the exit is for exactly those. Together with the website orders it is never more than the position.
+  - *Nothing left,* or an order for an amount in dollars, whose size isn't known: no exit goes out, and our own working stop or exit in the stock stays. Purchases and unsent orders are cancelled as before.
+- **Either way the alert `not everything could be closed` names the position** and says why. The loss exit counts as unfinished, so it goes on by itself: once the website order is gone, the next check sends the full exit.
+- *Looser:* an exit goes out beside a website order for a part, where none did before; and our stop may work beside a website order that could sell the same shares. Both already worked before `flatten`, which now adds nothing.
+- *Tighter:* no stop is given up without an exit that can follow.
+- **So our stop may stay only for minutes.** Our book doesn't know a website order, so the next reconciliation (every 15 minutes in an intraday sleeve) halts the sleeve. **At a halt** the older rule still holds: if website orders for a number of shares cover the position, the next check cancels our stop, with the alert `exit cancelled`. Beside an order in dollars it stays. The loss limit halts the sleeve too, so there the website order alone remains.
+- **Why not send the exit first and cancel the stop afterwards:** Alpaca holds shares for open sales until these are filled or cancelled, so the exit would be refused ([its guide](https://alpaca.markets/learn/how-to-fix-common-trading-api-errors-at-alpaca); documented, not tried by us). If both were accepted, both could sell.
+- **Not solved:** if Alpaca or a check refuses the exit after the stop is gone (trading halted, for example), the position is open until the next try. The loss limit, the intraday close and the sale of shares held over a close try again by themselves, but not under a STOP file; after `paper flatten` a person must ([runbook](runbook.md#what-to-do-at-a-critical-alert), `not everything could be closed`). The same holds for a website order that arrives between our look and our exit, and for an earlier order of ours without an answer in the same stock.
+- **Checked** with the simulated broker only, on made-up positions; no order book was opened.
