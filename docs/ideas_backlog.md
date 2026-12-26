@@ -814,11 +814,12 @@ Question: can options, or a small stake beside bills, earn much more than SPY fo
 | 5% | 10% | 24.9% | 52 / 68% | 800 |
 | 10% | 5% | 4.6% | 89 / 98% | 3,200 |
 
-- SPY in made-up markets: 9.4%, fall 39 / 64% (bad case = one decade in ten). So a clear lead with a smaller fall takes about **10% of the stake after costs, on 50 trades a year**. No option rule tested here came near that.
+- SPY in made-up markets: 9.4%, fall 39 / 64% (bad case = one decade in ten). So a clear lead with a smaller fall takes about **10% of the stake after costs, on 50 independent trades a year**. No option rule tested here came near that.
+- *These are even bets. A bought option wins less often and more at a time.* At a 2% stake and a gain of 10%, bought calls held to expiry typically make 11.7% a year with falls of 38 / 52%, and need about 1,700 trades to show it; straddles need about 460 (normal moves).
 - The cap holds per trade, not for the account: with 5% stakes and no edge it falls by about three quarters.
 - *Small accounts:* 2% of $1,000 is $20. A $1-wide spread costs about $50 and loses 4 to 8% of that to spread and fees (*e*).
 
-**Who is paid?** Until about 2012 the sellers. Since then the profit per unit of risk of traded S&P 500 options, beyond the market's own, has been about zero (+0.09 a year for the buyer, -0.6 before; [Dew-Becker and Giglio 2025](https://www.chicagofed.org/-/media/publications/working-papers/2025/wp2025-17.pdf?sc_lang=en), read in part, before costs). A buyer pays about a fair price plus the spread: a small loss. Long lives carried less extra price than short ones, though some up to nine months ([New York Fed, 1996 to 2023](https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr736.pdf), read in part). In single stocks buyers still lost: the average one-month straddle about 5% a month before costs ([Heston and others](https://www.acem.sjtu.edu.cn/sffs/2021w/pdfs/3.pdf), 1996 to June 2019, tables read).
+**Who is paid?** Until about 2012 the sellers. Since then the profit per unit of risk of traded S&P 500 options, beyond the market's own, has been about zero (+0.09 a year for the buyer, -0.6 before; [Dew-Becker and Giglio 2025](https://www.chicagofed.org/-/media/publications/working-papers/2025/wp2025-17.pdf?sc_lang=en), read in part, before costs; options bought monthly and held one month, up to 2022). There a buyer pays about a fair price plus the spread: a small loss. **For one-year options this isn't measured.** Long lives carried less extra price than short ones, but still some: clear up to six months, weak from six to twelve ([New York Fed, 1996 to 2023](https://www.newyorkfed.org/medialibrary/media/research/staff_reports/sr736.pdf), read in part). In single stocks buyers still lost: the average one-month straddle about 5% a month before costs ([Heston and others](https://www.acem.sjtu.edu.cn/sffs/2021w/pdfs/3.pdf), 1996 to June 2019, tables read).
 
 **How little Alpaca's option history can show.** It starts in February 2024, about 2.4 years up to the research cutoff, and has trades but no past quotes. Smallest gain with an even chance of showing, as a share of the premium (normal moves, held to expiry, before costs; real tails make it worse):
 
@@ -830,7 +831,7 @@ Question: can options, or a small stake beside bills, earn much more than SPY fo
 | Every month | 28 | 40% | 78% |
 | Fed days | 19 | 49% | 95% |
 | Every quarter | 9 | 71% | 138% |
-| Early closes | 7 | 81% | 156% |
+| Early closes | 6 | 87% | 169% |
 
 Our own end-of-day quotes reach further back (SPY and IWM 2008 to 2025, QQQ from 2011), but 26 rules have already used those years, so a new result would count for less.
 
@@ -838,29 +839,29 @@ Our own end-of-day quotes reach further back (SPY and IWM 2008 to 2025, QQQ from
 
 | | Idea | Why not | What would reopen it |
 |---|---|---|---|
-| A | One-year calls on SPY, the rest in bills (as K7) | Share 0.08. The nearest miss, see below | An account of about $35,000 **and** the wish to own it as a form of SPY, not as a proven gain. First measure whether the calls are at most one volatility point too dear |
+| A | One-year calls on SPY, the rest in bills (as K7) | Share 0.08. The nearest miss, see below | An account of about $40,000 **and** the wish to own it as a form of SPY, not as a proven gain. First measure whether the calls are at most one volatility point too dear |
 | B | Buy a one-night QQQ straddle every night | Share 0.35 to 0.43, on about $30 a contract (extracts, own conversion). The sources disagree: large in 2022 and 2024, nothing in 2023, about nothing on the S&P. The mirror image in our own test earned $3.60 before $10.54 of costs. Fits from about $25,000 (*e*) | A full table by year, 2022 to 2026, after costs, with at least $70 to $86 a contract, **and** the same sign on the S&P |
 | C | Buy a one-night SPY call before Fed, jobs, price and growth data | Share 0.46 on 22% of the premium ([summary](https://www.cxoadvisory.com/equity-options/economic-data-risk-premium-in-short-term-options), extract, middle prices, 2012 to 2023); about 0.1 or less with a [second source](https://www.aeaweb.org/conference/2026/program/paper/Nny5ieGN) (table read): from 2010 to 2024 the index rose no more on Fed, jobs and price days than on others | A split by kind of data after 2015 that shows the index itself rising |
 | D | Buy the stock straddles that did best in the last year | Even the best fifth lost 1.55% a month before costs (Heston and others) | A published gain for the bought side after costs |
-| E | Stock straddles by yesterday's same half hour | 73 bps a day for buying *and* selling, at middle prices ([Da and others](https://academicweb.nd.edu/~zda/IntraOption.pdf), read in part); a round trip costs about 4.3% | Same as D |
+| E | Stock straddles by yesterday's same half hour | 73 bps a day, 64 of them from the bought side, at middle prices ([Da and others](https://academicweb.nd.edu/~zda/IntraOption.pdf), read in part); a round trip costs about 4.3% (our own median spread for large companies, 7 to 45 days to expiry) | Same as D |
 | O1 | One-year calls bought in twelve monthly parts | Twelve contracts, about $47,000 of premium; only less luck with the date | Same as A, with a far larger account |
 | O2 | Stake only the interest on one-year calls | 5.0 to 5.4% a year with a fall of about 6%; a quarter in SPY makes 5.3% with 9% (made-up markets). Safe, far below SPY | A wish for safety instead of gain |
 | O3 | One-year call paid for by a sold put spread | 9.8% at a fair price, 9.4% with two volatility points: SPY again (made-up markets) | A published gain after costs |
-| O4 | One-year calls on a cheap fund, so that one contract fits | IWM: $1,767 is still 18% of $10,000; other funds trade thinly | Same as A, for that fund |
+| O4 | One-year calls on a cheap fund, so that one contract fits | Size alone doesn't close it: one IWM contract ($1,767, about $22,600 of shares) fits from about $11,000 to $12,000. But IWM isn't SPY, it swings more, the spread is 3.5%, and the gain can't be shown either. Other funds: thin trading, not measured | Same as A, for that fund |
 | O5 | Trend in five markets through three-month options | Trend through straddles trailed plain trend from 2005 to March 2020 (S&P 500 only, read as a summary); 28 months of data | A published gain over plain trend after costs |
-| O6 | Straddle on the morning of an early close | 7 cases; needs 81% of the premium | A published figure over many more years |
+| O6 | Straddle on the morning of an early close | 6 cases; needs 87% of the premium | A published figure over many more years |
 | O7 | Butterfly at the known strike of a very large quarterly hedge | 4 a year; only commentary, no figure | A published figure after costs |
 | O8 | One-year puts on a 3x fund *and* on its inverse | The daily resetting is already in the option's price | A published gain after costs |
-| O9 | QQQ straddle bought, SPY's sold with wings | Six legs a night; a similar pair of IWM and SPY in our tests paid $79 of costs a trade and lost $1.63 before them | Same as B |
+| O9 | QQQ straddle bought, SPY's sold with wings | Six legs a night. The nearest test here, IWM against SPY for up to ten sessions, paid $79 of costs a trade and lost $1.63 before them; the one-night form isn't tested | Same as B |
 | O10 | Straddle on an energy fund before the weekly oil stocks | No figure; everybody knows the date | A published figure after costs |
 | O11 | Straddle on TLT before price data | 12 a year; 28 cases need about 40% | A published figure over many more years |
 | O12 | $1-wide call spreads instead of QQQ for the breakout rule | A few dollars a contract (*e*) against $4 to $7 of costs | A much larger gain of the rule itself |
 | O13 | Calls instead of a stop order in the champion | Option spreads of 4 to 12% in its stocks | Much smaller spreads |
 | O14 | Call bought right after daily income funds have sold theirs | No figure for the buyer; the weekly version was dropped for the spread | A published figure for the buyer after costs |
 
-The reasons for O1 and O4 to O14 are judgement. Chance to pass a main test (*e*): A about 0, B 2%, C 1%, all others under 1%.
+The reasons for O1 and O4 to O14 are judgement. **Evidence against the idea itself exists only for C, D and E.** A and B can't be shown; O2 and O3 rest on the made-up markets; O1, O12 and O13 fail on size or cost; for O4 to O11 and O14 there is mostly no evidence either way. Chance to pass a main test (*e*): A about 0, B 2%, C 1%, all others under 1%.
 
-**The nearest miss: one-year calls and bills.** Made-up markets, 6,000 decades, sized so that the average deepest fall is SPY's 39%:
+**The nearest miss: one-year calls and bills.** Made-up markets, 6,000 decades, sized so that the average deepest fall is SPY's 39%. *Assumed:* bills 3.5%, shares 6.4 points more, volatility that changes, is 14.5% in the middle and rises when prices fall, large single-day moves, values once a month, 1% cost a purchase, no tax:
 
 | | Fair price | One volatility point too dear | Two points |
 |---|---|---|---|
@@ -871,10 +872,11 @@ The reasons for O1 and O4 to O14 are judgement. Chance to pass a main test (*e*)
 | Three-month calls | 10.0% | 8.1% | 6.5% |
 | One-month calls | 8.6% | 5.8% | 3.5% |
 
-- *Too small to show:* an even chance takes about 320 years at a fair price, 800 with one point. Part of the lead is only more market (1.2 times SPY on average).
-- *Too large to buy:* SPY's one-year call near the money cost $3,948 in 2025 (median), so one contract needs an account of about $30,000 to $35,000 (*e*).
+- **The lead hangs on one assumption: that falls make the market swing more** (audit, same method). Without that link the calls make 7.7% against SPY's 8.5%, with constant volatility 8.0% against 8.9%. With volatility that changes about a quarter less, closer to the US market since 1950, it is 10.4% against 9.6%. With shares only 3 points above bills, 5.4% against 5.8%.
+- *Too small to show:* an even chance takes about 320 years at a fair price, 800 with one point (from the average yearly lead of 2.0 points; from the typical 1.3 it would be about 740). Part of the lead is only more market (1.2 times SPY on average).
+- *Too large to buy:* SPY's one-year call near the money cost $3,948 in 2025 (median), so one contract, about $64,000 of shares, needed an account of about $32,000 to $35,000. At SPY's price of June 2026 ($747) it is about $37,000 to $40,000 (*e*).
 - *Price today unknown:* two points turn the lead into a loss. The one published test we read is paid for by an exchange and a broker, leaves out costs and still finds a median of 7.57% a year against 7.75% for the index (two- to five-year calls, read in part).
-- **Correction for K7 and L9:** both stay closed, but not because "options are dear". The price of index options has been about fair since 2012 (measured mainly on options of about a month, not on one-year calls); the gain can't be shown, and one contract is too large.
+- **Correction for K7 and L9:** both stay closed, but "options are dear" is not shown for one-year calls, and neither is "fair": one-month index options have been about fair since 2012, one-year calls weren't measured. The reasons that hold: the gain can't be shown, and one contract is too large.
 
 **What would change the whole answer:** at least 10% of the stake after costs, on at least 50 trades a year, measured on the bought side. Paid quotes within the day would allow a test, but don't create such a gain.
 
@@ -1200,7 +1202,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 | K4 | A fund that sidesteps SPY's dividends | - | Its fee takes about what the tax saves |
 | K5 | Box spreads or their fund instead of bills *(S)* | - | Earns about as much as bills; the tax gain is only postponed |
 | K6 | The government's inflation savings bond | - | Real, but a savings decision: not at our broker, locked for a year |
-| K7 | Stocks through one-year calls, the rest in bills | - | [Corrected 2026-12-26](#strategies-with-a-capped-loss-could-one-beat-spy-clearly-2026-12-26): index options are priced about fairly since 2012, the gain can't be shown, and one contract needs about $30,000 to $35,000 (estimate). Before: "The smaller fall is paid for by dear options" |
+| K7 | Stocks through one-year calls, the rest in bills | - | [Corrected 2026-12-26](#strategies-with-a-capped-loss-could-one-beat-spy-clearly-2026-12-26): the gain can't be shown, and one contract needs an account of about $37,000 to $40,000 (estimate). Whether one-year calls are dear isn't known. Before: "The smaller fall is paid for by dear options" |
 | K8 | SPY with a yearly put spread, paid for by sold options | - | 5.9 to 6.3% a year in made-up decades; SPY and bills with the same fall 6.8% |
 | K9 | More of the giants that funds must hold below index weight *(same as W4)* | about 5% | A bet on about ten shares; no source for a gain from the limit itself |
 | K10 | Leave stocks only when jobs and prices both weaken *(S)* | 2.0% (71 years), 5.2% (10.5) | 0.35% expected; about ten recessions carry it |
