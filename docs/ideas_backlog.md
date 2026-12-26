@@ -55,7 +55,7 @@ In bps a trade, options in $ a contract. *Half* = half of the best gain on recor
      2. **No figure:** no source gives an average gain that can be turned into buying only, before costs. A guess of ours is not a figure. An old figure (before 2016) is one, but write "old" next to it.
      3. **Too small:** the part we keep doesn't cover one round trip, or not the doubled costs (second point of *Needed* above). No amount of data would get it through. Say which of the two.
      4. **Can't be shown:** the part we keep covers both of these, but not 2.83 errors plus one round trip. Write down how many years would give it an even chance: (2.83 × yearly swing / (the part we keep of the yearly gain, less costs)) squared. This is no verdict on the idea: value and momentum would end here too, if we could trade them ([how strict is this check?](#how-strict-is-this-check-2026-12-25)).
-   - **No label keeps an idea alive.** All four mean refused: no test, no shadow, no waiting list. Only its condition to reopen counts.
+   - **No label keeps an idea alive.** All four mean refused: no test, no shadow, no waiting list ([why not follow them on new days?](#why-we-dont-follow-near-misses-on-new-days-2026-12-26)). Only its condition to reopen counts.
    - *Several that can't be shown* aren't tested one by one. A fixed book of several independent ones may be checked as one idea: unrelated gains add up faster than their swings. But it takes many: if each truly earns 0.3 of its swing a year after costs, an even chance in the first of the main test's three parts takes about 9 unrelated ones, 52 if they move together by 0.1, and at 0.4 no number is enough. The third part takes 18 if the names are held half the time anyway. (Arithmetic; all three parts together take somewhat more.) Today at most three ideas fit the conditions that follow, and for two of them we lack data, so no such book is worth a test now ([search](#one-book-of-several-small-gains-2026-12-25)). Related rankings of the same stocks don't do this ([tried](own_ideas.md#can-several-weak-signals-together-pay-for-one-trade)). *So that it doesn't become a back door:* every member is labelled "can't be shown" and has a figure of its own from after 2015, halved (always, also if it repeats a published rule); none is closed for another reason. The members, their weights and the reason why they are unrelated are written down before the book's need is calculated. Nobody swaps a member afterwards, and a refused book isn't tried again with others. The book must pass all three parts of the main test like any other, and hold for at most 7 sessions to be tested at all.
 4. *Stricter:* for an 80% chance add 0.9 errors to both figures. With 3 points use 3.26 errors instead of 2.83, with 1 point 3.62.
 
@@ -215,6 +215,37 @@ Half, or three quarters for a rule that was measured again after its publication
 
 **The temptation:** to call a similar older paper "the same rule". That is why both papers must be named, and why doubt means half. *Searched the same night:* over 90 known rules, 24 of them true repeats by their dates; none passes ([list](known_rules_again.md)). The nearest is QQQ after a weak close (share 0.8, the best of 31 funds, and our own test failed). Another broad search for repeats isn't planned.
 
+### Why we don't follow near misses on new days (2026-12-26)
+**Decision: "no shadow, no waiting list" stays.** Nobody has seen new days, so they are the cleanest proof. But they come slowly: none of our near misses would give a clear answer (an 80% chance of seeing a true gain) within two years, even if its whole published gain is true.
+
+**Formula only, no return of ours was looked at.** *Months* = until a true gain shows with a chance of 50 / 80%, if one idea is followed alone (one-sided 5%, a far easier bar than a main test).
+
+| Near miss | If the whole published gain is true | If half is true |
+|---|---|---|
+| Last half hour, single stocks: buy losers, sell winners | 12 / 27 | 48 / 110 |
+| European funds after their home close, 40 cases a year | 14 / 33 | 57 / 131 |
+| The same with the 21 to 33 cases we counted | 17 to 27 / 39 to 62 | 69 to 109 / 158 to 249 |
+| Volatility funds near the close | 17 / 38 | 206 / 471 (at today's estimate, less than half) |
+| Treasuries, last three days of the month | 22 / 50 | 87 / 199 |
+| New listings, day 2 to 5 | 22 / 51 | 90 / 205 |
+| QQQ after a weak close | 32 / 74 | 128 / 292 |
+
+- **Lower limits.** Many of the swings behind the table are worked back from published t-values or from our own error tables; the one for volatility funds is a guess. The formula assumes normal swings, a steady gain and no costs.
+- **Several at once take longer,** because each needs a higher bar: with six, 45 instead of 27 months for the first row at 80%. In made-up results for six ideas at least one passed within a year in 8% of cases if one in five earns half its claim, and in 5% if none earns anything. A pass would tell us almost nothing.
+- **Many cases a day don't help either.** The first row earns 3.05 bps before 3.2 of costs, and part of it comes from selling short. A yes couldn't be traded.
+- **A no is worth little:** these ideas are refused already.
+- **Waiting costs little.** Past prices and quotes can be fetched later.
+
+**The planned forward test stays the only one:** [one calculation with two frozen models](research_journal/2026-12-25-model-shadows-second-reading.md) on 2028-01-10. The 15-minute model ranks about 100 stocks 25 times a day, so a year is enough: it passes in about 81% of cases if half its strength is left. That is about ranking before costs, not about money. The running shadows only collect evidence; their results are visible every evening.
+
+**When an exception could be made.** Both must hold for the part we keep of the published gain:
+1. it covers two round trips, and
+2. in a year, before costs, it is at least 1.8 times its yearly swing. That gives about 80% within 24 months for one idea alone.
+
+None comes near. Of those that cover two round trips the best has about 0.75, at 40 cases a year. With about three years of past data such an idea would usually pass the noise part of the entry check anyway, so the exception matters only where the past is shorter or used up. It would allow one reading with rules fixed beforehand, no order and no promotion.
+
+**To be solved before any exception:** our research cutoff moves along, six months behind today. From July 2027 ordinary studies see the days of January 2027. "Nobody looks before the reading" would then need a ban on related studies until the reading is done.
+
 ### What a test of holds for months would find (2026-12-25)
 **Made-up data only:** 150 shares in ten industries, 30 held, a sixth of the book renewed every month and held 126 sessions, about ten years. 1,000 samples a cell, judged by the three parts of today's main test at 10 points. *Gain* = what the account truly earns a year beyond SPY, after costs. *Swing* = how much that difference moves in a year.
 
@@ -279,7 +310,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - ~~Guard for main tests against `cash`~~: deployed 2026-12-23, 00:22 ET. Bill interest and exposure to long Treasury bonds no longer count as gain (SPEC §7.2). The premiums of short bonds, credit and any other fund that is just held: closed by a third test, beating always holding the same positions (built 2026-12-23). Left to the audit: rules whose look-back plus holding time is more than a year, or that wait for a price; trades within a day, and the positions that study scripts hand in. Timing a single fund that is held half the time or more can hardly pass now, so such ideas are at best leads.
 - ~~Rescue a finished study by trading it more cheaply~~ (passive orders, auctions, fewer trades, longer holds): closed 2026-12-22 by a desk study (journal 2026-12-22-execution-rescue). Measured price improvement of our own small live orders, clearly
   better than 44% of the spread, could perhaps reopen the 15-minute model (insider purchases were closed at real quotes on 2026-12-23). The 30-minute model and the strong nights fail even with free trading, and the weakest funds have faded since 2022. For new ideas: ask for an edge before costs of at least three times the round trip before running.
-- **Forward evidence** (2026-12-23; reading and arithmetic): no extra paper sleeve and no nightly recorder. Filing times and SIP quotes of past days can be fetched later, so a rule committed today and run once later gives the same evidence. No present lead can be shown to earn money after costs within 24 months; the insider rise before costs could have been, but that look is closed unread, because the rise doesn't pay (journal 2026-12-23-insider-forward). The two model shadows have one fixed reading (2026-12-23-model-shadows-reading).
+- **Forward evidence** (2026-12-23; reading and arithmetic; [with figures since 2026-12-26](#why-we-dont-follow-near-misses-on-new-days-2026-12-26)): no extra paper sleeve and no nightly recorder. Filing times and SIP quotes of past days can be fetched later, so a rule committed today and run once later gives the same evidence. No present lead can be shown to earn money after costs within 24 months; the insider rise before costs could have been, but that look is closed unread, because the rise doesn't pay (journal 2026-12-23-insider-forward). The two model shadows have one fixed reading (2026-12-23-model-shadows-reading).
   - *Paper fills* teach operations (rejections, halts, late jobs), not prices: Alpaca simulates them from the quote.
 - **Patient orders for closed leads, asked again** (2026-12-23; reading and arithmetic, no returns, no new quotes): still no. At the main test's bar (t 3.26) insider purchases from open to close could pay about 12 bps a round trip (about 10 by the "go" rule of `insider-real-costs`), against 15 to 25 expected; waiting at the bid kept only 13 to 40% of the entry's half-spread in our one measurement (+1.8 bps, SE 2.0).
   The 15-minute model could pay about 0.2 bps (1.0 at t 2.5; rough), at or below the one-cent fee on a $100 sale. The others need a cost near zero or fail even at zero. Never measured: orders at the midpoint or a step inside, and resting exits.
