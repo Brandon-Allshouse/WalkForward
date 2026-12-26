@@ -2519,7 +2519,8 @@ Found in a review of the order code, by simulation on copies of the order books.
 - **Now** the step is allowed, and nothing that Alpaca says about one order raises an error any more. If its state can't follow ours, the shares it traded are booked, our state stays, and the reconciliation judges the rest.
 - **Three statuses are read differently**, after [Alpaca's list](https://docs.alpaca.markets/us/docs/orders-at-alpaca): `stopped` was taken for cancelled, but means that a trade is guaranteed and still to come; `suspended` was taken for rejected, but Alpaca doesn't call it final; an unknown one was an error. All three now stay open in our book, so they are looked at again, cancelled at 09:45 and counted by the limits.
 - **Told once** for each order, as the critical alert `order in trouble` ([runbook](runbook.md#what-to-do-at-a-critical-alert)), also if Alpaca rejects an accepted order that hasn't traded; before, that was only a line in the log.
-- **Not solved:** an order placed on the website for an amount in dollars has no number of shares, and reading it still ends with an error (tried with a made-up answer).
+- **An order placed on the website for an amount in dollars** has no number of shares, and reading it ended with an error (tried with a made-up answer). Now it counts as large enough to close the whole position, so no exit of ours is sent beside it. The reconciliation still halts, as for every unknown order.
+- **Whether Alpaca lists a suspended or stopped order among the open ones isn't known.** If it doesn't, that alone doesn't halt the sleeve, and such a day order is closed in our book on the next day.
 
 **3. A halt before the open cancelled the sales too.**
 

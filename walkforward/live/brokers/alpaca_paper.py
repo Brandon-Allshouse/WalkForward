@@ -9,6 +9,7 @@ The base URL is checked by the mode guard: this adapter cannot point at the live
 from __future__ import annotations
 
 import logging
+import math
 import re
 from collections.abc import Callable
 from datetime import datetime
@@ -80,6 +81,9 @@ def parse_order(item: dict[str, Any]) -> BrokerOrder:
         trouble = "Alpaca has suspended it, so it can't trade now"
     state = _STATUS.get(status)
     filled = _float(item.get("filled_qty")) or 0.0
+    quantity = _float(item.get("qty"))
+    if quantity is None:  # placed on the website for an amount in dollars: it may close the whole position
+        quantity = filled if state is not None and state.is_terminal else math.inf
     if state is None:  # transitional: infer from fills
         state = OrderState.PARTIALLY_FILLED if filled > 0 else OrderState.ACCEPTED
     return BrokerOrder(
@@ -87,7 +91,7 @@ def parse_order(item: dict[str, Any]) -> BrokerOrder:
         broker_id=str(item["id"]),
         symbol=str(item["symbol"]),
         side=Side(str(item["side"])),
-        quantity=float(item["qty"]),
+        quantity=quantity,
         state=state,
         filled_quantity=filled,
         filled_avg_price=_float(item.get("filled_avg_price")),

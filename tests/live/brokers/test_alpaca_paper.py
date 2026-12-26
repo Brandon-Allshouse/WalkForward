@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from collections.abc import Callable
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -304,6 +305,13 @@ def test_a_rare_or_unknown_status_ends_nothing() -> None:
         assert parse_order(order_json(status=status, filled_qty="2")).state is OrderState.PARTIALLY_FILLED
         assert trouble in untouched.trouble
         assert bool(untouched.trouble) == bool(trouble)
+
+
+def test_an_order_in_dollars_has_no_number_of_shares() -> None:
+    order = order_json(status="new", qty=None, notional="500")
+    assert parse_order(order).quantity == math.inf
+    assert parse_order(order | {"status": "partially_filled", "filled_qty": "2"}).quantity == math.inf
+    assert parse_order(order | {"status": "filled", "filled_qty": "3.5"}).quantity == 3.5
 
 
 def test_parse_order_fill_time() -> None:

@@ -139,6 +139,36 @@ def test_the_second_look_sends_nothing(tmp_path: Path) -> None:
     assert [(x.kind, x.key) for x in report.mismatches] == [("missing_order", lost.client_order_id)]
 
 
+def test_a_suspended_order_missing_in_the_list_neither_halts_nor_stays_for_ever(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    broker = SimLiveBroker(cash=10_000)
+    clock = [T0]
+    m = OrderManager(tmp_path / "oms.sqlite", broker, sleeve="s", strategy_version="v1", now=lambda: clock[0])
+    reconcile(m, broker, T0)
+    o = m.submit(intent())
+    broker.orders[o.client_order_id].trouble = "suspended"
+    monkeypatch.setattr(broker, "open_orders", lambda: [])
+    assert reconcile(m, broker, T0).mismatches == []
+    assert m.orders(open_only=True) != []
+    clock[0] = T0 + timedelta(days=1)
+    assert reconcile(m, broker, clock[0]).mismatches == []
+    assert m.orders(open_only=True) == []
+    broker.fill(o.client_order_id, 10, 100)  # it traded after all: the shares show it
+    assert not reconcile(m, broker, clock[0]).ok
+
+
+def test_a_lost_order_missing_in_the_list_still_halts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    broker = SimLiveBroker(cash=10_000)
+    m = make(tmp_path, broker)
+    reconcile(m, broker, T0)
+    m.submit(intent())
+    monkeypatch.setattr(broker, "open_orders", lambda: [])
+    assert "missing_order" in reconcile(m, broker, T0).summary()
+
+
 def test_cash_difference_only_warns(tmp_path: Path) -> None:
     broker = SimLiveBroker(cash=10_000)
     m = make(tmp_path, broker)

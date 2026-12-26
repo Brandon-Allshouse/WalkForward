@@ -71,6 +71,7 @@ from walkforward.live.oms import (
     HELD_ENTRY,
     HELD_FOR_CHECKS,
     HELD_REFUSED,
+    HELD_SALE_KEY,
     REFUSED_KEY,
     FillRecord,
     OrderIntent,
@@ -103,7 +104,6 @@ MISSING_BARS_SHARE = 0.05
 MISSING_BARS_LISTED = 10  # symbols named in that warning
 
 HALT_KEY = "halted"
-HELD_SALE_KEY = "held_sale:"  # + order id: an exit that a halt or STOP file held back before it was sent
 LOSS_KEY = "loss_limit"  # "<session> pending" from a loss trip until every position has its exit, then "done"
 LOSS_AGAIN_SECONDS = 5.0  # a loss beyond the limit is read a second time after this pause
 LOSS_SEEN_FOR = timedelta(minutes=3)  # a daily sleeve's first look needs no pause for the second this long
@@ -571,7 +571,7 @@ class SleeveRunner:
         dust = self._dust(positions)
         for o in self.broker.open_orders():
             if o.detail not in NOT_WORKING:
-                size = o.quantity - o.filled_quantity
+                size = o.quantity - o.filled_quantity if math.isfinite(o.quantity) else 0.0  # in dollars
                 cover[o.symbol, o.side] = cover.get((o.symbol, o.side), 0.0) + size
         texts = []
         for symbol, pos in sorted(positions.items()):

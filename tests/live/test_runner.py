@@ -34,6 +34,7 @@ from walkforward.live.brokers.base import (
     OrderState,
 )
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
+from walkforward.live.correct import by_hand, show, write
 from walkforward.live.driver import Step
 from walkforward.live.oms import OrderIntent, StoredOrder
 from walkforward.live.runner import (
@@ -3012,6 +3013,33 @@ def test_a_sale_held_back_passes_the_checks_of_its_morning(daily, monkeypatch) -
     assert runner.submit_pending() == 0
     assert states(runner)["AAA"] is OrderState.CANCELLED
     assert "order vetoed (not_tradable)" in alerts(runner)
+    runner.close()
+
+
+@pytest.mark.parametrize("stock", ["AAA", "CCC"])
+def test_a_sale_held_back_keeps_nobody_from_correcting_the_book(daily, monkeypatch, stock: str) -> None:  # type: ignore[no-untyped-def]
+    """100 shares were sold on the website. AAA's own waiting sale has the old number: it is cancelled."""
+    runner, clock, broker = stopped_overnight(daily, monkeypatch)
+    broker.quantities[stock] -= 100
+    entry = by_hand(stock, Side.SELL, 100, 50.0, clock.now, "sold on the website")
+    assert ("is cancelled" in show(runner.oms, broker, entry)) is (stock == "AAA")
+    assert states(runner)["AAA"] is OrderState.NEW
+    write(runner.oms, broker, entry)
+    assert states(runner)["AAA"] is (OrderState.CANCELLED if stock == "AAA" else OrderState.NEW)
+    runner.close()
+
+
+def test_a_sale_rejected_without_an_answer_is_told(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker = at_the_open(daily, monkeypatch, [Order("AAA", Side.SELL, 212)])
+    broker.fail_next = [Failure.TIMEOUT_AFTER]
+    with monkeypatch.context() as m:
+        m.setattr(broker, "get_order", lambda cid: None)
+        runner.submit_pending()
+    [sale] = [o for o in broker.orders.values() if o.request.side is Side.SELL]
+    sale.state = OrderState.REJECTED
+    at(clock, broker, utc(SESSIONS[4], 9, 31))
+    runner.check(clock.now)
+    assert alerts(runner).count("order in trouble") == 1
     runner.close()
 
 

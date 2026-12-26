@@ -377,6 +377,7 @@ HELD_REFUSED = "not sent again: refused by a check after a try without an answer
 CANCEL_TOLD_KEY = "cancel_failed:"  # + client order id: its failed cancel has been alerted
 TROUBLE_KEY = "trouble:"  # + client order id: what has been alerted about it
 REFUSED_KEY = "refused:"  # + client order id: such an order
+HELD_SALE_KEY = "held_sale:"  # + client order id: an unsent exit that a halt or STOP file holds back
 
 
 class OrderManager:
@@ -793,6 +794,8 @@ class OrderManager:
                 continue
             if after != order:
                 changed.append(after)
+            if order.state is S.SUBMITTED and after.state is S.REJECTED:
+                self._tell_trouble(after, "Alpaca rejected it, but its answer had not reached us")
         return changed
 
     def _is_refused(self, order: StoredOrder) -> bool:
@@ -854,6 +857,23 @@ class OrderManager:
         closed = self._require(cid)
         self.on_never_arrived(closed)
         return closed
+
+    def stuck(self, cid: str) -> bool:
+        """Is an open order that the broker's list of open orders lacks only stopped, suspended or in a state
+        we don't know? Then it is no mismatch. From an earlier day a day order can't trade any more, so it is
+        closed in our book, or it would stand in the way of every later one. Shares it traded unseen show in
+        the positions."""
+        order, view = self._require(cid), self.broker.get_order(cid)
+        if view is None or view.state.is_terminal or not (view.trouble or view.detail == "stopped"):
+            return False
+        order = self.apply(view)
+        if (
+            order.tif is LiveTif.DAY
+            and self.first_sent(cid).astimezone(NY).date() < self.now().astimezone(NY).date()
+        ):
+            with self._tx() as db:
+                self._transition(db, order, S.EXPIRED, f"{view.detail or view.trouble}, from an earlier day")
+        return True
 
     def _hold_back(self, order: StoredOrder, why: str) -> StoredOrder:
         self.held_back[order.client_order_id] = why

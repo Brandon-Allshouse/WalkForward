@@ -135,6 +135,8 @@ def _compare(
             severity = Severity.WARN if why == HELD_ENTRY else Severity.HALT
             mismatches.append(Mismatch("held_order", cid, "submitted", f"no such order ({why})", severity))
             continue
+        if oms.stuck(cid):
+            continue
         mismatches.append(Mismatch("missing_order", cid, "open", "not open at broker"))
     if baseline is not None:
         fills = oms.fills()
