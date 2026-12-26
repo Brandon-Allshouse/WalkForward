@@ -521,7 +521,7 @@ One line each, for the searches before "Later the same night" (that part has its
 | Three filings during the session: early results, a merger (buy the rivals), a large new shareholder | - | Late copies, over in a second, or too few |
 | Fund paused while its twin trades on | - | Nearly all on a few crash days |
 | Three unusual openings: opens late without news, first minutes of a new listing, first day after a split | - | Dearest minutes, 5 to 10% of noise, or no hurried side |
-| European funds right after their home close at 11:30, sold the same day | - | Under 1 bp against 4 (a guess). Held until the next session is another idea, also refused, for its old source and a failed relative: 18.7 against 20 with 45 cases a year ([backlog](ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25)) |
+| European funds right after their home close at 11:30, sold the same day | - | Under 1 bp against 4 (a guess). Held until the next session is another idea, also refused, for its old source and a failed relative: 18.7 against 24 to 31 with the 33 to 21 cases a year counted ([backlog](ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25)) |
 | Thin share class behind its liquid sister | - | The ask is updated in milliseconds |
 | Evening-news stock once its spread is normal | - | By then the rise is gone too |
 | Treasury buybacks of old bonds | - | Known beforehand, small, only since 2024 |
