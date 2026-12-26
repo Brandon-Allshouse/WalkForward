@@ -383,6 +383,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | Drawdown management (holding less after losses)* | Kept as an emergency brake only |
 | Minimum variance | No: much effort for what cash does as well |
 | Quality and low volatility | No: no large fund of this kind is clearly ahead of SPY. Newer figures of others agree: marks from the accounts, high profit and calm stocks were level with or behind the index ([rows 11 to 13 and 57](docs/known_rules_again.md); one unreviewed website) |
+| Selling short* | Stays off. In a study of 162 known rules (2006 to 2020) the short side earned about nothing in shares that are cheap to borrow, and where it earned something, the borrow fee took it. Our own tests with short sales failed too ([why](docs/ideas_backlog.md#filings-and-options), "Shorting on bad news") |
 | Sector rotation | No, by reading; monthly rotation was never tested here, only holds of up to five days. In others' figures the best three of nine sector funds were level with all nine (8.7 against 8.9% a year since 2000; [row 34](docs/known_rules_again.md), an unreviewed website) |
 
 - **Gains for a small account, held 3 days to 3 months** (searched 2026-12-25 by reading and counting, not backtested): eight mechanisms, **none worth a test** ([figures and reasons](docs/ideas_backlog.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25)).
