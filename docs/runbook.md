@@ -207,7 +207,9 @@ Keep this order: an older retrainer copies the actions that a new run used into 
 
 ## Deploy the corrected dividends and the check for lost prices (once)
 
-**Merged, not deployed** (PRs #98, #96, #104 and #107; [progress](progress.md), "Dividends that Alpaca lists wrongly", "Prices after a restore", "Warning if the champion changed unnoticed" and "Saved variables of another strategy"). All four are in the same version, so this is one deployment. **Once PR #118 is merged too** ("Buying power counted open purchases twice"), the images tried in step 4 no longer fit: they lack it, and the first command there prints something. Then stop at step 4 until Claude has repeated the trial with new images and entered their names and IDs here. Claude does it on a weekend, or Monday to Friday **finished before 08:30** or begun after 21:50. On a weekday without trading, 08:30 to 18:00 is fine too. Never at these times, because a job runs: 01:55 to 02:20 every night (the research agent's copy), Saturday 05:55 to 06:10 (weekly digest), minutes 48 to 53 of any hour, and Sunday from 18:10 until the backup is done, if backups are on. The same times hold for going back. No order is sent and no position changes.
+**Merged, not deployed** (PRs #98, #96, #104, #107 and #118; [progress](progress.md), "Dividends that Alpaca lists wrongly", "Prices after a restore", "Warning if the champion changed unnoticed", "Saved variables of another strategy" and "Buying power counted open purchases twice"). All five are in the same version, 5b18c82, so this is one deployment. **Do it before Mon 2026-12-28, 09:20 ET:** then the municipal sleeve sends its 25 purchases. The running version d64d2cb would send only 13 of them if Alpaca counts open purchases as its page says. Claude does it on a weekend, or Monday to Friday **finished before 08:30** or begun after 21:50. On a weekday without trading, 08:30 to 18:00 is fine too. Never at these times, because a job runs: 01:55 to 02:20 every night (the research agent's copy), Saturday 05:55 to 06:10 (weekly digest), minutes 48 to 53 of any hour, and Sunday from 18:10 until the backup is done, if backups are on. The same times hold for going back. No order is sent and no position changes. It takes 5 to 10 minutes with the checks; each service is away for a few seconds.
+
+**After a restart of the computer:** first bring the old version back up and check it, only then begin here. After step 6 don't use the outage scripts' `start` with a record from before it: it would find other images and stop.
 
 **Until then, build nothing:** no `--build`, no `docker compose build`, no `make build`, `runner-up`, `collect-up`, `retrain-up`, `dashboard` or `agent-up`. The project folder already stands on the new `main`, so a build replaces the image `prod`, and the next `up` would start it without the checks below. `docker compose --profile services --profile agent stop`, `start` and `restart` keep the running version. So does the `up` in "Set up the backup", as long as nothing was built.
 
@@ -233,23 +235,23 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    docker compose run --rm -T cli paper status > ~/.walkforward-backups/status-before.txt
    ```
 
-4. **Give the tried image the name `prod`, but start nothing yet.** On 2026-12-26 Claude tried this version with two images: `new-7e0978c` for the services and `agent-new-7e0978c` for the agent. They are on this computer. First check that nothing in them has changed since:
+4. **Give the tried image the name `prod`, but start nothing yet.** On 2026-12-26, 02:31 to 02:45 ET, Claude tried this version with two images: `new-5b18c82` for the services and `agent-new-5b18c82` for the agent. They are on this computer. First check that nothing in them has changed since:
 
    ```
-   git diff --stat 7e0978c HEAD -- walkforward configs Dockerfile docker-compose.yml .dockerignore pyproject.toml uv.lock
+   git diff --stat 5b18c82 HEAD -- walkforward configs Dockerfile docker-compose.yml .dockerignore pyproject.toml uv.lock
    docker images walkforward
    ```
 
    (`README.md` and `LICENSE` are copied into the images too, but no service reads them, so a change there doesn't matter. The agent's instructions, the proxy's settings and the dashboard's theme aren't in the images: the containers read them from the project folder.)
 
-   The first command must print nothing, and `new-7e0978c` must have the ID `cdbddf84aec0`, `agent-new-7e0978c` the ID `1c962437b9d5`. Then:
+   The first command must print nothing: then only documents have changed since. `new-5b18c82` must have the ID `77bd6bbaf12a`, `agent-new-5b18c82` the ID `09759f5d8be8`. Then:
 
    ```
-   docker tag walkforward:new-7e0978c walkforward:prod
+   docker tag walkforward:new-5b18c82 walkforward:prod
    ```
 
-   The services go on with the old version. The agent's image gets its name in step 6. If the first command prints something, or an ID is wrong: stop. The trial doesn't cover that version, and Claude repeats it with new images. Don't use `new-6b4fd98` from the trial of 2026-12-25: it lacks PRs #104 and #107.
-5. **Check for lost prices with the new version:** `docker compose run --rm cli data forget-lost`, without `--write`. It must say `nothing to forget` (so it did in the trials on 2026-12-25 and 26). If it says anything else, or ends with an error: start nothing, go back with `docker tag walkforward:rollback-d64d2cb walkforward:prod`, and ask Claude. Was a folder only moved? See [Stored prices are missing](#stored-prices-are-missing).
+   The services go on with the old version. The agent's image gets its name in step 6. If the first command prints something, or an ID is wrong: stop. The trial doesn't cover that version, and Claude repeats it with new images. Don't use the images of the earlier trials: `new-6b4fd98` lacks PRs #104, #107 and #118, `new-7e0978c` and `agent-new-7e0978c` lack #118.
+5. **Check for lost prices with the new version:** `docker compose run --rm cli data forget-lost`, without `--write`. It must say `nothing to forget` (so it did in all three trials on 2026-12-25 and 26). If it says anything else, or ends with an error: start nothing, go back with `docker tag walkforward:rollback-d64d2cb walkforward:prod`, and ask Claude. Was a folder only moved? See [Stored prices are missing](#stored-prices-are-missing).
 6. **Start the new version:**
 
    ```
@@ -261,7 +263,7 @@ Keep this order: an older retrainer copies the actions that a new run used into 
 
    ```
    uv run wf agent settings
-   docker tag walkforward:agent-new-7e0978c walkforward:agent
+   docker tag walkforward:agent-new-5b18c82 walkforward:agent
    docker compose --profile agent up -d --no-build agent
    ```
 
@@ -284,6 +286,8 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    - New is the file `data/live/champion_seen.json`. The first start writes it without an alert. `cat data/live/champion_seen.json` must show the same version of `xs_reversal_long` as the alert `paper runner started`. If the file is missing, trading goes on, only this check doesn't work: look in `logs/paper.log` for `the champion was not compared` and ask Claude.
    - Only after the next trading day's evening decision (16:20): `grep -c walkforward-state-of data/live/*/strategy_state.pkl` must show 1 for each sleeve that isn't halted. Until its first decision a sleeve's file doesn't say whose it is, and 0 is normal. No alert `saved state of another strategy not used` is expected.
 
+   - After Mon 2026-12-28, 09:20: no alert `order vetoed (buying_power)` from `muni_new_year`. Of the champion's 10 purchases the gross limit is expected to refuse about 8, as before: its sales haven't filled yet at 09:20. That gives no alert, only events `veto` in its order book. The event `sending` in each sleeve's order book shows Alpaca's buying power before every order.
+
    Nothing else is rebuilt: not the table of tickers that stopped trading, not the agent's copy, and `recheck-actions` isn't needed.
 8. **Going back,** only to d64d2cb. Anything older starts the model shadows again. After step 4 or 5 only the first line is needed: no service has the new version yet. During or after step 6 run all four. They are safe if only some services were changed.
 
@@ -298,6 +302,8 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    - `agent/settings.json` can stay: it only forbids the agent more files.
    - `data/live/champion_seen.json` can stay; d64d2cb doesn't read it. If the champion changes under d64d2cb, the next start of a newer version reports that once more.
    - The sleeves' `strategy_state.pkl` can stay; d64d2cb reads them. When it saves, the mark that names the strategy is gone until a newer version saves again.
+   - The order books can stay. The new version writes a new kind of event, `sending`; in the trial d64d2cb's runner, `paper status`, daily review and dashboard read such a book without an error.
+   - **Before Mon 2026-12-28, 09:20, going back has a price:** d64d2cb would probably send only 13 of the municipal sleeve's 25 purchases.
    - The private file can stay; d64d2cb doesn't read it. It counts the wrong dividends again as Alpaca lists them.
    - Prices and corporate actions that the new version fetched can stay: in the trial d64d2cb opened a copy that the new version had used.
    - After `forget-lost --write` (not part of this deployment) nothing needs to be undone: the list then no longer names what is gone, so the older version should fetch it again too. Not tried.
