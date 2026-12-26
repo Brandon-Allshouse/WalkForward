@@ -1411,7 +1411,7 @@ S and X numbers are those of the search. A reason applies to this use, not to th
 | S50 | Holdings that active funds publish each evening | No dated history *(k)*; relative of the closed fund flows |
 | S51 | Japan: weekly buying by kind of investor | 52 dates a year for one fund |
 | | **Prediction markets and crypto** | |
-| S11 | A US prediction market on company results | Its page for results opened on 2026-08-04 *(r)*, so nothing before our cutoff; look again in 2028. Agreement not readable |
+| S11 | A US prediction market on company results | Its page for results opened on 2026-08-04 *(r)*, so nothing before our cutoff; look again in 2028. Agreement not readable. *Corrected 2026-12-26:* it isn't only a source of data. Its contracts on all kinds of events can now be bought through Alpaca; refused because of the fee of 2 cents a side ([sum](search_map.md#event-contracts-at-alpaca)) |
 | S12 | A second prediction market | Too short for results; one study saw forecasts improve very little *(s)*; terms not found |
 | S13 | Shares as crypto tokens at weekends | Months of history; direction right in 53 to 54% of cases, "always up" in 55% *(s)*; closed to US users *(k)* |
 | S14 | Crypto funding rates and forced sales | Relative of the failed rules in which bitcoin leads |
