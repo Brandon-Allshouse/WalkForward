@@ -66,9 +66,16 @@ from walkforward.data.adjustments import apply_factors
 from walkforward.data.bars import NY, Feed, Timeframe, session_dates, session_ordinals
 from walkforward.data.cache import BarCache
 from walkforward.data.calendar import MarketCalendar
-from walkforward.data.corporate_actions import MISLISTED_RULE
+from walkforward.data.corporate_actions import MISLISTED_RULE, InheritedActionStore
 from walkforward.data.earnings import EarningsStore, load_earnings_config
-from walkforward.data.service import DataContext, load_endings, resolve_symbols, universe_path
+from walkforward.data.service import (
+    DataContext,
+    bind_universe,
+    load_endings,
+    resolve_symbols,
+    universe_path,
+    without_fixes,
+)
 from walkforward.data.universe import index_members
 from walkforward.engine.backtest import STALE_NOTE, Backtest, BacktestResult, Ending
 from walkforward.engine.costs import DollarVolume, build_cost_model, trailing_dollar_volume
@@ -303,6 +310,7 @@ class RunInputs:
     dollar_volume: DollarVolume | None = None  # for tiered costs only
     endings: dict[str, list[Ending]] | None = None  # None: no table (or left out)
     added_actions: list[list[object]] = field(default_factory=list)  # hand-kept rows used (`added_actions`)
+    action_fixes: bool = False  # read without the rows of tickers' earlier owners, outside a band too
 
     def __post_init__(self) -> None:
         self._last_slice: tuple[date, date, pd.DataFrame] | None = None
@@ -584,6 +592,7 @@ def load_inputs(ctx: DataContext, resolved: ResolvedRun, *, endings: bool = True
         dollar_volume=volume,
         endings=ended,
         added_actions=to_records(added_rows[added_rows["ex_date"] <= end]),
+        action_fixes=isinstance(ctx.actions, InheritedActionStore),
     )
 
 
@@ -1273,6 +1282,8 @@ class Experiment:
             "trials": dsr.trials,
         }
         metrics["mislisted_dividends"] = MISLISTED_RULE  # left out; a run without this mark counted them
+        if self.inputs.action_fixes:  # `reproduce`: outside a band, a run without this mark read all rows
+            metrics["action_fixes"] = True
         if self.inputs.added_actions:  # what `reproduce` replays, whatever the table says by then
             metrics["added_actions"] = self.inputs.added_actions
         if self.inputs.endings:  # `reproduce`: outside a band, a run without this mark settled no dead ticker
@@ -1710,13 +1721,17 @@ def reproduce(original: RunRecord, ctx: DataContext, *, commit: str | None = Non
     """Re-run a recorded run from its stored resolved config and compare fingerprints.
 
     Logs nothing to the registry: re-running isn't a new trial. The hand-kept corporate actions are those the
-    run recorded: none for a run from before that table (2026-12-23), so it still gives its old result. A run
-    from before the correction of Alpaca's wrong dividends (2026-12-25) is repeated with them.
-    In the same way a run outside a band settles dead tickers only if it did so then.
+    run recorded: none for a run from before that table (2026-12-23), so it still gives its old result.
+    Alpaca's wrong dividends are left out by the rule the run recorded; a run from before the first
+    (2026-12-25) is repeated with them. In the same way a run outside a band settles dead tickers, and leaves
+    out the actions of a ticker's earlier owner, only if it did so then.
     """
+    if ctx.universe is None:
+        fixed = bool(original.metrics.get("action_fixes"))
+        ctx = bind_universe(ctx, "universe") if fixed else without_fixes(ctx)
     used = from_records(original.metrics.get("added_actions", []))
-    as_listed = "mislisted_dividends" not in original.metrics
-    ctx = replace(ctx, actions=ctx.actions.replace_added(used, ctx.calendar, as_listed=as_listed))
+    rule = original.metrics.get("mislisted_dividends")  # an unknown one is refused
+    ctx = replace(ctx, actions=ctx.actions.replace_added(used, ctx.calendar, rule=rule))
     resolved = ResolvedRun.model_validate(original.config)
     long = resolved.run.long_hold is not None  # always used the table, also if nothing of ours had ended
     settled = ctx.universe is not None or long or bool(original.metrics.get("endings"))

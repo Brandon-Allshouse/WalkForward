@@ -8,7 +8,11 @@ ahead, but they can still change, and nothing may use them before their ex-date.
 Entries also come late or change. So the ex-dates of the last `settle_days` are
 asked for again, at most every `recheck_hours`. Rows are added, or replaced by
 the same id or by their successor under a new one (`_superseded`), never just
-removed: an entry that is missing in an answer can be a fault of the answer.
+removed: an entry that is missing in an answer can be a fault of the answer. If
+the successor was already stored, the old one goes once it is missing in two
+answers in a row that list the successor (`_missing_twice`), with an alert; the
+file `MISSING` remembers the first of the two. This is said only once, perhaps
+by a process that sends no alerts: `UNTOLD` keeps it for one that does.
 Coverage doesn't show the repeats: an offline read is never refused for days
 that were asked for once. `changes.jsonl` beside the file keeps what arrived,
 changed or was gone afterwards and when, because a later replay sees it and the
@@ -56,13 +60,23 @@ log = logging.getLogger(__name__)
 
 DATASET = ACTIONS
 KEY = ["id", "symbol", "kind"]
-Keys = set[tuple[str, str, str]]
+Key = tuple[str, str, str]
+Keys = set[Key]
 REPEAT_FAILED = "corporate actions not asked again"  # the runner's warning
 NO_ANSWER = (RetryableError, SourceError, OSError, ValueError)  # not a fault in our own code (KeyError ...)
 Ranges = list[tuple[date, date]]
 MISLISTED = "dividend counted once or not at all"  # the runner's warning
-MISLISTED_RULE = "2026-12-25"  # the version of `mislisted` in a run's record: change it with the rule
+WITHDRAWN = "corporate action replaced"  # the runner's warning
+MOVED = "dividend listed on another day"  # the runner's warning
+MISSING = "missing.json"  # beside the actions: key -> [missing since, already said]
+UNTOLD = "untold.jsonl"  # beside the actions: [title, body] of alerts by processes that can't send any
+FORGET = timedelta(days=7)  # an older first answer no longer makes "two in a row"
+# The versions of `mislisted`. A run records the newest, and `wf reproduce` repeats it with the one it
+# recorded: a change of the rule needs a new version here, and the older ones must give what they gave.
+MISLISTED_RULES = ("2026-12-25", "2026-12-26")
+MISLISTED_RULE = MISLISTED_RULES[-1]
 SAME_AMOUNT = 1e-4  # a smaller share, or $0.000001, between two amounts of a day and label is only a rounding
+SAME_PAYMENT = 5e-3  # how near two amounts must be to the split's ratio to be one payment
 RATIO_AS_CASH = 1e-4  # a cash amount this near the ratio of the day's stock dividend is that ratio
 
 
@@ -98,12 +112,19 @@ def normalize_actions(df: pd.DataFrame) -> pd.DataFrame:
     return df[~again].reset_index(drop=True) if again.any() else df
 
 
-def mislisted(actions: pd.DataFrame) -> np.ndarray:
+def mislisted(actions: pd.DataFrame, rule: str = MISLISTED_RULE) -> np.ndarray:
     """Which dividends of the vendor's list weren't paid (`normalize_actions` comes first):
 
     - the same dividend again (symbol, ex-date, label, and the amount but for a rounding): Alpaca lists some
       under two or three ids. Two real payments that look the same are in `configs/dividend_corrections.yaml`;
-    - the ratio of a stock dividend as dollars: 5% in shares also stands there as $1.05 in cash."""
+    - the ratio of a stock dividend as dollars: 5% in shares also stands there as $1.05 in cash;
+    - the payment for each new share, if the one for each old share is listed too: on the day of a reverse
+      split 1:4, $0.15 also stood there as $0.60. The engine pays dividends for old shares. (Not in the
+      `rule` of 2026-12-25.)"""
+    if rule not in MISLISTED_RULES:
+        raise ValueError(
+            f"no rule {rule!r} for wrong dividends in this version of the code: {MISLISTED_RULES}"
+        )
     cash = (actions["kind"] == ActionKind.DIVIDEND.value).to_numpy()
     rows = actions[cash]
     wrong = _again(rows)
@@ -115,6 +136,9 @@ def mislisted(actions: pd.DataFrame) -> np.ndarray:
         paid = zip(rows["symbol"], rows["ex_date"], rows["amount"], strict=True)
         as_cash = (abs(float(a) - ratios.get((s, d), np.inf)) < RATIO_AS_CASH for s, d, a in paid)
         wrong = wrong | np.fromiter(as_cash, bool, len(rows))
+    left = ~wrong  # only these: a stock dividend's ratio as dollars is no payment for old shares
+    if rule != "2026-12-25":
+        wrong[left] = _per_new_share(rows[left], actions)
     out = np.zeros(len(actions), dtype=bool)
     out[cash] = wrong
     return out
@@ -134,6 +158,27 @@ def _again(dividends: pd.DataFrame) -> np.ndarray:
             out[i] = True
         else:
             kept[tuple(day)] = amount
+    return out
+
+
+def _per_new_share(dividends: pd.DataFrame, actions: pd.DataFrame) -> np.ndarray:
+    """Which of these are another one of the same symbol, ex-date and label, over the day's split ratio."""
+    out = np.zeros(len(dividends), dtype=bool)
+    at = np.flatnonzero(dividends.duplicated(["symbol", "ex_date", "detail"], keep=False))
+    if not len(at):
+        return out
+    several = dividends.iloc[at]
+    split = actions[(actions["kind"] == ActionKind.SPLIT.value) & actions["symbol"].isin(several["symbol"])]
+    ratios = split.groupby(["symbol", "ex_date"])["ratio"].prod()
+    amounts = [float(a) for a in several["amount"]]
+    listed: dict[tuple[object, ...], list[float]] = {}
+    days = list(zip(several["symbol"], several["ex_date"], several["detail"], strict=True))
+    for day, amount in zip(days, amounts, strict=True):
+        listed.setdefault(day, []).append(amount)
+    for i, day, amount in zip(at, days, amounts, strict=True):
+        ratio = float(ratios.get(day[:2], 1.0))
+        if abs(ratio - 1) > SAME_PAYMENT:
+            out[i] = any(old > 0 and abs(amount * ratio / old - 1) < SAME_PAYMENT for old in listed[day])
     return out
 
 
@@ -207,6 +252,23 @@ def compare(stored: pd.DataFrame, answer: pd.DataFrame, asked: tuple[Iterable[st
     return Changes(answer[_keyed(answer, new)], answer[_keyed(answer, other)], there[gone])
 
 
+def _read_missing(path: Path) -> dict[Key, tuple[datetime, bool]]:
+    """Which stored rows were missing in the last answer while a successor was listed, and since when. A file
+    that can't be read counts as none: then a row stays one answer longer."""
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        out: dict[Key, tuple[datetime, bool]] = {}
+        for key, (since, said) in saved.items():
+            i, symbol, kind = json.loads(key)
+            out[i, symbol, kind] = (datetime.fromisoformat(since).astimezone(UTC), bool(said))
+        return out
+    except FileNotFoundError:
+        return {}
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        log.warning("%s can't be read, so it starts anew: %s", path.name, exc)
+        return {}
+
+
 def _superseded(changes: Changes) -> Keys:
     """Rows that are gone while the same answer newly brings their successor under another id; if kept, both
     would count. A split: the same ratio, on whatever day asked for; else the same kind and ex-date."""
@@ -219,6 +281,37 @@ def _superseded(changes: Changes) -> Keys:
             ):
                 out.add((g["id"], g["symbol"], g["kind"]))
     return out
+
+
+def _successors(gone: pd.DataFrame, answer: pd.DataFrame, days: int) -> tuple[dict[Key, str], dict[Key, str]]:
+    """For rows that are gone while the answer lists another that can be their successor: what to say. First
+    those that would count twice: a split with the same ratio at most `days` away, or another amount of a
+    dividend with the same ex-date and label (a special one is no successor of a regular one, and the same
+    amount counts once already). Then dividends with the same amount and label on another day: only to be
+    said, since a fund can pay the same again."""
+    twice: dict[Key, str] = {}
+    moved: dict[Key, str] = {}
+    listed = answer[answer["symbol"].isin(set(gone["symbol"]))].to_dict("records")
+    for g in gone.to_dict("records"):
+        key = (str(g["id"]), str(g["symbol"]), str(g["kind"]))
+        for a in listed:
+            if (g["symbol"], g["kind"]) != (a["symbol"], a["kind"]):
+                continue
+            apart = abs((g["ex_date"] - a["ex_date"]).days)
+            if g["kind"] == ActionKind.SPLIT.value:
+                if abs(g["ratio"] - a["ratio"]) < 1e-9 and apart <= days:
+                    twice[key] = (
+                        f"{g['symbol']} split of {g['ex_date']} ({g['ratio']:g}), "
+                        f"instead {a['ex_date']} ({a['ratio']:g})"
+                    )
+            elif g["kind"] == ActionKind.DIVIDEND.value and g["detail"] == a["detail"]:
+                same = abs(g["amount"] - a["amount"]) < max(SAME_AMOUNT * g["amount"], 1e-6)
+                text = f"{g['symbol']} dividend of {g['ex_date']} ({g['amount']:g}), "
+                if not apart and not same:
+                    twice[key] = text + f"instead {a['ex_date']} ({a['amount']:g})"
+                elif same and 0 < apart <= days:
+                    moved[key] = text + f"listed {a['ex_date']} ({a['amount']:g})"
+    return twice, {k: text for k, text in moved.items() if k not in twice}
 
 
 class ActionStore:
@@ -252,7 +345,8 @@ class ActionStore:
         self._today = today
         self.added = added if added is not None else empty_actions()
         self.calendar = calendar
-        self.as_listed = False  # read the vendor's wrong dividends too (`wf reproduce` of older runs)
+        # which wrong dividends are left out; None: they are read too (`wf reproduce` of older runs)
+        self.mislisted_rule: str | None = MISLISTED_RULE
         self._loaded: tuple[tuple[int, int, int], pd.DataFrame] | None = None  # file stamp, its rows
         self.settle_days = settle_days
         self.recheck_hours = recheck_hours
@@ -263,7 +357,7 @@ class ActionStore:
         self._told: date | None = None  # the day of the last `alert`
         self._gone: Keys = set()  # missing in an answer and noted
         self._said: set[tuple[str, date]] = set()  # days of wrong dividends already said
-        self.alert: Callable[[str, str], object] = lambda title, body: None  # besides the log; once a day
+        self.alert: Callable[[str, str], object] | None = None  # besides the log; only the runner has one
         self.progress: Callable[[], object] = lambda: None  # called after each request
 
     def missing(self, symbols: Iterable[str], start: date, end: date) -> dict[str, list[tuple[date, date]]]:
@@ -321,7 +415,7 @@ class ActionStore:
         today = self._failed.date()
         if self._told != today:
             self._told = today
-            self.alert(REPEAT_FAILED, body)
+            self._tell(REPEAT_FAILED, body)
 
     def recheck(self, start: date, *, write: bool) -> Changes:
         """Ask again for ex-dates from `start` on: every symbol, but only days once fetched. With `write`,
@@ -394,7 +488,8 @@ class ActionStore:
         """`listed` without the `mislisted` rows. Added rows are compared with this: a wrong row that isn't
         read must not hide the right one."""
         listed = self.listed(symbols)
-        if not self.as_listed and len(listed) and (wrong := mislisted(listed)).any():
+        rule = self.mislisted_rule
+        if rule is not None and len(listed) and (wrong := mislisted(listed, rule)).any():
             listed = listed[~wrong].reset_index(drop=True)
         return listed
 
@@ -403,12 +498,12 @@ class ActionStore:
         return added if self.calendar is None else not_listed(added, listed, self.calendar)
 
     def replace_added(
-        self, added: pd.DataFrame, calendar: MarketCalendar, *, as_listed: bool = False
+        self, added: pd.DataFrame, calendar: MarketCalendar, *, rule: str | None = MISLISTED_RULE
     ) -> ActionStore:
-        """The same store with other added actions (`wf reproduce`: those the run used). `as_listed`: with the
-        `mislisted` dividends."""
+        """The same store with other added actions (`wf reproduce`: those the run used). `rule`: the
+        version of `mislisted` to leave rows out by; None reads them too."""
         out = copy(self)
-        out.added, out.calendar, out.as_listed = added, calendar, as_listed
+        out.added, out.calendar, out.mislisted_rule = added, calendar, rule
         return out
 
     def listed(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:
@@ -444,10 +539,13 @@ class ActionStore:
         """Add the rows of `answer`; with `replace` also in place of those with the same `KEY`. The others
         stay as they are and in their order. Compared with the file as it is now: another process may have
         stored some of them since the request."""
+        self._pass_on()
         old = self._own()
         changes = compare(old, answer, asked)
         rows = pd.concat([changes.added, changes.changed]) if replace else changes.added
         after = _superseded(changes) if replace else set()
+        out, moved = self._missing_twice(old, answer, asked, after) if replace else ({}, {})
+        after |= set(out)
         gone = changes.gone[~_keyed(changes.gone, self._gone | after)]
         cov = self.manifest.coverage_many(DATASET, asked[0])
         late = [
@@ -455,7 +553,7 @@ class ActionStore:
             for symbol, day in zip(changes.added["symbol"], changes.added["ex_date"], strict=True)
         ]
         before = _keyed(old, {*_by_key(rows)} | after)
-        if len(rows):
+        if len(rows) or before.any():
             merged = pd.concat([old[~before], rows], ignore_index=True)
             self._write(merged.sort_values(["symbol", "ex_date", "kind"], kind="stable"))
         self._note(
@@ -466,7 +564,105 @@ class ActionStore:
             gone=gone,
         )
         self._gone.update(_by_key(gone))
+        if out:
+            self._say(
+                WITHDRAWN,
+                f"{'; '.join(out.values())}. Alpaca listed both and has now left out the first twice in a "
+                "row, so only the second counts. If both are real, the first returns when it is listed again",
+            )
+        if moved:
+            self._say(
+                MOVED,
+                f"{'; '.join(moved.values())}. The first is no longer listed, but both still count: look at "
+                "the company's announcement. A payment that didn't happen belongs in "
+                "dividend_corrections.yaml, with an empty list",
+            )
         self._say_mislisted(answer)
+
+    def _tell(self, title: str, body: str) -> None:
+        if self.alert is not None:
+            self.alert(title, body)
+
+    def _say(self, title: str, body: str) -> None:
+        """For what no other process will notice again: without an `alert` it waits in a file."""
+        log.warning("%s: %s", title, body)
+        self._tell(title, body)
+        if self.alert is None:
+            try:
+                with self.path.with_name(UNTOLD).open("a", encoding="utf-8") as out:
+                    out.write(json.dumps([title, body]) + "\n")
+            except OSError as exc:
+                log.warning("%s not written: %s", UNTOLD, exc)
+
+    def _pass_on(self) -> None:
+        """Send what other processes left in `UNTOLD`. Renamed first, so that they can add to a new file, and
+        deleted once sent: after a crash in between, it is sent again."""
+        path = self.path.with_name(UNTOLD)
+        taken = path.with_suffix(".sending")
+        if self.alert is None or not (path.exists() or taken.exists()):
+            return
+        try:
+            if not taken.exists():
+                path.replace(taken)
+            lines = taken.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError as exc:
+            log.warning("%s can't be read: %s", UNTOLD, exc)
+            return
+        for line in lines:
+            try:
+                title, body = json.loads(line)
+            except (ValueError, TypeError):  # half a line after a crash
+                log.warning("%s: a line can't be read", UNTOLD)
+                continue
+            self.alert(str(title), str(body))
+        try:
+            taken.unlink()
+        except OSError as exc:
+            log.warning("%s not deleted: %s", taken.name, exc)
+
+    def _missing_twice(
+        self, old: pd.DataFrame, answer: pd.DataFrame, asked: tuple[Sequence[str], date, date], done: Keys
+    ) -> tuple[dict[Key, str], dict[Key, str]]:
+        """Of the `_successors`, those that were already missing in the answer before, so that one incomplete
+        answer takes nothing out. The two are at least half of `recheck_hours` apart, because several services
+        ask, perhaps within the same bad minute. Remembered in a file, as many processes ask only once."""
+        there = _within(old, *asked)
+        gone = there[~_keyed(there, set(_by_key(answer)) | done)]
+        twice, moved = _successors(gone, answer, self.settle_days)
+        path, now = self.path.with_name(MISSING), self._now()
+        known = _read_missing(path)
+        if not (known or twice or moved):
+            return {}, {}
+        # a row that was listed again, or is gone without a successor, starts anew; so does one not stored
+        judged = set(there[KEY].itertuples(index=False, name=None))
+        stored = set(old[old["symbol"].isin({k[1] for k in known})][KEY].itertuples(index=False, name=None))
+        kept = {k: v for k, v in known.items() if k in stored and k not in judged}
+        out: dict[Key, str] = {}
+        say: dict[Key, str] = {}
+        for key, text in {**twice, **moved}.items():
+            since, said = known.get(key, (now, False))
+            # the clock was set back; or nobody asked for long, or an older version did, which keeps no memory
+            if since > now or (not said and now - since > FORGET):
+                since = now
+            if key in known and now - since >= timedelta(hours=self.recheck_hours / 2):
+                if key in twice:
+                    out[key] = text
+                    continue
+                if not said:
+                    say[key] = text
+                said = True
+            kept[key] = (since, said)
+        if kept != known:
+            tmp = path.with_name(f"missing.{uuid4().hex}.tmp")
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                lines = {json.dumps(k): [t.isoformat(), said] for k, (t, said) in kept.items()}
+                tmp.write_text(json.dumps(lines), encoding="utf-8")
+                tmp.replace(path)
+            except OSError as exc:  # it is noticed one answer later, or said twice
+                log.warning("%s not written: %s", MISSING, exc)
+                tmp.unlink(missing_ok=True)
+        return out, say
 
     def _say_mislisted(self, answer: pd.DataFrame) -> None:
         """Rows of the last `settle_days` that `read` leaves out: a person must see whether two such payments
@@ -486,7 +682,7 @@ class ActionStore:
         body = "; ".join(f"{s} {d}: ${a:g}" for s, d, a in cells)
         body += ". If they were paid, they belong in dividend_corrections.yaml"
         log.warning("%s: %s", MISLISTED, body)
-        self.alert(MISLISTED, body)
+        self._tell(MISLISTED, body)
 
     def _write(self, rows: pd.DataFrame) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -559,7 +755,7 @@ class InheritedActionStore(ActionStore):
             retry_minutes=base.retry_minutes,
             now=base._now,
         )
-        self.as_listed = base.as_listed
+        self.mislisted_rule = base.mislisted_rule
         self.base = base
         self.inherited = inherited
         self.fixes = fixes if fixes is not None else pd.DataFrame(columns=list(FIX_COLUMNS))
@@ -571,11 +767,9 @@ class InheritedActionStore(ActionStore):
         return self.base.recheck(start, write=write)
 
     def replace_added(
-        self, added: pd.DataFrame, calendar: MarketCalendar, *, as_listed: bool = False
+        self, added: pd.DataFrame, calendar: MarketCalendar, *, rule: str | None = MISLISTED_RULE
     ) -> InheritedActionStore:
-        base = self.base.replace_added(
-            added, calendar, as_listed=as_listed
-        )  # `bind_universe` starts from it again
+        base = self.base.replace_added(added, calendar, rule=rule)  # `bind_universe` starts from it again
         return InheritedActionStore(base, self.inherited, self.fixes)
 
     def listed(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:

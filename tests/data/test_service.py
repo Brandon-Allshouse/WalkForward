@@ -10,10 +10,11 @@ from pathlib import Path
 import pandas as pd
 import pytest
 
+from tests.data.conftest import store_actions
 from tests.data.mock_api import NOW, MockApi, config_for, make_context
 from walkforward.data import service
 from walkforward.data.bars import Feed, Timeframe
-from walkforward.data.corporate_actions import FIX_COLUMNS, CacheMissError
+from walkforward.data.corporate_actions import FIX_COLUMNS, CacheMissError, InheritedActionStore
 from walkforward.data.sources.alpaca import AlpacaBarSource
 from walkforward.data.sources.base import ACTION_COLUMNS, empty_actions
 from walkforward.secrets import MissingSecretError, Secrets
@@ -137,6 +138,51 @@ def test_universe_summary_empty() -> None:
     assert "Empty" in service.universe_summary(pd.DataFrame(), 0)
 
 
+def test_the_top_100_leaves_out_a_tickers_earlier_owner(tmp_path: Path) -> None:
+    """Dividends of the company that had the ticker before, beside the prices of today's."""
+    ctx = make_context(tmp_path, MockApi(), offline=True)
+    days = [date(2016, 3, 1), date(2016, 6, 1), date(2016, 9, 1), date(2017, 3, 1)]
+    rows = [
+        ("1", "BIG", days[0], "dividend", 1.0, 0.5, "cash_dividends"),
+        ("2", "BIG", days[1], "dividend", 1.0, 0.5, "cash_dividends"),
+        ("3", "BIG", days[2], "split", 0.2, 0.0, "reverse_splits"),
+        ("4", "BIG", days[3], "dividend", 1.0, 0.1, "cash_dividends"),
+        ("1", "ELSE", days[0], "dividend", 1.0, 0.5, "cash_dividends"),
+    ]
+    stored = pd.DataFrame(rows, columns=list(ACTION_COLUMNS))
+    store_actions(ctx.actions, stored)
+    before = ctx.actions.path.read_bytes()
+    specs = ("universe", "universe+core", "members+core", "BIG,ELSE")
+    for spec in specs:  # without the table all rows are read, as before
+        assert service.bind_universe(ctx, spec).actions is ctx.actions
+    fixes = [("1", "BIG", days[0], "dividend", "drop"), ("2", "BIG", days[1], "dividend", "drop")]
+    fixes += [("3", "BIG", days[2], "split", "flag")]
+    table = pd.DataFrame(fixes, columns=list(FIX_COLUMNS))
+    path = tmp_path / "universe" / "us_broad" / "action_fixes.parquet"
+    path.parent.mkdir(parents=True)
+    table.to_parquet(path)
+    for spec in specs:
+        bound = service.bind_universe(ctx, spec)
+        assert bound.universe is None
+        got = bound.actions.read(["BIG", "ELSE"])
+        assert list(zip(got["id"], got["symbol"], got["kind"], strict=True)) == [
+            ("3", "BIG", "other"),
+            ("4", "BIG", "dividend"),
+            ("1", "ELSE", "dividend"),
+        ]
+    assert (
+        len(ctx.actions.read(["BIG", "ELSE"])) == 5
+    )  # who doesn't bind (live and paper sleeves) reads as before
+    assert service.without_fixes(bound).actions is ctx.actions
+    assert service.without_fixes(ctx) is ctx
+    assert ctx.actions.path.read_bytes() == before
+    for t in days:  # what is read up to a day doesn't depend on later rows, in either table
+        stored[stored["ex_date"] <= t].to_parquet(ctx.actions.path)
+        table[table["ex_date"] <= t].to_parquet(path)
+        cut = service.bind_universe(ctx, "universe").actions.read(["BIG", "ELSE"])
+        pd.testing.assert_frame_equal(cut, got[got["ex_date"] <= t].reset_index(drop=True))
+
+
 def test_broad_bands_need_a_bound_context(tmp_path: Path) -> None:
     """Symbols and membership always come from the same universe, or nothing resolves."""
     ctx = make_context(tmp_path, MockApi(), offline=True)
@@ -165,7 +211,11 @@ def test_broad_bands_need_a_bound_context(tmp_path: Path) -> None:
     assert band.actions.added is ctx.actions.added
     assert len(ctx.actions.added) > 0
     assert bound.added.empty
-    assert service.bind_universe(band, "universe").actions is ctx.actions  # the top-100 universe is as before
+    top = service.bind_universe(band, "universe").actions
+    assert isinstance(top, InheritedActionStore)
+    assert top.base is ctx.actions
+    assert top.inherited.empty  # those belong to bands
+    assert len(top.fixes) == 1
     assert service.resolve_symbols(band, "us_broad:mid") == ["MID"]
     core = service.resolve_symbols(service.bind_universe(ctx, "US_Broad:mid+core"), "US_Broad:mid+core")
     assert "MID" in core

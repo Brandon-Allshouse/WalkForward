@@ -147,14 +147,14 @@ def test_nothing_set_aside_earlier_is_replaced(tmp_path: Path) -> None:
     assert aside(path, "c").name == "strategy_state.c.pkl"
 
 
-def test_a_failed_rename_is_told_and_stops_nothing(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+def test_a_failed_copy_is_told_and_stops_nothing(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     path = tmp_path / "strategy_state.pkl"
     saved(path, owner())
     new = owner(name="y", strategy="cash")
     rename = Path.replace
 
     def in_use(self: Path, target: Path) -> Path:
-        if self == path:
+        if self.name.startswith("strategy_state.x-"):
             raise PermissionError("in use")
         return rename(self, target)
 
@@ -162,7 +162,35 @@ def test_a_failed_rename_is_told_and_stops_nothing(tmp_path: Path, monkeypatch) 
     rec, driver = loaded(path, new)
     assert (rec.count, driver.decided) == (0, BAR)
     driver.save_state(BAR)
-    assert "can't be renamed (PermissionError)" in driver.not_loaded
+    assert "can't be copied (PermissionError)" in driver.not_loaded
     mark = read_mark(path.read_bytes())
     assert mark is not None
     assert mark.version == new.version
+
+
+def test_a_crash_while_the_file_is_set_aside_loses_neither_file_nor_message(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path = tmp_path / "strategy_state.pkl"
+    content = saved(path, owner())
+    new = owner(name="y", strategy="cash")
+    rename = Path.replace
+
+    def crash(self: Path, target: Path) -> Path:
+        if target == path:
+            raise KeyboardInterrupt
+        return rename(self, target)
+
+    for _ in range(2):
+        driver = loaded(path, new)[1]
+        with monkeypatch.context() as m:
+            m.setattr(Path, "replace", crash)
+            with pytest.raises(KeyboardInterrupt):
+                driver.save_state(BAR)
+        assert path.read_bytes() == content
+    driver = loaded(path, new)[1]
+    assert driver.decided == BAR
+    driver.save_state(BAR)
+    [kept] = tmp_path.glob("strategy_state.x-*.pkl")  # kept once, not three times
+    assert kept.read_bytes() == content
+    assert kept.name in driver.not_loaded

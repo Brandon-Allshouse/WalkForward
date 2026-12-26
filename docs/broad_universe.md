@@ -40,7 +40,7 @@ holdout budget. The research agent's nightly snapshot gets the band files, cut a
 - **Actions of renamed companies:** Alpaca files bars under the latest ticker but actions under the ticker of the
   day (BALL's 2:1 split of 2017 is under BLL). `build` writes them to `inherited_actions.parquet` (401 splits,
   2,980 dividends) and band runs read them. A split is taken only if the bars show it.
-- **Corrected actions** (`action_fixes.parquet`, band runs only): 427 rows filed under a kept ticker by the company
+- **Corrected actions** (`action_fixes.parquet`; band runs, and since a change built 2026-12-26, not deployed, runs on the top 100 and on fixed lists too): 427 rows filed under a kept ticker by the company
   that used it before are dropped (COR's dividends to 2021 were CoreSite's, its bars AmerisourceBergen's), and 39
   "splits" the bars contradict are only flagged (mostly spin-offs filed as reverse splits, NVS 2019-04-09).
 - **Added actions** (`configs/added_actions.yaml`, every run, top 100 too): events that Alpaca doesn't list, each

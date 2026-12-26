@@ -197,6 +197,7 @@ class RegimeGated(ParamStrategy[Any]):
     """Base of the generated `gated_<inner>` strategies (see `gated_class`)."""
 
     inner_cls: ClassVar[type[ParamStrategy[Any]]]
+    rebuilt = frozenset({"gate", "horizon"})  # `inner` gets back what it remembers, not its settings
 
     def __init__(self, params: Any, env: StrategyEnv | None = None) -> None:
         super().__init__(params, env)
