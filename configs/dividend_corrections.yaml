@@ -1,7 +1,7 @@
 # What was really paid on days for which Alpaca lists wrong dividends (walkforward/data/added_actions.py). Protected.
 #
 # `paid` holds every cash payment of that ex-date, in dollars a share. Alpaca's dividends of the day are ignored; an empty
-# list says that nothing was paid. A row is needed for
+# list says that nothing was paid. On the day of a split the amounts are for each old share. A row is needed for
 # - two real payments of the same amount and label (Alpaca lists many dividends twice, so the second is ignored);
 # - one payment listed under two labels (such pairs otherwise count as two, a regular and a special dividend);
 # - a wrong amount.
@@ -40,3 +40,9 @@ corrections:
     evidence: proven
     source: https://www.sec.gov/Archives/edgar/data/1355096/000135509624000048/qrtea-20241119xex99d1.htm
     note: "Alpaca lists $2.00, more than the share's price of $0.47. That is the quarterly dividend of the 8% preferred stock (record date 2024-12-02)"
+  - symbol: FSK
+    ex_date: 2020-06-16
+    paid: [0.15]
+    evidence: proven
+    source: https://www.prnewswire.com/news-releases/fs-kkr-capital-corp-announces-further-detail-on-expected-reverse-stock-split-301071503.html
+    note: "One payment on the day of a reverse split 1:4, listed twice by Alpaca: $0.15 for each old share and $0.60 for each new one. By the company's release of 2020-06-05 the declared $0.15 'will instead be $0.60 per share' because of the split. The ex-date is Alpaca's; https://equibles.com/stocks/fsk/dividends has the same"
