@@ -380,6 +380,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | Averaging several models | A building block, not a source of gain |
 | Time-series momentum (an asset's own trend)* | Smaller falls, no proven gain |
 | Risk parity* | Not better than SPY since 2016 |
+| A calm mix of shares and bonds, raised with borrowed money to SPY's risk* | Not expected to beat SPY, and we couldn't prove it. Of seven real funds of this kind six trailed SPY; one with gold on top of shares was far ahead (49.9 against 22.9% a year, 2023 to 2025), because gold rose strongly. A loan at our broker costs 6.75% a year, more than Treasuries pay ([figures](docs/known_approaches.md#can-a-calm-mix-with-borrowed-money-beat-spy-2026-12-26)) |
 | Drawdown management (holding less after losses)* | Kept as an emergency brake only |
 | Minimum variance | No: much effort for what cash does as well |
 | Quality and low volatility | No: no large fund of this kind is clearly ahead of SPY. Newer figures of others agree: marks from the accounts, high profit and calm stocks were level with or behind the index ([rows 11 to 13 and 57](docs/known_rules_again.md); one unreviewed website) |

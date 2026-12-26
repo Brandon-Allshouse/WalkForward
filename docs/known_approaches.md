@@ -85,7 +85,7 @@ Half the money follows the last 12 months, the other half the last month.
 ### 8. Risk parity
 Give each asset class the same share of the risk, not of the money.
 - **Tested here:** Sharpe 0.67 against 0.55 since 2005 (t 0.80), but 0.63 against 0.75 since 2016. Without gold's rise 0.46 (`2026-12-22-diversified-core`).
-- **Against:** real funds [fell more than a plain 60/40 mix in 2022](https://caia.org/node/7312) (extract), and reaching SPY's gain needs borrowing.
+- **Against:** real funds [fell more than a plain 60/40 mix in 2022](https://caia.org/node/7312) (extract), and reaching SPY's gain needs borrowing. That doesn't help either, as far as we can tell ([sum and real funds](#can-a-calm-mix-with-borrowed-money-beat-spy-2026-12-26)).
 
 ### 9. Drawdown management
 Hold less after losses.
@@ -207,6 +207,67 @@ The last three columns show what $10,000 typically becomes, and what one decade 
 6. **Falls count from the highest value reached,** not from the money paid in. After growth to $20,000, a fall of 25% is $5,000.
 7. **It can take years to recover** (all from memory). With dividends SPY's index needed until 2006 to regain its high of 2000 and until 2012 for that of 2007. From 2000 to 2009 it lost about 1% a year.
 8. **Left out:** taxes, and inflation: at 2.5% a year, $23,600 in ten years buys what $18,400 buys today.
+
+### Can a calm mix with borrowed money beat SPY? (2026-12-26)
+
+**The question:** a mix such as 60% shares and 40% bonds falls less than SPY. If money is borrowed to raise it until it falls as much as SPY, does it then earn more?
+
+**Our answer: not expected, and it couldn't be shown.** By reading, arithmetic and made-up markets; no study was run on our prices, nothing was registered. This describes what we found. It is no recommendation to buy, sell or borrow.
+
+**Real funds, full calendar years to 2025,** after fees, with dividends. SPY over the same years.
+
+| Fund | What it holds | Years | Fund a year | SPY a year | Fund / SPY in 2022 | Deepest fall, fund / SPY |
+|---|---|---|---|---|---|---|
+| [NTSX](https://totalrealreturns.com/n/SPY,NTSX) | 90% US shares, 60% Treasuries | 2019 to 2025 | 14.8% | 17.2% | -25.8 / -18.2% | -31% (2022) / -34% (2020) |
+| [RPAR](https://totalrealreturns.com/n/SPY,RPAR) | Risk parity, about 1.2 times invested | 2020 to 2025 | 3.6% | 15.0% | -22.8 / -18.2% | -30% (2022) / -34% (2020) |
+| [UPAR](https://totalrealreturns.com/n/SPY,UPAR) | The same, more borrowed | 2023 to 2025 | 8.6% | 22.9% | -30.3 / -18.2% ¹ | -39% (2023) / -24% (2022) |
+| [SWAN](https://totalrealreturns.com/n/SPY,SWAN) | Treasuries and options on SPY | 2019 to 2025 | 7.3% | 17.2% | -27.8 / -18.2% | -31% (2023) / -34% (2020) |
+| [RSSB](https://totalrealreturns.com/n/SPY,RSSB) | 100% world shares, 100% Treasuries | **2024 and 2025 only** | 17.7% | 21.3% | - | -16 / -19% (2025) |
+| [RSST](https://totalrealreturns.com/n/SPY,RSST) | 100% US shares, 100% managed futures | **2024 and 2025 only** | 19.1% | 21.3% | - | -31 / -19% (2025) |
+| **[GDE](https://totalrealreturns.com/n/SPY,GDE)** | 90% US shares, 90% gold | 2023 to 2025 | **49.9%** | 22.9% | -18.7 / -18.2% ¹ | ² |
+| [DBMF](https://totalrealreturns.com/n/SPY,DBMF) | Managed futures alone | 2020 to 2025 | 7.4% | 15.0% | **+21.6** / -18.2% | -20% (2023) / -34% (2020) |
+| [KMLM](https://totalrealreturns.com/n/SPY,KMLM) | Managed futures alone | 2021 to 2025 | 3.7% | 14.3% | **+24.2** / -18.2% | -31% (2025) / -24% (2022) |
+| [VBIAX](https://totalrealreturns.com/n/SPY,VBIAX) | Plain 60/40, nothing borrowed | 2016 to 2025 | 9.5% | 14.7% | -16.9 / -18.2% | -36 / -55% (2009) |
+
+¹ The fund's year begins at its start early in 2022, SPY's is the whole year. ² Not given: the page's figure lies past our research cutoff.
+
+- **One fund beat SPY, and by far: GDE,** shares with gold on top. Gold rose strongly in just these three years. That is one asset and a short time, so it doesn't tell whether it goes on. Our own mixes also owed their lead to gold (`2026-12-22-diversified-core`).
+- **The others trailed SPY,** though not every year: NTSX was ahead in 2019, 2020 and 2025.
+- **Similar deepest falls hide different crashes.** SPY's came in 2020. The funds with bonds had theirs in 2022 and 2023, when bonds fell too: NTSX fell 31% then, SPY about 24%. Over the year 2020 the bonds helped.
+- **Two or three years say little,** and the years since 2016 were unusually good for US shares. A fair future might be kinder to such funds.
+- *Funds we saw only in summaries:* four mutual funds of this kind trailed SPY or a plain 60/40 mix over about ten years. At least three risk parity funds have closed; one of them, with about $1.3 billion, had lost 2.2% in all from 2018 to 2024. The list isn't complete.
+- *A century instead:* 60/40 raised to the swings of shares earned 10.7% a year against 10.2%, 1926 to February 2024 (a fund house's paper that argues against the idea, one table read; same swings, not same fall; cheap borrowing, no trading costs).
+
+**What borrowing costs**
+
+| Way | A year | With a small account |
+|---|---|---|
+| Loan at Alpaca | **6.75%** (5.25% for "Elite" accounts), about 2.5 points above Treasury bills | $1,000: not possible, $2,000 needed. Half as much again borrowed on $5,000 or $10,000: $169 or $338 of interest a year |
+| Inside funds that use futures | Usually about 0.3 to 0.4 points above bills, over 1.4 in December 2024 (a hedge fund's paper), plus the fund's fee | Possible, by fractions |
+| Funds with two or three times the daily move | About 0.9% fee (extract) plus similar financing. In a market that swings without a trend, daily resetting costs about 3 and 9 points a year more; in a steady rise it helps | Possible |
+
+- *Alpaca's rate* stands in its [fee schedule](https://files.alpaca.markets/disclosures/library/BrokFeeSched.pdf) (revised 2026-12-11) and in its [documents](https://docs.alpaca.markets/docs/margin-and-short-selling), both read on 2026-12-26. Search results also showed 6.50%; neither page has it. The rate may change at any time.
+- *The loan costs more than the bonds bought with it pay:* ten-year Treasuries yield about 5.0% (extract).
+
+**The sum looking forward: made-up markets, and only as good as its assumptions.** 3,000 invented decades. Each mix is raised until its typical deepest fall in ten years is SPY's, about 33%. Assumed, a year above bills: shares 3.5 points, bonds 0.8, gold 0, managed futures 1.5; shares and bonds move somewhat together (0.3). Points a year against SPY:
+
+| Mix | Invested | Borrowed inside funds (0.8 points above bills, fee included) | Borrowed at Alpaca |
+|---|---|---|---|
+| 60 shares, 40 bonds | 1.5 times | -0.3 | -1.1 |
+| 50 shares, 30 bonds, 20 managed futures | 1.8 times | 0.0 | -1.4 |
+| 40 shares, 40 bonds, 10 gold, 10 managed futures | 1.9 to 2.0 times | -0.5 | -2.1 |
+| Equal risk in all four | 2.4 times | -1.5 | -3.6 |
+
+- **Other assumptions move the best mix** (the second row, inside funds) from about -1.4, if bonds, gold and managed futures pay no more than bills, to +1.1, if all are kind to it. With the cheapest borrowing as well (0.35 points) it is about +1.3 or a little more. At Alpaca it stayed below SPY in every case tried.
+- **It couldn't be shown:** the gap to SPY swings by about 6 points a year, so even the +1.1 would take about 265 years. A year on paper would tell nothing. Our main test couldn't pass it either, because it asks for more than always holding the same funds, and a fixed mix is just that.
+- *Without borrowing* the same sum gives 60/40 6.3% a year, and SPY with bills 6.2% at the same fall: no difference.
+- *Left out:* taxes, and margin calls after a deep fall.
+
+**Verdict: closed, no study and no paper sleeve.** First reason on [the list](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): a close relative failed here. In `2026-12-22-diversified-core` all four mixes, one of them with threefold funds, had a lower Sharpe than SPY since 2016 (0.63 to 0.67 against 0.75). A mix with a lower Sharpe can't beat SPY at SPY's swings, even with free borrowing.
+
+*To reopen, one of the two:* borrowing at no more than 0.5 points above bills **and** ten-year Treasuries that pay at least 2 points more than bills (our judgement); or a published gain over SPY at the same fall, from after 2015, after fees, that doesn't rest on gold.
+
+*Sources and limits:* fund figures from a public return calculator (each fund's link; yearly tables read, averages calculated by us). The pages run to December 2026, past our research cutoff; only full years to 2025 and falls that ended before the cutoff are used here, and nothing in this section may be used to choose a rule for the holdout. What the funds hold is from memory and page titles.
 
 ### Holding for months: how we would test it, and what can be shown
 
