@@ -218,6 +218,26 @@ def test_a_gated_strategy_goes_on_with_todays_settings(
     assert {o.symbol: o.quantity for o in step.orders} == (orders or {})
 
 
+@pytest.mark.parametrize(
+    ("key", "old", "new", "settings", "remembered"),
+    [
+        ("month_end_switch", {}, {"sessions_left": 2}, "windows", ("choices", {DAYS[0]: True})),
+        ("xs_reversal_residual", {"basis": "sector"}, {}, "sector_of", ("last_rebalance", DAYS[0])),
+    ],
+)
+def test_what_an_edit_changes_is_not_restored(  # type: ignore[no-untyped-def]
+    tmp_path: Path, key: str, old, new, settings: str, remembered
+) -> None:
+    path = tmp_path / "state.pkl"
+    before, after = build_strategy(key, old), build_strategy(key, new)
+    vars(before)[settings] = {"old": 1}
+    vars(before)[remembered[0]] = remembered[1]
+    StrategyDriver(before, CAL, PortfolioConfig(), path).save_state(pd.Timestamp("2027-01-04", tz="UTC"))
+    StrategyDriver(after, CAL, PortfolioConfig(), path)
+    assert vars(after)[settings] == {}
+    assert vars(after)[remembered[0]] == remembered[1]
+
+
 def test_an_inner_strategy_of_another_kind_is_not_restored(tmp_path: Path) -> None:
     path = tmp_path / "state.pkl"
     path.write_bytes(pickle.dumps({"inner": Recorder(), "sessions_on": 2}))
