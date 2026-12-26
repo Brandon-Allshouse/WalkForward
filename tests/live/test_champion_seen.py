@@ -84,6 +84,29 @@ def test_wrong_types_and_wrong_bytes_are_damage_too(tmp_path: Path) -> None:
     assert read(path) is None
 
 
+def test_a_record_in_use_is_neither_replaced_nor_taken_for_none(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    path, new, said = tmp_path / FILE, replace(OLD, name="x"), Warnings()
+    write(path, OLD)
+
+    def in_use(*args: object, **kw: object) -> str:
+        raise PermissionError("in use")
+
+    with monkeypatch.context() as m:
+        m.setattr(Path, "read_text", in_use)
+        with pytest.raises(PermissionError):
+            check(path, new, "x", said)
+    assert (read(path), said) == (OLD, [])
+    with monkeypatch.context() as m:
+        m.setattr(Path, "replace", in_use)  # the new record can't take its place: the old one stays whole
+        with pytest.raises(PermissionError):
+            check(path, new, "x", said)
+    assert read(path) == OLD
+    check(path, new, "x", said)  # the next start says it again
+    assert len(said) == 2
+
+
 def test_a_crash_before_the_record_reports_again(tmp_path: Path) -> None:
     path, new, said = tmp_path / FILE, replace(OLD, name="x"), Warnings()
     write(path, OLD)

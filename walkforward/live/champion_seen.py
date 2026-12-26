@@ -7,7 +7,8 @@ same name, and a crash between saving a new champion and its alert. So the start
 traded.
 
 The record is written after the alert was handed over, so a crash in between reports twice, never not at all.
-Changed code of a strategy isn't noticed: the version is a hash of its config.
+Changed code of a strategy isn't noticed: the version is a hash of its config. Nor is an edited `since` or
+`previous` in `champion.yaml`.
 """
 
 from __future__ import annotations

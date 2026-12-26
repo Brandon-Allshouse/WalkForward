@@ -47,7 +47,7 @@ from walkforward.live.runner import EQUITY_START_KEY, LAST_TICK_KEY, WAITING_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler, guarded
 from walkforward.live.shadow import compare, replay
 from walkforward.monitoring import heartbeat
-from walkforward.monitoring.alerts import Alerter, FileSink
+from walkforward.monitoring.alerts import Alert, Alerter, FileSink, NotDeliveredError
 from walkforward.monitoring.heartbeat import heartbeat_age_seconds, write_heartbeat
 from walkforward.secrets import Secrets
 
@@ -639,6 +639,44 @@ def test_the_start_says_once_if_the_champion_was_edited(svc, monkeypatch, tmp_pa
     ChampionState("bh", tmp_path / "bh.yaml", date(2016, 6, 30)).save(service.desk.cfg.state_file)
     service.startup()
     assert alerts(service).count(champion_seen.TITLE) == 3
+
+
+def test_a_changed_champion_is_said_after_the_start_and_again_if_it_did_not_arrive(  # type: ignore[no-untyped-def]
+    svc, tmp_path: Path
+) -> None:
+    service, _, _ = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg, service.desk.paper = service.paper.promotion, service.paper
+    state_file = service.desk.cfg.state_file
+    ChampionState("bh2", write_config(tmp_path, "bh2"), date(2016, 6, 28)).save(state_file)
+    service.startup()
+    state_file.unlink()  # back to the sleeve's own config
+    for s in service.sleeves:
+        s.ready = False  # a new process
+
+    class Discord:
+        name = "discord"
+        up = False
+
+        def __init__(self) -> None:
+            self.got: list[str] = []
+
+        def send(self, alert: Alert) -> None:
+            assert all(s.ready for s in service.sleeves)  # the sleeves come first
+            if not self.up:
+                raise NotDeliveredError("no internet yet")
+            self.got.append(alert.title)
+
+    discord = Discord()
+    service.alerter.remote = [discord]
+    service.alerter.keep_unsent(tmp_path / "unsent.json")
+    service.startup()
+    assert "set by the sleeve bh in configs/system.yaml" in alerts(service)
+    discord.up = True
+    service.alerter.resend()
+    assert discord.got == [champion_seen.TITLE]
+    service.startup()
+    assert discord.got.count(champion_seen.TITLE) == 1
 
 
 def test_a_failed_look_at_the_champion_stops_neither_start_nor_change(  # type: ignore[no-untyped-def]

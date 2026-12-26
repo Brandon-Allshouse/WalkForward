@@ -328,7 +328,8 @@ class PaperService:
         self.heartbeat()
 
     def _look_at_champion(self) -> None:
-        """Warn if the champion isn't the one of the last start. Never stops the start."""
+        """Alert if the champion isn't the one of the last start. Never stops the start; an alert that
+        Discord takes slowly delays it, like the others above."""
         try:
             sleeve = self.desk.champion_sleeve()
             if sleeve is None:
@@ -340,7 +341,8 @@ class PaperService:
                 state = ChampionState(name, sleeve.strategy_config, sleeve.start)
                 source = f"the sleeve {sleeve.name} in configs/system.yaml"
             new = champion_seen.seen_now(state, self.now())
-            champion_seen.check(self._champion_file(), new, source, self.alerter.warn)
+            # critical: the record makes it a single one, and only these are sent again if they don't arrive
+            champion_seen.check(self._champion_file(), new, source, self.alerter.critical)
         except Exception:
             log.exception("the champion was not compared with the last start's")
 
