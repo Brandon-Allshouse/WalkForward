@@ -392,6 +392,20 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
   - *Too few cases or no measured gain:* companies that liquidate, offers for a company's own shares, second share sales of banks, ended US share programmes, rights offerings.
   - *Buying did worse than the market or similar shares in the one study we found:* companies that announce a "strategic review".
 - **Brief trades in very liquid funds** (30 minutes to five sessions; searched 2026-12-25 by reading and arithmetic, not backtested): nine ideas, **none worth a test** ([figures and reasons](docs/ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25)). Judged against Treasury bills they need less than thought, but the gains we found are smaller still, old, or already tested here. The nearest were European funds after their home exchanges close, and Treasuries at month end.
+- **Our own ideas, every horizon** (searched on the evening of 2026-12-25 by reading, counting and arithmetic): **184 entries, none passes:** no published gain, halved, reaches what a proof needs. That doesn't mean that none works. No study was run, and the trial count is unchanged. *Share* = expected gain divided by the gain a test could show; 1.0 would pass. Every idea with its reason is in the [backlog](docs/ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25).
+
+  | Type | Ideas | Nearest | Share |
+  |---|---|---|---|
+  | 2 to 10 sessions (our 5 to 7 days) | 25 | Banks that must buy a stock for notes tied to it | 0.25 to 0.6, a guess |
+  | Weeks to months | 25 | Stocks that large funds must trim at a legal limit | 0.36 to 0.41 |
+  | Limits on large investors, days to months | 36 | Funds that sit on large gains or losses | 0.1 to 0.2; up to 0.45 in large companies, where the effect isn't reliable |
+  | 3 to 12 months | 18 | The S&P 500 with a little more of the good companies | 0.55 |
+  | Core, for years | 18 | Storm insurance bonds instead of bills beside SPY | 0.39 |
+  | Within the day | 18 | The fall after index options settle | 0.5 |
+  | Very aggressive, within the day | 18 | Volatility funds that must buy near the close | 0.6 to 0.7 on figures up to 2017, about 0.3 today (estimate) |
+  | Five cheap funds, hours to three sessions | 26 | A corporate bond fund that lags Treasuries | 0.2 to 0.3, a guess |
+
+  They are entries, not separate ideas: many are relatives of each other or of ideas closed earlier, and the legal limit on large funds alone appears four times.
 - **More ideas,** open, tested and dropped, are in the [backlog](docs/ideas_backlog.md).
 
 ### Where to look for more

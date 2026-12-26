@@ -2,6 +2,8 @@
 
 **None of these ideas was backtested.** They come from one night, and the morning after it, of reading, counting, arithmetic and simulations on made-up numbers. No profit was computed from our data, nothing was registered, no money was used. Two checks used past price moves, but no gain after a signal: the preferred shares (falls up to the moment of a purchase) and [the wild earnings season](#the-dropped-ideas-and-why) (size of moves only). This page keeps every idea, also the bad ones, so that nobody has to search twice.
 
+**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes.
+
 ## The bottom line
 
 - **What the night found:** no idea is ready for a test, and a flaw turned up in the plan of our SPAC study (repaired the same day, before any price). None of the ideas is likely to beat SPY; most died on costs or on too few cases.
@@ -519,7 +521,7 @@ One line each, for the searches before "Later the same night" (that part has its
 | Three filings during the session: early results, a merger (buy the rivals), a large new shareholder | - | Late copies, over in a second, or too few |
 | Fund paused while its twin trades on | - | Nearly all on a few crash days |
 | Three unusual openings: opens late without news, first minutes of a new listing, first day after a split | - | Dearest minutes, 5 to 10% of noise, or no hurried side |
-| European funds right after their home close at 11:30, sold the same day | - | Under 1 bp against 4 (a guess). Held until the next session is another idea, also refused: 19 against 23 ([backlog](ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25)) |
+| European funds right after their home close at 11:30, sold the same day | - | Under 1 bp against 4 (a guess). Held until the next session is another idea, also refused, for its old source and a failed relative: 18.7 against 20 with 45 cases a year ([backlog](ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25)) |
 | Thin share class behind its liquid sister | - | The ask is updated in milliseconds |
 | Evening-news stock once its spread is normal | - | By then the rise is gone too |
 | Treasury buybacks of old bonds | - | Known beforehand, small, only since 2024 |
