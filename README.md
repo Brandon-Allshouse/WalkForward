@@ -405,6 +405,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
   | Five cheap funds, hours to three sessions | 26 | A corporate bond fund that lags Treasuries | 0.2 to 0.3, a guess |
 
   They are entries, not separate ideas: many are relatives of each other or of ideas closed earlier, and the legal limit on large funds alone appears four times.
+- **New kinds of data** (searched in the night of 2026-12-25 by reading and arithmetic, not backtested): 56 sources that few small traders use, from visa applications to power prices, **none good enough for a test** ([each with its reason](docs/ideas_backlog.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25)). The best measured one, companies that apply for many skilled-worker visas, gained about 2.3% a year more than their industry; half of that is 1.1%, and a proof needs about 2.5%. For one idea of our own, quiet changes in the public records of drug trials, a count without returns is still allowed.
 - **More ideas,** open, tested and dropped, are in the [backlog](docs/ideas_backlog.md).
 
 ### Where to look for more
