@@ -5,6 +5,7 @@ from __future__ import annotations
 import pickle
 from datetime import UTC, date, datetime
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 import pytest
@@ -19,6 +20,7 @@ from walkforward.live.driver import AccountView, StrategyDriver, round_price, st
 from walkforward.live.oms import StoredOrder
 from walkforward.strategies.base import Context, Strategy, StrategyEnv
 from walkforward.strategies.buy_hold import BuyAndHold, BuyAndHoldParams
+from walkforward.strategies.registry import build_strategy
 
 DAYS = CAL.sessions(date(2027, 1, 4), date(2027, 1, 8))
 FLAT = AccountView(10_000, 10_000, {}, [])
@@ -165,3 +167,62 @@ def test_to_intent_translation() -> None:
 )
 def test_round_price(price: float, side: Side, expected: float) -> None:
     assert round_price(price, side) == pytest.approx(expected)
+
+
+GATE = {"signal": "trend", "window": 2, "threshold": -1.0}  # always on
+
+
+def gated(listed: list[str], n_long: int, hold: int = 1, window: int = 2) -> Any:
+    universe = pd.DataFrame({"effective_date": [DAYS[0]] * len(listed), "symbol": listed})
+    universe["rank"] = range(1, len(listed) + 1)
+    return build_strategy(
+        "gated_xs_reversal",
+        {"lookback_sessions": 1, "n_long": n_long, "hold_sessions": hold, "gross": 0.4, "min_price": 1.0,
+         "regime": {**GATE, "window": window}},
+        StrategyEnv(calendar=CAL, universe=universe, exclusion_days=0),
+    )  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("listed", "n_long", "hold", "orders"),
+    [
+        # the last session's returns: B -20%, A -10%, C -5%; 40% of 10,000 in the worst `n_long`
+        (["A", "B", "C"], 1, 1, {"B": 50}),  # nothing changed: 4,000 / 80
+        (["A", "C"], 1, 1, {"A": 44}),  # B left the universe, config unchanged: 4,000 / 90
+        (["A", "B", "C"], 2, 1, {"A": 22, "B": 25}),  # edited: 2,000 each
+        (["A", "B", "C"], 2, 2, None),  # the last rebalance is remembered: one session ago, two to hold
+    ],
+)
+def test_a_gated_strategy_goes_on_with_todays_settings(
+    tmp_path: Path, listed: list[str], n_long: int, hold: int, orders: dict[str, int] | None
+) -> None:
+    path = tmp_path / "state.pkl"
+    before = gated(["A", "B", "C"], 1)
+    before.inner.last_rebalance = DAYS[2]
+    before.sessions_on = 5
+    StrategyDriver(before, CAL, PortfolioConfig(), path).save_state(pd.Timestamp("2027-01-06", tz="UTC"))
+
+    after = gated(listed, n_long, hold, window=3)
+    pcfg = PortfolioConfig(max_position_fraction=1.0)
+    driver = StrategyDriver(after, CAL, pcfg, path)
+    assert after.inner.last_rebalance == DAYS[2]
+    assert after.sessions_on == 5
+    assert after.gate.window == 3
+    assert after.inner.env is after.env
+    flat = [100.0, 100.0, 100.0]
+    bars = daily_frame(
+        {"A": [*flat, 90.0], "B": [*flat, 80.0], "C": [*flat, 95.0], "SPY": [*flat, 100.0]}, DAYS[:4]
+    )
+    stamps = bars.index.get_level_values("timestamp").unique().sort_values()
+    [step] = driver.steps(bars, stamps[-2], lambda: FLAT)
+    assert {o.symbol: o.quantity for o in step.orders} == (orders or {})
+
+
+def test_an_inner_strategy_of_another_kind_is_not_restored(tmp_path: Path) -> None:
+    path = tmp_path / "state.pkl"
+    path.write_bytes(pickle.dumps({"inner": Recorder(), "sessions_on": 2}))
+    after = gated(["A"], 1)
+    StrategyDriver(after, CAL, PortfolioConfig(), path)
+    assert after.sessions_on == 2
+    assert after.inner.last_rebalance is None
+    assert not hasattr(after.inner, "seen")

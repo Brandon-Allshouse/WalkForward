@@ -123,6 +123,9 @@ class Strategy(ABC):
     benchmark: bool = False
     # Needs the point-in-time stock universe (`StrategyEnv.universe`).
     needs_universe: ClassVar[bool] = False
+    # Attributes that `__init__` builds from the settings or from files. The live driver doesn't restore
+    # them from a sleeve's saved state, so that an edited config counts (`live/driver.py`, `restore`).
+    rebuilt: ClassVar[frozenset[str]] = frozenset()
 
     def required_symbols(self) -> list[str]:
         """Symbols the strategy trades or reads beyond the run's symbol list (e.g. hedges)."""

@@ -90,6 +90,20 @@ def _engine_order(o: StoredOrder, order_id: int) -> Order:
 DECIDED = "_decided"  # key of the decision time in the state file, next to the strategy's own variables
 
 
+def restore(strategy: Strategy, saved: dict[str, Any]) -> None:
+    """Give `strategy` back what it remembered. What comes from its settings stays as just built: the file
+    holds that too (older versions expect it), but as it was before an edit of the config."""
+    for name, value in saved.items():
+        if name in STATE_SKIP or name in strategy.rebuilt:
+            continue
+        own = vars(strategy).get(name)
+        if isinstance(own, Strategy):  # a wrapped strategy, with settings and an environment of its own
+            if type(value) is type(own):
+                restore(own, vars(value))
+        else:
+            vars(strategy)[name] = value
+
+
 class StrategyDriver:
     def __init__(
         self,
@@ -132,7 +146,7 @@ class StrategyDriver:
         saved: dict[str, Any] = pickle.loads(content)  # our own state file; it ends before the mark
         at = saved.pop(DECIDED, None)  # files from before 2026-12-23 don't have it
         self.decided = None if at is None else pd.Timestamp(at)
-        vars(self.strategy).update(saved)
+        restore(self.strategy, saved)
 
     def save_state(self, decided: pd.Timestamp) -> None:
         """Save the strategy's state after its decision on the bar `decided`, both in one write."""
