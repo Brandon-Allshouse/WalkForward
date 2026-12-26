@@ -50,6 +50,7 @@
 - **Less noise instead of more gain (night of 2026-12-26):** reading and formula only; no study run, nothing registered. None of 27 entries earns a test through a hedge, a shorter window or more names; European funds (with a gain from before 2005) and QQQ after a weak close reach their need only on the kindest assumptions, and relatives or the rule itself failed here ([backlog](ideas_backlog.md#less-noise-instead-of-more-gain-2026-12-26)). Corrected on the way: the published 25 bps for Treasuries at month end are about 19 for IEF; no verdict changes.
 - **Interest, fees and tax for a small live account (night of 2026-12-26):** public pages and arithmetic; nothing changed in code, limits or tests ([figures](live_readiness.md#what-is-certain-interest-fees-and-tax-2026-12-26), [proposals](roadmap.md#needs-a-human-decision)).
 - **Ideas without a published figure, ranked for a first look (night of 2026-12-26):** 38 candidates, none worth it now; signal days counted, no return computed, nothing registered ([gates and the two best](ideas_backlog.md#which-idea-without-a-figure-deserves-a-first-look-2026-12-26)).
+- **What funds really cost (night of 2026-12-26):** quotes of 20 funds on 60 days since 2016, 25 of them nervous; no return computed, nothing registered. SPY, QQQ and IWM cost 0.2 to 0.5 bps a side from 10:00 on, we charge 4. Nothing changed; the question is with the owner ([figures](ideas_backlog.md#what-funds-really-cost-2026-12-26)).
 - Written, not run yet: one calculation with the two frozen models, on 2028-01-10 (`docs/journal.md`, "Waiting"). The SPAC study (2026-12-23-spac-trust-value) was dropped on 2026-12-24, before the test. Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
 - Open question: what our own orders cost (paper fills can't tell, they are simulated and since 2026-12-23 never change a cost; `wf costs calibrate` only compares them, from 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
   `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
@@ -861,7 +862,7 @@ Families J, G, K, L (later M5 phases, each with ablation), the research agent (M
   holdout (after the research cutoff, to the newest cached session) at 1x and 2x costs; returns only
   pass/fail and a few metrics. Pass: Sharpe >= 0.5, >= 0.5 x its research Sharpe, positive at 2x costs,
   >= 10 trades (`evaluator:` in system.yaml). Budget: one look per candidate (keyed by strategy, params,
-  symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look) and 4 a month; every
+  symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look; *open fault found 2026-12-26:* one with another cost would, [repair pending](roadmap.md#next)) and 4 a month; every
   query logged in `holdout_queries`. Model runs are refused (they go through the `model` strategy).
 - Verified on synthetic data only. Running it on real data spends a holdout look, which is the
   human's call.

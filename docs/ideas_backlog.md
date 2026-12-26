@@ -100,8 +100,8 @@ For a trade that is in the market only briefly, look here first (map of 2026-12-
 - **The gain must be beyond what is usual.** What a fund earns in that window anyway doesn't count.
 - **Measured:** the swings. On random days since 2016 (to 2026-06-18, about 10.4 years) one random member of the group was held (25 draws a cell), and only the error was computed, never a gain. One constant exposure to SPY and long bonds is taken off, as the main test does; for a brief trade that helps little, since most of the exposure on the days in the market stays. The larger of this error and the one against always holding the group counts. *Needed* is 2.83 errors plus a round trip, or two round trips if that is more; the 2.83 already contain the safety margin of 1.10.
 - **These are lower limits:** real signals pick wilder days than chance does. Measured on Europe funds, a night after a move of 0.7% or more in SPY swings about a quarter more (126 instead of 99 bps).
-- **Round trips, from our measured quotes** (rounded, partly combined; the second figure if one side is at the open): SPY group 0.8; sectors 1.6 and 2.1; industries 2.6 and 5.5; stocks 3.2 and 10.3. **Assumed:** bonds 2 and 3, commodities 2.5 and 4, countries 6 and 10. Five funds of these groups are measured since, next point.
-- **Five funds are cheaper than their columns** (measured on the evening of 2026-12-25: full spread, 40 random days from January 2024 to June 2026). Median round trip at 15:55, in bps: EFA 1.2, VGK 1.4, EWJ 1.4, IEF 1.05, LQD 0.9; at 09:31 1.2, 1.8, 1.6, 1.05 and 0.9. That is one cent, the smallest step, on nearly every day at the close. Early in the day VGK is unsteady: median 5.3 on nine days of 2026. Used here: 1.3 for the country funds and 1.0 for the bond funds, with the open 1.6 and 1.0. Wild days are hardly in it. **For these five, 150 a year (50) need:**
+- **Round trips, from our measured quotes** (rounded, partly combined; the second figure if one side is at the open): SPY group 0.8; sectors 1.6 and 2.1; industries 2.6 and 5.5; stocks 3.2 and 10.3. **Assumed:** bonds 2 and 3, commodities 2.5 and 4, countries 6 and 10. Five funds of these groups are measured since, next point. *Measured again on 2026-12-26* on [60 days since 2016](#what-funds-really-cost-2026-12-26), average round trip from 10:00 on and at 09:31: SPY 0.4 and 0.4, QQQ 0.6 and 0.7, IWM 0.8 and 1.0 (group 0.6 and 0.7, so the 0.8 is on the safe side); sectors 1.7 and 2.8, or 2.2 with one side at the open; TLT 0.9 and 1.1, GLD 0.8 and 1.1, so the assumed figures for these two were too high.
+- **Five funds are cheaper than their columns** (measured on the evening of 2026-12-25: full spread, 40 random days from January 2024 to June 2026). Median round trip at 15:55, in bps: EFA 1.2, VGK 1.4, EWJ 1.4, IEF 1.05, LQD 0.9; at 09:31 1.2, 1.8, 1.6, 1.05 and 0.9. That is one cent, the smallest step, on nearly every day at the close. Early in the day VGK is unsteady: median 5.3 on nine days of 2026. Used here: 1.3 for the country funds and 1.0 for the bond funds, with the open 1.6 and 1.0. Wild days are hardly in it. *Corrected on 2026-12-26 by the [longer sample](#what-funds-really-cost-2026-12-26) with 25 nervous days:* average round trip at 15:55 and at 09:31 is EFA 1.5 and 1.5, VGK 1.8 and 2.5, EWJ 2.2 and 3.0, IEF 1.0 and 1.2, LQD 0.9 and 2.2. So the 1.3 for the country funds is too low over all years; their needs below rise by about 0.2 to 0.9 bps, with a side at the open by up to about 1.0 (LQD there by about 0.6). No verdict changes. **For these five, 150 a year (50) need:**
 
   | Held | EFA, VGK, EWJ | IEF, LQD |
   |---|---|---|
@@ -259,7 +259,7 @@ For the other 13 the noise can't be cut enough, or the gain goes with it. Two re
 
 | Measure | Noise falls by | Price, and what happens to the gain |
 |---|---|---|
-| Sell SPY short against the trade | European funds: 6 to 27% in the source, about 39% at the kindest | A second round trip of 0.8 bps; from $2,000, whole shares; switched off here. The gain mostly survives in European funds, not in trades of SPY or QQQ |
+| Sell SPY short against the trade | European funds: 6 to 27% in the source, about 39% at the kindest | A second round trip of 0.8 bps (SPY alone about 0.4, measured since); from $2,000, whole shares; switched off here. The gain mostly survives in European funds, not in trades of SPY or QQQ |
 | Buy an inverse fund instead | The same | About 2.3 bps, any account size, but about half the money sits in it |
 | Take the sector out too | 11% more (large stocks) | A second round trip of about 1.6 bps; gain unknown |
 | Puts on the index | The same or less | One contract covers tens of thousands of dollars: not possible up to $10,000 |
@@ -386,11 +386,73 @@ A measurement without returns, on the stored quote samples up to the research cu
 | Top 100 at 15:57 | 1.6 bps | 6 bps |
 
 - **The daily table is a deliberate reserve,** not a mistake: it takes the 75th percentile and rounds up. Most of this was known from `2026-12-21-small-cap-costs` and `2026-12-22-opening-auction-cost`.
-- **The flat 4 bps are too low for smaller stocks** (the real average at midday was 8.5 bps a side at $10M a day and more, on about 160 stock-days, and far more below that) and too high for core funds (about 0.6, but only six days). No config on mid or small stocks uses them. They are also too low for the top 100 at the open: 8.7 at 09:31, 8.9 at the champion's fill moments of an earlier backtest. The champion, its replay, its reference and most of its variants use them ([below](#what-the-champions-costs-really-are-2026-12-25)).
+- **The flat 4 bps are too low for smaller stocks** (the real average at midday was 8.5 bps a side at $10M a day and more, on about 160 stock-days, and far more below that) and too high for core funds (about 0.6, but only six days; [measured again on 60 days](#what-funds-really-cost-2026-12-26): 0.65 from 10:00 on, 1.0 at 09:31, average of the 15). No config on mid or small stocks uses them. They are also too low for the top 100 at the open: 8.7 at 09:31, 8.9 at the champion's fill moments of an earlier backtest. The champion, its replay, its reference and most of its variants use them ([below](#what-the-champions-costs-really-are-2026-12-25)).
 - **New:** in the top 100 volatility matters. Calm stocks cost about a third of what the intraday table charges, volatile ones all of it. In smaller stocks this failed its check.
 - **Missing:** market impact. Quotes only show what a tiny order pays, and nothing about auction fills.
 - **No verdict changes.** Ten finished studies charged clearly too much at their main fills. The closest, the overlay before Fed statements (`2026-12-21-calendar-effects`), would nominally reach t 2.04 against 2. That is the best of three, and 1.88 at 1 bp a side, so it stays closed.
 - **Not a reason to rerun anything:** no finished study is run again at lower costs, and no config may charge less than the tables or defaults because of this map. New studies use the costs in force. For run configs the code now enforces this (built 2026-12-24, running from version c2de7bd on; SPEC §3.3, with the exceptions and with what it can't check, such as costs that a study script calculates itself).
+
+### What funds really cost (2026-12-26)
+**Nothing is decided. Today's 4 bps a side stay for every fund until the owner answers the [question](roadmap.md#needs-a-human-decision).** No idea is waiting for it.
+
+**How it was measured:** 20 funds on 60 full days from May 2016 to May 2026, 25 of them nervous (VIX, the market's fear gauge, at 25 or more). Five times a day (09:31, 10:00, 12:30, 15:30, 15:55), three moments each: 900 requests for past full-market quotes, 98% of the quotes usable. Days, moments and the rule for the values were written down before the first request. Spreads only, no return. The crash mornings are 12 and 18 March 2020, from the older quote sample.
+
+Half-spread **a side** in bps, average:
+
+| Fund | Calm day, from 10:00 | Nervous day, from 10:00 | Nervous day, 09:31 | Crash mornings, 09:31: average / worse | Value by the rule | *The same, only from 10:00* |
+|---|---|---|---|---|---|---|
+| **SPY** | 0.2 | 0.3 | 0.2 | 0.8 / 1.1 | **1.0** | 1.0 |
+| **QQQ** | 0.3 | 0.3 | 0.4 | 2.7 / 3.1 | **1.0** | 1.0 |
+| **IWM** | 0.3 | 0.5 | 0.6 | 3.3 / 4.0 | **1.5** | 1.5 |
+| DIA | 0.4 | 0.7 | 0.9 | 7.2 / 10 | 2.0 | 1.5 |
+| TLT | 0.5 | 0.5 | 0.6 | 6.4 / 9.1 | 1.0 | 1.0 |
+| GLD | 0.4 | 0.4 | 0.6 | 1.3 / 1.9 | 1.5 | 1.5 |
+| IEF | 0.5 | 0.5 | 0.6 | not measured | 1.5 | 1.0 |
+| LQD | 0.4 | 0.5 | 1.5 | not measured | 2.5 | 1.0 |
+| EFA | 0.7 | 0.8 | 0.8 | not measured | 2.0 | 2.0 |
+| VGK | 0.9 | 1.0 | 1.5 | not measured | 3.0 | 2.5 |
+| EWJ | 1.3 | 0.9 | 1.6 | not measured | 4 | 4 |
+| XLP | 0.8 | 0.8 | 1.2 | 18 / 18 | 2.5 | 2.0 |
+| XLK | 0.7 | 0.6 | 1.5 | 8.3 / 11 | 3.0 | 2.5 |
+| XLU | 0.9 | 0.8 | 1.6 | 14 / 15 | 3.0 | 2.0 |
+| XLI | 0.6 | 0.7 | 1.4 | 16 / 17 | 3.5 | 2.0 |
+| XLE | 0.8 | 1.0 | 1.4 | 10 / 11 | 3.5 | 3.5 |
+| XLB | 0.8 | 0.8 | 2.5 | 30 / 37 | 4 | 2.0 |
+| XLF | 1.6 | 1.7 | 1.7 | 9.8 / 16 | 4 | 4 |
+| XLV | 0.5 | 0.5 | 1.5 | 11 / 15 | 4 | 1.5 |
+| XLY | 0.5 | 0.8 | 3.0 | 13 / 16 | 4 | 2.5 |
+
+- **The rule for the value is careful on purpose:** the dearest of the five times of day, there the dearest tenth of days; or half a cent at the fund's lowest price, if that is more. Times 1.5, rounded up to the next half, at least 1.0, at most 4. The last column was calculated afterwards: information, not a proposal of its own.
+- **10:00 itself is a dear moment** (SPY 0.26 against 0.19 at 12:30, all days). The values contain it.
+- **On the crash mornings the 15 core funds cost 9 to 11 bps a side at 09:31,** more than twice the 4 we charge. Quotes show what a tiny order pays, not delay.
+- Six industry funds (such as KRE or XBI) weren't in this sample. They stay at 4, and an older sample shows most of them dearer than that at the open.
+
+**What a lower cost would open:** only brief trades in SPY and QQQ, and somewhat less in IWM. Needed gain a trade in bps, before costs and **before halving**, so a source must show about twice as much:
+
+| Held | Today, 4 a side: 150 / 50 trades a year | At 1.0 a side: 150 / 50 trades a year | A source must show, at 1.0: 150 / 50 |
+|---|---|---|---|
+| 30 minutes from 10:00 | 16 / 16 | **4.5** / 6.3 | 9 / 13 |
+| 30 minutes from 12:30 | 16 / 16 | **4.0** / 4.7 | 8 / 9 |
+| 30 minutes from 15:25 | 16 / 16 | **4.0** / 5.6 | 8 / 11 |
+| 2 hours from 10:00 | 16 / 16 | **6.1** / 9.3 | 12 / 19 |
+| Night, sold at 10:00 or later *(too low)* | 16 / 18 | **7.2** / 12 | 14 / 24 |
+| Night, sold at the open, where that side pays 4 | 16 / 18 | **10** / 15 | 20 / 30 |
+| 1 session, close to close | 16 / 23 | **8.7** / 17 | 17 / 34 |
+
+*Too low* = it uses the swing of a night up to the open only. For IWM at 1.5 add about 1 bp, up to 2 where the need is 4.0 to 4.5.
+
+**What it wouldn't open:**
+- Holds of several days and ideas with a dozen cases a year: there noise decides, not cost.
+- The ranking of funds every 15 minutes: it gains 0.9 and would still pay 2.0.
+- Any finished study. **The overlay before Fed statements stays closed,** also at SPY's real cost: it would only just reach its old line of 2, as the best of three tries.
+
+**Rules that would hold with a yes**
+1. New ideas only, each approved by the owner by name, in `configs/costs/approved_lower.yaml`. Not through `data/costs/calibrated.yaml`: that would change every run at once.
+2. Never for a trade before 10:00; there the 4 stay. **The code can't enforce that yet,** because a cost by symbol holds for the whole day. Until it can, only an idea that never trades before 10:00 may be approved.
+3. An idea that trades in falls or on nervous days first needs its own measurement of exactly those moments.
+4. One look at the holdout for each idea, whatever its cost. Doubled costs stay part of every test.
+
+**Open fault: the holdout key contains the costs.** The key that gives each candidate one look (`candidate_key` in `walkforward/research/evaluator.py`) also covers its own and the system's costs. So the same idea with another cost would get a second look; any change of the system's costs does the same. As far as we know nobody has used that; the registry wasn't checked for it. The repair is [pending](roadmap.md#next). It must also give past looks their new key, or it would hand out second looks itself. Until then whoever approves must refuse a second look.
 
 ### What the champion's costs really are (2026-12-25)
 The other documents point here. Checked in the code; no new backtest.
@@ -413,7 +475,7 @@ The other documents point here. Checked in the code; no new backtest.
 **Known limit, to be decided after 2027-01-28** and before the first challenger with a research pass starts its clock: the promotion gate would compare a challenger charged 4 bps with an account that pays the full spread. For a challenger that trades large stocks at the open as often as the champion, that is roughly 5 to 8% a year in its favour (5 bps on 100 to 155 times the account a year, arithmetic). For one that trades core funds it is the reverse: 4 charged, about 0.6 real at midday. No challenger is affected today: none has a research pass, so none is judged. The table by time of day is no way out: it isn't allowed for daily bars, which the champion trades on.
 
 **Nobody may raise `half_spread_bps` in `configs/system.yaml` to repair this.** Stored runs are measured by today's system costs, so every run made at 4 would become `NOT ALLOWED`, both demotion references included, and the champion would lose its floor (the 15% drawdown limit stays). Checked on 2026-12-25 with 9 bps: all 275 stored runs with a run config are allowed now, none would be.
-- **Proposed, not built** (protected code, needs its own review): a multiplier for the open per dollar-volume tier and a column for the close in the daily table, a volatility column for the top 100 that at first may only raise costs, a row of their own for core funds after a larger sample, and no flat 4 bps for single stocks outside the top 100 or near the open.
+- **Proposed, not built** (protected code, needs its own review): a multiplier for the open per dollar-volume tier and a column for the close in the daily table, a volatility column for the top 100 that at first may only raise costs, a row of their own for core funds after a larger sample ([measured since](#what-funds-really-cost-2026-12-26), for the owner to decide), and no flat 4 bps for single stocks outside the top 100 or near the open.
 
 ## Labels and models
 - Meta-labeling: a classifier that decides whether to take the primary model's trade.
@@ -507,7 +569,7 @@ The other documents point here. Checked in the code; no new backtest.
 - ~~Month-end rebalancing (the month's loser of stocks and bonds)~~: tested 2026-12-22. Passes in four other countries together, but not since 2016 (t 0.64), and fails in the older US; its shadow is
   deployed since 2026-12-22, 20:49 ET (roadmap, "Running").
 - ~~Stocks, Treasuries and gold bought together after a day on which all three fell~~ (our own idea): falsified 2026-12-24 (journal 2026-12-24-joint-fall). +1.4 bps a trade before costs (error 7.6, 67 trades in ten years), 29.5 needed. The upper end of the 95% range, 16, is also below that. No other threshold or holding time is tried: that was fixed before the run. *To reopen:* a source with data from after 2015 that names who has to sell all three, and a gain which, halved, reaches the need. Only this form is closed, not trades in core funds.
-  *For later ideas in core funds:* `wf` charges them the default 8 bps a round trip, not the 1.2 in the entry check's table. A lower cost needs the owner's approval (SPEC §3.3). Without it, a rule in `wf` must earn more than 8 bps a trade before costs just to break even, and about 16 at doubled costs.
+  *For later ideas in core funds:* `wf` charges them the default 8 bps a round trip, not the 1.2 in the entry check's table ([measured by fund](#what-funds-really-cost-2026-12-26)). A lower cost needs the owner's approval (SPEC §3.3). Without it, a rule in `wf` must earn more than 8 bps a trade before costs just to break even, and about 16 at doubled costs.
 - ~~Municipal closed-end funds at New Year; threshold rebalancing~~: tested 2026-12-22 (journal 2026-12-22-forced-sellers). The first passes, though not significantly net of the funds' leverage, and is
   approved for paper to collect data; its sleeve is deployed (roadmap, "Running"); the second fails.
 - ~~Eight daily and weekly rankings of liquid funds~~: tested 2026-12-22 (journal 2026-12-22-frequent-etf-rules), none passes. A lead before costs: yesterday's
@@ -1181,12 +1243,12 @@ Point 3 of [the rule](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24)
   2. *Close relatives were looked at* (gate 2). The nearest is `vwap_reversion`: buy 15 funds, SPY among them, when they are far below the day's average price, and sell when they are back, from 2016 on. It earned about nothing before costs ([baselines](results.md#baseline-strategies)). Rule 6 in [six-intraday-ideas](research_journal/2026-12-22-six-intraday-ideas.md) is a more distant one: SPY at least 1.5% down at noon, held at three times to the close, lost in both periods (t -2.03 and -1.30, 103 days). Such days are 88 of the 543, and they have the largest falls.
   3. *The count rests on the kindest limit.* 543 days need a fall of only 0.3% from the open to 11:25, and the limits were tried after the gates were written. At 0.5% there are 298 days, below the 300 of gate 4. The 7 bps are a tenth of the average fall (68 bps); what we have learned about forced trades with many cases is 1 to 5.
 
-  *What stays a judgement:* no test here bought SPY at just this hour. At the 8 bps a round trip that `wf` charges for core funds, 7 bps would lose anyway; at SPY's measured 0.8 they wouldn't. *To reopen for a first look:* evidence, without returns, that European investors sell US shares in the morning and stop when Europe closes, and the owner's decision on the cost of core funds. *For a main test:* a source from after 2015, buying only, with about 16 to 18 bps a case before costs (twice the need).
+  *What stays a judgement:* no test here bought SPY at just this hour. At the 8 bps a round trip that `wf` charges for core funds, 7 bps would lose anyway; at SPY's measured cost (about 0.4; the 0.8 used before is the group's with IWM and QQQ) they wouldn't. *To reopen for a first look:* evidence, without returns, that European investors sell US shares in the morning and stop when Europe closes, and the owner's decision on the cost of core funds. *For a main test:* a source from after 2015, buying only, with about 16 to 18 bps a case before costs (twice the need).
 
 **What would make a first look worthwhile**
 1. Somebody who must trade by the clock in SPY, QQQ or IWM on at least 50 days a year, and a reason for 4 to 5 bps or more. There a look can show 7 to 9 bps, the smallest gains we can see.
 2. Part of the years left unseen for a main test. A look at only half of them raises the smallest visible gain by about 40%.
-3. The cost that `wf` charges for core funds (8 bps a round trip; SPY's measured cost is about 0.8) is an open point for the owner; nothing is decided here. Until then no gain of 4 to 8 bps in SPY can show a profit in a run.
+3. The cost that `wf` charges for core funds (8 bps a round trip; SPY's measured cost is about 0.4, corrected from 0.8 on 2026-12-26: [figures](#what-funds-really-cost-2026-12-26)) is an open point for the owner; nothing is decided here. Until then no gain of 4 to 8 bps in SPY can show a profit in a run.
 
 *Limits:* the lists were searched for the marked words, so an idea worded differently may be missing. What counts as a close relative, and who "has to" trade, is a judgement.
 

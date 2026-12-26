@@ -114,6 +114,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
    One fixed combination of the leads is at best twice as good and still useless in that time: an 80% chance takes 54 to 92 years. The municipal New Year trade has 19 dates and needs 30, so no verdict before 2037.
    So for new ideas: set part of the data aside *before* looking at it. For mid and small caps that is decided: half of the companies are kept for main tests (the company reserve, SPEC §9.4; in force since 2026-12-23). Always pay 10 points as long as points aren't scarce, and never spend them just to use them up.
 10. **SPACs below their trust value: dropped on 2026-12-24,** before the test and without a price, so not refuted. The check of its trust values failed, and the gain needed is about twice the one expected ([decision and what would reopen it](research_journal/2026-12-23-spac-trust-value.md#decision-of-2026-12-24-dropped-before-the-test)). The older check of holding to the deadline is in [`ideas_backlog.md`](ideas_backlog.md), "SPACs below trust value".
+11. **Repair the key for the one look at the holdout** (protected code, own review; found 2026-12-26, pending). It contains the costs, so an idea with another cost, or any change of the system's costs, would get a second look. Take the costs out, and give past looks their new key in the same step. Before that, check the registry for a second look; none is known, but nobody has checked ([more](ideas_backlog.md#what-funds-really-cost-2026-12-26)).
 
 Decided on 2026-12-23, nothing open:
 - **Shorting stays off.** Market-neutral versions (pairs, for example) need it. The reversal at volatility peaks was closed on 2026-12-23 without a run: too few cases, and it loses when volatility jumps. Alpaca asks for at least $2,000 of equity and whole shares, so it can't start with $1,000; from $2,000 it would be possible, but it stays off. Near twins (one fund bought, its twin sold short) aren't worth building it for ([our own ideas](own_ideas.md)). Shorting on bad news was rejected on 2026-12-22 (see the [backlog](ideas_backlog.md)).
@@ -134,7 +135,7 @@ Why it is hard, and what follows for new ideas:
 - **Most tests reshuffle the same prices and volumes.** New edges need new information (news, earnings, events) or someone who must trade at a known time.
 - **A strategy alone against SPY in a strong bull market is a hard test.** Weak uncorrelated leads combined, or an overlay on SPY, are fairer.
 - **Costs.** Older backtests charge an assumed 8 bps a round trip, newer ones a measured table. Large caps: 11.7 bps at 09:31, 5.0 at 09:50, 2.0-2.9 from midday
-  (quoted medians); core ETFs 1.0-1.7.
+  (quoted medians); core ETFs 1.0-1.7. Measured on 60 days since 2016: on average 1.3 from 10:00 on and 2.1 at 09:31, SPY 0.4 ([by fund](ideas_backlog.md#what-funds-really-cost-2026-12-26)).
 
 ## Builds that would open new tests
 
@@ -162,6 +163,9 @@ Why it is hard, and what follows for new ideas:
   5. *Proposal, nothing changed:* the dress rehearsal charges fees with the daily cent at live size (cost model, protected).
   6. *Proposal, nothing changed:* interest on idle cash as a second line in reports, at bills less 0.4 points, never in the main result (protected).
   7. *Proposal, nothing changed:* no bill fund inside the champion; perhaps for a sleeve that waits for months.
+- **May new ideas in the largest funds be tested at a lower cost?** (open since 2026-12-26; nothing changes until the owner answers) Our tests charge 40 cents for every $1,000 of a fund bought or sold. In SPY, QQQ and IWM it really costs 2 to 3 cents on a normal day. The question: 10 cents for SPY and QQQ and 15 for IWM, still several times what we measured?
+  - *With a yes:* new ideas only, each approved by name; only trades from 10:00 on; an own measurement first for ideas that buy in falls or on nervous days; one look at the holdout for each idea; still profitable at twice the cost. Stocks, the running paper strategies and finished results stay as they are.
+  - *With a no:* nothing is lost today, no idea is waiting for it. *Our advice:* yes. [Figures, limits and an open fault](ideas_backlog.md#what-funds-really-cost-2026-12-26)
 - **May a live account send auction orders? Ask Alpaca, before any live step that needs them.** Alpaca's [plan page](https://alpaca.markets/elite) (read 2026-12-22) lists orders for the opening and closing auction, and IOC orders, as "Not included" in the
   commission-free plan. They are included in Smart Router: at least $30,000 net deposit and a commission, for example $0.0040 a share. The [order documentation](https://docs.alpaca.markets/docs/orders-at-alpaca) says "Yes*", contact the sales team, and "No" for
   fractional shares. Not confirmed with Alpaca. The paper account accepts such orders, so success on paper doesn't show that a live account may send them.
