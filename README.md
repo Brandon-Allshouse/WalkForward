@@ -382,8 +382,8 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | Risk parity* | Not better than SPY since 2016 |
 | Drawdown management (holding less after losses)* | Kept as an emergency brake only |
 | Minimum variance | No: much effort for what cash does as well |
-| Quality and low volatility | No: no large fund of this kind is clearly ahead of SPY |
-| Sector rotation | No, by reading; monthly rotation was never tested here, only holds of up to five days |
+| Quality and low volatility | No: no large fund of this kind is clearly ahead of SPY. Newer figures of others agree: marks from the accounts, high profit and calm stocks were level with or behind the index ([rows 11 to 13 and 57](docs/known_rules_again.md); one unreviewed website) |
+| Sector rotation | No, by reading; monthly rotation was never tested here, only holds of up to five days. In others' figures the best three of nine sector funds were level with all nine (8.7 against 8.9% a year since 2000; [row 34](docs/known_rules_again.md), an unreviewed website) |
 
 - **Gains for a small account, held 3 days to 3 months** (searched 2026-12-25 by reading and counting, not backtested): eight mechanisms, **none worth a test** ([figures and reasons](docs/ideas_backlog.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25)).
   - *Closed-end funds that look cheap, held for months:* half the best published gain would be enough against the average fund of this kind, but not against SPY, and SPY is what counts. For the version by discount we also found no asset values that we may use.
@@ -407,6 +407,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
   They are entries, not separate ideas: many are relatives of each other or of ideas closed earlier, and the legal limit on large funds alone appears four times.
 - **New kinds of data** (searched in the night of 2026-12-25 by reading and arithmetic, not backtested): a search for data that few small traders use. 56 sources, from visa applications to power prices, **none good enough for a test** ([each with its reason](docs/ideas_backlog.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25)). The best measured one: in a published study, large users of skilled-worker visas gained about 2.3% a year more than their industry (2008 to 2020, before costs). We count on half of a published gain, so 1.1%, and with ten years of data we could only prove about 2.5%. For one idea of our own, quiet changes in the public records of drug trials, a count without returns is still allowed.
 - **Several small gains in one book** (searched in the night of 2026-12-25 with made-up returns, not backtested): could ideas that are too weak alone pass together? **Not with those we have** ([figures](docs/ideas_backlog.md#one-book-of-several-small-gains-2026-12-25)). It takes at least nine unrelated ones. Three at most fit our rules, and together they would pass our test in about 8 to 10% of cases, even if each really earned half of its published gain.
+- **Known rules looked up again** (night of 2026-12-25, by reading, not backtested): over 90 published rules, 24 of them true repeats, measured again only after their publication. **None is good enough for a test;** the buying side is mostly what dies. Many sources are unreviewed, and most give no measure of luck ([every rule with its figures](docs/known_rules_again.md)).
 - **More ideas,** open, tested and dropped, are in the [backlog](docs/ideas_backlog.md).
 
 ### Where to look for more
@@ -418,12 +419,12 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | All studies with a summary each, newest first | [`docs/journal.md`](docs/journal.md) |
 | The results told in more detail, as this page had them until 2026-12-24 | [`docs/results.md`](docs/results.md) |
 | What works, waits, runs and comes next? | [`docs/roadmap.md`](docs/roadmap.md) |
-| Has somebody already thought of this idea? | [`docs/own_ideas.md`](docs/own_ideas.md), [`docs/known_approaches.md`](docs/known_approaches.md), [`docs/ideas_backlog.md`](docs/ideas_backlog.md) |
+| Has somebody already thought of this idea? | [`docs/own_ideas.md`](docs/own_ideas.md), [`docs/known_approaches.md`](docs/known_approaches.md), [`docs/ideas_backlog.md`](docs/ideas_backlog.md); published rules: [`docs/known_rules_again.md`](docs/known_rules_again.md) |
 | What was built, decided and deployed, and when? | [`docs/progress.md`](docs/progress.md) |
 | What are the rules of the project? | [`docs/SPEC.md`](docs/SPEC.md) |
 
 **For AI agents**
-- *Before proposing anything,* search this page and the three idea pages (`own_ideas.md`, `known_approaches.md`, `ideas_backlog.md`). Then do the [entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): if half of the gain a source supports (three quarters if it repeats a rule published before; conditions there) is below "needed" (measured against what the account would hold instead, usually SPY, not against similar securities), run no main test and no backtest of a known effect or of another variant of a tested idea. An idea of our own without a source may be explored once, under the conditions written there.
+- *Before proposing anything,* search this page and the four idea pages (`own_ideas.md`, `known_approaches.md`, `ideas_backlog.md`, `known_rules_again.md`). Then do the [entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): if half of the gain a source supports (three quarters if it repeats a rule published before; conditions there) is below "needed" (measured against what the account would hold instead, usually SPY, not against similar securities), run no main test and no backtest of a known effect or of another variant of a tested idea. An idea of our own without a source may be explored once, under the conditions written there.
 - *Which document counts:* for the rules [`docs/SPEC.md`](docs/SPEC.md); for a study its entry, which outranks every summary; for what is deployed [`docs/progress.md`](docs/progress.md), "Deployments since the night of 2026-12-23".
 - *After a study:* its entry, its line and its place in the index of `docs/journal.md`, its row and the counts on this page, the idea struck through in `docs/ideas_backlog.md`, its place in `docs/roadmap.md`, and the trial count here and in `docs/progress.md`.
 - *After an idea dropped without a test:* one line with the reason in `docs/own_ideas.md` or `docs/ideas_backlog.md`.
@@ -611,7 +612,7 @@ Where to look:
 | `data/live/<sleeve>/` | The sleeve's order database, daily equity, decision signals, paper-vs-simulation tracking |
 | `data/live/shadows/`, `data/live/models/` | Challenger results |
 | `data/live/champion.yaml`, `data/live/journal.md` | The current champion (written at the first promotion or demotion) and the promotion history |
-| `data/live/champion_seen.json` | The champion at the runner's last start or last promotion or demotion, to warn at the next start if it changed unnoticed (built, not deployed) |
+| `data/live/champion_seen.json` | The champion at the runner's last start or last promotion or demotion, to warn at the next start if it changed unnoticed (merged, not deployed) |
 
 ### When something's wrong
 

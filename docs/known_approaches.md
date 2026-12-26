@@ -10,6 +10,7 @@ The twelve approaches on the owner's list, checked by reading, arithmetic and si
 - **About half was already tested here** in some form. None beat SPY. Volatility targeting and trend did make the worst falls clearly smaller.
 - **New to us:** cutting the holding *only* in storms, a fast and a slow trend signal together on the market itself, and holding for months.
 - **The honest tool for smaller falls is the share of SPY.** Nothing here replaces SPY with as much in bills as lets the owner sleep. On $10,000 a typical worst fall in ten years is about $3,300 in SPY alone and $1,900 with 60% SPY and 40% bills, for about two points a year less (simulated); if 2007 to 2009 came again, about $5,500 and $3,700 ([table](#how-much-spy-a-table-for-the-owner)). This page first said $3,800 and $2,300: those were for made-up periods of 20 years, in which a deep crash has more time to come.
+- **Over 90 other published rules** were looked up again on 2026-12-25; none is good enough for a test ([list](known_rules_again.md)).
 - **The owner's other list,** seven directions for longer holds and for dividing the money, has [a section of its own](#the-owners-seven-directions-2026-12-24).
 - **Holding single stocks for months:** open for ideas, but no search now. With 30 large companies a rule would need about 6% a year more than SPY to have an even chance of being noticed in ten years ([why](#holding-for-months-how-we-would-test-it-and-what-can-be-shown)).
 - **A longer history, back to 1926, wouldn't help the slower rules we looked at:** the one very large gain has mostly gone since about 2005, and the halved small ones are too small even for 95 years ([why](#would-a-much-longer-history-help)).
@@ -101,10 +102,12 @@ Choose the mix of stocks that swings least.
 - **Closed by reading on 2026-12-23** ([backlog](ideas_backlog.md), "Company accounts"): no large fund of this kind is ahead of SPY by 2% a year since 2013.
 - **For:** profitable companies beat unprofitable ones by 0.37% a month after costs, 1963 to 2013 ([paper](https://mysimon.rochester.edu/novy-marx/research/ToAatTC.pdf), read). That needs short sales.
 - *To reopen:* a buy-only rule that beats SPY by 2% a year after its publication, and passes [the sum for long holds](#holding-for-months-how-we-would-test-it-and-what-can-be-shown).
+- *Newer figures of others* ([list](known_rules_again.md), mostly one unreviewed website): good marks from the accounts, the Magic Formula, high gross profit and calm stocks were level with or behind the index.
 
 ### 12. Sector rotation
 - **Tested here:** only short forms; the weakest sectors for a day gained 2.9% a year after costs (t 0.74) and faded (`2026-12-22-frequent-etf-rules`). Monthly rotation by strength was never tested.
 - **For:** the strongest industries beat the market from 2000 to 2021, says a seller of such indexes (extract). **Against:** with stocks, 1963 to 2013, +0.93% a month becomes -0.29% after costs ([paper](https://mysimon.rochester.edu/novy-marx/research/ToAatTC.pdf), read). [No momentum in sector funds after 2000](https://experts.nau.edu/en/publications/market-states-and-momentum-in-sector-exchange-traded-funds/) (extract).
+- *Newer figure* ([row 34](known_rules_again.md), an unreviewed website): the best three of nine sector funds 8.7% a year, all nine 8.9%, since 2000.
 - Only about 7% a year would be visible in ten years. Nobody claims that much.
 
 ## Two drafts, in short
