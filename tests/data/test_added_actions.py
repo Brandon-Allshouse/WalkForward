@@ -155,7 +155,9 @@ def test_the_repositorys_corrections() -> None:
     assert rows["GLPI", "2020-05-12"] == 0.6  # not also $1.48
     unpaid = [("LYG", "2020-04-16"), ("AEG", "2020-05-19"), ("IHG", "2020-04-02"), ("OSW", "2020-04-08")]
     unpaid += [("MFGP", "2020-04-13"), ("METCB", "2025-09-05"), ("METCB", "2025-12-05")]
+    unpaid += [("METCB", "2024-12-02"), ("TAL", "2016-03-08"), ("TAL", "2016-05-10"), ("TAL", "2016-06-15")]
     assert all(rows[day] == 0 for day in unpaid)
+    assert ("TAL", "2017-05-09") not in rows  # TAL Education's own
     assert rows["CG", "2017-09-13"] == rows["QRTEA", "2021-02-26"] == 0
 
 
