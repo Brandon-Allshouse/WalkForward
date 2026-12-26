@@ -34,7 +34,7 @@ from walkforward.costs.calibration import CostFit
 from walkforward.data.bars import Feed
 from walkforward.data.lost_files import LOST_FILES
 from walkforward.engine.orders import Side
-from walkforward.live import fits, scheduler
+from walkforward.live import champion_seen, fits, scheduler
 from walkforward.live.brokers.base import BrokerUnavailableError, LiveOrderKind, LiveTif, OrderState
 from walkforward.live.brokers.sim import Failure, SimLiveBroker
 from walkforward.live.champion import Review
@@ -47,7 +47,7 @@ from walkforward.live.runner import EQUITY_START_KEY, LAST_TICK_KEY, WAITING_KEY
 from walkforward.live.scheduler import PaperService, build_scheduler, guarded
 from walkforward.live.shadow import compare, replay
 from walkforward.monitoring import heartbeat
-from walkforward.monitoring.alerts import Alerter, FileSink
+from walkforward.monitoring.alerts import Alert, Alerter, FileSink, NotDeliveredError
 from walkforward.monitoring.heartbeat import heartbeat_age_seconds, write_heartbeat
 from walkforward.secrets import Secrets
 
@@ -599,6 +599,110 @@ def test_a_demotion_records_the_pinned_run_of_the_next_champion(svc, monkeypatch
     monkeypatch.setattr(service.desk, "demotion_reference", lambda run: (f"pinned-{run.name}", none, ""))
     service._promotion(date(2016, 6, 30))
     assert service.desk.registry.champion() == f"pinned-{service.sleeves[0].run.name}"
+
+
+def test_the_start_says_once_if_the_champion_was_edited(svc, monkeypatch, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+    service, clock, broker = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg, service.desk.paper = service.paper.promotion, service.paper
+    record = tmp_path / "live" / champion_seen.FILE
+    service.startup()  # the first one ever
+    first = champion_seen.read(record)
+    assert first is not None
+    assert (first.name, first.since) == ("bh", "2016-06-01")
+    service.startup()
+    assert champion_seen.TITLE not in alerts(service)
+
+    # a file written by hand
+    edited = write_config(tmp_path, "bh2")
+    ChampionState("bh2", edited, date(2016, 6, 28)).save(service.desk.cfg.state_file)
+    service.startup()
+    service.startup()
+    assert alerts(service).count(champion_seen.TITLE) == 1
+    assert "champion.yaml" in alerts(service)
+
+    # the same name with another content
+    edited.write_text(edited.read_text().replace("0.1", "0.2"))
+    service.startup()
+    assert alerts(service).count(champion_seen.TITLE) == 2
+    assert "Different: version." in alerts(service)
+
+    # a demotion alerts by itself and is recorded, so the next start is silent
+    at(clock, broker, utc(date(2016, 6, 29), 16, 30))
+    monkeypatch.setattr(service.desk, "review", lambda champion, judge: DEMOTED)
+    assert "DEMOTED bh2 -> cash" in service._promotion(date(2016, 6, 29))
+    service.startup()
+    assert alerts(service).count("champion changed") == 1
+    assert alerts(service).count(champion_seen.TITLE) == 2
+
+    # a crash after the new champion was saved and before its alert
+    ChampionState("bh", tmp_path / "bh.yaml", date(2016, 6, 30)).save(service.desk.cfg.state_file)
+    service.startup()
+    assert alerts(service).count(champion_seen.TITLE) == 3
+
+
+def test_a_changed_champion_is_said_after_the_start_and_again_if_it_did_not_arrive(  # type: ignore[no-untyped-def]
+    svc, tmp_path: Path
+) -> None:
+    service, _, _ = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg, service.desk.paper = service.paper.promotion, service.paper
+    state_file = service.desk.cfg.state_file
+    ChampionState("bh2", write_config(tmp_path, "bh2"), date(2016, 6, 28)).save(state_file)
+    service.startup()
+    state_file.unlink()  # back to the sleeve's own config
+    for s in service.sleeves:
+        s.ready = False  # a new process
+
+    class Discord:
+        name = "discord"
+        up = False
+
+        def __init__(self) -> None:
+            self.got: list[str] = []
+
+        def send(self, alert: Alert) -> None:
+            assert all(s.ready for s in service.sleeves)  # the sleeves come first
+            if not self.up:
+                raise NotDeliveredError("no internet yet")
+            self.got.append(alert.title)
+
+    discord = Discord()
+    service.alerter.remote = [discord]
+    service.alerter.keep_unsent(tmp_path / "unsent.json")
+    service.startup()
+    assert "set by the sleeve bh in configs/system.yaml" in alerts(service)
+    discord.up = True
+    service.alerter.resend()
+    assert discord.got == [champion_seen.TITLE]
+    service.startup()
+    assert discord.got.count(champion_seen.TITLE) == 1
+
+
+def test_a_failed_look_at_the_champion_stops_neither_start_nor_change(  # type: ignore[no-untyped-def]
+    svc, monkeypatch, tmp_path: Path
+) -> None:
+    service, clock, broker = svc
+    service.paper = service.paper.model_copy(update={"promotion": promoting(tmp_path)})
+    service.desk.cfg, service.desk.paper = service.paper.promotion, service.paper
+
+    def fail(*args: object) -> None:
+        raise PermissionError("in use")
+
+    monkeypatch.setattr(champion_seen, "read", fail)
+    service.startup()
+    assert all(s.ready for s in service.sleeves)
+    monkeypatch.setattr(champion_seen, "write", fail)
+    at(clock, broker, utc(date(2016, 6, 29), 16, 30))
+    monkeypatch.setattr(service.desk, "review", lambda champion, judge: DEMOTED)
+    assert "DEMOTED bh -> cash" in service._promotion(date(2016, 6, 29))
+    assert service.sleeves[0].run.strategy == "cash"
+    assert "in use" not in alerts(service)
+    service.desk.cfg.state_file.write_text("name: [", encoding="utf-8")
+    service._look_at_champion()
+    service.paper = service.desk.paper = service.paper.model_copy(update={"sleeves": []})
+    service._look_at_champion()  # no champion's sleeve: nothing to compare
+    assert not (tmp_path / "live" / champion_seen.FILE).exists()
 
 
 DEMOTED = Review(Verdict("bh", False, ["drawdown -20% beyond -15%"], {}, champion=True))

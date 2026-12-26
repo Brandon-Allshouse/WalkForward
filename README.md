@@ -609,6 +609,7 @@ Where to look:
 | `data/live/<sleeve>/` | The sleeve's order database, daily equity, decision signals, paper-vs-simulation tracking |
 | `data/live/shadows/`, `data/live/models/` | Challenger results |
 | `data/live/champion.yaml`, `data/live/journal.md` | The current champion (written at the first promotion or demotion) and the promotion history |
+| `data/live/champion_seen.json` | The champion at the runner's last start or last promotion or demotion, to warn at the next start if it changed unnoticed (built, not deployed) |
 
 ### When something's wrong
 
