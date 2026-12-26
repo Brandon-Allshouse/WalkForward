@@ -95,14 +95,18 @@ def save(fset: FeatureSet, path: Path) -> None:
 
 def problem(folder: Path, stored_hash: str | None, fset: FeatureSet, used: list[str]) -> str:
     """What is wrong with the features `used` by the model in `folder`; "" if they are the same as at its
-    training, or if nothing was kept to compare with. Never raises: a check that fails is a problem too."""
-    path = folder / FILE
-    if not path.exists() and stored_hash:
-        found = sorted(CHECKS.glob(f"*-{stored_hash[:12]}.json"))
-        path = found[0] if found else path
-    if not path.exists():
-        return ""
-    return _compared(path, path.stat().st_mtime_ns, _Same(fset), tuple(used))
+    training, or if nothing was kept to compare with. Never raises: a check that fails is a problem too, but
+    only until the next call, as `_compared` remembers no error (a file can be locked for a moment)."""
+    try:
+        path = folder / FILE
+        if not path.exists() and stored_hash:
+            found = sorted(CHECKS.glob(f"*-{stored_hash[:12]}.json"))
+            path = found[0] if found else path
+        if not path.exists():
+            return ""
+        return _compared(path, path.stat().st_mtime_ns, _Same(fset), tuple(used))
+    except Exception as exc:
+        return f"the check failed ({type(exc).__name__}: {exc})"
 
 
 class _Same:
@@ -121,17 +125,14 @@ class _Same:
 
 @lru_cache(maxsize=8)
 def _compared(path: Path, _changed: int, same: _Same, used: tuple[str, ...]) -> str:
-    try:
-        kept = json.loads(path.read_text(encoding="utf-8"))
-        if gone := [c for c in used if c not in same.fset.names or c not in kept["values"]]:
-            return f"features missing: {', '.join(gone)}"
-        now = values(same.fset)
-        if [f"{t.isoformat()} {s}" for t, s in now.index] != kept["rows"]:
-            return "the decision times have changed"
-        other = [c for c in used if not _equal(now[c].to_numpy(float), np.array(kept["values"][c], float))]
-        return f"other values than at the training: {', '.join(other)}" if other else ""
-    except Exception as exc:
-        return f"the check failed ({type(exc).__name__}: {exc})"
+    kept = json.loads(path.read_text(encoding="utf-8"))
+    if gone := [c for c in used if c not in same.fset.names or c not in kept["values"]]:
+        return f"features missing: {', '.join(gone)}"
+    now = values(same.fset)
+    if [f"{t.isoformat()} {s}" for t, s in now.index] != kept["rows"]:
+        return "the decision times have changed"
+    other = [c for c in used if not _equal(now[c].to_numpy(float), np.array(kept["values"][c], float))]
+    return f"other values than at the training: {', '.join(other)}" if other else ""
 
 
 def _equal(now: np.ndarray, then: np.ndarray) -> bool:

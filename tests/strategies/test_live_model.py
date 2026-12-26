@@ -204,6 +204,26 @@ def test_with_other_features_it_only_closes(setup, caplog) -> None:  # type: ign
     assert stopped.prepare(bars)["pred"].isna().all()
 
 
+@pytest.mark.parametrize("own_cost", [8.0, None])
+@pytest.mark.parametrize("text", [None, "", "{", "[1]", "null"])
+def test_without_a_readable_summary_it_only_closes(setup, text: str | None, own_cost: float | None) -> None:  # type: ignore[no-untyped-def]
+    """It can still be built: else a position that is due would stay open until the close."""
+    tmp_path, bars, *_ = setup
+    path = tmp_path / "models" / "m-20270104-090000-aaaaaaaa" / "summary.json"
+    good = path.read_text()
+    path.unlink()
+    if text is not None:
+        path.write_text(text)
+    s = strategy(tmp_path, edge_cost_multiple=1.0, label_cost_bps=own_cost)
+    assert s.problem.startswith("m-20270104-090000-aaaaaaaa: its summary.json can't be read (")
+    stamps = bars.index.get_level_values("timestamp").unique().sort_values()
+    account = AccountView(100_000, 100_000, {"AAA": 10.0}, [])
+    steps = StrategyDriver(s, CAL, PortfolioConfig()).steps(bars, stamps[-40], lambda: account)
+    assert {(o.symbol, o.side) for step in steps for o in step.orders} == {("AAA", Side.SELL)}
+    path.write_text(good)
+    assert strategy(tmp_path).problem == ""  # the next poll builds it again
+
+
 def test_an_older_model_is_checked_by_its_stored_hash(setup, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     """Without a file of its own; one whose hash nobody kept trades as before."""
     tmp_path, *_ = setup

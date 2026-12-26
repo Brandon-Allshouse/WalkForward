@@ -117,6 +117,22 @@ def test_what_cannot_be_compared(fset: FeatureSet, tmp_path: Path, monkeypatch: 
     assert check.problem(tmp_path, STORED, fset, USED) == "the check failed (ZeroDivisionError: x)"
 
 
+def test_a_check_that_failed_once_is_tried_again(
+    fset: FeatureSet, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The runner lives for days: a file locked for a moment must not stop a healthy sleeve until then."""
+
+    def locked(*_: object, **__: object) -> str:
+        raise PermissionError("locked")
+
+    for name in ("read_text", "stat"):
+        with monkeypatch.context() as m:
+            m.setattr(Path, name, locked)
+            assert check.problem(tmp_path, STORED, fset, USED) == "the check failed (PermissionError: locked)"
+        assert check.problem(tmp_path, STORED, fset, USED) == ""
+        check._compared.cache_clear()
+
+
 def test_computed_once_for_many_polls(
     fset: FeatureSet, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

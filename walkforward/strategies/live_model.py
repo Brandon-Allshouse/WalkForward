@@ -24,6 +24,7 @@ from __future__ import annotations
 import json
 import logging
 from pathlib import Path
+from typing import Any
 
 import pandas as pd
 from pydantic import Field
@@ -73,14 +74,19 @@ class LiveModelStrategy(ParamStrategy[LiveModelParams]):
         self.horizon_minutes = HORIZONS[self.config.label]
         self.model: Model = load_model(folder)
         self.fset: FeatureSet = load_feature_set(self.config.feature_set)
-        path = folder / "summary.json"
-        summary = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        differs = check.problem(folder, summary.get("feature_set_hash"), self.fset, self.model.features)
+        summary: dict[str, Any] | None = None  # damaged or missing: like a failed check, as exits must go on
+        try:
+            summary = dict(json.loads((folder / "summary.json").read_text(encoding="utf-8")))
+            differs = check.problem(folder, summary.get("feature_set_hash"), self.fset, self.model.features)
+        except (OSError, ValueError, TypeError) as exc:
+            differs = f"its summary.json can't be read ({type(exc).__name__}: {exc})"
         self.problem = f"{self.version}: {differs}" if differs else ""
         if self.problem:  # a backtest has no alerts
             log.warning("no new positions: %s", self.problem)
         if p.label_cost_bps is not None:
             self.label_cost = p.label_cost_bps * BPS
+        elif summary is None:
+            self.label_cost = float("nan")  # nothing is predicted
         else:
             if "label_cost" not in summary:
                 raise ValueError(f"{self.version}: no label_cost in its summary; set label_cost_bps")
