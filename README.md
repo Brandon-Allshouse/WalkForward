@@ -130,6 +130,7 @@ Rules that own less of the market in bad times did make the falls smaller, for a
 
 - **The seven directions:** [what we know about each](docs/known_approaches.md#the-owners-seven-directions-2026-12-24) on the owner's list (longer holds, trend, strongest asset classes, adapting, weights by volatility, combining, original strategies).
 - **How much SPY?** [A table](docs/known_approaches.md#how-much-spy-a-table-for-the-owner) shows how far $10,000 could fall with 100%, 80%, 60% and so on of it in SPY, and what it might become in ten years.
+- **What do the largest funds cost to trade?** SPY, QQQ and IWM really cost 2 to 5 cents for each $1,000 bought or sold from 10:00 on, our tests charge 40; whether new ideas may be tested at 10 to 15 cents is [for the owner to decide](docs/roadmap.md#needs-a-human-decision), and until then nothing changes.
 - **What is certain with real money?** [Interest, fees and tax](docs/live_readiness.md#what-is-certain-interest-fees-and-tax-2026-12-26): in the US a strategy that is always invested and sells within a year must earn roughly 1 to 1.5 points a year more than SPY (2.2 to 3.6 at high tax rates), only to leave as much after federal tax as SPY held for ten years. General arithmetic with an assumed 7 to 9% for SPY, not tax advice: ask a tax professional.
 - **How big must an idea's gain be?** [The entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) shows it for 14 kinds of trades, and [a map](docs/ideas_backlog.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate) for brief trades, from 30 minutes to five sessions. Half of the best gain we have seen covers about 40 to 50% of what a proof needs at best.
 
@@ -156,7 +157,7 @@ Paper trading finds faults and shows whether a ranking survives. The broker simu
 
 | Name | What it does | Since | Orders? | Why it runs |
 |---|---|---|---|---|
-| **Champion** (`xs_reversal_long`) | Buys the ten stocks that fell most over three days, among the 100 most traded, and sells after three days | 2026-12-17 | Yes | The yardstick for the others. Its backtest is below SPY: Sharpe about 0.59 against 0.85, at an assumed 4 bps a side. Quotes just after the open suggest about 9, which would make it lower ([why](docs/ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)) |
+| **Champion** (`xs_reversal_long`) | Buys the ten stocks that fell most over three days, among the 100 most traded, and sells after three days | 2026-12-17 | Yes | The yardstick for the others. Its backtest is below SPY: Sharpe about 0.59 against 0.85, at an assumed 4 bps a side. Quotes just after the open suggest about 9, which would make it lower ([why](docs/ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)); even free trading would only about [equal SPY for its risk](docs/ideas_backlog.md#would-the-same-signals-earn-more-if-we-traded-them-better-2026-12-26) |
 | **Execution probe** (`orb_probe`) | Buys funds that break above their range of the first half hour, and sells before the close | 2026-12-17 | Yes | Only to compare the fills of paper orders with our assumed cost. The strategy itself loses |
 | **Model sleeve** (`model_sleeve`) | Buys the stocks that our 15-minute model ranks highest, if the expected gain is worth the cost | 2026-12-17 | Yes | To compare fills in stocks with our assumed cost. No trade from 2026-12-17 to 12-22: no expected gain was large enough |
 | **Municipal funds at New Year** (`muni_new_year`) | Buys 25 municipal bond funds after December's tax sales and holds them for nine sessions, once a year, with $1,000 | 2026-12-23 | Yes, first decision 2026-12-24 | Passed its test, but not proven; approved by the owner to collect data |
@@ -411,6 +412,12 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 - **New kinds of data** (searched in the night of 2026-12-25 by reading and arithmetic, not backtested): a search for data that few small traders use. 56 sources, from visa applications to power prices, **none good enough for a test** ([each with its reason](docs/ideas_backlog.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25)). The best measured one: in a published study, large users of skilled-worker visas gained about 2.3% a year more than their industry (2008 to 2020, before costs). We count on half of a published gain, so 1.1%, and with ten years of data we could only prove about 2.5%. For one idea of our own, quiet changes in the public records of drug trials, a count without returns is still allowed.
 - **Several small gains in one book** (searched in the night of 2026-12-25 with made-up returns, not backtested): could ideas that are too weak alone pass together? **Not with those we have** ([figures](docs/ideas_backlog.md#one-book-of-several-small-gains-2026-12-25)). It takes at least nine unrelated ones. Three at most fit our rules, and together they would pass our test in about 8 to 10% of cases, even if each really earned half of its published gain.
 - **Known rules looked up again** (night of 2026-12-25, by reading, not backtested): over 90 published rules. 17 were measured again only after their publication by somebody who doesn't sell them, 7 more by sellers of such strategies. **None is good enough for a test:** for somebody who only buys, hardly anything is left. *Thin evidence:* 13 of the 17 come from one website that nobody has reviewed, and 15 give no measure of luck ([every rule with its figures](docs/known_rules_again.md)).
+- **Strategies with a loss capped from the start** (night of 2026-12-26, by reading and arithmetic, not tested): could options, or a small stake beside bills, beat SPY clearly for the same deepest fall? **None of 19 ideas passes** ([each with its reason](docs/ideas_backlog.md#strategies-with-a-capped-loss-could-one-beat-spy-clearly-2026-12-26)). A capped loss changes the shape of the result, not the average: a clear lead takes about 10% of the stake after costs, on 50 trades a year. Single ideas are closed, options as a whole are not.
+  - *One-year calls on SPY, the rest in bills:* the nearest. In made-up markets with fairly priced calls between about 1 point a year less than SPY and 1.3 more (10.7% against 9.4%), depending on how strongly falls make the market swing more; too little to show, and one contract needs an account of about $37,000 to $40,000 at the price of June 2026 (estimate).
+  - *Options bought for one night (a bet on a large move in QQQ, or on a rise in SPY before economic data):* the sources contradict each other.
+  - *Bets on large moves in single stocks:* buyers lost even before costs, or earned far less than a trade costs.
+  - *Our own 14, from staking only the interest to early closes and oil stocks:* no better than SPY, too few cases, or no measured gain.
+- **Where have we looked, and when do we look again?** [The search map](docs/search_map.md) shows it by payer, market and holding time, why ideas failed, and a monthly list of what would bring one back. Nearly every kind of idea has been touched at least once, often only by reading, and no strong evidence of a large gain is lying around. The last large blank found, yes/no contracts on events at Alpaca, falls by its costs (by reading, not tested).
 - **More ideas,** open, tested and dropped, are in the [backlog](docs/ideas_backlog.md).
 
 ### Where to look for more
@@ -423,6 +430,7 @@ Most of these were ruled out, or parked, by reading, counting and arithmetic. Ap
 | The results told in more detail, as this page had them until 2026-12-24 | [`docs/results.md`](docs/results.md) |
 | What works, waits, runs and comes next? | [`docs/roadmap.md`](docs/roadmap.md) |
 | Has somebody already thought of this idea? | [`docs/own_ideas.md`](docs/own_ideas.md), [`docs/known_approaches.md`](docs/known_approaches.md), [`docs/ideas_backlog.md`](docs/ideas_backlog.md); published rules: [`docs/known_rules_again.md`](docs/known_rules_again.md) |
+| Which corners have been searched, and what would make us look again? | [`docs/search_map.md`](docs/search_map.md) |
 | What was built, decided and deployed, and when? | [`docs/progress.md`](docs/progress.md) |
 | What are the rules of the project? | [`docs/SPEC.md`](docs/SPEC.md) |
 
@@ -793,7 +801,8 @@ from historical quotes: `configs/costs/us_stocks.yaml`, and `us_stocks_intraday.
 **A run may not charge less than the cost rules** (*built 2026-12-24*). A run config may raise a cost, never lower it, and a table must fit its bars. Otherwise `wf backtest`, `wf run` and `wf study register` refuse it with `costs below the rules` and the reason, before any data is loaded.
 Exceptions are a person's decision, one for each exact config, in `configs/costs/approved_lower.yaml` ([runbook](docs/runbook.md#a-run-is-refused-costs-below-the-rules)). What the check doesn't see is listed in [SPEC](docs/SPEC.md) §3.3.
 
-`wf evaluate` is deliberately scarce: one look per candidate and four a month, all logged. It does
+`wf evaluate` is deliberately scarce: one look per idea and four a month, all logged. A changed cost or a slightly changed
+parameter is no new idea; the code doesn't notice that yet, so a person must refuse it ([SPEC](docs/SPEC.md) §9.4). It does
 not take broad-universe runs yet. Use it for a finished candidate, never to tune one.
 
 ---
