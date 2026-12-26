@@ -152,6 +152,21 @@ def git_commit(repo: Path = Path()) -> str:
     return f"{head}-dirty" if dirty else head
 
 
+def committed(path: Path) -> tuple[str, str]:
+    """The file's text at HEAD, and HEAD's commit. Refused if it isn't committed or git can't tell."""
+
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", *args], cwd=path.parent, capture_output=True, encoding="utf-8", check=True, timeout=30
+        ).stdout
+
+    try:
+        return git("show", f"HEAD:./{path.name}"), git("rev-parse", "HEAD").strip()
+    except (OSError, subprocess.SubprocessError) as exc:
+        why = str(getattr(exc, "stderr", "") or exc).strip()
+        raise ValueError(f"{path.as_posix()} isn't committed, or this is no git checkout: {why}") from exc
+
+
 def frame_hash(df: pd.DataFrame | pd.Series) -> str:
     """SHA-256 of a frame's index and values (row order matters)."""
     h = hashlib.sha256()
