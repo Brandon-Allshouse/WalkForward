@@ -481,20 +481,27 @@ The other documents point here. Checked in the code; no new backtest.
 ### Would the same signals earn more if we traded them better? (2026-12-26)
 **No new study.** Reading, arithmetic and stored quotes only: no backtest, no new return, nothing registered. *(e)* = estimate.
 
-- **Even with free trading the champion would only about equal SPY for its risk, with far deeper falls.** In the stored run without any costs its Sharpe is 0.89 against SPY's 0.85, a difference that means nothing (t 0.14), and it falls by 53% where SPY falls by 34% ([entry](research_journal/2026-12-22-opening-auction-cost.md)). For the reference run of 2026-12-24 we estimate 0.86 against 0.89.
+- **Even with free trading the champion would only about equal SPY for its risk.** With all charges taken off a stored run its Sharpe is 0.89 against SPY's 0.85, a difference that means nothing (t 0.14). It falls by 53% where SPY falls by 34%, but it also swings almost twice as much; at SPY's swing the falls are about equal ([entry](research_journal/2026-12-22-opening-auction-cost.md)). For the reference run of 2026-12-24 we estimate 0.86 against 0.89.
 - **The one change worth money is known:** trade near the close instead of just after the open. The price is the same there, only the spread is smaller. That makes the champion less bad, not a winner.
 - **The champion stays as it is.** Moving it would break the comparison with its new reference run, for a strategy that isn't better than SPY either way.
 
 **What each charge would mean for the champion, beside SPY** (May 2018 to June 2026)
 
-| Trading | Charge a side | Sharpe | Gain a year | Deepest fall |
-|---|---|---|---|---|
-| As today, day orders after the open | about 11 bps | about 0.41 | about 9% | between 58 and 64% |
-| Near the close, orders up to $10,000 | 2 to 5 bps | 0.66 to 0.79 | about 19 to 25% | between 53 and 58% |
-| Free | 0 | 0.89 *(stored)* | about 29% | 53% *(stored)* |
-| SPY | | 0.85 *(stored)* | about 15% | 34% *(stored)* |
+| Trading | Charge a side | Sharpe | Gain a year | Deepest fall | **At SPY's swing:** gain a year | deepest fall |
+|---|---|---|---|---|---|---|
+| As today, day orders after the open, small orders | 11 bps | 0.41 | 9% | 61% | 8% | 38% |
+| The same, orders of $10,000 | 14.8 bps | 0.25 | 3% | 64% | 4% | 40% |
+| Near the close, small orders to $10,000 | 2 to 5 bps | 0.67 to 0.82 | 19 to 25% | 46 to 49% | 13 to 16% | 27 to 29% |
+| Free, at the open / at the close | 0 | 0.89 / 0.91 | 29% | 53 / 44% | 18% | 32 / 25% |
+| SPY | | 0.85 | 15% | 34% | 15% | 34% |
 
-*Straight-line estimates between stored runs, not new runs; only the cells marked "stored" were measured. The falls are read off between those runs.* As a check, the line gives 0.49 for the stored run at the close, which had 0.48. The higher yearly gains come with about twice SPY's swings. These years also flatter the champion: it was chosen on them, among many variants. The uncertainty of the price alone is worth 5.5 points a year either way.
+*Recalculated by the audit of 2026-12-26 from the stored fills and daily results of two runs of 2026-12-22 (`eebcf655` open, `3378f404` close), each with its own charge taken off and the one shown put on. No new run, picks and order sizes unchanged, falls at daily closes.* It gives back the known restated figures (0.89, 0.65, 0.63, 0.25), and doubling the charge gives the stored Sharpe at doubled costs.
+- *At SPY's swing:* about 53% of the money in the champion and the rest in Treasury bills. This is the fair comparison; the champion borrows nothing, its stocks simply swing almost twice as much as SPY (36% a year against 19%).
+- *Which champion:* the version bought in three daily parts. The champion's own rules, in the run of 2026-12-24, give 0.39 at 11 bps (8% a year, fall 55%) for 2016 to 2026 and 0.46 from May 2018 on. The older average over 15 start dates (0.59 at 4 bps) would be about 0.3 at 11 bps *(e)*. The outdated 0.43 is another thing: 4 bps, before many closing prices were corrected; that it looks like 0.41 is chance.
+- *Same basis on both sides:* same days, a list of stocks that includes those that later disappeared, dividends counted. But the two runs were made before closing prices and doubled dividends were corrected; correcting the closing prices moved the Sharpe by about 0.01.
+- *If our broker improves the price:* at the published average (52% of the half-spread paid) today's trading would cost about 5.7 bps instead of 11: Sharpe about 0.65, 18% a year. Not measured at our broker.
+
+The higher yearly gains come with almost twice SPY's swings. These years also flatter the champion: it was chosen on them, among many variants. The uncertainty of the price alone is worth 5.5 points a year either way.
 
 **Which trading choices were already looked at?** Checked against the entries and the stored configs, not against the registry.
 
@@ -515,9 +522,9 @@ The other documents point here. Checked in the code; no new backtest.
 | Keep a loser until it has recovered | **Not tested.** Named as an open variant on 2026-12-20 and not run ([entry](research_journal/2026-12-20-staggered-reversal.md)); a rule like it was tried with [strong nights](research_journal/2026-12-21-overnight-persistence.md) | Saves 0.7 to 3.6 bps a day at today's charge, gives up 0.4 to 3.1 *(e)*; near the close it saves only 0.2 to 0.8. It would also break the limit of five sessions |
 | Five stocks instead of ten | **Never asked;** more names were weighed ([30 instead of 10](#less-noise-instead-of-more-gain-2026-12-26)) | Saves nothing; 4 to 6 bps a day needed *(e)* |
 | Trade at midday | **Never asked** for this signal | Saves less than the close; no difference in price was found at 09:45 or at the close |
-| Sell the strong nights at 10:31 instead of at the open | **Never asked** | The round trip falls from 10.3 to 5.3 bps, but the picks earn only 4.8 more than the average stock |
+| Sell the strong nights at 10:31 instead of at the open | **Never asked** | The round trip falls from 10.3 to 5.3 bps, but the picks earn only 4.8 more than the average stock (6.7 more than SPY's night) |
 
-**What moving to the close would save** *(e)*: 3.9 to 5.6 bps of the account a day if we pay the whole quoted spread, 2.0 to 2.4 if our broker improves the price by as much as is published on average, 0.5 at the best published figure. Quoted half-spreads of large stocks, 2021 to 2026: 6.4 bps at 09:35, 2.8 at 13:01, 1.6 at 15:57. The champion's own picks just after the open: 8.9 to 10.6.
+**What moving to the close would save** *(e)*: 3.9 to 5.6 bps of the account a day if we pay the whole quoted spread (10 to 14 points a year, the most possible), 2.0 to 2.4 if our broker improves the price by as much as is published on average (5 to 6 points), 0.5 at the best published figure (about 1 point). Quoted half-spreads of large stocks, 2021 to 2026: 6.4 bps at 09:35, 2.8 at 13:01, 1.6 at 15:57. The champion's own picks just after the open: 8.9 to 10.6.
 
 **Why comparing two versions day by day doesn't help:** the price part has been measured, and there was none. The cost part can't be settled that way, because a backtest only gives back the charge we put in. It takes quotes and real fills; paper fills are made from quotes.
 
