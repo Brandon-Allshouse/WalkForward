@@ -5,7 +5,7 @@ Built 2026-12-21. Research data only: no signal was looked at to build it. Code:
 
 ## Use
 
-While the services run, `sweep`, `listings` and `fetch` go through Docker: `docker compose run --rm cli universe broad fetch` (README, "Check that everything works").
+While the services run, `sweep`, `listings` and `fetch` go through Docker: `docker compose run --rm cli universe broad fetch` ([manual](manual.md#2-check-that-everything-works)).
 
 ```bash
 wf universe broad sweep      # yearly bars of every 1-4 letter ticker (397 calls; resumes)
@@ -17,13 +17,13 @@ wf universe broad report     # quality.md and jumps.parquet, offline
 wf universe broad missing    # members' price breaks that no action explains, offline; read it after each rebuild
 ```
 
-Because of the company reserve (SPEC §9.4) a person runs `python -m walkforward.data.reserve extend` after each rebuild (README, "The company reserve").
+Because of the company reserve (SPEC §9.4) a person runs `python -m walkforward.data.reserve extend` after each rebuild ([manual](manual.md#the-research-agent), "The company reserve").
 
 A run config selects a band with `symbols: us_broad:mid` (also `large`, `small`; `us_broad:mid+core` adds
 the core ETFs). The band name is part of the
 existing `symbols` string, so no config field was added and existing hashes can't change (golden hashes in
-`tests/research/test_cli.py`). `wf evaluate` does not accept a band yet: it stops with an error and uses no
-holdout budget. The research agent's nightly snapshot gets the band files, cut at the research cutoff, since 2026-12-22 (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found).
+`tests/research/test_cli.py`). `wf evaluate` accepts a band since a change built 2026-12-26, *not deployed*; before it stops with an error and
+uses no look. The research agent's nightly snapshot gets the band files, cut at the research cutoff, since 2026-12-22 (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found).
 
 ## Rules
 

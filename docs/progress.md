@@ -1,15 +1,17 @@
 # Progress
 
-## Current status (2026-12-24)
+## Current status (2026-12-26)
 
-- **Champion reference, 2026-12-23: phase-averaged Sharpe about 0.59 at 1x, max drawdown -44%, SPY 0.85,** on the corrected top-100 list with prices corrected since (journal 2026-12-22-volatility-gate-clean-list). It replaces the 0.43 of the next line; most of the difference is luck in the choice of parameters. Assumes 4 bps a side; the measured spread at 09:31 is about 9 ([what that means](ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)).
+**In short:** paper trading runs every market day; no real money is used. Which version runs, and since when: [deployments](#deployments-since-the-night-of-2026-12-23). Nothing tested is proven to beat SPY, and no idea is ready for a main test. For a plain overview read the [README](../README.md) first (it also explains Sharpe, t and bps); this page is the detailed log.
+
+- **Champion reference, 2026-12-23: phase-averaged Sharpe about 0.59 at 1x, max drawdown -44%, SPY 0.85,** on the corrected top-100 list with prices corrected since (journal 2026-12-22-volatility-gate-clean-list). It replaces the 0.43 below; most of the difference is luck in the choice of parameters. Assumes 4 bps a side; the measured spread at 09:31 is about 9 ([what that means](ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)).
   It also carries some of a fault in the backtest's purchase rule: a full book swings between full and empty. What it costs isn't known; no verdict changes ("A full book swings between full and empty" below).
-- *Outdated:* **champion reference restated (2026-12-22): phase-averaged Sharpe 0.43 at 1x, max drawdown -54%, on the corrected
+- **Second independent review (2026-12-22):** no lookahead found; eight faults fixed before any mid or small run (share mergers
+  settled too high, forced delistings read as deals, renames far from the end, checking scripts' exclusion and rule 5b).
+- *Outdated:* **champion reference restated (2026-12-22, replaced by the first point): phase-averaged Sharpe 0.43 at 1x, max drawdown -54%, on the corrected
   top-100 list** (0.68 on the original one, SPY 0.86). Same signal; the walk-forward's parameter choice is mostly noise
   (journal 2026-12-21-champion-clean-universe). The paper sleeve is unchanged.
   SPY's 0.86 is slightly too high: with corrected closes and the missing dividend of 2018-06-15 it is about 0.84, so the comparison errs against our strategies.
-- **Second independent review (2026-12-22):** no lookahead found; eight faults fixed before any mid or small run (share mergers
-  settled too high, forced delistings read as deals, renames far from the end, checking scripts' exclusion and rule 5b).
 
 - Milestones 0-7 merged; milestone 8 (dashboard) in its lean version (nine pages); 9 and 10 not started.
 - Paper sleeves: `xs_reversal_long` (champion, daily), `orb_probe` (intraday execution probe: collects real
@@ -51,6 +53,10 @@
 - **Interest, fees and tax for a small live account (night of 2026-12-26):** public pages and arithmetic; nothing changed in code, limits or tests ([figures](live_readiness.md#what-is-certain-interest-fees-and-tax-2026-12-26), [proposals](roadmap.md#needs-a-human-decision)).
 - **Ideas without a published figure, ranked for a first look (night of 2026-12-26):** 38 candidates, none worth it now; signal days counted, no return computed, nothing registered ([gates and the two best](ideas_backlog.md#which-idea-without-a-figure-deserves-a-first-look-2026-12-26)).
 - **What funds really cost (night of 2026-12-26):** quotes of 20 funds on 60 days since 2016, 25 of them nervous; no return computed, nothing registered. SPY, QQQ and IWM cost 0.2 to 0.5 bps a side from 10:00 on, we charge 4. Nothing changed; the question is with the owner ([figures](ideas_backlog.md#what-funds-really-cost-2026-12-26)).
+- **Strategies with a capped loss (night of 2026-12-26):** 19 ideas with options or a small stake, by reading, arithmetic and made-up markets; no return computed on our data, nothing registered. None passes. The reason for closing one-year calls (K7, L9) is corrected ([figures](ideas_backlog.md#strategies-with-a-capped-loss-could-one-beat-spy-clearly-2026-12-26)).
+- **Search map (night of 2026-12-26):** new page with every corner searched, why ideas failed, and a monthly list "Look again when..."; reading and arithmetic only, nothing registered. Event contracts at Alpaca refused because of their costs ([page](search_map.md)).
+- **Better trading of the same signals (night of 2026-12-26):** reading and stored runs recalculated at other charges; nothing registered, the champion unchanged. Even free trading would only about equal SPY for its risk. New planning rule: large-stock strategies trade near the close, unless their gain lies in the morning ([figures](ideas_backlog.md#would-the-same-signals-earn-more-if-we-traded-them-better-2026-12-26)).
+- **The map's gaps read properly (night of 2026-12-26):** seven blanks again, the bought side alone; none deserves a study, but three count as unknown, not disproved. Three tests with our own data described and not run; no return computed, nothing registered ([page](search_map.md#the-other-nine-blanks)).
 - Written, not run yet: one calculation with the two frozen models, on 2028-01-10 (`docs/journal.md`, "Waiting"). The SPAC study (2026-12-23-spac-trust-value) was dropped on 2026-12-24, before the test. Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
 - Open question: what our own orders cost (paper fills can't tell, they are simulated and since 2026-12-23 never change a cost; `wf costs calibrate` only compares them, from 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
   `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
@@ -862,7 +868,7 @@ Families J, G, K, L (later M5 phases, each with ablation), the research agent (M
   holdout (after the research cutoff, to the newest cached session) at 1x and 2x costs; returns only
   pass/fail and a few metrics. Pass: Sharpe >= 0.5, >= 0.5 x its research Sharpe, positive at 2x costs,
   >= 10 trades (`evaluator:` in system.yaml). Budget: one look per candidate (keyed by strategy, params,
-  symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look; *open fault found 2026-12-26:* one with another cost would, [repair pending](roadmap.md#next)) and 4 a month; every
+  symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look; *fault found 2026-12-26:* one with another cost or a slightly changed parameter would; [repair built, not deployed](#one-look-at-the-holdout-per-family-2026-12-26-built-not-deployed), until then a person must refuse it) and 4 a month; every
   query logged in `holdout_queries`. Model runs are refused (they go through the `model` strategy).
 - Verified on synthetic data only. Running it on real data spends a holdout look, which is the
   human's call.
@@ -1627,7 +1633,7 @@ Data only, no study was run. Full report: `docs/earnings_coverage.md`.
    *Side effect:* that day's daily summary says "no live decisions today" for this sleeve, because it ran before the repeat.
 4. **Fix, deployed at 18:27 ET:** a daily sleeve reads its bars up to 4 times, 30 s apart, before anything is decided or stored (`paper.decision_attempts`,
    `paper.decision_retry_seconds` in `configs/system.yaml`; `live/runner.py`).
-5. **Operating rule from now on:** no downloads into the data cache from the host around the paper jobs, on weekdays 09:00-09:50 and 16:15-16:45 ET (README, "Download history").
+5. **Operating rule from now on:** no downloads into the data cache from the host around the paper jobs, on weekdays 09:00-09:50 and 16:15-16:45 ET (now in the [manual](manual.md#3-download-history-one-off)).
    *Stricter since the same evening:* none from the host at all while the services run ("Fixes from the efficiency review" below).
 
 ## Code audit (2026-12-22, evening): fixes deployed 18:27 ET
@@ -1744,7 +1750,7 @@ The fixes were approved by the owner. The code review found four more points in 
 | A crash while orders were being stored left a partial basket, taken for complete after the restart | Orders are stored first, then the state, then the last tick (`live/runner.py`, `live/driver.py`). The basket is completed by `paper decide`, not by the restart itself |
 
 *Also seen:* with Alpaca unreachable, two sleeves together kept retrying for 7 min 8 s.
-What to do at each alert: README, "When something's wrong".
+What to do at each alert: [manual](manual.md#when-somethings-wrong), "When something's wrong".
 
 ## Main tests and one promotion look (2026-12-22, night): deployed 22:26 ET
 
@@ -1789,7 +1795,7 @@ All services run and are healthy, the agent with a fresh clone.
 
 ## The company reserve (2026-12-22, night): deployed 2026-12-23, 00:22 ET
 
-Decided by the owner on 2026-12-22. Rules: SPEC §9.4; code: `data/reserve.py`, `agent/snapshot.py`; steps to switch it on: README, "The company reserve". The table was frozen on 2026-12-23 (founding hash 286a6739...) and the code runs as commit b9b195e.
+Decided by the owner on 2026-12-22. Rules: SPEC §9.4; code: `data/reserve.py`, `agent/snapshot.py`; steps to switch it on: [manual](manual.md#the-research-agent), "The company reserve". The table was frozen on 2026-12-23 (founding hash 286a6739...) and the code runs as commit b9b195e.
 The agent's data was rebuilt without the reserved companies (complete 2026-12-23, 00:42 ET, with the founding hash; no reserved company among its mid and small members), and its container has been running since 00:43 ET.
 
 - **What:** half of the companies ranked 101 to 1,500 are kept for main tests in all years. A fixed hash of the company number decides, so nobody can choose. Drawn were 2,050 of the 4,122 companies that were ever in the mid or small band (2,070 of 4,152 with the large band). Tickers, share classes and renamed companies count together. The large band, the top 100 and funds stay open.
@@ -2321,6 +2327,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Corrected in the older documents,** each against its entry or config: how many regime gates lower the reversal's Sharpe, the champion's three sessions (not five), what market timing costs a year, the earnings drift after its rerun, and in `2026-12-22-options-strategies` two dated notes (seven strategies, and options stay open as a category).
 - **Agent instructions not changed:** `agent/AGENT.md` tells the research agent only about the journal; it should also name the README row. That file is protected and not in git.
 - **No deployment needed.** One file of the dashboard changed (`dashboard_research.py`), without a change in what it shows; it runs from version c2de7bd on. No backtest was run; no cost, limit or verdict changed.
+- **Shortened on 2026-12-26** (the owner wants to see at a glance what was done): a plain beginning, words explained once, what comes next, each study's result in everyday words, one row for each search by reading. Set-up, commands, settings and safety details moved to the new [manual](manual.md), "How it works" and the milestones to [architecture](architecture.md). A script compared both versions: every study row is still there with the same verdict and entry, and every link is there or on a page linked from it. No code changed.
 
 ## The owner's seven directions, and how much SPY (2026-12-24)
 
@@ -2483,7 +2490,7 @@ No order, limit or halt changes. The first two points needed a new runner.
 - **Older fault, not changed here:** `live_model` saves its loaded model with its variables, and the `gated_` strategies save their inner strategy with its parameters. After an edit of `model_version`, or of an inner parameter, under the same name, the old one would come back from the file (found by reading the code). Today no sleeve has a gated strategy, and the model sleeve's version is fixed. Before such an edit, stop the runner and rename the sleeve's `strategy_state.pkl`.
 - **To deploy:** a new runner, together with the three changes before it, by the [runbook](runbook.md#deploy-the-corrected-dividends-and-the-check-for-lost-prices-once). The dry run of 2026-12-25 doesn't cover it; the repeated one also has to read the four sleeves' files with both versions in the containers. No change to limits, promotion rules or the orders of a strategy that stays.
 
-## Buying power counted open purchases twice (2026-12-26): built, not deployed
+## Buying power counted open purchases twice (2026-12-26): merged, not deployed
 
 - **This loosens a protected check, in favour of our own paper orders.** An agent built it and agents checked it; no person has reviewed it. No limit's value changes. Live trading stays off, but it would use the same check, so a person should read this change before any real money.
 - **Fault:** the risk check compared Alpaca's `buying_power` with the new purchase plus all our open ones. By its page on orders, Alpaca's figure is [already reduced](https://docs.alpaca.markets/us/docs/orders-at-alpaca) by open purchases, so they counted twice. In all versions until now.
@@ -2492,6 +2499,13 @@ No order, limit or halt changes. The first two points needed a new runner.
 - **Now** only purchases without an answer from Alpaca are added. A confirmed one (accepted, partly filled, cancel under way) is in Alpaca's figure by that page, and so is one placed by hand on the website. One without an answer may be in it or not: it is counted, so at worst purchases are missing. If the figure is late after an acceptance, an order too many goes out, and we expect Alpaca to refuse it (not tried). The gross limit still counts every open purchase of ours, at the last price. For the week account it is 97% and limits lie at most 1% higher, so its purchases stay below the $1,000 in any case. A sleeve with a gross limit of 100% could order a few percent more than its cash if Alpaca's figure doesn't fall.
 - **Purchases that wait for the sales** (`buy_after_sells`, off): the same check, each minute, with Alpaca's figure of that minute. A sale adds to it only once it has filled.
 - **Not certain:** Alpaca's pages contradict each other for multiplier 1. The one on orders says that open purchases reduce the figure; the one on [the account](https://docs.alpaca.markets/us/docs/account-plans) says `buying_power = cash`. If it doesn't take open purchases off, all 25 go out as well; both are tested. The new event `sending` stores the figure read before each order, so Monday will show it. It is written after the order, and an error in writing it stops no order.
+- **To deploy:** a new runner, together with the four changes before it, by the [runbook](runbook.md#deploy-the-corrected-dividends-and-the-check-for-lost-prices-once), before Mon 2026-12-28, 09:20 ET.
+- **Dry run of that deployment, 2026-12-26** (02:31 to 02:45 ET, version 5b18c82, on copies of the state of 2026-12-25, 18:15, in containers without network and with invented keys; nothing was deployed):
+  - In code and configs the images differ from those of 7e0978c only in the three changed files.
+  - The orders waiting for Monday, sent to a simulated broker that takes open purchases off the buying power: the new version sends all 25 purchases of the municipal sleeve, d64d2cb 13. The champion's 8 sales and 2 purchases go out with both; its other 8 purchases are refused by the gross limit, also with both. All of it took 1.2 s, without Alpaca's answering time.
+  - Replays of the eight sleeves and shadows through 2026-12-24, and a simulated Monday from 09:35 to 12:00 with the evening decision: identical to d64d2cb.
+  - Going back: d64d2cb went on for five simulated sessions with the new version's files, with the same orders and positions as the new version, and its status, daily review and dashboard read an order book with the new event.
+  - Not tried: Alpaca and Discord, the evening jobs and an agent's run.
 
 ## Five faults of a fresh review (2026-12-26): built, not deployed
 
@@ -2550,7 +2564,7 @@ Alpaca files corporate actions under the ticker of the day, but prices under the
 - **Now** `bind_universe` gives the same table to the top 100 and to fixed lists of symbols. Without the table they read all rows, as before.
 - **What changes in the top 100:** 11 rows of five tickers. 8 dividends and one name change (META 2022-01-31, filed by the ticker's earlier owner) are gone. 2 splits that the prices contradict are only flagged. Rows read for all members ever: 9,798 before, 9,789 after.
   - The name change matters although it moves no price: rules that skip stocks with a recent action skipped META around that day.
-  - All 135 stored top-100 runs have at least two of these rows in their time: 105 have at least nine, 30 have two. A new run of the same configuration therefore gets another data hash and can give another result. None was repeated, so how much changes isn't known.
+  - All 135 stored top-100 runs have at least two of these rows in their time: 105 have at least nine, 30 have two. A new run of the same configuration therefore gets another data hash and can give another result. None was repeated, so how much changes isn't known. For the champion's rule (reversal over 1, 3 or 5 sessions) the picks were computed both ways: the same on all 2,546 days, and no position in any of the 135 runs was held over one of these dividends. Two stocks with the same return can swap places by rounding; such a tie is no effect of the rows.
 - **Paper sleeves: nothing changes.** They don't call `bind_universe`. Checked on copies of 2026-12-25 for 140 symbols (members, core funds, everything in the four order books): the four corrections below concern none of them. If the sleeves did read the table, META's row of 2022 would be the only difference.
 - **`wf reproduce`:**
   - A run records `action_fixes`. Outside a band, a run without that mark is repeated with all rows.
@@ -2559,4 +2573,42 @@ Alpaca files corporate actions under the ticker of the day, but prices under the
   - TAL 2016-03-08, 2016-05-10 and 2016-06-15: dividends of TAL International. The prices are TAL Education's, whose [annual report](https://ir.tal.com/image/Fiscal+Year+2022+Annual+Report.pdf) names dividends in 2010, 2012 and 2017 only, and the new ticker from 2016-12-01. The broad universe's table misses these rows.
   - METCB 2024-12-02: [paid in class B shares](https://itiger.com/hant/news/2484019228), which are also listed as a stock dividend.
   - Dividends read, over all symbols (without the added actions): 107,087 before, 107,083 after.
-- **Still read with the old rows:** model training, the features built for it, and `wf evaluate`. A new research run of a model on the top 100 therefore computes its features without these rows, although the model was trained with them. For `wf evaluate` that is a difference from the research run it judges; one of the flagged splits lies in the six months it looks at.
+- **Still read with the old rows:** model training and the features built for it. A new research run of a model on the top 100 therefore computes its features without these rows, although the model was trained with them. `wf evaluate` did so too; [changed the same day](#wf-evaluate-reads-the-judged-runs-data-2026-12-26-built-not-deployed).
+
+## One look at the holdout per family (2026-12-26): built, not deployed
+
+- **Stricter than before, never looser.** An agent built it in away mode; no person has reviewed it. Neither `wf evaluate` nor the real registry was used for it: made-up runs and temporary registries only.
+- **Fault:** the key of a look (`candidate_key`) contains costs, parameters and spelling. A cost of 4.01 instead of 4 bps, a parameter changed by 0.1% or `UNIVERSE` for `universe` bought another look. Nobody used it.
+- **Now** the key is compared as before. Behind it, `check_family` refuses a candidate if a strategy of its family had a look, before any price is loaded. The rule is in [SPEC](SPEC.md) §9.4.
+- **The family is stored with each look,** in the existing summary; the database is unchanged. Stored and today's family both count. Today's ten relatives are also pinned in the code, and a test fails if a new relative isn't.
+- **The owner's file** `configs/holdout_second_looks.yaml` is empty and protected. A line names the full run IDs, because a run with `--include-holdout` has no number among the looks. It never lifts the same key, nor a run that already had its look, so it works once. A missing or damaged file allows nothing. The code can't tell who signed; that is what the review of the change is for.
+- **A line counts only once it is committed** (and the file unchanged since), and the look stores the line with the commit. The containers have no git, so no line counts there: that look needs `uv run wf evaluate` in the repository, which hasn't been tried on real data.
+- **`wf evaluate` outside the containers is refused while the services run,** before the registry is opened: the check on heartbeats that already protects the manifest (`refuse_shared_folder`). So a look with a signed line needs all services stopped for 15 minutes ([runbook](runbook.md#a-run-is-refused-costs-below-the-rules)). *Not seen:* the dashboard and a single `docker compose run`, which have no heartbeat. The other commands on the registry are still not guarded.
+- **Looks at other families stop the command** before any price is loaded: it shows the list and uses no look. It goes on only if `--not-the-same-idea` names exactly the listed runs by their full IDs, once for each; a missing, extra or shortened one stops it again. So a look entered in between is never accepted unread. The look stores these IDs. Without such looks nothing stops.
+- **A side effect to know:** a run marked as reaching into the holdout whose strategy can't be read blocks every candidate until the owner signs. Today's commands make none: `--include-holdout` exists only for `wf backtest` and `wf run`, and their runs name their strategy.
+- **Tests:** 52 new cases in `test_evaluator.py`. The first 37 failed with the old code (four of them only because the function or file was missing), and those for the list, the commit, the named runs and the refusal on Windows failed before these were built. In 3,000 made-up histories without a signed line, everything the key refuses is refused by the family too, and the family refuses exactly what a separate list of relatives says.
+- **Not covered:** listed in SPEC §9.4. The weakest point is a rule copied under a new name: the list helps only if the person judges it well: the option asks for the listed IDs, not for a reason. A commit doesn't show who signed, nor that it was reviewed or is on `main`.
+- **To deploy:** nothing runs it as a service; it is a command. `docker compose run --rm cli evaluate` has the check only after new images; until then a person must refuse a second look. Not part of the next deployment, and not to be merged before it.
+- **For the owner:** `agent/AGENT.md` isn't in git and wasn't changed. Proposed sentence: "Beside `Holdout candidate`, name the strategy and what it is built on; a person compares it with earlier looks." The research agent can't know which families had a look, because looks are kept from it on purpose.
+
+## `wf evaluate` reads the judged run's data (2026-12-26): built, not deployed
+
+`wf evaluate` opened the data without telling it which symbols the run used. So it read dividends and splits of a ticker's earlier owner that `wf backtest` leaves out, and it refused every run on a band. Agents wrote this; **no person has reviewed it**, although `research/evaluator.py` is protected. **NOT in the next deployment.** It needs the two changes above it.
+
+- **Now** the evaluation is bound to the run's symbols, as `wf backtest` does it: same band, same corrections, same table of finished tickers.
+- **Before any price of the holdout is loaded,** it loads the run's own time once more and compares the fingerprint of the data (`data_hash`) with the one stored in the run. If they differ, it refuses and uses no look. So the research Sharpe and the holdout Sharpe that are compared come from the same data rules.
+- **Why it doesn't repeat an old run's old rows,** as `wf reproduce` does: the holdout would be judged with rows known to be wrong, and hand-kept rows are stored only up to the run's end, so for the holdout nothing says what the run would have read.
+- **What to do with an older run:** repeat it in research (one more trial, no look) and evaluate the new run. All 135 stored top-100 runs have at least two corrected rows in their time, so expect a refusal; how many of the other runs are refused isn't known, none was tried.
+- **Runs on a band can now be evaluated.** The rules on looks apply to them as to any run. If a file of the band is missing, it stops and uses no look.
+- **New members don't refuse a run.** `universe` and the bands mean every stock that was ever a member, and that list grows with the monthly refresh (in 28 of the 36 months to June 2026). Without the change a top-100 run would have been refused after the next refresh with a new stock. A run now records the newest month of the file (`members_to`); `wf evaluate` and `wf reproduce` read its symbols up to there. A run without that mark gets today's list, as before, so it is refused once a stock has joined since. The holdout is read with today's list: a stock that joined later is in it, and can be traded from the month it joined.
+  - *Still refused:* a run whose list changed in an earlier month (the refresh computes all months anew), and one made while the file was being replaced. Then repeat the run.
+  - *Older limit, not changed:* only strategies that know the members wait for that month. Any other on `universe` or a band would trade every stock on the list from the first day, also those that joined later. None of the 275 stored runs is of that kind; for a new one a person must refuse the look.
+- **Costs:** the research time is loaded a second time, for runs on minute bars some minutes.
+- **Not covered:** a model's stored predictions aren't in the fingerprint; the program code may have changed since the run; corrections that lie only after the run's end don't refuse it, they simply count. Runs of the research agent on stock lists are probably refused, because its copy of the data has only the open half of the companies (read in the code, not tried): a person must repeat such a run on the main data first.
+- **Tests:** nine new cases on made-up data and temporary registries, all failing before, and three from the code review for new members. No `wf evaluate` on real data, the real registry not opened.
+
+**Model training and features: only described, nothing built.** The command opens its data without symbols (`_context` in `models/cli.py`).
+
+- *What would change on the top 100:* eight dividends up to June 2022 (seven of 2016 and 2017, one of 2022) would no longer enter the adjusted prices. The name change of 2022 moves no price. A flagged split is no longer applied either; the one of 2018 belongs to a stock that wasn't a member then.
+- *Stored models (45), counted on 2026-12-26 by computing the rows of `daily_v1`, `intraday_v1` and `intraday_lean_j` both ways:* 40 intraday models are not touched. The dividend of 2022 lies before its stock became a member; in the rows used it changes nothing but rounding. The two that wait for January 2028 are among them. 5 daily models: 286 of 295,862 training rows (0.1%) change by more than 1% of a standard deviation, 1,616 (0.5%) with the comparisons between stocks, all from 2016 to 2018. The final fit of each uses 2024-01-04 to 2026-01-03 only, so just its oldest test windows are affected. No daily model is traded. *The wrong dividends corrected earlier weigh more there:* they change about 7,070 rows (2.4%), also all from 2016 to 2018, one label by 18%. So the oldest test windows of the 5 daily models are not to be relied on.
+- *Why not now:* there is nothing to gain for the intraday models, and those two and their files must stay as version c2de7bd reads them until 2028-01-10. The fingerprint of a feature set doesn't contain the corrections, so new and old features would share one folder. Paper trading (`live/inputs.py`) and the nightly predictions (`models/forward.py`) compute the same features and would have to change at the same moment.

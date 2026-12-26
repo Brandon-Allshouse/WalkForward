@@ -56,6 +56,7 @@ class DataContext:
     web: httpx.Client | None = None
     now: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
     universe: str | None = None  # the broad-universe band in use, "us_broad:mid" (`bind_universe`)
+    members_to: date | None = None  # leave out later months' members: an older run's symbols (`last_members`)
     drop_copy: Callable[[], object] | None = None  # deletes the private manifest copy, if there is one
     added_problem: str | None = None  # what is wrong with the added actions; names no company
     lost_problem: str | None = None  # datasets whose files are gone (`data/lost_files.py`), and what to do
@@ -234,6 +235,24 @@ def without_fixes(ctx: DataContext) -> DataContext:
     return replace(ctx, actions=ctx.actions.base) if isinstance(ctx.actions, InheritedActionStore) else ctx
 
 
+def _ever_members(ctx: DataContext, path: Path) -> set[str]:
+    """Every symbol in the membership file, up to `ctx.members_to` if that is set."""
+    table = pd.read_parquet(path, columns=["effective_date", "symbol"])
+    if ctx.members_to is not None:
+        table = table[table["effective_date"] <= ctx.members_to]
+    return set(table["symbol"])
+
+
+def last_members(ctx: DataContext, spec: str) -> date | None:
+    """The newest month in the membership file if `spec` means everybody who was ever a member, else None.
+    That list grows each month: a run records it, so that its symbols can be found again."""
+    key = normal_symbols(spec)
+    if BAND_SPEC.match(key) is None and key not in ("universe", "universe+core"):
+        return None
+    months = pd.read_parquet(universe_path(ctx), columns=["effective_date"])["effective_date"]
+    return None if months.empty else months.max()
+
+
 def resolve_symbols(ctx: DataContext, spec: str) -> list[str]:
     """`core`, `universe` (every symbol ever a member), `universe+core`, `members+core` (the latest
     month's members plus the core ETFs: for live sleeves only, it isn't point-in-time), a broad-universe
@@ -249,9 +268,7 @@ def resolve_symbols(ctx: DataContext, spec: str) -> list[str]:
         path = universe_path(ctx)
         if not path.exists():
             raise FileNotFoundError(f"no {band['band']} universe: run `wf universe broad build`")
-        return sorted(
-            set(pd.read_parquet(path)["symbol"]) | set(ctx.config.universe.core if band["core"] else ())
-        )
+        return sorted(_ever_members(ctx, path) | set(ctx.config.universe.core if band["core"] else ()))
     if key == "core":
         return list(ctx.config.universe.core)
     if key == "members+core":
@@ -265,7 +282,7 @@ def resolve_symbols(ctx: DataContext, spec: str) -> list[str]:
         path = universe_path(ctx)
         if not path.exists():
             raise FileNotFoundError("no universe built yet: run `wf universe build`")
-        members = sorted(set(pd.read_parquet(path)["symbol"]))
+        members = sorted(_ever_members(ctx, path))
         if key == "universe":
             return members
         return sorted(set(members) | set(ctx.config.universe.core))
