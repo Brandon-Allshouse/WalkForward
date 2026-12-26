@@ -2,7 +2,7 @@
 
 ## Current status (2026-12-26)
 
-**In short:** paper trading runs every market day with version d64d2cb ([deployments](#deployments-since-the-night-of-2026-12-23)); no real money is used. Nothing tested is proven to beat SPY, and no idea is ready for a main test. Newer changes are built, not deployed. For a plain overview read the [README](../README.md) first (it also explains Sharpe, t and bps); this page is the detailed log.
+**In short:** paper trading runs every market day; no real money is used. Which version runs, and since when: [deployments](#deployments-since-the-night-of-2026-12-23). Nothing tested is proven to beat SPY, and no idea is ready for a main test. For a plain overview read the [README](../README.md) first (it also explains Sharpe, t and bps); this page is the detailed log.
 
 - **Champion reference, 2026-12-23: phase-averaged Sharpe about 0.59 at 1x, max drawdown -44%, SPY 0.85,** on the corrected top-100 list with prices corrected since (journal 2026-12-22-volatility-gate-clean-list). It replaces the 0.43 below; most of the difference is luck in the choice of parameters. Assumes 4 bps a side; the measured spread at 09:31 is about 9 ([what that means](ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)).
   It also carries some of a fault in the backtest's purchase rule: a full book swings between full and empty. What it costs isn't known; no verdict changes ("A full book swings between full and empty" below).

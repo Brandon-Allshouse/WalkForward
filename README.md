@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Brandon-Allshouse/WalkForward/actions/workflows/ci.yml/badge.svg)](https://github.com/Brandon-Allshouse/WalkForward/actions/workflows/ci.yml)
 
-**A system that looks for trading rules that beat simply holding SPY, the fund that follows the 500 largest US companies.** It tests every idea against past prices, tries hard not to fool itself, and lets a few rules trade with fake money.
+**A system that looks for trading rules that beat simply holding SPY, the fund that follows the 500 largest US companies.** It checks ideas by arithmetic first and tests the better ones on past prices, tries hard not to fool itself, and lets a few rules trade with fake money.
 
 ## In two minutes
 
@@ -13,8 +13,8 @@ As of 2026-12-26.
 | **Is anything good enough for real money?** | **No.** Nothing we have tested is proven to beat SPY after costs. Two small effects passed their own test, but neither is proven and both look weaker in recent years. "Nothing works yet" is a valid answer here |
 | **Is money at risk?** | No, only fake money on paper accounts. Real trading is locked and needs a person's approval ([safety](#safety)) |
 | **What runs now?** | Four rules may place paper orders, four more only write down what they would do ([list](#running-now)) |
-| **What was tested?** | 88 studies: 2 passed but not proven, 9 leads, 60 failed, 8 measurements, 1 waiting, 8 closed without a test ([every one with its result](#everything-we-have-tested)). Hundreds more ideas were dropped [by reading and arithmetic only](#well-known-approaches-and-ideas-without-a-test) |
-| **What comes next?** | The purchases of the municipal funds on 2026-12-28, a few fixed dates, and the search goes on ([dates](#what-comes-next)). No idea is ready for a decisive test |
+| **What was tested?** | 79 finished studies: 2 passed but not proven, 9 leads (promising, but not good enough), 60 failed, 8 measurements. One more is waiting, and 8 were closed without a result ([every one with its result](#everything-we-have-tested)). Hundreds more ideas were dropped [by reading and arithmetic only](#well-known-approaches-and-ideas-without-a-test) |
+| **What comes next?** | The purchases of the municipal funds (they hold bonds of US states and cities) on 2026-12-28, a few fixed dates, and the search goes on ([dates](#what-comes-next)). No idea is ready for a decisive test |
 | **What must the owner decide?** | [The open questions](docs/roadmap.md#needs-a-human-decision), among them backups, which are still off |
 
 **On this page:** [words](#words-used-here) · [results](#results-so-far): [running now](#running-now), [what comes next](#what-comes-next), [everything tested](#everything-we-have-tested), [ideas without a test](#well-known-approaches-and-ideas-without-a-test), [which document answers what](#where-to-look-for-more), [for AI agents](#for-ai-agents) · [using it](#using-it) · [how it works](#how-it-works) · [safety](#safety)
@@ -48,12 +48,12 @@ As of 2026-12-26.
 | Approach | Tested? | What came out |
 |---|---|---|
 | Trend following | Yes: US market, five asset classes, bitcoin and ether, bond funds | [Smaller falls on the US market and across asset classes, for a lower return](#long-term-trend-and-asset-allocation); not shown to beat SPY |
-| The strongest asset classes | Yes, held five sessions | [Failed](#long-term-trend-and-asset-allocation): ahead since 2016, but it could be luck |
+| The strongest asset classes | Yes, held five sessions | [Failed](#long-term-trend-and-asset-allocation): nothing before 2016; ahead since (+2.7% a year), but it could be luck |
 | Momentum in stocks and country funds | Yes, held five or six sessions | [Failed](#momentum-and-relative-strength) |
 | Weights by volatility (risk parity, volatility targeting) | Yes, simple forms | [Smaller falls for a lower return](#long-term-trend-and-asset-allocation); not shown to beat SPY, and behind it in recent years |
 | Combining strategies | Yes, three studies | [All three failed](#combinations) |
 | Options on index funds | Yes, 26 rules | [None passed](#options-on-index-funds); one weak lead, before costs only |
-| Our own prediction models | Yes | [None beat SPY](#our-own-prediction-models). Over 15 to 60 minutes they rank stocks better than chance, but not by enough to pay for trading |
+| Our own prediction models | Yes | [None beat SPY](#our-own-prediction-models). Over 15 to 60 minutes they rank stocks better than chance, but not by enough to pay for trading; over days they don't |
 | Holding stocks for 1 to 6 months | **No** (at most 20 sessions, as a side check in two studies) | Allowed for research, [no candidate yet](docs/own_ideas.md#holding-for-three-weeks-to-twelve-months) |
 
 **Useful pages for the owner**
@@ -87,7 +87,7 @@ Also running: a [research agent](docs/manual.md#the-research-agent) that looks f
 
 | When | What |
 |---|---|
-| Mon 2026-12-28, at the open | The municipal funds are bought. With the running version probably only 13 of the 25 purchases go out that morning (seen with a simulated broker), and most of the others over the next two days; the [repair](docs/progress.md#buying-power-counted-open-purchases-twice-2026-12-26-built-not-deployed) is built, not deployed |
+| Mon 2026-12-28, at the open | The municipal funds are bought. With the repair of 2026-12-26 ("Buying power counted open purchases twice") all 25 purchases should go out that morning; without it probably only 13 (both seen with a simulated broker), and most of the others over the next two days. Whether the repair is running: [deployments](docs/progress.md#deployments-since-the-night-of-2026-12-23) |
 | From Fri 2027-01-01 | Main tests become possible. **No idea is ready for one,** and the points aren't spent just to use them |
 | Sat 2027-01-02 (spare day 01-05) | Second step of a change that lets purchases wait for the morning's sales |
 | Mon 2027-01-11, at the open | The municipal funds are sold |
@@ -121,10 +121,10 @@ A study with several rules has several rows and counts once in this table, at it
 | Own the US market only while it is above its 200-day average | decided weekly | Less than half SPY's worst fall, for a lower return. Its lead for the risk taken could be luck (0.54 vs 0.41, 2000 to 2025) | Lead (only lowers risk) | [weekly-market-timing](docs/research_journal/2026-12-22-weekly-market-timing.md) |
 | Own less of the US market when it is volatile (volatility targeting) | decided weekly | Less than half SPY's worst fall, for a lower return. Level with SPY for the risk taken (0.44 vs 0.41), and behind it since 2017 | Lead (only lowers risk) | [weekly-market-timing](docs/research_journal/2026-12-22-weekly-market-timing.md) |
 | The 200-day trend with twice the money | decided weekly | Worse than the plain trend rule (0.52 vs 0.41) | Failed | [weekly-market-timing](docs/research_journal/2026-12-22-weekly-market-timing.md) |
-| **Trend following across asset classes:** US stocks, foreign stocks, property, Treasuries and gold, each only above its 200-day average | weekly | Much smaller falls (worst −13%, SPY −55%), but 6.1% a year against SPY's 11.1%. For the risk taken level with SPY since 2005 (0.58 vs 0.55), behind it since 2016 (0.65 vs 0.75) | Failed | [diversified-core](docs/research_journal/2026-12-22-diversified-core.md) |
+| **Trend following across asset classes:** US stocks, foreign stocks, property, Treasuries and gold, each only above its 200-day average | weekly | Smaller falls (worst −13%, SPY −55%, a mix of SPY and cash with the same swings −24%), but 6.1% a year against SPY's 11.1%. For the risk taken level with SPY since 2005 (0.58 vs 0.55), behind it since 2016 (0.65 vs 0.75) | Failed | [diversified-core](docs/research_journal/2026-12-22-diversified-core.md) |
 | The same trend rule with 3x funds (aggressive) | weekly | Behind SPY (0.73 vs 0.83, since 2009) | Failed | [diversified-core](docs/research_journal/2026-12-22-diversified-core.md) |
 | Equal mix of the same five asset classes | always, reset weekly | Level with SPY for the risk taken (0.55 vs 0.55) | Failed | [diversified-core](docs/research_journal/2026-12-22-diversified-core.md) |
-| **Risk parity (simple form):** the same mix weighted by volatility | always, reset weekly | Smaller falls (worst −22%, SPY −55%), but 7.3% a year against SPY's 11.1%. Ahead for the risk taken since 2005 (0.67 vs 0.55), behind since 2016 (0.63 vs 0.75) | Failed | [diversified-core](docs/research_journal/2026-12-22-diversified-core.md) |
+| **Risk parity (simple form):** the same mix weighted by volatility | always, reset weekly | Smaller falls (worst −22%, SPY −55%, a mix of SPY and cash with the same swings −27%), but 7.3% a year against SPY's 11.1%. Ahead for the risk taken since 2005 (0.67 vs 0.55), behind since 2016 (0.63 vs 0.75) | Failed | [diversified-core](docs/research_journal/2026-12-22-diversified-core.md) |
 | **Relative strength across asset classes:** the five strongest of 53 country, sector, bond and commodity funds | 5 sessions | +2.7% a year beyond SPY and the average fund since 2016, but that could easily be luck (t 0.80) | Failed | [frequent-etf-rules](docs/research_journal/2026-12-22-frequent-etf-rules.md) |
 | Bitcoin or ether only while it trends up (aggressive) | days to weeks | Behind SPY (best of three rules: 0.65 vs 0.72, since 2021). Undecided rather than disproved | Failed | [crypto-trend](docs/research_journal/2026-12-22-crypto-trend.md) |
 | Trend in municipal bond funds, first look | days to weeks | +2.8% a year beyond holding the fund since 2016 (t 3.42), in a first look only | Lead | [seven-flow-ideas](docs/research_journal/2026-12-22-seven-flow-ideas.md) |
@@ -135,7 +135,7 @@ A study with several rules has several rows and counts once in this table, at it
 
 | What was tested | Held for | Result | Verdict | Entry |
 |---|---|---|---|---|
-| Last month's winners among mid-size companies, on heavy trading | 6 sessions | Far behind SPY (0.05 vs 0.86) | Failed | [short-term-momentum](docs/research_journal/2026-12-22-short-term-momentum.md) |
+| Last month's winners among mid-size companies, on heavy trading | 6 sessions | Lost money, far behind SPY (0.05 vs 0.86; −18% in all) | Failed | [short-term-momentum](docs/research_journal/2026-12-22-short-term-momentum.md) |
 | First close above a one-year range, mid-size companies | 6 sessions | Lost money (−0.17 vs 0.86) | Failed | [range-breakout](docs/research_journal/2026-12-22-range-breakout.md) |
 | The four strongest of 19 country funds | 5 sessions | +1.6% a year beyond SPY and the average fund since 2016, could be luck (t 0.68); behind them before | Failed | [frequent-etf-rules](docs/research_journal/2026-12-22-frequent-etf-rules.md) |
 | The strongest of seven wild funds, alone (aggressive) | 1 session | Ruinous: fell 97% and 89% at worst in the two periods | Failed | [frequent-etf-rules](docs/research_journal/2026-12-22-frequent-etf-rules.md) |
@@ -151,20 +151,20 @@ The champion buys the ten stocks that fell most among the 100 most traded. Most 
 | RSI(2): funds after a sharp short fall | days | Far behind SPY (0.20 vs 0.90) | Failed | [baselines](docs/results.md#baseline-strategies) |
 | Champion switched off in bad markets (8 rules); the same for opening breakouts | 1 to 5 sessions | The best rule was level with SPY (0.88 vs 0.86), then failed its re-test (next row) | Failed | [regime-filters](docs/research_journal/2026-12-18-regime-filters.md) |
 | Re-test: champion in cash while SPY is volatile | 1 to 5 sessions | Behind SPY (0.69 vs 0.85) | Failed | [volatility-gate-clean-list](docs/research_journal/2026-12-22-volatility-gate-clean-list.md) |
-| Champion sized by volatility | 1 to 5 sessions | Half size in stormy markets: level with SPY (0.86 vs 0.86), on the old stock list only. The other four sizes failed | Lead | [vol-scaled-reversal](docs/research_journal/2026-12-19-vol-scaled-reversal.md) |
+| Champion sized by volatility | 1 to 5 sessions | Half size in stormy markets: level with SPY (0.86 vs 0.86), on the old stock list only. The other four sizes failed; choosing a rule for each half-year was inconclusive | Lead | [vol-scaled-reversal](docs/research_journal/2026-12-19-vol-scaled-reversal.md) |
 | Champion bought at 09:45 instead of the open | 1 to 5 sessions | Behind SPY (0.99 vs 1.14, mid-2022 to mid-2026); re-measured on corrected data 0.86 | Failed | [delayed-reversal-entry](docs/research_journal/2026-12-19-delayed-reversal-entry.md) |
 | Champion that sells before it buys | 1 to 5 sessions | Behind SPY (0.55 vs 0.86) | Failed | [sells-first-rebalance](docs/research_journal/2026-12-19-sells-first-rebalance.md) |
 | Champion renewed a part each day | 1 to 5 sessions | Behind SPY (0.45 vs 0.86) | Failed | [staggered-reversal](docs/research_journal/2026-12-20-staggered-reversal.md) |
 | Falls beyond the market's or the sector's own | 1 to 5 sessions | Behind SPY (0.69 beyond the market's, 0.59 beyond the sector's, vs 0.86) | Failed | [residual-reversal](docs/research_journal/2026-12-21-residual-reversal.md) |
 | Without stocks that fell on heavy volume | 1 to 5 sessions | Behind SPY (0.46 at best vs 0.86) | Failed | [volume-reversal](docs/research_journal/2026-12-21-volume-reversal.md) |
 | Without stocks that fell on their results | 3 sessions | Behind SPY (0.40 vs 0.89) | Failed | [explained-losers](docs/research_journal/2026-12-23-explained-losers.md) |
-| Reversal in mid-size and small companies | 3 sessions | Earned nothing (−0.00 in mid-size, −0.11 in small companies, vs 0.85) | Failed | [small-cap-reversal](docs/research_journal/2026-12-21-small-cap-reversal.md) |
+| Reversal in mid-size and small companies | 3 sessions | Lost half the money in mid-size and two thirds in small companies (−0.00 and −0.11 vs 0.85) | Failed | [small-cap-reversal](docs/research_journal/2026-12-21-small-cap-reversal.md) |
 | Champion traded at the close | 3 sessions | Behind SPY (0.48 vs 0.85) | Failed | [champion-at-the-close](docs/research_journal/2026-12-22-champion-at-the-close.md) |
 | Sharp falls without a company filing, mid-size and small companies | 5 sessions | Behind SPY (0.32 vs 0.89) | Failed | [frequent-stock-rules](docs/research_journal/2026-12-22-frequent-stock-rules.md) |
 | Index funds after a weak close | up to 5 sessions | Behind SPY (0.63 vs 0.89) | Failed | [weak-close-etfs](docs/research_journal/2026-12-22-weak-close-etfs.md) |
 | The week's weakest country or industry funds, and yesterday's weakest (first look) | 1 or 5 sessions | Beyond SPY and the average fund since 2016: −4.2%, −2.4% and +2.9% a year; the last could be luck (t 0.74) | Failed | [frequent-etf-rules](docs/research_journal/2026-12-22-frequent-etf-rules.md) |
 | Yesterday's three weakest sector and industry funds, at measured costs | 1 session | Costs take the gain: +10.2% a year before them, −0.5% after, beyond SPY and the average fund | Lead (before costs only) | [yesterdays-losers](docs/research_journal/2026-12-22-yesterdays-losers.md) |
-| The same, bought and sold in the opening auction | 1 session | Level with SPY at best (0.81 vs 0.84); failed its own test | Lead (before costs only) | [losers-in-the-auction](docs/research_journal/2026-12-22-losers-in-the-auction.md) |
+| The same, bought and sold in the opening auction | 1 session | A little behind SPY (0.81 vs 0.84); failed its own test | Lead (before costs only) | [losers-in-the-auction](docs/research_journal/2026-12-22-losers-in-the-auction.md) |
 | The same, sold after half an hour | 30 minutes | Lost money (−0.67 vs 0.84) | Failed | [first-half-hour](docs/research_journal/2026-12-22-first-half-hour.md) |
 | The day's worst large stocks for the last half hour | 30 minutes | Lost money (−1.52 vs 0.89) | Failed | [last-half-hour](docs/research_journal/2026-12-22-last-half-hour.md) |
 
@@ -181,11 +181,11 @@ The champion buys the ten stocks that fell most among the 100 most traded. Most 
 | The last half hour on days with a big move | 30 minutes | Lost money (−1.49 vs 0.86) | Failed | [big-move-close](docs/research_journal/2026-12-21-big-move-close.md) |
 | Dealer hedging: the last half hour when option dealers must follow the market | 30 minutes | Lost money: −1.2 bps a trade after costs | Failed | [dealer-gamma](docs/research_journal/2026-12-23-dealer-gamma.md) |
 | Stocks with weak nights, held for the day | open to close | Lost money (−0.37 vs 0.86) | Failed | [tug-of-war](docs/research_journal/2026-12-21-tug-of-war.md) |
-| Nasdaq breakouts during the day, also at three times (aggressive) | hours | About level with SPY (0.78, and 0.91 at three times, vs 0.89). Closed: it lost on two other funds, and it is one of about 250 rules tried on years that are now used up. One fairer comparison looks better, but only at a lower assumed cost | Failed | [nasdaq-breakout](docs/research_journal/2026-12-22-nasdaq-breakout.md) |
-| The same breakouts on other funds, and on top of SPY | hours | No gain on two other funds (−0.69). On top of SPY a little better (0.98 vs 0.89), could be luck | Failed | [breakout-follow-up](docs/research_journal/2026-12-22-breakout-follow-up.md) |
+| Nasdaq breakouts during the day, also at three times (aggressive) | hours | Behind SPY (0.78 vs 0.89), about level at three times (0.91). Against bills, the fairer comparison for a trade within the day, only the version at three times would be clear enough (t 3.04, 2.83 needed), and only at an assumed cost below QQQ's. Closed all the same: it lost on two other funds, is one of about 250 rules, and its years are used up | Failed | [nasdaq-breakout](docs/research_journal/2026-12-22-nasdaq-breakout.md) |
+| The same breakouts on other funds, and on top of SPY | hours | Lost money on two other funds (−0.69). On top of SPY a little better (0.98 vs 0.89), could be luck | Failed | [breakout-follow-up](docs/research_journal/2026-12-22-breakout-follow-up.md) |
 | One market moves first, a related fund follows late (4 rules) | hours | Lost money: the best rule −2.8 bps a trade after costs | Failed | [lead-lag](docs/research_journal/2026-12-22-lead-lag.md) |
 | Bond auctions, month-end last hour, panic openings, lagging and leading sectors, midday crash | hours | None of the six is above zero with any certainty in both periods | Failed | [six-intraday-ideas](docs/research_journal/2026-12-22-six-intraday-ideas.md) |
-| Large stocks that rise after a morning filing; a stock whose leveraged fund must buy at the close (aggressive) | hours | No gain (−0.26 vs 1.00, and −0.54 vs 1.40) | Failed | [frequent-stock-rules](docs/research_journal/2026-12-22-frequent-stock-rules.md) |
+| Large stocks that rise after a morning filing; a stock whose leveraged fund must buy at the close (aggressive) | hours | Lost money (−0.26 vs 1.00, and −0.54 vs 1.40) | Failed | [frequent-stock-rules](docs/research_journal/2026-12-22-frequent-stock-rules.md) |
 | Opening breakouts in the day's busiest stocks ("stocks in play") | hours | Costs are higher than the gain: at least 11.3 bps a trade against a published gain of 7.9 | Not run | [stocks-in-play](docs/research_journal/2026-12-23-stocks-in-play.md) |
 | Overnight jumps with and without a company filing | hours | Too dear to trade: 29.9 bps a trade, 15 were allowed | Not run | [filing-gaps](docs/research_journal/2026-12-22-filing-gaps.md) |
 
@@ -229,7 +229,7 @@ The champion buys the ten stocks that fell most among the 100 most traded. Most 
 | The same from 09:31 to the close, at real prices | 1 day | Almost nothing: 1.1 bps a trade more than SPY after costs, 17.1 needed | Failed | [insider-real-costs](docs/research_journal/2026-12-22-insider-real-costs.md) |
 | The same on a second set of purchases | 1 day | Closed unread, because the row above failed | Not run | [insider-same-day](docs/research_journal/2026-12-22-insider-same-day.md) |
 | The same on later days, a look planned for 2029 | 1 day | Closed unread, for the same reason | Not run | [insider-forward](docs/research_journal/2026-12-23-insider-forward.md) |
-| Rises on a company filing; small companies that lag their industry | 5 sessions | No gain after filings (−0.13), behind SPY for the small companies (0.46 vs 0.89) | Failed | [frequent-stock-rules](docs/research_journal/2026-12-22-frequent-stock-rules.md) |
+| Rises on a company filing; small companies that lag their industry | 5 sessions | Lost money after filings (−0.13), behind SPY for the small companies (0.46 vs 0.89) | Failed | [frequent-stock-rules](docs/research_journal/2026-12-22-frequent-stock-rules.md) |
 | SPAC shares below their trust value | up to 5 sessions | Dropped before any price was looked at, so not refuted: 8 of 100 trust values were read too high (5 allowed), and the gain needed is about twice the one expected | Not run | [spac-trust-value](docs/research_journal/2026-12-23-spac-trust-value.md) |
 | Earnings gaps by filing, insider clusters, dividend increases, two changes to our models | hours to days | Expected gains below the costs, or too small to be seen | Not run | [dropped-ideas](docs/research_journal/2026-12-23-dropped-ideas.md) |
 
@@ -241,7 +241,7 @@ See also dealer hedging, under [Within the day](#within-the-day).
 |---|---|---|---|---|
 | Selling options that expire within a week | 5 sessions | Behind SPY (0.35 vs 1.06 from 2024 on; 0.26 vs 0.55 since 2006) | Failed | [options](docs/research_journal/2026-12-22-options.md) |
 | Put spreads, condors, straddles, calendars (7 rules, 2008 to 2025) | 5 sessions to weeks | Behind SPY (best rule 0.49 vs 0.56) | Failed | [options-strategies](docs/research_journal/2026-12-22-options-strategies.md) |
-| Four rules held to expiry, one aggressive | 1 to 5 sessions | Level with SPY at best: a covered call, 0.54 vs 0.56 | Failed | [options-to-expiry](docs/research_journal/2026-12-22-options-to-expiry.md) |
+| Four rules held to expiry, one aggressive | 1 to 5 sessions | A little behind SPY at best: a covered call, 0.54 vs 0.56 | Failed | [options-to-expiry](docs/research_journal/2026-12-22-options-to-expiry.md) |
 | **Hedged skew:** sell a put, buy a call, hedge with shares | 5 sessions | Costs take the gain: +$1.20 a trade before $11.97 of costs, for an account without interest on short sales; failed its own test | Lead (weak, before costs only) | [options-second-batch](docs/research_journal/2026-12-22-options-second-batch.md) |
 | Put spreads only in fear, straddles before the Fed, call spreads in a rising market (aggressive) | 1 to 5 sessions | Far behind SPY (best rule 0.11 vs 0.56) | Failed | [options-second-batch](docs/research_journal/2026-12-22-options-second-batch.md) |
 | Insuring SPY with puts | 21 sessions | Behind SPY (0.52 vs 0.56); simply owning less SPY works better | Failed | [options-second-batch](docs/research_journal/2026-12-22-options-second-batch.md) |
@@ -267,7 +267,7 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | 30-minute model at measured costs | 30 minutes | Far behind SPY (0.08 vs 0.80) | Failed | [intraday-costs](docs/research_journal/2026-12-22-intraday-costs.md) |
 | The same with orders that wait at the bid | 30 minutes | Earned almost nothing (0.01 vs 0.80) | Failed | [passive-orders](docs/research_journal/2026-12-22-passive-orders.md) |
 | 31 weak signals combined, mid-size and small companies | renewed weekly | Far behind SPY: 4.2% a year against 15.2% | Failed | [ml-small-caps](docs/research_journal/2026-12-23-ml-small-caps.md) |
-| Do the 15- and 30-minute shadows still rank stocks? | 15 or 30 minutes | No answer: broken by our own repair after 1 of 252 sessions, both shadows stopped. It says nothing about the models | Not run | [model-shadows-reading](docs/research_journal/2026-12-23-model-shadows-reading.md) |
+| Do the 15- and 30-minute shadows still rank stocks? | 15 or 30 minutes | No answer: broken by our own repair after 1 of 252 sessions. Its rule counts that as decayed, so both shadows were stopped; it says nothing about the models | Not run | [model-shadows-reading](docs/research_journal/2026-12-23-model-shadows-reading.md) |
 | The same two models on 252 later days, second attempt | 15 or 30 minutes | One calculation, on 2028-01-10 | Waiting | [model-shadows-second-reading](docs/research_journal/2026-12-25-model-shadows-second-reading.md) |
 
 #### Combinations
@@ -275,7 +275,7 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | What was tested | Held for | Result | Verdict | Entry |
 |---|---|---|---|---|
 | Four weak leads in one portfolio at equal risk | mixed | Far behind SPY (0.16 vs 0.76) | Failed | [weak-lead-portfolio](docs/research_journal/2026-12-21-weak-lead-portfolio.md) |
-| The champion mixed with SPY or sector funds | mixed | Level with SPY at best (0.82 vs 0.86) | Failed | [reversal-overlay](docs/research_journal/2026-12-21-reversal-overlay.md) |
+| The champion mixed with SPY or sector funds | mixed | A little behind SPY at best (0.82 vs 0.86) | Failed | [reversal-overlay](docs/research_journal/2026-12-21-reversal-overlay.md) |
 | One account that switches between calendar effects | 1 to 5 sessions | Behind: 5.5% a year against the index's 6.7% in five other countries | Failed | [combined-effects](docs/research_journal/2026-12-22-combined-effects.md) |
 
 #### Measurements, not strategies
@@ -293,13 +293,13 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 
 ### Well-known approaches and ideas without a test
 
-**Read only:** these ideas were ruled out or parked by reading, counting, arithmetic or made-up numbers, not by a test on past prices. "None passes" means that none came with evidence of a gain large enough for our tests to see, not that none works. Approaches marked * were also tested in some form: see the tables above.
+**Read only:** these ideas were ruled out or parked by reading, counting, arithmetic, made-up numbers or (one row) by recalculating stored runs, not by a new test on past prices. "None passes" means that none came with evidence of a gain large enough for our tests to see, not that none works. Approaches marked * were also tested in some form: see the tables above.
 
 **Searches** (none led to a test)
 
 | What was searched | How much | Result |
 |---|---|---|
-| Ideas of our own, first round | a long list, 2026-12-24 | None is ready for a test ([own ideas](docs/own_ideas.md)) |
+| Ideas of our own, first round | about 300, some of them twice, 2026-12-24 | None is ready for a test ([own ideas](docs/own_ideas.md)) |
 | Ideas of our own, from minutes to years | 184 entries, many related | None passes; the nearest reaches 0.6 to 0.7 of what a proof needs on figures up to 2017, about 0.3 today (estimate) ([list](docs/ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25)) |
 | Of all these, ideas without a published figure | 38 | None is worth even a first look at our data now ([why](docs/ideas_backlog.md#which-idea-without-a-figure-deserves-a-first-look-2026-12-26)) |
 | Published rules, looked up again | over 90 | None is good enough for a test; for somebody who only buys hardly anything is left. Thin evidence, mostly one unreviewed website ([every rule](docs/known_rules_again.md)) |
@@ -366,7 +366,7 @@ A history back to 1926 [wouldn't help](docs/known_approaches.md#would-a-much-lon
 You need Docker and a free Alpaca account with paper trading keys. Set-up step by step, all commands and settings: [manual](docs/manual.md).
 
 ```bash
-cp .env.example .env      # then fill in the paper trading keys
+cp .env.example .env      # then fill in the paper trading keys, never keys for real trading
 make test                 # does everything work?
 make runner-up            # paper trading
 make collect-up           # collects the day's data every evening
@@ -381,8 +381,10 @@ Once the services run there is nothing to do by hand. A daily summary comes afte
 docker compose run --rm cli paper status       # what runs, what is halted, open orders, positions
 docker compose run --rm cli paper halt         # STOP: no new orders; positions stay
 docker compose run --rm cli paper resume --all # ends that stop; a sleeve's own halt needs its own resume
-wf backtest -c configs/strategies/rsi2.yaml    # test one rule on past prices
+docker compose run --rm cli backtest -c configs/strategies/rsi2.yaml  # test one rule on past prices
 ```
+
+The other pages write `wf ...` for `docker compose run --rm cli ...`. While the services run, use the Docker form ([why](docs/manual.md#2-check-that-everything-works)).
 
 More: [the day by the clock](docs/manual.md#running-it-every-day) · [stopping and resuming](docs/manual.md#when-somethings-wrong) · [doing research](docs/manual.md#doing-research) · [the research agent](docs/manual.md#the-research-agent) · [commands](docs/manual.md#command-reference) · [settings](docs/manual.md#configuration) · [development](docs/manual.md#development)
 
@@ -400,6 +402,7 @@ flowchart LR
 
 - **No looking ahead.** A rule sees prices only up to its own moment, and its orders fill later. Asking for later data raises an error.
 - **Costs are always on,** and every result is shown again at doubled costs.
+- **The last six months stay locked** (the holdout). Research never sees them and nothing is tuned on them; only a finished candidate gets one look.
 - **Every try is counted,** because with enough tries something always looks good. Registry trial count: 32,482 at the last finished study (2026-12-24), a lower bound, because at least one run was never logged.
 - **The rules come first.** They are now stored in git before a study runs. For 22 studies of 2026-12-22, both passes among them, git can't show that ([details](docs/results.md)).
 - **New days are the final judge.** A strategy with a passed main test is judged once, on its first 252 sessions after it. None has one, so nothing can be promoted now.
