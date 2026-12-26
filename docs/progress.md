@@ -2,7 +2,7 @@
 
 ## Current status (2026-12-24)
 
-- **Champion reference, 2026-12-23: phase-averaged Sharpe about 0.59 at 1x, max drawdown -44%, SPY 0.85,** on the corrected top-100 list with prices corrected since (journal 2026-12-22-volatility-gate-clean-list). It replaces the 0.43 of the next line; most of the difference is luck in the choice of parameters.
+- **Champion reference, 2026-12-23: phase-averaged Sharpe about 0.59 at 1x, max drawdown -44%, SPY 0.85,** on the corrected top-100 list with prices corrected since (journal 2026-12-22-volatility-gate-clean-list). It replaces the 0.43 of the next line; most of the difference is luck in the choice of parameters. Assumes 4 bps a side; the measured spread at 09:31 is about 9 ([what that means](ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)).
   It also carries some of a fault in the backtest's purchase rule: a full book swings between full and empty. What it costs isn't known; no verdict changes ("A full book swings between full and empty" below).
 - *Outdated:* **champion reference restated (2026-12-22): phase-averaged Sharpe 0.43 at 1x, max drawdown -54%, on the corrected
   top-100 list** (0.68 on the original one, SPY 0.86). Same signal; the walk-forward's parameter choice is mostly noise
