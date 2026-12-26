@@ -2196,6 +2196,46 @@ def test_flatten_sells_what_the_website_order_leaves(daily, quantity: float) -> 
     assert selling(broker, "AAA") == quantity  # never more than the position
 
 
+@pytest.mark.parametrize("quantity", [math.inf, 212, 100], ids=["dollars", "all", "a part"])
+def test_a_website_order_that_comes_while_the_stop_is_cancelled(daily, monkeypatch, quantity) -> None:  # type: ignore[no-untyped-def]
+    """The exit is only for what it leaves, if anything, and the position is named."""
+    _, _, broker, _ = daily
+    service, person = two_runners(daily)
+    guard = order(broker, service, "AAA", Side.SELL, 212, stop_price=40.0)
+    cancel = broker.cancel
+
+    def then_a_website_order(cid: str) -> None:
+        cancel(cid)
+        if cid == guard:
+            on_the_website(broker, "AAA", Side.SELL, quantity)
+
+    monkeypatch.setattr(broker, "cancel", then_a_website_order)
+    person.flatten("by hand", by_hand=True)
+    exits = [o.quantity for o in person.oms.orders() if o.symbol == "AAA" and person._flattened_at(o)]
+    assert exits == ([112] if quantity == 100 else [])
+    assert person.not_closed[0].startswith("AAA: 212 shares")
+
+
+def test_a_website_order_that_comes_after_the_last_look_stops_the_exit(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    _, clock, broker, _ = daily
+    _, person = two_runners(daily)
+    look, looks = person._left_by_website, []
+
+    def then_a_website_order(there: Any) -> dict[str, float]:
+        looks.append(look(there))
+        if len(looks) == 2:  # the last look before the exit
+            on_the_website(broker, "AAA", Side.SELL, 100)
+        return looks[-1]
+
+    monkeypatch.setattr(person, "_left_by_website", then_a_website_order)
+    person.flatten("by hand", by_hand=True)
+    assert selling(broker, "AAA") == 100  # not 312 of 212 shares
+    assert person.not_closed[0].startswith("AAA: 212 shares")
+    at(clock, broker, clock.now + timedelta(minutes=1))
+    person.flatten("by hand", by_hand=True)
+    assert selling(broker, "AAA") == 212
+
+
 def test_an_unsent_sale_beside_a_website_order_is_cancelled(daily) -> None:  # type: ignore[no-untyped-def]
     """It protects nothing, and sent later it could sell the shares a second time."""
     _, clock, broker, _ = daily
