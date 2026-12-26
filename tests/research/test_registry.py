@@ -151,6 +151,16 @@ def test_leaderboard_and_csv(tmp_path: Path) -> None:
     assert len(pd.read_csv(path)) == 6
 
 
+def test_runs_on_holdout(tmp_path: Path) -> None:
+    reg = Registry(tmp_path / "r.db")
+    assert reg.runs_on_holdout() == []
+    reg.record_run(run("r-01"))
+    reg.record_run(run("r-02", holdout=True, kind="reproduce"))
+    [(run_id, created_at)] = reg.runs_on_holdout()
+    assert run_id == "r-02"
+    assert created_at == reg.get_run("r-02").created_at
+
+
 def test_runs_show_the_holding_limit(tmp_path: Path) -> None:
     reg = Registry(tmp_path / "r.db")
     configs: list[dict[str, object]] = [

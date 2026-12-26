@@ -653,6 +653,14 @@ class Registry:
             )
         return pd.DataFrame(out)
 
+    def runs_on_holdout(self) -> list[tuple[str, str]]:
+        """ID and time of every run that was allowed to reach into the holdout, oldest first."""
+        with self._connect() as con:
+            rows = con.execute(
+                "SELECT run_id, created_at FROM runs WHERE holdout = 1 ORDER BY created_at, run_id"
+            )
+            return [(r["run_id"], r["created_at"]) for r in rows]
+
     def leaderboard(self) -> pd.DataFrame:
         """Latest research run (backtest or walk-forward) per config name and kind, best Sharpe first.
         Runs that paid less than the cost rules allow come last."""

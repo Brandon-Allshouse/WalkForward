@@ -330,14 +330,17 @@ def evaluate_cmd(
         str, typer.Option("--candidate", help="Run ID of a research run (or a unique prefix).")
     ],
 ) -> None:
-    """Holdout evaluation: pass/fail and a few metrics, once per candidate, budgeted per month."""
+    """Holdout evaluation: pass/fail and a few metrics, budgeted per month. Once per idea; a changed cost or
+    parameter is no new idea (SPEC 9.4)."""
 
     def action() -> None:
         system = _system()
         registry = Registry(system.research.registry)
         ctx = _data(system)
         try:
-            result = evaluate(candidate, ctx, registry, system.evaluator, _today(), datetime.now(UTC))
+            result = evaluate(
+                candidate, ctx, registry, system.evaluator, _today(), datetime.now(UTC), typer.echo
+            )
         finally:
             ctx.close()
         typer.echo("\n".join(result.lines()))

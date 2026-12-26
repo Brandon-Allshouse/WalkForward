@@ -866,7 +866,7 @@ Families J, G, K, L (later M5 phases, each with ablation), the research agent (M
   holdout (after the research cutoff, to the newest cached session) at 1x and 2x costs; returns only
   pass/fail and a few metrics. Pass: Sharpe >= 0.5, >= 0.5 x its research Sharpe, positive at 2x costs,
   >= 10 trades (`evaluator:` in system.yaml). Budget: one look per candidate (keyed by strategy, params,
-  symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look; *open fault found 2026-12-26:* one with another cost or a slightly changed parameter would; a person must refuse it until then, [repair pending](roadmap.md#next)) and 4 a month; every
+  symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look; *fault found 2026-12-26:* one with another cost or a slightly changed parameter did; [repaired](#one-look-at-the-holdout-per-family-2026-12-26-built-not-deployed)) and 4 a month; every
   query logged in `holdout_queries`. Model runs are refused (they go through the `model` strategy).
 - Verified on synthetic data only. Running it on real data spends a holdout look, which is the
   human's call.
@@ -2496,3 +2496,16 @@ No order, limit or halt changes. The first two points needed a new runner.
 - **Now** only purchases without an answer from Alpaca are added. A confirmed one (accepted, partly filled, cancel under way) is in Alpaca's figure by that page, and so is one placed by hand on the website. One without an answer may be in it or not: it is counted, so at worst purchases are missing. If the figure is late after an acceptance, an order too many goes out, and we expect Alpaca to refuse it (not tried). The gross limit still counts every open purchase of ours, at the last price. For the week account it is 97% and limits lie at most 1% higher, so its purchases stay below the $1,000 in any case. A sleeve with a gross limit of 100% could order a few percent more than its cash if Alpaca's figure doesn't fall.
 - **Purchases that wait for the sales** (`buy_after_sells`, off): the same check, each minute, with Alpaca's figure of that minute. A sale adds to it only once it has filled.
 - **Not certain:** Alpaca's pages contradict each other for multiplier 1. The one on orders says that open purchases reduce the figure; the one on [the account](https://docs.alpaca.markets/us/docs/account-plans) says `buying_power = cash`. If it doesn't take open purchases off, all 25 go out as well; both are tested. The new event `sending` stores the figure read before each order, so Monday will show it. It is written after the order, and an error in writing it stops no order.
+
+## One look at the holdout per family (2026-12-26): built, not deployed
+
+- **Stricter than before, never looser.** An agent built it in away mode; no person has reviewed it. Neither `wf evaluate` nor the real registry was used for it: made-up runs and temporary registries only.
+- **Fault:** the key of a look (`candidate_key`) contains costs, parameters and spelling. A cost of 4.01 instead of 4 bps, a parameter changed by 0.1% or `UNIVERSE` for `universe` bought another look. Nobody used it.
+- **Now** the key is compared as before. Behind it, `check_family` refuses a candidate if a strategy of its family had a look, before any price is loaded. The rule is in [SPEC](SPEC.md) §9.4.
+- **The family is stored with each look,** in the existing summary; the database is unchanged. Stored and today's family both count. Today's ten relatives are also pinned in the code, and a test fails if a new relative isn't.
+- **The owner's file** `configs/holdout_second_looks.yaml` is empty and protected. A line names the full run IDs, because a run with `--include-holdout` has no number among the looks. It never lifts the same key, nor a run that already had its look, so it works once. A missing or damaged file allows nothing.
+- **A side effect to know:** a model or study run made with `--include-holdout` names no strategy we could read, so it would block every candidate until the owner signs.
+- **Tests:** the 37 new cases of `test_evaluator.py` failed with the old code (four of them only because the function or file was missing). In 3,000 made-up histories without a signed line, everything the key refuses is refused by the family too, and the family refuses exactly what a separate list of relatives says.
+- **Not covered:** listed in SPEC §9.4. The weakest point is a rule copied under a new name.
+- **To deploy:** nothing runs it as a service; it is a command. Not part of the next deployment, and not to be merged before it.
+- **For the owner:** `agent/AGENT.md` isn't in git and wasn't changed. It should tell the research agent that a candidate from a family with an earlier look needs the owner's signature.

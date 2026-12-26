@@ -41,6 +41,7 @@ PROTECTED: tuple[str, ...] = (
     "configs/costs/",
     "data/costs/",  # an approved cost table lies here
     "configs/long_holds.yaml",  # how long a research run may hold
+    "configs/holdout_second_looks.yaml",  # who may look at the holdout again; only the owner signs
     "walkforward/config.py",  # defaults and checks of the costs, the gates and the portfolio limits
     # Which stocks a band run sees and what a holder loses when one disappears.
     "walkforward/data/endings.py",

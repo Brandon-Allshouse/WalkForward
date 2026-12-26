@@ -802,7 +802,8 @@ from historical quotes: `configs/costs/us_stocks.yaml`, and `us_stocks_intraday.
 Exceptions are a person's decision, one for each exact config, in `configs/costs/approved_lower.yaml` ([runbook](docs/runbook.md#a-run-is-refused-costs-below-the-rules)). What the check doesn't see is listed in [SPEC](docs/SPEC.md) §3.3.
 
 `wf evaluate` is deliberately scarce: one look per idea and four a month, all logged. A changed cost or a slightly changed
-parameter is no new idea; the code doesn't notice that yet, so a person must refuse it ([SPEC](docs/SPEC.md) §9.4). It does
+parameter is no new idea: after one look the whole family of the strategy is refused, unless the owner signs a line in
+`configs/holdout_second_looks.yaml` (*built 2026-12-26, not deployed*; what the code can't see: [SPEC](docs/SPEC.md) §9.4). It does
 not take broad-universe runs yet. Use it for a finished candidate, never to tune one.
 
 ---
@@ -920,6 +921,7 @@ Nothing is hard-coded: every number lives in YAML under `configs/` and is valida
 | `configs/strategies/*.yaml` | One strategy each: parameters, symbols, timeframe, sweep grid, walk-forward windows (`regime/`: the same strategies behind regime gates; `entry/`: the reversal with intraday entries; other subfolders hold one study each) |
 | `configs/universe/us_broad.yaml` | The broad universe: bands, membership rule, sweep, Alpaca call rate and size limit, how a dead ticker is settled (`us_broad_filed_endings.csv`: deals and bankruptcies shown by the companies' 8-Ks) |
 | `configs/costs/*.yaml` | Measured costs by dollar volume and price (`us_stocks.yaml`), and also by time of day (`us_stocks_intraday.yaml`); used only by run configs that name one. `approved_lower.yaml`: the run configs that may charge less than the rules, each with its reason |
+| `configs/holdout_second_looks.yaml` | Which run may look at the holdout although its strategy's family had a look. Empty; only the owner signs a line |
 | `configs/daily_close_fixes.csv` | Wrong vendor closes, corrected when daily bars are read |
 | `configs/added_actions.yaml` | Splits, mergers, spin-offs and dividends that Alpaca doesn't list, with a source each. Rows of reserved companies: `data/reserve/added_actions.yaml` |
 | `configs/dividend_corrections.yaml` | What was really paid on days for which Alpaca lists wrong dividends, with a source each. Reserved companies: `data/reserve/dividend_corrections.yaml` |

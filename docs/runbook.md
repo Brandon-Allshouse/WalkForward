@@ -530,7 +530,7 @@ If the retrainer doesn't start at all, Docker can't find the backup folder's dri
 | `the table by time of day on daily bars`, or `a run on minute bars needs a table by time of day` | Name the other table |
 | Anything else | Ask Claude |
 
-**An approved lower cost never gives an idea a second look at the holdout.** The code doesn't notice that yet: don't call `wf evaluate` for an idea that had its look at another cost ([SPEC](SPEC.md) §9.4).
+**An approved lower cost never gives an idea a second look at the holdout.** `wf evaluate` refuses it (built 2026-12-26, not deployed; [SPEC](SPEC.md) §9.4).
 
 **To allow an exception** (only you decide this, never an agent, and only with a measured reason such as real full-market spreads):
 
