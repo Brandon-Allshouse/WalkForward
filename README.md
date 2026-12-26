@@ -307,10 +307,11 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | Brief trades in very liquid funds | 9 ideas | None is worth a test: the gains are too small, old, or already tested here ([figures](docs/ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25)) |
 | The same with less noise, for example hedged with SPY | 27 entries | None earns a test ([figures](docs/ideas_backlog.md#less-noise-instead-of-more-gain-2026-12-26)) |
 | New kinds of data, from visas to power prices | 56 sources | None is good enough. A count without returns is still allowed for drug trial records ([each source](docs/ideas_backlog.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25)) |
-| Several small gains in one book | made-up returns | Not with the ideas we have: about 8 to 10% chance to pass ([figures](docs/ideas_backlog.md#one-book-of-several-small-gains-2026-12-25)) |
+| Several small gains in one book | published ideas with made-up returns; six near misses of our own by arithmetic | Not with the ideas we have. Published ones: about 8 to 10% chance to pass ([figures](docs/ideas_backlog.md#one-book-of-several-small-gains-2026-12-25)). Our own were picked on years already used, and on new days an even chance takes about 14 to 70 years, if a third to a half of the gain is real ([figures](docs/own_ideas.md#can-several-small-gains-together-beat-spy)) |
 | Losses capped from the start (options, small stakes) | 19 ideas | None passes; options as a whole stay open ([each one](docs/ideas_backlog.md#strategies-with-a-capped-loss-could-one-beat-spy-clearly-2026-12-26)) |
 | Better trading of the same signals | stored runs recalculated | Even free trading wouldn't make the champion a winner ([figures](docs/ideas_backlog.md#would-the-same-signals-earn-more-if-we-traded-them-better-2026-12-26)) |
 | Trading near the close, where it is cheapest | the closed ideas again, and 8 more, one of them refused before | None passes, not even at the lower costs we measured, which the owner hasn't approved for tests. Of the ideas that costs had killed, the best (yesterday's weakest funds) reaches 0.4 of what a proof needs ([closed ideas](docs/ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26), [the 8 others](docs/own_ideas.md#cheap-trades-near-the-close-2026-12-26)) |
+| Forced traders, and effects only a small account can use | 3 candidates, one of them a relative of earlier ideas | None passes: buying at whole-dollar prices shows no gain for the buyer in its own source; staff selling their plan shares move prices too little (estimate); funds that must cut their debt do so too rarely (estimate), and no figure was found ([figures](docs/own_ideas.md#forced-traders-and-whole-dollar-prices-2026-12-26)) |
 | Corners nobody had looked at, among them yes/no contracts on events | the whole map | No strong evidence of a large gain is lying around ([search map](docs/search_map.md)) |
 | Is our own check too strict? | made-up data | It can't see small gains; even two famous effects, cheap stocks and recent winners, would fail it ([how strict it is](docs/ideas_backlog.md#how-strict-is-this-check-2026-12-25)) |
 
@@ -375,6 +376,8 @@ make retrain-up           # nightly data refresh
 make agent-up             # the research agent (optional)
 make dashboard            # everything at a glance: http://127.0.0.1:8501
 ```
+
+`make test`, the `make ...-up` commands and `make dashboard` build from the code in the folder. **On the computer where our services run, build nothing for now:** since 2026-12-26 merged code waits there for its rehearsal ([which commands](docs/manual.md#before-you-build), [runbook](docs/runbook.md)).
 
 Once the services run there is nothing to do by hand. A daily summary comes after the close (16:30 New York time), alerts at any time; [what to do at each critical alert](docs/runbook.md#what-to-do-at-a-critical-alert).
 

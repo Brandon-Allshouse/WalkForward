@@ -215,6 +215,7 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Gold only at night | 7 bps a night beyond holding gold at the measured cost (not approved), about 18% a year; 21 to 32 at today's. Hardly to be expected | [details](ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26) |
 | Wild funds by night, calm ones by day (O1) | 24 bps a day after 2016 at the measured cost (not approved) *(e)*; 64 at today's | [details](own_ideas.md#cheap-trades-near-the-close-2026-12-26) |
 | The champion's losers, bought at the same day's close | 19 bps in the first night after a loss over several days, beyond the night three sessions later; largest stocks, after 2010 | [details](ideas_backlog.md#would-the-same-signals-earn-more-if-we-traded-them-better-2026-12-26) |
+| Large stocks whose bid climbs to a whole dollar | 26 to 32 bps beyond SPY in a day at today's cost table, for purchases from 10:30 on (25 at the measured cost, not approved). The only source found for this rule, 2001 to 2006, shows no gain for the buyer. Hardly to be expected | [details](own_ideas.md#forced-traders-and-whole-dollar-prices-2026-12-26) |
 | SPACs, last five sessions | 0.3% at bid and ask | [details](ideas_backlog.md#calendar-flows-and-funds) |
 | Large new listings on the fifth trading day | 765 to 1,030 bps for these listings alone | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | End of the quiet period (day 25) | A gain that reaches the need when halved | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
@@ -224,6 +225,8 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Gas fund by weather forecast | 25 bps a day, forecasts as really published, after 2019 | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Taxable closed-end funds in January | 124 bps after costs in the days held | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Staff shares sold for tax | A rebound of 20 bps in large companies | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| After staff sell the shares of their purchase plan | 140 bps beyond SPY in five sessions, with about 20 dates a year *(e)*. Hardly to be expected | [details](own_ideas.md#forced-traders-and-whole-dollar-prices-2026-12-26) |
+| What leveraged closed-end funds had to sell | A rebound over at least 100 fund-level cases, with dates that were public then | [details](own_ideas.md#forced-traders-and-whole-dollar-prices-2026-12-26) |
 | Stocks, Treasuries and gold after a common fall | A named seller, and a gain that reaches the need | [details](ideas_backlog.md#calendar-flows-and-funds) |
 | **Weeks to years** | | |
 | The quiet book (L3) | 2.2% a year in a live record, as close to the S&P 500 | [details](ideas_backlog.md#the-nearest-ones) |
@@ -231,6 +234,7 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Storm bonds beside SPY (K1) | 6.5% a year above bills after fees, over ten years | [details](ideas_backlog.md#the-nearest-ones) |
 | Visa employers (N1); patents (N2); state orders (N3) | 5%; 14%; about 18% a year (the first two beyond the industry) | [details](ideas_backlog.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25) |
 | Cash targets in mergers, small ones | 0.6% a month after costs, after 2010 | [details](ideas_backlog.md#calendar-flows-and-funds) |
+| A book of several small gains | At least nine unrelated ideas (15 if they move together by 0.05), each with a figure of its own that, halved, is 0.3 of its yearly swing *after* costs. That is only an even chance in the first part of the main test; the other conditions are in the link. Our own near misses don't count | [details](ideas_backlog.md#one-book-of-several-small-gains-2026-12-25) |
 | Stocks sold by funds that lose investors | 1,100 bps in six months, 970 without tiny ones; beyond SPY 520 or 390 | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Closed-end funds that fell furthest behind, held for months | 17% a year beyond the S&P 500 at equal risk, without the first days | [details](ideas_backlog.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25) |
 | The S&P 500's strongest stocks as a fund (O4) | 16% a year beyond SPY, or 11% if it repeats a rule published before. Hardly to be expected | [details](own_ideas.md#cheap-trades-near-the-close-2026-12-26) |

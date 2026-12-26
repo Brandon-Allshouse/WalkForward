@@ -2,7 +2,7 @@
 
 **None of these ideas was backtested.** They come from one night, and the morning after it, of reading, counting, arithmetic and simulations on made-up numbers. No profit was computed from our data, nothing was registered, no money was used. Two checks used past price moves, but no gain after a signal: the preferred shares (falls up to the moment of a purchase) and [the wild earnings season](#the-dropped-ideas-and-why) (size of moves only). This page keeps every idea, also the bad ones, so that nobody has to search twice.
 
-**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either.
+**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either. Nor do three about [forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26), of the same day.
 
 ## The bottom line
 
@@ -173,6 +173,13 @@ A large company sometimes offers its shareholders about $107.50 in shares of a s
 - **Without borrowing, a quiet strategy can't beat SPY's return** unless it earns SPY's own premium on the money taken out of SPY.
 - **Worth keeping is a frame:** a third of the money in a fund that moves three times as much as SPY, two thirds for quiet trades. The quiet part must earn more than 1.0% a year above bills to break even; we ask for 2%. Nothing we have surely does.
 - **Rule: prove singly, combine afterwards.**
+- **Our own near misses together: no study (2026-12-26; reading and arithmetic on recorded figures, no backtest).** Six ideas with different reasons: US month end, municipal bond trend, municipal funds at New Year, Nasdaq breakouts, yesterday's weakest funds in the opening auction, opening gaps.
+  - *Calculated:* together they look superb (t about 5 if they are unrelated). But they were picked on these years, so the old days prove nothing, and luck isn't ruled out. On new days an even chance to show the gain takes about 14 to 31 years if half of it is real, and 32 to 70 if a third is; the longer times are for ideas that move together. To get there in about ten years, 60% would have to be real if they are unrelated, 66 to 86% if they aren't.
+  - *Assumed:* how much is real, and how the six move together. Nobody has measured the second, least of all for days of market stress. Our second looks at such ideas fit a third as well as a half.
+- **Month end and New Year beside SPY, without borrowing** (SPY is sold only for those days). Too small to prove: well over 100 years for an even chance if a third to a half of the gain is real.
+  - *Estimated:* about 1% a year more than SPY before tax if a third of the gain is real, 1.5% if half is. An earlier estimate of ours was lower: about 0.5% from the month end and nothing from New Year, as nine sessions without SPY cost about what the funds are expected to earn.
+  - *After tax (general arithmetic, not advice):* if a third to a half is real, a taxable account ends between 0.8 points a year behind SPY and 0.6 ahead, because SPY is sold again and again (income tax rates of 12 to 24%; higher ones cost more). With the earlier estimate it ends behind. A Roth account has no such handicap; whether the trade can run in one at Alpaca isn't checked.
+  - *Unproven:* that anything is left today. Since 2016 the switch at month end isn't significant beside SPY (t 1.11). Its shadow and the New Year trade on paper go on unchanged.
 
 ### Can we trade so cheaply that an old rule works after all?
 
@@ -465,6 +472,19 @@ Eight ideas for the time of day at which trading is cheapest; O4 had been refuse
 
 *What would reopen O1, O2 and O4:* the [search map](search_map.md#look-again-when), table C. *Sources:* the figures for O1, O3, O5 and O6 were looked up again in the papers and the blog; the step from their figures to ours is an estimate. The figures behind O3 and O4 run past our research cutoff and were used only to refuse.
 
+### Forced traders and whole-dollar prices (2026-12-26)
+
+Three ideas about people who must trade or trade by habit, where a small account might have an advantage. Reading and arithmetic only, checked by a second reader; no return was computed. **None passes the [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).** In bps a trade, before costs. *(e)* = estimate.
+
+| Idea | Gain we may count on | Needed | Why not |
+|---|---|---|---|
+| A large stock whose bid climbs to a whole dollar, held a day | none: about -0.9 for the buyer, 2001 to 2006 ([paper](https://ideas.repec.org/a/inm/ormnsc/v58y2012i2p413-431.html), table 8, midpoint to midpoint) | 12 at the measured cost (not approved), 13 to 16 at the cost table from 10:30 on | The source finds no gain on our side. Buying when the *ask falls* to the dollar: +2.1, half is 1.1, too small |
+| After staff sell the shares of their purchase plan, five sessions (relative of [W20](ideas_backlog.md#all-ideas-by-type) and of "Staff share plans" [above](#starting-from-the-data-we-hold)) | about 1 *(e)* | 71 *(e)* | Too small: it doesn't cover one round trip |
+| After leveraged closed-end funds had to cut debt, five sessions | no figure found | 1,750 to 2,480 *(e)* | No figure; under one episode a year *(e)* |
+
+- **The paper compares with prices that end in a nickel, not with SPY,** and its -0.9 isn't clearly different from zero. So it shows no gain for us, not a sure loss. No study of this rule after 2015 was found.
+- *What would reopen them:* the [search map](search_map.md#look-again-when), table C.
+
 ### What this part taught us
 
 - **Months remove costs, not doubt.** Instead of the spread, the movement of small companies against SPY decides.
@@ -691,13 +711,14 @@ One line each, for the searches before "Later the same night" (that part has its
 | SPY plus Nasdaq breakouts with credit that is free until the close | 2% | Failed in two other funds; about 150 years to show it |
 | Market share by volatility and trend together | under 1%; about 30% to show smaller falls | Less risk, not more profit |
 | Slow bonds as the bond part of 60/40 | - | Earns less than SPY |
-| SPY, left only while somebody must sell | - | The lost premium eats the gain |
+| SPY, left only while somebody must sell (month end, New Year) | - | At New Year the lost premium eats the gain; the month end adds perhaps 0.5 to 1.5% a year before tax, too little to prove ("Can several small gains") |
 | SPY rebuilt with each sector's losers | - | Only equalled SPY, even without costs |
 | Two kinds of trades that lose on different days | - | No proven piece yet |
 | One order book for all models | - | Saves only where the signals are weakest |
 | Yesterday's losers of all kinds | - | They move together; about zero since 2022 |
 | Five start dates side by side | - | Removes luck, adds no gain |
 | All of these searches' yardstick trades in one test | 0.01 to 1% | See "Can several small gains" |
+| Six of our own near misses in one fixed book | - | Picked on used years; on new days about 14 to 70 years for an even chance, if a third to a half of the gain is real |
 | Leads as votes | - | A related switch failed |
 | Weights by past success | - | Learns too slowly |
 | 5% of the money in very aggressive trades | - | No aggressive rule with a proven gain |
