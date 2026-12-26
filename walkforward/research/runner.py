@@ -616,7 +616,9 @@ def load_inputs(ctx: DataContext, resolved: ResolvedRun, *, endings: bool = True
 
 def with_run_members(ctx: DataContext, record: RunRecord) -> DataContext:
     """`ctx` without the stocks that became members after the run: they are in its `data_hash`, although it
-    could never trade them. A run from before 2026-12-26 doesn't say which it had, and gets today's list."""
+    couldn't trade them (if its strategy knows the members; one that doesn't trades all it reads). A changed
+    earlier month still shows in the hash. A run from before 2026-12-26 doesn't say which it had, and gets
+    today's list."""
     month = record.metrics.get("members_to")
     return replace(ctx, members_to=date.fromisoformat(month)) if month else ctx
 

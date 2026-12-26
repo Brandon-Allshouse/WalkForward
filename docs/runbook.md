@@ -557,7 +557,7 @@ If `wf evaluate` stops (from that version on), no look was used:
 | It says | Do |
 |---|---|
 | `Earlier looks at other families; is one of them the same idea?` | Read the list. Only if none is the same idea, call it again with `--not-the-same-idea <run ID>` once for each run in the list, with its full ID. A missing, extra or shortened ID stops it again, and it says which |
-| `run ... read other data than this version gives` | Data was corrected since the run, for example a dividend that belonged to another company. Repeat the run in research and look at its new result; if it still convinces you, evaluate the new run |
+| `run ... read other data than this version gives` | Data was corrected since the run, for example a dividend that belonged to another company, or the list of stocks changed for an earlier month. A run from before this version is also refused if a stock has joined the universe since. Repeat the run in research and look at its new result; if it still convinces you, evaluate the new run |
 | `its idea already had one` | Leave it. Only you can allow another look, by a line in `configs/holdout_second_looks.yaml` for a really different idea, never for another cost. The steps are below the table |
 | `was already evaluated`, `already had its look` or `holdout budget spent` | Leave it: no signed line helps. For the budget wait until next month |
 | `the line for run ... doesn't count` | Commit the file, without changes left in it. In a container no line counts, because there is no git: see the steps below the table |
