@@ -108,6 +108,12 @@ def test_purchases_the_broker_has_confirmed_are_already_in_its_buying_power(stat
     assert rule(intent(qty=60), ctx({"C": 920}, orders=[order], buying_power=1e6)) == "gross"
 
 
+def test_a_sale_without_an_answer_neither_takes_nor_gives_buying_power() -> None:
+    sale = working("B", Side.SELL, 25, state=OrderState.SUBMITTED)
+    assert rule(intent(qty=30), ctx({"B": 25}, orders=[sale], buying_power=3_000)) is None
+    assert rule(intent(qty=30), ctx({"B": 25}, orders=[sale], buying_power=2_999)) == "buying_power"
+
+
 def test_gross_edge_is_allowed() -> None:
     assert rule(intent(qty=50), ctx({"B": 950})) is None  # exactly 1.0x
 
