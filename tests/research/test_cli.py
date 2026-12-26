@@ -337,14 +337,19 @@ def test_evaluate_command(env: SystemConfig, monkeypatch: pytest.MonkeyPatch) ->
         research_sharpe=0.9, start="2029-07-02", end="2029-12-31", sessions=126, reasons=["3 trades < 10"],
     )  # fmt: skip
 
+    asked: list[bool] = []
+
     def fake(*args: Any) -> HoldoutResult:
-        args[-1]("an earlier look at another family")
+        args[6]("an earlier look at another family")
+        asked.append(args[7])
         return shown
 
     monkeypatch.setattr(cli, "evaluate", fake)
     result = runner.invoke(app, ["evaluate", "--candidate", "r"])
     assert result.exit_code == 0, result.output
     assert "an earlier look at another family" in result.output
+    assert runner.invoke(app, ["evaluate", "--candidate", "r", "--not-the-same-idea"]).exit_code == 0
+    assert asked == [False, True]  # a person has to ask for it
     assert "FAIL" in result.output
     assert "failed: 3 trades < 10" in result.output
 

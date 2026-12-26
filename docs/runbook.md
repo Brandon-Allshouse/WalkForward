@@ -550,7 +550,16 @@ If the retrainer doesn't start at all, Docker can't find the backup folder's dri
 
 **An approved lower cost never gives an idea a second look at the holdout.** `wf evaluate` refuses it from the version with the check of 2026-12-26 on (built, not deployed). Until that is installed, you must: don't call it for an idea that had its look at another cost ([SPEC](SPEC.md) §9.4).
 
-**To allow an exception** (only you decide this, never an agent, and only with a measured reason such as real full-market spreads):
+If `wf evaluate` stops (from that version on), no look was used:
+
+| It says | Do |
+|---|---|
+| `Earlier looks at other families; is one of them the same idea?` | Read the list. Only if none is the same idea, call it again with `--not-the-same-idea` |
+| `its idea already had one` | Leave it. Only you can allow another look, by a line in `configs/holdout_second_looks.yaml` for a really different idea, never for another cost |
+| `the line for run ... doesn't count` | Commit the file. In a container no line counts, because there is no git: call `uv run wf evaluate` in the repository |
+| `another look was entered meanwhile` | Another call was faster. Call it again; it will say whether this one is still allowed |
+
+**To allow an exception from the cost rules** (only you decide this, never an agent, and only with a measured reason such as real full-market spreads):
 
 1. Get the config's hash, with its file name in place of `NAME`:
 

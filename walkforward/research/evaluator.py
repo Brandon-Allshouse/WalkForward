@@ -15,9 +15,12 @@ trades, no report, so nothing can be tuned against the holdout.
   whatever changed, any strategy of a family that has had a look (`check_family`). A run with
   `--include-holdout` counts as a look, and a look that can't be read, or whose strategy is no longer
   registered (perhaps renamed), counts against everybody. Only a line in
-  `configs/holdout_second_looks.yaml` allows one run another look. Only the owner may sign one; the code
-  can't check who did. The result is shown only once its entry is written, and not if another look was
-  entered meanwhile.
+  `configs/holdout_second_looks.yaml` allows one run another look, and the look keeps that line. Only the
+  owner may sign one; the code can't check who did, only that the file is committed. The containers have no
+  git, so no line counts there.
+- **Looks at other families** stop it with their list, before any price is loaded, until a person has judged
+  that none is the same idea (`--not-the-same-idea`).
+- The result is shown only once its entry is written, and not if another look was entered meanwhile.
 - **What this can't see**: the same rule copied or registered under a new name; a strategy that lost its base
   class before its first look; strategies that share only a base without a name of its own (that is told,
   not refused); looks in another registry (an older restored copy or another folder forgets them).
@@ -43,7 +46,7 @@ from walkforward.config import EvaluatorConfig, StrictModel, load_config, stored
 from walkforward.data.service import DataContext
 from walkforward.research.metrics import metrics_for
 from walkforward.research.registry import Registry, RunRecord
-from walkforward.research.runner import ResolvedRun, load_inputs, run_backtest, run_benchmark
+from walkforward.research.runner import ResolvedRun, committed, load_inputs, run_backtest, run_benchmark
 from walkforward.research.splits import research_cutoff
 from walkforward.strategies.base import ParamStrategy, Strategy
 from walkforward.strategies.regime_gate import inner_key
@@ -210,21 +213,35 @@ def earlier_looks(registry: Registry) -> list[Look]:
     return looks + [_look(registry, run_id, at[:10], "--include-holdout") for run_id, at in reached]
 
 
-def _signed(run_id: str, bars: set[str]) -> bool:
-    """Did the owner allow this run a look, naming every look in `bars`?"""
+def _signed(run_id: str, bars: set[str]) -> dict[str, Any] | None:
+    """The committed line that allows this run a look and names every look in `bars`, with HEAD's commit."""
+    path = SECOND_LOOKS.as_posix()
     try:
         lines = load_config(SECOND_LOOKS, SecondLooks).allowed
     except (OSError, ValueError, YAMLError) as exc:
-        raise EvaluatorError(f"{SECOND_LOOKS.as_posix()} can't be read, so it allows nothing: {exc}") from exc
-    return any(line.run_id == run_id and bars <= set(line.earlier) for line in lines)
+        raise EvaluatorError(f"{path} can't be read, so it allows nothing: {exc}") from exc
+    line = next((x for x in lines if x.run_id == run_id and bars <= set(x.earlier)), None)
+    if line is None:
+        return None
+    try:
+        text, commit = committed(SECOND_LOOKS)
+        if text != SECOND_LOOKS.read_text(encoding="utf-8"):
+            raise ValueError(f"{path} has changes that aren't committed")
+    except ValueError as exc:
+        raise EvaluatorError(f"the line for run {run_id} doesn't count: {exc}") from exc
+    return {**line.model_dump(), "commit": commit}
 
 
-def check_family(registry: Registry, record: RunRecord, say: Callable[[str], object]) -> None:
-    """Refuse a candidate whose family has had a look, whatever changed since (SPEC §9.4). `say` gets the
-    looks that don't count against it, so that a person can judge them. No result of a look is ever shown."""
+def check_family(
+    registry: Registry, record: RunRecord, say: Callable[[str], object], different: bool
+) -> dict[str, Any]:
+    """Refuse a candidate whose family has had a look, whatever changed since (SPEC §9.4). Looks at other
+    families stop it too, with their list, until a person says that none is the same idea (`different`); `say`
+    then gets the list. No result of a look is ever shown. Returns what the new look keeps: the signed line
+    that allowed it and the looks judged to be `different`."""
     name = _strategy_in(record.config)
     mine, bases = family_of(name), _shared_bases(name)
-    bars, rest = [], []
+    bars, rest, judged = [], [], []
     looks = earlier_looks(registry)
     for look in looks:
         if mine is None or look.family is None:
@@ -235,12 +252,14 @@ def check_family(registry: Registry, record: RunRecord, say: Callable[[str], obj
         elif inner_key(look.strategy or "") not in STRATEGIES:
             bars.append((look, "its strategy is gone, perhaps renamed, so it counts against everybody"))
         else:
+            judged.append(look.run_id)
             also = ", ".join(sorted(bases & _shared_bases(look.strategy)))
             rest.append(f"{look}" + (f": not refused, but both are built on {also}" if also else ""))
     others = ["Earlier looks at other families; is one of them the same idea?", *rest] if rest else []
     if any(look.run_id == record.run_id and look.how == "wf evaluate" for look in looks):
         raise EvaluatorError(f"run {record.run_id} already had its look; no signed line can give it another")
-    if bars and not _signed(record.run_id, {look.run_id for look, _ in bars}):
+    line = _signed(record.run_id, {look.run_id for look, _ in bars}) if bars else None
+    if bars and line is None:
         lines = [f"no look for run {record.run_id} (strategy {name}): its idea already had one (SPEC 9.4)"]
         lines += [f"{look}: {why}" for look, why in bars]
         lines.append(
@@ -249,8 +268,12 @@ def check_family(registry: Registry, record: RunRecord, say: Callable[[str], obj
         )
         raise EvaluatorError("\n".join(lines + others))
     signed = [f"{look}: {why}; another look is allowed by a signed line" for look, why in bars]
-    for line in signed + others:
-        say(line)
+    if others and not different:
+        stop = "No look used. If none of these is the same idea, call it again with --not-the-same-idea."
+        raise EvaluatorError("\n".join([*signed, *others, stop]))
+    for text in signed + others:
+        say(text)
+    return {"allowed_by": line, "judged_different": judged}
 
 
 def _strategy_run(record: RunRecord) -> ResolvedRun:
@@ -269,10 +292,10 @@ def _strategy_run(record: RunRecord) -> ResolvedRun:
 
 def evaluate(
     run_id: str, ctx: DataContext, registry: Registry, config: EvaluatorConfig, today: date, now: datetime,
-    say: Callable[[str], object] = lambda line: None,
+    say: Callable[[str], object] = lambda line: None, different: bool = False,
 ) -> HoldoutResult:  # fmt: skip
-    """Run the candidate once on the holdout and log the query; raises EvaluatorError if it can't. `say` gets
-    the earlier looks at other families before the holdout is opened."""
+    """Run the candidate once on the holdout and log the query; raises EvaluatorError if it can't, also if
+    there are earlier looks at other families and no person has judged them `different`."""
     try:
         record = registry.get_run(run_id)
     except KeyError as exc:
@@ -291,7 +314,7 @@ def evaluate(
     cutoff = research_cutoff(today, config.research_cutoff_months)
     sessions = [s for s in ctx.calendar.sessions(cutoff, today) if s > cutoff]
     stored = _strategy_run(record)
-    check_family(registry, record, say)
+    judged = check_family(registry, record, say, different)
     probe = stored.model_copy(update={"end": today, "holdout": True})
     inputs = load_inputs(ctx, probe)
     idx = inputs.benchmark_bars.index
@@ -332,7 +355,7 @@ def evaluate(
         start=start.isoformat(), end=end.isoformat(), sessions=len(sessions), reasons=reasons,
     )  # fmt: skip
     family = sorted(family_of(stored.run.strategy) or ())
-    summary = {**out.summary(), "family": family}
+    summary = {**out.summary(), "family": family, **judged}
     # no result leaves this function without its entry: two calls at once can't both pass the checks above
     if not registry.record_holdout_query(key, run_id, out.passed, summary, at=now, looks_before=looks_before):
         raise EvaluatorError("another look was entered meanwhile: no result shown, no look used")

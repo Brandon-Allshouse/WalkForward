@@ -7,6 +7,7 @@ import json
 import random
 import re
 import sqlite3
+import subprocess
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -62,6 +63,10 @@ def sign(*lines: dict[str, object]) -> None:
 def setup(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):  # type: ignore[no-untyped-def]
     monkeypatch.setattr(evaluator, "load_inputs", lambda ctx, resolved: rising_inputs())
     monkeypatch.setattr(evaluator, "SECOND_LOOKS", tmp_path / "second_looks.yaml", raising=False)
+    # as if every line were committed; the tests of the commit itself use git
+    monkeypatch.setattr(
+        evaluator, "committed", lambda p: (p.read_text(encoding="utf-8"), "c0ffee"), raising=False
+    )
     sign()
     ctx = SimpleNamespace(calendar=CAL)
     registry = Registry(system(tmp_path).research.registry)
@@ -186,15 +191,21 @@ class Net:
         self.registry.record_holdout_query(key, run_id, True, {**FIGURES, **summary}, at=NOW)
         return run_id
 
-    def ask(self, run_id: str) -> str:
+    def ask(self, run_id: str, different: bool = True) -> str:
         self.said, before = [], len(self.registry.holdout_queries())
         try:
-            evaluate(run_id, self.ctx, self.registry, LOOSE, TODAY, NOW, self.said.append)
+            evaluate(run_id, self.ctx, self.registry, LOOSE, TODAY, NOW, self.said.append, different)
         except EvaluatorError as exc:
             assert len(self.registry.holdout_queries()) == before  # a refusal uses up no look
             return str(exc)
         assert len(self.registry.holdout_queries()) == before + 1
         return ""
+
+
+def stored(net: Net) -> dict[str, Any]:
+    """What the newest look keeps."""
+    kept: dict[str, Any] = json.loads(net.registry.holdout_queries()["summary_json"].iloc[-1])
+    return kept
 
 
 @pytest.fixture
@@ -239,13 +250,75 @@ def test_a_relative_gets_no_look_of_its_own(net: Net, earlier: str, later: str) 
     assert "same family" in net.ask(net.run("second", strategy=later))
 
 
-def test_another_family_passes_and_the_earlier_look_is_listed(net: Net) -> None:
+def test_looks_at_other_families_stop_it_until_a_person_has_judged_them(
+    net: Net, monkeypatch: pytest.MonkeyPatch
+) -> None:
     net.looked(net.run("first", strategy="rsi2"))
-    assert net.ask(net.base.run_id) == ""
-    [line] = [s for s in net.said if "first" in s]
+    # it must stop before any price of the holdout is read
+    monkeypatch.setattr(evaluator, "load_inputs", lambda *a: pytest.fail("prices loaded"))
+    text = net.ask(net.base.run_id, different=False)
+    [line] = [s for s in text.splitlines() if "first" in s]
     assert "2024-03-15" in line
     assert "rsi2" in line
-    assert "7.77" not in " ".join(net.said)
+    assert "--not-the-same-idea" in text
+    assert "7.77" not in text
+    monkeypatch.setattr(evaluator, "load_inputs", lambda *a: rising_inputs())
+    assert net.ask(net.base.run_id) == ""
+    assert "first" in " ".join(net.said)
+    assert stored(net)["judged_different"] == ["first"]
+
+
+def test_without_other_looks_nothing_stops_it(net: Net) -> None:
+    assert net.ask(net.base.run_id, different=False) == ""
+    assert net.said == []
+    assert stored(net)["judged_different"] == []
+    assert stored(net)["allowed_by"] is None
+
+
+def test_the_option_lifts_no_refusal_and_a_signed_line_no_stop(net: Net) -> None:
+    net.looked(net.run("related"))
+    net.looked(net.run("other", strategy="rsi2"))
+    assert "same family" in net.ask(net.base.run_id, different=True)
+    sign({"run_id": net.base.run_id, "earlier": ["related"]})
+    assert "--not-the-same-idea" in net.ask(net.base.run_id, different=False)
+    assert net.ask(net.base.run_id, different=True) == ""
+
+
+def test_the_look_keeps_the_line_that_allowed_it(net: Net) -> None:
+    net.looked(net.run("first"))
+    line: dict[str, object] = {"run_id": net.base.run_id, "earlier": ["first"]}
+    line |= {"differs": "why", "signed": "owner, 01-02"}
+    sign({**line, "run_id": "another"}, line)
+    assert net.ask(net.base.run_id) == ""
+    assert stored(net)["allowed_by"] == {**line, "commit": "c0ffee"}
+
+
+def test_only_a_committed_line_counts(net: Net, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(evaluator, "committed", runner.committed)
+    folder = evaluator.SECOND_LOOKS.parent
+
+    def git(*args: str) -> str:
+        who = ["-c", "user.name=t", "-c", "user.email=t@example.com"]
+        done = subprocess.run(["git", *who, *args], cwd=folder, check=True, capture_output=True, text=True)
+        return done.stdout.strip()
+
+    net.looked(net.run("first"))
+    line: dict[str, object] = {"run_id": net.base.run_id, "earlier": ["first"]}
+    sign(line)
+    assert "no git checkout" in net.ask(net.base.run_id)  # as in the containers
+    git("init", "-q")
+    assert "isn't committed" in net.ask(net.base.run_id)
+    sign()
+    git("add", evaluator.SECOND_LOOKS.name)
+    git("commit", "-q", "-m", "empty")
+    sign(line)
+    assert "changes that aren't committed" in net.ask(net.base.run_id)
+    git("commit", "-q", "-a", "-m", "signed")
+    sign()  # taken out again, not committed yet
+    assert "same family" in net.ask(net.base.run_id)
+    sign(line)
+    assert net.ask(net.base.run_id) == ""
+    assert stored(net)["allowed_by"]["commit"] == git("rev-parse", "HEAD")
 
 
 UNREADABLE: dict[str, object] = {
@@ -413,11 +486,11 @@ def test_a_run_that_reached_into_the_holdout_counts_as_a_look(net: Net) -> None:
 def test_a_shared_base_without_a_name_is_told_but_refuses_nothing(net: Net) -> None:
     net.looked(net.run("first", strategy="range_breakout"))
     asked = net.registry.get_run(net.run("second", strategy="short_term_momentum"))
-    evaluator.check_family(net.registry, asked, net.said.append)  # no refusal
+    evaluator.check_family(net.registry, asked, net.said.append, different=True)  # no refusal
     assert "CloseBook" in " ".join(net.said)
     net.looked(net.run("third", strategy="short_term_momentum"))
     with pytest.raises(EvaluatorError, match=r"first.*CloseBook"):  # also when another look refuses it
-        evaluator.check_family(net.registry, asked, net.said.append)
+        evaluator.check_family(net.registry, asked, net.said.append, different=True)
 
 
 RELATED = {
@@ -504,7 +577,7 @@ def test_random_histories(net: Net) -> None:
             expected |= how < 0.1 or group[earlier] == group[name]
         registry = MadeUp(runs, looks)
         key_says = refuses(lambda: evaluator.check_budget(registry, candidate_key(asked), budget, NOW))  # type: ignore[arg-type]  # noqa: B023
-        family_says = refuses(lambda: evaluator.check_family(registry, asked, str))  # type: ignore[arg-type]  # noqa: B023
+        family_says = refuses(lambda: evaluator.check_family(registry, asked, str, True))  # type: ignore[arg-type]  # noqa: B023
         assert family_says == expected
         assert family_says or not key_says
         by_key += key_says

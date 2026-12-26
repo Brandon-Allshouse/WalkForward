@@ -9,7 +9,6 @@ from __future__ import annotations
 import math
 import os
 import re
-import subprocess
 from collections.abc import Callable
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -43,6 +42,7 @@ from walkforward.research.runner import (
     Experiment,
     bill_returns,
     bond_returns,
+    committed,
     load_inputs,
     reproduce,
     research_workers,
@@ -329,17 +329,26 @@ def evaluate_cmd(
     candidate: Annotated[
         str, typer.Option("--candidate", help="Run ID of a research run (or a unique prefix).")
     ],
+    not_the_same_idea: Annotated[
+        bool,
+        typer.Option(
+            "--not-the-same-idea",
+            help="Only after reading the list of earlier looks at other families: none is this idea.",
+        ),
+    ] = False,
 ) -> None:
     """Holdout evaluation: pass/fail and a few metrics, budgeted per month. Once per idea: refused
-    if a strategy of the same family had a look, whatever changed; only the owner can allow it (SPEC 9.4)."""
+    if a strategy of the same family had a look, whatever changed; only the owner can allow it (SPEC 9.4).
+    If other families had looks, it first stops with their list and uses no look."""
 
     def action() -> None:
         system = _system()
         registry = Registry(system.research.registry)
         ctx = _data(system)
         try:
+            now = datetime.now(UTC)
             result = evaluate(
-                candidate, ctx, registry, system.evaluator, _today(), datetime.now(UTC), typer.echo
+                candidate, ctx, registry, system.evaluator, _today(), now, typer.echo, not_the_same_idea
             )
         finally:
             ctx.close()
@@ -349,21 +358,6 @@ def evaluate_cmd(
 
 
 # ---------------------------------------------------------------- studies and their main tests (§7.2)
-def committed(path: Path) -> tuple[str, str]:
-    """The file's text at HEAD, and HEAD's commit. Refused if it isn't committed or git can't tell."""
-
-    def git(*args: str) -> str:
-        return subprocess.run(
-            ["git", *args], capture_output=True, encoding="utf-8", check=True, timeout=30
-        ).stdout
-
-    try:
-        return git("show", f"HEAD:./{path.as_posix()}"), git("rev-parse", "HEAD").strip()
-    except (OSError, subprocess.SubprocessError) as exc:
-        why = str(getattr(exc, "stderr", "") or exc).strip()
-        raise ValueError(f"{path.as_posix()} isn't committed, or this is no git checkout: {why}") from exc
-
-
 def declared(entry: str, path: Path) -> MainTest:
     """The entry's one ```yaml block with a `main_test` key."""
     blocks = [yaml.safe_load(b) for b in re.findall(r"^```yaml\n(.*?)^```", entry, re.MULTILINE | re.DOTALL)]
