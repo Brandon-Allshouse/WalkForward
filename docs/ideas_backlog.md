@@ -963,6 +963,105 @@ The rows not named above stay closed until a source from after 2015, buying only
 - **Quick check for "it lags, so it will catch up":** which part of the gap must come back to reach the need? Above a third: stop (our judgement). It takes no returns. For LQD (C11) it is 31%, for VGK and EWJ against SPY 32 and 40%. More cases don't help: with 127 instead of 74 a year LQD's need falls from 5.0 to 3.7, but the average gap from 18.2 to 12.7 bps, so the part stays at 28 to 29%.
 - **Inverse index funds are cheap:** 1.8 to 2.3 bps a round trip for each unit of index (20 days, 2024 to 2026). Falling markets could be traded for an hour or two without selling short; no idea yet has the gain.
 
+## New kinds of data that few small traders use (2026-12-25)
+A search of one night for data we don't have yet: reading and arithmetic, no study, nothing computed from our prices, nothing registered. **None of 56 sources passes.** None has all four: a large published gain, on the buying side, in data after 2015, with free dated history that we may use. (54 were written down before any search, two came later: X1 and X2. The best five are X1, S36, X2, S1 and S15, here N1 to N5.)
+
+- **Learned:** sources with many cases and a clean history (patents, government orders, visas) carry small gains. Those that could carry large ones (prediction markets, shares traded at weekends, lending fees) have a short history or none, or help only with selling short.
+- **No return study from this list now.** One first check without returns is allowed, for the drug trial records (N4).
+
+**Marks:** *(k)* = general knowledge, **not checked**; *(s)* = from a search summary only; *(r)* = read at the source. Check every *(k)* and *(s)* before relying on it. Reasons without a mark are our judgement. Numbers of cases and hours are estimates. "No study found" means that a few searches found none. *Need* and *halved* as in the [entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24), before costs.
+
+### The best five
+| | Idea | Hold | Published | Halved | Need | Why refused | To reopen (buying only, before costs) |
+|---|---|---|---|---|---|---|---|
+| **N1** | **Skilled-worker visas:** each January, of the 500 largest US companies, buy the fifth with the most approved applications for their size, compared within the industry | 12 months | 2.3% a year | 1.1% | about 2.5% a year with ten years of data | Too small; showing 1.1% would take nearly 50 years | 5% a year beyond the industry, after 2015 |
+| **N2** | **Patents that got little news:** each month, among companies with new patents and at least some news, buy the 30% with the least news per patent | 1 month, repeated | 4.3% a year | 2.2% | about 7% a year | Too small, and all data are from before 2015 | 14% a year beyond the industry, after 2015 |
+| **N3** | **Government orders above the usual level:** buy the fifth whose new orders of three months rose most against a year before, for their size | 1 month, repeated | 4 to 6% a year, for a relative | 2 to 3% | 9.2% a year, taken from W8 | Too small. A relative of W8 (large government contracts), closed the same evening; the source measured another signal, companies that name the government as a main customer | As for W8: twice the need, about 18% a year, after 2015 |
+| **N4** | **Silent good news in drug trial records** (our own): end date at least 90 days earlier, planned patients up by 25% or more, or enrolment complete ahead of plan, without a press release; buy at the next open | 5 sessions | none found | none | about 106 bps a trade, on a guessed swing | No figure to halve; good changes may be paperwork | The first check below; then a source with twice the need |
+| **N5** | **Jumps in tomorrow's Texas power price** (our own): when the average for tomorrow's 16 peak hours is above three times its median of 30 days, buy the listed power producers there at 14:45 ET | to the next close | none found | none | about 47 bps a trade, on a guessed swing | No figure to halve; a handful of shares; the weather forecast says the same days earlier; a plant that fails in a cold spell loses money | At least 15 separate spells a year (counted without returns), and a source with twice the need |
+
+**N4, the one allowed first check (no returns).** *First* a person reads the current [terms page](https://clinicaltrials.gov/about-site/terms-conditions) in a browser; no download before that. Then match the sponsors to listed companies (second and third phase, one listed sponsor) and count the usable changes a year, and the days between each change and the company's own press release. **Close it if fewer than about 150 a year remain, or if the press release came first in more than half.** About 3 hours. Passing it is no permission for a study: the need stays.
+
+**What the needs rest on** (recomputed while writing):
+- *N1:* +2.28% a year, t 2.87, October 2008 to December 2020 give a yearly swing of 2.8% against the industry. The source's top fifth holds about 200 companies, ours would hold 100, so the true need is probably higher. Without the largest companies the paper finds over 3% beyond the usual factors, instead of 1.8 to 2.3%, so among the 500 largest the gain may be smaller.
+- *N2:* +0.36% a month, t 2.70, 2000 to 2014 give a swing of 6.2% a year, so 5.5% after ten years, plus 1 to 2% for monthly trading (assumed).
+- *N3:* 35 to 50 bps a month times 12. The need is W8's, not computed for this rule.
+- *N4:* assumes a swing of 12% over five sessions, 200 cases a year, ten years, 30 bps of cost. **At the 150 cases of the first check it is about 118 bps.**
+- *N5:* assumes a swing of 2.5%, 40 days a year, nine years, 10 bps of cost. The days come in a few spells. **If each of 15 spells a year counts once, it is about 71 bps.**
+
+**Terms of use and sources:**
+- *N1:* terms read: the immigration service lets its information be [distributed or copied](https://www.uscis.gov/website-policies) and says nothing about automated access. The Labor Department's files are not cleared (its page refused our request). [Paper](https://jfqa.org/wp-content/uploads/2026/05/26679_Undervaluing_Skilled_Immigrants.pdf), table read: top fifth weighted by size, held 12 months, beyond its industry, no trading costs mentioned. It ranks at the end of September, before the figures are public; it reports that a gap of three months leaves its regressions intact.
+- *N2:* terms read: most material of the [patent office](https://www.uspto.gov/terms-use-uspto-websites) is in the public domain; bulk files only, no mass access through the search pages. Whether the new portal needs an account isn't checked. [Paper](https://topcat.aeaweb.org/conference/2020/preliminary/paper/AfbKdS7N), table read: weighted by size, beyond its industry, before costs. It ranks only companies with at least one news item, so it says nothing about patents that nobody wrote about.
+- *N3:* **not fully cleared.** The [data description](https://www.usaspending.gov/data/about-the-data-download.pdf) (searched, not read in full) names no licence or limit that we found; the [catalogue](https://catalog.data.gov/dataset/usaspending-gov-federal-award-subaward-and-account-data) says that no licence was given *(s)*. Defence orders come 90 days late *(r)*, and records are corrected later. [Paper](https://topcat.aeaweb.org/conference/2020/preliminary/paper/hSEN75b4), read in part: 1979 to 2014. Its portfolios only buy (companies without government sales get no weight), the gain is what is left beyond market, size and similar factors, and trading costs aren't mentioned.
+- *N4:* **current terms not read:** the page shows no text to our tools. The [version of 2009](https://webarchive.library.unt.edu/eot2008/20090130185838mp_/http:/clinicaltrials.gov/ct2/info/terms), read in part, gives the data to everybody free of charge and asks for attribution. No study of these changes was found, in a few searches. Dated versions of the records go back many years *(k)*; the way to fetch them isn't documented *(s)*.
+- *N5:* terms read: the [grid operator](https://www.ercot.com/help/terms) lets public contents be used and passed on unchanged, and raw data be used in analyses. Its interface has [terms of its own](https://www.ercot.com/help/terms/data-portal), read in part; the yearly files don't need it. That the prices are out by 14:30 ET *(s)*, and that the files go back to about 2010 *(k)*, isn't checked. No study was found.
+
+### Not reopened: low short interest through a paid reseller
+Buying shares that few people have sold short has the largest buying-side figure met that night: about 1% a month beyond four usual factors (market, size, value, momentum), so not the plain gain of a buyer. **It stays closed.** The evidence ends in 2005 (1988 to 2005) and was seen only in a [summary](https://alphaarchitect.com/the-good-news-in-short-interest/), which doesn't say how the shares were weighted. The terms are unclear: we don't use FINRA's own files because of its terms ([below](#looked-at-and-dropped-without-a-test-2026-12-22)), and whether these still apply to a reseller's copy is open. The reseller's own terms allow personal research and investing, but forbid training a learning model with the data and ask for deletion within 30 days of cancelling; its files begin on 2017-12-29.
+
+### The other 51 sources, one line each
+S and X numbers are those of the search. A reason applies to this use, not to the kind of data for ever.
+
+| | Source | Why not |
+|---|---|---|
+| | **Government and agencies** | |
+| S2 | Medical device clearances, weekly *(k)* | Only student theses with short windows found *(s)* |
+| S3 | Drug shortages and inspection findings | 20 to 50 cases a year; pages are overwritten *(k)*, so no dated copies |
+| S35 | State notices of mass layoffs | Bad news, so the selling side; the day a notice became visible isn't known *(k)* |
+| S38 | Federal Register, documents shown at 08:45 before publication *(k)* | 20 to 40 that matter a year; relative of the closed agency decisions |
+| S39 | Anti-dumping decisions | About +3% in an old extract *(s)*, but only 10 to 20 a year in tiny industries |
+| S40 | Treasury's daily cash, cash parked at the central bank | One market, watched by many; no figure for a gain found |
+| S41 | Central bank's loans of single Treasury notes | No way to a fund we can buy |
+| S42 | Medicare enrolment and drug prices | About 12 dates a year; analysts read them |
+| S43 | Car complaints and recalls | Few makers, bad news only; records are edited later *(k)* |
+| S46 | Hurricane, fire and earthquake feeds | 5 to 15 cases a year, and everybody watches |
+| S47 | Sewage and flu data | Begins in 2020 and is revised *(k)*; a tiny group of makers |
+| S48 | Monthly gambling revenue of the states | One industry, a handful of shares; begins in 2018 *(k)* |
+| S52 | Radio licence tests, trademark filings | Few surprises, nothing measurable |
+| | **Exchanges, clearing, lending** | |
+| S4 | Public tape of credit insurance on single companies | Shares lead credit, not the reverse *(s)*; terms not found |
+| S5 | A broker's public list of lending fees | No history, only today's list *(s)*; a high fee means a low return, so the selling side only |
+| S6 | Exchange lists of shares with failed deliveries | Nasdaq's site forbids copying and storing *(r)*; the gain of 1 to 4% is from one month of 2005, 138 cases *(s)* |
+| S7 | Options volume by kind of customer | Terms page refused our request; not usable until read |
+| S8 | British and European registers of short positions | No profitable signal in the UK in a study of 2024, and the names there end on 2026-07-13 *(s)* |
+| S50 | Holdings that active funds publish each evening | No dated history *(k)*; relative of the closed fund flows |
+| S51 | Japan: weekly buying by kind of investor | 52 dates a year for one fund |
+| | **Prediction markets and crypto** | |
+| S11 | A US prediction market on company results | Its page for results opened on 2026-08-04 *(r)*, so nothing before our cutoff; look again in 2028. Agreement not readable |
+| S12 | A second prediction market | Too short for results; one study saw forecasts improve very little *(s)*; terms not found |
+| S13 | Shares as crypto tokens at weekends | Months of history; direction right in 53 to 54% of cases, "always up" in 55% *(s)*; closed to US users *(k)* |
+| S14 | Crypto funding rates and forced sales | Relative of the failed rules in which bitcoin leads |
+| | **Weather, energy, shipping, travel** | |
+| S16 | Electricity demand by the hour | The weather says it earlier; revised *(k)*; page refused our request |
+| S17 | Gas ordered into export terminals | About 20 cases a year; paid services are faster |
+| S18 | European gas stocks | Relative of the closed gas report; revised *(k)* |
+| S19 | Status of nuclear reactors | Few surprises, a tiny part of the owners' profit |
+| S20 | Airport passenger counts | One industry, few independent weeks |
+| S22 | Ports and containers | No test found; good data costs money |
+| S23 | Ship positions | The past costs more than $30 *(k)* |
+| S24 | Freight rates | Needs a licence *(k)* |
+| S53 | Flights of business jets | Seven takeovers in the one source *(s)* |
+| | **Consumers, web, prices, jobs, courts** | |
+| S21 | Seated restaurant guests | Begins in 2020 *(k)*, one industry |
+| S25 | Egg and meat prices | Two or three shares |
+| S26 | Weekly housing data | One industry, and builders react to interest rates first; terms not read |
+| S27 | Prices of memory chips and graphics cards | Needs a licence; the past is paid *(k)* |
+| S28 | Sales ranks of a large online shop | No study of ranks found, only of ratings *(s)*; about $20 a month *(k)*; terms not readable |
+| S29 | App charts | The past costs more than $30 *(k)* |
+| S30 | Player counts of computer games | The licence is for apps shown to users *(r)*; few makers |
+| S31 | Box office and streaming charts | A small part of the companies' profit; site refused our request |
+| S32 | Downloads of software packages | Robots distort the counts; for code activity 0.08% on the day, not significant *(s)* |
+| S33 | Search interest by product | Terms bar automated access against the site's robot rules *(r)*, and past values change with each request *(k)*. [+27 bps](https://www3.nd.edu/~zda/Google_Earnings.pdf) in the three days around results for one usual step more searches, t 2.64, 2004 to 2008: a slope, not a buying rule *(r)* |
+| S34 | Job ads | Company data is paid; 9% a year, but buying and selling short together *(s)*; the free sector index was revised in 2024 *(r)* |
+| S37 | Patent disputes and court files | Decisions are closed as jumps, new suits are bad news; terms page refused our request |
+| S44 | Lists of stolen data | Partly criminal sites, which we don't use; bad news only |
+| S45 | Trades of members of Congress | Up to 45 days late *(k)*, and widely copied |
+| S49 | Posts of the US president | Too fast for us |
+| S54 | Used car prices | 24 dates a year, a few shares; needs a licence *(k)* |
+| | **Asian trade data** | |
+| S9 | Monthly sales of every company in Taiwan | Works for Taiwanese shares *(s)*; no study for US shares; 12 dates a year |
+| S10 | Korean exports of the first 10 and 20 days | 24 to 36 dates a year, preliminary figures *(k)* |
+
 ## Looked at and dropped without a test (2026-12-22)
 These are single ideas, not categories: don't scout the same one again without a new reason. Where no reason is given, none was written down.
 - ~~Opening-range breakouts in stocks in play (Zarattini, Barbon, Aziz 2024)~~: closed 2026-12-23 without a run (journal 2026-12-23-stocks-in-play): published edge 7.9 bps a trade (derived), quoted round trip 11.3 to 15.7 bps.
