@@ -2502,3 +2502,19 @@ Found in a review of the order code, by simulation on copies of the order books.
 - **Three statuses are read differently**, after [Alpaca's list](https://docs.alpaca.markets/us/docs/orders-at-alpaca): `stopped` was taken for cancelled, but means that a trade is guaranteed and still to come; `suspended` was taken for rejected, but Alpaca doesn't call it final; an unknown one was an error. All three now stay open in our book, so they are looked at again, cancelled at 09:45 and counted by the limits.
 - **Told once** for each order, as the critical alert `order in trouble` ([runbook](runbook.md#what-to-do-at-a-critical-alert)), also if Alpaca rejects an accepted order that hasn't traded; before, that was only a line in the log.
 - **Not solved:** an order placed on the website for an amount in dollars has no number of shares, and reading it still ends with an error (tried with a made-up answer).
+
+**3. A halt before the open cancelled the sales too.**
+
+- **Fault:** a halt or a STOP file between the evening's decision and 09:20 cancelled every order not sent yet, for example after a start with the clock 6 seconds off. For purchases that is safe. A cancelled sale leaves a position open that should have been closed, and the alert didn't say so; `paper resume` brought nothing back.
+- **Now** the purchases are still cancelled, and the sales wait. If the stop ends before 09:20 of the morning they were decided for, they go out then through every check: reconciliation, loss limit, splits, price, position. The alert `sales held back` names them and the day.
+- **Never on a later day:** from 09:27 of that morning they are cancelled, whether the stop has ended or not, and the alert `sales not made` names them. The strategy decides anew, or the holding limit sells.
+- **A stop while the orders go out** (09:20 to 09:27) cancels the rest, sales too, as before; new is that `sales not made` says so.
+- **Not held back:** a sale larger than Alpaca's position, any order of an intraday sleeve, and every order once the loss limit has tripped, as that sells every position itself.
+- **What a person will notice:** after `resume` the sales go out without their purchases, so the sleeve holds more cash until its next rebalance.
+- **On Mon 2026-12-28 the old rule still holds:** a halt before 09:20 cancels the champion's 8 sales.
+
+**Checked together** on copies of the order books of 2026-12-25, 18:15, with a simulated broker and made-up prices:
+
+- 320 random Mondays with lost answers, restarts, partial fills and slow cancels: no order sent twice, no fill lost or counted twice, and no halt (one before).
+- 80 more in which orders also fill between two answers, far more often than in real trading: 7 false halts, 37 without these changes. The 7 are fills in both looks.
+- A clock 6 seconds off at the start: after `resume` the champion's 8 sales go out on Monday at 09:20 (none before). The 25 purchases of the municipal funds and the champion's 10 stay cancelled.

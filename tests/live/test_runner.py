@@ -2921,6 +2921,147 @@ def test_a_rejected_rest_does_not_stop_the_other_orders(daily, monkeypatch, what
     runner.close()
 
 
+SALE_AND_PURCHASE = [Order("AAA", Side.SELL, 212), Order("BBB", Side.BUY, 5)]
+
+
+def stopped_overnight(daily: Any, monkeypatch: Any, how: str = "halt", **decisions: Any) -> Any:
+    """AAA's sale and BBB's purchase are decided on session 3; before they can go out the sleeve is stopped."""
+    script: dict[date, Decision] = {SESSIONS[3]: SALE_AND_PURCHASE, **decisions.get("more", {})}
+    runner, clock, broker, _ = holding(daily, monkeypatch, script)
+    assert evening(runner, clock, broker, 3) == 2
+    if how == "STOP":
+        (runner.dir / "STOP").touch()
+        runner.can_trade()
+    elif how == "clock":
+        runner.close()
+        runner = daily[0]()
+        broker.now = clock.now - timedelta(seconds=6)
+        assert not runner.startup()
+        broker.now = clock.now
+    else:
+        runner.halt("test")
+    return runner, clock, broker
+
+
+def resumed(runner: SleeveRunner) -> None:
+    (runner.dir / "STOP").unlink(missing_ok=True)
+    runner.resume()
+    runner.recover()
+
+
+@pytest.mark.parametrize("how", ["halt", "STOP", "clock"])
+def test_a_stop_before_the_morning_holds_the_sale_back(daily, monkeypatch, how: str) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker = stopped_overnight(daily, monkeypatch, how)
+    calls = broker.submit_calls
+    assert states(runner) == {"AAA": OrderState.NEW, "BBB": OrderState.CANCELLED}
+    assert runner.submit_pending() == 0
+    log = alerts(runner)
+    assert log.count("sales held back") == 1
+    assert f"sell 212 AAA. Not sent while the {'kill switch' if how == 'STOP' else 'halt'} lasts" in log
+    assert f"before 09:20 ET on {SESSIONS[4]}" in log
+    assert broker.submit_calls == calls
+    resumed(runner)
+    at(clock, broker, utc(SESSIONS[4], 9, 20))
+    assert runner.submit_pending() == 1
+    assert states(runner) == {"AAA": OrderState.ACCEPTED, "BBB": OrderState.CANCELLED}
+    assert "sales not made" not in alerts(runner)
+    runner.close()
+
+
+@pytest.mark.parametrize("ended", [False, True])
+def test_a_sale_held_back_past_its_morning_is_decided_anew(daily, monkeypatch, ended: bool) -> None:  # type: ignore[no-untyped-def]
+    """Whether the halt ends too late or not at all. The next decision sells what is held then."""
+    again = {SESSIONS[4]: [Order("AAA", Side.SELL, 212)]}
+    runner, clock, broker = stopped_overnight(daily, monkeypatch, more=again)
+    [old] = runner.oms.orders(open_only=True)
+    at(clock, broker, utc(SESSIONS[4], 9, 26))
+    runner.watch(clock.now)
+    assert states(runner)["AAA"] is OrderState.NEW
+    at(clock, broker, utc(SESSIONS[4], 9, 27))
+    if ended:
+        resumed(runner)
+    runner.watch(clock.now)
+    runner.watch(clock.now)
+    assert states(runner)["AAA"] is OrderState.CANCELLED
+    assert alerts(runner).count("sales not made") == 1
+    assert broker.quantities["AAA"] == 212
+    resumed(runner)
+    assert evening(runner, clock, broker, 4) == 1
+    [new] = runner.oms.orders(open_only=True)
+    assert (new.symbol, new.session, new.quantity) == ("AAA", SESSIONS[4], 212)
+    assert new.client_order_id != old.client_order_id
+    at(clock, broker, utc(SESSIONS[5], 9, 20))
+    broker.last_equity = broker.account().equity
+    assert runner.submit_pending() == 1
+    runner.close()
+
+
+def test_a_sale_held_back_that_no_longer_fits_the_position_is_cancelled(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, _, broker = stopped_overnight(daily, monkeypatch)
+    broker.quantities["AAA"] = 112  # 100 sold on the website
+    runner.can_trade()
+    assert states(runner)["AAA"] is OrderState.CANCELLED
+    runner.close()
+
+
+def test_a_sale_held_back_passes_the_checks_of_its_morning(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker = stopped_overnight(daily, monkeypatch)
+    resumed(runner)
+    broker.untradable.add("AAA")
+    at(clock, broker, utc(SESSIONS[4], 9, 20))
+    assert runner.submit_pending() == 0
+    assert states(runner)["AAA"] is OrderState.CANCELLED
+    assert "order vetoed (not_tradable)" in alerts(runner)
+    runner.close()
+
+
+def test_flatten_replaces_a_sale_held_back(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    runner, clock, broker = stopped_overnight(daily, monkeypatch)
+    at(clock, broker, utc(SESSIONS[4], 9, 15))
+    assert runner.flatten("by hand", by_hand=True) == 2
+    left = [(o.symbol, o.side, o.quantity) for o in broker.open_orders()]
+    assert sorted(left) == [("AAA", Side.SELL, 212), ("CCC", Side.SELL, 495)]
+    assert states(runner)["AAA"] is OrderState.CANCELLED
+    runner.close()
+
+
+def test_the_loss_limit_holds_no_sale_back(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """It sells every position itself, at once."""
+    runner, _, broker = at_the_open(daily, monkeypatch, SALE_AND_PURCHASE)
+    runner.sleep = lambda seconds: None
+    broker.last_equity = 200_000
+    assert runner.submit_pending() == 0
+    left = [(o.symbol, o.side, o.quantity) for o in broker.open_orders()]
+    assert sorted(left) == [("AAA", Side.SELL, 212), ("CCC", Side.SELL, 495)]
+    assert "sales held back" not in alerts(runner)
+    assert "sales not made" not in alerts(runner)
+    runner.close()
+
+
+def test_sales_stopped_while_they_go_out_are_named_together(daily, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """Their morning has begun, so they don't wait: cancelled at the next minute, in one alert."""
+    both = [Order("AAA", Side.SELL, 212), Order("CCC", Side.SELL, 495), Order("BBB", Side.BUY, 5)]
+    runner, clock, broker = at_the_open(daily, monkeypatch, both)
+    calls, asset = broker.submit_calls, broker.asset
+
+    def person_stops(symbol: str) -> Any:
+        (runner.dir / "STOP").touch()
+        return asset(symbol)
+
+    monkeypatch.setattr(broker, "asset", person_stops)
+    assert runner.submit_pending() == 0
+    at(clock, broker, utc(SESSIONS[4], 9, 21))
+    runner.watch(clock.now)
+    runner.watch(clock.now)
+    assert broker.submit_calls == calls
+    assert set(states(runner).values()) == {OrderState.CANCELLED}
+    log = alerts(runner)
+    assert log.count("sales not made") == 1
+    assert "sell 212 AAA, sell 495 CCC, cancelled because of" in log
+    assert "sales held back" not in log
+    runner.close()
+
+
 @pytest.mark.parametrize("what", ["submit", "loss", "hand"])
 def test_a_stop_in_the_middle_of_sending(daily, monkeypatch, what: str) -> None:  # type: ignore[no-untyped-def]
     make, clock, broker, system = daily
