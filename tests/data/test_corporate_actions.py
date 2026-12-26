@@ -675,6 +675,27 @@ def test_what_a_process_without_alerts_finds_is_told_by_the_next_with_one(tmp_pa
     assert not waiting.exists()
 
 
+def test_a_crash_while_passing_on_sends_again(tmp_path: Path) -> None:
+    """Nothing is lost: neither what was being sent, nor what another process adds meanwhile."""
+    store = asked_by(tmp_path, [row("A", D12, "split", "a") | REVERSE], 0)
+    waiting = tmp_path / "actions" / UNTOLD
+    waiting.write_text('["one", ""]\n', encoding="utf-8")
+
+    def crash(title: str, body: str) -> None:
+        with waiting.open("a", encoding="utf-8") as out:
+            out.write('["two", ""]\n')
+        raise RuntimeError("stopped")
+
+    store.alert = crash
+    with pytest.raises(RuntimeError):
+        store._pass_on()
+    said: list[str] = []
+    store.alert = lambda title, body: said.append(title)
+    store._pass_on()
+    store._pass_on()
+    assert said == ["one", "two"]
+
+
 def test_alerts_that_cant_be_left_or_read_stop_nothing(tmp_path: Path) -> None:
     old, new = row("A", D12, "split", "a") | REVERSE, row("A", D17, "split", "c") | REVERSE
     asked_by(tmp_path, [old, new], 0)

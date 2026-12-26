@@ -558,14 +558,17 @@ class ActionStore:
                 log.warning("%s not written: %s", UNTOLD, exc)
 
     def _pass_on(self) -> None:
-        """Send what other processes left in `UNTOLD`."""
+        """Send what other processes left in `UNTOLD`. Renamed first, so that they can add to a new file, and
+        deleted once sent: after a crash in between, it is sent again."""
         path = self.path.with_name(UNTOLD)
-        if self.alert is None or not path.exists():
+        taken = path.with_suffix(".sending")
+        if self.alert is None or not (path.exists() or taken.exists()):
             return
         try:
-            lines = path.read_text(encoding="utf-8").splitlines()
-            path.unlink()
-        except (OSError, ValueError) as exc:
+            if not taken.exists():
+                path.replace(taken)
+            lines = taken.read_text(encoding="utf-8", errors="replace").splitlines()
+        except OSError as exc:
             log.warning("%s can't be read: %s", UNTOLD, exc)
             return
         for line in lines:
@@ -575,6 +578,10 @@ class ActionStore:
                 log.warning("%s: a line can't be read", UNTOLD)
                 continue
             self.alert(str(title), str(body))
+        try:
+            taken.unlink()
+        except OSError as exc:
+            log.warning("%s not deleted: %s", taken.name, exc)
 
     def _missing_twice(
         self, old: pd.DataFrame, answer: pd.DataFrame, asked: tuple[Sequence[str], date, date], done: Keys
