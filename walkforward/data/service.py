@@ -32,7 +32,7 @@ from walkforward.data.manifest import Manifest
 from walkforward.data.quality import QualityReport, check_bars, load_allowlist
 from walkforward.data.ratelimit import RateLimiter
 from walkforward.data.sources import alpaca, reference
-from walkforward.data.sources.base import BarSource
+from walkforward.data.sources.base import BarSource, empty_actions
 from walkforward.data.symbols import select_candidates
 from walkforward.data.universe import build_universe, turnover
 from walkforward.secrets import Secrets
@@ -56,6 +56,7 @@ class DataContext:
     web: httpx.Client | None = None
     now: Callable[[], datetime] = field(default=lambda: datetime.now(UTC))
     universe: str | None = None  # the broad-universe band in use, "us_broad:mid" (`bind_universe`)
+    members_to: date | None = None  # leave out later months' members: an older run's symbols (`last_members`)
     drop_copy: Callable[[], object] | None = None  # deletes the private manifest copy, if there is one
     added_problem: str | None = None  # what is wrong with the added actions; names no company
     lost_problem: str | None = None  # datasets whose files are gone (`data/lost_files.py`), and what to do
@@ -170,7 +171,7 @@ def open_data(
 
 
 # ---------------------------------------------------------------- symbols
-ENDINGS_FOLDER = "us_broad"  # whose endings table serves runs outside a band
+ENDINGS_FOLDER = "us_broad"  # whose tables of endings and action fixes serve runs outside a band
 
 
 def _bound(ctx: DataContext) -> str | None:
@@ -209,23 +210,71 @@ def bind_universe(ctx: DataContext, spec: str) -> DataContext:
 
     Other specs keep the top-100 universe. Symbols and membership must come from one universe, and callers
     of `universe_path` don't see the spec: `resolve_symbols` refuses a context bound to another one.
-    A band's context also reads the actions filed under its members' earlier tickers.
+    A band's context also reads the actions filed under its members' earlier tickers. Every context leaves out
+    those of a ticker's earlier owner and only flags splits that the prices contradict (`action_fixes`, one
+    table as for `load_endings`). Without the table the top 100 and fixed lists read all rows, as before.
     """
     m = BAND_SPEC.match(normal_symbols(spec))
     plain = ctx.actions.base if isinstance(ctx.actions, InheritedActionStore) else ctx.actions
     out = replace(ctx, universe=m["band"] if m else None, actions=plain)
+    if m is None:
+        path = ctx.root / "universe" / ENDINGS_FOLDER / "action_fixes.parquet"
+        if not path.exists():
+            return out
+        return replace(out, actions=InheritedActionStore(plain, empty_actions(), pd.read_parquet(path)))
     path = universe_path(out)
-    if m is None or not path.exists():
-        return out  # no band, or not built: `resolve_symbols` says so
+    if not path.exists():
+        return out  # not built: `resolve_symbols` says so
     inherited = pd.read_parquet(path.with_name("inherited_actions.parquet"))
     fixes = pd.read_parquet(path.with_name("action_fixes.parquet"))
     return replace(out, actions=InheritedActionStore(plain, inherited, fixes))
 
 
+def without_fixes(ctx: DataContext) -> DataContext:
+    """`ctx` as the top 100 was read before `action_fixes` served it too (`wf reproduce` of older runs)."""
+    return replace(ctx, actions=ctx.actions.base) if isinstance(ctx.actions, InheritedActionStore) else ctx
+
+
+def _ever_members(ctx: DataContext, path: Path) -> set[str]:
+    """Every symbol in the membership file, up to `ctx.members_to` if that is set."""
+    table = pd.read_parquet(path, columns=["effective_date", "symbol"])
+    if ctx.members_to is not None:
+        table = table[table["effective_date"] <= ctx.members_to]
+    return set(table["symbol"])
+
+
+def _is_membership(spec: str) -> bool:
+    """Does `spec` mean everybody who was ever a member?"""
+    key = normal_symbols(spec)
+    return BAND_SPEC.match(key) is not None or key in ("universe", "universe+core")
+
+
+def joined_on(ctx: DataContext, spec: str) -> dict[str, date]:
+    """The first month of each stock in the membership file if `spec` means everybody who was ever a member,
+    else nothing. Before it nobody could know that the stock would be on the list. Core funds are left out."""
+    if not _is_membership(spec):
+        return {}
+    table = pd.read_parquet(universe_path(ctx), columns=["effective_date", "symbol"])
+    first = table.groupby("symbol")["effective_date"].min()
+    return {str(s): d for s, d in first.items() if s not in ctx.config.universe.core}
+
+
+def last_members(ctx: DataContext, spec: str) -> date | None:
+    """The newest month in the membership file if `spec` means everybody who was ever a member, else None.
+    That list grows each month: a run records it, so that its symbols can be found again."""
+    if not _is_membership(spec):
+        return None
+    months = pd.read_parquet(universe_path(ctx), columns=["effective_date"])["effective_date"]
+    return None if months.empty else months.max()
+
+
 def resolve_symbols(ctx: DataContext, spec: str) -> list[str]:
     """`core`, `universe` (every symbol ever a member), `universe+core`, `members+core` (the latest
     month's members plus the core ETFs: for live sleeves only, it isn't point-in-time), a broad-universe
-    band (`us_broad:mid`, `us_broad:mid+core`: needs `bind_universe`), or a list."""
+    band (`us_broad:mid`, `us_broad:mid+core`: needs `bind_universe`), or a list.
+
+    `universe` and the bands also hold stocks that joined later: a run stops at an order in one of them
+    before its first month (`joined_on`, `research.runner.WarmupGate`)."""
     key = normal_symbols(spec)
     band = BAND_SPEC.match(key)
     if (band["band"] if band else None) != _bound(ctx):
@@ -237,9 +286,7 @@ def resolve_symbols(ctx: DataContext, spec: str) -> list[str]:
         path = universe_path(ctx)
         if not path.exists():
             raise FileNotFoundError(f"no {band['band']} universe: run `wf universe broad build`")
-        return sorted(
-            set(pd.read_parquet(path)["symbol"]) | set(ctx.config.universe.core if band["core"] else ())
-        )
+        return sorted(_ever_members(ctx, path) | set(ctx.config.universe.core if band["core"] else ()))
     if key == "core":
         return list(ctx.config.universe.core)
     if key == "members+core":
@@ -253,7 +300,7 @@ def resolve_symbols(ctx: DataContext, spec: str) -> list[str]:
         path = universe_path(ctx)
         if not path.exists():
             raise FileNotFoundError("no universe built yet: run `wf universe build`")
-        members = sorted(set(pd.read_parquet(path)["symbol"]))
+        members = sorted(_ever_members(ctx, path))
         if key == "universe":
             return members
         return sorted(set(members) | set(ctx.config.universe.core))

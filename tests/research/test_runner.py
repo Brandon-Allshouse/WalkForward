@@ -40,19 +40,20 @@ from walkforward.config import (
 from walkforward.data import service
 from walkforward.data.added_actions import from_records, to_records
 from walkforward.data.bars import NY, Feed, Timeframe, daily_timestamp
-from walkforward.data.corporate_actions import FIX_COLUMNS, MISLISTED_RULE, CacheMissError
+from walkforward.data.corporate_actions import FIX_COLUMNS, MISLISTED_RULE, MISLISTED_RULES, CacheMissError
 from walkforward.data.earnings import TICKER_COLUMNS, EarningsStore, SessionMapper
 from walkforward.data.sources.base import ACTION_COLUMNS, empty_actions
 from walkforward.engine.backtest import STALE_NOTE, Backtest, Ending
 from walkforward.engine.costs import DollarVolume
-from walkforward.engine.orders import ExitReason
+from walkforward.engine.dataview import DataView
+from walkforward.engine.orders import ExitReason, Order, Side
 from walkforward.research import robustness, runner
 from walkforward.research.cli import summary_text
 from walkforward.research.deflated_sharpe import gain_test, without_exposure
 from walkforward.research.holding import always_holding, positions
 from walkforward.research.registry import MainTest, Registry, RunRecord
 from walkforward.research.splits import HoldoutError, walk_forward_windows
-from walkforward.strategies.base import ADJ_FACTOR, Context
+from walkforward.strategies.base import ADJ_FACTOR, Context, Decision, Strategy
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 D = sessions(date(2023, 1, 3), 300)
@@ -212,6 +213,84 @@ def test_warmup_gate_passes_hooks() -> None:
 
     Backtest(gate, daily("A", D[:3], [1.0, 1.0, 1.0])).run()
     assert calls == ["start", "end"]
+
+
+class Buys(Strategy):
+    """Orders B on one session: shares or a target weight; sells it with the opposite sign."""
+
+    name = "buys"
+    horizon = "swing"
+
+    def __init__(self, day: date, amount: float, *, weights: bool) -> None:
+        self.day, self.amount, self.weights = day, amount, weights
+
+    def on_bar(self, ctx: Context, data: DataView) -> Decision:
+        if ctx.session != self.day:
+            return None
+        if self.weights:
+            return {"A": 0.1, "B": self.amount}
+        return [
+            Order("A", Side.BUY, 1.0),
+            Order("B", Side.BUY if self.amount > 0 else Side.SELL, abs(self.amount)),
+        ]
+
+
+@pytest.mark.parametrize("delay", [0, 1])
+@pytest.mark.parametrize("weights", [True, False])
+def test_a_stock_is_not_ordered_before_it_joins(
+    weights: bool, delay: int, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The run's bars hold every stock that was ever a member, also those that join later. What counts is the
+    day of the decision, not that of a (delayed) fill."""
+    inp = dataclasses.replace(inputs(), joined={"A": D[0], "B": D[40]})
+    resolved = runner.resolve(
+        run_config(symbols="A,B", warmup_sessions=5),
+        load_system_config(REPO_ROOT / "configs" / "system.yaml"),
+        TODAY,
+    )
+
+    def bought(day: date, amount: float = 0.05, inp: runner.RunInputs = inp) -> int:
+        made = Buys(day, amount, weights=weights)
+        monkeypatch.setattr(runner, "build_strategy", lambda *a: made)
+        fills = runner.run_backtest(resolved, inp, delay=delay).fills
+        return sum(s == "B" and side == "buy" for s, side in zip(fills["symbol"], fills["side"], strict=True))
+
+    amount = 0.05 if weights else 1.0
+    with pytest.raises(runner.NotYetMemberError, match=f"buys orders B on {D[39]}, .* only on {D[40]}"):
+        bought(D[39], amount)
+    with pytest.raises(runner.NotYetMemberError, match=f"buys orders B on {D[39]}"):
+        bought(D[39], -amount)  # a short
+    assert bought(D[40], amount) == 1
+    assert bought(D[60], amount) == 1  # it may have left the list by then: only the first month counts
+    assert bought(D[29], amount) == 0  # warm-up: nothing is ordered, so nothing is refused
+    unknown = dataclasses.replace(inp, joined={"A": D[0]})
+    assert bought(D[39], amount, unknown) == 1  # a fund or a fixed list
+    if weights:
+        assert bought(D[39], 0.0) == 0  # a weight of zero orders nothing
+
+
+def test_a_list_run_that_does_not_ask_for_members_is_refused(tmp_path: Path) -> None:
+    """Through `load_inputs`: buy and hold of a stock that joined in April, from February on."""
+    ctx = cached_context(tmp_path)
+    sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+    path = tmp_path / "universe" / "universe.parquet"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    held = {"strategy": "buy_hold", "params": {"symbol": "AAPL"}, "warmup_sessions": 0}
+    dates = {"start": date(2016, 2, 1), "end": date(2016, 6, 30)}
+
+    def run(symbols: str, first: date) -> int:
+        rows = [(date(2016, 2, 1), "MSFT"), (first, "AAPL")]
+        pd.DataFrame(rows, columns=["effective_date", "symbol"]).to_parquet(path)
+        resolved = runner.resolve(run_config(**held, **dates, symbols=symbols), sys_cfg, TODAY)
+        inp = runner.load_inputs(service.bind_universe(ctx, symbols), resolved)
+        registry = Registry(sys_cfg.research.registry)
+        ev = runner.Experiment(resolved, inp, registry, commit="abc").backtest(robustness=False, report=False)
+        return len(ev.fills)
+
+    with pytest.raises(runner.NotYetMemberError, match="AAPL on 2016-02-01"):
+        run("universe", date(2016, 4, 1))
+    assert run("universe", date(2016, 2, 1)) > 0
+    assert run("AAPL,MSFT", date(2016, 4, 1)) > 0  # a fixed list: the choice stands in the config
 
 
 # ---------------------------------------------------------------- evaluation
@@ -1085,7 +1164,7 @@ def test_reproduce_counts_a_wrong_dividend_if_the_run_did(tmp_path: Path) -> Non
     twice = from_records([("AAPL", date(2016, 4, 1), "dividend", 1.0, 5.0)] * 2)
     store_actions(ctx.actions, twice.assign(id=["a", "b"], detail="cash_dividends"))
     before = dataclasses.replace(
-        ctx, actions=ctx.actions.replace_added(ctx.actions.added, ctx.calendar, as_listed=True)
+        ctx, actions=ctx.actions.replace_added(ctx.actions.added, ctx.calendar, rule=None)
     )
     runs = {}
     for name, where in (("old", before), ("new", ctx)):
@@ -1100,6 +1179,73 @@ def test_reproduce_counts_a_wrong_dividend_if_the_run_did(tmp_path: Path) -> Non
         rep = runner.reproduce(run, ctx, commit="abc")
         assert rep.identical
         assert rep.same_data
+
+
+def test_reproduce_uses_the_dividend_rule_that_the_run_recorded(tmp_path: Path) -> None:
+    """$0.60 for each new share beside $0.15 for each old one: only the rule of 2026-12-26 leaves it out."""
+    ctx = cached_context(tmp_path)
+    sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+    held = {"strategy": "buy_hold", "params": {"symbol": "AAPL"}, "symbols": "AAPL,MSFT"}
+    cfg = run_config(**held, start=date(2016, 2, 1), end=date(2016, 6, 30), warmup_sessions=5)
+    resolved = runner.resolve(cfg, sys_cfg, TODAY)
+    registry = Registry(sys_cfg.research.registry)
+    day = date(2016, 4, 1)
+    rows = [("split", 0.25, 0.0), ("dividend", 1.0, 0.15), ("dividend", 1.0, 0.6)]
+    listed = from_records([("AAPL", day, *r) for r in rows])
+    store_actions(ctx.actions, listed.assign(id=["a", "b", "c"], detail=["r", "cash", "cash"]))
+    runs = {}
+    for rule in (None, *MISLISTED_RULES):
+        where = dataclasses.replace(
+            ctx, actions=ctx.actions.replace_added(ctx.actions.added, ctx.calendar, rule=rule)
+        )
+        inp = runner.load_inputs(where, resolved)
+        ev = runner.Experiment(resolved, inp, registry, commit="abc").backtest(robustness=False, report=False)
+        run = registry.get_run(ev.run_id)
+        assert run.metrics.pop("mislisted_dividends") == MISLISTED_RULE
+        runs[rule] = run if rule is None else dataclasses.replace(
+            run, metrics=run.metrics | {"mislisted_dividends": rule}
+        )  # fmt: skip
+    first, newest = (runs[r] for r in MISLISTED_RULES)
+    assert first.data_hash == runs[None].data_hash != newest.data_hash
+    assert first.metrics["total_return"] > newest.metrics["total_return"]
+    for run in runs.values():
+        rep = runner.reproduce(run, ctx, commit="abc")
+        assert rep.identical
+        assert rep.same_data
+    later = dataclasses.replace(newest, metrics=newest.metrics | {"mislisted_dividends": "2027-01-01"})
+    with pytest.raises(ValueError, match="no rule '2027-01-01'"):
+        runner.reproduce(later, ctx, commit="abc")
+
+
+def test_reproduce_leaves_out_an_earlier_owners_rows_only_if_the_run_did(tmp_path: Path) -> None:
+    plain = cached_context(tmp_path)
+    sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+    held = {"strategy": "buy_hold", "params": {"symbol": "AAPL"}, "symbols": "AAPL,MSFT"}
+    cfg = run_config(**held, start=date(2016, 2, 1), end=date(2016, 6, 30), warmup_sessions=5)
+    resolved = runner.resolve(cfg, sys_cfg, TODAY)
+    registry = Registry(sys_cfg.research.registry)
+    day = date(2016, 4, 1)
+    listed = from_records([("AAPL", day, "dividend", 1.0, 5.0)])
+    store_actions(plain.actions, listed.assign(id="a", detail="cash_dividends"))
+    runs = {}
+    for name in ("old", "new"):
+        ctx = service.bind_universe(plain, "AAPL,MSFT")  # as `wf backtest` does
+        inp = runner.load_inputs(ctx, resolved)
+        ev = runner.Experiment(resolved, inp, registry, commit="abc").backtest(robustness=False, report=False)
+        runs[name] = registry.get_run(ev.run_id)
+        folder = tmp_path / "universe" / "us_broad"
+        folder.mkdir(parents=True, exist_ok=True)
+        fix = pd.DataFrame([("a", "AAPL", day, "dividend", "drop")], columns=list(FIX_COLUMNS))
+        fix.to_parquet(folder / "action_fixes.parquet")
+    assert "action_fixes" not in runs["old"].metrics
+    assert runs["new"].metrics["action_fixes"] is True
+    assert runs["old"].data_hash != runs["new"].data_hash
+    assert runs["old"].metrics["total_return"] > runs["new"].metrics["total_return"]
+    for run in runs.values():
+        for ctx in (plain, service.bind_universe(plain, "AAPL,MSFT")):
+            rep = runner.reproduce(run, ctx, commit="abc")
+            assert rep.identical
+            assert rep.same_data
 
 
 def test_reproduce_finds_a_run_from_before_cash_in_lieu(

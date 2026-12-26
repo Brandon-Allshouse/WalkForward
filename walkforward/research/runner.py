@@ -66,9 +66,18 @@ from walkforward.data.adjustments import apply_factors
 from walkforward.data.bars import NY, Feed, Timeframe, session_dates, session_ordinals
 from walkforward.data.cache import BarCache
 from walkforward.data.calendar import MarketCalendar
-from walkforward.data.corporate_actions import MISLISTED_RULE
+from walkforward.data.corporate_actions import MISLISTED_RULE, InheritedActionStore
 from walkforward.data.earnings import EarningsStore, load_earnings_config
-from walkforward.data.service import DataContext, load_endings, resolve_symbols, universe_path
+from walkforward.data.service import (
+    DataContext,
+    bind_universe,
+    joined_on,
+    last_members,
+    load_endings,
+    resolve_symbols,
+    universe_path,
+    without_fixes,
+)
 from walkforward.data.universe import index_members
 from walkforward.engine.backtest import STALE_NOTE, Backtest, BacktestResult, Ending
 from walkforward.engine.costs import DollarVolume, build_cost_model, trailing_dollar_volume
@@ -143,6 +152,21 @@ def git_commit(repo: Path = Path()) -> str:
     except (OSError, subprocess.SubprocessError):
         return "unknown"
     return f"{head}-dirty" if dirty else head
+
+
+def committed(path: Path) -> tuple[str, str]:
+    """The file's text at HEAD, and HEAD's commit. Refused if it isn't committed or git can't tell."""
+
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", *args], cwd=path.parent, capture_output=True, encoding="utf-8", check=True, timeout=30
+        ).stdout
+
+    try:
+        return git("show", f"HEAD:./{path.name}"), git("rev-parse", "HEAD").strip()
+    except (OSError, subprocess.SubprocessError) as exc:
+        why = str(getattr(exc, "stderr", "") or exc).strip()
+        raise ValueError(f"{path.as_posix()} isn't committed, or this is no git checkout: {why}") from exc
 
 
 def frame_hash(df: pd.DataFrame | pd.Series) -> str:
@@ -303,6 +327,11 @@ class RunInputs:
     dollar_volume: DollarVolume | None = None  # for tiered costs only
     endings: dict[str, list[Ending]] | None = None  # None: no table (or left out)
     added_actions: list[list[object]] = field(default_factory=list)  # hand-kept rows used (`added_actions`)
+    action_fixes: bool = False  # read without the rows of tickers' earlier owners, outside a band too
+    members_to: date | None = None  # the membership file's newest month, if every member's data was read
+    joined: dict[str, date] = field(
+        default_factory=dict
+    )  # stock -> its first month on the list (`joined_on`)
 
     def __post_init__(self) -> None:
         self._last_slice: tuple[date, date, pd.DataFrame] | None = None
@@ -584,7 +613,19 @@ def load_inputs(ctx: DataContext, resolved: ResolvedRun, *, endings: bool = True
         dollar_volume=volume,
         endings=ended,
         added_actions=to_records(added_rows[added_rows["ex_date"] <= end]),
+        action_fixes=isinstance(ctx.actions, InheritedActionStore),
+        members_to=ctx.members_to or last_members(ctx, run.symbols),
+        joined=joined_on(ctx, run.symbols),
     )
+
+
+def with_run_members(ctx: DataContext, record: RunRecord) -> DataContext:
+    """`ctx` without the stocks that became members after the run: they are in its `data_hash`, although it
+    couldn't trade them (if its strategy knows the members; one that doesn't trades all it reads). A changed
+    earlier month still shows in the hash. A run from before 2026-12-26 doesn't say which it had, and gets
+    today's list."""
+    month = record.metrics.get("members_to")
+    return replace(ctx, members_to=date.fromisoformat(month)) if month else ctx
 
 
 def load_dollar_volume(
@@ -613,12 +654,21 @@ def load_dollar_volume(
 
 
 # ---------------------------------------------------------------- single runs
-class WarmupGate(Strategy):
-    """Lets a strategy see history before `first_session` (indicator warm-up) but not trade before it."""
+class NotYetMemberError(ValueError):
+    """A strategy ordered a stock before it was on the run's list."""
 
-    def __init__(self, inner: Strategy, first_session: date) -> None:
+
+class WarmupGate(Strategy):
+    """Lets a strategy see history before `first_session` (indicator warm-up) but not trade before it, and
+    refuses orders in a stock before its month in `joined`: that it will join is known only later. A stock
+    that left the list may still be sold, or bought by a rule that picked it while it was a member."""
+
+    def __init__(
+        self, inner: Strategy, first_session: date, joined: Mapping[str, date] | None = None
+    ) -> None:
         self.inner = inner
         self.first_session = first_session
+        self.joined = joined or {}
         self.name = inner.name
         self.horizon = inner.horizon
         self.benchmark = inner.benchmark
@@ -631,7 +681,20 @@ class WarmupGate(Strategy):
 
     def on_bar(self, ctx: Context, data: DataView) -> Decision:
         decision = self.inner.on_bar(ctx, data)
-        return decision if ctx.session >= self.first_session else None
+        if ctx.session < self.first_session:
+            return None
+        if self.joined and decision:
+            wanted = decision if isinstance(decision, dict) else {o.symbol: o.quantity for o in decision}
+            for symbol, amount in wanted.items():
+                since = self.joined.get(symbol)
+                if amount and since is not None and since > ctx.session:
+                    raise NotYetMemberError(
+                        f"{self.name} orders {symbol} on {ctx.session}, but it joined the run's list only on "
+                        f"{since}: lookahead. `universe` and the bands hold every stock that was ever a "
+                        "member; choose among `members_on(env.universe, ctx.session)`, with "
+                        "`needs_universe = True`"
+                    )
+        return decision
 
     def on_end(self, ctx: Context) -> None:
         self.inner.on_end(ctx)
@@ -740,7 +803,7 @@ def run_backtest(
     data_start = _first_bar_session(resolved, inputs, sessions[0]) if run.warmup_sessions else first
     env = dataclasses.replace(strategy_env(resolved, inputs), first_session=sessions[0])
     strategy: Strategy = build_strategy(run.strategy, run.params if params is None else params, env)
-    strategy = WarmupGate(strategy, sessions[0])
+    strategy = WarmupGate(strategy, sessions[0], inputs.joined)
     if delay:
         strategy = Delayed(strategy, delay)
     costs = resolved.costs.model_copy(update={"multiplier": resolved.costs.multiplier * cost_multiplier})
@@ -1273,6 +1336,10 @@ class Experiment:
             "trials": dsr.trials,
         }
         metrics["mislisted_dividends"] = MISLISTED_RULE  # left out; a run without this mark counted them
+        if self.inputs.action_fixes:  # `reproduce`: outside a band, a run without this mark read all rows
+            metrics["action_fixes"] = True
+        if self.inputs.members_to is not None:  # `with_run_members`
+            metrics["members_to"] = self.inputs.members_to.isoformat()
         if self.inputs.added_actions:  # what `reproduce` replays, whatever the table says by then
             metrics["added_actions"] = self.inputs.added_actions
         if self.inputs.endings:  # `reproduce`: outside a band, a run without this mark settled no dead ticker
@@ -1710,13 +1777,18 @@ def reproduce(original: RunRecord, ctx: DataContext, *, commit: str | None = Non
     """Re-run a recorded run from its stored resolved config and compare fingerprints.
 
     Logs nothing to the registry: re-running isn't a new trial. The hand-kept corporate actions are those the
-    run recorded: none for a run from before that table (2026-12-23), so it still gives its old result. A run
-    from before the correction of Alpaca's wrong dividends (2026-12-25) is repeated with them.
-    In the same way a run outside a band settles dead tickers only if it did so then.
+    run recorded: none for a run from before that table (2026-12-23), so it still gives its old result.
+    Alpaca's wrong dividends are left out by the rule the run recorded; a run from before the first
+    (2026-12-25) is repeated with them. In the same way a run outside a band settles dead tickers, and leaves
+    out the actions of a ticker's earlier owner, only if it did so then.
     """
+    if ctx.universe is None:
+        fixed = bool(original.metrics.get("action_fixes"))
+        ctx = bind_universe(ctx, "universe") if fixed else without_fixes(ctx)
     used = from_records(original.metrics.get("added_actions", []))
-    as_listed = "mislisted_dividends" not in original.metrics
-    ctx = replace(ctx, actions=ctx.actions.replace_added(used, ctx.calendar, as_listed=as_listed))
+    rule = original.metrics.get("mislisted_dividends")  # an unknown one is refused
+    ctx = replace(ctx, actions=ctx.actions.replace_added(used, ctx.calendar, rule=rule))
+    ctx = with_run_members(ctx, original)
     resolved = ResolvedRun.model_validate(original.config)
     long = resolved.run.long_hold is not None  # always used the table, also if nothing of ours had ended
     settled = ctx.universe is not None or long or bool(original.metrics.get("endings"))

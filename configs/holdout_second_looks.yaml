@@ -1,0 +1,11 @@
+# Who may look at the holdout again although a strategy of the same family had its look (SPEC 9.4).
+# Only the owner signs a line here: never an agent, also not in away mode. The code can't check who wrote it.
+# The list is empty on purpose. A line counts only once this file is committed. The containers have no git, so
+# no line counts there: run `uv run wf evaluate` in the repository instead, with all services stopped.
+# One line allows one run one look. It must name every earlier look that `wf evaluate` lists in its refusal.
+# Never for a changed cost, name, date, feed or spelling, or for a small change of a parameter.
+allowed: []
+#  - run_id: <full run ID of the run that may look>
+#    earlier: [<full run ID of each earlier look>, ...]
+#    differs: "<what is really different about the idea>"
+#    signed: "<owner, date>"
