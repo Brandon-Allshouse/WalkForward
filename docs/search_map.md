@@ -178,6 +178,7 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Against the 24-hour move before the Fed | 25 bps without the best meeting, after 2020 | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
 | Unchanged risk factors in company reports | 100 to 115 bps beyond similar stocks, or 75 to 95 beyond SPY, in five sessions | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Closed-end funds far behind similar ones | 175 bps beyond similar funds or 145 beyond SPY in five sessions; held always, 95 or 65 | [details](ideas_backlog.md#calendar-flows-and-funds) |
+| The champion's losers, bought at the same day's close | 19 bps in the first night after a loss over several days, beyond the night three sessions later; largest stocks, after 2010 | [details](ideas_backlog.md#would-the-same-signals-earn-more-if-we-traded-them-better-2026-12-26) |
 | SPACs, last five sessions | 0.3% at bid and ask | [details](ideas_backlog.md#calendar-flows-and-funds) |
 | Large new listings on the fifth trading day | 765 to 1,030 bps for these listings alone | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | End of the quiet period (day 25) | A gain that reaches the need when halved | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
