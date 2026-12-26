@@ -207,9 +207,9 @@ Keep this order: an older retrainer copies the actions that a new run used into 
 
 ## Deploy the corrected dividends and the check for lost prices (once)
 
-**Merged, not deployed** (PRs #98, #96, #104, #107 and #118; [progress](progress.md), "Dividends that Alpaca lists wrongly", "Prices after a restore", "Warning if the champion changed unnoticed", "Saved variables of another strategy" and "Buying power counted open purchases twice"). All five are in the same version, 5b18c82, so this is one deployment. **Do it before Mon 2026-12-28, 09:20 ET:** then the municipal sleeve sends its 25 purchases. The running version d64d2cb would send only 13 of them if Alpaca counts open purchases as its page says. Claude does it on a weekend, or Monday to Friday **finished before 08:30** or begun after 21:50. On a weekday without trading, 08:30 to 18:00 is fine too. Never at these times, because a job runs: 01:55 to 02:20 every night (the research agent's copy), Saturday 05:55 to 06:10 (weekly digest), minutes 48 to 53 of any hour, and Sunday from 18:10 until the backup is done, if backups are on. The same times hold for going back. No order is sent and no position changes. It takes 5 to 10 minutes with the checks; each service is away for a few seconds.
+**Merged, not deployed** (PRs #98, #96, #104, #107 and #118; [progress](progress.md), "Dividends that Alpaca lists wrongly", "Prices after a restore", "Warning if the champion changed unnoticed", "Saved variables of another strategy" and "Buying power counted open purchases twice"). All five are in the same version, 5b18c82, so this is one deployment. **Do it before Mon 2026-12-28, 09:20 ET:** then the municipal sleeve should send all of its 25 purchases (25 of 25 with a simulated broker; not tried at Alpaca). The running version d64d2cb would send only 13 of them if Alpaca counts open purchases as its page says. **Until it is done, merge no other pull request that changes code, configs or the Docker files:** the first command of step 4 would then print something, and the tried images would no longer fit. Claude does it on a weekend, or Monday to Friday **finished before 08:30** or begun after 21:50. On a weekday without trading, 08:30 to 18:00 is fine too. Never at these times, because a job runs: 01:55 to 02:20 every night (the research agent's copy), Saturday 05:55 to 06:10 (weekly digest), minutes 48 to 53 of any hour, and Sunday from 18:10 until the backup is done, if backups are on. The same times hold for going back. No order is sent and no position changes. It takes 5 to 10 minutes with the checks; each service is away for a few seconds.
 
-**After a restart of the computer:** first bring the old version back up and check it, only then begin here. After step 6 don't use the outage scripts' `start` with a record from before it: it would find other images and stop.
+**After a restart of the computer:** first bring the old version back up and check it (`after.sh start` must end with `THE SERVICES ARE BACK`, without a line `STOP`), make up for jobs it names as missed, and only then begin here. Its record still names the old images, so after step 7 make a new one (last point there): with the old record `after.sh start` would stop at the next restart.
 
 **Until then, build nothing:** no `--build`, no `docker compose build`, no `make build`, `runner-up`, `collect-up`, `retrain-up`, `dashboard` or `agent-up`. The project folder already stands on the new `main`, so a build replaces the image `prod`, and the next `up` would start it without the checks below. `docker compose --profile services --profile agent stop`, `start` and `restart` keep the running version. So does the `up` in "Set up the backup", as long as nothing was built.
 
@@ -227,13 +227,16 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    docker inspect -f '{{.Name}} {{.Image}}' $(docker compose --profile services --profile agent ps -q)
    ```
 
-   Runner, collector, retrainer and dashboard must have the ID of `prod` and `new-d64d2cb` (`fba7b7cb7068…`), the agent that of `agent` (`3a705c88cead…`). The agent-proxy has an image of its own, which doesn't change. If another ID is wrong, or if a tag `rollback-d64d2cb` or `agent-rollback-d64d2cb` exists already: stop, don't run the next block.
+   Runner, collector, retrainer and dashboard must have the ID of `prod` and `new-d64d2cb` (`fba7b7cb7068…`), the agent that of `agent` (`3a705c88cead…`). The agent-proxy has an image of its own, which doesn't change. If another ID is wrong: stop. If a tag `rollback-d64d2cb` or `agent-rollback-d64d2cb` exists already, somebody has begun before: never run the two `docker tag` lines below again, because they could put the new version under the name of the old one. With `fba7b7cb7068` and `3a705c88cead` behind these two names the way back is there: leave out the two lines and go on with the third. With any other ID: stop.
 
    ```
    docker tag walkforward:prod walkforward:rollback-d64d2cb
    docker tag walkforward:agent walkforward:agent-rollback-d64d2cb
    docker compose run --rm -T cli paper status > ~/.walkforward-backups/status-before.txt
+   cat ~/.walkforward-backups/status-before.txt
    ```
+
+   Look at it: four sleeves, none `HALTED`, no `STOP`, 25 open orders of `muni_new_year` and 18 of `xs_reversal_long` (until Mon 2026-12-28, 09:20). Anything else: stop and find the cause first.
 
 4. **Give the tried image the name `prod`, but start nothing yet.** On 2026-12-26, 02:31 to 02:45 ET, Claude tried this version with two images: `new-5b18c82` for the services and `agent-new-5b18c82` for the agent. They are on this computer. First check that nothing in them has changed since:
 
@@ -252,7 +255,13 @@ Keep this order: an older retrainer copies the actions that a new run used into 
 
    The services go on with the old version. The agent's image gets its name in step 6. If the first command prints something, or an ID is wrong: stop. The trial doesn't cover that version, and Claude repeats it with new images. Don't use the images of the earlier trials: `new-6b4fd98` lacks PRs #104, #107 and #118, `new-7e0978c` and `agent-new-7e0978c` lack #118.
 5. **Check for lost prices with the new version:** `docker compose run --rm cli data forget-lost`, without `--write`. It must say `nothing to forget` (so it did in all three trials on 2026-12-25 and 26). If it says anything else, or ends with an error: start nothing, go back with `docker tag walkforward:rollback-d64d2cb walkforward:prod`, and ask Claude. Was a folder only moved? See [Stored prices are missing](#stored-prices-are-missing).
-6. **Start the new version:**
+6. **Start the new version.** First the clock: these two times must be at most 3 seconds apart.
+
+   ```
+   curl -sI https://paper-api.alpaca.markets/v2/clock | grep -i '^date' ; docker exec walkforward-runner-1 date -u
+   ```
+
+   If they aren't, don't start: a runner that starts with a clock more than 5 seconds off halts its sleeves and cancels the 43 orders waiting for Monday, and `paper resume` doesn't bring them back. Stop the services (`docker compose --profile services --profile agent stop`), press "Sync now" in Windows (Time & language), restart Docker Desktop, compare again with `docker run --rm --entrypoint date walkforward:rollback-d64d2cb -u` instead of the second command, and only then go on:
 
    ```
    docker compose --profile services up -d --no-build --force-recreate retrainer
@@ -280,13 +289,15 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    ```
 
    - Runner, collector, retrainer and dashboard must have the ID of `walkforward:prod`, the agent that of `walkforward:agent`, and all must be `running`. The agent-proxy has an image of its own, which doesn't change. Another ID for one of the others: that service still has the old version; repeat its line of step 6.
-   - Runner, collector and retrainer must be `healthy`.
+   - Runner, collector and retrainer must be `healthy`. `starting` in the first two minutes is normal: look again.
+   - **When to go back (step 8):** a service is `unhealthy` or restarts again and again after five minutes, a sleeve isn't `ready`, or `diff` shows other orders or positions. **If a sleeve is `HALTED`, don't resume it and don't go back yet:** its waiting orders are cancelled, in both versions. Stop the services (`docker compose --profile services --profile agent stop`) and ask Claude: the order books come back from the copy of the last planned stop, as long as nothing was sent since.
    - `diff` may show only the line `heartbeat`. (`paper status` reads stored files and counts the open orders. It doesn't show whether the runner works.)
    - The newest alert is `paper runner started`, with `ready` for all four sleeves. No other new alert is expected. If `stored prices are missing` or `added corporate actions incomplete` comes: ask Claude.
    - New is the file `data/live/champion_seen.json`. The first start writes it without an alert. `cat data/live/champion_seen.json` must show the same version of `xs_reversal_long` as the alert `paper runner started`. If the file is missing, trading goes on, only this check doesn't work: look in `logs/paper.log` for `the champion was not compared` and ask Claude.
    - Only after the next trading day's evening decision (16:20): `grep -c walkforward-state-of data/live/*/strategy_state.pkl` must show 1 for each sleeve that isn't halted. Until its first decision a sleeve's file doesn't say whose it is, and 0 is normal. No alert `saved state of another strategy not used` is expected.
 
-   - After Mon 2026-12-28, 09:20: no alert `order vetoed (buying_power)` from `muni_new_year`. Of the champion's 10 purchases the gross limit is expected to refuse about 8, as before: its sales haven't filled yet at 09:20. That gives no alert, only events `veto` in its order book. The event `sending` in each sleeve's order book shows Alpaca's buying power before every order.
+   - After Mon 2026-12-28, 09:20: 25 purchases sent by `muni_new_year` (not every one fills at once), and no alert `order vetoed (buying_power)` from `muni_new_year`. Of the champion's 10 purchases the gross limit is expected to refuse about 8, as before: its sales haven't filled yet at 09:20. That gives no alert, only events `veto` in its order book. The event `sending` in each sleeve's order book shows Alpaca's buying power before every order. If purchases are missing, send nothing by hand: the strategy orders them again at the next two closes.
+   - **The same day, as soon as the points for today are right** (don't wait for Monday), make a new record for the next restart. It only looks and writes a small folder; the last line must begin with `RECORDED`: `bash ~/.walkforward-backups/outage/before.sh record`. The copies of the order books stay in the folder of the last planned stop.
 
    Nothing else is rebuilt: not the table of tickers that stopped trading, not the agent's copy, and `recheck-actions` isn't needed.
 8. **Going back,** only to d64d2cb. Anything older starts the model shadows again. After step 4 or 5 only the first line is needed: no service has the new version yet. During or after step 6 run all four. They are safe if only some services were changed.
@@ -298,6 +309,7 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    docker compose --profile agent up -d --no-build agent
    ```
 
+   - Then check as in step 7, now with `fba7b7cb7068` for the services and `3a705c88cead` for the agent, and make the new record there too. Keep the tags `rollback-d64d2cb` and `agent-rollback-d64d2cb`: a second try leaves out the two `docker tag` lines of step 3.
    - The project folder still stands on the newer version, so again no `up --build` afterwards.
    - `agent/settings.json` can stay: it only forbids the agent more files.
    - `data/live/champion_seen.json` can stay; d64d2cb doesn't read it. If the champion changes under d64d2cb, the next start of a newer version reports that once more.
