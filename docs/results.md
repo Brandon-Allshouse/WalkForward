@@ -10,6 +10,7 @@ For the current state use the [README's tables](../README.md#results-so-far), fo
 - The baselines are introduced with one Sharpe for SPY, 0.90. The two reversal backtests cover slightly other years, in which SPY had 0.91 ([progress](progress.md), milestone 3).
 - The market-neutral reversal's 0.20 and +18% are slightly too high: it was short XLF on 2016-09-19 and never paid the XLRE shares that were distributed. Without this error about 0.18 and +16%, an estimate by arithmetic, not a new run. The verdict stays ([progress](progress.md), "Dividends that Alpaca lists wrongly").
 - "Paper trading started 2026-12-16": on that day the services started and `orb_probe` got its first fills. The champion decided that evening and sent its first orders for the open of 2026-12-17, the first day that counts for both in `configs/system.yaml`.
+- The champion's figures (0.67, and about 0.59 on corrected data) assume 4 bps a side; the measured spread at 09:31 is about 9 ([what that means](ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)).
 
 All of these are after costs, on research data (2016 to mid-2026). Failures stay on the board.
 

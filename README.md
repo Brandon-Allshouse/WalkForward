@@ -47,8 +47,7 @@ flowchart LR
     D --> E[Paper trading<br/>champion + up to 6 challengers]
     E --> F{Promotion gates<br/>on forward data}
     F -->|beats champion| E
-    E -->|fills + quotes| G[Cost model<br/>from our own trades]
-    G --> D
+    E -->|fills + quotes| G[Check of the cost model<br/>against our own trades]
     F -.->|years later, human approval| H[Live, small capital]
 ```
 
@@ -96,10 +95,10 @@ flowchart LR
    its first 252 sessions after that pass. It takes over if it has at least 100 trades, beats the champion with 90%
    confidence and its results stay within the range its backtest predicted. No current challenger has a pass, so all of them only collect data.
    A champion that falls below its own backtest's 5th percentile is demoted, judged only on its own time as champion.
-7. **Costs from our own trades.** Every paper fill is compared with the price at decision time.
+7. **Costs checked against our own trades.** Every paper fill is compared with the price at decision time.
    Fills decided on one day and made on the next don't count: the market's overnight move is not a cost.
-   Once 200 intraday marketable fills exist, per-symbol costs are fitted and every backtest uses them. Short-term edges
-   live or die on costs, so this loop matters most.
+   From 200 intraday marketable fills on they are compared with the cost model every month. They never change a cost,
+   because the broker simulates them.
 
 **Ground rules** (SPEC §2):
 - No lookahead.
@@ -143,22 +142,22 @@ Rules that own less of the market in bad times did make the falls smaller, for a
 **How to read the numbers**
 - **Sharpe:** gain per unit of ups and downs; higher is better. SPY had about 0.8 to 0.9 since 2016 and about 0.5 over longer periods.
 - **Drawdown** (worst fall): the largest loss from a peak to the low after it.
-- **bps** (basis points): hundredths of a percent; 10 bps of $1,000 is $1.
+- **bps** (basis points): hundredths of a percent; 10 bps of $1,000 is $1. Costs **a side** are paid twice: once for buying, once for selling.
 - **t:** how clearly a result differs from luck; we ask for at least 2, usually more. **Not significant** means it could be luck.
 - **A rule can have the higher number and still fail:** when the lead could be luck, or is gone in recent years.
 - **Aggressive:** a rule that risks large losses for a chance of a large gain. **Ridge** and **LightGBM:** two standard kinds of prediction model, a simple formula and many small decision trees.
 
 ### Running now
 
-All on paper accounts, with fake money. None of these is a proven strategy: they run to measure real costs or to collect results on days nobody has seen.
-Paper trading finds faults and real costs, and shows whether a ranking survives. It can't prove a gain of the size we have measured within two years.
+All on paper accounts, with fake money. None of these is a proven strategy: they run to check our assumed costs or to collect results on days nobody has seen.
+Paper trading finds faults and shows whether a ranking survives. The broker simulates the fills, so they are a check of our costs, not a measurement. It can't prove a gain of the size we have measured within two years.
 "Since" is the first day that counts; the services and the probe's first fills began a day earlier, on 2026-12-16.
 
 | Name | What it does | Since | Orders? | Why it runs |
 |---|---|---|---|---|
-| **Champion** (`xs_reversal_long`) | Buys the ten stocks that fell most over three days, among the 100 most traded, and sells after three days | 2026-12-17 | Yes | The yardstick for the others. Its backtest is below SPY: Sharpe about 0.59 against 0.85 |
-| **Execution probe** (`orb_probe`) | Buys funds that break above their range of the first half hour, and sells before the close | 2026-12-17 | Yes | Only to measure what real orders get. The strategy itself loses |
-| **Model sleeve** (`model_sleeve`) | Buys the stocks that our 15-minute model ranks highest, if the expected gain is worth the cost | 2026-12-17 | Yes | To measure what stocks cost to trade. No trade from 2026-12-17 to 12-22: no expected gain was large enough |
+| **Champion** (`xs_reversal_long`) | Buys the ten stocks that fell most over three days, among the 100 most traded, and sells after three days | 2026-12-17 | Yes | The yardstick for the others. Its backtest is below SPY: Sharpe about 0.59 against 0.85, at an assumed 4 bps a side. Quotes just after the open suggest about 9, which would make it lower ([why](docs/ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)) |
+| **Execution probe** (`orb_probe`) | Buys funds that break above their range of the first half hour, and sells before the close | 2026-12-17 | Yes | Only to compare the fills of paper orders with our assumed cost. The strategy itself loses |
+| **Model sleeve** (`model_sleeve`) | Buys the stocks that our 15-minute model ranks highest, if the expected gain is worth the cost | 2026-12-17 | Yes | To compare fills in stocks with our assumed cost. No trade from 2026-12-17 to 12-22: no expected gain was large enough |
 | **Municipal funds at New Year** (`muni_new_year`) | Buys 25 municipal bond funds after December's tax sales and holds them for nine sessions, once a year, with $1,000 | 2026-12-23 | Yes, first decision 2026-12-24 | Passed its test, but not proven; approved by the owner to collect data |
 | **Overnight shadow** (`overnight_shadow`) | Holds index funds only at night | 2026-12-17 | No | Costs ate its gain in the backtest; it collects new data |
 | **Champion with a volatility switch** (`reversal_volrank80_shadow`) | The champion, but in cash while SPY swings a lot | 2026-12-23 | No | Was a lead, failed its re-test on 2026-12-23; the first to go when its place is needed |
@@ -215,7 +214,7 @@ The champion buys the ten stocks that fell most among the 100 most traded. Most 
 
 | What was tested | Held for | Result | Verdict | Entry |
 |---|---|---|---|---|
-| **The champion,** first test | 1 to 5 sessions | 0.67 against SPY's 0.86; averaged over start dates and on corrected data about 0.59 against 0.85 | Failed (kept as reference) | [baselines](docs/results.md#baseline-strategies) |
+| **The champion,** first test | 1 to 5 sessions | 0.67 against SPY's 0.86; averaged over start dates and on corrected data about 0.59 against 0.85, at 4 bps a side, probably too low at the open ([why](docs/ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)) | Failed (kept as reference) | [baselines](docs/results.md#baseline-strategies) |
 | Buying losers and shorting winners (market-neutral) | 3 sessions | 0.20 against SPY's 0.91; about 0.18 with corrected dividends (estimate) | Failed | [baselines](docs/results.md#baseline-strategies) |
 | RSI(2): funds after a sharp short fall | days | 0.20 against SPY's 0.90 | Failed | [baselines](docs/results.md#baseline-strategies) |
 | Champion switched off in bad markets (8 rules); the same for opening breakouts | 1 to 5 sessions | Best rule 0.88 against SPY's 0.86; it failed its re-test (next row) | Failed | [regime-filters](docs/research_journal/2026-12-18-regime-filters.md) |
@@ -355,10 +354,10 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | The champion on a corrected stock list | n/a | 0.43 against SPY's 0.86 (outdated: about 0.59 against 0.85 since further corrections) | Measured | [champion-clean-universe](docs/research_journal/2026-12-21-champion-clean-universe.md) |
 | The champion bought at 09:45, at measured costs | n/a | 0.57 against SPY's 1.01 since July 2020; the first test's 0.99 doesn't stand | Measured | [entry-0945-measured-costs](docs/research_journal/2026-12-23-entry-0945-measured-costs.md) |
 | What smaller companies cost to trade | n/a | 9 to 12 bps a side at $25 to 100 million traded a day | Measured | [small-cap-costs](docs/research_journal/2026-12-21-small-cap-costs.md) |
-| What the opening auction costs | n/a | About 5.5 bps a side for $10,000 in a large stock, by a formula | Measured | [opening-auction-cost](docs/research_journal/2026-12-22-opening-auction-cost.md) |
+| What the opening auction costs | n/a | About 5.5 bps a side for $10,000 in a large stock in the auction itself, about 15 for orders like the paper champion's, which fill just after it. Of each, 4.2 bps come from a formula, not a measurement ([more](docs/ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)) | Measured | [opening-auction-cost](docs/research_journal/2026-12-22-opening-auction-cost.md) |
 | Wrong closing prices in our data | n/a | 779 corrected; no verdict changed | Measured | [daily-closes](docs/research_journal/2026-12-22-daily-closes.md) |
 | Can cheaper trading rescue a failed idea? | n/a | No, by arithmetic on finished studies | Measured | [execution-rescue](docs/research_journal/2026-12-22-execution-rescue.md) |
-| The champion's limit for demotion, once sales are counted first | n/a | 2.6 to 4.9 points lower than today's (after 63 sessions a loss of 21.2% instead of 17.6%), so a demotion by it is less likely; not in use yet. The run itself: 0.69 against SPY's 0.89 | Measured | [demotion-reference](docs/research_journal/2026-12-24-demotion-reference.md) |
+| The champion's limit for demotion, once sales are counted first | n/a | 2.6 to 4.9 points lower than today's (after 63 sessions a loss of 21.2% instead of 17.6%), so a demotion by it is less likely; not in use yet. The run itself: 0.69 against SPY's 0.89 at 4 bps a side, 0.52 at 8, which is nearer to the measured spread ([why](docs/ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)) | Measured | [demotion-reference](docs/research_journal/2026-12-24-demotion-reference.md) |
 
 Registry trial count: 32,482 at the last finished study (2026-12-24): every version ever tried, a lower bound, because at least one run was never logged. With so many tries some good-looking results are luck,
 which is why a single good number here proves nothing.
@@ -563,13 +562,13 @@ Once the services are up there's nothing to do by hand. Times are US Eastern:
 | 09:45 | Opening fills are checked; what did not fill at the open is cancelled (not the orders of `paper flatten`) |
 | 15:50 | Intraday positions are closed (a forced close follows at 15:55 if needed) |
 | 16:20 | The champion decides tomorrow's orders on the final daily bars (no downloads into `data/` 16:15–16:45 and 09:00–09:50) |
-| 16:30 | End of day: reconciliation, challengers scored, paper vs simulation compared, costs updated, promotion gates checked, **daily summary sent** |
+| 16:30 | End of day: reconciliation, challengers scored, paper vs simulation compared, costs compared, promotion gates checked, **daily summary sent** |
 | 17:30 | Daily review: fixed rules over the day's alerts, fills, equity, tracking and model drift; `reports/review/<date>.md`, one alert at the worst level found |
 | Mon–Fri and Sun 18:15 | The encrypted backup; its age is checked every day at 20:30. **Off until it is [set up](docs/runbook.md)** |
 | Mon–Fri 21:30 | Data refresh: news, earnings filings, Alpaca's asset flags, Treasury bill rates, then the day's real spreads |
 | Saturday 06:00 | Weekly digest for the research agent (`data/research/context/weekly_digest.md`) |
 | Sun, Mon, Wed and Thu 20:00 | The research agent's sessions (if `make agent-up`), Opus, budget-gated |
-| Monthly | Stock universe refreshed, cost model refitted (at the month's last session), models in `retrain.configs` retrained (first Saturday; none since the model shadows were stopped). A new version is used only once it is named in `configs/` |
+| Monthly | Stock universe refreshed, paper fills compared with the cost model (at the month's last session), models in `retrain.configs` retrained (first Saturday; none since the model shadows were stopped). A new version is used only once it is named in `configs/` |
 
 A job that comes up late still starts until 09:27 (the orders for the open) or 20:00 (the decision, end of day,
 daily review and the collector's end of day). A missed or failed job sends an alert, and so does a start of the runner when today's orders, fill

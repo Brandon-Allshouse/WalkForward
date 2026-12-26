@@ -197,11 +197,33 @@ A measurement without returns, on the stored quote samples up to the research cu
 | Top 100 at 15:57 | 1.6 bps | 6 bps |
 
 - **The daily table is a deliberate reserve,** not a mistake: it takes the 75th percentile and rounds up. Most of this was known from `2026-12-21-small-cap-costs` and `2026-12-22-opening-auction-cost`.
-- **The flat 4 bps are too low for smaller stocks** (the real average at midday was 8.5 bps a side at $10M a day and more, on about 160 stock-days, and far more below that) and too high for core funds (about 0.6, but only six days). No config on mid or small stocks uses them.
+- **The flat 4 bps are too low for smaller stocks** (the real average at midday was 8.5 bps a side at $10M a day and more, on about 160 stock-days, and far more below that) and too high for core funds (about 0.6, but only six days). No config on mid or small stocks uses them. They are also too low for the top 100 at the open: 8.7 at 09:31, 8.9 at the champion's fill moments of an earlier backtest. The champion, its replay, its reference and most of its variants use them ([below](#what-the-champions-costs-really-are-2026-12-25)).
 - **New:** in the top 100 volatility matters. Calm stocks cost about a third of what the intraday table charges, volatile ones all of it. In smaller stocks this failed its check.
 - **Missing:** market impact. Quotes only show what a tiny order pays, and nothing about auction fills.
 - **No verdict changes.** Ten finished studies charged clearly too much at their main fills. The closest, the overlay before Fed statements (`2026-12-21-calendar-effects`), would nominally reach t 2.04 against 2. That is the best of three, and 1.88 at 1 bp a side, so it stays closed.
 - **Not a reason to rerun anything:** no finished study is run again at lower costs, and no config may charge less than the tables or defaults because of this map. New studies use the costs in force. For run configs the code now enforces this (built 2026-12-24, running from version c2de7bd on; SPEC §3.3, with the exceptions and with what it can't check, such as costs that a study script calculates itself).
+
+### What the champion's costs really are (2026-12-25)
+The other documents point here. Checked in the code; no new backtest.
+
+- **Charged: a flat 4 bps a side** (`half_spread_bps` in `configs/system.yaml`), 8 at "2x costs". It applies to the champion's backtest and most of its variants, its replay every evening, and its demotion reference, today's and the one that is to follow on 2027-01-02. Exceptions name a cost table, such as `champion_close` and the clean 09:45 study.
+- **Measured just after the open: about 9 to 11 bps a side.**
+
+| Cost of the spread a side, top 100 | Mean |
+|---|---|
+| 09:31, sample of the cost map | 8.7 bps |
+| 09:31, 1,135 fill moments of an earlier backtest of the champion's signal | 8.9 bps (median 6.0) |
+| One second after the auction, against its price: the 1,200 orders that the row above comes from ([entry](research_journal/2026-12-22-opening-auction-cost.md)) | 10.6 bps (9.3 to 12.0) |
+
+- **Up to about 15 with our own price effect,** 4.2 bps for a $10,000 order. That part is a formula, never measured; for $100 it is 0.4. An order that really fills in the opening auction would cost about 5.5, of which 4.2 is again the formula. The paper champion sends day orders, and whether a real broker gets them into the auction isn't known.
+- **So "2x costs" (8 bps) is about the real spread for the champion, not a stress.** The run chosen as the next demotion reference has a Sharpe of 0.69 at 4 bps and 0.52 at 8, against SPY's 0.89. The published 0.59 would be about 0.4 at 9 bps: an estimate by arithmetic, not a run.
+- **No verdict changes.** The champion is already below SPY, and a higher cost only makes it worse.
+- **Demotion is a little too strict, not too kind.** The champion is judged by its paper account, which pays about the full spread, against a reference that paid 4.
+- **No alert will show this.** The monthly comparison of paper fills with the cost model leaves out orders decided on one day and filled on the next, so all of the champion's.
+
+**Known limit, to be decided after 2027-01-28** and before the first challenger with a research pass starts its clock: the promotion gate would compare a challenger charged 4 bps with an account that pays the full spread. For a challenger that trades large stocks at the open as often as the champion, that is roughly 5 to 8% a year in its favour (5 bps on 100 to 155 times the account a year, arithmetic). For one that trades core funds it is the reverse: 4 charged, about 0.6 real at midday. No challenger is affected today: none has a research pass, so none is judged. The table by time of day is no way out: it isn't allowed for daily bars, which the champion trades on.
+
+**Nobody may raise `half_spread_bps` in `configs/system.yaml` to repair this.** Stored runs are measured by today's system costs, so every run made at 4 would become `NOT ALLOWED`, both demotion references included, and the champion would lose its floor (the 15% drawdown limit stays). Checked on 2026-12-25 with 9 bps: all 275 stored runs with a run config are allowed now, none would be.
 - **Proposed, not built** (protected code, needs its own review): a multiplier for the open per dollar-volume tier and a column for the close in the daily table, a volatility column for the top 100 that at first may only raise costs, a row of their own for core funds after a larger sample, and no flat 4 bps for single stocks outside the top 100 or near the open.
 
 ## Labels and models
