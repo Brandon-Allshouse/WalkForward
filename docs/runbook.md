@@ -240,6 +240,8 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    docker images walkforward
    ```
 
+   (`README.md` and `LICENSE` are copied into the images too, but no service reads them, so a change there doesn't matter. The agent's instructions, the proxy's settings and the dashboard's theme aren't in the images: the containers read them from the project folder.)
+
    The first command must print nothing, and `new-7e0978c` must have the ID `cdbddf84aec0`, `agent-new-7e0978c` the ID `1c962437b9d5`. Then:
 
    ```

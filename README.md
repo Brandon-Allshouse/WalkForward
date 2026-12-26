@@ -549,7 +549,7 @@ make dashboard      # the read-only dashboard at http://127.0.0.1:8501
 
 They start again after a crash and report health to Docker (`docker ps` shows `healthy`). A hung service is shown as
 `unhealthy` but not restarted: do that by hand (`docker compose restart runner`). After a code
-change, run the same command again: it rebuilds the image and recreates the container.
+change, run the same command again: it rebuilds the image and recreates the container. Not while a merged version waits for its deployment: then follow its section in the [runbook](docs/runbook.md) instead.
 
 ---
 

@@ -216,22 +216,23 @@ Half, or three quarters for a rule that was measured again after its publication
 **The temptation:** to call a similar older paper "the same rule". That is why both papers must be named, and why doubt means half. *Searched the same night:* over 90 known rules, 24 of them repeats by their dates, 17 by our rule (7 come from sellers of such strategies); none passes ([list](known_rules_again.md)). The nearest is QQQ after a weak close (share 0.8, picked afterwards, and our own test failed). Another broad search for repeats isn't planned.
 
 ### Why we don't follow near misses on new days (2026-12-26)
-**Decision: "no shadow, no waiting list" stays.** Nobody has seen new days, so they are the cleanest proof. But they come slowly: none of our near misses would give a clear answer (an 80% chance of seeing a true gain) within two years, even if its whole published gain is true.
+**Decision: "no shadow, no waiting list" stays.** Nobody has seen new days, so they are the cleanest proof. But they come slowly: with the swings of recent years none of our near misses would give a clear answer (an 80% chance of seeing a true gain) within two years, even if its whole published gain is true.
 
 **Formula only, no return of ours was looked at.** *Months* = until a true gain shows with a chance of 50 / 80%, if one idea is followed alone (one-sided 5%, a far easier bar than a main test).
 
 | Near miss | If the whole published gain is true | If half is true |
 |---|---|---|
 | Last half hour, single stocks: buy losers, sell winners | 12 / 27 | 48 / 110 |
-| European funds after their home close, 40 cases a year | 14 / 33 | 57 / 131 |
-| The same with the 21 to 33 cases we counted | 17 to 27 / 39 to 62 | 69 to 109 / 158 to 249 |
+| European funds after their home close, 40 cases a year | 12 / 28 | 48 / 111 |
+| The same with the 21 to 33 cases we counted | 16 to 27 / 36 to 62 | 63 to 109 / 144 to 249 |
 | Volatility funds near the close | 17 / 38 | 206 / 471 (at today's estimate, less than half) |
-| Treasuries, last three days of the month | 22 / 50 | 87 / 199 |
+| Treasuries, last three days of the month | 24 / 56 | 97 / 223 |
 | New listings, day 2 to 5 | 22 / 51 | 90 / 205 |
 | QQQ after a weak close (the best of three US funds, picked afterwards) | 32 / 74 | 128 / 292 |
 
-- **Lower limits.** Many of the swings behind the table are worked back from published t-values or from our own error tables; the one for volatility funds is a guess. The formula assumes normal swings, a steady gain and no costs.
-- **Several at once take longer,** because each needs a higher bar: with six, 45 instead of 27 months for the first row at 80%. In made-up results for six ideas at least one passed within a year in 8% of cases if one in five earns half its claim, and in 5% if none earns anything. A pass would tell us almost nothing.
+- **Mostly lower limits.** The swings come from our own error tables or are worked back from published t-values; the one for volatility funds is a guess. The formula assumes normal swings, a steady gain and no costs.
+- *One exception:* the first row uses the swing of 2023 to 2026 (about 29 bps a day). In 2016 to 2019 it was about 13. If days were that calm again, 5 months would do for the whole gain and 21 for half of it (80%). It would still be below its costs.
+- **Several at once take longer,** because each needs a higher bar: with six, 45 instead of 27 months for the first row at 80%. In made-up results for six ideas at least one passed within a year in 8 to 9% of cases if one in five earns half its claim, and in 5% if none earns anything. A pass would tell us almost nothing.
 - **Many cases a day don't help either.** The first row earns 3.05 bps before 3.2 of costs, and part of it comes from selling short. A yes couldn't be traded.
 - **A no is worth little:** these ideas are refused already.
 - **Waiting costs little.** Past prices and quotes can be fetched later.
@@ -242,7 +243,7 @@ Half, or three quarters for a rule that was measured again after its publication
 1. it covers two round trips, and
 2. in a year, before costs, it is at least 1.8 times its yearly swing. That gives about 80% within 24 months for one idea alone.
 
-None comes near. Of those that cover two round trips the best has about 0.75, at 40 cases a year. With about three years of past data such an idea would usually pass the noise part of the entry check anyway, so the exception matters only where the past is shorter or used up. It would allow one reading with rules fixed beforehand, no order and no promotion.
+None comes near. Of those that cover two round trips the best has about 0.8 (European funds at 40 cases a year; 0.55 to 0.7 at the cases we counted). With enough past data such an idea would pass the noise part of the entry check anyway: about 3 years if a round trip takes a tenth of the gain, 4 to 5 if it takes a quarter, 10 if it takes half. So the exception matters only where the past is shorter or used up. It would allow one reading with rules fixed beforehand, no order and no promotion.
 
 **To be solved before any exception:** our research cutoff moves along, six months behind today. From July 2027 ordinary studies see the days of January 2027. "Nobody looks before the reading" would then need a ban on related studies until the reading is done.
 
