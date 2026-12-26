@@ -2,6 +2,7 @@
 
 How to install, run and use the system. This text stood in the [README](../README.md) until 2026-12-26 and was moved here unchanged except for links and a few corrections. What was tested and what runs now is in the README; what to do at an alert in the [runbook](runbook.md).
 
+- [Before you build](#before-you-build): not now on the computer where the services run
 - [Getting started](#getting-started): keys, checks, download, services
 - [Running it every day](#running-it-every-day): the day by the clock, the dashboard, [when something's wrong](#when-somethings-wrong)
 - [Doing research](#doing-research): strategies, models, gates, costs, holdout
@@ -11,6 +12,18 @@ How to install, run and use the system. This text stood in the [README](../READM
 - [Project layout](#project-layout)
 - [Development](#development)
 - [Safety](#safety): checks, private files, backups
+
+## Before you build
+
+**On the computer where our services run, build nothing in the project folder for now.** Since 2026-12-26 `main` holds code that isn't deployed; a build could start a version that nobody rehearsed. It ends when that version is deployed ([runbook](runbook.md), [what runs](progress.md#deployments-since-the-night-of-2026-12-23)).
+
+- **These build:** `make build`, `runner-up`, `collect-up`, `retrain-up`, `agent-up` and `dashboard`, and every `docker compose` command with `build` or `--build`. All of these `make` commands except `make build` also replace the running container.
+- **`make test` and `make lint` build too,** but only a test image that no service uses. Leave them as well; `make test-local` and `make lint-local` build nothing (they need uv, see [Development](#development)).
+- **These use the images that are there:** `make fetch`, `make agent-run` and `docker compose run --rm cli ...`. Only if an image is missing does Docker build it: then stop and ask Claude. `docker compose stop`, `start` and `restart` build nothing.
+- **After a build by mistake, start nothing and ask Claude:** from then on `docker compose up`, also without `--build`, and `docker compose run` use the new image.
+- **The research agent's sessions,** also with `make agent-run`, work on a copy of the newest `main` even without a build ([known](progress.md#deployments-since-the-night-of-2026-12-23)).
+
+On a new computer without running services the steps below hold as written; after a lost disk follow the [runbook](runbook.md#restore-after-a-lost-disk).
 
 ## Getting started
 
@@ -46,6 +59,8 @@ cp .env.example .env
 `.env` is git-ignored and never baked into images. **Never put live-trading keys in it.**
 
 ### 2. Check that everything works
+
+`make test` builds an image: not now on the computer where the services run ([note](#before-you-build)).
 
 ```bash
 make test                               # lint, type checks and the full test suite, in Docker
@@ -113,9 +128,11 @@ gap check in `docs/progress.md`). Foreign filers (6-K) have none.
 **Nightly refresh** (`configs/data_refresh.yaml`, `walkforward/data/refresh.py`): the retrainer service
 runs `wf news fetch` for the current month and the incremental `wf earnings fetch` at 21:30 ET on weekdays,
 so both datasets keep growing with honest `first_seen_at` times. Then it stores a dated copy of Alpaca's asset flags (`data/reference/assets_daily`), updates the US Treasury's 3-month bill rates
-(`data/reference/bill_rates.parquet`; by hand: `wf data bills`, `--full` for all years since 2002) and samples the day's real spreads from full-market quotes (`data/costs/spreads_sip`, about five minutes). One that fails is alerted, the others still run. Rebuild the image to pick up a change.
+(`data/reference/bill_rates.parquet`; by hand: `wf data bills`, `--full` for all years since 2002) and samples the day's real spreads from full-market quotes (`data/costs/spreads_sip`, about five minutes). One that fails is alerted, the others still run. Rebuild the image to pick up a change (not now: [note](#before-you-build)).
 
 ### 4. Start the services
+
+All five commands build: not now on the computer where the services run ([note](#before-you-build)). To start stopped services there, check the clock first ([steps](runbook.md#the-computers-clock-is-off)), then `docker compose --profile services --profile agent start`.
 
 ```bash
 make runner-up      # the paper trading service
@@ -158,7 +175,7 @@ from 16:30 to 20:00: `docker compose run --rm cli paper decide` (daily sleeves o
 
 ### Watching it
 
-The dashboard (`make dashboard`, http://127.0.0.1:8501) shows it all in one place, read-only:
+The dashboard (http://127.0.0.1:8501; `make dashboard` builds and starts it, [note](#before-you-build)) shows it all in one place, read-only:
 
 | Page | What |
 |---|---|
@@ -407,7 +424,7 @@ Setup, once:
    `triage.md`, and `wf agent settings` to generate `agent/settings.json`. Run it again whenever the list of
    protected paths has changed (last done on 2026-12-23).
 4. `make retrain-up` (nightly snapshot), then `make agent-up` (the scheduled service) or `make agent-run`
-   (one run now).
+   (one run now). The first two build: not now on the computer where the services run ([note](#before-you-build)).
 
 **The company reserve** (in force since 2026-12-23; [SPEC](SPEC.md) §9.4). Half of the companies ranked 101 to 1,500 are kept for main tests, so that an idea found on one half can be proven on companies that nobody explores from now on. Earlier studies saw both halves.
 The agent's folder leaves them out. On the host it is only a rule: study scripts skip them through a helper, `wf backtest` on a `us_broad` band still sees both halves. All steps were done on 2026-12-23. For the record:
@@ -422,7 +439,7 @@ The agent's folder leaves them out. On the host it is only a rule: study scripts
 
 After each rebuild of the broad universe a person runs `uv run python -m walkforward.data.reserve extend` and backs the table up again. Until then new companies count as reserved.
 
-`data/reserve/added_actions.yaml` holds the added corporate actions of reserved companies, `dividend_corrections.yaml` beside it their corrected dividends (from version 5b18c82 on; the same rules hold). Both are part of the daily backup, once it is on, and must never get into git: the repo is public, and the agent works in a clone of it. Where the reserve list exists, research (backtests, studies, features, training, building a universe) stops with an error if one of them is missing or broken. The paper runner, the collector and the nightly data refresh go on with the public rows and send the warning `added corporate actions incomplete` once, at their start; the dashboard shows it among the alerts of the last 24 hours. After repairing the file, restart the service; after a repair of the public table rebuild it (`make retrain-up`, `make runner-up`, `make collect-up`), as `configs/` is part of the image. **If a training stopped because of it, also run `docker compose run --rm cli retrain`:** the service doesn't try again before the first Saturday of the next month (after January's: February). `python -m walkforward.data.reserve check` fails if one of them is missing or broken, or if one of the public tables (`configs/added_actions.yaml`, `configs/dividend_corrections.yaml`) holds a reserved company; run it before each commit of either and after each `extend`. How the versions that brought these files were deployed: [runbook](runbook.md).
+`data/reserve/added_actions.yaml` holds the added corporate actions of reserved companies, `dividend_corrections.yaml` beside it their corrected dividends (from version 5b18c82 on; the same rules hold). Both are part of the daily backup, once it is on, and must never get into git: the repo is public, and the agent works in a clone of it. Where the reserve list exists, research (backtests, studies, features, training, building a universe) stops with an error if one of them is missing or broken. The paper runner, the collector and the nightly data refresh go on with the public rows and send the warning `added corporate actions incomplete` once, at their start; the dashboard shows it among the alerts of the last 24 hours. After repairing the file, restart the service; after a repair of the public table rebuild it (`make retrain-up`, `make runner-up`, `make collect-up`), as `configs/` is part of the image; while nothing may be built ([note](#before-you-build)), ask Claude first. **If a training stopped because of it, also run `docker compose run --rm cli retrain`:** the service doesn't try again before the first Saturday of the next month (after January's: February). `python -m walkforward.data.reserve check` fails if one of them is missing or broken, or if one of the public tables (`configs/added_actions.yaml`, `configs/dividend_corrections.yaml`) holds a reserved company; run it before each commit of either and after each `extend`. How the versions that brought these files were deployed: [runbook](runbook.md).
 
 ```bash
 wf agent budget     # this month's spend, the gate for the next run, recent runs
@@ -558,7 +575,7 @@ Conventions:
 - **Features:** every feature needs a hand-computed test and a truncation test. Recomputing on data
   cut at any point must reproduce the same past values, which proves there's no lookahead.
 - **Real-data checks** need the local cache: `uv run pytest -m integration --no-cov`.
-- **Docker:** `make test` runs everything in Docker, in one process. CI runs the same tests in the image with four workers.
+- **Docker:** `make test` runs everything in Docker, in one process, and builds an image for it ([note](#before-you-build)). CI runs the same tests in the image with four workers.
 
 ## Safety
 
