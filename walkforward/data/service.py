@@ -32,7 +32,7 @@ from walkforward.data.manifest import Manifest
 from walkforward.data.quality import QualityReport, check_bars, load_allowlist
 from walkforward.data.ratelimit import RateLimiter
 from walkforward.data.sources import alpaca, reference
-from walkforward.data.sources.base import BarSource
+from walkforward.data.sources.base import BarSource, empty_actions
 from walkforward.data.symbols import select_candidates
 from walkforward.data.universe import build_universe, turnover
 from walkforward.secrets import Secrets
@@ -170,7 +170,7 @@ def open_data(
 
 
 # ---------------------------------------------------------------- symbols
-ENDINGS_FOLDER = "us_broad"  # whose endings table serves runs outside a band
+ENDINGS_FOLDER = "us_broad"  # whose tables of endings and action fixes serve runs outside a band
 
 
 def _bound(ctx: DataContext) -> str | None:
@@ -209,17 +209,29 @@ def bind_universe(ctx: DataContext, spec: str) -> DataContext:
 
     Other specs keep the top-100 universe. Symbols and membership must come from one universe, and callers
     of `universe_path` don't see the spec: `resolve_symbols` refuses a context bound to another one.
-    A band's context also reads the actions filed under its members' earlier tickers.
+    A band's context also reads the actions filed under its members' earlier tickers. Every context leaves out
+    those of a ticker's earlier owner and only flags splits that the prices contradict (`action_fixes`, one
+    table as for `load_endings`). Without the table the top 100 and fixed lists read all rows, as before.
     """
     m = BAND_SPEC.match(normal_symbols(spec))
     plain = ctx.actions.base if isinstance(ctx.actions, InheritedActionStore) else ctx.actions
     out = replace(ctx, universe=m["band"] if m else None, actions=plain)
+    if m is None:
+        path = ctx.root / "universe" / ENDINGS_FOLDER / "action_fixes.parquet"
+        if not path.exists():
+            return out
+        return replace(out, actions=InheritedActionStore(plain, empty_actions(), pd.read_parquet(path)))
     path = universe_path(out)
-    if m is None or not path.exists():
-        return out  # no band, or not built: `resolve_symbols` says so
+    if not path.exists():
+        return out  # not built: `resolve_symbols` says so
     inherited = pd.read_parquet(path.with_name("inherited_actions.parquet"))
     fixes = pd.read_parquet(path.with_name("action_fixes.parquet"))
     return replace(out, actions=InheritedActionStore(plain, inherited, fixes))
+
+
+def without_fixes(ctx: DataContext) -> DataContext:
+    """`ctx` as the top 100 was read before `action_fixes` served it too (`wf reproduce` of older runs)."""
+    return replace(ctx, actions=ctx.actions.base) if isinstance(ctx.actions, InheritedActionStore) else ctx
 
 
 def resolve_symbols(ctx: DataContext, spec: str) -> list[str]:

@@ -40,7 +40,7 @@ from walkforward.config import (
 from walkforward.data import service
 from walkforward.data.added_actions import from_records, to_records
 from walkforward.data.bars import NY, Feed, Timeframe, daily_timestamp
-from walkforward.data.corporate_actions import FIX_COLUMNS, MISLISTED_RULE, CacheMissError
+from walkforward.data.corporate_actions import FIX_COLUMNS, MISLISTED_RULE, MISLISTED_RULES, CacheMissError
 from walkforward.data.earnings import TICKER_COLUMNS, EarningsStore, SessionMapper
 from walkforward.data.sources.base import ACTION_COLUMNS, empty_actions
 from walkforward.engine.backtest import STALE_NOTE, Backtest, Ending
@@ -1085,7 +1085,7 @@ def test_reproduce_counts_a_wrong_dividend_if_the_run_did(tmp_path: Path) -> Non
     twice = from_records([("AAPL", date(2016, 4, 1), "dividend", 1.0, 5.0)] * 2)
     store_actions(ctx.actions, twice.assign(id=["a", "b"], detail="cash_dividends"))
     before = dataclasses.replace(
-        ctx, actions=ctx.actions.replace_added(ctx.actions.added, ctx.calendar, as_listed=True)
+        ctx, actions=ctx.actions.replace_added(ctx.actions.added, ctx.calendar, rule=None)
     )
     runs = {}
     for name, where in (("old", before), ("new", ctx)):
@@ -1100,6 +1100,73 @@ def test_reproduce_counts_a_wrong_dividend_if_the_run_did(tmp_path: Path) -> Non
         rep = runner.reproduce(run, ctx, commit="abc")
         assert rep.identical
         assert rep.same_data
+
+
+def test_reproduce_uses_the_dividend_rule_that_the_run_recorded(tmp_path: Path) -> None:
+    """$0.60 for each new share beside $0.15 for each old one: only the rule of 2026-12-26 leaves it out."""
+    ctx = cached_context(tmp_path)
+    sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+    held = {"strategy": "buy_hold", "params": {"symbol": "AAPL"}, "symbols": "AAPL,MSFT"}
+    cfg = run_config(**held, start=date(2016, 2, 1), end=date(2016, 6, 30), warmup_sessions=5)
+    resolved = runner.resolve(cfg, sys_cfg, TODAY)
+    registry = Registry(sys_cfg.research.registry)
+    day = date(2016, 4, 1)
+    rows = [("split", 0.25, 0.0), ("dividend", 1.0, 0.15), ("dividend", 1.0, 0.6)]
+    listed = from_records([("AAPL", day, *r) for r in rows])
+    store_actions(ctx.actions, listed.assign(id=["a", "b", "c"], detail=["r", "cash", "cash"]))
+    runs = {}
+    for rule in (None, *MISLISTED_RULES):
+        where = dataclasses.replace(
+            ctx, actions=ctx.actions.replace_added(ctx.actions.added, ctx.calendar, rule=rule)
+        )
+        inp = runner.load_inputs(where, resolved)
+        ev = runner.Experiment(resolved, inp, registry, commit="abc").backtest(robustness=False, report=False)
+        run = registry.get_run(ev.run_id)
+        assert run.metrics.pop("mislisted_dividends") == MISLISTED_RULE
+        runs[rule] = run if rule is None else dataclasses.replace(
+            run, metrics=run.metrics | {"mislisted_dividends": rule}
+        )  # fmt: skip
+    first, newest = (runs[r] for r in MISLISTED_RULES)
+    assert first.data_hash == runs[None].data_hash != newest.data_hash
+    assert first.metrics["total_return"] > newest.metrics["total_return"]
+    for run in runs.values():
+        rep = runner.reproduce(run, ctx, commit="abc")
+        assert rep.identical
+        assert rep.same_data
+    later = dataclasses.replace(newest, metrics=newest.metrics | {"mislisted_dividends": "2027-01-01"})
+    with pytest.raises(ValueError, match="no rule '2027-01-01'"):
+        runner.reproduce(later, ctx, commit="abc")
+
+
+def test_reproduce_leaves_out_an_earlier_owners_rows_only_if_the_run_did(tmp_path: Path) -> None:
+    plain = cached_context(tmp_path)
+    sys_cfg = config_for(tmp_path).model_copy(update={"research": system(tmp_path).research})
+    held = {"strategy": "buy_hold", "params": {"symbol": "AAPL"}, "symbols": "AAPL,MSFT"}
+    cfg = run_config(**held, start=date(2016, 2, 1), end=date(2016, 6, 30), warmup_sessions=5)
+    resolved = runner.resolve(cfg, sys_cfg, TODAY)
+    registry = Registry(sys_cfg.research.registry)
+    day = date(2016, 4, 1)
+    listed = from_records([("AAPL", day, "dividend", 1.0, 5.0)])
+    store_actions(plain.actions, listed.assign(id="a", detail="cash_dividends"))
+    runs = {}
+    for name in ("old", "new"):
+        ctx = service.bind_universe(plain, "AAPL,MSFT")  # as `wf backtest` does
+        inp = runner.load_inputs(ctx, resolved)
+        ev = runner.Experiment(resolved, inp, registry, commit="abc").backtest(robustness=False, report=False)
+        runs[name] = registry.get_run(ev.run_id)
+        folder = tmp_path / "universe" / "us_broad"
+        folder.mkdir(parents=True, exist_ok=True)
+        fix = pd.DataFrame([("a", "AAPL", day, "dividend", "drop")], columns=list(FIX_COLUMNS))
+        fix.to_parquet(folder / "action_fixes.parquet")
+    assert "action_fixes" not in runs["old"].metrics
+    assert runs["new"].metrics["action_fixes"] is True
+    assert runs["old"].data_hash != runs["new"].data_hash
+    assert runs["old"].metrics["total_return"] > runs["new"].metrics["total_return"]
+    for run in runs.values():
+        for ctx in (plain, service.bind_universe(plain, "AAPL,MSFT")):
+            rep = runner.reproduce(run, ctx, commit="abc")
+            assert rep.identical
+            assert rep.same_data
 
 
 def test_reproduce_finds_a_run_from_before_cash_in_lieu(

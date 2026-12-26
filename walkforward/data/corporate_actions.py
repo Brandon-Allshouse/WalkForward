@@ -71,7 +71,10 @@ MOVED = "dividend listed on another day"  # the runner's warning
 MISSING = "missing.json"  # beside the actions: key -> [missing since, already said]
 UNTOLD = "untold.jsonl"  # beside the actions: [title, body] of alerts by processes that can't send any
 FORGET = timedelta(days=7)  # an older first answer no longer makes "two in a row"
-MISLISTED_RULE = "2026-12-26"  # the version of `mislisted` in a run's record: change it with the rule
+# The versions of `mislisted`. A run records the newest, and `wf reproduce` repeats it with the one it
+# recorded: a change of the rule needs a new version here, and the older ones must give what they gave.
+MISLISTED_RULES = ("2026-12-25", "2026-12-26")
+MISLISTED_RULE = MISLISTED_RULES[-1]
 SAME_AMOUNT = 1e-4  # a smaller share, or $0.000001, between two amounts of a day and label is only a rounding
 SAME_PAYMENT = 5e-3  # how near two amounts must be to the split's ratio to be one payment
 RATIO_AS_CASH = 1e-4  # a cash amount this near the ratio of the day's stock dividend is that ratio
@@ -109,14 +112,19 @@ def normalize_actions(df: pd.DataFrame) -> pd.DataFrame:
     return df[~again].reset_index(drop=True) if again.any() else df
 
 
-def mislisted(actions: pd.DataFrame) -> np.ndarray:
+def mislisted(actions: pd.DataFrame, rule: str = MISLISTED_RULE) -> np.ndarray:
     """Which dividends of the vendor's list weren't paid (`normalize_actions` comes first):
 
     - the same dividend again (symbol, ex-date, label, and the amount but for a rounding): Alpaca lists some
       under two or three ids. Two real payments that look the same are in `configs/dividend_corrections.yaml`;
     - the ratio of a stock dividend as dollars: 5% in shares also stands there as $1.05 in cash;
     - the payment for each new share, if the one for each old share is listed too: on the day of a reverse
-      split 1:4, $0.15 also stood there as $0.60. The engine pays dividends for old shares."""
+      split 1:4, $0.15 also stood there as $0.60. The engine pays dividends for old shares. (Not in the
+      `rule` of 2026-12-25.)"""
+    if rule not in MISLISTED_RULES:
+        raise ValueError(
+            f"no rule {rule!r} for wrong dividends in this version of the code: {MISLISTED_RULES}"
+        )
     cash = (actions["kind"] == ActionKind.DIVIDEND.value).to_numpy()
     rows = actions[cash]
     wrong = _again(rows)
@@ -129,7 +137,8 @@ def mislisted(actions: pd.DataFrame) -> np.ndarray:
         as_cash = (abs(float(a) - ratios.get((s, d), np.inf)) < RATIO_AS_CASH for s, d, a in paid)
         wrong = wrong | np.fromiter(as_cash, bool, len(rows))
     left = ~wrong  # only these: a stock dividend's ratio as dollars is no payment for old shares
-    wrong[left] = _per_new_share(rows[left], actions)
+    if rule != "2026-12-25":
+        wrong[left] = _per_new_share(rows[left], actions)
     out = np.zeros(len(actions), dtype=bool)
     out[cash] = wrong
     return out
@@ -336,7 +345,8 @@ class ActionStore:
         self._today = today
         self.added = added if added is not None else empty_actions()
         self.calendar = calendar
-        self.as_listed = False  # read the vendor's wrong dividends too (`wf reproduce` of older runs)
+        # which wrong dividends are left out; None: they are read too (`wf reproduce` of older runs)
+        self.mislisted_rule: str | None = MISLISTED_RULE
         self._loaded: tuple[tuple[int, int, int], pd.DataFrame] | None = None  # file stamp, its rows
         self.settle_days = settle_days
         self.recheck_hours = recheck_hours
@@ -478,7 +488,8 @@ class ActionStore:
         """`listed` without the `mislisted` rows. Added rows are compared with this: a wrong row that isn't
         read must not hide the right one."""
         listed = self.listed(symbols)
-        if not self.as_listed and len(listed) and (wrong := mislisted(listed)).any():
+        rule = self.mislisted_rule
+        if rule is not None and len(listed) and (wrong := mislisted(listed, rule)).any():
             listed = listed[~wrong].reset_index(drop=True)
         return listed
 
@@ -487,12 +498,12 @@ class ActionStore:
         return added if self.calendar is None else not_listed(added, listed, self.calendar)
 
     def replace_added(
-        self, added: pd.DataFrame, calendar: MarketCalendar, *, as_listed: bool = False
+        self, added: pd.DataFrame, calendar: MarketCalendar, *, rule: str | None = MISLISTED_RULE
     ) -> ActionStore:
-        """The same store with other added actions (`wf reproduce`: those the run used). `as_listed`: with the
-        `mislisted` dividends."""
+        """The same store with other added actions (`wf reproduce`: those the run used). `rule`: the
+        version of `mislisted` to leave rows out by; None reads them too."""
         out = copy(self)
-        out.added, out.calendar, out.as_listed = added, calendar, as_listed
+        out.added, out.calendar, out.mislisted_rule = added, calendar, rule
         return out
 
     def listed(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:
@@ -744,7 +755,7 @@ class InheritedActionStore(ActionStore):
             retry_minutes=base.retry_minutes,
             now=base._now,
         )
-        self.as_listed = base.as_listed
+        self.mislisted_rule = base.mislisted_rule
         self.base = base
         self.inherited = inherited
         self.fixes = fixes if fixes is not None else pd.DataFrame(columns=list(FIX_COLUMNS))
@@ -756,11 +767,9 @@ class InheritedActionStore(ActionStore):
         return self.base.recheck(start, write=write)
 
     def replace_added(
-        self, added: pd.DataFrame, calendar: MarketCalendar, *, as_listed: bool = False
+        self, added: pd.DataFrame, calendar: MarketCalendar, *, rule: str | None = MISLISTED_RULE
     ) -> InheritedActionStore:
-        base = self.base.replace_added(
-            added, calendar, as_listed=as_listed
-        )  # `bind_universe` starts from it again
+        base = self.base.replace_added(added, calendar, rule=rule)  # `bind_universe` starts from it again
         return InheritedActionStore(base, self.inherited, self.fixes)
 
     def listed(self, symbols: Iterable[str] | None = None) -> pd.DataFrame:

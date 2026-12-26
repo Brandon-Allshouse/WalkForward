@@ -813,7 +813,7 @@ def test_wrong_dividends_are_left_out_when_reading(tmp_path: Path) -> None:
         left = {2, 3, 8, 14, 18}
         assert {int(i) for i in store.read()["id"]} == set(range(1, 20)) - left
         assert len(store.listed()) == len(pd.read_parquet(s.path)) == 19
-        old = store.replace_added(empty_actions(), MarketCalendar(), as_listed=True)
+        old = store.replace_added(empty_actions(), MarketCalendar(), rule=None)
         assert len(old.read()) == 19
     closes = pd.Series([100.0, 95.0], index=[date(2024, 6, 11), day])
     got = s.read(["SHARES"])
@@ -857,6 +857,11 @@ def test_one_payment_listed_for_old_and_new_shares_counts_once(tmp_path: Path) -
     s = settling(tmp_path, None, Clock())
     store_actions(s, pd.DataFrame(rows, columns=list(ACTION_COLUMNS)))
     assert {int(i) for i in s.read()["id"]} == set(range(1, 28)) - {2, 6, 24, 26}
+    for store in (s, InheritedActionStore(s, empty_actions())):  # a run recorded which rule it used
+        first = store.replace_added(empty_actions(), MarketCalendar(), rule="2026-12-25")
+        assert {int(i) for i in first.read()["id"]} == set(range(1, 28)) - {26}
+        with pytest.raises(ValueError, match="no rule '2027-01-01'"):
+            store.replace_added(empty_actions(), MarketCalendar(), rule="2027-01-01").read()
     closes = pd.Series([4.2, 16.7], index=[date(2024, 6, 11), day])
     assert 4.2 * adjustment_factors(s.read(["REV"]), closes, day).price.iloc[0] == pytest.approx(16.2)
 
@@ -886,7 +891,7 @@ def test_a_wrong_row_does_not_hide_the_added_one(tmp_path: Path) -> None:
     got = new.read()
     assert got[got["kind"] == "dividend"]["amount"].tolist() == [1.0]
     assert len(new.added_in(["A"])) == 1
-    old = s.replace_added(added, MarketCalendar(), as_listed=True)
+    old = s.replace_added(added, MarketCalendar(), rule=None)
     assert old.read()["amount"].max() == 1.05
     assert old.added_in(["A"]).empty
 
