@@ -847,7 +847,7 @@ The gaps with file, line and example: [`live_readiness.md`](live_readiness.md). 
 
 | The three nearest | Chance to pass if half the published gain is real | Why not | Look again when |
 |---|---|---|---|
-| **Large new listings before index funds buy,** open of day 2 to close of day 5 ([details](#looked-at-and-dropped-without-a-test-2026-12-22)) | about 9%; 16 to 20% with smaller positions in wild listings and the kindest assumptions. Overall 1 to 2%, a judgement | See below | The paper's gain for these listings *alone*, open of day 2 to close of day 5, before costs, is at least 765 bps (1,030 if wild listings gain more) |
+| **Large new listings before index funds buy,** open of day 2 to close of day 5 ([details](#looked-at-and-dropped-without-a-test-2026-12-22)) | at most about 9% with equal positions; 16 to 20% with smaller positions in wild listings and the kindest assumptions. Overall 1 to 2%, a judgement | See below | The paper's gain for these listings *alone*, open of day 2 to close of day 5, before costs, is at least 765 bps (1,030 if wild listings gain more) |
 | **European funds after their home close,** held one session ([details](#brief-trades-in-very-liquid-funds-2026-12-25)) | 12 to 25% in the first of the main test's three parts. Overall about 1%, a judgement | The source ends in 2004, and the Asian relative earned about 1.2 bps here | A source from after 2015 shows 48 bps a case with 33 cases a year, 62 with 21 |
 | **Month-end switch between SPY and Treasuries** ([entry](research_journal/2026-12-22-month-end-abroad.md)) | On new days an even chance takes about 28 years if the whole gain is real, about 114 if half is | All years are used, in the US and in four countries; since 2016 little is left abroad (+0.6% a year, t 0.64) | Only new years count. Its shadow collects them |
 
@@ -857,7 +857,7 @@ The gaps with file, line and example: [`live_readiness.md`](live_readiness.md). 
   - Since 26 May 2026 the Russell indexes also add the largest new listings after day 5 ([notice](https://www.lseg.com/en/media-centre/press-releases/ftse-russell/2026/ftse-russell-introduces-ipo-fast-entry-enhancements-for-russell-us-indexes)). Past data can't say what that changes.
   - *Next step, without a price:* read the full paper. Below the condition it stays closed. At or above it, first measure spreads on days 2 and 5. Even then it is about an even chance.
 - **A fixed book of weak ideas:** no, as [before](#one-book-of-several-small-gains-2026-12-25). It takes at least nine unrelated ideas with figures of their own; three fit the rules, and nearly all their gain is the new listings.
-- **Everything else:** holds above seven sessions can't have a main test; the two frozen models are read once, on 2028-01-10; within the day and in options costs exceed the half we count in every class of the [entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
+- **Everything else:** holds above seven sessions can't have a main test that leads to a promotion; the two frozen models are read once, on 2028-01-10; within the day and in options costs exceed the half we count in every class of the [entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
 - *Not checked:* the paper's tables. New sources were looked for only for these three ideas; the list ["Look again when..."](search_map.md#look-again-when) is gone through once a month anyway.
 
 ## Options: what is left to try? (search of 2026-12-23)

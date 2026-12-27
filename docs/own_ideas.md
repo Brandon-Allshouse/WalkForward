@@ -577,26 +577,26 @@ Three ideas about people who must trade or trade by habit, where a small account
 | So a source must show about twice that, because we keep half | 5.7 | 3.6 | 3.3 | 2.5 | 1.8 |
 
 - **More bets shrink the swing, not the cost.** Every extra trade pays the spread again.
-- **Relatives have used our prices of stocks and funds since 2016.** A new idea on them has two to three unused years at best.
+- **Relatives have used our prices of stocks and funds since 2016.** A new idea on them has two to three unused years at best. The half of the companies ranked 101 to 1,500 that is kept for main tests doesn't change this: earlier studies saw both halves.
 
 **The nearest: many small bets on large US stocks** ("statistical arbitrage"). Every day a model takes the moves of the market and of industries out of each stock's return, buys some of what is left over and sells some short, for one to a few days.
 - *For it:* a [preprint of 2025](https://arxiv.org/html/2510.11616v1) (read) shows a ratio of 4.0 before and 2.3 after 5 bps a trade, 500 largest stocks, 1998 to 2021. An [earlier paper](https://ar5iv.labs.arxiv.org/html/2106.04028) (read in part) had about 0.9 to 1.2 after costs, 2002 to 2016.
 - *Against it:*
   - In the same preprint a simple formula loses after costs.
-  - [Another model](https://arxiv.org/pdf/2309.02205) (read in part) did worse in its latest years, 2015 to 2019.
+  - [Another model](https://arxiv.org/pdf/2309.02205) (read in part) did worse in recent years, above all 2015 to 2019.
   - Six common models that trade at the next open reach only -0.20 to 0.68 from 2016 to 2024, buying only ([preprint](https://arxiv.org/pdf/2605.23959), read in part; its list of shares probably holds survivors only, which flatters).
   - A [student project](https://ideas.repec.org/p/arx/papers/2412.11432.html) that repeats the earlier paper for 2016 to 2024 finds ratios above 10 in some tests and doubts them itself (summary).
-- *The sum (e):* half the gain, less 2 to 4 bps a side, leaves 3.4 to 5.7% a year at a swing of 4.2 to 5.5%, so a ratio of 0.6 to 1.4. If that half is real, it passes in 3 to 25% of cases on 2024 to mid-2026 and in 4 to 32% on three new years. **Overall about 4 to 5%, a judgement:** nobody has shown that the gain is still there.
+- *The sum (estimates):* half the gain, less 2 to 4 bps a side, leaves 3.4 to 5.7% a year at a swing of 4.2 to 5.5%, so a ratio of 0.6 to 1.4. If that half is real, it passes in 3 to 25% of cases on 2024 to mid-2026 and in 4 to 32% on three new years. **Overall about 4 to 5%, a judgement:** nobody has shown that the gain is still there.
 - *And we couldn't run it:* it needs short sales, which stay off, and dozens of shares on each side. Our close relatives failed: [buying losers and shorting winners](../README.md#reversal-buying-what-fell) and [falls beyond the market's own](research_journal/2026-12-21-residual-reversal.md).
 - *Look again when* an independent study shows a ratio of at least 2 after costs on years after 2021, with vanished companies and with trades after the signal, **and** we have about ten years of prices no relative has used. With three such years it would have to show about 3.3.
 
-**The other 13.** *Kept* = half the published ratio. *Chance* = passing with that half, even if we had ten unused years. *(x)* = extract or summary only, *(j)* = judgement. "The yardstick" = the last row of the table above.
+**The other 13.** *Kept* = half the published ratio. *Chance* = passing with that half, even if we had ten unused years. *(x)* = extract or summary only, *(j)* = judgement. "The yardstick" = the last row of the table above, in the column for the unused years we then have.
 
 | Idea | Published | Kept; chance | Why not | Look again when |
 |---|---|---|---|---|
 | The same with a simple formula | 1.44 after costs, 1997 to 2007, but 0.9 from 2003 on ([paper](https://math.nyu.edu/~avellane/AvellanedaLeeStatArb071008.pdf), abstract) | below 0; about 0 | Loses after costs in the preprint above | It pays after costs in years after 2016, at the yardstick |
 | Funds after unusual inflows, one day | 0.88 after costs, 2012 to 2016 ([summary](https://quantpedia.com/?p=23023)) | 0.44; 7 to 8% | Too weak, five old years, and at the costs of dealers who create fund shares | At the yardstick after 2016, for an ordinary buyer |
-| Funds investors leave against funds they enter, one month | 1.5% a month, 2007 to 2016 ([draft](https://aeaweb.org/conference/2018/preliminary/paper/HGzHsdRe), read in part) | about 0.1% a month without leveraged funds; under 3% *(j)* | Mostly leveraged and inverse funds; without them 0.19% a month. A month is too long for a main test | At the yardstick without leveraged funds, held for at most seven sessions |
+| Funds investors leave against funds they enter, one month | 1.5% a month, 2007 to 2016 ([draft](https://aeaweb.org/conference/2018/preliminary/paper/HGzHsdRe), read in part) | about 0.1% a month without leveraged funds; under 3% *(j)* | Mostly leveraged and inverse funds; without them 0.19% a month. A month is too long for a main test that leads to a promotion | At the yardstick without leveraged funds, held for at most seven sessions |
 | Funds above or below their own value | About 7% a year *before* costs ([summary](https://rpc.cfainstitute.org/research/financial-analysts-journal/2017/detecting-etf-mispricing)) | not known; about 1% *(j)* | Lives in funds whose home market is shut or whose holdings hardly trade, where the value is stale and trading is dear | At the yardstick after real spreads, after 2016 |
 | Pairs of similar funds | Up to 11% a year, 2000 to 2024 *(x)*; the [abstract](https://ideas.repec.org/a/pal/assmgt/v26y2025i5d10.1057_s41260-025-00416-0.html) gives no figure | not known; about 2% *(j)* | "Up to" is the best case. [Closed here](#near-twins-one-side-bought-the-other-sold-short) as near twins | The *average* pair, chosen beforehand, reaches the yardstick |
 | Five short-term signals joined | Over 6% a year beyond known effects after 25 bps, both sides, 1985 to 2021, large companies worldwide ([seller's article](https://www.robeco.com/en-uk/insights/2022/05/beyond-fama-french-alpha-from-short-term-signals)) | about 0.4 at an assumed swing of 8%; about 5% | Too weak; needs past analyst estimates | At the yardstick after 2016, and the estimates are free |
