@@ -6,7 +6,7 @@
 
 ## In two minutes
 
-As of 2026-12-26.
+As of 2026-12-27.
 
 | Question | Answer |
 |---|---|
@@ -88,7 +88,8 @@ Also running: a [research agent](docs/manual.md#the-research-agent) that looks f
 
 | When | What |
 |---|---|
-| Mon 2026-12-28, at the open | The municipal funds are bought. With the repair that has been running since 2026-12-26 ("Buying power counted open purchases twice") all 25 purchases should go out that morning; without it probably only 13 (both seen with a simulated broker, not at Alpaca). More: [deployments](docs/progress.md#deployments-since-the-night-of-2026-12-23) |
+| Mon 2026-12-28, at the open | The municipal funds are bought. All 25 purchases should go out that morning (seen with a simulated broker, not yet at Alpaca; [details](docs/progress.md#deployments-since-the-night-of-2026-12-23)) |
+| Tue 2026-12-29, evening | Planned: the services change from version 5b18c82 to b142bb8, which holds the code merged on 2026-12-26 ([what is in it](docs/progress.md#deployments-since-the-night-of-2026-12-23)). Not done yet |
 | From Fri 2027-01-01 | Main tests become possible. **No idea is ready for one,** and the points aren't spent just to use them |
 | Sat 2027-01-02 (spare day 01-05) | Second step of a change that lets purchases wait for the morning's sales |
 | Mon 2027-01-11, at the open | The municipal funds are sold |
@@ -182,7 +183,7 @@ The champion buys the ten stocks that fell most among the 100 most traded. Most 
 | The last half hour on days with a big move | 30 minutes | Lost money (−1.49 vs 0.86) | Failed | [big-move-close](docs/research_journal/2026-12-21-big-move-close.md) |
 | Dealer hedging: the last half hour when option dealers must follow the market | 30 minutes | Lost money: −1.2 bps a trade after costs | Failed | [dealer-gamma](docs/research_journal/2026-12-23-dealer-gamma.md) |
 | Stocks with weak nights, held for the day | open to close | Lost money (−0.37 vs 0.86) | Failed | [tug-of-war](docs/research_journal/2026-12-21-tug-of-war.md) |
-| Nasdaq breakouts during the day, also at three times (aggressive) | hours | Behind SPY (0.78 vs 0.89), about level at three times (0.91). Against bills, the fairer comparison for a trade within the day, only the version at three times would be clear enough (t 3.04, 2.83 needed), and only at an assumed cost below QQQ's. Closed all the same: it lost on two other funds, is one of about 250 rules, and its years are used up | Failed | [nasdaq-breakout](docs/research_journal/2026-12-22-nasdaq-breakout.md) |
+| Nasdaq breakouts during the day, also at three times (aggressive) | hours | Behind SPY (0.78 vs 0.89), about level at three times (0.91). Compared with bills the version at three times looks better, but only at an assumed cost. Closed all the same: the rule lost on two other funds and is one of about 250 | Failed | [nasdaq-breakout](docs/research_journal/2026-12-22-nasdaq-breakout.md) |
 | The same breakouts on other funds, and on top of SPY | hours | Lost money on two other funds (−0.69). On top of SPY a little better (0.98 vs 0.89), could be luck | Failed | [breakout-follow-up](docs/research_journal/2026-12-22-breakout-follow-up.md) |
 | One market moves first, a related fund follows late (4 rules) | hours | Lost money: the best rule −2.8 bps a trade after costs | Failed | [lead-lag](docs/research_journal/2026-12-22-lead-lag.md) |
 | Bond auctions, month-end last hour, panic openings, lagging and leading sectors, midday crash | hours | None of the six is above zero with any certainty in both periods | Failed | [six-intraday-ideas](docs/research_journal/2026-12-22-six-intraday-ideas.md) |
@@ -308,14 +309,14 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | Brief trades in very liquid funds | 9 ideas | None is worth a test: the gains are too small, old, or already tested here ([figures](docs/ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25)) |
 | The same with less noise, for example hedged with SPY | 27 entries | None earns a test ([figures](docs/ideas_backlog.md#less-noise-instead-of-more-gain-2026-12-26)) |
 | New kinds of data, from visas to power prices | 56 sources | None is good enough. A count without returns is still allowed for drug trial records ([each source](docs/ideas_backlog.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25)) |
-| Several small gains in one book | published ideas with made-up returns; six near misses of our own by arithmetic | Not with the ideas we have. Published ones: about 8 to 10% chance to pass ([figures](docs/ideas_backlog.md#one-book-of-several-small-gains-2026-12-25)). Our own were picked on years already used, and on new days an even chance takes about 14 to 70 years, if a third to a half of the gain is real ([figures](docs/own_ideas.md#can-several-small-gains-together-beat-spy)) |
+| Several small gains in one book | published ideas with made-up returns; six near misses of our own by arithmetic | Not with the ideas we have. Published ones: about 8 to 10% chance to pass ([figures](docs/ideas_backlog.md#one-book-of-several-small-gains-2026-12-25)). Our own: about 14 to 70 years of new days for an even chance, if a third to a half of the gain is real ([figures](docs/own_ideas.md#can-several-small-gains-together-beat-spy)) |
 | Losses capped from the start (options, small stakes) | 19 ideas | None passes; options as a whole stay open ([each one](docs/ideas_backlog.md#strategies-with-a-capped-loss-could-one-beat-spy-clearly-2026-12-26)) |
 | Better trading of the same signals | stored runs recalculated | Even free trading wouldn't make the champion a winner ([figures](docs/ideas_backlog.md#would-the-same-signals-earn-more-if-we-traded-them-better-2026-12-26)) |
-| Trading near the close, where it is cheapest | the closed ideas again, and 8 more, one of them refused before | None passes, not even at the lower costs we measured, which the owner hasn't approved for tests. Of the ideas that costs had killed, the best (yesterday's weakest funds) reaches 0.4 of what a proof needs ([closed ideas](docs/ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26), [the 8 others](docs/own_ideas.md#cheap-trades-near-the-close-2026-12-26)) |
-| Forced traders, and effects only a small account can use | 3 candidates, one of them a relative of earlier ideas | None passes: buying at whole-dollar prices shows no gain for the buyer in its own source; staff selling their plan shares move prices too little (estimate); funds that must cut their debt do so too rarely (estimate), and no figure was found ([figures](docs/own_ideas.md#forced-traders-and-whole-dollar-prices-2026-12-26)) |
-| Orders that wait, to earn the bid-ask spread or to avoid paying it | the 14 classes of our entry check, two published studies | No study. Even without any trading costs 13 of the classes fail; the last would need 94% of its costs gone, and it was stopped at real prices. Private investors' orders at the best quote still cost 0.5 bps on average in the one month studied. How much waiting saves is uncertain ([figures](docs/own_ideas.md#orders-that-wait-can-we-earn-the-spread-2026-12-26)) |
-| Funds that follow fixed rules: did any kind beat SPY with real money? | published records of about a dozen kinds, closed funds included where counted | No kind that a private person can buy was clearly ahead for its risk. The average rule-based stock fund fell behind after its launch. Funds of large growth companies did earn more over 20 years, but they swing more and were picked out afterwards ([figures](docs/own_ideas.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26)) |
-| Staying close to SPY: is a small gain easier to prove, or even sure? | seven funds, one published count of 123, and fund fees | No study. Closeness doesn't help: the lead must be about 0.9 times its own yearly swing to show in ten years. Five funds that try it reached about 0.1 at best; the best one we could find has 0.7, but over six years only and picked afterwards. What is sure is small: a cheaper S&P 500 fund saves about $0.75 a year on $1,000 of new money (general arithmetic, no advice) ([figures](docs/own_ideas.md#staying-close-to-spy-and-the-few-sure-savings-2026-12-27)) |
+| Trading near the close, where it is cheapest | the closed ideas again, and 8 more, one of them refused before | None passes, not even at the lower costs we measured (not approved for tests). The best closed idea, yesterday's weakest funds, reaches 0.4 of what a proof needs ([closed ideas](docs/ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26), [the 8 others](docs/own_ideas.md#cheap-trades-near-the-close-2026-12-26)) |
+| Forced traders, and effects only a small account can use | 3 candidates, one of them a relative of earlier ideas | None passes: no gain for the buyer at whole-dollar prices, too little after staff sell their plan shares (estimate), too few cases of funds that must cut their debt (estimate) ([figures](docs/own_ideas.md#forced-traders-and-whole-dollar-prices-2026-12-26)) |
+| Orders that wait, to earn the bid-ask spread or to avoid paying it | the 14 classes of our entry check, two published studies | No study. Even with free trading 13 of the 14 classes fail, and the last was stopped at real prices. How much waiting saves is uncertain ([figures](docs/own_ideas.md#orders-that-wait-can-we-earn-the-spread-2026-12-26)) |
+| Funds that follow fixed rules: did any kind beat SPY with real money? | published records of about a dozen kinds, closed funds included where counted | No kind that a private person can buy was clearly ahead for its risk. Funds of large growth companies earned more over 20 years, but they swing more and were picked out afterwards ([figures](docs/own_ideas.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26)) |
+| Staying close to SPY: is a small gain easier to prove, or even sure? | seven funds, one published count of 123, and fund fees | No study. Closeness doesn't make a gain easier to prove, and none of the seven funds proves one. What is sure is small: a cheaper S&P 500 fund saves about $0.75 a year on $1,000 of new money (general arithmetic, no advice) ([figures](docs/own_ideas.md#staying-close-to-spy-and-the-few-sure-savings-2026-12-27)) |
 | Corners nobody had looked at, among them yes/no contracts on events | the whole map | No strong evidence of a large gain is lying around ([search map](docs/search_map.md)) |
 | Is our own check too strict? | made-up data | It can't see small gains; even two famous effects, cheap stocks and recent winners, would fail it ([how strict it is](docs/ideas_backlog.md#how-strict-is-this-check-2026-12-25)) |
 
@@ -388,7 +389,7 @@ Once the services run there is nothing to do by hand. A daily summary comes afte
 ```bash
 docker compose run --rm cli paper status       # what runs, what is halted, open orders, positions
 docker compose run --rm cli paper halt         # STOP: no new orders; positions stay
-docker compose run --rm cli paper resume --all # ends that stop; a sleeve's own halt needs its own resume
+docker compose run --rm cli paper resume --all # ends that stop, not before 09:50 ET (runbook); a sleeve's own halt needs its own resume
 docker compose run --rm cli backtest -c configs/strategies/rsi2.yaml  # test one rule on past prices
 ```
 
@@ -423,7 +424,7 @@ Step by step, with the numbers: [architecture](docs/architecture.md#from-data-to
 - **Paper only.** The service refuses to start if it can see keys for real trading. Real trading needs steps that only a person can take ([SPEC](docs/SPEC.md) §12).
 - **Every order passes a risk check** (size, price, number of orders, daily loss), and there is a stop switch for everything.
 - **Protected files.** The research agent can't change the engine, the risk checks, the cost model or its own limits.
-- **Known gaps:** backups are built but **off until the owner sets them up** ([five steps](docs/runbook.md#set-up-the-backup)), so everything is on one disk; and paper trading runs only while the owner's computer is on.
+- **Known gaps:** **there is no backup outside this computer.** The encrypted one is built but off until the owner sets it up ([five steps](docs/runbook.md#set-up-the-backup)), and the nightly "research snapshot" isn't a backup. Also, paper trading runs only while the owner's computer is on.
 
 Details, and which files must be backed up privately: [manual](docs/manual.md#safety).
 

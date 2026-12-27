@@ -1,6 +1,6 @@
 # Where have we looked, and when do we look again?
 
-A map of the whole search, for the owner and for agents (as of 2026-12-26). It adds no test: documents, published papers and arithmetic only; no return was computed on our data and nothing was registered. *(e)* = estimate.
+A map of the whole search, for the owner and for agents (as of 2026-12-27). It adds no test: documents, published papers and arithmetic only; no return was computed on our data and nothing was registered. *(e)* = estimate.
 
 - **What the search says:** no strong evidence of a large gain is lying around. That is not the same as "nothing works": our tests can't see small gains ([what our rules shut out](#what-our-own-rules-make-impossible-to-pass)).
 - **Nearly every kind of idea has been touched at least once,** but only about 4 in 10 cells of the maps were tested with our data; most others were dropped by reading or arithmetic. None of the ten blanks looked at on 2026-12-26 looks better than the places we know; seven of them were read twice that night.

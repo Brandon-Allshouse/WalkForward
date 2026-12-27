@@ -137,7 +137,7 @@ All five commands build: not now on the computer where the services run ([note](
 ```bash
 make runner-up      # the paper trading service
 make collect-up     # the collector: every evening the day's IEX minute bars and a market snapshot
-make retrain-up     # nightly data refresh, the agent's data snapshot, backup; monthly retraining, if a model is listed
+make retrain-up     # nightly data refresh, the agent's data snapshot, backup (off until set up); monthly retraining, if a model is listed
 make agent-up       # the research agent's scheduled service and its egress proxy (optional, see below)
 make dashboard      # the read-only dashboard at http://127.0.0.1:8501
 ```
@@ -222,7 +222,7 @@ docker compose run --rm cli paper correct --help      # enter a split or a trade
 docker compose run --rm cli paper resume --all       # kill switch off for all sleeves; a sleeve's own halt stays
 ```
 
-`halt` only writes a file, so it works from Windows (`uv run wf paper halt`) and in Docker alike.
+`halt` only writes a file, so it works from Windows (`uv run wf paper halt`) and in Docker alike. Leave the file there until 09:50 ET and for at least 20 minutes; written after 16:20 or on a day without trading, until 09:50 on the next trading day; longer if Alpaca doesn't answer ([rule and reasons](runbook.md#what-to-do-at-a-critical-alert)).
 After a `halt` for all, `resume <sleeve>` alone starts nothing: only `resume --all` removes that file. Then resume the halted sleeves, in this order.
 An order that got no answer and that Alpaca doesn't know is sent again only on the day it was first sent, before the close, and not while its sleeve is stopped or halted (`held_order`). A daily sleeve's order for the day is sent again only until 09:45 and through every check; after that it is given up with an alert, without a halt. Exits made by `flatten` or the daily loss limit are the exception: a halt doesn't hold them back, and a repeated `paper flatten` sends them again even under a `STOP` file, but only while they do no more than close the position. A day order from an earlier day is closed in our book with an alert. Any other symbol with such an order `flatten` leaves alone. A daily sleeve's lost sale it sends again and then replaces at today's price, if that only closes the position.
 `flatten` names every position that has no working exit for its full size in the end, and ends with exit code 1: an unclear order, a refused one, an old one whose cancel isn't confirmed, or an order placed on Alpaca's website. A `halt` cancels entries and keeps every working order that only closes a position (stops, exits), up to the shares Alpaca shows; to cancel those, use Alpaca's website.
@@ -611,7 +611,7 @@ Conventions:
   | `models/`, `experiments/models/`, `experiments/runs/` | Trained models and run results: can be made again, but it takes hours |
   | Claude Code's notes for this project (outside the repo) | Working notes |
 
-  **Backups:** an encrypted daily backup is built and tested on small made-up projects, not yet with the real data, and **off until the owner sets a folder and a password** ([`docs/runbook.md`](runbook.md): set-up, restore, alerts). Until then every copy is on the same disk and wouldn't survive its failure.
+  **Backups:** an encrypted daily backup is built, was tried once on a copy of the real data outside Docker (2026-12-27), and is **off until the owner sets a folder and a password** ([`docs/runbook.md`](runbook.md): set-up, restore, alerts). Until then every copy is on the same disk and wouldn't survive its failure.
   Once on, the retrainer writes one file at 18:15 ET on weekdays and Sundays and reads it back. It holds the registries, order databases, `data/live/`, `logs/`, `agent/`, news, earnings, reference data, universe and reserve; on Sundays also `experiments/runs/`, the broad earnings store, insider data, the models in use and the two models of the reading in January 2028.
   `CLAUDE.md` and the notes need two optional settings. Never in it: `.env`. Not in it either: `data/collected/`, `reports/`, market prices and other models.
   It needs the package `cryptography`: a checkout older than 2026-12-23 needs `uv sync` once, or `uv run wf` and the tests fail there.
