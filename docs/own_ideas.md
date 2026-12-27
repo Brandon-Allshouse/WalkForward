@@ -2,7 +2,7 @@
 
 **None of these ideas was backtested.** They come from one night, and the morning after it, of reading, counting, arithmetic and simulations on made-up numbers. No profit was computed from our data, nothing was registered, no money was used. Two checks used past price moves, but no gain after a signal: the preferred shares (falls up to the moment of a purchase) and [the wild earnings season](#the-dropped-ideas-and-why) (size of moves only). This page keeps every idea, also the bad ones, so that nobody has to search twice.
 
-**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either. Nor do three about [forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26), of the same day, or [orders that wait](#orders-that-wait-can-we-earn-the-spread-2026-12-26) as a way to earn the spread. The [real records of rule-based funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) show no kind that is clearly ahead for its risk.
+**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either. Nor do three about [forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26), of the same day, or [orders that wait](#orders-that-wait-can-we-earn-the-spread-2026-12-26) as a way to earn the spread. The [real records of rule-based funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) show no kind that is clearly ahead for its risk. [Staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) (2026-12-27) doesn't make a gain easier to prove; the sure savings there are small.
 
 ## The bottom line
 
@@ -519,6 +519,39 @@ Three ideas about people who must trade or trade by habit, where a small account
 - **What it means for our search:** a gain on paper says little until it lasts after publication. Count a kind of fund only if it was named before its good years.
 - *What would reopen it:* the [search map](search_map.md#look-again-when), table C.
 
+### Staying close to SPY, and the few sure savings (2026-12-27)
+
+**No study.** Published figures and arithmetic only, checked by a second reader; no return was computed on our data. *Lead* = yearly gain beyond the S&P 500. *Swing* = how much the lead goes up and down from year to year.
+
+**Is a small gain easier to prove if we stay close to SPY? No.** What counts is the lead divided by its swing. An even chance in ten years needs about 0.9, at any swing ([search map](search_map.md#how-often-would-a-real-gain-pass-simulated-2026-12-26)). Putting only a tenth of the money into an idea shrinks both alike, so the years needed stay the same; fixed costs weigh more. Only a larger gain, lower costs, less noise or several unrelated real gains help.
+
+| Live funds that stay close to the S&P 500, after fund fees | Lead a year | Lead / swing |
+|---|---|---|
+| Five funds that try to beat it a little, their latest ten years found (to 2022, 2024 or 2025) | -0.78 to +0.08 points | about 0.1 at best, where it could be calculated |
+| A sixth, run by analysts, ten years to 2025 ([prospectus](https://www.sec.gov/Archives/edgar/data/931151/000199937126004317/cof-497k_030126.htm)) | +0.32 | about 0.2 |
+| **The strongest case against us:** a fund that drops companies with low sustainability scores ([prospectus](https://etf.dws.com/en-us/AssetDownload/Index/89637f59-7d33-40f8-9466-e87e719cc4d3/SNPE-SUM.pdf)), mid-2019 to 2025 | +1.0 | about 0.7 over the six full years, t about 1.7 |
+
+- **How to read it:** all seven were picked by hand from funds that still exist, so the picture is too kind, and the last two were looked up *because* they did well. Six years at t 1.7 prove nothing, but they don't rule out a gain either.
+- **A count that includes closed funds** (123 funds, 2000 to 2019): ahead of index funds before fees, not clearly after fees, and behind the cheapest index funds ([summary](https://corpgov.law.harvard.edu/2021/08/10/are-enhanced-index-funds-enhanced/)).
+- *What would reopen it:* the [search map](search_map.md#look-again-when), table C.
+
+**What is sure, or nearly.** General arithmetic for US federal tax, not tax or investment advice; ask a tax professional. We don't know the owner's tax rate, income or other accounts. Dollars a year, calculated. *Assumed:* SPY makes 7% a year, 1.2 points of it dividends, for ten years.
+
+| What | $1,000 | $10,000 | Depends on |
+|---|---|---|---|
+| S&P 500 fund with a yearly fee of [0.02%](https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-portfolio-sp-500-etf-spym) instead of [SPY's 0.0945%](https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-sp-500-etf-trust-spy) | $0.75 | $7.45 | Only for new money. Selling SPY that has a gain can cost more tax than years of the lower fee save |
+| Roth retirement account instead of a taxable one, 15% rate on long holds | about $15 | about $150 | **An average, not a yearly payment:** about $2 and $18 is tax on dividends in the first year, most of the rest is the tax on a sale after ten years. At 5% a year it is $10 and $99, at 9% $22 and $215, without a gain nothing. At a 0% rate nothing |
+| Dividends reinvested instead of left as cash without interest | up to $5 | up to $53 | Only avoids a mistake, and only if shares rise. Before tax; with the 15% rate about $4 and $38 |
+| Selling a fund at a loss and holding a different one for a while | $0 to $1.50 | $0 to $15 | One usable fall of 10% in ten years *(assumed)*, and the tax rate now and later. If the loss only cancels a gain taxed at 0%, it is worth nothing |
+
+- **These lines don't add up:** a loss inside a Roth can't be used.
+- **Roth, the conditions:** for 2026 at most [$7,500](https://www.irs.gov/newsroom/401k-limit-increases-to-24500-for-2026-ira-limit-increases-to-7500) in all such retirement accounts together ($8,600 from age 50), and never more than the year's [earned income](https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-ira-contribution-limits). For single people the limit shrinks from an income of $153,000 and is zero from $168,000 (couples filing together: $242,000 and $252,000). Too much paid in costs 6% a year until it is taken out. Only cash can be paid in, so SPY held elsewhere would have to be sold first.
+- **Losses, the trap:** the rule covers 30 days *before and after* the sale, so waiting 31 days afterwards isn't enough if a dividend was reinvested shortly before. A purchase in one's own Roth or by a spouse counts too, and in the Roth case the loss is [gone for good](https://www.irs.gov/irb/2008-03_IRB). Whether two funds on the same index are "substantially identical" isn't settled; the IRS looks at [all facts](https://www.irs.gov/publications/p550).
+- **The 0% rate on long holds** ends for 2026 at a taxable income of [$49,450 for single people and $98,900 for couples](https://www.irs.gov/pub/irs-drop/rp-25-32.pdf). The gain itself counts towards it.
+- **Money that isn't in stocks:** interest on Treasury bills is [free of state income tax](https://www.irs.gov/publications/p550), a bank programme's interest isn't. At a rate of 4% and a state tax of 5% (both assumed) that is about $2 and $20 a year. Interest and bills: [what is certain](live_readiness.md#what-is-certain-interest-fees-and-tax-2026-12-26).
+- **Larger for some people, but no gain over SPY:** the [credit for retirement savers](https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-savings-contributions-savers-credit) with a low income: 10 to 50% of up to $2,000 paid in, never more than the tax owed, not for students or dependants. For 2026 it ends for single people at [$40,250](https://www.irs.gov/pub/irs-drop/n-25-67.pdf); from 2027 a [payment into the account](https://www.irs.gov/pub/irs-drop/n-26-48.pdf) replaces it.
+- **Not found:** whether the cheaper fund can be bought in fractions at Alpaca, and any switch there for automatic reinvestment in an account like ours (its notes name [a trial for partner firms](https://docs.alpaca.markets/us/changelog/2026-11-05-drip-1721d26) only).
+
 ### What this part taught us
 
 - **Months remove costs, not doubt.** Instead of the spread, the movement of small companies against SPY decides.
@@ -785,7 +818,7 @@ One line each, for the searches before "Later the same night" (that part has its
 |---|---|---|
 | Never send less than one share | 45% to save a third of the costs, 2% to rescue a rule | A sensible habit, no strategy |
 | Ask in the middle first, then cross | 12% to save a third, 1% to rescue a rule | Only real orders can show it |
-| The cheapest of several near-identical funds | - | At most 1 to 2 bps |
+| The cheapest of several near-identical funds | - | At most 1 to 2 bps of trading cost; the yearly fee is [counted separately](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) |
 | Wait at the bid | - | Tested on one model: the winners leave without us. [Asked again](#orders-that-wait-can-we-earn-the-spread-2026-12-26) on 2026-12-26 |
 | Wait at the bid with less than one share | - | Fills only when the price falls to us |
 | Hold until a buyer comes | - | A day's noise is 20 times the saving |

@@ -249,6 +249,7 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Preferred shares, chosen by a rule | Any measured rule, bought side; then the entry check | [details](#the-other-nine-blanks) |
 | Listed property below its buildings | About 22% a year *(e)* beyond SPY after 2016, **and** a free history of building values. Hardly to be expected | [details](#the-other-nine-blanks) |
 | Any kind of rule-based stock fund | All funds of the kind, closed ones included and named beforehand: 2% a year beyond SPY with bills at equal risk, over ten years after launch | [details](own_ideas.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) |
+| Funds that stay close to the S&P 500 | Ten live years after fees with a lead of 0.9 times its yearly swing, in a fund or kind of fund named beforehand, not picked as the best of many | [details](own_ideas.md#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) |
 | Trend futures and similar funds | A Sharpe of 0.5 beyond stocks and bonds after costs, after 2010 | [details](ideas_backlog.md#how-big-must-an-edge-be-idea-search-2026-12-22) |
 | A calm mix with borrowed money | A gain over SPY at the same fall after fees, without resting on gold | [details](known_approaches.md#can-a-calm-mix-with-borrowed-money-beat-spy-2026-12-26) |
 | **Options, short sales, events** | | |
