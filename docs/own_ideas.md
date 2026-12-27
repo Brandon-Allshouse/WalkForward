@@ -2,7 +2,7 @@
 
 **None of these ideas was backtested.** They come from one night, and the morning after it, of reading, counting, arithmetic and simulations on made-up numbers. No profit was computed from our data, nothing was registered, no money was used. Two checks used past price moves, but no gain after a signal: the preferred shares (falls up to the moment of a purchase) and [the wild earnings season](#the-dropped-ideas-and-why) (size of moves only). This page keeps every idea, also the bad ones, so that nobody has to search twice.
 
-**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either. Nor do three about [forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26), of the same day, or [orders that wait](#orders-that-wait-can-we-earn-the-spread-2026-12-26) as a way to earn the spread. The [real records of rule-based funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) show no kind that is clearly ahead for its risk.
+**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either. Nor do three about [forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26), of the same day, or [orders that wait](#orders-that-wait-can-we-earn-the-spread-2026-12-26) as a way to earn the spread. The [real records of rule-based funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) show no kind that is clearly ahead for its risk. [Staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) (2026-12-27) doesn't make a gain easier to prove; the sure savings there are small.
 
 ## The bottom line
 
@@ -519,6 +519,24 @@ Three ideas about people who must trade or trade by habit, where a small account
 - **What it means for our search:** a gain on paper says little until it lasts after publication. Count a kind of fund only if it was named before its good years.
 - *What would reopen it:* the [search map](search_map.md#look-again-when), table C.
 
+### Staying close to SPY, and the few sure savings (2026-12-27)
+
+**No study.** Published figures and arithmetic only, checked by a second reader; no return was computed on our data. *Lead* = yearly gain beyond the S&P 500. *Swing* = how much the lead goes up and down from year to year.
+
+**Is a small gain easier to prove if we stay close to SPY? No.** What counts is the lead divided by its swing. An even chance in ten years needs about 0.9, at any swing ([search map](search_map.md#how-often-would-a-real-gain-pass-simulated-2026-12-26)). Putting only a tenth of the money into an idea shrinks both alike, so the years needed stay the same; fixed costs weigh more. Only a larger gain, lower costs, less noise or several unrelated real gains help.
+
+| Live funds that stay close to the S&P 500, after fund fees | Lead a year | Lead / swing |
+|---|---|---|
+| Five funds that try to beat it a little, their latest ten years found: [Fidelity](https://www.sec.gov/Archives/edgar/data/945908/000094590825000639/filing9952.htm) and [Vanguard](https://www.sec.gov/Archives/edgar/data/799127/000168386325000458/f40546d0.htm) to 2024, [JPMorgan](https://am.jpmorgan.com/content/dam/jpm-am-aem/americas/us/en/supplemental/mfdp/MFDP-USREE-1.pdf) and [DFA](https://www.sec.gov/Archives/edgar/data/355437/000035543726000203/c497k.htm) to 2025, [PIMCO](https://www.sec.gov/Archives/edgar/data/810893/000119312523198072/d525674d497k.htm) to 2022 | -0.78 to +0.08 points | about 0.1 at best, where it could be calculated |
+| A sixth, run by analysts, ten years to 2025 ([prospectus](https://www.sec.gov/Archives/edgar/data/931151/000199937126004317/cof-497k_030126.htm)) | +0.32 | about 0.2 |
+| **The strongest case against us:** a fund that drops companies with low sustainability scores ([prospectus](https://etf.dws.com/en-us/AssetDownload/Index/89637f59-7d33-40f8-9466-e87e719cc4d3/SNPE-SUM.pdf)), mid-2019 to 2025 | +1.0 | about 0.7 over the six full years, t about 1.7 |
+
+- **How to read it:** all seven were picked by hand from funds that still exist, so the picture is too kind, and the last two were looked up *because* they did well. Six years at t 1.7 prove nothing, but they don't rule out a gain either.
+- **A count that includes closed funds** (123 funds, 2000 to 2019): ahead of index funds before fees, not clearly after fees, and behind the cheapest index funds ([summary](https://corpgov.law.harvard.edu/2021/08/10/are-enhanced-index-funds-enhanced/)).
+- *What would reopen it:* the [search map](search_map.md#look-again-when), table C.
+
+**What is sure is small.** On new money, an S&P 500 fund with a yearly fee of [0.02%](https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-portfolio-sp-500-etf-spym) instead of [SPY's 0.0945%](https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-sp-500-etf-trust-spy) saves $0.75 a year on $1,000 and $7.45 on $10,000 (calculated). Selling SPY that has a gain for it can cost more tax than it saves. Whether the cheaper fund can be bought in fractions at Alpaca wasn't found. Tax rules can matter more than any of this, but they depend on country, income and other accounts, which we don't know: see [what is certain](live_readiness.md#what-is-certain-interest-fees-and-tax-2026-12-26) and ask a tax professional. General arithmetic, no advice.
+
 ### What this part taught us
 
 - **Months remove costs, not doubt.** Instead of the spread, the movement of small companies against SPY decides.
@@ -785,7 +803,7 @@ One line each, for the searches before "Later the same night" (that part has its
 |---|---|---|
 | Never send less than one share | 45% to save a third of the costs, 2% to rescue a rule | A sensible habit, no strategy |
 | Ask in the middle first, then cross | 12% to save a third, 1% to rescue a rule | Only real orders can show it |
-| The cheapest of several near-identical funds | - | At most 1 to 2 bps |
+| The cheapest of several near-identical funds | - | At most 1 to 2 bps of trading cost; the yearly fee is [counted separately](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) |
 | Wait at the bid | - | Tested on one model: the winners leave without us. [Asked again](#orders-that-wait-can-we-earn-the-spread-2026-12-26) on 2026-12-26 |
 | Wait at the bid with less than one share | - | Fills only when the price falls to us |
 | Hold until a buyer comes | - | A day's noise is 20 times the saving |
