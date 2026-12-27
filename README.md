@@ -13,7 +13,7 @@ As of 2026-12-27.
 | **Is anything good enough for real money?** | **No.** Nothing we have tested is proven to beat SPY after costs. Two small effects passed their own test, but neither is proven and both look weaker in recent years. "Nothing works yet" is a valid answer here |
 | **Is money at risk?** | No, only fake money on paper accounts. Real trading is locked and needs a person's approval ([safety](#safety)) |
 | **What runs now?** | Four rules may place paper orders, four more only write down what they would do ([list](#running-now)) |
-| **What was tested?** | 79 finished studies: 2 passed but not proven, 9 leads (promising, but not good enough), 60 failed, 8 measurements. One more is waiting, and 8 were closed without a result ([every one with its result](#everything-we-have-tested)). Hundreds more ideas were dropped [by reading and arithmetic only](#well-known-approaches-and-ideas-without-a-test) |
+| **What was tested?** | 79 finished studies: 2 passed but not proven, 9 leads (promising, but not good enough), 60 failed, 8 measurements. One more is waiting, and 9 were closed without a result ([every one with its result](#everything-we-have-tested)). Hundreds more ideas were dropped [by reading and arithmetic only](#well-known-approaches-and-ideas-without-a-test) |
 | **What comes next?** | The purchases of the municipal funds (they hold bonds of US states and cities) on 2026-12-28, a few fixed dates, and the search goes on ([dates](#what-comes-next)). No idea is ready for a decisive test |
 | **What must the owner decide?** | [The open questions](docs/roadmap.md#needs-a-human-decision), among them backups, which are still off |
 
@@ -98,7 +98,7 @@ Also running: a [research agent](docs/manual.md#the-research-agent) that looks f
 | Once a month | Somebody goes through the list ["Look again when..."](docs/search_map.md#look-again-when) |
 | Mon 2028-01-10 | One calculation: did the two stopped models still rank stocks better than chance? |
 
-More, with the reasons: [roadmap](docs/roadmap.md). Ideas that just missed our bar aren't followed on new days, because a clear answer would take many years ([figures](docs/ideas_backlog.md#why-we-dont-follow-near-misses-on-new-days-2026-12-26)).
+More, with the reasons: [roadmap](docs/roadmap.md). Ideas that just missed our bar aren't followed on new days, because a clear answer would take many years ([figures](docs/ideas_backlog.md#why-we-dont-follow-near-misses-on-new-days-2026-12-26)). For the same reason no new rule is fixed now to be followed ([decision of 2026-12-27](docs/research_journal/2026-12-27-forward-rules.md)).
 
 ### Everything we have tested
 
@@ -115,7 +115,7 @@ A study with several rules has several rows and counts once in this table, at it
 | Failed | This version doesn't work. The idea's category stays open | 60 |
 | Measured | A measurement or correction, not a strategy | 8 |
 | Waiting | Rules are written, the result isn't in | 1 |
-| Not run | Closed before a test, mostly because of its costs | 8 |
+| Not run | Closed before a test, mostly because of its costs | 9 |
 
 #### Long-term trend and asset allocation
 
@@ -293,6 +293,7 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | Wrong closing prices in our data | n/a | 779 corrected; no verdict changed | Measured | [daily-closes](docs/research_journal/2026-12-22-daily-closes.md) |
 | Can cheaper trading rescue a failed idea? | n/a | No, by arithmetic on finished studies | Measured | [execution-rescue](docs/research_journal/2026-12-22-execution-rescue.md) |
 | The champion's limit for demotion, once sales are counted first | n/a | The limit would lie 2.6 to 4.9 points lower, so a demotion by it is less likely; not in use yet. The run itself is behind SPY (0.69 vs 0.89, and 0.52 at more realistic costs) | Measured | [demotion-reference](docs/research_journal/2026-12-24-demotion-reference.md) |
+| Rules to fix now and follow on new days | n/a | None: if half of its published gain is real, no known rule has an 80% chance to show it within three years (arithmetic). The bar for an exception is higher now, and counts after costs | Not run | [forward-rules](docs/research_journal/2026-12-27-forward-rules.md) |
 
 ### Well-known approaches and ideas without a test
 

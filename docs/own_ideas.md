@@ -589,6 +589,7 @@ Three ideas about people who must trade or trade by habit, where a small account
 - *The sum (estimates):* half the gain, less 2 to 4 bps a side, leaves 3.4 to 5.7% a year at a swing of 4.2 to 5.5%, so a ratio of 0.6 to 1.4. If that half is real, it passes in 3 to 25% of cases on 2024 to mid-2026 and in 4 to 32% on three new years. **Overall about 4 to 5%, a judgement:** nobody has shown that the gain is still there.
 - *And we couldn't run it:* it needs short sales, which stay off, and dozens of shares on each side. Our close relatives failed: [buying losers and shorting winners](../README.md#reversal-buying-what-fell) and [falls beyond the market's own](research_journal/2026-12-21-residual-reversal.md).
 - *Look again when* an independent study shows a ratio of at least 2 after costs on years after 2021, with vanished companies and with trades after the signal, **and** we have about ten years of prices no relative has used. With three such years it would have to show about 3.3.
+- *Following it on new days instead?* Also no ([why](research_journal/2026-12-27-forward-rules.md)).
 
 **The other 13.** *Kept* = half the published ratio. *Chance* = passing with that half, even if we had ten unused years. *(x)* = extract or summary only, *(j)* = judgement. "The yardstick" = the last row of the table above, in the column for the unused years we then have.
 

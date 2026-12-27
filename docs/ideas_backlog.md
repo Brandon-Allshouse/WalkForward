@@ -237,16 +237,18 @@ Half, or three quarters for a rule that was measured again after its publication
 - **Several at once take longer,** because each needs a higher bar: with six, 45 instead of 27 months for the first row at 80%. In made-up results for six ideas at least one passed within a year in 8 to 9% of cases if one in five earns half its claim, and in 5% if none earns anything. A pass would tell us almost nothing.
 - **Many cases a day don't help either.** The first row earns 3.05 bps before 3.2 of costs, and part of it comes from selling short. A yes couldn't be traded.
 - **A no is worth little:** these ideas are refused already.
-- **Waiting costs little.** Past prices and quotes can be fetched later. Of what can't be, we already keep each evening the part that has a question waiting: Alpaca's asset flags (the count of March 2027 in [the search map](search_map.md#look-again-when)).
+- **Waiting costs little.** Past prices and quotes of stocks and funds can normally be fetched later ([limits](research_journal/2026-12-27-forward-rules.md)). Of what can't be, we already keep each evening the part that has a question waiting: Alpaca's asset flags (the count of March 2027 in [the search map](search_map.md#look-again-when)).
 - **Five years don't change this** (2026-12-27, same formula). If half of the gain is true, the first two rows show it in 57% of cases, European funds with the cases we counted in 34 to 48%; at the main test's bar 16% and 5 to 11%. Looking in between makes it worse: a useless rule read every month reaches the easy bar at some point in about 29% of cases instead of 5%.
 
 **The planned forward test stays the only one:** [one calculation with two frozen models](research_journal/2026-12-25-model-shadows-second-reading.md) on 2028-01-10. The 15-minute model ranks about 100 stocks 25 times a day, so a year is enough: it passes in about 81% of cases if half its strength is left. That is about ranking before costs, not about money. The running shadows only collect evidence; their results are visible every evening.
 
-**When an exception could be made.** Both must hold for the part we keep of the published gain:
-1. it covers two round trips, and
-2. in a year, before costs, it is at least 1.8 times its yearly swing. That gives about 80% within 24 months for one idea alone.
+**When an exception could be made** (stricter since 2026-12-27). Both must hold for the part we keep of the published gain:
+1. before costs, it covers two round trips, and
+2. in a year, **after all our real costs**, what is left of it is at least **2.2 times** its yearly swing. *Real costs* = what our tests charge or what we measured, whichever is higher, borrowing included. This gives about 84% within three years (756 sessions) at the bar of a main test for 10 points; 80% takes 2.12.
 
-None comes near. Of those that cover two round trips the best has about 0.8 (European funds at 40 cases a year; 0.55 to 0.7 at the cases we counted). With enough past data such an idea would pass the noise part of the entry check anyway: about 3 years if a round trip takes a tenth of the gain, 4 to 5 if it takes a quarter, 10 if it takes half. So the exception matters only where the past is shorter or used up. It would allow one reading with rules fixed beforehand, no order and no promotion.
+*Before 2026-12-27:* 1.8 times, before costs. Many small bets on large stocks met that in their kindest case (2.0), though after costs they have at most 1.36. The rule only got stricter: whatever passes now would have passed before. [Reasons, and what else must hold](research_journal/2026-12-27-forward-rules.md).
+
+None comes near. Of the near misses above that cover two round trips the best has about 0.8, before costs (European funds at 40 cases a year; 0.55 to 0.7 at the cases we counted). With enough past data an idea that meets the exception would pass the noise part of the entry check anyway: about 1.7 unused years are enough ((2.83 / 2.2)², costs already off). So the exception matters only where the past is shorter or used up. It would allow one reading with rules fixed beforehand, no order and no promotion.
 
 **To be solved before any exception:** our research cutoff moves along, six months behind today. From July 2027 ordinary studies see the days of January 2027. "Nobody looks before the reading" would then need a ban on related studies until the reading is done.
 

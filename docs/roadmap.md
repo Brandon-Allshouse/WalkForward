@@ -14,7 +14,7 @@ That the rules came first rests on our word. From now on the entry and its scrip
 
 **Count (2026-12-27): 79 finished studies**, 71 of them ideas put to a test and 8 measurements or corrections (marked "measured" below).
 *Definition:* one file in `docs/research_journal/` is one study, however many rules it holds, and it is finished once its results are
-written, so it is no longer under "Waiting" in the journal. Three more studies were shelved on their costs before any run (`2026-12-22-options-term-structure`, `2026-12-23-stocks-in-play`, `2026-12-22-filing-gaps`) and are not counted, nor are two that another study closed before any run (`2026-12-22-insider-same-day`, `2026-12-23-insider-forward`), one entry on five ideas dropped after counting (`2026-12-23-dropped-ideas`), one dropped after a failed check of its data (`2026-12-23-spac-trust-value`), and one broken by our own repair (`2026-12-23-model-shadows-reading`). The 11 feature-family ablations are not included.
+written, so it is no longer under "Waiting" in the journal. Three more studies were shelved on their costs before any run (`2026-12-22-options-term-structure`, `2026-12-23-stocks-in-play`, `2026-12-22-filing-gaps`) and are not counted, nor are two that another study closed before any run (`2026-12-22-insider-same-day`, `2026-12-23-insider-forward`), one entry on five ideas dropped after counting (`2026-12-23-dropped-ideas`), one dropped after a failed check of its data (`2026-12-23-spac-trust-value`), one broken by our own repair (`2026-12-23-model-shadows-reading`), and one decision by arithmetic to follow no rule on new days (`2026-12-27-forward-rules`). The 11 feature-family ablations are not included.
 
 ## What works
 
@@ -105,6 +105,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
    nothing is close: the hedged skew (leads above) is weak even before costs.
 3. **January's points for main tests: no candidate is left.** Both checks said stop on 2026-12-23, insiders and filing gaps (29.9 bps a round trip, 15 allowed; `2026-12-22-filing-gaps`). The points stay unspent: nothing is tested just to use them.
    **Nor is one planned for the first quarter of 2027** (decided 2026-12-27); opened again if a clearly better idea appears ([the three nearest](ideas_backlog.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)).
+   **No rule is fixed now to be judged on new days either** (decided 2026-12-27; [why, and what must hold for a later one](research_journal/2026-12-27-forward-rules.md)).
    A new idea needs an entry of its own, with its chance at measured costs and a sample nobody has looked at. On the costs and gains assumed there, no known effect has more than a 10% chance ([`ideas_backlog.md`](ideas_backlog.md), "Which known effect deserves a main test").
    Under "Waiting" is only `model-shadows-second-reading`, with its fixed day in January 2028.
 4. **Costs of volatile large caps.** The intraday table prices a random large cap (7.3 bps a round trip); the stocks the 30-minute model picked cost 9.8.
