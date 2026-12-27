@@ -840,6 +840,26 @@ The gaps with file, line and example: [`live_readiness.md`](live_readiness.md). 
   *Only abstracts, blogs or search results seen:* [insiders](https://clsbluesky.law.columbia.edu/2026/09/22/when-are-insider-purchases-credible-signals-of-private-information/), [8-K reactions](https://academicnewsletter.sufe.edu.cn/info/410861) (good news is overbought, corrected up to the next earnings report), [reversal](https://alphaarchitect.com/2022/06/short-term-momentum/), [index changes](https://ideas.repec.org/a/bla/jfinan/v80y2025i2p657-698.html) (under 1% in the last decade), [dividends](https://alphaarchitect.com/2011/10/dividends-can-pay-without-paying), [lottery stocks](https://www.nber.org/papers/w14804), [overnight](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf), [spin-offs](https://aaltodoc.aalto.fi/items/2205e355-7665-4f76-94ff-034354473fd6).
   *Not found:* results after publication for US dividend months, for the same month after 2011, and for insider purchases by company size.
 
+## Which idea deserves a main test in the first quarter of 2027? (2026-12-27)
+**Decision: no main test is planned for the first quarter of 2027. The question is opened again if a clearly better idea appears.** Reading and arithmetic only, checked by a second reader: no return computed, nothing registered, no trial, no points spent; the count stays at 32,482. Points aren't scarce (200 a year, 10 for the easiest test); data nobody here has used are.
+
+**Why none:** ten unused years show a gain only if it is about 0.9 times its yearly swing. No idea whose data are still unused comes near that, and those that look strong were picked on the years a test would use. Fourteen designs with many small bets were searched the same day, with the same answer ([figures](own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27)).
+
+| The three nearest | Chance to pass if half the published gain is real | Why not | Look again when |
+|---|---|---|---|
+| **Large new listings before index funds buy,** open of day 2 to close of day 5 ([details](#looked-at-and-dropped-without-a-test-2026-12-22)) | at most about 9% with equal positions; 16 to 20% with smaller positions in wild listings and the kindest assumptions. Overall 1 to 2%, a judgement | See below | The paper's gain for these listings *alone*, open of day 2 to close of day 5, before costs, is at least 765 bps (1,030 if wild listings gain more) |
+| **European funds after their home close,** held one session ([details](#brief-trades-in-very-liquid-funds-2026-12-25)) | 12 to 25% in the first of the main test's three parts. Overall about 1%, a judgement | The source ends in 2004, and the Asian relative earned about 1.2 bps here | A source from after 2015 shows 48 bps a case with 33 cases a year, 62 with 21 |
+| **Month-end switch between SPY and Treasuries** ([entry](research_journal/2026-12-22-month-end-abroad.md)) | On new days an even chance takes about 28 years if the whole gain is real, about 114 if half is | All years are used, in the US and in four countries; since 2016 little is left abroad (+0.6% a year, t 0.64) | Only new years count. Its shadow collects them |
+
+- **New listings, why not yet:**
+  - The [paper](https://academic.oup.com/raps/article/16/2/163/8416725) (abstract read) compares with *other* new listings, not with cash or SPY, and from the close of day 1, a night before we could buy. Number of cases and t aren't known to us.
+  - A fund house says that its sample is 2017 to 2023 and relatively small ([article](https://avantisinvestors.com/avantis-insights/russell-index-reconstitution-impact)). So a test on those years is no second proof. Since 2024 we count 43 listings; on those alone the chance is about 1%.
+  - Since 26 May 2026 the Russell indexes also add the largest new listings after day 5 ([notice](https://www.lseg.com/en/media-centre/press-releases/ftse-russell/2026/ftse-russell-introduces-ipo-fast-entry-enhancements-for-russell-us-indexes)). Past data can't say what that changes.
+  - *Next step, without a price:* read the full paper. Below the condition it stays closed. At or above it, first measure spreads on days 2 and 5. Even then it is about an even chance.
+- **A fixed book of weak ideas:** no, as [before](#one-book-of-several-small-gains-2026-12-25). It takes at least nine unrelated ideas with figures of their own; three fit the rules, and nearly all their gain is the new listings.
+- **Everything else:** holds above seven sessions can't have a main test that leads to a promotion; the two frozen models are read once, on 2028-01-10; within the day and in options costs exceed the half we count in every class of the [entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
+- *Not checked:* the paper's tables. New sources were looked for only for these three ideas; the list ["Look again when..."](search_map.md#look-again-when) is gone through once a month anyway.
+
 ## Options: what is left to try? (search of 2026-12-23)
 Reading, small queries and arithmetic, no return computed. "Chance" is our guess that the idea reaches t 2.5 after costs. The category stays open; these are single ideas.
 

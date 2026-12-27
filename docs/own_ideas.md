@@ -2,7 +2,7 @@
 
 **None of these ideas was backtested.** They come from one night, and the morning after it, of reading, counting, arithmetic and simulations on made-up numbers. No profit was computed from our data, nothing was registered, no money was used. Two checks used past price moves, but no gain after a signal: the preferred shares (falls up to the moment of a purchase) and [the wild earnings season](#the-dropped-ideas-and-why) (size of moves only). This page keeps every idea, also the bad ones, so that nobody has to search twice.
 
-**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either. Nor do three about [forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26), of the same day, or [orders that wait](#orders-that-wait-can-we-earn-the-spread-2026-12-26) as a way to earn the spread. The [real records of rule-based funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) show no kind that is clearly ahead for its risk. [Staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) (2026-12-27) doesn't make a gain easier to prove; the sure savings there are small. Fifteen mechanisms that [force somebody to trade](#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) (2026-12-27) gave no study either.
+**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either. Nor do three about [forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26), of the same day, or [orders that wait](#orders-that-wait-can-we-earn-the-spread-2026-12-26) as a way to earn the spread. The [real records of rule-based funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) show no kind that is clearly ahead for its risk. [Staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) (2026-12-27) doesn't make a gain easier to prove; the sure savings there are small. Fifteen mechanisms that [force somebody to trade](#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) (2026-12-27) gave no study either, nor did 14 [designs with many small bets](#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27) of the same day.
 
 ## The bottom line
 
@@ -564,6 +564,53 @@ Three ideas about people who must trade or trade by habit, where a small account
 - **Could our data do it?** Only after a large build. The SEC's balance sheets are free and carry filing dates (one of its two interfaces shows only the *last* filed value, which would be lookahead), but tickers only for today's companies. Our [stock list](broad_universe.md) needs $5 a share and heavy trading, so most of these companies aren't in it; their daily prices, their link to the SEC's files and what holders got at the end would have to be added. That gives about ten yearly renewals.
 - **Is it too harsh to drop 26% a year?** No: that figure belongs to a looser rule in an unreviewed run without spreads, the strict rule held for a year did worse than the index in the one test that shows its figures, and ten renewals of ours in the same years couldn't settle it.
 - *What would reopen them:* the [search map](search_map.md#look-again-when), tables A and C.
+
+### Designs with many small bets: do they give a test enough power? (2026-12-27)
+
+**No study.** Published figures and arithmetic only, checked by a second reader; no return was computed on our data, nothing was registered, and the trial count stays at 32,482. The question: a test sees a gain more easily if it comes from hundreds of small bets. Is there such an idea with a chance above 10%? **None of 14.**
+
+**What a test asks for.** *Ratio* = the yearly gain after costs divided by its yearly swing. For an even chance in the first part of the easiest main test (2.83 errors):
+
+| Years of data nobody here has used | 1 | 2.5 | 3 | 5 | 10 |
+|---|---|---|---|---|---|
+| Ratio needed | 2.8 | 1.8 | 1.6 | 1.3 | 0.9 |
+| So a source must show about twice that, because we keep half | 5.7 | 3.6 | 3.3 | 2.5 | 1.8 |
+
+- **More bets shrink the swing, not the cost.** Every extra trade pays the spread again.
+- **Relatives have used our prices of stocks and funds since 2016.** A new idea on them has two to three unused years at best. The half of the companies ranked 101 to 1,500 that is kept for main tests doesn't change this: earlier studies saw both halves.
+
+**The nearest: many small bets on large US stocks** ("statistical arbitrage"). Every day a model takes the moves of the market and of industries out of each stock's return, buys some of what is left over and sells some short, for one to a few days.
+- *For it:* a [preprint of 2025](https://arxiv.org/html/2510.11616v1) (read) shows a ratio of 4.0 before and 2.3 after 5 bps a trade, 500 largest stocks, 1998 to 2021. An [earlier paper](https://ar5iv.labs.arxiv.org/html/2106.04028) (read in part) had about 0.9 to 1.2 after costs, 2002 to 2016.
+- *Against it:*
+  - In the same preprint a simple formula loses after costs.
+  - [Another model](https://arxiv.org/pdf/2309.02205) (read in part) did worse in recent years, above all 2015 to 2019.
+  - Six common models that trade at the next open reach only -0.20 to 0.68 from 2016 to 2024, buying only ([preprint](https://arxiv.org/pdf/2605.23959), read in part; its list of shares probably holds survivors only, which flatters).
+  - A [student project](https://ideas.repec.org/p/arx/papers/2412.11432.html) that repeats the earlier paper for 2016 to 2024 finds ratios above 10 in some tests and doubts them itself (summary).
+- *The sum (estimates):* half the gain, less 2 to 4 bps a side, leaves 3.4 to 5.7% a year at a swing of 4.2 to 5.5%, so a ratio of 0.6 to 1.4. If that half is real, it passes in 3 to 25% of cases on 2024 to mid-2026 and in 4 to 32% on three new years. **Overall about 4 to 5%, a judgement:** nobody has shown that the gain is still there.
+- *And we couldn't run it:* it needs short sales, which stay off, and dozens of shares on each side. Our close relatives failed: [buying losers and shorting winners](../README.md#reversal-buying-what-fell) and [falls beyond the market's own](research_journal/2026-12-21-residual-reversal.md).
+- *Look again when* an independent study shows a ratio of at least 2 after costs on years after 2021, with vanished companies and with trades after the signal, **and** we have about ten years of prices no relative has used. With three such years it would have to show about 3.3.
+
+**The other 13.** *Kept* = half the published ratio. *Chance* = passing with that half, even if we had ten unused years. *(x)* = extract or summary only, *(j)* = judgement. "The yardstick" = the last row of the table above, in the column for the unused years we then have.
+
+| Idea | Published | Kept; chance | Why not | Look again when |
+|---|---|---|---|---|
+| The same with a simple formula | 1.44 after costs, 1997 to 2007, but 0.9 from 2003 on ([paper](https://math.nyu.edu/~avellane/AvellanedaLeeStatArb071008.pdf), abstract) | below 0; about 0 | Loses after costs in the preprint above | It pays after costs in years after 2016, at the yardstick |
+| Funds after unusual inflows, one day | 0.88 after costs, 2012 to 2016 ([summary](https://quantpedia.com/?p=23023)) | 0.44; 7 to 8% | Too weak, five old years, and at the costs of dealers who create fund shares | At the yardstick after 2016, for an ordinary buyer |
+| Funds investors leave against funds they enter, one month | 1.5% a month, 2007 to 2016 ([draft](https://aeaweb.org/conference/2018/preliminary/paper/HGzHsdRe), read in part) | about 0.1% a month without leveraged funds; under 3% *(j)* | Mostly leveraged and inverse funds; without them 0.19% a month. A month is too long for a main test that leads to a promotion | At the yardstick without leveraged funds, held for at most seven sessions |
+| Funds above or below their own value | About 7% a year *before* costs ([summary](https://rpc.cfainstitute.org/research/financial-analysts-journal/2017/detecting-etf-mispricing)) | not known; about 1% *(j)* | Lives in funds whose home market is shut or whose holdings hardly trade, where the value is stale and trading is dear | At the yardstick after real spreads, after 2016 |
+| Pairs of similar funds | Up to 11% a year, 2000 to 2024 *(x)*; the [abstract](https://ideas.repec.org/a/pal/assmgt/v26y2025i5d10.1057_s41260-025-00416-0.html) gives no figure | not known; about 2% *(j)* | "Up to" is the best case. [Closed here](#near-twins-one-side-bought-the-other-sold-short) as near twins | The *average* pair, chosen beforehand, reaches the yardstick |
+| Five short-term signals joined | Over 6% a year beyond known effects after 25 bps, both sides, 1985 to 2021, large companies worldwide ([seller's article](https://www.robeco.com/en-uk/insights/2022/05/beyond-fama-french-alpha-from-short-term-signals)) | about 0.4 at an assumed swing of 8%; about 5% | Too weak; needs past analyst estimates | At the yardstick after 2016, and the estimates are free |
+| Against the overnight gap, within the day | A gain before costs, 2011 to 2024 *(x)* | below 0; about 0 | Negative after costs *(x)* | A gain after costs, bought at a price *after* the gap is known |
+| Index options sold with a limited loss, many a year | Beyond their market risk nothing since about 2010 ([paper](https://www.chicagofed.org/-/media/publications/working-papers/2025/wp2025-17.pdf?sc_lang=en), read in part) | about 0; about 0 | No sign that buyers still overpay | A gain beyond the market's part at quoted prices, after 2020 |
+| Index options that expire the same day, sold with a limited loss | A tiny premium *(x)* | below 0; about 0 | Costs; quotes within the day must be bought | As above, and the quotes are bought for another reason |
+| Options sold across bond, gold and stock funds | No study after costs found | none | No figure; four spreads a trade | A study of funds after costs, at the yardstick |
+| Options of single stocks, chosen by a model | A profit after costs, 1996 to 2020 ([paper](https://libra.unine.ch/server/api/core/bitstreams/22f02a64-96bf-4bdb-801d-6734fce4f7c7/content), abstract) | not known | Hundreds of contracts at once, bought and sold; past quotes cost money | A version with few contracts and a limited loss, after 2020 |
+| Short an option-income fund, long its stock | They lag their stocks *(x)* | none; about 0 *(j)* | Mostly just less exposure; about three years of data; a short sale | A figure after hedging and loan fees, over five years |
+| Cash takeovers, 15 at a time | Funds kept 0.6 to 1.8% a year above bills *(x)* | about 0.4; about 6% | [Closed twice](#known-end-values-against-treasury-bills); one break costs about 1.6% | The [condition there](ideas_backlog.md#calendar-flows-and-funds): 0.6% a month after costs, after 2010 |
+
+**What this teaches:** a design with enough bets and years nobody has used rarely come together. New ground would be a cheap price history from before 2016 that includes vanished companies. What one costs, and whether its terms allow our use, isn't looked up yet.
+
+*Limits:* the chances assume bell-shaped returns and count only the first of the main test's three parts, so real ones are lower.
 
 ### What this part taught us
 

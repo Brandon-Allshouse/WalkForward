@@ -104,6 +104,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
    the rebound of yesterday's weakest funds (leads above), which its costs still take; its shadow is built ("Running"). In options
    nothing is close: the hedged skew (leads above) is weak even before costs.
 3. **January's points for main tests: no candidate is left.** Both checks said stop on 2026-12-23, insiders and filing gaps (29.9 bps a round trip, 15 allowed; `2026-12-22-filing-gaps`). The points stay unspent: nothing is tested just to use them.
+   **Nor is one planned for the first quarter of 2027** (decided 2026-12-27); opened again if a clearly better idea appears ([the three nearest](ideas_backlog.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)).
    A new idea needs an entry of its own, with its chance at measured costs and a sample nobody has looked at. On the costs and gains assumed there, no known effect has more than a 10% chance ([`ideas_backlog.md`](ideas_backlog.md), "Which known effect deserves a main test").
    Under "Waiting" is only `model-shadows-second-reading`, with its fixed day in January 2028.
 4. **Costs of volatile large caps.** The intraday table prices a random large cap (7.3 bps a round trip); the stocks the 30-minute model picked cost 9.8.
