@@ -185,6 +185,7 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Idea | The source must show at least | More |
 |---|---|---|
 | **Within the day** | | |
+| Orders that wait, without a signal | A cost below zero with the missed orders counted, for private investors in large US stocks or funds: at the best quote (0.5 bps in May 2020), or further from the price in another, calm period (-3.7 to -20 in May 2020) | [details](own_ideas.md#orders-that-wait-can-we-earn-the-spread-2026-12-26) |
 | Breakouts of a chip fund | 11 bps a day after costs, on that fund | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
 | Stock funds after a bond auction | 5 bps a trade, from an independent source | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
 | Bond funds before a 30-year auction | 10 bps, auctions after 2020 | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |

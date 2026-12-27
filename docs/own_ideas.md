@@ -2,7 +2,7 @@
 
 **None of these ideas was backtested.** They come from one night, and the morning after it, of reading, counting, arithmetic and simulations on made-up numbers. No profit was computed from our data, nothing was registered, no money was used. Two checks used past price moves, but no gain after a signal: the preferred shares (falls up to the moment of a purchase) and [the wild earnings season](#the-dropped-ideas-and-why) (size of moves only). This page keeps every idea, also the bad ones, so that nobody has to search twice.
 
-**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either. Nor do three about [forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26), of the same day.
+**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either. Nor do three about [forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26), of the same day, or [orders that wait](#orders-that-wait-can-we-earn-the-spread-2026-12-26) as a way to earn the spread.
 
 ## The bottom line
 
@@ -485,6 +485,19 @@ Three ideas about people who must trade or trade by habit, where a small account
 - **The paper compares with prices that end in a nickel, not with SPY,** and its -0.9 isn't clearly different from zero. So it shows no gain for us, not a sure loss. No study of this rule after 2015 was found.
 - *What would reopen them:* the [search map](search_map.md#look-again-when), table C.
 
+### Orders that wait: can we earn the spread? (2026-12-26)
+
+**No study.** Reading and arithmetic only, checked by a second reader; no return was computed. *Half-spread* = from the middle price to the price we pay.
+
+- **Read: private investors** ([27 million orders, 300 stocks, May 2020](https://afajof.org/management/viewp.php?n=154140), table 5, version of December 2024). Missed orders are counted as bought at the other side's quote. Orders at the best quote still cost 0.5 bps, orders that trade at once 1.1. Orders further from the price did better than free: -3.7 bps up to five spreads away, -20 beyond. The authors call that pay for providing liquidity. It is one restless month, so we don't count on it.
+- **Read: institutions** ([2012 to 2016](https://conference.nber.org/conf_papers/f145256/f145256.pdf)). 31% of their waiting limit orders were filled, and within ten seconds of a fill the price had moved 2.0 bps against them on average.
+- **Computed: break-even.** If prices have no memory and a missed order is bought at once afterwards, waiting is free only when half of *all* orders are filled without the price moving on.
+- **Computed: how much waiting saves is uncertain.** Our [one test](research_journal/2026-12-22-passive-orders.md), with missed orders bought later, saved 11% of the half-spread, 41% at the upper end of the 95% range, and the saving isn't clearly different from zero. The private investors' figures give about 83% against paying the full quote. They had no signal; our missed orders were the winners.
+- **Computed: the 14 classes of the [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).** With half the recorded gain (for closed-end funds half of an assumed one), 13 fail even if trading were free. The 16 sector funds would have to *earn* 1.9 bps a round trip; they pay 5.0. The exception, small and mid-size stocks on the day of an event, needs 94% of its costs gone. It was stopped at [real prices](research_journal/2026-12-22-insider-real-costs.md), and nothing here changes that.
+- **Assumed:** that a saving measured elsewhere carries over to our orders. How Alpaca's trading firms fill waiting orders isn't known. Its staff wrote in 2023 that they generally don't display them ([forum](https://forum.alpaca.markets/t/alpaca-limit-orders-not-executing-in-paper-account/12032)).
+- **Not answered:** small funds with wide spreads (no study found), and orders at the middle price at our broker. For an idea that passes the entry check at full costs, waiting may be a small extra, measured on its own trades.
+- *What would reopen it:* the [search map](search_map.md#look-again-when), table C.
+
 ### What this part taught us
 
 - **Months remove costs, not doubt.** Instead of the spread, the movement of small companies against SPY decides.
@@ -752,7 +765,7 @@ One line each, for the searches before "Later the same night" (that part has its
 | Never send less than one share | 45% to save a third of the costs, 2% to rescue a rule | A sensible habit, no strategy |
 | Ask in the middle first, then cross | 12% to save a third, 1% to rescue a rule | Only real orders can show it |
 | The cheapest of several near-identical funds | - | At most 1 to 2 bps |
-| Wait at the bid | - | Tested: the winners leave without us |
+| Wait at the bid | - | Tested on one model: the winners leave without us. [Asked again](#orders-that-wait-can-we-earn-the-spread-2026-12-26) on 2026-12-26 |
 | Wait at the bid with less than one share | - | Fills only when the price falls to us |
 | Hold until a buyer comes | - | A day's noise is 20 times the saving |
 | Opening or closing auction | - | Needs a paid plan (says Alpaca's staff in its forum) with a $30,000 deposit (plan page, summary); not confirmed with Alpaca directly |
