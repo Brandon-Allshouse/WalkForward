@@ -7,6 +7,7 @@ Type the commands in **PowerShell**, in the project folder (`cd C:\Repos\WalkFor
 **Since 2026-12-26 `main` holds code that isn't deployed. Until it is, use no command on this page with `--build`, and no `make ...-up`, `make build` or `make dashboard`:** they would start a version that nobody rehearsed. `stop`, `start` and `restart` are fine. If a step needs a build, also after a lost disk, ask Claude first. What runs: [deployments](progress.md#deployments-since-the-night-of-2026-12-23).
 
 - [Set up the backup](#set-up-the-backup)
+- [A database is damaged, the disk is fine](#a-database-is-damaged-the-disk-is-fine)
 - [Restore after a lost disk](#restore-after-a-lost-disk)
 - [The model reading in January 2028: what to keep](#the-model-reading-in-january-2028-what-to-keep)
 - [Deploy the added corporate actions (once)](#deploy-the-added-corporate-actions-once)
@@ -17,7 +18,9 @@ Type the commands in **PowerShell**, in the project folder (`cd C:\Repos\WalkFor
 
 ## Set up the backup
 
-Once, about 15 minutes. Do it when the market is closed: on a weekday after 17:45, or on the weekend. Until step 2 is done, backups are off.
+Once, about 15 minutes. Do it when the market is closed: on a weekday after 17:45, or on the weekend. Until step 2 is done, backups are off (as of 2026-12-27 they are), and no alert reminds you.
+
+**The nightly "research snapshot" (about 02:00) is not a backup.** It is the research agent's shortened copy of the data, without order books, registry or anything after the cutoff.
 
 1. **Choose the folder.** Create an empty folder that your cloud program copies to the internet, for example `C:\Users\<you>\OneDrive\WalkForwardBackup`. It needs an estimated 15 GB in the end (most of it fills up over a year). A free OneDrive account has only 5 GB.
 2. **Set the password and switch it on.** Think of four or five random words with a number, joined by dashes. At least 16 characters; only letters, digits and dashes. **Write it on paper and keep it away from this computer: without it nobody can open a backup.** It also stands in `.env`, but that file is lost together with this computer, and it is in no backup.
@@ -34,7 +37,7 @@ Once, about 15 minutes. Do it when the market is closed: on a weekday after 17:4
    docker compose --profile services up -d --force-recreate retrainer runner
    ```
 
-3. **Make the first backup.** It should take minutes (not measured yet with the real data) and ends with `read back ok`:
+3. **Make the first backup.** It should take minutes (the same program outside Docker, on a copy of the real data on 2026-12-27: about 2 minutes, 0.8 GB) and ends with `read back ok`:
 
    ```
    docker compose run --rm cli backup run
@@ -64,7 +67,36 @@ Once, about 15 minutes. Do it when the market is closed: on a weekday after 17:4
 
 **To switch it off:** remove the lines from `.env` and repeat the restart in step 2.
 
+## A database is damaged, the disk is fine
+
+Signs: an error with `database disk image is malformed` or `file is not a database`, or `is damaged` from a backup. For `database is locked` or `disk I/O error` alone don't restore anything: ask Claude.
+
+1. **Stop everything:** `docker compose --profile services --profile agent stop`. Nobody looks after the positions now: only orders that are already at Alpaca work, purchases too. If that worries you, cancel or sell on Alpaca's website, above all the intraday sleeve's shares before the close.
+2. **Delete nothing, and don't open the file.** Ask Claude if you can: often more can be saved from the damaged file than from an old copy.
+3. **Find the newest copy.** If backups are on: step 3 of "Restore after a lost disk". If they are off, there are only copies made by hand, on this same disk, each in a folder `core`. In Git Bash; the last line must be `copy ok`:
+
+   ```
+   cd "$(ls -d ~/.walkforward-backups/outage/state/*/core | tail -n 1)" && pwd && sha256sum --quiet -c ../sha256.txt && echo copy ok
+   ```
+
+   The folder's name is its date and time. A newer copy of the order books alone can be in `~/.walkforward-backups/install-after-*/live` after a deployment.
+4. **Move the damaged file out of the project, together with the files of the same name that end in `-wal`, `-shm` or `-journal`.** An old one of these beside the restored file can damage it. Then copy from `core`:
+
+   | Damaged | Copy back | Lost |
+   |---|---|---|
+   | `data/live/<sleeve>/oms.sqlite` | The sleeve's whole folder (move the old one away as a whole): the order book and `strategy_state.pkl` must have the same date | Orders and fills since the copy. Alpaca still has them |
+   | `experiments/registry.db` | This file | Runs and trials since the copy. The retrainer adds the research agent's again from `experiments/agent/registry.db`; others are gone, so tell Claude: the trial count must not be too low |
+   | `experiments/agent/registry.db` | Ask Claude | |
+   | `data/manifest.sqlite` | Nothing: leave it away and download as in step 8 of "Restore after a lost disk", without its first command (several hours) | Nothing |
+
+5. **Before anything starts, for an order book:** make an empty file `data/live/STOP`. These copies hold none, and an old order book can send old orders.
+6. **Order book:** go on with steps 7, 9 and 10 of "Restore after a lost disk". Expect a halt with "reconciliation mismatch": what was traded since the copy must be entered first ("Correct the order book"). **Otherwise:** `docker compose --profile services --profile agent start`.
+
+Tried on copies on 2026-12-27: finding, checking and copying back takes seconds, and the program reads the restored files. Not tried: starting the runner with them, and entering a day's trades by hand.
+
 ## Restore after a lost disk
+
+**This needs a backup file (`.wfbackup`) that is not on the lost disk. As of 2026-12-27 there is none:** backups are off, and all copies made by hand are on this one disk. If they were put on a USB stick, use `README-RESTORE.md` on the stick instead.
 
 Take your time, and don't start the services early. The order matters: an old order book can send old orders. **Not now without asking Claude: steps with `build` or `--build`** (top of this page).
 

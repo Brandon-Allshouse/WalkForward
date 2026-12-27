@@ -237,7 +237,8 @@ Half, or three quarters for a rule that was measured again after its publication
 - **Several at once take longer,** because each needs a higher bar: with six, 45 instead of 27 months for the first row at 80%. In made-up results for six ideas at least one passed within a year in 8 to 9% of cases if one in five earns half its claim, and in 5% if none earns anything. A pass would tell us almost nothing.
 - **Many cases a day don't help either.** The first row earns 3.05 bps before 3.2 of costs, and part of it comes from selling short. A yes couldn't be traded.
 - **A no is worth little:** these ideas are refused already.
-- **Waiting costs little.** Past prices and quotes can be fetched later.
+- **Waiting costs little.** Past prices and quotes can be fetched later. Of what can't be, we already keep each evening the part that has a question waiting: Alpaca's asset flags (the count of March 2027 in [the search map](search_map.md#look-again-when)).
+- **Five years don't change this** (2026-12-27, same formula). If half of the gain is true, the best row shows it in 57% of cases, European funds in 33 to 51%; at the main test's bar 16% and 5 to 12%. Looking in between makes it worse: a useless rule read every month reaches the easy bar at some point in about 29% of cases instead of 5%.
 
 **The planned forward test stays the only one:** [one calculation with two frozen models](research_journal/2026-12-25-model-shadows-second-reading.md) on 2028-01-10. The 15-minute model ranks about 100 stocks 25 times a day, so a year is enough: it passes in about 81% of cases if half its strength is left. That is about ranking before costs, not about money. The running shadows only collect evidence; their results are visible every evening.
 
