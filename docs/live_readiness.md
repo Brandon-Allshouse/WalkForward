@@ -29,6 +29,8 @@ A review of 2026-12-23, by reading the code (commit b7b2e89) and Alpaca's public
 | 15 | **Taxes.** No list of trades and no marks for wash sales (`tax.py` is empty). The missing *list* costs little; the tax itself is a large cost once there are gains ([figures](#what-is-certain-interest-fees-and-tax-2026-12-26)) | Little money, but tedious later | Certain | An export from the stored fills; until then Alpaca's yearly form | Medium | Can wait |
 | 16 | **Paper doesn't buy what the backtest buys.** Paper adds a rebalance's purchases up while the shares being sold still count, and refuses whole orders (`live/risk.py`); the backtest checks each purchase alone and trims it (`engine/backtest.py`). Found 2026-12-23 | The champion at 3/3, counted on its holdings only: about 47% of its purchases refused, 55% invested on average against about 74% in the backtest | Certain for a sleeve that rotates its names | *Built 2026-12-23, in version 791ee63, behind a switch, off:* purchases refused only for lack of room wait until the morning's sales have filled (from 09:31, last at 09:40), each through every risk check; limits unchanged. The backtest option that counts like paper is merged, off. *Also in it, off:* challengers' replays can buy by the rule of the champion's sleeve, and the demotion reference can be pinned to one run (SPEC §8.3). The one reference run was made on 2026-12-24 (`2026-12-24-demotion-reference`): its floor is 2.6 to 4.9 points lower, so a demotion by it is less likely. Next: all three options together. Still the owner's decision: letting paper count sales before they fill, which can exceed 1x | Medium | Must: until then the paper results don't test the backtested strategy |
 
+**Found later (2026-12-26):** the gross limit counts held shares at the last close, so after a strong rise overnight one purchase too many can go out ([roadmap](roadmap.md#needs-a-human-decision)).
+
 ## Account rules at Alpaca (read 2026-12-23)
 
 - **Margin accounts only.** Alpaca offers [no cash accounts](https://alpaca.markets/support/alpaca-cash-accounts). Under $2,000 it is a "limited margin" account that may trade with money not yet settled. So the tracking of settled cash in SPEC 12.5 looks unnecessary there (a judgement).
@@ -108,7 +110,7 @@ What could follow from this: [proposals in the roadmap](roadmap.md#needs-a-human
 - Price collar, nothing borrowed, no short sales, checks for old data and a wrong clock.
 - Positions held over a close are sold at the next open. Missed jobs raise alerts; a critical alert that didn't arrive is sent again.
 - Two separate keys for live trading, and paper refuses live settings.
-- Encrypted backups: built, off until a folder and a password are set.
+- Encrypted backups: the program is built, but off until a folder and a password are set. **Until then there is no backup outside this computer** ([set-up](runbook.md#set-up-the-backup)).
 - Two sleeves on one account are refused (`walkforward/config.py:702-704`), rightly: each would take the other's positions for a mismatch. With $1,000, run one sleeve.
 
 **The emergency stop** sells nothing and needs a running runner. `paper flatten` sells, with limit orders that aren't given a new price. In a real emergency: `flatten`, then look at Alpaca's app. Details: [runbook](runbook.md).
