@@ -89,7 +89,7 @@ The one large blank that turned up. Alpaca now passes on yes/no contracts of a U
 | **Our own:** daily high temperatures by city, free forecasts against the price | None | - | 6 to 10 cents a contract *(e)* | No figure. Everybody reads the same forecast, and the sources disagree even on whether favourites are too cheap |
 
 - *No category helps:* the best one, halved, gives 1.3 cents. Placing a bid and waiting earned more in the paper (about 1 cent after halving), still less than the fee.
-- *No past prices at Alpaca,* so a study would need another source, whose terms must be read first.
+- *No past prices at Alpaca,* so a study would need another source, whose terms must be read first. The nearest is the exchange itself: by its documentation it keeps [settled markets and trades](https://docs.kalshi.com/getting_started/historical_data), with [bid and ask by the minute](https://docs.kalshi.com/api-reference/historical/get-historical-market-candlesticks) (summaries read 2026-12-27; nothing fetched, how far back isn't said).
 - **Look again when** a source from after 2024 that counts each event once shows a gain before costs of **at least four times the whole cost of a purchase** (all fees plus the spread): half is kept, and the kept half must cover the cost twice. With 2 cents of fees and 1 of spread that is 12 cents. For the weather idea the same, from forecasts. The number of events must then still pass the noise part of the entry check.
 - **A lower fee alone** doesn't reopen buying at the asking price: even with no fee, half a cent (half of a 1-cent spread) would ask for 2 cents, and the published gain over all kinds is 1.2 to 1.5. It would allow a new look only at *waiting at the bid*, which earned about 2 cents in the paper: once all fees together are half a cent a contract or less.
 - *Not checked:* real spreads, whether a live account of ours may trade them and in which state, taxes, the exchange's data terms.
@@ -277,7 +277,7 @@ Said openly, so that nobody reads "refused" as "bad". **No loosening is proposed
 | A main test must also beat always holding the same | "Just own this kind of share", whatever it gains |
 | One look, then the years are used up | Large stocks, funds and index options are practically used up, and the best leads are there |
 | 8 bps a round trip charged in core funds; SPY really costs about 0.4 from 10:00 on | Gains of 4 to 8 bps in SPY. Here the figure itself is in question; it is [with the owner](roadmap.md#needs-a-human-decision) ([measurement](ideas_backlog.md#what-funds-really-cost-2026-12-26)) |
-| Research stops six months before today | New products. Event contracts at Alpaca since about December 2026 can't be studied on its own prices before mid-2027, and only if somebody has recorded them |
+| Research stops six months before today | New products. Event contracts at Alpaca since about December 2026 can't be studied on its own prices before mid-2027. Nothing has to be recorded for that: the exchange says it keeps past markets ([above](#event-contracts-at-alpaca)) |
 | Buying only | Everything that must be sold short, where most of the surviving effects are. After borrowing fees they earned about nothing anyway |
 
 ### How often would a real gain pass? (simulated, 2026-12-26)

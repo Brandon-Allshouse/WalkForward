@@ -7,6 +7,7 @@ Type the commands in **PowerShell**, in the project folder (`cd C:\Repos\WalkFor
 **Since 2026-12-26 `main` holds code that isn't deployed. Until it is, use no command on this page with `--build`, and no `make ...-up`, `make build` or `make dashboard`:** they would start a version that nobody rehearsed. `stop`, `start` and `restart` are fine. If a step needs a build, also after a lost disk, ask Claude first. What runs: [deployments](progress.md#deployments-since-the-night-of-2026-12-23).
 
 - [Set up the backup](#set-up-the-backup)
+- [A database is damaged, the disk is fine](#a-database-is-damaged-the-disk-is-fine)
 - [Restore after a lost disk](#restore-after-a-lost-disk)
 - [The model reading in January 2028: what to keep](#the-model-reading-in-january-2028-what-to-keep)
 - [Deploy the added corporate actions (once)](#deploy-the-added-corporate-actions-once)
@@ -17,7 +18,9 @@ Type the commands in **PowerShell**, in the project folder (`cd C:\Repos\WalkFor
 
 ## Set up the backup
 
-Once, about 15 minutes. Do it when the market is closed: on a weekday after 17:45, or on the weekend. Until step 2 is done, backups are off.
+Once, about 15 minutes. Do it when the market is closed: on a weekday after 17:45, or on the weekend. Until step 2 is done, backups are off (as of 2026-12-27 they are), and no alert reminds you.
+
+**The nightly "research snapshot" (about 02:00) is not a backup.** It is the research agent's shortened copy of the data, without order books, registry or anything after the cutoff.
 
 1. **Choose the folder.** Create an empty folder that your cloud program copies to the internet, for example `C:\Users\<you>\OneDrive\WalkForwardBackup`. It needs an estimated 15 GB in the end (most of it fills up over a year). A free OneDrive account has only 5 GB.
 2. **Set the password and switch it on.** Think of four or five random words with a number, joined by dashes. At least 16 characters; only letters, digits and dashes. **Write it on paper and keep it away from this computer: without it nobody can open a backup.** It also stands in `.env`, but that file is lost together with this computer, and it is in no backup.
@@ -34,7 +37,7 @@ Once, about 15 minutes. Do it when the market is closed: on a weekday after 17:4
    docker compose --profile services up -d --force-recreate retrainer runner
    ```
 
-3. **Make the first backup.** It should take minutes (not measured yet with the real data) and ends with `read back ok`:
+3. **Make the first backup.** It should take minutes (the same program outside Docker, on a copy of the real data on 2026-12-27: about 2 minutes, 0.8 GB) and ends with `read back ok`:
 
    ```
    docker compose run --rm cli backup run
@@ -64,9 +67,57 @@ Once, about 15 minutes. Do it when the market is closed: on a weekday after 17:4
 
 **To switch it off:** remove the lines from `.env` and repeat the restart in step 2.
 
+## A database is damaged, the disk is fine
+
+Signs: an error with `database disk image is malformed` or `file is not a database`, or `is damaged` from a backup. For `database is locked` or `disk I/O error` alone don't restore anything: ask Claude. One damaged order book, registry or list of prices can keep the whole runner from starting: then all sleeves stand still.
+
+**On your own: steps 1 to 3, then ask Claude.** Steps 4 and 5 are meant for Claude; do them yourself only if Claude can't be reached. You can stop after any step; nothing gets sent twice by that. But while everything is off, nobody sells: do step 3 before 15:30 (12:30 if the market closes at 13:00).
+
+1. **Stop everything:** `docker compose --profile services --profile agent stop`. No study or other `wf` command may run in another window.
+2. **Ask Claude if you can.** Often more can be saved from the damaged file than from an old copy. Delete nothing, don't open the file. You don't know which file it is? Then go no further without Claude.
+3. **On Alpaca's website:**
+   - *An order book:* in **this sleeve's account** cancel all open orders. Which account that is: `keys` in `configs/system.yaml` names its lines in `.env` ([table](manual.md#1-configure-secrets)); not sure, then ask Claude. If it is an intraday sleeve (`orb_probe`, `model_sleeve`), then also close all its positions: from now on nobody sells them, and its stops end at the close.
+   - *Everything will still be off at 15:30?* Do both in the accounts of both intraday sleeves.
+4. **Put the copy back.** In the first line write what is damaged: `data\live\<sleeve>` (the whole folder), `experiments\registry.db` or `data\manifest.sqlite`. Anything else, `experiments\agent\registry.db` for example: ask Claude. Paste it all into PowerShell and press Enter:
+
+   ```
+   & { $what = "data\live\<sleeve>"
+     $ErrorActionPreference = "Stop"
+     Set-Location C:\Repos\WalkForward
+     if ($what -notmatch '^(data\\live\\\w+|experiments\\registry\.db|data\\manifest\.sqlite)$') { throw "wrong first line" }
+     $up = docker ps -q --filter "name=walkforward"
+     if ($LASTEXITCODE -ne 0) { throw "Docker isn't running: start it, then step 1" }
+     if ($up) { throw "not everything is stopped: step 1" }
+     $core = (Get-Item "$home\.walkforward-backups\outage\state\*\core" | Sort-Object FullName)[-1].FullName
+     $book = $what -like "data\live\*"
+     if ($book -and -not (Test-Path "$core\$what\oms.sqlite")) { throw "no such sleeve in the copy" }
+     $sums = @(Get-Content "$core\..\sha256.txt" | Where-Object { $_.Substring(66).Replace("/", "\") -like "$what*" })
+     if (-not $sums) { throw "no checksums for the copy" }
+     foreach ($s in $sums) { if ((Get-FileHash "$core\$($s.Substring(66))").Hash -ne $s.Substring(0, 64)) { throw "the copy is damaged" } }
+     $old = "C:\WalkForwardDamaged\$(Get-Date -Format yyyyMMdd-HHmmss)"
+     New-Item -ItemType Directory $old | Out-Null
+     "", "-wal", "-shm", "-journal" | Where-Object { Test-Path "$what$_" } | ForEach-Object { Move-Item "$what$_" $old }
+     Copy-Item -Recurse "$core\$what" $what
+     if ($book) { New-Item -ItemType File "$what\STOP" | Out-Null }
+     "DONE: $what is from $core, the damaged one is in $old" }
+   ```
+
+   It must end with `DONE`. **Red text instead? Start nothing, ask Claude.** It takes the newest copy made by hand, checks it, and moves the damaged files away. For an order book it also writes a `STOP` file for this one sleeve. If backups are on, a newer copy may be in a backup: ask Claude.
+5. **Start.** After an order book or the manifest: `docker compose --profile services --profile agent start`. After the registry leave the agent off: `docker compose --profile services start`. Some minutes later `docker ps` must show `walkforward-runner-1` as `healthy`. If not: step 1 again, and ask Claude.
+
+**Here you can stop.** The other sleeves trade as usual. Only an intraday sleeve whose account you emptied, though its order book was fine, may halt with "reconciliation mismatch": don't `resume` it, ask Claude. What is left, with Claude:
+
+- **Order book:** this sleeve sends nothing, neither purchases nor sales, not even at its loss limit. A critical alert "reconciliation mismatch" is expected if its shares differ from Alpaca's. **Don't `resume` and don't `flatten`,** also if an alert suggests it. Within days, Claude enters what was traded since the copy ("[Correct the order book](#correct-the-order-book)") and then runs `paper resume <sleeve>`, which removes the `STOP` file and the halt. An intraday sleeve is resumed after the close. Shares bought and sold again since the copy can't be entered: then only the cash differs, which halts nothing. The records of decisions since the copy are lost.
+- **Registry:** lost is what was entered since the copy: runs, trials, looks at the locked data, registered main tests, promotions. The retrainer adds only the research agent's runs and trials again. **No study, evaluation or promotion until Claude has looked:** the counts must not be too low.
+- **Manifest** (the list of stored prices): nothing is lost. The list is older than the prices, so the days since are downloaded once more, by themselves or before the next study. This holds only while `data\bars` and `data\actions` are untouched. No copy at all? Ask Claude: then everything is downloaded again, for hours.
+
+Tried on 2026-12-27, outside Docker, with copies and a simulated broker, in the installed version and in b142bb8: the block above; the start with the order books of 12-26 (it sent nothing, with and without the `STOP` file, once Alpaca had filled the orders); entering 18 and 25 trades and `resume`; an older list with newer prices (made-up prices). Not tried: the same in a container or with Alpaca itself.
+
 ## Restore after a lost disk
 
-Take your time, and don't start the services early. The order matters: an old order book can send old orders. **Not now without asking Claude: steps with `build` or `--build`** (top of this page).
+**This needs a backup file (`.wfbackup`) that is not on the lost disk. As of 2026-12-27 there is none:** backups are off, and all copies made by hand are on this one disk. If they were put on a USB stick, use `README-RESTORE.md` on the stick instead.
+
+Take your time, and don't start the services early. The order matters: an old order book can still send orders that never reached Alpaca (never one twice: Alpaca refuses a used id). **Not now without asking Claude: steps with `build` or `--build`** (top of this page).
 
 1. **Prepare the computer.** Install Docker Desktop, Git and the cloud program. Wait until the backup folder is there again, and choose "Always keep on this device" for the newest backup. Get the project: `git clone https://github.com/Brandon-Allshouse/WalkForward.git C:\Repos\WalkForward`.
 2. **Create `.env`** from `.env.example`. Make new keys on Alpaca's website, one pair for each paper account. Fill in the other lines you used too: Discord or Telegram (without them no alert reaches you) and the research agent's keys. Add `BACKUP_DIR` and `BACKUP_PASSWORD` as above, but not `BACKUP_RULES_FILE`: that one only after step 5, when `CLAUDE.md` is back. **Start no service yet.**
@@ -88,7 +139,7 @@ Take your time, and don't start the services early. The order matters: an old or
    | Marked | What it is | At Alpaca | What happens |
    |---|---|---|---|
    | `new` | Decided at 16:20, waiting for the next open. A backup from 18:15 normally holds some | Filled | The sleeve halts with "reconciliation mismatch". Normal after a restore: the order book is older than the account |
-   | `new` | | Unknown, it was never sent | The runner cancels it at the first 09:20 or 16:20 of a trading day while the STOP file is there. After a resume before that, it is sent at the next 09:20, **even days late** |
+   | `new` | | Unknown, it was never sent | The runner cancels it at the first 09:20 or 16:20 of a trading day while the STOP file is there. After a resume before that, it is sent at the next 09:20: a sale **even days late**, a purchase from before the last session normally not |
    | `submitted` | Sent, the answer never came | Unknown | Sent on an earlier day, the usual case after a restore: the runner closes it in our book, never sends it again and alerts (`order never reached the broker`). Sent today: the sleeve halts (`held_order`), and **after step 10 it is sent again**, if the market hasn't closed yet. A daily sleeve's order for the day is sent again only until 09:45, through every check; after that it is given up without a halt |
    | any other | Was working at Alpaca | Filled or cancelled | The runner takes over what Alpaca says |
 
