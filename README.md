@@ -91,8 +91,9 @@ Also running: a [research agent](docs/manual.md#the-research-agent) that looks f
 | Mon 2026-12-28, at the open | The municipal funds are bought. All 25 purchases should go out that morning (seen with a simulated broker, not yet at Alpaca; [details](docs/progress.md#deployments-since-the-night-of-2026-12-23)) |
 | Tue 2026-12-29, evening | Planned: the services change from version 5b18c82 to b142bb8, which holds the code merged on 2026-12-26 ([what is in it](docs/progress.md#deployments-since-the-night-of-2026-12-23)). Not done yet |
 | From Fri 2027-01-01 | Main tests become possible. **No idea is ready for one,** and the points aren't spent just to use them |
-| Sat 2027-01-02 (spare day 01-05) | Second step of a change that lets purchases wait for the morning's sales |
 | Mon 2027-01-11, at the open | The municipal funds are sold |
+| Tue 2027-01-12, evening (spare day Sat 01-16) | Planned: a version with repairs only |
+| Sat 2027-01-16, 10:00 (spare day Sun 01-17) | Planned, decided on 2026-12-27: a change of settings that lets purchases wait for the morning's sales. It [loosens a loss limit](docs/progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments). The owner was asked, this included, and left the decision to Claude |
 | January 2027, last sessions | First month in which the month-end trade could go to paper; that also needs changes in protected files |
 | Once a month | Somebody goes through the list ["Look again when..."](docs/search_map.md#look-again-when) |
 | Mon 2028-01-10 | One calculation: did the two stopped models still rank stocks better than chance? |

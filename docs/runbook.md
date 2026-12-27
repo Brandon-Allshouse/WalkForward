@@ -489,7 +489,7 @@ Nothing is broken: this follows from how purchases are checked, and there is no 
 
 ### The next month's stock list
 
-The champion, its shadow with the volatility switch and the model sleeve choose from a list of 100 stocks that changes with each month's first session. No version up to the one planned for 2027-01-02 builds it in time, although `stock universe refreshed` sounds fine: without this step they decide with last month's list, for almost the whole month.
+The champion, its shadow with the volatility switch and the model sleeve choose from a list of 100 stocks that changes with each month's first session. Neither the running version, 5b18c82, nor b142bb8 (planned for 2026-12-29) builds it in time, although `stock universe refreshed` sounds fine: without this step they decide with last month's list, for almost the whole month.
 
 **When:** after the alert `stock universe refreshed` or `universe refresh failed` on the evening of the month's last session (the `Daily summary` comes earlier and isn't enough), and before 09:00 New York time of the new month's first session. Next: **before Mon 2027-01-04, 09:00.**
 
