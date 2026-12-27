@@ -2,7 +2,7 @@
 
 **None of these ideas was backtested.** They come from one night, and the morning after it, of reading, counting, arithmetic and simulations on made-up numbers. No profit was computed from our data, nothing was registered, no money was used. Two checks used past price moves, but no gain after a signal: the preferred shares (falls up to the moment of a purchase) and [the wild earnings season](#the-dropped-ideas-and-why) (size of moves only). This page keeps every idea, also the bad ones, so that nobody has to search twice.
 
-**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either. Nor do three about [forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26), of the same day, or [orders that wait](#orders-that-wait-can-we-earn-the-spread-2026-12-26) as a way to earn the spread.
+**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either. Nor do three about [forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26), of the same day, or [orders that wait](#orders-that-wait-can-we-earn-the-spread-2026-12-26) as a way to earn the spread. The [real records of rule-based funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) show no kind that is clearly ahead for its risk.
 
 ## The bottom line
 
@@ -496,6 +496,26 @@ Three ideas about people who must trade or trade by habit, where a small account
 - **Computed: the 14 classes of the [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).** With half the recorded gain (for closed-end funds half of an assumed one), 13 fail even if trading were free. The 16 sector funds would have to *earn* 1.9 bps a round trip; they pay 5.0. The exception, small and mid-size stocks on the day of an event, needs 94% of its costs gone. It was stopped at [real prices](research_journal/2026-12-22-insider-real-costs.md), and nothing here changes that.
 - **Assumed:** that a saving measured elsewhere carries over to our orders. How Alpaca's trading firms fill waiting orders isn't known. Its staff wrote in 2023 that they generally don't display them ([forum](https://forum.alpaca.markets/t/alpaca-limit-orders-not-executing-in-paper-account/12032)).
 - **Not answered:** small funds with wide spreads (no study found), and orders at the middle price at our broker. For an idea that passes the entry check at full costs, waiting may be a small extra, measured on its own trades.
+- *What would reopen it:* the [search map](search_map.md#look-again-when), table C.
+
+### Live records: did any kind of rule-based fund beat SPY? (2026-12-26)
+
+**None that a private person can buy is clearly ahead of SPY for its risk.** Reading and arithmetic only, checked by a second reader; no return was computed on our data. *Alpha* = yearly gain beyond a mix of market and bills with the same sensitivity to the market.
+
+| Kind of fund | Record after launch, after fees | How to read it |
+|---|---|---|
+| **238 rule-based stock funds,** launched 2000 to 2018 ([paper](https://doi.org/10.1017/S0022109023000674), read) | Alpha against SPY -1.4% a year to 2019 (t -3.7), against the whole US market -0.9% (t -2.4) | Their indexes had shown +3.1% and +2.8% on paper before the launch. In the first one to three years the funds were about level |
+| **918 US stock funds,** 276 of them closed, 2004 to 2017 ([paper](https://www.robeco.com/docm/docu-202102-the-performance-of-exchange-traded-funds.pdf), read) | 60% earned less than the market, 80% had a lower Sharpe | Compared with the whole US market without costs. The authors work for an active manager |
+| Value, dividend, momentum and quality funds (same paper) | Alpha 0 to -1.4% a year, none of it clearly different from zero | Too few years to rule out a small gain |
+| Small companies (same paper) | 10.7% a year, market 9.7%; alpha -0.9% | More gain only for more risk |
+| **Low volatility** (same paper) | Alpha +4.9%, significant, but only 2011 to 2017. Picked by behaviour instead of name, 2004 to 2017: +0.7%, not significant | The largest such fund then earned 10.5% a year in the ten years to 2025, the S&P 500 14.8% (extract). At equal risk about 11 to 11.7% (estimate) |
+| **Large growth companies, index funds** ([Morningstar](https://www.morningstar.com/content/cs-assets/v3/assets/blt9415ea4cc4157833/blt5aba5776f3a651af/6994e7ad0d21c50008e81800/US-Active-Passive-Barometer-H12026.pdf), read) | 14.1% a year over the 20 years to 2025, broad large-company index funds 10.9% (weighted by size; 12.8 and 10.6% counted equally) | **The strongest case against our conclusion.** t about 1.6 to 2.4 if the lead swings by 6% a year (assumed), before counting that it is the best of nine styles and swings more than the market |
+| A fund on the Nasdaq's 100 largest companies (extract) | 9.5% a year from April 1999 to April 2025, SPY 7.7% | t about 0.7 (estimate). Its index fell about 82% from 2000 to 2002 |
+
+- **Active funds are another question.** Of the active funds for large companies 8% survived and beat the average index fund of their kind over ten years, 6% over twenty (same Morningstar report). That is raw return, without a correction for risk, and most of these funds follow no fixed rule.
+- **There are real exceptions, but nobody can buy them.** A few professional trading firms, such as the Medallion fund, closed to outsiders since 1993, report gains that luck doesn't explain (extracts). The firm's fund for outsiders lost about 20% in 2020.
+- **"Not clearly ahead" isn't "proven useless".** With a yearly swing of 8% against SPY, a lead of 2% a year would be seen in only about 2% of ten-year records (t 2.83).
+- **What it means for our search:** a gain on paper says little until it lasts after publication. Count a kind of fund only if it was named before its good years.
 - *What would reopen it:* the [search map](search_map.md#look-again-when), table C.
 
 ### What this part taught us

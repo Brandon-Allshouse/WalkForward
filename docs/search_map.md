@@ -5,6 +5,7 @@ A map of the whole search, for the owner and for agents (as of 2026-12-26). It a
 - **What the search says:** no strong evidence of a large gain is lying around. That is not the same as "nothing works": our tests can't see small gains ([what our rules shut out](#what-our-own-rules-make-impossible-to-pass)).
 - **Nearly every kind of idea has been touched at least once,** but only about 4 in 10 cells of the maps were tested with our data; most others were dropped by reading or arithmetic. None of the ten blanks looked at on 2026-12-26 looks better than the places we know; seven of them were read twice that night.
 - **What to do with that:** no more wide searches by type for now. Once a month somebody goes through the list ["Look again when..."](#look-again-when).
+- **Real funds don't point to a missed corner either:** no kind of rule-based fund that a private person can buy is clearly ahead of SPY for its risk ([figures](own_ideas.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26)).
 - **No category is closed,** only single ideas.
 
 | Question | Section |
@@ -247,6 +248,7 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Stocks that fell for three to five years | A figure for the bought side alone, after 2004 and outside January, of about 25% a year *(e)* beyond SPY. Hardly to be expected | [details](#the-other-nine-blanks) |
 | Preferred shares, chosen by a rule | Any measured rule, bought side; then the entry check | [details](#the-other-nine-blanks) |
 | Listed property below its buildings | About 22% a year *(e)* beyond SPY after 2016, **and** a free history of building values. Hardly to be expected | [details](#the-other-nine-blanks) |
+| Any kind of rule-based stock fund | All funds of the kind, closed ones included and named beforehand: 2% a year beyond SPY with bills at equal risk, over ten years after launch | [details](own_ideas.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) |
 | Trend futures and similar funds | A Sharpe of 0.5 beyond stocks and bonds after costs, after 2010 | [details](ideas_backlog.md#how-big-must-an-edge-be-idea-search-2026-12-22) |
 | A calm mix with borrowed money | A gain over SPY at the same fall after fees, without resting on gold | [details](known_approaches.md#can-a-calm-mix-with-borrowed-money-beat-spy-2026-12-26) |
 | **Options, short sales, events** | | |
