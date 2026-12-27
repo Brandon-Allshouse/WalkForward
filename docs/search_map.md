@@ -163,6 +163,8 @@ Of the cells dropped only by reading, these would tell us most. Each would be an
 | Small gaps on company filings | A round trip costs about 15 bps or less, or a gain above about 60 bps is published | The same; [details](ideas_backlog.md#filings-and-options) |
 | Trading after hours on filings | The mean evening half-spread of these stocks is below 50 bps | The same; [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | A calm mix with borrowed money | Borrowing costs at most 0.5 points more than bills **and** ten-year Treasuries pay at least 2 points more than bills | Alpaca's margin rate, Treasury yields; [details](known_approaches.md#can-a-calm-mix-with-borrowed-money-beat-spy-2026-12-26) |
+| Rewards for waiting orders on the event exchange | They go on after 2027-01-01, are open to customers of futures brokers, **and** a year of payments is published | The exchange's help page; [details](own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
+| Buy bitcoin, sell the future | The premium on the regulated US exchange stays 12 points a year above bills for three months *(e)*, **and** our account may sell futures | Press, the exchange's own page; [details](own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
 | SPACs below trust value, last five sessions | A cheap way to redeem shares, or at least 100 trades a year with enough size (or a source, table C) | Alpaca's documents; [details](ideas_backlog.md#calendar-flows-and-funds) |
 
 **B. The account, the owner or a purchase (the owner says)**
@@ -246,6 +248,8 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Quiet bond funds | About 8% a year above bills, beyond stocks and long bonds | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | High volume in large companies; research spending | A table from 2002 on, buying only; a t and the number of stocks | [details](known_rules_again.md#the-nearest-ones) |
 | Stocks that fell for three to five years | A figure for the bought side alone, after 2004 and outside January, of about 25% a year *(e)* beyond SPY. Hardly to be expected | [details](#the-other-nine-blanks) |
+| Companies priced below their net current assets | About 60 to 70% a year *(e)* beyond SPY, with all debts taken off, vanished companies counted with their loss. Hardly to be expected | [details](own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
+| Companies that hold coins, priced below them | A gain beyond the coin itself, bought side, that halved passes the entry check | [details](own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
 | Preferred shares, chosen by a rule | Any measured rule, bought side; then the entry check | [details](#the-other-nine-blanks) |
 | Listed property below its buildings | About 22% a year *(e)* beyond SPY after 2016, **and** a free history of building values. Hardly to be expected | [details](#the-other-nine-blanks) |
 | Any kind of rule-based stock fund | All funds of the kind, closed ones included and named beforehand: 2% a year beyond SPY with bills at equal risk, over ten years after launch | [details](own_ideas.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) |
@@ -306,4 +310,4 @@ Said openly, so that nobody reads "refused" as "bad". **No loosening is proposed
 - The letters of the map and the 476 reasons are one agent's judgement. An auditor drew 20 cells: all ten "tested" ones were tested, but three of ten "blank" ones had been touched before; these and a few other cells are corrected. "Blank" rests on a word search, so an idea in other words may be hidden.
 - Some papers and pages on event contracts reach past our research cutoff. They were used only to refuse, never to choose.
 - Several figures are extracts or summaries, marked as such.
-- The triggers were collected on 2026-12-26 from the backlog, own ideas, known approaches and known rules, not from every single study entry. A new closed idea with a clear trigger gets its line here in the same change.
+- The triggers were collected on 2026-12-26 from the backlog, own ideas, known approaches and known rules, not from every single study entry; four from [fifteen mechanisms](own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) were added on 2026-12-27. A new closed idea with a clear trigger gets its line here in the same change.
