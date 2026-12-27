@@ -279,6 +279,28 @@ Said openly, so that nobody reads "refused" as "bad". **No loosening is proposed
 | Research stops six months before today | New products. Event contracts at Alpaca since about December 2026 can't be studied on its own prices before mid-2027, and only if somebody has recorded them |
 | Buying only | Everything that must be sold short, where most of the surviving effects are. After borrowing fees they earned about nothing anyway |
 
+### How often would a real gain pass? (simulated, 2026-12-26)
+**Made-up strategies on made-up returns. No price, strategy or result of ours was used, and no rule is changed.** Two simulations written separately agree. *Assumed:* ten unseen years, a gain that never fades, holds of five sessions, SPY with a Sharpe of 0.8 beyond bills, an average over nine kinds of rule (calm to wild, close to SPY or unrelated to it).
+
+| True gain a year over SPY, at equal risk | Passes the main test (10 points) | Passes everything: main test, holdout and the year on paper |
+|---|---|---|
+| None, only its share of SPY's rise | about 0.1% | under 0.01% |
+| 2% | 16% | about 1% |
+| 4% | 28% | about 2.5% |
+| 8% | 66% | about 8% |
+
+- **So a real gain of 2 to 4% would usually be missed.** That is the price of ten years of data, not a reason for looser rules.
+- **These figures are kind.** If SPY earned only half as much for its risk, 2, 4 and 8% would pass the main test in 3, 9 and 40% of cases. If half of the gain is gone after the test, about half as many pass everything.
+- **The mix decides much.** Rules that move like SPY (correlation 0.9) pass the main test in only 2, 14 and 73%. The averages are higher because a rule unrelated to SPY is tested against cash, where all it earns counts. The table above says "at most 6%" for a true 4%, because there the lead over SPY swings by 10% a year.
+- **Luck grows with the number of tries.** Of 65 worthless ideas at least one passes the main test in about 4% of cases, of 300 in about 16%, if each is tested once on the same years. If the best of many is picked on years already seen and tested on the same years, a pass proves little.
+- **The year on paper stops most winners too:** about four of five real 8% gains fail it. It looks for faults and faded gains; it is no proof.
+- **None of this ended our studies.** Main tests start on 2027-01-01, and no strategy has had its look on paper. The studies that failed did so on their own bars, and many simply lost money or were behind SPY. Most of those bars asked for t of at least 2 on much the same years, so they too could miss gains of a few percent. **That doesn't make a failed idea a hidden winner:** a worthless one fails in the same way, and nothing here tells them apart. Finished studies stay closed; an idea comes back only for a reason under ["Look again when..."](#look-again-when).
+
+**What can be proven, for an even chance at the main test's level** (*swing* = how much the lead over SPY typically goes up and down in a year):
+- *In one year:* nothing realistic. The yearly gain would have to be almost three times as large as its yearly swing beside SPY.
+- *In three years:* only a gain of about 1.6 times that swing, for example 11% a year at a swing of 7%.
+- *In ten years:* a gain of about 0.9 times that swing: roughly 3% a year for a rule that stays very close to SPY (swing 3%), 6% at a swing of 7%.
+
 ## What was not checked
 - The letters of the map and the 476 reasons are one agent's judgement. An auditor drew 20 cells: all ten "tested" ones were tested, but three of ten "blank" ones had been touched before; these and a few other cells are corrected. "Blank" rests on a word search, so an idea in other words may be hidden.
 - Some papers and pages on event contracts reach past our research cutoff. They were used only to refuse, never to choose.

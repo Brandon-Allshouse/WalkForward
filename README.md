@@ -64,6 +64,7 @@ As of 2026-12-26.
 | What came out of the seven directions I named? | [The seven directions](docs/known_approaches.md#the-owners-seven-directions-2026-12-24) |
 | What do interest, fees and tax take from real money? | [What is certain](docs/live_readiness.md#what-is-certain-interest-fees-and-tax-2026-12-26). A rule that sells within a year must earn roughly 1 to 1.5 points a year more than SPY just to end level after US federal tax, more at high tax rates (general arithmetic with an assumed 7 to 9% a year for SPY, not tax advice) |
 | What do the largest funds cost to trade? | [Far less than our tests charge](docs/ideas_backlog.md#what-funds-really-cost-2026-12-26); whether new ideas may use lower costs is [for the owner to decide](docs/roadmap.md#needs-a-human-decision) |
+| Would our rules miss a real winner? | [Usually, if its gain is small](docs/search_map.md#how-often-would-a-real-gain-pass-simulated-2026-12-26) (simulated on made-up returns): a true 4% a year over SPY passes the main test in about 28% of cases, and all steps in about 2.5%. No rule changes, and no finished study is reopened |
 | How large must an idea's gain be before we test it? | [The entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24), and [a map for brief trades](docs/ideas_backlog.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate) |
 
 ### Running now
