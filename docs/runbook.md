@@ -71,21 +71,23 @@ Once, about 15 minutes. Do it when the market is closed: on a weekday after 17:4
 
 Signs: an error with `database disk image is malformed` or `file is not a database`, or `is damaged` from a backup. For `database is locked` or `disk I/O error` alone don't restore anything: ask Claude. One damaged order book, registry or list of prices can keep the whole runner from starting: then all sleeves stand still.
 
-**On your own: steps 1 to 3, then ask Claude.** Steps 4 and 5 are meant for Claude; do them yourself only if Claude can't be reached. You can stop after any step; nothing gets sent twice by that. But while everything is off, nobody sells: do step 3 before 15:30.
+**On your own: steps 1 to 3, then ask Claude.** Steps 4 and 5 are meant for Claude; do them yourself only if Claude can't be reached. You can stop after any step; nothing gets sent twice by that. But while everything is off, nobody sells: do step 3 before 15:30 (12:30 if the market closes at 13:00).
 
 1. **Stop everything:** `docker compose --profile services --profile agent stop`. No study or other `wf` command may run in another window.
 2. **Ask Claude if you can.** Often more can be saved from the damaged file than from an old copy. Delete nothing, don't open the file. You don't know which file it is? Then go no further without Claude.
 3. **On Alpaca's website:**
-   - *An order book:* in **this sleeve's account** cancel all open orders. If it is an intraday sleeve (`orb_probe`, `model_sleeve`), then also close all its positions: from now on nobody sells them, and its stops end at the close.
+   - *An order book:* in **this sleeve's account** cancel all open orders. Which account that is: `keys` in `configs/system.yaml` names its lines in `.env` ([table](manual.md#1-configure-secrets)); not sure, then ask Claude. If it is an intraday sleeve (`orb_probe`, `model_sleeve`), then also close all its positions: from now on nobody sells them, and its stops end at the close.
    - *Everything will still be off at 15:30?* Do both in the accounts of both intraday sleeves.
 4. **Put the copy back.** In the first line write what is damaged: `data\live\<sleeve>` (the whole folder), `experiments\registry.db` or `data\manifest.sqlite`. Anything else, `experiments\agent\registry.db` for example: ask Claude. Paste it all into PowerShell and press Enter:
 
    ```
-   & { $what = "data\live\orb_probe"
+   & { $what = "data\live\<sleeve>"
      $ErrorActionPreference = "Stop"
      Set-Location C:\Repos\WalkForward
      if ($what -notmatch '^(data\\live\\\w+|experiments\\registry\.db|data\\manifest\.sqlite)$') { throw "wrong first line" }
-     if (docker ps -q --filter "name=walkforward") { throw "not everything is stopped: step 1" }
+     $up = docker ps -q --filter "name=walkforward"
+     if ($LASTEXITCODE -ne 0) { throw "Docker isn't running: start it, then step 1" }
+     if ($up) { throw "not everything is stopped: step 1" }
      $core = (Get-Item "$home\.walkforward-backups\outage\state\*\core" | Sort-Object FullName)[-1].FullName
      $book = $what -like "data\live\*"
      if ($book -and -not (Test-Path "$core\$what\oms.sqlite")) { throw "no such sleeve in the copy" }
@@ -103,7 +105,7 @@ Signs: an error with `database disk image is malformed` or `file is not a databa
    It must end with `DONE`. **Red text instead? Start nothing, ask Claude.** It takes the newest copy made by hand, checks it, and moves the damaged files away. For an order book it also writes a `STOP` file for this one sleeve. If backups are on, a newer copy may be in a backup: ask Claude.
 5. **Start.** After an order book or the manifest: `docker compose --profile services --profile agent start`. After the registry leave the agent off: `docker compose --profile services start`. Some minutes later `docker ps` must show `walkforward-runner-1` as `healthy`. If not: step 1 again, and ask Claude.
 
-**Here you can stop.** The other sleeves trade as usual. What is left, with Claude:
+**Here you can stop.** The other sleeves trade as usual. Only an intraday sleeve whose account you emptied, though its order book was fine, may halt with "reconciliation mismatch": don't `resume` it, ask Claude. What is left, with Claude:
 
 - **Order book:** this sleeve sends nothing, neither purchases nor sales, not even at its loss limit. A critical alert "reconciliation mismatch" is expected if its shares differ from Alpaca's. **Don't `resume` and don't `flatten`,** also if an alert suggests it. Within days, Claude enters what was traded since the copy ("[Correct the order book](#correct-the-order-book)") and then runs `paper resume <sleeve>`, which removes the `STOP` file and the halt. An intraday sleeve is resumed after the close. Shares bought and sold again since the copy can't be entered: then only the cash differs, which halts nothing. The records of decisions since the copy are lost.
 - **Registry:** lost is what was entered since the copy: runs, trials, looks at the locked data, registered main tests, promotions. The retrainer adds only the research agent's runs and trials again. **No study, evaluation or promotion until Claude has looked:** the counts must not be too low.
