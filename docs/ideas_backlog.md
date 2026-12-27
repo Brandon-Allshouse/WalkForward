@@ -459,7 +459,7 @@ Half-spread **a side** in bps, average:
 ### What the champion's costs really are (2026-12-25)
 The other documents point here. Checked in the code; no new backtest.
 
-- **Charged: a flat 4 bps a side** (`half_spread_bps` in `configs/system.yaml`), 8 at "2x costs". It applies to the champion's backtest and most of its variants, its replay every evening, and its demotion reference, today's and the one planned for 2027-01-16 (only with the owner's explicit approval, not given so far). Exceptions name a cost table, such as `champion_close` and the clean 09:45 study.
+- **Charged: a flat 4 bps a side** (`half_spread_bps` in `configs/system.yaml`), 8 at "2x costs". It applies to the champion's backtest and most of its variants, its replay every evening, and its demotion reference, today's and the one planned for 2027-01-16. Exceptions name a cost table, such as `champion_close` and the clean 09:45 study.
 - **Measured just after the open: about 9 to 11 bps a side.**
 
 | Cost of the spread a side, top 100 | Mean |
@@ -516,7 +516,7 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 | Three overlapping books, one renewed each day | **Tested** ([entry](research_journal/2026-12-20-staggered-reversal.md)) | 0.45 against 0.67: it trades more, not less |
 | Hold 1, 3 or 5 sessions | **Tested** in the champion's own search ([config](../configs/strategies/xs_reversal.yaml)) | In other strategies longer holds lost the gain as fast as they saved costs ([desk study](research_journal/2026-12-22-execution-rescue.md)) |
 | Trade one session later | Only a check beside a run ([entry](research_journal/2026-12-24-demotion-reference.md)) | 0.74 against 0.69; no finding |
-| Sell first, buy with the money | **Tested, failed** ([entry](research_journal/2026-12-19-sells-first-rebalance.md)) | Planned for 2027-01-16, only with the owner's explicit approval, not given so far: a repair of the paper account, not a gain |
+| Sell first, buy with the money | **Tested, failed** ([entry](research_journal/2026-12-19-sells-first-rebalance.md)) | Planned for 2027-01-16: a repair of the paper account, not a gain |
 | Fewer, larger trades | **Dropped** by reasoning ([desk study](research_journal/2026-12-22-execution-rescue.md)) | No fixed fee to save |
 | Weakest funds in the auction, or for the first half hour only | **Tested, failed** ([auction](research_journal/2026-12-22-losers-in-the-auction.md), [half hour](research_journal/2026-12-22-first-half-hour.md)) | The charge takes the gain; the half hour had too little |
 | Buy at the *same* day's close, deciding at about 15:45 | **Never asked** for this signal | +0.4 to +1.5 bps a day after halving *(e)*, 3.1 needed: 37 years at the very best |
