@@ -244,7 +244,7 @@ Half, or three quarters for a rule that was measured again after its publication
 
 **When an exception could be made** (stricter since 2026-12-27). Both must hold for the part we keep of the published gain:
 1. before costs, it covers two round trips, and
-2. in a year, **after all our real costs**, what is left of it is at least **2.2 times** its yearly swing. *Real costs* = what our tests charge or what we measured, whichever is higher, borrowing included. This gives about 84% within three years (756 sessions) at the bar of a main test for 10 points; 80% takes 2.12.
+2. in a year, **after all our real costs**, what is left of it is at least **2.2 times** its yearly swing. *Real costs* = what our tests charge or what we measured, whichever is higher, borrowing included. This gives about 84% within three years (756 sessions) at the noise bar of a main test for 10 points (the first of its three parts); 80% takes 2.12.
 
 *Before 2026-12-27:* 1.8 times, before costs. Many small bets on large stocks met that in their kindest case (2.0), though after costs they have at most 1.36. The rule only got stricter: whatever passes now would have passed before. [Reasons, and what else must hold](research_journal/2026-12-27-forward-rules.md).
 
