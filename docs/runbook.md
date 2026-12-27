@@ -71,26 +71,53 @@ Once, about 15 minutes. Do it when the market is closed: on a weekday after 17:4
 
 Signs: an error with `database disk image is malformed` or `file is not a database`, or `is damaged` from a backup. For `database is locked` or `disk I/O error` alone don't restore anything: ask Claude.
 
-1. **Stop everything:** `docker compose --profile services --profile agent stop`. Nobody looks after the positions now: only orders that are already at Alpaca work, purchases too. If that worries you, cancel or sell on Alpaca's website, above all the intraday sleeve's shares before the close.
+1. **Stop everything:** `docker compose --profile services --profile agent stop`. Afterwards `docker ps` must show no name with `walkforward`, and no study or other `wf` command may run in another window. Nobody looks after the positions now: only orders that are already at Alpaca work, purchases too. If that worries you, cancel or sell on Alpaca's website, above all the intraday sleeve's shares before the close.
 2. **Delete nothing, and don't open the file.** Ask Claude if you can: often more can be saved from the damaged file than from an old copy.
-3. **Find the newest copy.** If backups are on: step 3 of "Restore after a lost disk". If they are off, there are only copies made by hand, on this same disk, each in a folder `core`. In Git Bash; the last line must be `copy ok`:
+3. **Find the newest copy.** If backups are on: step 3 of "Restore after a lost disk", **but only its second command, not the one with `build`**; the copy is then `C:\WalkForwardRestore`. If they are off, there are only copies made by hand, on this same disk, each in a folder `core`. In Git Bash, with the brackets; the last line must be `copy ok`:
 
    ```
-   cd "$(ls -d ~/.walkforward-backups/outage/state/*/core | tail -n 1)" && pwd && sha256sum --quiet -c ../sha256.txt && echo copy ok
+   (cd "$(ls -d ~/.walkforward-backups/outage/state/*/core | tail -n 1)" && pwd && sha256sum --quiet -c ../sha256.txt && echo copy ok)
    ```
 
-   The folder's name is its date and time. A newer copy of the order books alone can be in `~/.walkforward-backups/install-after-*/live` after a deployment.
-4. **Move the damaged file out of the project, together with the files of the same name that end in `-wal`, `-shm` or `-journal`.** An old one of these beside the restored file can damage it. Then copy from `core`:
+   The folder's name is its date and time. No `copy ok`? Don't use that copy: ask Claude. A newer copy of the order books alone can be in `~/.walkforward-backups/install-after-*/live` after a deployment.
+4. **What to put back:**
 
    | Damaged | Copy back | Lost |
    |---|---|---|
-   | `data/live/<sleeve>/oms.sqlite` | The sleeve's whole folder (move the old one away as a whole): the order book and `strategy_state.pkl` must have the same date | Orders and fills since the copy. Alpaca still has them |
-   | `experiments/registry.db` | This file | Runs and trials since the copy. The retrainer adds the research agent's again from `experiments/agent/registry.db`; others are gone, so tell Claude: the trial count must not be too low |
-   | `experiments/agent/registry.db` | Ask Claude | |
-   | `data/manifest.sqlite` | Nothing: leave it away and download as in step 8 of "Restore after a lost disk", without its first command (several hours) | Nothing |
+   | `data/live/<sleeve>/oms.sqlite` | The sleeve's whole folder: the order book and `strategy_state.pkl` must have the same date. Step 5 | Orders, fills and the record of decisions since the copy. Alpaca still has the orders and fills |
+   | `experiments/registry.db` | This file. Step 6 | Everything entered since the copy: runs, trials, looks at the locked data, registered main tests, promotions. The retrainer adds the research agent's runs and trials again from `experiments/agent/registry.db`; the rest is gone. **No study, evaluation or promotion until Claude has looked:** the counts must not be too low |
+   | `data/manifest.sqlite` | Nothing. Step 6 | Nothing, but several hours of downloading |
+   | `experiments/agent/registry.db`, `data/research/manifest.sqlite` | Nothing: ask Claude. Trading doesn't need them: start all but the agent, `docker compose --profile services start` | |
 
-5. **Before anything starts, for an order book:** make an empty file `data/live/STOP`. These copies hold none, and an old order book can send old orders.
-6. **Order book:** go on with steps 7, 9 and 10 of "Restore after a lost disk". Expect a halt with "reconciliation mismatch": what was traded since the copy must be entered first ("Correct the order book"). **Otherwise:** `docker compose --profile services --profile agent start`.
+   Other files in `data/live` aren't databases: leave them as they are.
+5. **An order book.** In PowerShell, line by line; put in the sleeve's name and the copy's date. **Stop at the first red text and ask Claude.** With a copy from a backup the second line is `$copy = "C:\WalkForwardRestore"`.
+
+   ```
+   $sleeve = "orb_probe"
+   $copy = "$home\.walkforward-backups\outage\state\20261226-131155\core"
+   $old = "C:\WalkForwardDamaged\$(Get-Date -Format yyyyMMdd-HHmmss)"
+   New-Item -ItemType Directory $old
+   Move-Item "data\live\$sleeve" $old
+   Copy-Item -Recurse "$copy\data\live\$sleeve" "data\live\$sleeve"
+   New-Item -ItemType File "data\live\$sleeve\STOP"
+   Get-ChildItem "data\live\$sleeve"
+   ```
+
+   The list must show `oms.sqlite`, `strategy_state.pkl` and `STOP` (not `STOP.txt`). **Start nothing without that `STOP` file:** the hand-made copies hold none, and an old order book can send old orders. It stops only this sleeve. `paper halt` for all would also cancel the other sleeves' waiting purchases and leave intraday shares unsold at the close.
+
+   Then:
+   - **List the open orders of the old book** (it only reads) and compare them with Alpaca's website by the table in step 7 of "Restore after a lost disk". One from an earlier session than the last trading day, or marked `submitted` and unknown to Alpaca? Ask Claude before `resume`.
+
+     ```
+     docker compose run --rm --entrypoint python cli -c "from pathlib import Path; from walkforward.backup.restore import open_orders; print(*open_orders(Path('data/live/$sleeve/oms.sqlite')), sep='\n')"
+     ```
+
+   - **Start:** `docker compose --profile services --profile agent start`. Not steps 9 to 11 of the other section: they build a new version.
+   - **Expect a halt** with "reconciliation mismatch". Enter what was traded since the copy: "[Correct the order book](#correct-the-order-book)".
+   - **Only when shares and cash match Alpaca's website:** `docker compose run --rm cli paper resume <sleeve>`. It removes this sleeve's `STOP` file and its halt.
+6. **Another file.** Move it into a new folder outside the project, **together with the files of the same name that end in `-wal`, `-shm` or `-journal`:** they can hold the newest data, and an old one beside the restored file can damage it.
+   - *Registry:* copy `experiments\registry.db` back from the copy, then `docker compose --profile services start` (without the agent, until Claude has looked).
+   - *Manifest:* copy nothing. Download as in step 8 of "Restore after a lost disk", without its first command, while everything is off. Then `docker compose --profile services start`. The prices of step 12 are missing from the new list too: fetch them before the next study, and start the agent (`docker compose --profile agent start`) only afterwards.
 
 Tried on copies on 2026-12-27: finding, checking and copying back takes seconds, and the program reads the restored files. Not tried: starting the runner with them, and entering a day's trades by hand.
 
