@@ -58,6 +58,7 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 | Calendar, flows, timing | `month-end-abroad` (not confirmed since 2016), `forced-sellers` | `seven-flow-ideas`, `flow-follow-ups`, `weekly-market-timing` (only lowers risk) | `month-end-rebalancing`, `month-end-tradable`, `calendar-effects`, `ten-odd-ideas`, `combined-effects`, `diversified-core`, `crypto-trend`, `expiry-morning`, `joint-fall` | | |
 | Options | | `options-second-batch` (hedged skew, weak, before costs) | `options`, `options-strategies`, `options-to-expiry`, `options-third-batch`, `weekend-spread-to-expiry`, `hedged-skew-longer`, `dealer-gamma` | | `options-term-structure` |
 | Combinations | | | `weak-lead-portfolio` | | |
+| Several types at once | | | | | `forward-rules` |
 
 Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `small-cap-costs`, `opening-auction-cost`, `daily-closes`, `execution-rescue`, `entry-0945-measured-costs`, `demotion-reference`.
 
@@ -67,7 +68,9 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 - 2026-12-25 [do the two models still rank stocks? Second attempt](research_journal/2026-12-25-model-shadows-second-reading.md): both frozen models run once on 2028-01-10, by a frozen commit, over the 252 sessions from
   2026-12-29. Ranking before costs, t of at least 2.0 each, no claim about money. It follows the first attempt (under "Shelved"), by our own decision; there is no third.
 
-**Shelved, not run** (ruled out by its costs or by a failed check of its data, or closed by another study's result, before any return was looked at; the first one was broken by our own repair; neither waiting nor finished):
+**Shelved, not run** (ruled out by its costs or by a failed check of its data, or closed by another study's result, before any return was looked at; the second one was broken by our own repair; neither waiting nor finished):
+- 2026-12-27 [which rules should be fixed now and followed on new days?](research_journal/2026-12-27-forward-rules.md): none. If half of the published gain is real, no known rule has an 80% chance to show it within three years. Reading and arithmetic, no trials.
+  The exception for near misses is stricter: at least 2.2 times the yearly swing, after our real costs. The entry says what must hold before a rule may be fixed later.
 - 2026-12-23 [do the two model shadows still rank stocks?](research_journal/2026-12-23-model-shadows-reading.md): Broken by our own repair after 1 of 252 sessions. Its rule counts that as decayed: no figure, both shadows stopped. It says nothing about the models.
   Missing dividends had to be added, which changes predictions by at most 0.00005. The second attempt is under "Waiting"; no trials.
 - 2026-12-23 [do SPAC shares reach their trust value before the right to redeem ends?](research_journal/2026-12-23-spac-trust-value.md): votes and payouts of SPACs from 2016 to June 2026, read from SEC filings. Dropped on 2026-12-24 before the test, not falsified: 8 of 100 trust values were read too high (5 allowed),
