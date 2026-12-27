@@ -389,8 +389,9 @@ docker compose run --rm cli paper halt
 **Don't remove the STOP file too early.** This holds in every version from 5b18c82 on:
 
 1. **Leave it there until 09:50 ET, and for at least 20 minutes.** Written after 16:20 or on a day without trading: until 09:50 on the next trading day. Sooner only if this morning's orders may go out after all.
-2. **Did an alert say that Alpaca doesn't answer** (`cancel failed`, `broker error`, `paper job ... failed`)? Then perhaps nothing is cancelled yet, even if `kill switch` has come. Leave the file until 35 minutes after the last of these alerts: the same one is repeated only every 30 minutes. If that ends after 16:00, leave it until 09:50 on the next trading day. Without internet no alert reaches you: look in `logs\alerts.log`.
-3. Then `docker compose run --rm cli paper resume --all`, and `paper resume <sleeve>` for each sleeve that it lists as halted, once you know why.
+2. **Did an alert say that Alpaca doesn't answer** (`cancel failed`, `broker error`, `paper job ... failed`)? Then perhaps nothing is cancelled yet, even if `kill switch` has come. Leave the file until 35 minutes after the last of these alerts: the same one is repeated only every 30 minutes. If that ends after the market's close (16:00 ET, on half days 13:00), leave it until 09:50 on the next trading day. Without internet no alert reaches you: look in `logs\alerts.log`.
+3. **Then start again.** After `paper halt`: `docker compose run --rm cli paper resume --all`. After `paper halt --sleeve <sleeve>` leave `--all` alone: it would remove a file that somebody wrote for all sleeves. Look with `docker compose run --rm cli paper status`: if the sleeve is `HALTED` too, go to 4, else `docker compose run --rm cli paper resume <sleeve>`.
+4. **Is a sleeve listed as `HALTED`, or still as `STOP`?** `paper resume <sleeve>` ends both. Don't run it before you know why; after a restore Claude does it. **With `held_order` in the reason, resume it on the next trading day at the earliest:** on the same day an intraday sleeve would send the order that got no answer after all.
 
 **Removed too early?** Run `paper halt` again and start at 1. Why so long: a file that is gone again before 09:20 has stopped nothing, and a purchase that got no answer from Alpaca can go out after a stop of 10 minutes.
 
@@ -408,7 +409,7 @@ One exception for daily sleeves: at 09:45 their ordinary sales that haven't fill
 
 So after `paper halt` an intraday sleeve can hold shares overnight, without a stop, as its stops end at the close. To have nothing working at Alpaca at all: `paper halt`, then cancel the open orders on Alpaca's website.
 
-`paper halt` works only while the runner is running. **If the runner is down, cancel the orders on Alpaca's website.** To start again: the three steps above.
+`paper halt` works only while the runner is running. **If the runner is down, cancel the orders on Alpaca's website.** To start again: the steps above.
 
 Closing positions: `docker compose run --rm cli paper flatten <sleeve>`. If it says `the fate of the order in <symbol> is unclear`, or `<symbol>: ... shares have no working exit`, that symbol is not closed: see `not everything could be closed` below. If it says `a split is listed`, it left that stock out on purpose: see `split listed for a held stock`; repeating `flatten` doesn't help while Alpaca shows the old number. It only knows splits that Alpaca lists today. Without an answer it says `splits could not be checked` and sells the number Alpaca shows: after a reverse split that can be too many. If closing doesn't work, use Alpaca's website: open the paper account, cancel all orders, then close all positions. The sleeve will then halt with a mismatch, which is expected. `paper halt` before or after `flatten` is fine: the runner leaves the exits working.
 

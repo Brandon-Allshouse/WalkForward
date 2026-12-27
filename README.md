@@ -309,7 +309,7 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | Brief trades in very liquid funds | 9 ideas | None is worth a test: the gains are too small, old, or already tested here ([figures](docs/ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25)) |
 | The same with less noise, for example hedged with SPY | 27 entries | None earns a test ([figures](docs/ideas_backlog.md#less-noise-instead-of-more-gain-2026-12-26)) |
 | New kinds of data, from visas to power prices | 56 sources | None is good enough. A count without returns is still allowed for drug trial records ([each source](docs/ideas_backlog.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25)) |
-| Several small gains in one book | published ideas with made-up returns; six near misses of our own by arithmetic | Not with the ideas we have. Published ones: about 8 to 10% chance to pass ([figures](docs/ideas_backlog.md#one-book-of-several-small-gains-2026-12-25)). Our own: about 14 to 70 years of new days for an even chance ([figures](docs/own_ideas.md#can-several-small-gains-together-beat-spy)) |
+| Several small gains in one book | published ideas with made-up returns; six near misses of our own by arithmetic | Not with the ideas we have. Published ones: about 8 to 10% chance to pass ([figures](docs/ideas_backlog.md#one-book-of-several-small-gains-2026-12-25)). Our own: about 14 to 70 years of new days for an even chance, if a third to a half of the gain is real ([figures](docs/own_ideas.md#can-several-small-gains-together-beat-spy)) |
 | Losses capped from the start (options, small stakes) | 19 ideas | None passes; options as a whole stay open ([each one](docs/ideas_backlog.md#strategies-with-a-capped-loss-could-one-beat-spy-clearly-2026-12-26)) |
 | Better trading of the same signals | stored runs recalculated | Even free trading wouldn't make the champion a winner ([figures](docs/ideas_backlog.md#would-the-same-signals-earn-more-if-we-traded-them-better-2026-12-26)) |
 | Trading near the close, where it is cheapest | the closed ideas again, and 8 more, one of them refused before | None passes, not even at the lower costs we measured (not approved for tests). The best closed idea, yesterday's weakest funds, reaches 0.4 of what a proof needs ([closed ideas](docs/ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26), [the 8 others](docs/own_ideas.md#cheap-trades-near-the-close-2026-12-26)) |
@@ -389,7 +389,7 @@ Once the services run there is nothing to do by hand. A daily summary comes afte
 ```bash
 docker compose run --rm cli paper status       # what runs, what is halted, open orders, positions
 docker compose run --rm cli paper halt         # STOP: no new orders; positions stay
-docker compose run --rm cli paper resume --all # ends that stop; a sleeve's own halt needs its own resume
+docker compose run --rm cli paper resume --all # ends that stop, not before 09:50 ET (runbook); a sleeve's own halt needs its own resume
 docker compose run --rm cli backtest -c configs/strategies/rsi2.yaml  # test one rule on past prices
 ```
 
