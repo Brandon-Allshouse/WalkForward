@@ -9,12 +9,7 @@ list of ideas (untested, tested, and dropped without a test) in [`ideas_backlog.
 Every idea runs under the same rules (SPEC §2): hypothesis and falsification rule written before any real-data run, 1x and 2x
 costs, no holdout, every run in the registry, a journal entry even when it fails.
 
-**Not provable so far:** for 22 studies of 2026-12-22, both passes below included, the first trial was logged 3 to 107 seconds after the time stated for the written rules, and no entry was in git before its results.
-That the rules came first rests on our word. From now on the entry and its script are committed before the study runs; the study under "Waiting" is (`2026-12-25-model-shadows-second-reading`, before its first counted day), and so were `2026-12-23-model-shadows-reading` (39be4ef, c866a58 and 41882a8, broken by our own repair), `2026-12-23-spac-trust-value` (ea32bd8, dropped without a run), `2026-12-22-expiry-morning` (43114ff), `2026-12-23-ml-small-caps` (1689f20), `2026-12-23-dealer-gamma` (a94f17c), `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` (b9b195e) and `2026-12-22-last-half-hour` (70a1014, dated amendment in b9b195e), `2026-12-23-explained-losers` (f568c07) and `2026-12-23-entry-0945-measured-costs` (bc5c144, its follow-up in 047ac46) and `2026-12-24-demotion-reference` (bdf7dc0) and `2026-12-24-joint-fall` (1005e14).
-
-**Count (2026-12-27): 79 finished studies**, 71 of them ideas put to a test and 8 measurements or corrections (marked "measured" below).
-*Definition:* one file in `docs/research_journal/` is one study, however many rules it holds, and it is finished once its results are
-written, so it is no longer under "Waiting" in the journal. Three more studies were shelved on their costs before any run (`2026-12-22-options-term-structure`, `2026-12-23-stocks-in-play`, `2026-12-22-filing-gaps`) and are not counted, nor are two that another study closed before any run (`2026-12-22-insider-same-day`, `2026-12-23-insider-forward`), one entry on five ideas dropped after counting (`2026-12-23-dropped-ideas`), one dropped after a failed check of its data (`2026-12-23-spac-trust-value`), one broken by our own repair (`2026-12-23-model-shadows-reading`), and one decision by arithmetic to follow no rule on new days (`2026-12-27-forward-rules`). The 11 feature-family ablations are not included.
+**Not provable so far:** for 22 studies of 2026-12-22, both passes below included, git can't show that the rules came before the results. How studies are counted, and which rules were in git first: [last section](#how-studies-are-counted-and-which-rules-were-in-git-first).
 
 ## What works
 
@@ -64,7 +59,11 @@ No category is closed by this. Nearly all of these are known effects, and known 
 |---|---|
 | Do our 15- and 30-minute models still rank stocks? (`2026-12-25-model-shadows-second-reading`) | One calculation on 2028-01-10 with frozen code, over the 252 sessions from 2026-12-29, ranking before costs only. No claim about money, no promotion. The second attempt: a repair of missing dividends broke the first (`2026-12-23-model-shadows-reading`). No nightly job and no comparison before deployments any more; what to keep until then: [runbook](runbook.md#the-model-reading-in-january-2028-what-to-keep) |
 
-**Our own ideas** ([`own_ideas.md`](own_ideas.md); reading, arithmetic and a few measurements of spreads and price moves; none backtested, not in the count above): none is ready for a test. A skeptic cut the chances of all six ideas it reviewed, and all six are dropped. The last one, preferred shares that fall behind their siblings, passed two checks of its trading costs (mean 21 bps at its signals, line 25). But it probably has too few cases (about 318 of 800, range 121 to 816), for about $80 a year on $10,000; dropped by judgement, since 800 is just inside the range. An aggressive options idea, the wild earnings season, stopped at its first check of how far prices move. A second review round dropped nine of the ten trading ideas left; the tenth waits for a quiet rule that has passed. A search among new rules and products found nothing ready for a test. Holds of three weeks to twelve months have 1 to 2% at best, the calm core on long history about 2%. Twelve well-known approaches were checked too ([known approaches](known_approaches.md)): good for losing less, unlikely to beat SPY.
+**Original ideas** ([`own_ideas.md`](own_ideas.md); by reading, arithmetic and a few measurements of spreads and price moves; none backtested, not in the count of studies): none is ready for a test.
+- *The six best,* checked by a skeptic: all dropped. The last one, preferred shares that fall behind their siblings, passed two checks of its trading costs (mean 21 bps at its signals, line 25) but probably has too few cases (about 318 of 800, range 121 to 816), for about $80 a year on $10,000. That was a judgement, since 800 is just inside the range.
+- *A second round* dropped nine of the ten trading ideas left; the tenth waits for a quiet rule that has passed. An aggressive options idea, the wild earnings season, stopped at its first check of how far prices move.
+- *Chances:* holds of three weeks to twelve months 1 to 2% at best, the calm core on long history about 2%. A search among new rules and products found nothing ready for a test.
+- *Twelve well-known approaches* were checked too ([known approaches](known_approaches.md)): good for losing less, unlikely to beat SPY.
 
 **Fixed dates**
 
@@ -83,17 +82,19 @@ No category is closed by this. Nearly all of these are known effects, and known 
 - **Champion** `xs_reversal_long` (buys the biggest losers of three sessions, holds them three): kept as a reference, not as a candidate. Phase-averaged Sharpe about **0.59** at 1x on the corrected
   top-100 list and corrected prices, SPY 0.85 (`2026-12-22-volatility-gate-clean-list`, 2026-12-23). Assumes 4 bps a side; the measured spread at 09:31 is about 9 ([what that means](ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)). The earlier 0.43 was measured before 779 closing prices and several endings were corrected; the original list gave 0.68. The 0.59 carries some of a fault in the backtest's purchase rule (a full book swings between full and empty), its effect on the return not measured; paper swings too; a change is built, off ([progress](progress.md), "A full book swings between full and empty"). An earlier run without any costs only equalled SPY (0.89 vs 0.85).
 - **`orb_probe`** measures real fills, on ETFs: all 81 marketable ones up to 2026-12-22. Since the session of 2026-12-24 its orders go out at a fixed second (version 8c8be8d); compare fills before and after separately, and by delay, as the earlier sessions weren't alike ([progress](progress.md), "A fixed second for the intraday polls"). **`model_sleeve`** made its first trade on 2026-12-28 (about -$39), far too little to measure stock
-  costs. From 2026-12-17 to 22 it made none: its strongest predicted edge was 3.4 bps before costs, and an entry needs more than 4. The probe's gap to its replay (+$1,303) was mostly a fault of the replay; with the fix (deployed 2026-12-22, 22:26 ET) it is +$205, almost all of it assumed costs against paper fills ([`progress.md`](progress.md), "Paper check"). **Shadows without orders:** `overnight_shadow` and the three below. The two model shadows are stopped since 2026-12-25.
+  costs. From 2026-12-17 to 22 it made none: its strongest predicted edge was 3.4 bps before costs, and an entry needs more than 4.
+- **The probe's gap to its replay** (+$1,303) was mostly a fault of the replay; with the fix (deployed 2026-12-22, 22:26 ET) it is +$205, almost all of it assumed costs against paper fills ([paper check](progress_archive.md#paper-check-2026-12-22-night-fixes-deployed-2226-et)).
+- **Shadows without orders:** `overnight_shadow` and the three below. The two model shadows are stopped since 2026-12-25.
 - **`muni_new_year`** (deployed 2026-12-22): the municipal fund trade above, on the $1,000 `ALPACA_WEEK` account, in cash until its first decision. The owner decided on 2026-12-22
   that this one trade may be held longer than five sessions (it needs nine), once a year, on paper only, to collect data. The limit stays for everything else.
   It decided at the close of Thu 2026-12-24, bought at the open of Mon 2026-12-28 (22 of 25 funds in full, 3 in part) and sells at the open of Mon 2027-01-11. The account was checked on 2026-12-22: $1,000 in cash, no positions, no open orders, all 25 funds tradable.
-  Limits and known gaps: "Municipal New Year sleeve" in [`progress.md`](progress.md).
+  Limits and known gaps: [Municipal New Year sleeve](progress_archive.md#municipal-new-year-sleeve-2026-12-22-deployed-1827-et).
 - **Three more shadows, deployed since 2026-12-22, 20:49 ET (they count from 2026-12-23, the last from 2026-12-24):** `reversal_volrank80_shadow` (the champion, in cash while SPY is volatile; failed its re-test on 2026-12-23, so the first to go when a place is needed), `month_end_switch_shadow` (SPY, or TLT at month end when SPY won
   the month) and `weakest_funds_shadow` (yesterday's three weakest of 16 sector and industry funds, open to open; failed after costs, about zero since June 2022). All are leads, not winners. They can't be promoted: that takes a research pass ("Next", 9), which no current shadow has. So they only collect evidence, the last one probably for years, and it can't measure what a real auction order costs.
   The owner raised the limit from 3 to 6 on 2026-12-22 (`paper.max_challengers`); 4 of the 6 places are taken since the two model shadows were stopped on 2026-12-25.
 - **Research agent:** four evenings a week (Sunday, Monday, Wednesday, Thursday), new ideas each as a pull request; Mondays audit our own best results. Its data includes mid and small caps, earnings filings and insider purchases.
   Its snapshot without later listings is deployed; first full run on 2026-12-22 checked, nothing after the cutoff found. Since 2026-12-22, 22:26 ET, it sees only its own results in a separate folder; small gaps remain
-  ([`progress.md`](progress.md), last sections).
+  ([its own folder](progress_archive.md#the-research-agents-own-folder-2026-12-22-night-deployed-2226-et)).
 - **Collecting:** news and earnings filings every night. Since Wed 2026-12-23, 21:30 ET (first run without errors), also Alpaca's asset flags, Treasury bill rates and a sample of real spreads; recording live IEX bars and quotes is switched off, because Alpaca's history held everything recorded in the samples compared. Of the three $1,000 paper accounts, one is for the municipal fund trade; the other two stay empty.
 
 ## Next
@@ -116,10 +117,12 @@ No category is closed by this. Nearly all of these are known effects, and known 
 7. **Decide what the model account does instead.** Its model finds nothing worth its costs, so nothing measures stock costs. Don't simply lower the bar: the signal is weaker than its costs.
 8. **Build the sanity checks of retrained weights** (SPEC §9.1, §12.4) before any model trades real money. Until then the approved weights stay.
 9. **The new rule against lucky results** is in use (SPEC §7.2 and §8.3, [proposal](multiple_testing_proposal.md); deployed 2026-12-22, 22:26 ET). A study names one main test and pays for it from a yearly error budget before it runs, possible from 2027-01-01.
-   Only a strategy with such a pass can be promoted, after one look at its first 252 sessions since the pass. The budget aims at about 10% a year; an audit measured up to 24% with strong day-to-day correlation. Fixed after two audits, with a stricter test (t of about 3.62, 3.26 or 2.83 for 1, 3 or 10 points). It can't detect a rare large loss that nobody declared. After that: main tests for models and walk-forward runs. *Open design point:* a pass from a study script can't lead to a promotion, only one from `wf backtest --study`.
-   **What to spend points on** (a calculation of 2026-12-22, no returns looked at): no present lead deserves a main test in 2027. The filing gaps, then on hold, are closed too since 2026-12-23. With estimates shrunk for luck, none has more than a few percent chance of passing within five years.
-   One fixed combination of the leads is at best twice as good and still useless in that time: an 80% chance takes 54 to 92 years. The municipal New Year trade has 19 dates and needs 30, so no verdict before 2037.
-   So for new ideas: set part of the data aside *before* looking at it. For mid and small caps that is decided: half of the companies are kept for main tests (the company reserve, SPEC §9.4; in force since 2026-12-23). Always pay 10 points as long as points aren't scarce, and never spend them just to use them up.
+   - *Promotion:* only a strategy with such a pass can be promoted, after one look at its first 252 sessions since the pass.
+   - *Strictness:* the budget aims at about 10% a year; an audit measured up to 24% with strong day-to-day correlation. Fixed after two audits, with a stricter test (t of about 3.62, 3.26 or 2.83 for 1, 3 or 10 points). It can't detect a rare large loss that nobody declared.
+   - *Next:* main tests for models and walk-forward runs. *Open design point:* a pass from a study script can't lead to a promotion, only one from `wf backtest --study`.
+   - *What to spend points on* (a calculation of 2026-12-22, no returns looked at): no present lead deserves a main test in 2027. The filing gaps, then on hold, are closed too since 2026-12-23. With estimates shrunk for luck, none has more than a few percent chance of passing within five years.
+     One fixed combination of the leads is at best twice as good and still useless in that time: an 80% chance takes 54 to 92 years. The municipal New Year trade has 19 dates and needs 30, so no verdict before 2037.
+   - *For new ideas:* set part of the data aside *before* looking at it. For mid and small caps that is decided: half of the companies are kept for main tests (the company reserve, SPEC §9.4; in force since 2026-12-23). Always pay 10 points as long as points aren't scarce, and never spend them just to use them up.
 10. **SPACs below their trust value: dropped on 2026-12-24,** before the test and without a price, so not refuted. The check of its trust values failed, and the gain needed is about twice the one expected ([decision and what would reopen it](research_journal/2026-12-23-spac-trust-value.md#decision-of-2026-12-24-dropped-before-the-test)). The older check of holding to the deadline is in [`ideas_backlog.md`](ideas_backlog.md), "SPACs below trust value".
 11. **The one look at the holdout: repair merged, not deployed (planned for 2026-12-29 with b142bb8)** (PR #130; protected code, found, built and merged 2026-12-26, decided in away mode; no person has reviewed it). The key contains the costs, so an idea with another cost or a parameter changed by 0.1% would have got a second look. With the repair every strategy of a family that had a look is refused, unless the owner signs a line for that run; until it is installed a person must refuse it ([SPEC](SPEC.md) §9.4, [details](progress.md#one-look-at-the-holdout-per-family-2026-12-26-merged-with-pr-130-not-deployed)).
     - **For a person:** read the change. It is stricter than before, never looser.
@@ -127,11 +130,17 @@ No category is closed by this. Nearly all of these are known effects, and known 
 12. **Two gaps in the approved cost table** (`data/costs/calibrated.yaml`; it doesn't exist today; protected code, found 2026-12-26). It accepts single stocks without a flag. And a run that asks for a higher flat cost (`half_spread_bps`) still pays the table's lower one for every symbol in it, without a warning. Close both before the table is ever used.
 13. **The promotion clock doesn't notice a change of the system's costs** (`shadow_track` in `live/champion.py`, protected, found 2026-12-26). Its key contains the strategy config, so also costs set there, but not the system's. So a changed cost would recount a challenger's past without restarting its clock. No clock runs today: change it only while none runs, and never in the key's first part, because that part gives each strategy config its one look.
 
-Decided on 2026-12-23, nothing open:
-- **Shorting stays off.** Market-neutral versions (pairs, for example) need it. The reversal at volatility peaks was closed on 2026-12-23 without a run: too few cases, and it loses when volatility jumps. Alpaca asks for at least $2,000 of equity and whole shares, so it can't start with $1,000; from $2,000 it would be possible, but it stays off. Near twins (one fund bought, its twin sold short) aren't worth building it for ([our own ideas](own_ideas.md)). Shorting on bad news was rejected on 2026-12-22 (see the [backlog](ideas_backlog.md)).
-- **Remaining Yahoo files: delete in January 2027.** 108 files in `data/odd_ideas` stay until the `muni_new_year` trade has ended, because both passed studies rest on them; then they are deleted. Nothing new is downloaded from Yahoo ([backlog](ideas_backlog.md), "Yahoo's data").
+### Decided or closed, nothing open
 
-What our tests can show (audited 2026-12-24):
+- **Options on single stocks around earnings** (a short iron fly over the report, top 100): closed on 2026-12-24, not run ([backlog](ideas_backlog.md#one-search-per-trading-style-2026-12-24)).
+  - *It comes back only if* a published result shows at least 8% of the straddle's price after real costs, or if past quotes are bought for another reason.
+  - *Older reckoning:* it needs paid quotes (Alpha Vantage, about $50 for one month, daily bid and ask from 2008; not verified for delisted tickers). The free quotes on DoltHub may be used for a rough check only, never for a pass. By the project's notes Alpaca's option history has no quotes (tried on 2026-12-24: 404).
+  - *Expected to fail or be marginal:* published returns after the spread are about zero for buyers and sellers. About 3,400 events since 2016 can only detect an edge of about 3% of the straddle's price. One contract at 2% risk needs roughly $35,000.
+- **Shorting stays off** (decided on 2026-12-23). Market-neutral versions (pairs, for example) need it. The reversal at volatility peaks was closed on 2026-12-23 without a run: too few cases, and it loses when volatility jumps. Alpaca asks for at least $2,000 of equity and whole shares, so it can't start with $1,000; from $2,000 it would be possible, but it stays off. Near twins (one fund bought, its twin sold short) aren't worth building it for ([our own ideas](own_ideas.md)). Shorting on bad news was rejected on 2026-12-22 (see the [backlog](ideas_backlog.md)).
+- **Remaining Yahoo files: delete in January 2027** (decided on 2026-12-23). 108 files in `data/odd_ideas` stay until the `muni_new_year` trade has ended, because both passed studies rest on them; then they are deleted. Nothing new is downloaded from Yahoo ([backlog](ideas_backlog.md), "Yahoo's data").
+
+### What the tests can show (audited 2026-12-24)
+
 - **What our data can show.** Ten years of prices can prove an extra return only if it is large for its risk: a Sharpe of about 1.0 or more (t 2.5, 80% chance of seeing it), more after many trials. Twenty years lower that to about 0.75. Smaller gains can be real, but we could not tell them from luck.
 - **Paper trading finds faults and shows the quoted spread we would pay.** Real slippage shows only with real money. It does not prove a strategy: even with a true Sharpe of 1.0 it would take about 11 years. A strategy may go to paper on weaker evidence, if we say so.
 - **Wider books are easier to judge.** With 10 large stocks changed weekly we can see a gain of about 17 bps a trade after costs, with 50 about 9 (random books; real picks are wilder). So new stock ideas are tested on 30 to 50 names, sized by volatility and measured against the market and sectors. This makes a gain easier to see, not more likely.
@@ -139,10 +148,11 @@ What our tests can show (audited 2026-12-24):
   For a study's own bars, `research/placebo.py` estimates how often a useless rule holds them (2026-12-24). It doesn't take the old result into account.
   Example: the reversal at 15:57, withdrawn on 2026-12-24 ([backlog](ideas_backlog.md), "Regime gates").
 
-Why it is hard, and what follows for new ideas:
+### Why it is hard, and what follows for new ideas
+
 - **Large caps and ETFs are the most efficient corner of the market.** Mid and small caps should be easier, and a $1,000 account has no capacity limit, but
   nothing tried there so far passed (reversal, earnings drift, momentum, breakouts, insider purchases, buybacks, sharp moves with and without a filing, lagging small caps, a model on 31 weak signals).
-  A screening of their untouched data found no idea worth testing, so that part stays closed ([`ideas_backlog.md`](ideas_backlog.md), last section).
+  A screening of their untouched data found no idea worth testing, so that part stays closed ([`ideas_backlog.md`](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22), "Mid and small caps, screening").
 - **Most tests reshuffle the same prices and volumes.** New edges need new information (news, earnings, events) or someone who must trade at a known time.
 - **A strategy alone against SPY in a strong bull market is a hard test.** Weak uncorrelated leads combined, or an overlay on SPY, are fairer.
 - **Costs.** Older backtests charge an assumed 8 bps a round trip, newer ones a measured table. Large caps: 11.7 bps at 09:31, 5.0 at 09:50, 2.0-2.9 from midday
@@ -162,18 +172,14 @@ Why it is hard, and what follows for new ideas:
 ## Needs a human decision
 
 - **How much SPY?** First choose the loss in dollars that is bearable, then read the share of SPY from [the table](known_approaches.md#how-much-spy-a-table), by its bold column. This is a calculation to help divide the money; it changes no trading limit.
-- **Options on single stocks around earnings** (a short iron fly over the report, top 100). *Closed 2026-12-24, not run, nothing to decide* ([backlog](ideas_backlog.md), "One search per trading style"). It comes back only if a published result shows at least 8% of the straddle's price after real costs, or if past quotes are bought for another reason. The older reckoning: costs money: paid quotes (Alpha Vantage, about $50 for one month,
-  daily bid and ask from 2008; not verified for delisted tickers; the free quotes on DoltHub may be used for a rough check only, never for a pass), as our notes say that Alpaca's option history has no quotes (tried on 2026-12-24: 404). Expected to fail or be marginal: published returns after
-  the spread are about zero for buyers and sellers. About 3,400 events since 2016 can only detect an edge of about 3% of the straddle's price. One contract at 2%
-  risk needs roughly $35,000.
-- **Interest, fees and tax: proposals, nothing changed** (2026-12-26, [figures](live_readiness.md#what-is-certain-interest-fees-and-tax-2026-12-26)). In the order we would take them:
-  1. *Proposal, nothing changed:* before going live the owner asks Alpaca the two questions there (does the interest programme cover an account that trades daily, does unsettled money earn interest), and a tax professional whether a normal or a retirement account fits.
-  2. *Proposal, nothing changed:* a line "after tax" in every report, the rule at 12, 22 and 32% beside SPY held to the end (protected files).
-  3. *Proposal, nothing changed:* "extra needed for tax" as information in the entry check and the rules for going live: about 1 to 1.5 points a year over SPY for rules that sell within a year, more at high rates. Tests stay before tax, because the rate is personal.
-  4. *Proposal, nothing changed:* build the tax export before the first live dollar, with wash sales over all accounts (`live/tax.py`, protected).
-  5. *Proposal, nothing changed:* the dress rehearsal charges fees with the daily cent at live size (cost model, protected).
-  6. *Proposal, nothing changed:* interest on idle cash as a second line in reports, at bills less 0.4 points, never in the main result (protected).
-  7. *Proposal, nothing changed:* no bill fund inside the champion; perhaps for a sleeve that waits for months.
+- **Interest, fees and tax: proposals, nothing changed** (2026-12-26, [figures](live_readiness.md#what-is-certain-interest-fees-and-tax-2026-12-26)). In the proposed order; none is decided:
+  1. Before going live the owner asks Alpaca the two questions there (does the interest programme cover an account that trades daily, does unsettled money earn interest), and a tax professional whether a normal or a retirement account fits.
+  2. A line "after tax" in every report, the rule at 12, 22 and 32% beside SPY held to the end (protected files).
+  3. "extra needed for tax" as information in the entry check and the rules for going live: about 1 to 1.5 points a year over SPY for rules that sell within a year, more at high rates. Tests stay before tax, because the rate is personal.
+  4. Build the tax export before the first live dollar, with wash sales over all accounts (`live/tax.py`, protected).
+  5. The dress rehearsal charges fees with the daily cent at live size (cost model, protected).
+  6. Interest on idle cash as a second line in reports, at bills less 0.4 points, never in the main result (protected).
+  7. No bill fund inside the champion; perhaps for a sleeve that waits for months.
 - **May new ideas in the largest funds be tested at a lower cost?** (open since 2026-12-26; nothing changes until the owner answers) Our tests charge 40 cents for every $1,000 of a fund bought or sold. In SPY, QQQ and IWM it really costs 2 to 3 cents on a normal day. The question: 10 cents for SPY and QQQ and 15 for IWM, still about three to six times what we measured on normal days?
   - *With a yes:* new ideas only, each approved by name; only trades from 10:00 on; an own measurement first for ideas that buy in falls or on nervous days; one look at the holdout for each idea; still profitable at twice the cost. Stocks, the running paper strategies and finished results stay as they are. The code can't enforce the limit of 10:00 yet, so whoever approves an idea must check it.
   - *What speaks against it:* more weak ideas get into a test, and some will look good by luck. Twice the new cost is 20 to 30 cents, less than the 40 we charge today. In the first minutes of the worse of two crash mornings in 2020 the real cost was 11 cents in SPY, 31 in QQQ and 40 in IWM, and on that day IWM was still above 15 cents at noon.
@@ -280,3 +286,34 @@ One line each; "measured" is not a test of an idea. Numbers are Sharpe at 1x cos
 - The champion's demotion floor when sales are counted first: 2.6 to 4.9 points lower than today's, so less likely to apply; in use only with `buy_after_sells`. The run itself: 0.69 vs 0.89, no better than random entries (`2026-12-24-demotion-reference`).
 
 Looked at and dropped without a test: see [`ideas_backlog.md`](ideas_backlog.md). Among them, on 2026-12-22, closed-end funds after a sudden widening of the discount (measured round trip 34.0 bps, limit 20), dividend changes and flows of ordinary funds.
+
+## How studies are counted, and which rules were in git first
+
+**Count (2026-12-27): 79 finished studies**, 71 of them ideas put to a test and 8 measurements or corrections (marked "measured" above).
+
+- *One study* is one file in `docs/research_journal/`, however many rules it holds. It is finished once its results are written, so it is no longer under "Waiting" in the journal.
+- *Not counted:*
+  - three shelved on their costs before any run: `2026-12-22-options-term-structure`, `2026-12-23-stocks-in-play`, `2026-12-22-filing-gaps`
+  - two that another study closed before any run: `2026-12-22-insider-same-day`, `2026-12-23-insider-forward`
+  - one entry on five ideas dropped after counting: `2026-12-23-dropped-ideas`
+  - one dropped after a failed check of its data: `2026-12-23-spac-trust-value`
+  - one broken by a repair of the project's own code: `2026-12-23-model-shadows-reading`
+  - one decision by arithmetic to follow no rule on new days: `2026-12-27-forward-rules`
+  - the 11 feature-family ablations
+
+**Rules before results.** For 22 studies of 2026-12-22, both passes included, the first trial was logged 3 to 107 seconds after the time stated for the written rules, and no entry was in git before its results. That the rules came first rests on the project's word. Since then the entry and its script are committed before the study runs:
+
+| Study | Commit with its rules |
+|---|---|
+| `2026-12-25-model-shadows-second-reading` | before its first counted day (waiting) |
+| `2026-12-23-model-shadows-reading` | 39be4ef, c866a58 and 41882a8 (broken by the project's own repair) |
+| `2026-12-23-spac-trust-value` | ea32bd8 (dropped without a run) |
+| `2026-12-22-expiry-morning` | 43114ff |
+| `2026-12-23-ml-small-caps` | 1689f20 |
+| `2026-12-23-dealer-gamma` | a94f17c |
+| `2026-12-22-insider-real-costs` and `2026-12-22-volatility-gate-clean-list` | b9b195e |
+| `2026-12-22-last-half-hour` | 70a1014, dated amendment in b9b195e |
+| `2026-12-23-explained-losers` | f568c07 |
+| `2026-12-23-entry-0945-measured-costs` | bc5c144, its follow-up in 047ac46 |
+| `2026-12-24-demotion-reference` | bdf7dc0 |
+| `2026-12-24-joint-fall` | 1005e14 |

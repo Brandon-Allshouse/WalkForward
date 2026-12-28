@@ -82,14 +82,16 @@ All on paper accounts. None of these is a proven strategy: they run to compare t
 | **Month-end switch** (`month_end_switch_shadow`) | Holds SPY, and long Treasuries in a month's last sessions if SPY did better that month | 2026-12-23 | No | Does the month-end effect still exist? Little sign of it since 2016 |
 | **Yesterday's weakest funds** (`weakest_funds_shadow`) | Buys yesterday's three weakest of 16 sector and industry funds for one day | 2026-12-24 | No | A lead before costs; failed after them |
 
-Also running: a [research agent](docs/manual.md#the-research-agent) that looks for new ideas four evenings a week. Its proposals change nothing until a person merges them. The two shadows of the 15- and 30-minute models are stopped since 2026-12-25; [one calculation in January 2028](docs/research_journal/2026-12-25-model-shadows-second-reading.md) replaces them. Which version of the software runs: [progress](docs/progress.md#deployments-since-the-night-of-2026-12-23).
+- **Also running:** a [research agent](docs/manual.md#the-research-agent) that looks for new ideas four evenings a week. Its proposals change nothing until a person merges them.
+- **Stopped since 2026-12-25:** the two shadows of the 15- and 30-minute models; [one calculation in January 2028](docs/research_journal/2026-12-25-model-shadows-second-reading.md) replaces them.
+- **Which version of the software runs:** [progress](docs/progress.md#deployments-since-the-night-of-2026-12-23).
 
 ### What comes next
 
 | When | What |
 |---|---|
 | Until Wed 2026-12-30, at the open | The 11 municipal fund shares still missing are ordered again. The rest was bought on Mon 2026-12-28 ([that morning, with a false halt of the champion](docs/progress.md#the-first-session-with-5b18c82-2026-12-28)) |
-| Tue 2026-12-29, evening | Planned: the services change from version 5b18c82 to b142bb8, which holds the code merged on 2026-12-26 ([what is in it](docs/progress.md#deployments-since-the-night-of-2026-12-23)). Not done yet |
+| Tue 2026-12-29, evening | Planned: the services change from version 5b18c82 to b142bb8, which holds the code merged on 2026-12-26 ([what is in it](docs/progress.md#deployments-since-the-night-of-2026-12-23)). It cures the simple cases of Monday's false halt, [not two others](docs/progress.md#the-first-session-with-5b18c82-2026-12-28). Not done yet |
 | From Fri 2027-01-01 | Main tests become possible. **No idea is ready for one, and none is planned for the first quarter** ([why](docs/ideas_backlog.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)). The points aren't spent just to use them |
 | Mon 2027-01-11, at the open | The municipal funds are sold |
 | Tue 2027-01-12, evening (spare day Sat 01-16) | Planned: a version with repairs only |
@@ -102,22 +104,17 @@ More, with the reasons: [roadmap](docs/roadmap.md). Ideas that just missed the b
 
 ### Nine areas reviewed on 2026-12-27
 
-Nine areas of possible work were reviewed. **Result: no new strategy, and nothing urgent to build.** These are calculations and simulations on made-up returns, not new backtests. No person has checked them, and no rule or limit has changed. [All opportunities with evidence, trigger and stop condition](docs/ideas_backlog.md#nine-areas-reviewed-what-deserves-work-and-what-doesnt-2026-12-27).
+**Result: no new strategy, and nothing urgent to build.** Calculations and simulations on made-up returns, not new backtests. No person has checked them, and no rule or limit has changed. [All opportunities with evidence, trigger and stop condition](docs/ideas_backlog.md#nine-areas-reviewed-what-deserves-work-and-what-doesnt-2026-12-27).
 
-| Area | Verdict |
-|---|---|
-| Backtest against paper | The largest known gap is how much gets bought: about 55% invested on paper against 95% intended (counted on a backtest's holdings). A repair is built, off; whether it comes is open (2027-01-16 above) |
-| Trading costs | The largest unknown is what a real order before the open pays. Only real orders can show it. Even free trading wouldn't make the champion a winner |
-| Costs built in from the start | Mostly there already |
-| Backups, monitoring, recovery | Worth doing: one failed request must not switch off other protection, and an alarm from outside when the computer is silent |
-| Combining strategies, moving money between them | Not now: it needs proven strategies, and there are none. Following recent winners mostly hurts |
-| Smaller falls | Owning less SPY does it; how much to own is a personal choice. No rule is shown to do it better, and ten years of data can't show it |
-| Holding for 20 to 120 sessions | It can be explored, but not proven or traded. No idea is strong enough yet |
-| Are the tests too strict? | They miss most small gains, mainly because the price history is short. The research test stays. For the year on paper there is a proposal, not a decision: compare with the strategy's own benchmark instead of the champion |
-| News and other data | Buy nothing now. A free count comes first |
-
-- **The rule for demoting a champion also removes healthy ones.** In made-up years a strategy that swings like SPY is removed within a year in about 43% of cases, one that swings like today's half-invested champion in about 70%, like a fully invested one in about 82%. For wild strategies the 15% limit does nearly all of that, **and it stays**.
+- **Paper against backtest:** the largest known gap is how much gets bought, about 55% invested on paper against 95% intended (counted on a backtest's holdings). A repair is built, off; whether it comes is open (2027-01-16 above).
+- **Costs:** the largest unknown is what a real order before the open pays. Only real orders can show it.
+- **Worth doing:** one failed request must not switch off other protection, and an alarm from outside when the computer is silent.
+- **Not now:** combining strategies or moving money between them (it needs proven ones, and there are none), holds of 20 to 120 sessions (they can be explored, not proven or traded, and no idea is strong enough yet), buying news or other data. A free count of news comes first.
+- **Smaller falls:** owning less SPY does it; no rule is shown to do it better, and ten years of data can't show it.
+- **Are the tests too strict?** They miss most small gains, mainly because the price history is short. The research test stays. For the year on paper there is a [proposal, not a decision](docs/ideas_backlog.md#proposal-not-decided-what-the-year-on-paper-compares-with).
+- **The rule for demoting a champion also removes healthy ones,** in made-up years within a year about 43% of those that swing like SPY, 70% like today's half-invested champion and 82% like a fully invested one. The 15% limit does nearly all of that for wild strategies, **and it stays**. Gentler rules, tried on 2026-12-28, remove fewer healthy strategies but miss more losing ones; none reliably tells a healthy one from one whose edge is gone within a year ([table](docs/ideas_backlog.md#the-demotion-rule-removes-healthy-strategies-too)).
 - **Not worth it:** rescuing failed ideas by cheaper trading, optimisers, looser thresholds, and buying news, estimates or option quotes ([all, with reasons](docs/ideas_backlog.md#judged-not-worth-it-so-that-nobody-repeats-it)).
+- **Twelve areas looked at again on 2026-12-28:** [little new](docs/ideas_backlog.md#twelve-areas-looked-at-again-2026-12-28).
 
 ### Everything tested
 
@@ -278,9 +275,9 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 
 | What was tested | Held for | Result | Verdict | Entry |
 |---|---|---|---|---|
-| Daily models for the next 1 to 5 days (ridge) | 1 to 5 sessions | Behind SPY (0.26 at best vs 0.81); ranks stocks no better than chance | Failed | [models](docs/progress.md#milestone-5-own-models-built-and-first-results-2026-12-16) |
+| Daily models for the next 1 to 5 days (ridge) | 1 to 5 sessions | Behind SPY (0.26 at best vs 0.81); ranks stocks no better than chance | Failed | [models](docs/progress_archive.md#milestone-5-own-models-built-and-first-results-2026-12-16) |
 | Daily models for the next 3 and 5 days (LightGBM) | 3 or 5 sessions | Behind SPY (0.44 at best vs 0.81); ranks stocks no better than chance | Failed | [lgbm-daily](docs/research_journal/2026-12-17-lgbm-daily.md) |
-| 60-minute model (LightGBM) | 60 minutes | Lost money (−0.20 vs 0.80) | Failed | [models](docs/progress.md#milestone-5-own-models-built-and-first-results-2026-12-16) |
+| 60-minute model (LightGBM) | 60 minutes | Lost money (−0.20 vs 0.80) | Failed | [models](docs/progress_archive.md#milestone-5-own-models-built-and-first-results-2026-12-16) |
 | 15-, 30- and 60-minute models: which keeps most after costs? | 15 to 60 minutes | They rank stocks better than chance, but not by enough to pay for trading (best, 30 minutes: 0.34 vs 0.80) | Lead | [cost-edge](docs/research_journal/2026-12-17-cost-edge.md) |
 | 15-minute ranking, held to the close | hours | Lost money (−0.41 vs 0.80) | Failed | [close-horizon](docs/research_journal/2026-12-20-close-horizon.md) |
 | Half sold after 15 minutes, half after 30 | 15 to 30 minutes | Far behind SPY (0.08 vs 0.80) | Failed | [scaled-exit-label](docs/research_journal/2026-12-20-scaled-exit-label.md) |
@@ -323,24 +320,25 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | What was searched | How much | Result |
 |---|---|---|
 | Original ideas, first round | about 300, some of them twice, 2026-12-24 | None is ready for a test ([own ideas](docs/own_ideas.md)) |
-| Original ideas, from minutes to years | 184 entries, many related | None passes; the nearest reaches 0.6 to 0.7 of what a proof needs on figures up to 2017, about 0.3 today (estimate) ([list](docs/ideas_backlog.md#original-ideas-from-days-to-years-2026-12-25)) |
+| Original ideas, from minutes to years | 184 entries, many related | None passes. The nearest reaches 0.6 to 0.7 of what a proof needs on figures up to 2017, about 0.3 today (estimate) ([list](docs/ideas_backlog.md#original-ideas-from-days-to-years-2026-12-25)) |
 | Of all these, ideas without a published figure | 38 | None is worth even a first look at the data now ([why](docs/ideas_backlog.md#which-idea-without-a-figure-deserves-a-first-look-2026-12-26)) |
 | Published rules, looked up again | over 90 | None is good enough for a test; for somebody who only buys hardly anything is left. Thin evidence, mostly one unreviewed website ([every rule](docs/known_rules_again.md)) |
 | Small account, holds of 3 days to 3 months | 8 mechanisms | None is worth a test ([figures](docs/ideas_backlog.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25)) |
 | Brief trades in very liquid funds | 9 ideas | None is worth a test: the gains are too small, old, or already tested here ([figures](docs/ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25)) |
 | The same with less noise, for example hedged with SPY | 27 entries | None earns a test ([figures](docs/ideas_backlog.md#less-noise-instead-of-more-gain-2026-12-26)) |
 | New kinds of data, from visas to power prices | 56 sources | None is good enough. A count without returns is still allowed for drug trial records ([each source](docs/ideas_backlog.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25)) |
-| Several small gains in one book | published ideas with made-up returns; six original near misses by arithmetic | Not with the ideas found so far. Published ones that fit the rules: about 8 to 10% chance to pass if each earns half its published gain, 4% if half of them are worthless ([figures](docs/ideas_backlog.md#one-book-of-several-small-gains-2026-12-25)). The original ones: about 14 to 70 years of new days for an even chance, if a third to a half of the gain is real ([figures](docs/own_ideas.md#can-several-small-gains-together-beat-spy)) |
+| Several small gains in one book | published ideas with made-up returns; six original near misses by arithmetic | Not with the ideas found so far. The published ones that fit the rules have an 8 to 10% chance to pass if each keeps half its gain, 4% if half of them are worthless ([figures](docs/ideas_backlog.md#one-book-of-several-small-gains-2026-12-25)), the original ones need about 14 to 70 years of new days for an even chance, if a third to a half of the gain is real ([figures](docs/own_ideas.md#can-several-small-gains-together-beat-spy)) |
 | Losses capped from the start (options, small stakes) | 19 ideas | None passes; options as a whole stay open ([each one](docs/ideas_backlog.md#strategies-with-a-capped-loss-could-one-beat-spy-clearly-2026-12-26)) |
 | Better trading of the same signals | stored runs recalculated | Even free trading wouldn't make the champion a winner ([figures](docs/ideas_backlog.md#would-the-same-signals-earn-more-if-they-were-traded-better-2026-12-26)) |
-| Trading near the close, where it is cheapest | the closed ideas again, and 8 more, one of them refused before | None passes, not even at the lower measured costs (not approved for tests). Of the ideas that failed on their costs, the best, yesterday's weakest funds, reaches 0.4 of what a proof needs. The municipal bond trend, closed for other reasons, reaches about 0.6, but only since 2016 and against holding the fund, not SPY ([closed ideas](docs/ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26), [the 8 others](docs/own_ideas.md#cheap-trades-near-the-close-2026-12-26)) |
-| Forced traders, and effects only a small account can use | 3 candidates, one of them a relative of earlier ideas | None passes: no gain for the buyer at whole-dollar prices, too little after staff sell their plan shares (estimate), too few cases of funds that must cut their debt (estimate) ([figures](docs/own_ideas.md#forced-traders-and-whole-dollar-prices-2026-12-26)) |
-| Orders that wait, to earn the bid-ask spread or to avoid paying it | the 14 classes of the entry check, two published studies | No study. Even with free trading 13 of the 14 classes fail, and the last was stopped at real prices. How much waiting saves is uncertain ([figures](docs/own_ideas.md#orders-that-wait-can-they-earn-the-spread-2026-12-26)) |
-| Funds that follow fixed rules: did any kind beat SPY with real money? | published records of about a dozen kinds, closed funds included where counted | No kind that a private person can buy was clearly ahead for its risk. Funds of large growth companies earned more over 20 years, but they swing more and were picked out afterwards ([figures](docs/own_ideas.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26)) |
-| Staying close to SPY: is a small gain easier to prove, or even sure? | seven funds, one published count of 123, and fund fees | No study. Closeness doesn't make a gain easier to prove, and none of the seven funds proves one. What is sure is small: a cheaper S&P 500 fund saves about $0.75 a year on $1,000 of new money (general arithmetic, no advice) ([figures](docs/own_ideas.md#staying-close-to-spy-and-the-few-sure-savings-2026-12-27)) |
-| Who is forced to trade, or overpays? | 15 mechanisms, 8 of them handled before; four read about | No study. Companies priced below their net current assets show the only large published gain, but it is old or from looser rules: held for a year, the strict rule fell behind the index from 2004 to 2019 in one test, and it swings too much to be shown (at most about 2% chance, estimate). The bitcoin futures premium was below the cost of money in December 2026 ([figures](docs/own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27)) |
-| Which idea deserves a main test in early 2027? | the three nearest ideas | None yet. The nearest, large new listings before index funds buy, would pass in at most about 9% of cases with equal positions if half its published gain is real; opened again if a clearly better idea appears ([figures](docs/ideas_backlog.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)) |
-| Many small bets, so that a test can see the gain | 14 designs | No study, none above a 10% chance. The nearest, hundreds of small bets a day on large stocks, has about 4 to 5% (a judgement): hardly any unused data, mixed evidence after 2015, and it needs short sales ([figures](docs/own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27)) |
+| Trading near the close, where it is cheapest | the closed ideas again, and 8 more | None passes, not even at the lower measured costs, which aren't approved for tests ([closed ideas](docs/ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26), [the 8 others](docs/own_ideas.md#cheap-trades-near-the-close-2026-12-26)) |
+| Forced traders, and effects only a small account can use | 3 candidates | None passes: no gain for the buyer at whole-dollar prices, too little after staff sell their plan shares and too few funds that must cut their debt (both estimates) ([figures](docs/own_ideas.md#forced-traders-and-whole-dollar-prices-2026-12-26)) |
+| Orders that wait, to earn the bid-ask spread or avoid it | the 14 classes of the entry check, two published studies | No study. Even with free trading 13 of the 14 classes fail, and the last was stopped at real prices ([figures](docs/own_ideas.md#orders-that-wait-can-they-earn-the-spread-2026-12-26)) |
+| Funds that follow fixed rules: did any kind beat SPY with real money? | published records of about a dozen kinds | No kind that a private person can buy was clearly ahead for its risk ([figures](docs/own_ideas.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26)) |
+| Staying close to SPY: is a small gain easier to prove, or even sure? | seven funds, one published count of 123, and fund fees | No study: closeness doesn't make a gain easier to prove. What is sure is small, about $0.75 a year on $1,000 of new money in a cheaper S&P 500 fund (arithmetic, no advice) ([figures](docs/own_ideas.md#staying-close-to-spy-and-the-few-sure-savings-2026-12-27)) |
+| Who is forced to trade, or overpays? | 15 mechanisms, 8 of them handled before | No study. The only large published gain, companies priced below their net current assets, is old or from looser rules, and can't be shown (at most about 2% chance, estimate) ([figures](docs/own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27)) |
+| Which idea deserves a main test in early 2027? | the three nearest ideas | None yet. The nearest, large new listings before index funds buy, passes in at most about 9% of cases with equal positions if half its published gain is real ([figures](docs/ideas_backlog.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)) |
+| Many small bets, so that a test can see the gain | 14 designs | No study, none above a 10% chance. The nearest, hundreds of small bets a day on large stocks, has about 4 to 5% (a judgement) and needs short sales ([figures](docs/own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27)) |
+| Tax losses, old news, month end | 5 small ideas | None is left. The best was closed by a count without returns: 2 of 19 years good enough, 12 needed. Nobody has re-checked this search ([figures](docs/own_ideas.md#five-small-ideas-tax-losses-old-news-month-end-2026-12-28)) |
 | Corners nobody had looked at, among them yes/no contracts on events | the whole map | No strong evidence of a large gain is lying around ([search map](docs/search_map.md)) |
 | Is the entry check too strict? | made-up data | It can't see small gains; even two famous effects, cheap stocks and recent winners, would fail it ([how strict it is](docs/ideas_backlog.md#how-strict-is-this-check-2026-12-25)) |
 
@@ -375,7 +373,7 @@ A history back to 1926 [wouldn't help](docs/known_approaches.md#would-a-much-lon
 | What works, waits, runs and comes next? | [`docs/roadmap.md`](docs/roadmap.md) |
 | Has somebody already thought of this idea? | [`docs/ideas_backlog.md`](docs/ideas_backlog.md), [`docs/own_ideas.md`](docs/own_ideas.md), [`docs/known_approaches.md`](docs/known_approaches.md), [`docs/known_rules_again.md`](docs/known_rules_again.md) |
 | Which corners have been searched, and what would reopen a question? | [`docs/search_map.md`](docs/search_map.md) |
-| What was built, decided and deployed, and when? | [`docs/progress.md`](docs/progress.md) |
+| What was built, decided and deployed, and when? | [`docs/progress.md`](docs/progress.md); from 2026-12-15 to 23: [`docs/progress_archive.md`](docs/progress_archive.md) |
 | How is it set up and used? Every command and setting | [`docs/manual.md`](docs/manual.md) |
 | An alert came, or the disk is lost. What now? | [`docs/runbook.md`](docs/runbook.md) |
 | How do the pieces fit together, and how is a result judged? | [`docs/architecture.md`](docs/architecture.md) |
@@ -386,7 +384,9 @@ A history back to 1926 [wouldn't help](docs/known_approaches.md#would-a-much-lon
 
 ### For AI agents
 
-- *Before proposing anything,* search this page and the four idea pages (`own_ideas.md`, `known_approaches.md`, `ideas_backlog.md`, `known_rules_again.md`). Then do the [entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24): if half of the gain a source supports (three quarters if it repeats a rule published before; conditions there) is below "needed" (measured against what the account would hold instead, usually SPY, not against similar securities), run no main test and no backtest of a known effect or of another variant of a tested idea. An original idea without a source may be explored once, under the conditions written there.
+- *Before proposing anything,* search this page and the four idea pages (`own_ideas.md`, `known_approaches.md`, `ideas_backlog.md`, `known_rules_again.md`).
+- *Then do the [entry check](docs/ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24):* if half of the gain a source supports (three quarters if it repeats a rule published before; conditions there) is below "needed" (measured against what the account would hold instead, usually SPY, not against similar securities), run no main test and no backtest of a known effect or of another variant of a tested idea.
+- *An original idea without a source* may be explored once, under the conditions written there.
 - *Which document counts:* for the rules [`docs/SPEC.md`](docs/SPEC.md); for a study its entry, which outranks every summary; for what is deployed [`docs/progress.md`](docs/progress.md), "Deployments since the night of 2026-12-23".
 - *After a study:* its entry, its line and its place in the index of `docs/journal.md`, its row and the counts on this page, the idea struck through in `docs/ideas_backlog.md`, its place in `docs/roadmap.md`, and the trial count here and in `docs/progress.md`.
 - *After an idea dropped without a test:* one line with the reason in `docs/own_ideas.md` or `docs/ideas_backlog.md`; after a whole search also one row under "Searches" above. Details go there, not on this page.

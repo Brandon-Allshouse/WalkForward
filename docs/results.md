@@ -7,7 +7,7 @@ For the current state use the [README's tables](../README.md#results-so-far), fo
 - "7 of 8" regime gates lower the reversal's Sharpe: at normal costs it was 6 of 8. The gate on market breadth reached 0.74 against 0.67, but fell to 0.45 against 0.71 at doubled costs and failed ([entry](research_journal/2026-12-18-regime-filters.md)).
 - In the table of 2026-12-22, the second number of "30-minute model with orders that wait at the bid" (-0.48) isn't the result at doubled costs. It is a harsher assumption about which orders get filled ([entry](research_journal/2026-12-22-passive-orders.md)).
 - The champion's first walk-forward run is given as +270% against SPY's +223%. The later rerun, which the studies compare with, has +276.5% against +220.8%, with the same Sharpe ([entry](research_journal/2026-12-18-regime-filters.md)).
-- The baselines are introduced with one Sharpe for SPY, 0.90. The two reversal backtests cover slightly other years, in which SPY had 0.91 ([progress](progress.md), milestone 3).
+- The baselines are introduced with one Sharpe for SPY, 0.90. The two reversal backtests cover slightly other years, in which SPY had 0.91 ([archive](progress_archive.md), milestone 3).
 - The market-neutral reversal's 0.20 and +18% are slightly too high: it was short XLF on 2016-09-19 and never paid the XLRE shares that were distributed. Without this error about 0.18 and +16%, an estimate by arithmetic, not a new run. The verdict stays ([progress](progress.md), "Dividends that Alpaca lists wrongly").
 - "Paper trading started 2026-12-16": on that day the services started and `orb_probe` got its first fills. The champion decided that evening and sent its first orders for the open of 2026-12-17, the first day that counts for both in `configs/system.yaml`.
 - The champion's figures (0.67, and about 0.59 on corrected data) assume 4 bps a side; the measured spread at 09:31 is about 9 ([what that means](ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)).
@@ -176,4 +176,4 @@ stocks really cost to trade, but it made no trade in its first four sessions (17
 3.4 bps before costs and an entry needs more than 4. All 81 fills that measured costs up to then are the probe's, on ETFs. Its first trade came on 2026-12-28 (about -$39). A fourth sleeve, `muni_new_year`, runs since 2026-12-22, in cash until its first decision on 2026-12-24: the municipal fund trade
 on a $1,000 account, once a year. The two other $1,000 accounts stay empty.
 
-Full tables, decisions and dead ends are in [`docs/progress.md`](progress.md).
+Full tables, decisions and dead ends are in [`docs/progress.md`](progress.md) and its [archive](progress_archive.md).

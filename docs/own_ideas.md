@@ -2,7 +2,21 @@
 
 **None of these ideas was backtested.** They come from one night, and the morning after it, of reading, counting, arithmetic and simulations on made-up numbers. No profit was computed from our data, nothing was registered, no money was used. Two checks used past price moves, but no gain after a signal: the preferred shares (falls up to the moment of a purchase) and [the wild earnings season](#the-dropped-ideas-and-why) (size of moves only). This page keeps every idea, also the bad ones, so that nobody has to search twice.
 
-**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#original-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either. Nor do three about [forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26), of the same day, or [orders that wait](#orders-that-wait-can-they-earn-the-spread-2026-12-26) as a way to earn the spread. The [real records of rule-based funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) show no kind that is clearly ahead for its risk. [Staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) (2026-12-27) doesn't make a gain easier to prove; the sure savings there are small. Fifteen mechanisms that [force somebody to trade](#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) (2026-12-27) gave no study either, nor did 14 [designs with many small bets](#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27) of the same day.
+**Later searches.** None gave a study:
+
+| Search | Result |
+|---|---|
+| [184 entries of 2026-12-25](ideas_backlog.md#original-ideas-from-days-to-years-2026-12-25), from trades within the day to a core for years (in the backlog) | None passes |
+| [Trades near the close](#cheap-trades-near-the-close-2026-12-26) (2026-12-26): eight more, one of them refused before | None passes |
+| [Forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26) (2026-12-26): three | None passes |
+| [Orders that wait](#orders-that-wait-can-they-earn-the-spread-2026-12-26) (2026-12-26), as a way to earn the spread | No study |
+| [Real records of rule-based funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) (2026-12-26) | No kind is clearly ahead for its risk |
+| [Staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) (2026-12-27) | Doesn't make a gain easier to prove; the sure savings are small |
+| [Who is forced to trade](#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) (2026-12-27): fifteen mechanisms | No study |
+| [Many small bets](#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27) (2026-12-27): 14 designs | No study |
+| [Tax losses, old news, month end](#five-small-ideas-tax-losses-old-news-month-end-2026-12-28) (2026-12-28): five | None is left |
+
+**On this page:** [bottom line](#the-bottom-line) · [best ideas](#the-best-ideas) · [worked out](#the-ideas-worked-out) · [four wider questions](#four-wider-questions) · [later searches in full](#later-the-same-night) · [all rejected ideas](#all-rejected-ideas) · [what the searches taught](#what-the-searches-taught-us)
 
 ## The bottom line
 
@@ -612,6 +626,24 @@ Three ideas about people who must trade or trade by habit, where a small account
 **What this teaches:** a design with enough bets and years nobody has used rarely come together. New ground would be a cheap price history from before 2016 that includes vanished companies. What one costs, and whether its terms allow our use, isn't looked up yet.
 
 *Limits:* the chances assume bell-shaped returns and count only the first of the main test's three parts, so real ones are lower.
+
+### Five small ideas: tax losses, old news, month end (2026-12-28)
+
+**None is left for a study.** Reading and arithmetic, fifteen web searches and pages, and one count without returns; no backtest, nothing registered. **Nobody has re-checked this search or the count.** Chances are estimates and count only the first part of the main test, so real ones are lower.
+
+| | Idea | Verdict | Look again when |
+|---|---|---|---|
+| 1 | **At New Year, buy the 10 of the 25 municipal funds whose holders sit on the largest paper losses,** instead of all 25 | **Closed by a count without returns:** the funds must differ clearly in their paper losses, by 3 points or more in at least 12 of 19 years. They did in 2 | A source shows, with year effects, that paper losses rank the funds within the same January, with a gain worth the look at 2 points of difference |
+| 2 | **Falls whose only news repeats old news,** bought near the next close, held three sessions | No study of its own: one more column in the [news count already planned](ideas_backlog.md#safeguards-and-new-data). Chance about 1%, if a gain of 10 bps were real | That count finds enough cases: at least 100 falls a year with only repeats, and fewer than half of the tickers or times wrong |
+| 3 | **Month-end losers,** the ten weakest of the 100 largest stocks, bought at the last close at which a sale still brings cash in time, held three sessions | Rejected, chance about 0.6%: only 12 dates a year, and a close relative of the champion. About 18 bps a trade left after costs, 70 to 87 needed | A source shows about 140 to 175 bps for the bought side alone, large stocks, after 2017 |
+| 4 | **The New Year trade only after years with large paper losses** | Rejected: showing it would take roughly 165 years | - |
+| 5 | **Other countries' tax dates:** an Australia fund after 30 June, a Britain fund after 5 April | Rejected, chance under 1%: one date a year and country; about 113 bps needed, under 20 plausible *(e)* | 225 bps in five sessions for large Australian companies |
+
+- **The count for idea 1,** its definition written down before any price was opened (that rests on a file outside git): the spread is the standard deviation of the paper losses between the funds four sessions before the end of the year, Decembers 2007 to 2025. Only 2007 (3.26 points) and 2008 (9.92) reach 3; the median is 2.3, and no year since 2009 gets there. The funds rise and fall together.
+  - *Doubtful:* the limit of 3 points was a judgement made before the count. At 2 to 2.5 points a look at returns could still have found a real gain in perhaps 40 to 80% of cases. The 25 funds are survivors, and the average price over 250 sessions stands in for the holders' real purchase price.
+  - *Not shown:* that tax selling plays no part in the New Year gain. Nothing here speaks for or against the present paper trade.
+- *Sources:* 1: [Carrion and Zhang](https://bondcasebriefs.com/wp-content/uploads/2021/08/SSRN-id3907044.pdf) (read in part): a fund 10 points further below its holders' purchase price gained about 3.1 points more in January, 2007 to 2019. 2: [Tetlock](https://www.econbiz.de/Record/all-the-news-that-s-fit-to-reprint-do-investors-react-to-stale-information-tetlock-paul/10012714357) and [Fedyk and Hodson](https://econpapers.repec.org/RePEc:eee:jfinec:v:149:y:2023:i:1:p:92-113) (extracts; no gain in bps found). 3: [Etula and others](https://acris.aalto.fi/ws/portalfiles/portal/40965155/hhz054.pdf) (read in part): the weakest tenth gained about 43 bps more than the average, 1995 to 2013, before costs; a [paper of 2026](https://theideafarm.com/?p=9652) (extract). 5: a [study](https://ideas.repec.org/a/bla/acctfi/v50y2010i4p783-808.html) of Australian losers, 1994 to 2007, mostly small mining stocks (extract).
+- **What it teaches:** a clearer cause doesn't add dates. Forced sales at known times come 1 to 12 times a year. Trading at the close solves the cost, not the noise.
 
 ### What this part taught us
 
