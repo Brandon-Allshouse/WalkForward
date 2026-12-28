@@ -152,7 +152,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
 
 - **Large caps and ETFs are the most efficient corner of the market.** Mid and small caps should be easier, and a $1,000 account has no capacity limit, but
   nothing tried there so far passed (reversal, earnings drift, momentum, breakouts, insider purchases, buybacks, sharp moves with and without a filing, lagging small caps, a model on 31 weak signals).
-  A screening of their untouched data found no idea worth testing, so that part stays closed ([`ideas_backlog.md`](ideas_backlog.md), last section).
+  A screening of their untouched data found no idea worth testing, so that part stays closed ([`ideas_backlog.md`](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22), "Mid and small caps, screening").
 - **Most tests reshuffle the same prices and volumes.** New edges need new information (news, earnings, events) or someone who must trade at a known time.
 - **A strategy alone against SPY in a strong bull market is a hard test.** Weak uncorrelated leads combined, or an overlay on SPY, are fairer.
 - **Costs.** Older backtests charge an assumed 8 bps a round trip, newer ones a measured table. Large caps: 11.7 bps at 09:31, 5.0 at 09:50, 2.0-2.9 from midday

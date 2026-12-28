@@ -1,10 +1,22 @@
 # Ideas backlog
 
-Every idea, for humans and the research agent (SPEC §10): untested, tested (struck through) and dropped without a test (last section).
-`docs/roadmap.md` orders the next ones. Once an idea is tested, write the study
-up in `docs/research_journal/<date>-<slug>.md` (hypothesis, what was tried, result, decision), including
-when it failed, add a line to `docs/journal.md` and a row to the README's tables, and strike the idea through here with the result and
-the entry's name.
+Every idea, for humans and the research agent (SPEC §10): untested, tested (~~struck through~~) and dropped without a test. **No idea here is ready for a main test.** What comes next is in the [roadmap](roadmap.md); the results of finished studies are in the [README](../README.md#everything-tested) and the [journal](journal.md).
+
+## Contents
+
+| Question | Section |
+|---|---|
+| **Is a new idea worth a test?** Start here | [entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) · [map for brief trades](#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate) · [how big an edge must be](#how-big-must-an-edge-be-idea-search-2026-12-22) · [how strict the check is](#how-strict-is-this-check-2026-12-25) · [which part of a published gain counts](#which-part-of-a-published-gain-we-keep-2026-12-25) · [near misses](#why-near-misses-arent-followed-on-new-days-2026-12-26) · [holds for months](#what-a-test-of-holds-for-months-would-find-2026-12-25) |
+| What does trading cost? | [costs and execution](#costs-and-execution-the-open-question-for-short-term-models) · [cost map](#cost-map-what-we-charge-against-real-quotes-2026-12-24) · [funds](#what-funds-really-cost-2026-12-26) · [the champion](#what-the-champions-costs-really-are-2026-12-25) · [better trading](#would-the-same-signals-earn-more-if-they-were-traded-better-2026-12-26) · [near the close](#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26) |
+| Ideas by topic, open and tested | [labels and models](#labels-and-models) · [features](#features-later-families-each-with-ablation) · [portfolio](#portfolio) · [events](#events-opening-scan-wf-events-scan-journal-2026-12-18-opening-gaps) · [filings and options](#filings-and-options) · [calendar, flows, funds](#calendar-flows-and-funds) · [time of day](#time-of-day) · [regime gates](#regime-gates-gated_strategy-journal-2026-12-18-regime-filters) |
+| What is to be built or repaired? | [data and engineering](#data-and-engineering-open-audit-and-efficiency-review-of-2026-12-22) · [before the first real $1,000](#before-the-first-real-1000-review-of-2026-12-23) · [nine areas, with the demotion rule](#nine-areas-reviewed-what-deserves-work-and-what-doesnt-2026-12-27) · [twelve areas](#twelve-areas-looked-at-again-2026-12-28) |
+| Which idea deserves a main test? | [January 2027](#which-known-effect-deserves-a-main-test-in-january-2027-2026-12-23) · [first quarter of 2027](#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27) |
+| Searches: what was looked for, and why nothing passed | [options](#options-what-is-left-to-try-search-of-2026-12-23) · [capped loss](#strategies-with-a-capped-loss-could-one-beat-spy-clearly-2026-12-26) · [per trading style](#one-search-per-trading-style-2026-12-24) · [small account](#a-small-account-holds-of-3-days-to-3-months-2026-12-25) · [brief trades in funds](#brief-trades-in-very-liquid-funds-2026-12-25) · [184 original ideas](#original-ideas-from-days-to-years-2026-12-25) · [new kinds of data](#new-kinds-of-data-that-few-small-traders-use-2026-12-25) |
+| What was dropped without a test? | [dropped by reading or counting](#looked-at-and-dropped-without-a-test-2026-12-22) · [old open items](#old-open-items-put-through-the-entry-check-2026-12-27) |
+
+More ideas: [original ideas](own_ideas.md), [well-known approaches](known_approaches.md), [published rules](known_rules_again.md), [the map of all searches](search_map.md).
+
+**After a study:** write it up in `docs/research_journal/<date>-<slug>.md` (hypothesis, what was tried, result, decision), also when it failed, add a line to `docs/journal.md` and a row to the README's tables, and strike the idea through here with the result and the entry's name.
 
 ## Entry check for new ideas: what could be shown (2026-12-24)
 **Do this first, before any rules are written.** For a brief trade in liquid funds or large stocks start with the [map](#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate). Arithmetic on our published figures; no return was computed and no trial logged. It can stop an idea, never support one. Checked by a skeptic and two reviewers, then corrected.
@@ -317,7 +329,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 
 - An edge of this size passes half the time; for 80% it takes about a quarter more *after* costs. With half the needed edge after costs, it takes four times the history.
 - **For holds of days, noise sets the bar, not cost.** Prefer trades with little noise, such as an instrument against its own published value.
-- The search found no idea that clears the bar. The nearest miss, closed-end funds after a sudden widening of the discount, was dropped the same day: too expensive to trade ("Calendar, flows and funds"). The rejected ones are in the last section.
+- The search found no idea that clears the bar. The nearest miss, closed-end funds after a sudden widening of the discount, was dropped the same day: too expensive to trade ("Calendar, flows and funds"). The rejected ones are under ["Looked at and dropped without a test"](#looked-at-and-dropped-without-a-test-2026-12-22).
 - **For a main test** (calculated 2026-12-22, no returns looked at): no present lead has more than a few percent chance of passing within five years, and a fixed combination of them is at best twice as good. So set part of the history aside *before* looking at a new idea.
   Pay 10 points as long as points aren't scarce, never just to use them up (roadmap, "Next", 9).
 
@@ -325,7 +337,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - *Practically used up:* large caps, funds, options on SPY, QQQ and IWM.
 - *Untouched, for these kinds of rules,* in mid and small caps (ranks 101 to 1500, 2016-04 to 2026-06, dead names included): insider **sales**, routine 10-K and 10-Q filings and notices of late filing, 13G filings, overnight against day, rankings by volatility or liquidity.
   The last two are no longer unseen on the open half of the companies since 2026-12-23: a model used them as inputs, though no result by single input was made (journal 2026-12-23-ml-small-caps). On the reserved half they still are. Insider purchases, results and past returns were inputs too, but had been studied before.
-  A screening found no idea worth using it for, so **it stays closed** ("Mid and small caps, screening" in the last section).
+  A screening found no idea worth using it for, so **it stays closed** ("Mid and small caps, screening", [below](#looked-at-and-dropped-without-a-test-2026-12-22)).
 - *Older US prices with the dead companies:* no free source found. Tiingo's list lacks Lehman and Bear Stearns; B3 (Brazil) forbids automated collection.
 - *The company reserve* (decided by the owner on 2026-12-22, in force since 2026-12-23): half of the companies ranked 101 to 1500 are kept for main tests, by a fixed hash of their SEC company number (SPEC §9.4; `docs/progress_archive.md`, "The company reserve").
   It costs power (a true Sharpe of 1.0 passes 64% of the time on all companies, 29 to 50% on half) and protects nothing market-wide.
@@ -764,6 +776,33 @@ Without halving, none of the six in the first table reaches 1.0, but the first t
   - *To reopen:* only new days can judge it. At a true gain of 7 bps a trade that takes about 30 to 40 years for a t of 1.5 (80% chance, error 5.0 to 5.9).
 
 ## Data and engineering, open (audit and efficiency review of 2026-12-22)
+
+### Still open
+
+- **Special dividends before 2020:** those of US companies aren't marked as special in our corporate actions (Costco's of 2017-05-08 is stored as an ordinary one).
+- **Histories that start after a bankruptcy** (HTZ, GTX, NE, SDRL, RAD, UPL): look for more, and for a source of the missing years (`docs/broad_universe.md`, bias 4).
+- **The research agent's snapshot:** the leak of later listings is fixed (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found). Still open: reused tickers whose earlier company the vendor overwrote (SUPN, PARA, ECHO), files in the agent's clone of the repo that
+  tell of later events, and band membership decided with later listings (`docs/progress_archive.md`, "Accuracy audit").
+- **Main tests against `cash`, before 2027-01-01:** the guard removes exposure to SPY, TLT and bills but not credit risk. Calculated: a fund that pays 1% a year above bills would pass at 10 points about 70 to 80% of the time just by being held. Until that is fixed, a main test of a strategy in bond funds must also beat holding the same funds all the time.
+- **Main tests:** models and walk-forward runs can't be main tests yet, so neither can lead to a promotion. The error budget aims at about 10% a year, but an audit measured more with day-to-day correlation and with rare large losses; fixed after two audits. A rare large loss that nobody declared still breaks it, and the code can't detect that (`docs/progress_archive.md`, "Main tests").
+- **Snapshot, small:** labels blanked at one cutoff stay blank in a copied feature store after the cutoff has passed them, until the store is
+  rebuilt; a snapshot taken while `wf earnings` rebuilds has no filings until the next night.
+- **Broad universe, at the next planned rebuild, under a new table name** (`docs/broad_universe.md`, biases 4 and 6): add the common stocks left out by mistake (about 430 member-months, nearly all in `small`: BNS, AMX, BF.B and others), decide once how business
+  development companies are treated, add a quality warning "listed long before its first bar", and try one bars request with Alpaca's `asof` parameter for TEVA, whose history before 2026-09-14 is gone. Not earlier: new members push others out near the band edges,
+  and old runs would no longer reproduce.
+- **Databases opened from Windows:** `wf costs report|calibrate`, `wf review daily`, a dashboard started on Windows, `wf agent snapshot` on the host and `experiments/registry.db` (but for `wf evaluate`, refused there while the services run, since PR #130 of 2026-12-26) still have the lock problem
+  (`walkforward/data/container.py`). Until that is fixed, run them in Docker, and run no study on the host while a service writes the registry.
+- **Speed:** ~~merge the collector's many small files, faster spread summary~~ (not needed once live recording is off); compute features shared by several jobs only once at the end of the day; `rel_dvol_tod`; the parity check's loop; the nightly snapshot (22 minutes).
+- **Yahoo's data:** its terms, as we read them, forbid automated collection and building a database, so the `yfinance` source and package were removed on 2026-12-23. Old study scripts stay as they were run.
+  - `docs/research_journal/scripts/2026-12-22-options-data.py history` and `2026-12-22-daily-close-fixes.py build` therefore can't be repeated.
+  - Part of the stored files was deleted on 2026-12-23: three `data/options/yahoo_*.json`, the column `SPY_TR` of `data/options/history.parquet`, and `yahoo` and `yahoo_bps` of `data/official_closes_flagged.parquet`. The corrected closing prices stay.
+  - So the closed option studies, `2026-12-22-weak-close-etfs.py` and the daily-close confirmation can't be run again from stored files. Their results stay as written.
+  - **Still stored:** 108 price files from Yahoo in `data/odd_ideas` (with `abroad`, `etf` and `muni_cef`). Several studies of 2026-12-22 rest on them, among them `forced-sellers` and `month-end-abroad`, the two passes. Without them these can't be recomputed. They stay until the `muni_new_year` trade has ended in January 2027 and are deleted then (decided 2026-12-23).
+- **Alpaca's call limit** is counted per process, so several processes together can exceed it.
+- **The model sleeve decides twice.** **CI** runs the whole test suite three times: with Python 3.11, with 3.12 and in the Docker image. Since PR #51 they run side by side.
+
+### Built or deployed, with what is left over
+
 - ~~A fraction of a share left by a split (engine)~~: fixed 2026-12-24, running from version c2de7bd on (`docs/progress.md`, "Fractions of a share after a split are paid out"). The fraction is now paid in cash.
   12 of 271 stored runs had the error, all of studies that failed or of the old top-100 list. The champion's current reference (about 0.59) doesn't rest on them; some quoted study results do: short-term momentum in mid caps (0.05), the reversal in mid caps and beside its sector, the staggered reversal at 2x and the old phase averages at 2x. The effect on their returns was not measured (estimated 0.02 to 0.05 of Sharpe).
   Five entries have a note; the runs aren't repeated, because that would add trials for ideas already failed. `wf reproduce` names this reason if the fills first differ there (built 2026-12-25, in the containers from version d64d2cb on; `docs/progress.md`, "Small follow-ups").
@@ -775,33 +814,12 @@ Without halving, none of the six in the first table reaches 1.0, but the first t
   - *Spin-offs are only flagged:* the price still falls by the value of the new company, for the added ones as for Alpaca's own. That needs the first prices of the new companies.
   - *The same for wrong closes* (sketch): `configs/daily_close_fixes.csv` has 392 of 779 rows for reserved companies. They could move beside the reserve list in the same way: `load_close_fixes` joins a second file, `reserve check` counts what is left in the public one. Two costs: 62 of those rows lie on days the agent may see, and it would read the wrong closes there; and the names stay in the public git history.
   - *Not looked for:* breaks under 20% (so no missing ordinary dividends), on busy days, or outside a ticker's months as a member.
-- **Special dividends before 2020:** those of US companies aren't marked as special in our corporate actions (Costco's of 2017-05-08 is stored as an ordinary one).
-- **Histories that start after a bankruptcy** (HTZ, GTX, NE, SDRL, RAD, UPL): look for more, and for a source of the missing years (`docs/broad_universe.md`, bias 4).
-- **The research agent's snapshot:** the leak of later listings is fixed (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found). Still open: reused tickers whose earlier company the vendor overwrote (SUPN, PARA, ECHO), files in the agent's clone of the repo that
-  tell of later events, and band membership decided with later listings (`docs/progress_archive.md`, "Accuracy audit").
 - **The research agent's own folder** (`experiments/agent/`) is deployed since 2026-12-22, 22:26 ET. Limits that stay: if the agent deletes its registry, that is
   noticed, but not how many trials since the last merge were lost; the launcher's alerts reach Discord but not the daily review.
-- **Main tests against `cash`, before 2027-01-01:** the guard removes exposure to SPY, TLT and bills but not credit risk. Calculated: a fund that pays 1% a year above bills would pass at 10 points about 70 to 80% of the time just by being held. Until that is fixed, a main test of a strategy in bond funds must also beat holding the same funds all the time.
-- **Main tests:** models and walk-forward runs can't be main tests yet, so neither can lead to a promotion. The error budget aims at about 10% a year, but an audit measured more with day-to-day correlation and with rare large losses; fixed after two audits. A rare large loss that nobody declared still breaks it, and the code can't detect that (`docs/progress_archive.md`, "Main tests").
-- **Snapshot, small:** labels blanked at one cutoff stay blank in a copied feature store after the cutoff has passed them, until the store is
-  rebuilt; a snapshot taken while `wf earnings` rebuilds has no filings until the next night.
-- **Broad universe, at the next planned rebuild, under a new table name** (`docs/broad_universe.md`, biases 4 and 6): add the common stocks left out by mistake (about 430 member-months, nearly all in `small`: BNS, AMX, BF.B and others), decide once how business
-  development companies are treated, add a quality warning "listed long before its first bar", and try one bars request with Alpaca's `asof` parameter for TEVA, whose history before 2026-09-14 is gone. Not earlier: new members push others out near the band edges,
-  and old runs would no longer reproduce.
-- **Databases opened from Windows:** `wf costs report|calibrate`, `wf review daily`, a dashboard started on Windows, `wf agent snapshot` on the host and `experiments/registry.db` (but for `wf evaluate`, refused there while the services run, since PR #130 of 2026-12-26) still have the lock problem
-  (`walkforward/data/container.py`). Until that is fixed, run them in Docker, and run no study on the host while a service writes the registry.
-- **Speed:** ~~merge the collector's many small files, faster spread summary~~ (not needed once live recording is off); compute features shared by several jobs only once at the end of the day; `rel_dvol_tod`; the parity check's loop; the nightly snapshot (22 minutes).
 - ~~Recording: keep dated asset flags, stop recording live bars and quotes~~: deployed 2026-12-23, 01:16 ET (`docs/progress_archive.md`, "The night of 2026-12-23"). Left over:
   - `data/options/history.parquet` and `data/odd_ideas/` (`vix.csv`, `vix3m.csv`, `DGS10.csv`) still hold data from FRED and Cboe; their terms, as we read them, don't allow that. The script that downloaded the first no longer runs, because it needs the removed `yfinance` package.
   - ~~`fredapi` and `FRED_API_KEY` are unused~~: removed 2026-12-23. A `FRED_API_KEY` left in `.env` is ignored.
   - One year of fresh data decides little: even a true Sharpe of 2.0 passes only about 20% of the time.
-- **Yahoo's data:** its terms, as we read them, forbid automated collection and building a database, so the `yfinance` source and package were removed on 2026-12-23. Old study scripts stay as they were run.
-  - `docs/research_journal/scripts/2026-12-22-options-data.py history` and `2026-12-22-daily-close-fixes.py build` therefore can't be repeated.
-  - Part of the stored files was deleted on 2026-12-23: three `data/options/yahoo_*.json`, the column `SPY_TR` of `data/options/history.parquet`, and `yahoo` and `yahoo_bps` of `data/official_closes_flagged.parquet`. The corrected closing prices stay.
-  - So the closed option studies, `2026-12-22-weak-close-etfs.py` and the daily-close confirmation can't be run again from stored files. Their results stay as written.
-  - **Still stored:** 108 price files from Yahoo in `data/odd_ideas` (with `abroad`, `etf` and `muni_cef`). Several studies of 2026-12-22 rest on them, among them `forced-sellers` and `month-end-abroad`, the two passes. Without them these can't be recomputed. They stay until the `muni_new_year` trade has ended in January 2027 and are deleted then (decided 2026-12-23).
-- **Alpaca's call limit** is counted per process, so several processes together can exceed it.
-- **The model sleeve decides twice.** **CI** runs the whole test suite three times: with Python 3.11, with 3.12 and in the Docker image. Since PR #51 they run side by side.
 
 ## Before the first real $1,000 (review of 2026-12-23)
 
@@ -1159,7 +1177,7 @@ Four desk studies: reading and arithmetic, no return computed from our data, no 
 | The strongest of five factor funds, weekly | 5 to 7 days | 1% | About 1.6 bps a week after the usual loss ([32 bps a month](https://rodneywhitecenter.wharton.upenn.edu/wp-content/uploads/2018/03/Juhani.pdf) published, extract) against 2 to 4 for each switch; ten years show 9 | A long-only result after 2016 of at least 9 bps a week after costs |
 | Municipal bond trend, once more | 5 to 7 days | under 1% to be proven | Its years are used up; at half the gain new data need about 40 years | Nothing; it stays a place for idle cash |
 | Stock funds follow Treasuries after a bond auction, 13:30 to 14:00 | intraday | 3% | [Published by a trading firm](https://www.vortexcapitalgroup.com/insights/the-1pm-echo-treasury-auctions-are-the-last-living-signal-on-the-half-hour-clock) (extract): 2.7 bps before costs, 1.1 after the usual loss, against 1.3 to 2 of cost; about 5.3 needed. Nearly closed: only 2016-2020 is outside its sample | An independent result of at least 5 bps a trade before costs |
-| Inverse bond fund in the three hours before a 30-year auction | intraday | 2% | A futures test lost 5.2 bps a time since 2020 (extract); see "Trades that someone must make at a known time" in the last section | A published gain of at least 10 bps before costs on auctions after 2020 |
+| Inverse bond fund in the three hours before a 30-year auction | intraday | 2% | A futures test lost 5.2 bps a time since 2020 (extract); see "Trades that someone must make at a known time" [below](#looked-at-and-dropped-without-a-test-2026-12-22) | A published gain of at least 10 bps before costs on auctions after 2020 |
 | Timing SPY every 15 minutes from many groups' lagged returns | intraday | 1 to 2% | An [outside rebuild](https://github.com/ChuaoD/intraday-market-return-forecasting) (extract, to 2020) breaks even at 1.1 bps a side | A result after 2020 that breaks even at 2 bps a side or more, purchases only |
 | Against the Fed statement's move, at the press conference | intraday | 1 to 2% | 49 cases, about 43 bps needed, 8 expected; the chair it belonged to left in 2026 | The same sign over at least 16 conferences of the new chair |
 | Korea fund against yesterday's big move in US chips | aggressive | 2%, not before 2028 | Mechanism only since May 2026; about 15 bps expected before 4 to 6 of cost, 44 to 63 needed ([paper](https://arxiv.org/pdf/2608.03703), read in part) | Two years of data. For good: Korea caps the funds, or US hours are shown to carry none of the return |
@@ -1179,7 +1197,7 @@ Four desk studies: reading and arithmetic, no return computed from our data, no 
 | Country funds, weekly rotation | [15 funds](https://www.mdpi.com/2227-7072/14/12/345) (extract): costs take about 30% of final wealth; failed here (`frequent-etf-rules`) | Long-only gain after costs, after 2016 |
 | Reversal against industry peers | Perhaps 6 bps a week on the long side ([paper](https://www.sciencedirect.com/science/article/pii/S0165176526003095), extract); `residual-reversal` failed | Long side alone published well above our costs |
 | Sector funds ranked by macro surprises | Not significant after costs, monthly, needs Bloomberg forecasts ([paper](https://www.mdpi.com/2227-7390/14/19/3508), extract) | A significant long-only result on free forecasts |
-| Bond funds below their asset value | The gap closes the next day, mostly because the stated value catches up ([paper](https://www.sciencedirect.com/science/article/pii/S1544612325026340), extract) | See "Quiet bond funds" in the last section |
+| Bond funds below their asset value | The gap closes the next day, mostly because the stated value catches up ([paper](https://www.sciencedirect.com/science/article/pii/S1544612325026340), extract) | See "Quiet bond funds" [below](#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Treasuries after auctions, held for days | Tested here: t 0.44 since 2016; the pressure has about halved since 2015 (extract) | Stronger pressure in auctions after 2020 |
 | Commodity carry, momentum, basis | Falls of 29 to 58% in the decade before Covid ([paper](https://onlinelibrary.wiley.com/doi/full/10.1002/fut.22507), extract); needs futures curves | A result in funds we can buy |
 | Low-volatility stock fund (USMV) | Sharpe 0.91 against SPY's 0.96 since 2011 (extract) | Ahead of SPY with some bills |
