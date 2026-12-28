@@ -461,7 +461,7 @@ Half-spread **a side** in bps, average:
 ### What the champion's costs really are (2026-12-25)
 The other documents point here. Checked in the code; no new backtest.
 
-- **Charged: a flat 4 bps a side** (`half_spread_bps` in `configs/system.yaml`), 8 at "2x costs". It applies to the champion's backtest and most of its variants, its replay every evening, and its demotion reference, today's and the one planned for 2027-01-16. Exceptions name a cost table, such as `champion_close` and the clean 09:45 study.
+- **Charged: a flat 4 bps a side** (`half_spread_bps` in `configs/system.yaml`), 8 at "2x costs". It applies to the champion's backtest and most of its variants, its replay every evening, and its demotion reference, today's and the one that would come with the switch (2027-01-16, open). Exceptions name a cost table, such as `champion_close` and the clean 09:45 study.
 - **Measured just after the open: about 9 to 11 bps a side.**
 
 | Cost of the spread a side, top 100 | Mean |
@@ -518,7 +518,7 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 | Three overlapping books, one renewed each day | **Tested** ([entry](research_journal/2026-12-20-staggered-reversal.md)) | 0.45 against 0.67: it trades more, not less |
 | Hold 1, 3 or 5 sessions | **Tested** in the champion's own search ([config](../configs/strategies/xs_reversal.yaml)) | In other strategies longer holds lost the gain as fast as they saved costs ([desk study](research_journal/2026-12-22-execution-rescue.md)) |
 | Trade one session later | Only a check beside a run ([entry](research_journal/2026-12-24-demotion-reference.md)) | 0.74 against 0.69; no finding |
-| Sell first, buy with the money | **Tested, failed** ([entry](research_journal/2026-12-19-sells-first-rebalance.md)) | Planned for 2027-01-16: a repair of the paper account, not a gain |
+| Sell first, buy with the money | **Tested, failed** ([entry](research_journal/2026-12-19-sells-first-rebalance.md)) | Possible on 2027-01-16, open again: a repair of the paper account, not a gain |
 | Fewer, larger trades | **Dropped** by reasoning ([desk study](research_journal/2026-12-22-execution-rescue.md)) | No fixed fee to save |
 | Weakest funds in the auction, or for the first half hour only | **Tested, failed** ([auction](research_journal/2026-12-22-losers-in-the-auction.md), [half hour](research_journal/2026-12-22-first-half-hour.md)) | The charge takes the gain; the half hour had too little |
 | Buy at the *same* day's close, deciding at about 15:45 | **Never asked** for this signal | +0.4 to +1.5 bps a day after halving *(e)*, 3.1 needed: 37 years at the very best |
@@ -845,7 +845,7 @@ The gaps with file, line and example: [`live_readiness.md`](live_readiness.md). 
 ## Which idea deserves a main test in the first quarter of 2027? (2026-12-27)
 **Decision: no main test is planned for the first quarter of 2027. The question is opened again if a clearly better idea appears.** Reading and arithmetic only, checked by a second reader: no return computed, nothing registered, no trial, no points spent; the count stays at 32,482. Points aren't scarce (200 a year, 10 for the easiest test); data nobody here has used are.
 
-**Why none:** ten unused years show a gain only if it is about 0.9 times its yearly swing. No idea whose data are still unused comes near that, and those that look strong were picked on the years a test would use. Fourteen designs with many small bets were searched the same day, with the same answer ([figures](own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27)).
+**Why none:** ten unused years show a gain only if it is about 0.9 times its yearly swing (an even chance in the first of the main test's three parts, [less with all three](#safeguards-and-new-data)). No idea whose data are still unused comes near that, and those that look strong were picked on the years a test would use. Fourteen designs with many small bets were searched the same day, with the same answer ([figures](own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27)).
 
 | The three nearest | Chance to pass if half the published gain is real | Why not | Look again when |
 |---|---|---|---|
@@ -861,6 +861,115 @@ The gaps with file, line and example: [`live_readiness.md`](live_readiness.md). 
 - **A fixed book of weak ideas:** no, as [before](#one-book-of-several-small-gains-2026-12-25). It takes at least nine unrelated ideas with figures of their own; three fit the rules, and nearly all their gain is the new listings.
 - **Everything else:** holds above seven sessions can't have a main test that leads to a promotion; the two frozen models are read once, on 2028-01-10; within the day and in options costs exceed the half we count in every class of the [entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
 - *Not checked:* the paper's tables. New sources were looked for only for these three ideas; the list ["Look again when..."](search_map.md#look-again-when) is gone through once a month anyway.
+
+## Nine areas reviewed: what deserves work, and what doesn't (2026-12-27)
+The owner named nine areas as suggestions. **Nothing was built, and no rule or limit has changed.** Reading, calculations and simulations on made-up returns: no backtest, nothing registered, the count stays at 32,482. AI agents wrote it and others checked and corrected it. **No person has reviewed it.**
+
+**In short:** no new strategy came out of it, and there is no urgent build. The largest known gap between paper and backtest is how much gets bought, not the price. Ten years of data are too few to show small gains or smaller falls. The order in each table is a judgement by urgency, cost and fairness of the test, **not by size of benefit**.
+
+### Execution, costs and reliability
+
+| # | Opportunity | Evidence | When, first step | Stop when |
+|---|---|---|---|---|
+| 1 | **The switch that lets purchases wait for the sales** | About 95% invested instead of about 55%, counted on a backtest's holdings, not measured in the account. Gains and losses both grow; a better return for the risk isn't shown | **Open again,** [decided by 2027-01-14](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments). The review ranked it first, before its last finding ([below](#the-demotion-rule-removes-healthy-strategies-too)) was weighed | The published rule: under 70% invested, or more than 2 in 10 purchases not made |
+| 2 | **One failed request to the broker must not switch off other protection** | Shown in simulation only; how often it happens is unknown | Installed after 02-10 at the earliest, so that both looks at the switch, if it comes, measure one version | Nothing, before real money. For paper alone it can wait |
+| 3 | **Compare each of the champion's fills with the quote of that second,** not with the opening price | A fault of 2 bps would show in about 11 mornings instead of about 270 (from 12 fills, so rough). It finds faults of ours and of the simulator, not what a real broker charges | Any time: a separate script that only reads, on a copy | Half-spread within 2 bps of the measured 9 to 11 after 60 orders: then only monthly |
+| 4 | **An alarm from outside** when the computer is silent | Today every alert comes from the same computer. It reports, it repairs nothing | With a version after 02-10; first a test signal for a week | More than one false alarm a week |
+| 5 | **Ask Alpaca: does a live order sent before the open join the auction, or pay the quote?** | About 5.5 or up to 15 bps a side for $10,000 orders; at most about 10% of the account a year for the champion's own rules, fully invested. Alpaca's staff point to the dear case ([2024](https://forum.alpaca.markets/t/frustration-with-the-execution-of-pre-market-orders/13787), [2026](https://forum.alpaca.markets/t/considering-alpaca-elite-have-questions/18680), extracts), so probably no gain, only certainty | The question any time; about ten small real orders only once live trading is approved | A clear answer, and ten fills that agree |
+| 6 | **A second line "at 9 bps"** beside the charged 4 | A challenger that trades large stocks at the open as often as the champion would have a head start of about 5 to 8% a year over the champion's account | After 01-28, before a challenger's clock starts ([known limit](#what-the-champions-costs-really-are-2026-12-25)) | No challenger that trades at the open |
+| 7 | **A way to send orders near the close** for daily strategies | Half-spread 1.6 bps at 15:57 against 8.7 at 09:31 (measured) | When a strategy that needs it has passed | No strategy passes |
+| 8 | **Alpaca's own execution reports** | Would show the share of the spread really paid. Saves perhaps $7 to $75 a year on $1,000 to $10,000 | August's from 2027-03-01, all three months from 05-01 | Over 80% of the spread is paid |
+| 9 | **A computer that is always on** | Removes the largest risk with real money: nothing sells while it is off | Before real money, not for paper | None; SPEC 12.6 asks for it |
+
+**Building costs in from the start** mostly exists: the [entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24), the cost tables, and planning large-stock strategies near the close.
+
+### Combining strategies, smaller falls, long holds
+
+| # | Opportunity | Evidence | When, first step | Stop when |
+|---|---|---|---|---|
+| 1 | **A yardstick for "smaller falls":** beside each result, SPY with Treasury bills at the same swing, and its worst fall | Shows whether a rule offers more than owning less SPY. It lowers no fall by itself | The owner says which loss in dollars is bearable ([table](known_approaches.md#how-much-spy-a-table-for-the-owner)) | The owner wants only the largest gain |
+| 2 | **The demotion rule's false alarms** | Next section | The owner says which rate of false alarms is acceptable | The owner prefers the strict rule |
+| 3 | **Write down how to combine before there is anything to combine** | Prevents a later search for flattering weights | One paragraph: only strategies that passed alone, weighted equally or by their swings, set once a year, never by recent results | - |
+| 4 | **Long holds: keep the [list of repairs](roadmap.md#builds-that-would-open-new-tests), build nothing** | We can explore holds up to 126 sessions, not prove or trade them. In stocks they weren't tested, so they haven't failed | An idea whose kept gain is at least about 0.9 times its yearly swing | The sum fails, as for every idea so far |
+
+- **Combining needs proven strategies, and we have none.** To reach SPY's Sharpe of 0.85 it takes 3 unrelated strategies of 0.5, or 9 of 0.3; at a correlation of 0.1 it takes 4 and 37.
+- **"Similar return, much smaller fall" can't be shown with ten years.** In made-up markets the deepest fall reveals a real benefit in 12% of cases, the Sharpe in 23%; less if wild times pay more. A new test wouldn't cure that. Owning less SPY lowers the fall without any proof.
+
+#### The demotion rule removes healthy strategies too
+The champion is judged every evening from session 10 on: out if it is below the 5th percentile of its backtest, or 15% below its high. The project's own code was run on made-up strategies that behave **exactly** like their backtest:
+
+| Yearly swing | Falls more than 15% within a year | Below the 5% floor on at least one evening | **Removed by either within a year** |
+|---|---|---|---|
+| 7% | 3% | 27% | **27%** |
+| 12% | 17% | 26% | **32%** |
+| 17% (like SPY) | 35% | 26% | **43%** |
+| 25 to 26.5% (like the champion as it buys today, about half invested) | 65 to 71% | 21 to 28% | **67 to 73%** |
+| 35% (like the champion, fully invested) | 82% | 25 to 28% | **82%** |
+
+- **So the champion would probably be demoted within a year even if nothing is wrong with it, with the switch or without:** about 70% as it buys today, 82 to 84% fully invested, whichever reference is used. The switch adds roughly 10 to 15 points. The 15% limit does nearly all of that, the floor hardly matters.
+- **How sure:** the level depends on the made-up world, the order doesn't. These years have calm and wild spells. With plain, even days the 15% limit alone strikes in 79 to 86% of years as it buys today, and in 94 to 96% fully invested. Partly known before: of one-year stretches drawn from an earlier run with the new purchase rule, [91%](research_journal/2026-12-24-demotion-reference.md#pre-registration-written-before-the-run) fall more than 15%. The swing for today is that of the old reference run (26.5%) or an estimate (25%), not measured in the account.
+- **The 5% holds for one evening, not for a year of evenings.**
+- **The 15% limit stays.** It is also a protection, and strictness is a fair choice. Any loosening would need the owner's explicit yes.
+
+### Safeguards and new data
+
+| # | Opportunity | Evidence | When, first step | Stop when |
+|---|---|---|---|---|
+| 1 | **Let the year on paper compare with the strategy's own benchmark,** in a corrected form. **A proposal, not a decision** | Next section | Before the first main test that names a strategy config is registered. No idea is ready, so waiting costs nothing | Dead gains pass in more than 12%, whatever benchmark is declared, or really strong rules gain fewer than 10 points |
+| 2 | **Older prices** ([Sharadar](https://www.sharadar.com/pricing), $299) | 13 more unused years: in the first part of the main test alone, a true extra Sharpe of 1.0 would pass in 79 instead of 63 to 66% of cases | Only with a written, frozen rule of our own that expects at least 0.8 after costs | No such rule: never buy |
+| 3 | **Did the champion's falling stocks have news?** | Tested once with company filings instead of news: [no better than a placebo](research_journal/2026-12-23-explained-losers.md). A second study was [closed on costs](research_journal/2026-12-22-filing-gaps.md), not run. At best a lead; chance 2 to 4%, a judgement | Free, a count without returns: how many of the picks had news that our filings miss, up to the research cutoff | Under 2 or over 8 of 10 had news, or half of the tags or times are wrong |
+
+**The research test stays as it is.** *Extra Sharpe* = yearly gain over the benchmark / yearly swing of that gain. Checked with the project's own functions on made-up returns, ten unused years, rules that follow SPY / rules unrelated to it:
+
+| True extra Sharpe | 0 (useless) | 0.5 | 1.0 |
+|---|---|---|---|
+| Passes the main test and the robustness checks | 0.04 / 0.06% | 3.8 / 3.8% | 36 / 37% |
+| Passes everything, the year on paper included | about 0.003 / 0.001% | 0.4 / 0.1% | 6 / 2% |
+
+The figures for useless rules rest on two or three passes in almost 5,000 tries each, so only their size is known.
+
+- **The main cause is short history:** even one plain test at 5% finds a true 0.5 in fewer than half of the cases. An earlier simulation with other assumptions [says the same](search_map.md#how-often-would-a-real-gain-pass-simulated-2026-12-26).
+- **"About 0.9 times the swing for an even chance"** in our other notes covers the first of the main test's three parts. With all three, costs and the robustness checks, 1.0 isn't enough for a rule that trades every week, as assumed here. For [holds of months](#what-a-test-of-holds-for-months-would-find-2026-12-25) it still fits: there a true 1.0 passed all three parts in 61%.
+
+#### Proposal, not decided: what the year on paper compares with
+Today a challenger must beat the champion, which is itself no proven winner. So the bar depends on what the champion happens to do. Chance to pass this one step, in % (made-up returns):
+
+| Rule | Follows SPY, tested against SPY: 1.0 / 0.5 / gain died | Unrelated, against cash | Follows SPY, but declares cash |
+|---|---|---|---|
+| Today, champion about half invested, as now | 27 / 20 / 12 | 11 / 7 / 4 | 27 / 20 / 12 |
+| Today, champion by its published test (Sharpe 0.59, swing 24%) | 25 / 16 / 10 | 9 / 6 / 3 | 26 / 16 / 10 |
+| Today, champion almost fully invested | 9 / 6 / 4 | 5 / 4 / 2 | 9 / 6 / 4 |
+| Today, champion in cash | 49 / 40 / 31 | 47 / 31 / 15 | 50 / 40 / 32 |
+| First version: beat the own benchmark (**has two holes**) | 43 / 24 / 10 | 44 / 25 / 10 | 49 / 39 / 29 |
+| **Corrected form** | 38 / 22 / 9 | 40 / 23 / 10 | 27 / 14 / 6 |
+
+- **Corrected form:** better than its own benchmark with 90% certainty, also after its share of SPY is taken out, and inside its backtest's range on both sides. **Only while the champion hasn't passed a main test itself.**
+- **The two holes:** a rule that moves with SPY could declare cash and pass on SPY's rise alone; and a worse strategy could replace a proven champion.
+- **The price:** for quiet rules dead gains pass more often (10 instead of 3 to 4%), and a quiet strategy could replace a champion that earned more dollars that year.
+- **Before it is final:** it must also take out the share in long bonds and what always holding the same would earn. That wasn't simulated. It is a protected change with its own reviews, and the owner decides. The finished studies stay closed either way.
+
+### Judged not worth it, so that nobody repeats it
+
+| Idea | Why not |
+|---|---|
+| Rescuing failed strategies by cheaper trading; patient limit orders; moving the champion to 09:45 or the close | [Looked at before](#would-the-same-signals-earn-more-if-we-traded-them-better-2026-12-26). Limit orders kept only 13 to 40% of the half-spread, and the missed orders ran away by 51 bps |
+| A better model of our own price effect; splitting orders | Too small to matter at $1,000 to $10,000 |
+| Learning real costs from paper profit or from more paper fills | They are simulated |
+| Paid real-time data ($99 a month), the paid order plan ($30,000 deposit) | Too dear at this size |
+| An optimiser, a risk or correlation model across strategies | Nothing to combine. In a published comparison none of 14 methods consistently beat equal weights ([abstract](https://econpapers.repec.org/RePEc:oup:rfinst:v:22:y:2009:i:5:p:1915-1953)) |
+| Moving money to recent winners | Helps only if most strategies are useless; among good ones it mostly hurts (made-up data). With four useless ones, the best of 24 such rules looks 0.35 of Sharpe better by luck alone |
+| Volatility targeting, trend or asset mixes once more on the same funds | Those years are used, and the test is too weak |
+| The main test, walk-forward or models for long holds | Not before an idea passes the sum |
+| Lower thresholds; a false discovery rate; testing families first; pooling all evidence; one test for holdout and paper year | Each finds more winners mainly by letting more luck or faded gains through |
+| "Better than cash with half of SPY's fall" as a pass | 45% SPY and the rest in bills, without any skill, would pass in 38% of cases |
+| Several looks at new days | Two early looks save about 0.3 years on average; without a correction they double the luck |
+| Taking out robustness checks that overlap | Harmless, but gains nothing |
+| News read by a language model as a signal | Fading fast: Sharpe (bought and sold short) 6.54 at the end of 2021, 1.22 in 2024, nothing left at 20 bps a round trip ([paper](https://arxiv.org/pdf/2304.07619v6)) |
+| Dated news now ([Benzinga through Massive](https://massive.com/partners/benzinga), $99 a month; [Tiingo at QuantConnect](https://www.quantconnect.com/data/tiingo-news-feed), listed as free) | Only after the free count above, and if a source after 2015 also shows a gain |
+| Buying estimates, option quotes, short interest or fund flows | No figure after costs for somebody who only buys, too small, or old |
+| More work on earnings drift, filing text or attention | Drift is [gone](https://cfr.ivo-welch.org/published/papers/martineau2021rest.pdf), since 2016 in tiny companies too; the others don't cover their costs |
+
+**Limits:** simple made-up worlds with steady gains; ten *unused* years, which we don't have for relatives of what we tried. Some papers, prices and forum pages were read only as abstracts or extracts. How often requests fail was not counted.
 
 ## Options: what is left to try? (search of 2026-12-23)
 Reading, small queries and arithmetic, no return computed. "Chance" is our guess that the idea reaches t 2.5 after costs. The category stays open; these are single ideas.
