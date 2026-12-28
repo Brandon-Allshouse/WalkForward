@@ -93,7 +93,7 @@ Also running: a [research agent](docs/manual.md#the-research-agent) that looks f
 | From Fri 2027-01-01 | Main tests become possible. **No idea is ready for one, and none is planned for the first quarter** ([why](docs/ideas_backlog.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)). The points aren't spent just to use them |
 | Mon 2027-01-11, at the open | The municipal funds are sold |
 | Tue 2027-01-12, evening (spare day Sat 01-16) | Planned: a version with repairs only |
-| Sat 2027-01-16, 10:00 (spare day Sun 01-17) | **Open again; decided by Thu 2027-01-14:** a change of settings that lets purchases wait for the morning's sales. It [loosens a loss limit](docs/progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments), and with it a healthy champion would probably be demoted within a year ([why](docs/ideas_backlog.md#the-demotion-rule-removes-healthy-strategies-too)) |
+| Sat 2027-01-16, 10:00 (spare day Sun 01-17) | **Open again; decided by Thu 2027-01-14:** a change of settings that lets purchases wait for the morning's sales. It [loosens a loss limit](docs/progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments), and makes it somewhat likelier that a healthy champion is demoted within a year: about 82 instead of 70% of made-up years ([figures](docs/ideas_backlog.md#the-demotion-rule-removes-healthy-strategies-too)) |
 | January 2027, last sessions | First month in which the month-end trade could go to paper; that also needs changes in protected files |
 | Once a month | Somebody goes through the list ["Look again when..."](docs/search_map.md#look-again-when) |
 | Mon 2028-01-10 | One calculation: did the two stopped models still rank stocks better than chance? |
@@ -116,7 +116,7 @@ The owner named nine areas that might deserve work. **Result: no new strategy, a
 | Are our tests too strict? | They miss most small gains, mainly because our history is short. The research test stays. For the year on paper there is a proposal, not a decision: compare with the strategy's own benchmark instead of the champion |
 | News and other data | Buy nothing now. A free count comes first |
 
-- **New finding:** our rule for demoting a champion also removes healthy ones. In made-up years a strategy that swings like SPY is removed within a year in about 43% of cases, one that swings like a fully invested champion in about 82%. The 15% limit does most of that, **and it stays**.
+- **Our rule for demoting a champion also removes healthy ones.** In made-up years a strategy that swings like SPY is removed within a year in about 43% of cases, one that swings like today's half-invested champion in about 70%, like a fully invested one in about 82%. For wild strategies the 15% limit does nearly all of that, **and it stays**.
 - **Not worth it:** rescuing failed ideas by cheaper trading, optimisers, looser thresholds, and buying news, estimates or option quotes ([all, with reasons](docs/ideas_backlog.md#judged-not-worth-it-so-that-nobody-repeats-it)).
 
 ### Everything we have tested

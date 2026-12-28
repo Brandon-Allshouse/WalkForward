@@ -845,7 +845,7 @@ The gaps with file, line and example: [`live_readiness.md`](live_readiness.md). 
 ## Which idea deserves a main test in the first quarter of 2027? (2026-12-27)
 **Decision: no main test is planned for the first quarter of 2027. The question is opened again if a clearly better idea appears.** Reading and arithmetic only, checked by a second reader: no return computed, nothing registered, no trial, no points spent; the count stays at 32,482. Points aren't scarce (200 a year, 10 for the easiest test); data nobody here has used are.
 
-**Why none:** ten unused years show a gain only if it is about 0.9 times its yearly swing. No idea whose data are still unused comes near that, and those that look strong were picked on the years a test would use. Fourteen designs with many small bets were searched the same day, with the same answer ([figures](own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27)).
+**Why none:** ten unused years show a gain only if it is about 0.9 times its yearly swing (an even chance in the first of the main test's three parts, [less with all three](#safeguards-and-new-data)). No idea whose data are still unused comes near that, and those that look strong were picked on the years a test would use. Fourteen designs with many small bets were searched the same day, with the same answer ([figures](own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27)).
 
 | The three nearest | Chance to pass if half the published gain is real | Why not | Look again when |
 |---|---|---|---|
@@ -876,7 +876,7 @@ The owner named nine areas as suggestions. **Nothing was built, and no rule or l
 | 3 | **Compare each of the champion's fills with the quote of that second,** not with the opening price | A fault of 2 bps would show in about 11 mornings instead of about 270 (from 12 fills, so rough). It finds faults of ours and of the simulator, not what a real broker charges | Any time: a separate script that only reads, on a copy | Half-spread within 2 bps of the measured 9 to 11 after 60 orders: then only monthly |
 | 4 | **An alarm from outside** when the computer is silent | Today every alert comes from the same computer. It reports, it repairs nothing | With a version after 02-10; first a test signal for a week | More than one false alarm a week |
 | 5 | **Ask Alpaca: does a live order sent before the open join the auction, or pay the quote?** | About 5.5 or up to 15 bps a side for $10,000 orders; at most about 10% of the account a year for the champion's own rules, fully invested. Alpaca's staff point to the dear case ([2024](https://forum.alpaca.markets/t/frustration-with-the-execution-of-pre-market-orders/13787), [2026](https://forum.alpaca.markets/t/considering-alpaca-elite-have-questions/18680), extracts), so probably no gain, only certainty | The question any time; about ten small real orders only once live trading is approved | A clear answer, and ten fills that agree |
-| 6 | **A second line "at 9 bps"** beside the charged 4 | A challenger that trades at the open would have a head start of about 5 to 8% a year over the champion's account | After 01-28, before a challenger's clock starts ([known limit](#what-the-champions-costs-really-are-2026-12-25)) | No challenger that trades at the open |
+| 6 | **A second line "at 9 bps"** beside the charged 4 | A challenger that trades large stocks at the open as often as the champion would have a head start of about 5 to 8% a year over the champion's account | After 01-28, before a challenger's clock starts ([known limit](#what-the-champions-costs-really-are-2026-12-25)) | No challenger that trades at the open |
 | 7 | **A way to send orders near the close** for daily strategies | Half-spread 1.6 bps at 15:57 against 8.7 at 09:31 (measured) | When a strategy that needs it has passed | No strategy passes |
 | 8 | **Alpaca's own execution reports** | Would show the share of the spread really paid. Saves perhaps $7 to $75 a year on $1,000 to $10,000 | August's from 2027-03-01, all three months from 05-01 | Over 80% of the spread is paid |
 | 9 | **A computer that is always on** | Removes the largest risk with real money: nothing sells while it is off | Before real money, not for paper | None; SPEC 12.6 asks for it |
@@ -903,9 +903,11 @@ The champion is judged every evening from session 10 on: out if it is below the 
 | 7% | 3% | 27% | **27%** |
 | 12% | 17% | 26% | **32%** |
 | 17% (like SPY) | 35% | 26% | **43%** |
+| 25 to 26.5% (like the champion as it buys today, about half invested) | 67 to 71% | 22 to 28% | **68 to 72%** |
 | 35% (like the champion, fully invested) | 82% | 25 to 28% | **82%** |
 
-- **So a fully invested champion would probably be demoted within a year even if nothing is wrong with it:** 82 to 84% with today's reference or the new one. The 15% limit does nearly all of that, the floor hardly matters. For today's account, about half invested, no yearly figure was simulated.
+- **So the champion would probably be demoted within a year even if nothing is wrong with it, with the switch or without:** about 70% as it buys today, 82 to 84% fully invested, whichever reference is used. The switch adds roughly 10 to 15 points. The 15% limit does nearly all of that, the floor hardly matters.
+- **How sure:** the level depends on the made-up world, the order doesn't. These years have calm and wild spells. With plain, even days the 15% limit alone strikes in 79 to 85% of years as it buys today, and in 94 to 96% fully invested. Partly known before: drawn from an earlier run with the new purchase rule, [91% of one-year stretches](research_journal/2026-12-24-demotion-reference.md#pre-registration-written-before-the-run) pass that limit. The swing for today is that of the old reference run (26.5%) or an estimate (25%), not measured in the account.
 - **The 5% holds for one evening, not for a year of evenings.**
 - **The 15% limit stays.** It is also a protection, and strictness is a fair choice. Any loosening would need the owner's explicit yes.
 
@@ -915,7 +917,7 @@ The champion is judged every evening from session 10 on: out if it is below the 
 |---|---|---|---|---|
 | 1 | **Let the year on paper compare with the strategy's own benchmark,** in a corrected form. **A proposal, not a decision** | Next section | Before the first main test that names a strategy config is registered. No idea is ready, so waiting costs nothing | Dead gains pass in more than 12%, whatever benchmark is declared, or really strong rules gain fewer than 10 points |
 | 2 | **Older prices** ([Sharadar](https://www.sharadar.com/pricing), $299) | 13 more unused years: in the first part of the main test alone, a true extra Sharpe of 1.0 would pass in 79 instead of 63 to 66% of cases | Only with a written, frozen rule of our own that expects at least 0.8 after costs | No such rule: never buy |
-| 3 | **Did the champion's falling stocks have news?** | Asked twice with company filings instead of news: [no better than a placebo](research_journal/2026-12-23-explained-losers.md), and [closed on costs](research_journal/2026-12-22-filing-gaps.md). At best a lead; chance 2 to 4%, a judgement | Free, a count without returns: how many of the picks had news that our filings miss, up to the research cutoff | Under 2 or over 8 of 10 had news, or half of the tags or times are wrong |
+| 3 | **Did the champion's falling stocks have news?** | Tested once with company filings instead of news: [no better than a placebo](research_journal/2026-12-23-explained-losers.md). A second study was [closed on costs](research_journal/2026-12-22-filing-gaps.md), not run. At best a lead; chance 2 to 4%, a judgement | Free, a count without returns: how many of the picks had news that our filings miss, up to the research cutoff | Under 2 or over 8 of 10 had news, or half of the tags or times are wrong |
 
 **The research test stays as it is.** *Extra Sharpe* = yearly gain over the benchmark / yearly swing of that gain. Checked with the project's own functions on made-up returns, ten unused years, rules that follow SPY / rules unrelated to it:
 
@@ -924,15 +926,18 @@ The champion is judged every evening from session 10 on: out if it is below the 
 | Passes the main test and the robustness checks | 0.04 / 0.06% | 3.8 / 3.8% | 36 / 37% |
 | Passes everything, the year on paper included | about 0.003 / 0.001% | 0.4 / 0.1% | 6 / 2% |
 
+The figures for useless rules rest on two or three passes in almost 5,000 tries each, so only their size is known.
+
 - **The main cause is short history:** even one plain test at 5% finds a true 0.5 in fewer than half of the cases. An earlier simulation with other assumptions [says the same](search_map.md#how-often-would-a-real-gain-pass-simulated-2026-12-26).
-- **"About 0.9 times the swing for an even chance"** in our other notes covers the first of the main test's three parts. With all three, costs and the robustness checks, 1.0 isn't enough.
+- **"About 0.9 times the swing for an even chance"** in our other notes covers the first of the main test's three parts. With all three, costs and the robustness checks, 1.0 isn't enough for a rule that trades every week, as assumed here. For [holds of months](#what-a-test-of-holds-for-months-would-find-2026-12-25) it still fits: there a true 1.0 passed all three parts in 61%.
 
 #### Proposal, not decided: what the year on paper compares with
 Today a challenger must beat the champion, which is itself no proven winner. So the bar depends on what the champion happens to do. Chance to pass this one step, in % (made-up returns):
 
 | Rule | Follows SPY, tested against SPY: 1.0 / 0.5 / gain died | Unrelated, against cash | Follows SPY, but declares cash |
 |---|---|---|---|
-| Today, champion as first assumed | 25 / 16 / 10 | 9 / 6 / 3 | 26 / 16 / 10 |
+| Today, champion about half invested, as now | 27 / 20 / 12 | 11 / 7 / 4 | 27 / 20 / 12 |
+| Today, champion by its published test (Sharpe 0.59, swing 24%) | 25 / 16 / 10 | 9 / 6 / 3 | 26 / 16 / 10 |
 | Today, champion almost fully invested | 9 / 6 / 4 | 5 / 4 / 2 | 9 / 6 / 4 |
 | Today, champion in cash | 49 / 40 / 31 | 47 / 31 / 15 | 50 / 40 / 32 |
 | First version: beat the own benchmark (**has two holes**) | 43 / 24 / 10 | 44 / 25 / 10 | 49 / 39 / 29 |

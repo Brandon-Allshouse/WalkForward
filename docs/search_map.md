@@ -97,7 +97,7 @@ The one large blank that turned up. Alpaca now passes on yes/no contracts of a U
 ## The other nine blanks
 Ten blanks were weighed: buying favourites, and nine others. Two of the nine, politics and weather, are in the table above. The other seven were read again properly in the same night, now **the bought side alone,** because we can't sell short. **None deserves a study.** Three refusals had been worded too strongly: for losers, property and preferred shares the answer is *unknown for us*, not *disproved*.
 
-In % a year. *Kept* = half the published gain. *Needed* = 0.9 times the yearly swing, plus costs: an even chance in ten years. One formula for all, but not one yardstick: the swing is measured beside SPY for index leavers and property, beside the whole US market for small cheap companies, beside a world index for the stronger countries. Beside SPY the country needs are higher. Marks: *(1)* = one source only, *(s)* = by somebody who sells it, *(w)* = fund page or data site, *(x)* = extract or summary, *(e)* = estimate.
+In % a year. *Kept* = half the published gain. *Needed* = 0.9 times the yearly swing, plus costs: an even chance in ten years in the first of the main test's three parts. One formula for all, but not one yardstick: the swing is measured beside SPY for index leavers and property, beside the whole US market for small cheap companies, beside a world index for the stronger countries. Beside SPY the country needs are higher. Marks: *(1)* = one source only, *(s)* = by somebody who sells it, *(w)* = fund page or data site, *(x)* = extract or summary, *(e)* = estimate.
 
 | Idea | Published, bought side, before costs | Latest years | Kept | Needed | What it comes to |
 |---|---|---|---|---|---|
@@ -305,7 +305,7 @@ Said openly, so that nobody reads "refused" as "bad". **No loosening is proposed
 **What can be proven, for an even chance at the main test's level** (*swing* = how much the lead over SPY typically goes up and down in a year):
 - *In one year:* nothing realistic. The yearly gain would have to be almost three times as large as its yearly swing beside SPY.
 - *In three years:* only a gain of about 1.6 times that swing, for example 11% a year at a swing of 7%.
-- *In ten years:* a gain of about 0.9 times that swing: roughly 3% a year for a rule that stays very close to SPY (swing 3%), 6% at a swing of 7%.
+- *In ten years:* a gain of about 0.9 times that swing: roughly 3% a year for a rule that stays very close to SPY (swing 3%), 6% at a swing of 7%. This counts the first of the main test's three parts; with all of them the chance is lower for rules that trade often ([figures](ideas_backlog.md#safeguards-and-new-data)).
 
 ## What was not checked
 - The letters of the map and the 476 reasons are one agent's judgement. An auditor drew 20 cells: all ten "tested" ones were tested, but three of ten "blank" ones had been touched before; these and a few other cells are corrected. "Blank" rests on a word search, so an idea in other words may be hidden.
