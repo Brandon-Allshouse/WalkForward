@@ -17,7 +17,7 @@ As of 2026-12-27.
 | **What comes next?** | The purchases of the municipal funds (they hold bonds of US states and cities) on 2026-12-28, a few fixed dates, and the search goes on ([dates](#what-comes-next)). No idea is ready for a decisive test |
 | **What must the owner decide?** | [The open questions](docs/roadmap.md#needs-a-human-decision), among them backups, which are still off |
 
-**On this page:** [words](#words-used-here) · [results](#results-so-far): [running now](#running-now), [what comes next](#what-comes-next), [everything tested](#everything-we-have-tested), [ideas without a test](#well-known-approaches-and-ideas-without-a-test), [which document answers what](#where-to-look-for-more), [for AI agents](#for-ai-agents) · [using it](#using-it) · [how it works](#how-it-works) · [safety](#safety)
+**On this page:** [words](#words-used-here) · [results](#results-so-far): [running now](#running-now), [what comes next](#what-comes-next), [nine areas reviewed](#nine-areas-reviewed-on-2026-12-27), [everything tested](#everything-we-have-tested), [ideas without a test](#well-known-approaches-and-ideas-without-a-test), [which document answers what](#where-to-look-for-more), [for AI agents](#for-ai-agents) · [using it](#using-it) · [how it works](#how-it-works) · [safety](#safety)
 
 ## Words used here
 
@@ -93,12 +93,31 @@ Also running: a [research agent](docs/manual.md#the-research-agent) that looks f
 | From Fri 2027-01-01 | Main tests become possible. **No idea is ready for one, and none is planned for the first quarter** ([why](docs/ideas_backlog.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)). The points aren't spent just to use them |
 | Mon 2027-01-11, at the open | The municipal funds are sold |
 | Tue 2027-01-12, evening (spare day Sat 01-16) | Planned: a version with repairs only |
-| Sat 2027-01-16, 10:00 (spare day Sun 01-17) | Planned, decided on 2026-12-27: a change of settings that lets purchases wait for the morning's sales. It [loosens a loss limit](docs/progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments). The owner was asked, this included, and left the decision to Claude |
+| Sat 2027-01-16, 10:00 (spare day Sun 01-17) | **Open again; decided by Thu 2027-01-14:** a change of settings that lets purchases wait for the morning's sales. It [loosens a loss limit](docs/progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments), and with it a healthy champion would probably be demoted within a year ([why](docs/ideas_backlog.md#the-demotion-rule-removes-healthy-strategies-too)) |
 | January 2027, last sessions | First month in which the month-end trade could go to paper; that also needs changes in protected files |
 | Once a month | Somebody goes through the list ["Look again when..."](docs/search_map.md#look-again-when) |
 | Mon 2028-01-10 | One calculation: did the two stopped models still rank stocks better than chance? |
 
 More, with the reasons: [roadmap](docs/roadmap.md). Ideas that just missed our bar aren't followed on new days, because a clear answer would take many years ([figures](docs/ideas_backlog.md#why-we-dont-follow-near-misses-on-new-days-2026-12-26)). For the same reason no new rule is fixed now to be followed ([decision of 2026-12-27](docs/research_journal/2026-12-27-forward-rules.md)).
+
+### Nine areas reviewed on 2026-12-27
+
+The owner named nine areas that might deserve work. **Result: no new strategy, and nothing urgent to build.** These are calculations and simulations on made-up returns, not new backtests. No person has checked them, and no rule or limit has changed. [All opportunities with evidence, trigger and stop condition](docs/ideas_backlog.md#nine-areas-reviewed-what-deserves-work-and-what-doesnt-2026-12-27).
+
+| Area | Verdict |
+|---|---|
+| Backtest against paper | The largest known gap is how much gets bought: about 55% invested on paper against 95% intended (counted on a backtest's holdings). A repair is built, off; whether it comes is open (2027-01-16 above) |
+| Trading costs | The largest unknown is what a real order before the open pays. Only real orders can show it. Even free trading wouldn't make the champion a winner |
+| Costs built in from the start | Mostly there already |
+| Backups, monitoring, recovery | Worth doing: one failed request must not switch off other protection, and an alarm from outside when the computer is silent |
+| Combining strategies, moving money between them | Not now: it needs proven strategies, and we have none. Following recent winners mostly hurts |
+| Smaller falls | Owning less SPY does it, as a choice of the owner. No rule is shown to do it better, and ten years of data can't show it |
+| Holding for 20 to 120 sessions | We can explore it, not prove or trade it. No idea is strong enough yet |
+| Are our tests too strict? | They miss most small gains, mainly because our history is short. The research test stays. For the year on paper there is a proposal, not a decision: compare with the strategy's own benchmark instead of the champion |
+| News and other data | Buy nothing now. A free count comes first |
+
+- **New finding:** our rule for demoting a champion also removes healthy ones. In made-up years a strategy that swings like SPY is removed within a year in about 43% of cases, one that swings like a fully invested champion in about 82%. The 15% limit does most of that, **and it stays**.
+- **Not worth it:** rescuing failed ideas by cheaper trading, optimisers, looser thresholds, and buying news, estimates or option quotes ([all, with reasons](docs/ideas_backlog.md#judged-not-worth-it-so-that-nobody-repeats-it)).
 
 ### Everything we have tested
 
