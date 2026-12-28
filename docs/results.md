@@ -10,7 +10,7 @@ For the current state use the [README's tables](../README.md#results-so-far), fo
 - The baselines are introduced with one Sharpe for SPY, 0.90. The two reversal backtests cover slightly other years, in which SPY had 0.91 ([archive](progress_archive.md), milestone 3).
 - The market-neutral reversal's 0.20 and +18% are slightly too high: it was short XLF on 2016-09-19 and never paid the XLRE shares that were distributed. Without this error about 0.18 and +16%, an estimate by arithmetic, not a new run. The verdict stays ([progress](progress.md), "Dividends that Alpaca lists wrongly").
 - "Paper trading started 2026-12-16": on that day the services started and `orb_probe` got its first fills. The champion decided that evening and sent its first orders for the open of 2026-12-17, the first day that counts for both in `configs/system.yaml`.
-- The champion's figures (0.67, and about 0.59 on corrected data) assume 4 bps a side; the measured spread at 09:31 is about 9 ([what that means](ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)).
+- The champion's figures (0.67, and about 0.59 on corrected data) assume 4 bps a side; the measured spread at 09:31 is about 9 ([what that means](ideas_costs.md#what-the-champions-costs-really-are-2026-12-25)).
 
 All of these are after costs, on research data (2016 to mid-2026). Failures stay on the board.
 
@@ -30,9 +30,9 @@ All of these are after costs, on research data (2016 to mid-2026). Failures stay
 
 This table shows 1x costs only. The 0.67 leaves out a loss on one delisted stock; with it, it would be about 0.66.
 
-## Our own models
+## Own models
 
-**Our own models** (milestone 5):
+**The project's own models** (milestone 5):
 - **15-minute models** rank stocks better than chance, and the signal is stable. The lean
   price-action/relative/regime model has an IC of +0.019 (t 15.5). But the edge is 1–2 basis points
   against an assumed 8 bps round trip, so it barely trades.
@@ -58,7 +58,7 @@ This table shows 1x costs only. The 0.67 leaves out a loss on one delisted stock
 reversal's Sharpe and none rescues ORB. Only a volatility-rank gate (off when SPY's volatility is in
 the top fifth of its past year) passed: Sharpe 0.88 vs 0.67, max drawdown −32% vs −55%, but the gain
 sits in 2018–2021 and is not significant. A lead, not an edge. Trading *more* in high volatility (as the
-reversal literature suggests) fails on our long-only champion, which is mostly market beta in stress; half
+reversal literature suggests) fails on the project's long-only champion, which is mostly market beta in stress; half
 gross in the top fifth instead of off is the same weak lead (Sharpe 0.86, max drawdown −44%), and choosing
 the gate per training window helps only at 1x costs. Buying the reversal's picks at 09:45 instead of the
 open lifts its Sharpe (0.99 vs 0.54 over 2022–2026) but is not significant (t 1.70) and comes mostly from
@@ -126,7 +126,7 @@ The owner approved it for paper only, to collect data and not as a proven strate
 assumed (7.7 bps a side, not 20). Its paper sleeve (`muni_new_year`) runs since 2026-12-22 and decides for the first time on 2026-12-24.
 
 **How far "written beforehand" can be trusted:** for 22 studies of 2026-12-22, this municipal one and the month-end studies included, the first trial was logged 3 to 107 seconds after the time stated for the written rules, and no entry
-was in git before its results. That no return was seen before the rules were fixed rests on our word. From now on an entry and its script are committed before the study runs.
+was in git before its results. That no return was seen before the rules were fixed rests on the project's word. From now on an entry and its script are committed before the study runs.
 
 **Luck:** about 200 trials were run in that one afternoon alone, both passes among them. With so many, a few results at a t of about 2 are expected by luck.
 
@@ -138,7 +138,7 @@ opening-auction prices +13.8% (since 2018) shrinks to +4.7% after an estimated c
 half hour it fails even before costs. The open-to-open effect stays a lead before costs.
 Alpaca's plan page doesn't include auction orders in the commission-free plan (they need $30,000 and a commission; not confirmed with Alpaca), so a $1,000 live account probably can't trade it that way.
 
-**Cheaper trading** doesn't rescue the effects that costs destroyed: few of them are certain enough even before costs, and none of the well-measured ones would be significant at a cost we can expect.
+**Cheaper trading** doesn't rescue the effects that costs destroyed: few of them are certain enough even before costs, and none of the well-measured ones would be significant at a cost that can be expected.
 
 **Trading single stocks several times a week:** none of five rules passes. Buying sharp falls without a company filing, and small companies that lag their industry, stays slightly
 positive after costs, but can't be told from chance (t 0.87 and 0.67) and doesn't beat its own exposure to SPY: weak hints, not leads.

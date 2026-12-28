@@ -60,13 +60,13 @@ Moved here from the README on 2026-12-26. *Sharpe*, *t*, *holdout* and *main tes
 
 ```mermaid
 flowchart LR
-    A[Market data<br/>Alpaca SIP + IEX,<br/>our own collector] --> B[Features + labels<br/>causal, net of costs]
+    A[Market data<br/>Alpaca SIP + IEX,<br/>the project's collector] --> B[Features + labels<br/>causal, net of costs]
     B --> C[Strategies + models<br/>baselines, ridge, LightGBM]
     C --> D[Backtest + evaluation<br/>walk-forward, robustness,<br/>deflated Sharpe]
     D --> E[Paper trading<br/>champion + up to 6 challengers]
     E --> F{Promotion gates<br/>on forward data}
     F -->|beats champion| E
-    E -->|fills + quotes| G[Check of the cost model<br/>against our own trades]
+    E -->|fills + quotes| G[Check of the cost model<br/>against the system's own trades]
     F -.->|years later, human approval| H[Live, small capital]
 ```
 
@@ -92,7 +92,7 @@ flowchart LR
      municipal funds at New Year and yesterday's weakest funds.
    - Regime gates that switch any of them off in chosen market states (trend, volatility, breadth,
      drawdown).
-   - Our own models, which predict 15-, 30- and 60-minute, to-the-close and 1–5 day returns **net of
+   - The project's own models, which predict 15-, 30- and 60-minute, to-the-close and 1–5 day returns **net of
      costs**. They choose from 89 features across price action, trend, momentum, mean reversion, volatility,
      volume, relative strength (also against the sector), market regime and calendar.
 4. **Evaluation.** Parameters are chosen on past windows and tested on the next one (walk-forward).
@@ -114,7 +114,7 @@ flowchart LR
    its first 252 sessions after that pass. It takes over if it has at least 100 trades, beats the champion with 90%
    confidence and its results stay within the range its backtest predicted. No current challenger has a pass, so all of them only collect data.
    A champion that falls below its own backtest's 5th percentile is demoted, judged only on its own time as champion.
-7. **Costs checked against our own trades.** Every paper fill is compared with the price at decision time.
+7. **Costs checked against the system's own trades.** Every paper fill is compared with the price at decision time.
    Fills decided on one day and made on the next don't count: the market's overnight move is not a cost.
    From 200 intraday marketable fills on they are compared with the cost model every month. They never change a cost,
    because the broker simulates them.
@@ -157,7 +157,7 @@ flowchart LR
 - **Sleeves fail alone.** An error in one sleeve is alerted and the others still run. A sleeve that couldn't start tries again before its next job.
 - **One side opens a database.** SQLite locks don't cross the mount between Windows and the containers. Enforced since 2026-12-22 (`data/container.py`): outside a container
   offline work reads a private copy of the manifest, downloads are refused while a service's heartbeat is fresh, and `wf paper` with its order databases is refused (`halt` and `health` work
-  everywhere). Not covered yet: `docs/ideas_backlog.md`, "Data and engineering, open".
+  everywhere). Not covered yet: `docs/ideas_engineering.md`, "Data and engineering, open".
 - **Missed jobs are alerted, not caught up** (`live/jobs.py`). Each job has a latest start, 09:27 ET for the orders and 20:00 for the evening jobs.
   At startup the runner checks today's orders, fill check, decision and end of day. A missed decision can be made by hand until 20:00 (`wf paper decide`), never a second time.
   A decision or end of day that never ran is alerted once per session (`missed session`), from 20:00 or when the computer is back. The next evening's job makes a missed decision up.

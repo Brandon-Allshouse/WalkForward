@@ -15,7 +15,7 @@ How to install, run and use the system. This text stood in the [README](../READM
 
 ## Before you build
 
-**On the computer where our services run, build nothing in the project folder for now.** Since 2026-12-26 `main` holds code that isn't deployed; a build could start a version that nobody rehearsed. It ends when that version is deployed ([runbook](runbook.md), [what runs](progress.md#deployments-since-the-night-of-2026-12-23)).
+**On the computer where the services run, build nothing in the project folder for now.** Since 2026-12-26 `main` holds code that isn't deployed; a build could start a version that nobody rehearsed. It ends when that version is deployed ([runbook](runbook.md), [what runs](progress.md#deployments-since-the-night-of-2026-12-23)).
 
 - **These build:** `make build`, `runner-up`, `collect-up`, `retrain-up`, `agent-up` and `dashboard`, and every `docker compose` command with `build` or `--build`. All of these `make` commands except `make build` also replace the running container.
 - **`make test` and `make lint` build too,** but only a test image that no service uses. Leave them as well; `make test-local` and `make lint-local` build nothing (they need uv, see [Development](#development)).
@@ -107,7 +107,7 @@ the [archive](progress_archive.md#milestone-5-own-models-built-and-first-results
 one parquet file per UTC month in `data/news/`, deduplicated by article id, resumable. The point-in-time
 stamp is `created_at` (publication time in the feed); research reads it offline with
 `NewsStore(...).read(as_of=t)`, which returns only articles with `created_at <= t` (`strict=True` also
-requires that we had fetched it by `t`). `updated_at` (last edit) is never used for timing. The API's
+requires that it had been fetched by `t`). `updated_at` (last edit) is never used for timing. The API's
 history starts on 2026-04-29 and its articles come from fiscal.ai, not Benzinga, as the spec assumed:
 little of it falls inside the research period (it ends six months before today), so the dataset is for
 forward studies first. Re-run `wf news fetch` to extend it; only the current month is fetched again.
@@ -400,7 +400,7 @@ opens one pull request per hypothesis with a journal entry, failures included. *
 merge.** It gets no prices from the holdout (known gaps: see Data below): when a PR names a holdout candidate, you decide whether to spend
 a `wf evaluate` look on it.
 
-Its instructions ask it to count events, costs and the smallest detectable edge before any backtest, and to drop ideas that can't pay. The Monday session audits our own best results instead of trying new ideas.
+Its instructions ask it to count events, costs and the smallest detectable edge before any backtest, and to drop ideas that can't pay. The Monday session audits the project's own best results instead of trying new ideas.
 
 The guardrails are code and infrastructure, not just its instructions:
 
@@ -439,7 +439,12 @@ The agent's folder leaves them out. On the host it is only a rule: study scripts
 
 After each rebuild of the broad universe a person runs `uv run python -m walkforward.data.reserve extend` and backs the table up again. Until then new companies count as reserved.
 
-`data/reserve/added_actions.yaml` holds the added corporate actions of reserved companies, `dividend_corrections.yaml` beside it their corrected dividends (from version 5b18c82 on; the same rules hold). Both are part of the daily backup, once it is on, and must never get into git: the repo is public, and the agent works in a clone of it. Where the reserve list exists, research (backtests, studies, features, training, building a universe) stops with an error if one of them is missing or broken. The paper runner, the collector and the nightly data refresh go on with the public rows and send the warning `added corporate actions incomplete` once, at their start; the dashboard shows it among the alerts of the last 24 hours. After repairing the file, restart the service; after a repair of the public table rebuild it (`make retrain-up`, `make runner-up`, `make collect-up`), as `configs/` is part of the image; while nothing may be built ([note](#before-you-build)), ask Claude first. **If a training stopped because of it, also run `docker compose run --rm cli retrain`:** the service doesn't try again before the first Saturday of the next month (after January's: February). `python -m walkforward.data.reserve check` fails if one of them is missing or broken, or if one of the public tables (`configs/added_actions.yaml`, `configs/dividend_corrections.yaml`) holds a reserved company; run it before each commit of either and after each `extend`. How the versions that brought these files were deployed: [runbook](runbook.md).
+`data/reserve/added_actions.yaml` holds the added corporate actions of reserved companies, `dividend_corrections.yaml` beside it their corrected dividends (from version 5b18c82 on; the same rules hold).
+
+- Both are part of the daily backup, once it is on, and must never get into git: the repo is public, and the agent works in a clone of it. Where the reserve list exists, research (backtests, studies, features, training, building a universe) stops with an error if one of them is missing or broken.
+- The paper runner, the collector and the nightly data refresh go on with the public rows and send the warning `added corporate actions incomplete` once, at their start; the dashboard shows it among the alerts of the last 24 hours.
+- After repairing the file, restart the service; after a repair of the public table rebuild it (`make retrain-up`, `make runner-up`, `make collect-up`), as `configs/` is part of the image; while nothing may be built ([note](#before-you-build)), ask Claude first.
+- **If a training stopped because of it, also run `docker compose run --rm cli retrain`:** the service doesn't try again before the first Saturday of the next month (after January's: February). `python -m walkforward.data.reserve check` fails if one of them is missing or broken, or if one of the public tables (`configs/added_actions.yaml`, `configs/dividend_corrections.yaml`) holds a reserved company; run it before each commit of either and after each `extend`. How the versions that brought these files were deployed: [runbook](runbook.md).
 
 ```bash
 wf agent budget     # this month's spend, the gate for the next run, recent runs
