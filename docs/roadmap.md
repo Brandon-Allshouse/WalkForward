@@ -83,19 +83,12 @@ No category is closed by this. Nearly all of these are known effects, and known 
   top-100 list and corrected prices, SPY 0.85 (`2026-12-22-volatility-gate-clean-list`, 2026-12-23). Assumes 4 bps a side; the measured spread at 09:31 is about 9 ([what that means](ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)). The earlier 0.43 was measured before 779 closing prices and several endings were corrected; the original list gave 0.68. The 0.59 carries some of a fault in the backtest's purchase rule (a full book swings between full and empty), its effect on the return not measured; paper swings too; a change is built, off ([progress](progress.md), "A full book swings between full and empty"). An earlier run without any costs only equalled SPY (0.89 vs 0.85).
 - **`orb_probe`** measures real fills, on ETFs: all 81 marketable ones up to 2026-12-22. Since the session of 2026-12-24 its orders go out at a fixed second (version 8c8be8d); compare fills before and after separately, and by delay, as the earlier sessions weren't alike ([progress](progress_archive.md#a-fixed-second-for-the-intraday-polls-2026-12-23-merged-with-pr-50-running-since-deployments), "A fixed second for the intraday polls"). **`model_sleeve`** made its first trade on 2026-12-28 (about -$39), far too little to measure stock
   costs. From 2026-12-17 to 22 it made none: its strongest predicted edge was 3.4 bps before costs, and an entry needs more than 4.
-- **The probe's gap to its replay** (+$1,303) was mostly a fault of the replay; with the fix (deployed 2026-12-22, 22:26 ET) it is +$205, almost all of it assumed costs against paper fills ([paper check](progress_archive.md#paper-check-2026-12-22-night-fixes-deployed-2226-et)).
-- **Shadows without orders:** `overnight_shadow` and the three below. The two model shadows are stopped since 2026-12-25.
-- **`muni_new_year`** (deployed 2026-12-22): the municipal fund trade above, on the $1,000 `ALPACA_WEEK` account, in cash until its first decision. The owner decided on 2026-12-22
-  that this one trade may be held longer than five sessions (it needs nine), once a year, on paper only, to collect data. The limit stays for everything else.
-  It decided at the close of Thu 2026-12-24, bought at the open of Mon 2026-12-28 (22 of 25 funds in full, 3 in part) and sells at the open of Mon 2027-01-11. The account was checked on 2026-12-22: $1,000 in cash, no positions, no open orders, all 25 funds tradable.
-  Limits and known gaps: [Municipal New Year sleeve](progress_archive.md#municipal-new-year-sleeve-2026-12-22-deployed-1827-et).
-- **Three more shadows, deployed since 2026-12-22, 20:49 ET (they count from 2026-12-23, the last from 2026-12-24):** `reversal_volrank80_shadow` (the champion, in cash while SPY is volatile; failed its re-test on 2026-12-23, so the first to go when a place is needed), `month_end_switch_shadow` (SPY, or TLT at month end when SPY won
-  the month) and `weakest_funds_shadow` (yesterday's three weakest of 16 sector and industry funds, open to open; failed after costs, about zero since June 2022). All are leads, not winners. They can't be promoted: that takes a research pass ("Next", 9), which no current shadow has. So they only collect evidence, the last one probably for years, and it can't measure what a real auction order costs.
-  The owner raised the limit from 3 to 6 on 2026-12-22 (`paper.max_challengers`); 4 of the 6 places are taken since the two model shadows were stopped on 2026-12-25.
-- **Research agent:** four evenings a week (Sunday, Monday, Wednesday, Thursday), new ideas each as a pull request; Mondays audit our own best results. Its data includes mid and small caps, earnings filings and insider purchases.
-  Its snapshot without later listings is deployed; first full run on 2026-12-22 checked, nothing after the cutoff found. Since 2026-12-22, 22:26 ET, it sees only its own results in a separate folder; small gaps remain
-  ([its own folder](progress_archive.md#the-research-agents-own-folder-2026-12-22-night-deployed-2226-et)).
-- **Collecting:** news and earnings filings every night. Since Wed 2026-12-23, 21:30 ET (first run without errors), also Alpaca's asset flags, Treasury bill rates and a sample of real spreads; recording live IEX bars and quotes is switched off, because Alpaca's history held everything recorded in the samples compared. Of the three $1,000 paper accounts, one is for the municipal fund trade; the other two stay empty.
+- **`muni_new_year`** (the municipal fund trade above, $1,000 account, once a year, paper only): bought on Mon 2026-12-28, sells at the open of Mon 2027-01-11. It is the one exception to the limit of five sessions.
+- **Four shadows without orders:** `overnight_shadow`, `reversal_volrank80_shadow`, `month_end_switch_shadow` and `weakest_funds_shadow`. The last three are leads, not winners, and can't be promoted: that takes a research pass ("Next", 9), which no current shadow has.
+- **Research agent:** four evenings a week, new ideas each as a pull request.
+- **Collecting:** news, earnings filings, asset flags, Treasury bill rates and a sample of real spreads every night.
+
+Dates, figures and known gaps of each: [progress, "Paper sleeves and shadows"](progress.md#paper-sleeves-and-shadows).
 
 ## Next
 
@@ -171,6 +164,24 @@ No category is closed by this. Nearly all of these are known effects, and known 
 
 ## Needs a human decision
 
+| Question | When |
+|---|---|
+| May purchases wait for the morning's sales? ([rule and reasons](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)) | By Thu 2027-01-14, evening |
+| How many false alarms may the demotion rule give? | Open |
+| How much of the money goes into SPY? First the bearable loss in dollars | Open |
+| May new ideas in SPY, QQQ and IWM be tested at a lower cost? | Open since 2026-12-26; no idea waits for it |
+| Interest, fees and tax: seven proposals | Two questions to Alpaca and one to a tax professional before going live; the tax export before the first live dollar |
+| Backups outside this computer: which synced folder, which password? | Open; a known gap until then |
+| What does a challenger that trades at the open pay in its replay? (last row under "Fixed dates") | After Thu 2027-01-28, before the first such challenger starts its clock |
+| What must a challenger beat in its year on paper? | Not yet: before the first main test that names a strategy config |
+| May a live account send auction orders? (ask Alpaca) | Before any live step that needs them |
+| How is the computer kept always on? | Before real money |
+| May the French data library be used to develop trading models? (ask it) | Nothing new is downloaded until there is an answer |
+
+Known gaps beside these: the gross limit counts held shares at the last close (to be repaired before real money), real stock costs, and a second measure against overfitting. Each point in full is in the next section.
+
+## Open decisions and gaps in detail
+
 - **How much SPY?** First choose the loss in dollars that is bearable, then read the share of SPY from [the table](known_approaches.md#how-much-spy-a-table), by its bold column. This is a calculation to help divide the money; it changes no trading limit.
 - **Interest, fees and tax: proposals, nothing changed** (2026-12-26, [figures](live_readiness.md#what-is-certain-interest-fees-and-tax-2026-12-26)). In the proposed order; none is decided:
   1. Before going live the owner asks Alpaca the two questions there (does the interest programme cover an account that trades daily, does unsettled money earn interest), and a tax professional whether a normal or a retirement account fits.
@@ -206,90 +217,73 @@ limit reported alongside. Tried and failed: concentrated gap-ups, earnings morni
 **No category is closed.** A failure rules out the version tested, not its type, options included. The owner's decision (2026-12-22): testing goes on everywhere until
 something wins. New versions need a new idea and their own written rule, and every try counts as a trial.
 
-One line each; "measured" is not a test of an idea. Numbers are Sharpe at 1x costs unless noted; SPY is 0.76 to 0.90 depending on the years.
+**Every failed study with its result against SPY is in the [README](../README.md#everything-tested).** Here is only what those tables don't say: comparisons with the plain version, gains before costs, reasons. Numbers are Sharpe at 1x costs unless noted; SPY is 0.76 to 0.90 depending on the years.
 
 **The reversal (champion) and its variants**
 - Regime gates: 7 of 8 fail (6 lower it at normal costs, 7 at 2x), one weak lead that failed its re-test (`2026-12-18-regime-filters`).
-- Bought at 09:45 instead of the open: 0.99 vs 0.54, but t 1.70 and mostly more money invested (`2026-12-19-delayed-reversal-entry`). *Measured again* on the corrected list at measured costs: 0.86 vs SPY's 1.14 on the same years, 0.57 vs 1.01 since July 2020 (`2026-12-23-entry-0945-measured-costs`).
-- Without losers that had just reported results: 0.40 vs 0.38 with them, SPY 0.89; a placebo gained as much (`2026-12-23-explained-losers`).
-- Sells before buys: 0.55 vs 0.67 (`2026-12-19-sells-first-rebalance`).
-- Scaled by volatility: trading more in stress fails (`2026-12-19-vol-scaled-reversal`).
-- Staggered: 0.45, too much turnover (`2026-12-20-staggered-reversal`).
+- Bought at 09:45 instead of the open: 0.99 vs 0.54 at the open, but t 1.70 and mostly more money invested (`2026-12-19-delayed-reversal-entry`). *Measured again* on the corrected list at measured costs: 0.86 vs SPY's 1.14 on the same years (`2026-12-23-entry-0945-measured-costs`).
+- Without losers that had just reported results: 0.40 vs 0.38 with them; a placebo gained as much (`2026-12-23-explained-losers`).
+- Sells before buys: 0.55 vs 0.67 for the plain one (`2026-12-19-sells-first-rebalance`).
+- Scaled by volatility: trading more in stress fails (`2026-12-19-vol-scaled-reversal`). Staggered: too much turnover (`2026-12-20-staggered-reversal`).
 - Net of the market or the sector: no better than the plain one, t 0.16 (`2026-12-21-residual-reversal`).
-- Without losers on heavy volume: 0.36 and 0.46 vs 0.65 (`2026-12-21-volume-reversal`).
+- Without losers on heavy volume: 0.36 and 0.46 vs 0.65 for the plain one (`2026-12-21-volume-reversal`).
 - Next to SPY: a market bet with beta 1.1, not a diversifier (`2026-12-21-reversal-overlay`).
 - In mid and small caps: no signal even without costs (`2026-12-21-small-cap-reversal`).
-- At the close or at the open, at measured costs: 0.48 and -0.30 (`2026-12-22-champion-at-the-close`).
+- At the open, at measured costs: -0.30 (at the close 0.48; `2026-12-22-champion-at-the-close`).
 - In cash while SPY is volatile, on the corrected list: Sharpe 0.69 vs 0.59 without, +0.09 averaged over 15 start dates (0.15 needed), nothing left without 2021 (`2026-12-22-volatility-gate-clean-list`).
-- *Measured:* its reference over 15 start dates (`2026-12-21-phase-averaged-champion`), and on the corrected list (`2026-12-21-champion-clean-universe`; its 0.43 is outdated, now about 0.59).
 
 **Models**
 - 30-minute label, long-short, overlay on breakouts: keeps more at 8 bps (0.34 vs 0.10), below SPY (`2026-12-17-cost-edge`).
-- LightGBM on daily labels: no signal (`2026-12-17-lgbm-daily`).
 - Held to the close: the ranking is gone by then (`2026-12-20-close-horizon`).
-- Half out at 15 and half at 30 minutes: 0.08 (`2026-12-20-scaled-exit-label`).
 - Sector-relative features: a tiny gain in ranking, none in trading (`2026-12-20-sector-relative`).
 - On ETFs: under 1 bp before costs (`2026-12-21-etf-intraday`).
-- 30-minute model at measured costs: earns 8.1 bps, pays 7.3 (`2026-12-22-intraday-costs`).
+- 30-minute model at measured costs: earns 8.1 bps, pays 7.3 (`2026-12-22-intraday-costs`). With orders that wait at the bid: the missed orders are the winners (`2026-12-22-passive-orders`).
 - 31 weak daily signals combined, mid and small caps: 4.2% a year vs 9.4% for all eligible stocks; not clearly better than models on shuffled labels (`2026-12-23-ml-small-caps`).
-- 30-minute model with orders that wait at the bid: the missed orders are the winners (`2026-12-22-passive-orders`).
 
 **Within the day and overnight**
-- Opening gaps, both directions: no better than random entries (`2026-12-18-opening-gaps`); net of market or sector: one weak lead (`2026-12-18-relative-gaps`).
-- First half hour predicts the last, SPY and QQQ: nothing before costs (`2026-12-21-intraday-momentum`); only on big-move days: the same (`2026-12-21-big-move-close`); only when option dealers are short, in the day's direction: +0.8 bps before 2 of costs, the published size is ruled out (`2026-12-23-dealer-gamma`).
+- Opening gaps, both directions: no better than random entries (`2026-12-18-opening-gaps`). Earnings-morning gap-ups (aggressive): the same (`2026-12-22-intraday-aggressive`).
+- First half hour predicts the last, only on big-move days: nothing before costs either (`2026-12-21-big-move-close`); only when option dealers are short, in the day's direction: +0.8 bps before 2 of costs, the published size is ruled out (`2026-12-23-dealer-gamma`).
 - Weak nights bought for the day: +3.9 bps before 8 of costs (`2026-12-21-tug-of-war`); strong nights held overnight: +4.8 beyond the average stock (`2026-12-21-overnight-persistence`).
-- Aggressive: earnings-morning gap-ups, no better than random (`2026-12-22-intraday-aggressive`).
 - Nasdaq breakouts, also at three times: closed because they lose on IWM and DIA (`2026-12-22-breakout-follow-up`) and their years are used up, not because they are only level with SPY (`2026-12-22-nasdaq-breakout`, note of 2026-12-25).
 - Yesterday's weakest funds for the first half hour: +2.2 bps a day before 5.0 of costs; aggressive (the weakest at three times): lost practically everything (`2026-12-22-first-half-hour`).
-- *Shelved, not run:* opening-range breakouts in "stocks in play". The published edge is 7.9 bps a trade before costs, the quoted round trip 11.3 to 15.7 bps (`2026-12-23-stocks-in-play`).
-- *Closed on costs, not run:* overnight gap-ups with a non-earnings 8-K. A round trip at real quotes costs 29.9 bps, 15 were allowed (`2026-12-22-filing-gaps`).
+- *Shelved, not run:* opening-range breakouts in "stocks in play": the quoted round trip is 11.3 to 15.7 bps, the published edge 7.9 before costs (`2026-12-23-stocks-in-play`).
 - The day's ten worst large stocks from 15:30 to the close: +1.6 bps before 5.8 of costs; aggressive (the two worst): +0.7 (`2026-12-22-last-half-hour`).
-- Bitcoin ETF only at night: 0.62 vs 0.78 (`2026-12-22-bitcoin-etf-nights`).
 - One market moves first, a related one follows late: gold, chips or bonds to related funds, giants to smaller companies and a lagging crypto stock (aggressive) lost even before costs; bitcoin falls to an inverse Nasdaq fund earned +2.2 bps a trade before 5.1 of costs, not significant (`2026-12-22-lead-lag`).
-- Bond auctions, month-end last hour, panic openings, lagging and leading sectors, midday crash: none close (`2026-12-22-six-intraday-ideas`).
 
 **Events and stocks over days**
-- After earnings, top 100: 0.37 with 12 tickers' filings corrected (0.38 before), falsified both times (`2026-12-21-earnings-drift`); mid and small caps: 0.16 and -0.02 (`2026-12-21-small-cap-earnings-drift`).
-- Before expected earnings and dividend dates: at most 7 bps before 12 of costs (`2026-12-22-expected-dates`).
+- After earnings, top 100: 0.37 with 12 tickers' filings corrected (0.38 before), falsified both times (`2026-12-21-earnings-drift`).
 - Five stock rules that trade often: sharp falls without a filing (+14.8 bps a trade beyond the control before costs, t 1.39) and lagging small caps (+17.8, t 1.06) are weak hints, not leads; rises on filings, filings by noon and the leveraged-fund close (aggressive) earn nothing (`2026-12-22-frequent-stock-rules`).
-- Buyback announcements over five sessions: -11 bps beyond the control before costs, net t -0.85; the rise is on the announcement day itself (`2026-12-22-buyback-announcements`).
-- Insider purchases over five sessions: the rise is over by the first close (`2026-12-22-insider-purchases`). From 09:31 to the close at real quotes: 31.7 bps before 28.3 of costs, only 1.1 more than SPY after them; closed (`2026-12-22-insider-real-costs`).
-- Mid caps over six sessions: momentum 0.05 (`2026-12-22-short-term-momentum`), first close above a one-year range -0.17 (`2026-12-22-range-breakout`).
+- Buyback announcements over five sessions: net t -0.85; the rise is on the announcement day itself (`2026-12-22-buyback-announcements`).
+- Insider purchases over five sessions: the rise is over by the first close (`2026-12-22-insider-purchases`). From 09:31 to the close at real quotes: 31.7 bps before 28.3 of costs; closed (`2026-12-22-insider-real-costs`).
 
 **Calendar, flows and market timing**
 - Turn of the month, before holidays, before Fed statements: 0.32 to 0.55 vs 0.84 (`2026-12-21-calendar-effects`).
-- One account switching between published calendar effects: in five other countries it earned less than the index (5.5% against 6.7% a year); beyond its market exposure +3.4% (t 3.29), faded since 2007 (t 1.27; Japan and Australia not significant), nothing left in the US; at three times it fell 59%. Finished as an idea; month-end rebalancing was not part of it (`2026-12-22-combined-effects`).
-- Ten unusual timing ideas (rebalancing, fear, flight to safety, Tuesday, option week, bond auctions, moon, gold at night, industries): none works before and since 2016 (`2026-12-22-ten-odd-ideas`).
-- Seven flow ideas (payback, bonds at month end, laggards, home or abroad, junk and municipal bond trend, selling fear): only the municipal trend passed the screen (`2026-12-22-seven-flow-ideas`), then failed on other funds before 2016 (`2026-12-22-flow-follow-ups`).
-- Bitcoin and ether held only while they trend up, three rules (aggressive): the four-week rule came closest (t 2.17, 2.39 needed; right sign in both periods and both coins), but fell deeper than a constant mix of equal exposure (-70% vs -61%), and since 2021 its Sharpe is below SPY's (0.65 vs 0.72). Undecided rather than disproved; not tracked (`2026-12-22-crypto-trend`).
-- A weekly mix of stocks, Treasuries, property and gold, four rules (one aggressive, with 3x funds): lower risk, but since 2016 no better per unit of risk than SPY plus cash (0.63 to 0.67 vs 0.75); paired t at most 0.80 over the whole period. The test was too weak to prove the opposite (`2026-12-22-diversified-core`).
-- SPY over the night before the monthly option settlement: nothing since 2022 (-3.4 bps net a night), and QQQ and IWM fail too; +14.6 in 2003-2021, as published. Whole period Sharpe 0.55 vs 0.68 (`2026-12-22-expiry-morning`).
-- SPY, TLT and GLD bought together after a day on which all three fell, held one session: +1.4 bps a trade before 8 of costs (t 0.18), about 30 needed (`2026-12-24-joint-fall`).
-- Threshold rebalancing between SPY and TLT: 0.74 vs 0.67, paired t 0.65, below SPY since 2016 (`2026-12-22-forced-sellers`).
-- Eight daily and weekly rules on country, sector, bond and commodity funds: none passes; the aggressive one fell 97% and 89% (`2026-12-22-frequent-etf-rules`).
-- Index funds after a weak close: 0.63 vs 0.89, only market exposure (`2026-12-22-weak-close-etfs`).
+- One account switching between published calendar effects: in five other countries beyond its market exposure +3.4% (t 3.29), faded since 2007 (t 1.27; Japan and Australia not significant), nothing left in the US; at three times it fell 59%. Finished as an idea; month-end rebalancing was not part of it (`2026-12-22-combined-effects`).
+- Bitcoin and ether held only while they trend up, three rules (aggressive): the four-week rule came closest (t 2.17, 2.39 needed; right sign in both periods and both coins), but fell deeper than a constant mix of equal exposure (-70% vs -61%). Undecided rather than disproved; not tracked (`2026-12-22-crypto-trend`).
+- A weekly mix of stocks, Treasuries, property and gold, four rules (one aggressive, with 3x funds): paired t at most 0.80 over the whole period. The test was too weak to prove the opposite (`2026-12-22-diversified-core`).
+- SPY over the night before the monthly option settlement: QQQ and IWM fail too; +14.6 bps in 2003-2021, as published. Whole period Sharpe 0.55 vs 0.68 (`2026-12-22-expiry-morning`).
+- SPY, TLT and GLD bought together after a day on which all three fell: t 0.18 (`2026-12-24-joint-fall`).
+- Index funds after a weak close: only market exposure (`2026-12-22-weak-close-etfs`).
 
 **Options and combinations**
 - Selling short-dated options: the market's direction, no premium (`2026-12-22-options`).
 - Seven index option strategies, 2008-2025: no premium even before costs since 2014 (`2026-12-22-options-strategies`).
 - Four rules held to expiry over one to five sessions: almost no premium even before costs; the put spread wins 82% of its trades and still loses (`2026-12-22-options-to-expiry`).
-- Second batch: stormy put spreads and trend call spreads (aggressive) earn no more than SPY's exposure explains, straddles before Fed statements lose the spread, crash insurance is worse than owning less SPY; the hedged skew is a weak lead before costs (above; `2026-12-22-options-second-batch`).
+- Second batch: stormy put spreads and trend call spreads (aggressive) earn no more than SPY's exposure explains, straddles before Fed statements lose the spread (`2026-12-22-options-second-batch`).
 - Third batch: options dear or cheap against a forecast or another fund earn nothing before costs; call spreads after a fall and calls after fear (aggressive) only what SPY's rise explains; weekend put spreads +$3.06 a trade before $6.39 of costs (`2026-12-22-options-third-batch`).
 - Weekend put spreads held to expiry, to pay the spread once: nothing before costs, t 0.01; a single put +$3.37 after costs, t 0.28. Finished with end-of-day fills (`2026-12-22-weekend-spread-to-expiry`).
 - The hedged skew held to expiry: nothing before costs, t -0.11; the gain is only in the first five sessions (`2026-12-22-hedged-skew-longer`).
-- *Shelved, not run:* calendar and diagonal spreads. Mean costs of $13 to $40 a trade (SPY) exceed any plausible edge; an earlier calendar (P5 in `2026-12-22-options-strategies`) had already failed (`2026-12-22-options-term-structure`).
-- The weak leads in one portfolio: 0.16 vs 0.76 (`2026-12-21-weak-lead-portfolio`).
+- *Shelved, not run:* calendar and diagonal spreads, on SPY; an earlier calendar (P5 in `2026-12-22-options-strategies`) had already failed (`2026-12-22-options-term-structure`).
 
 **Measured, not tests**
-- Costs of mid and small caps (`2026-12-21-small-cap-costs`), of the opening auction, about 5.5 bps a side in the top tier (`2026-12-22-opening-auction-cost`), and wrong vendor closes, 779 corrected (`2026-12-22-daily-closes`).
-- Can cheaper trading rescue an effect that costs destroyed? No, by arithmetic on published results; no new test proposed (`2026-12-22-execution-rescue`).
-- The champion's demotion floor when sales are counted first: 2.6 to 4.9 points lower than today's, so less likely to apply; in use only with `buy_after_sells`. The run itself: 0.69 vs 0.89, no better than random entries (`2026-12-24-demotion-reference`).
+- Can cheaper trading rescue an effect that costs destroyed? No; no new test proposed (`2026-12-22-execution-rescue`).
+- The champion's demotion floor when sales are counted first is in use only with `buy_after_sells`; the run itself was no better than random entries (`2026-12-24-demotion-reference`).
 
 Looked at and dropped without a test: see [`ideas_dropped.md`](ideas_dropped.md). Among them, on 2026-12-22, closed-end funds after a sudden widening of the discount (measured round trip 34.0 bps, limit 20), dividend changes and flows of ordinary funds.
 
 ## How studies are counted, and which rules were in git first
 
-**Count (2026-12-27): 79 finished studies**, 71 of them ideas put to a test and 8 measurements or corrections (marked "measured" above).
+**Count (2026-12-27): 79 finished studies**, 71 of them ideas put to a test and 8 measurements or corrections (marked "Measured" in the README).
 
 - *One study* is one file in `docs/research_journal/`, however many rules it holds. It is finished once its results are written, so it is no longer under "Waiting" in the journal.
 - *Not counted:*

@@ -35,6 +35,22 @@
   are stopped since 2026-12-25, 14:02 ET; the last evening they calculated was 2026-12-24 (["The two model shadows are stopped"](progress_archive.md#the-two-model-shadows-are-stopped-one-calculation-in-2028-instead-2026-12-25-merged-with-pr-97-running-since-deployments)).
   Three more, `reversal_volrank80_shadow`, `month_end_switch_shadow` and `weakest_funds_shadow`, are deployed since 2026-12-22, 20:49 ET ([more shadows](progress_archive.md#more-shadows-2026-12-22-deployed-2049-et)).
 
+**In detail** (from the roadmap's "Running"; "above" and names in quotes mean sections there):
+
+- **The probe's gap to its replay** (+$1,303) was mostly a fault of the replay; with the fix (deployed 2026-12-22, 22:26 ET) it is +$205, almost all of it assumed costs against paper fills ([paper check](progress_archive.md#paper-check-2026-12-22-night-fixes-deployed-2226-et)).
+- **Shadows without orders:** `overnight_shadow` and the three below. The two model shadows are stopped since 2026-12-25.
+- **`muni_new_year`** (deployed 2026-12-22): the municipal fund trade above, on the $1,000 `ALPACA_WEEK` account, in cash until its first decision. The owner decided on 2026-12-22
+  that this one trade may be held longer than five sessions (it needs nine), once a year, on paper only, to collect data. The limit stays for everything else.
+  It decided at the close of Thu 2026-12-24, bought at the open of Mon 2026-12-28 (22 of 25 funds in full, 3 in part) and sells at the open of Mon 2027-01-11. The account was checked on 2026-12-22: $1,000 in cash, no positions, no open orders, all 25 funds tradable.
+  Limits and known gaps: [Municipal New Year sleeve](progress_archive.md#municipal-new-year-sleeve-2026-12-22-deployed-1827-et).
+- **Three more shadows, deployed since 2026-12-22, 20:49 ET (they count from 2026-12-23, the last from 2026-12-24):** `reversal_volrank80_shadow` (the champion, in cash while SPY is volatile; failed its re-test on 2026-12-23, so the first to go when a place is needed), `month_end_switch_shadow` (SPY, or TLT at month end when SPY won
+  the month) and `weakest_funds_shadow` (yesterday's three weakest of 16 sector and industry funds, open to open; failed after costs, about zero since June 2022). All are leads, not winners. They can't be promoted: that takes a research pass ("Next", 9), which no current shadow has. So they only collect evidence, the last one probably for years, and it can't measure what a real auction order costs.
+  The owner raised the limit from 3 to 6 on 2026-12-22 (`paper.max_challengers`); 4 of the 6 places are taken since the two model shadows were stopped on 2026-12-25.
+- **Research agent:** four evenings a week (Sunday, Monday, Wednesday, Thursday), new ideas each as a pull request; Mondays audit our own best results. Its data includes mid and small caps, earnings filings and insider purchases.
+  Its snapshot without later listings is deployed; first full run on 2026-12-22 checked, nothing after the cutoff found. Since 2026-12-22, 22:26 ET, it sees only its own results in a separate folder; small gaps remain
+  ([its own folder](progress_archive.md#the-research-agents-own-folder-2026-12-22-night-deployed-2226-et)).
+- **Collecting:** news and earnings filings every night. Since Wed 2026-12-23, 21:30 ET (first run without errors), also Alpaca's asset flags, Treasury bill rates and a sample of real spreads; recording live IEX bars and quotes is switched off, because Alpaca's history held everything recorded in the samples compared. Of the three $1,000 paper accounts, one is for the municipal fund trade; the other two stay empty.
+
 ### Research and the research agent
 
 - **Month-end rebalancing** passed in four other countries together (`2026-12-22-month-end-abroad`), but since 2016 nothing is significant outside Canada. Not on paper: its shadow is deployed since 2026-12-22, 20:49 ET. Paper orders need changes in protected live files and a decision on the holding limit.

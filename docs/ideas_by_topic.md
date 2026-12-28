@@ -104,7 +104,7 @@ Ideas about models, features, portfolio, events, filings, options, the calendar,
   Trading it in the opening auction may not be open to a commission-free live account.
   *The loser alone, traded only at the open (reason corrected 2026-12-25):* closed because its gain beyond its market exposure is too small (t 2.17 after its exposure to SPY and long bonds is taken off, as the main test does; 2.83 needed; since 2016 0.64. Against bills alone, with that exposure left in, it is about 3.4), not because its Sharpe is below SPY's: it holds four nights a month.
 - ~~Ten unusual timing ideas, seven flow ideas and their follow-ups, six intraday ideas on funds, index funds after a weak close, weekly market timing, a bitcoin
-  ETF at night, Nasdaq breakouts, stocks before expected earnings and dividend dates~~: tested 2026-12-22, none beats SPY (roadmap, "What failed"). The
+  ETF at night, Nasdaq breakouts, stocks before expected earnings and dividend dates~~: tested 2026-12-22, none beats SPY (README, "Everything tested"). The
   municipal bond trend remains as a place for idle cash.
 - ~~One account switching between published calendar effects~~: falsified 2026-12-22 (journal 2026-12-22-combined-effects). Less than the index in total; beyond its market exposure a gain abroad that faded since 2007, nothing in the US.
 - ~~A weekly mix of stocks, Treasuries, property and gold (equal, inverse volatility, trend, trend with 3x funds)~~: falsified 2026-12-22 (journal 2026-12-22-diversified-core). Lower risk, but no better per unit of risk than SPY plus cash since 2016.
