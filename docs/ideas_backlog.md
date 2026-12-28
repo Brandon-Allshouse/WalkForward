@@ -368,17 +368,17 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
 - ~~Net a rebalance's sells before checking its buys against gross exposure~~: built opt-in
   (`portfolio.net_pending_sells`, `risk.net_pending_sells`, both off) and tested 2026-12-19 (journal
   2026-12-19-sells-first-rebalance): invested 0.75 -> 0.92 but Sharpe 0.67 -> 0.55 (1x). Falsified.
-- Exits when the signal flips, instead of a fixed 15-minute horizon. (Needs labels over variable
+- ~~Exits when the signal flips, instead of a fixed 15-minute horizon.~~ (Needs labels over variable
   holds; the 30-minute label tested on 2026-12-17 is the fixed-hold version: it keeps more of the edge
-  at 6-8 bps costs, less at 2-4.)
+  at 6-8 bps costs, less at 2-4.) Not run, [counted 2026-12-27](#old-open-items-put-through-the-entry-check-2026-12-27).
 - Ensemble the 15- and 30-minute predictions (agree-to-trade, or averaged): the 15-minute model is
   better calibrated up to ~12 bps predicted and breaks above it; the 30-minute one is monotone in the
   tail but realizes only ~30-45% of its prediction (journal 2026-12-17-cost-edge).
   ~~Averaged (one model on a half-15m / half-30m scaled-exit label)~~: falsified 2026-12-20 (journal
   2026-12-20-scaled-exit-label): Sharpe 0.08 / 0.02 at 1x / 2x vs the 30-minute model's 0.34 / 0.24, 18
-  trades; averaging shrinks the tail. Agree-to-trade remains open.
-- Cap or drop the extreme tail of predictions (predicted gross > 12 bps, or < -8 bps): those rows
-  reverse (15-minute model: realized -8 / +12 bps). Must be chosen inside the training windows.
+  trades; averaging shrinks the tail. ~~Agree-to-trade~~: not run, [counted 2026-12-27](#old-open-items-put-through-the-entry-check-2026-12-27).
+- ~~Cap or drop the extreme tail of predictions (predicted gross > 12 bps, or < -8 bps)~~: those rows
+  reverse (15-minute model: realized -8 / +12 bps). Not run, [counted 2026-12-27](#old-open-items-put-through-the-entry-check-2026-12-27).
 
 ## Cost map: what we charge against real quotes (2026-12-24)
 A measurement without returns, on the stored quote samples up to the research cutoff; rules written down before any spread was compared. An auditor recomputed the figures. The script's hash was taken after the run, not before. It is not a finished study and has no journal entry.
@@ -577,12 +577,12 @@ Without halving, none of the six in the first table reaches 1.0, but the first t
 *To reopen* (buying only, after 2015, before costs): the [search map](search_map.md#look-again-when), table C.
 
 ## Labels and models
-- Meta-labeling: a classifier that decides whether to take the primary model's trade.
+- ~~Meta-labeling: a classifier that decides whether to take the primary model's trade.~~ Not run, [counted 2026-12-27](#old-open-items-put-through-the-entry-check-2026-12-27).
 - ~~Hurst trade-state filter ("Petri Dish", external unreviewed write-up)~~: tested 2026-12-18 as a post-hoc
   diagnostic (journal 2026-12-18-regime-filters): on ORB's 17,518 qualifying trades the ABOVE_UP state is not
   better than the rest (t 0.9, still losing); the reversal's trades are too short to qualify (N < 12).
-- Triple-barrier classifiers on event bars (gaps, opening-range breaks, volume shocks), where the move
-  can exceed the cost.
+- ~~Triple-barrier classifiers on event bars (gaps, opening-range breaks, volume shocks), where the move
+  can exceed the cost.~~ Not run, [counted 2026-12-27](#old-open-items-put-through-the-entry-check-2026-12-27).
 - ~~30-minute horizon~~: tested 2026-12-17 (journal 2026-12-17-cost-edge): IC +0.0118 (t 7.6), Sharpe 0.34
   at 8 bps vs the 15-minute model's 0.10; below SPY. Ran forward as `ridge_30m_lean_shadow` until 2026-12; read once in January 2028 (`2026-12-25-model-shadows-second-reading`).
 - ~~Hold-to-close ranking (lean or all families, label `close`)~~: falsified 2026-12-20 (journal
@@ -638,8 +638,8 @@ Without halving, none of the six in the first table reaches 1.0, but the first t
   beta-adjusted +15-16 bps a trade, Sharpe ~0.55 < SPY, fail random entries (t ~1.35): a weak lead at best.
   Open: a point-in-time sector source (and XLC/XLRE bars) would remove the static map's bias; residual gaps
   as a *feature* (per-stock, for the ranking models' family J) rather than a standalone rule.
-- Entries other than the range breakout, each against random entries: VWAP pullback, first-hour
-  momentum, time of day.
+- ~~Entries other than the range breakout, each against random entries: VWAP pullback, first-hour
+  momentum, time of day.~~ Not run, [counted 2026-12-27](#old-open-items-put-through-the-entry-check-2026-12-27).
 - Aggressive track (user's direction 2026-12-18): the same events with `select_by: total_return`,
   concentrated sizing, and a drawdown / worst-day limit reported alongside; its own ~$1,000 paper
   account if anything passes.
@@ -686,9 +686,9 @@ Without halving, none of the six in the first table reaches 1.0, but the first t
   but nothing we do depends on the answer (0.05 is about $5 a year on $1,000, and holding is limited to 5 sessions). It is also unclear whether the database's non-commercial licence covers this project.
 - ~~Short trends in bitcoin and ether, held through US funds (four weeks, one week, 20-day average; **aggressive**)~~: falsified 2026-12-22 (journal 2026-12-22-crypto-trend). The four-week rule came closest (t 2.17, 2.39 needed) and is undecided rather
   than disproved. These years can't test it again; only days after 2026-06-18 could, which would take years.
-- Dividend pay date (reinvested dividends buy the stock that day): published +31 bps, 1996-2009. No pay dates in our data. Odds about 12%.
+- ~~Dividend pay date (reinvested dividends buy the stock that day)~~: published +31 bps, 1996-2009. No pay dates in our data. Not run, [counted 2026-12-27](#old-open-items-put-through-the-entry-check-2026-12-27); the odds of about 12% given here before are withdrawn.
 - ~~Market-wide dividend days (many companies pay on one day, and part of it is reinvested in the market)~~: dropped 2026-12-22 without a test. Published (AER 2023) +4.8 bps on the top 50 days, against about 16 needed.
-- Small-cap losers at the turn of the year (**aggressive**): sold for tax in December, bought back in January. The data is here, but only ten events.
+- ~~Small-cap losers at the turn of the year (**aggressive**)~~: sold for tax in December, bought back in January. The data is here, but only ten events. Not run, [counted 2026-12-27](#old-open-items-put-through-the-entry-check-2026-12-27).
 - ~~Small cash mergers~~ (buy the target below the offer price): not run, closed 2026-12-23 by reading, filing counts and today's quotes; no past return or price looked at. Chance to pass a main test about 2 to 5% (a judgement).
   - *Published gain:* [Giglio and Shue](https://conference.nber.org/conf_papers/f64464/f64464.pdf) (read in part), 1970 to 2010, before trading costs: 0.71% a month in the smaller half of cash targets, -0.01% in the larger half. Since 2002 the gap to the offer price has shrunk by more than 4 points (Jetley and Ji, 2010, abstract only). I found no figure for small targets after 2010. A plausible rest is 0 to 0.2% a month (a judgement).
   - *Market risk:* a beta of 0.50 in months when the market falls by 4% or more, 1963 to 1998 ([Mitchell and Pulvino](https://static1.squarespace.com/static/5e6033a4ea02d801f37e15bb/t/5f5a954f34549d73fe9e8048/1599771985733/mitchell+pulvino+characteristics+of+risk+and+return+JF.pdf)). So it isn't free of a view on the market.
@@ -1836,6 +1836,7 @@ These are single ideas, not categories: don't scout the same one again without a
   - *Data:* we store no declaration dates, and fund flows have no reliable publication time.
   - *To reopen:* before costs over five sessions, at least 300 bps for special dividends in stocks above $25M a day, or 105 for increases. For flows: a permitted source with publication times, and a long side that beats the market by 25 to 35 bps.
 - **Dropped after counting, not run** (2026-12-23, journal 2026-12-23-dropped-ideas): earnings gaps with and without a filing, several insiders buying within ten sessions, dividend increases from the ex-date, a cost column by volatility for the intraday models, and the 15-minute model in the last half hour. What would be needed for each is in the entry.
+- **Eight old open items and three new ideas counted, not run** (2026-12-27): [last section](#old-open-items-put-through-the-entry-check-2026-12-27).
 - **Search for new ideas** (2026-12-23; reading, arithmetic, 209 quotes for spreads and one noise check): **no candidate.** No average gain or direction of any idea was looked at in this search, and no trial was logged. Three ideas were new here and had a published source.
   Chances are judgements; "after the usual loss" means less 58% after publication. That they are new rests on a word search through our notes.
   - ~~Speculative funds (IWM, XBI, XRT) on Fridays, 09:45 to 15:58~~: **closed on its noise.** [Birru 2018](http://www.aeaweb.org/conference/2017/preliminary/paper/fNkhhEd6) (conference version, read in part; data to 2013): risky and small shares do better on Fridays than on Mondays, all of it within the day. Our guess for funds: 6 bps before costs, 3.6 after (0.1 after the usual loss).
@@ -1861,3 +1862,27 @@ These are single ideas, not categories: don't scout the same one again without a
     | ~~Gas after the report, from Thursday's close~~ | [A public test](https://www.thetrading.tools/gas-storage) of about 620 reports since 2015: the surprise gives no direction |
     | ~~Buying before an ex-dividend day~~ | No US evidence after 2015 found. Its near relative, the run-up before the day, was closed above |
   - *Lesson:* weekly events give 20 to 50 trades a year. Then only gains of about 10 bps in quiet funds, or of 50 and more in wild ones, can be seen at all.
+
+## Old open items put through the entry check (2026-12-27)
+The research agent's evening. **None passes, so nothing was run:** no trial, no return computed. Eight items here still read as "open" although they are older than the [entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24); three ideas are new. All figures are from finished studies or from the tables above, in bps a trade before costs. *(e)* = guess. The labels are those of point 3 of the rule.
+
+| Item | Best on record, halved | Needed | Refused because | To reopen (buying only, before costs) |
+|---|---|---|---|---|
+| Trade only when the 15- and 30-minute models agree | 5.4 (half of 10.7, the best believable bar of the 15-minute model); 4.1 for the 30-minute model (8.1) | 11 or more; 23 | **Too small:** half doesn't pay one round trip (5.6 to 7.5; 9.8). Even the whole 10.7 is less than two | A 15-minute model that earns 22 on at least 1,000 trades after its training years |
+| Leave out the models' most extreme predictions | 3.4 (half of 6.7, predictions of 8 to 12) | 11 or more | **Too small,** as above. It also takes away the few trades meant to pay for the costs | As above |
+| Sell when the model's signal flips | No figure | 23 | **Closed relative:** holding longer didn't help. 30 minutes earn less than they cost, 60 lost 5.1 after costs | A holding time at which the ranking earns two round trips |
+| Meta-labeling (a second model picks the first one's trades) | No figure | That of the first rule's class | **Closed relatives:** three filters failed, the model on fund breakouts, the Hurst state, and the model on the champion's losers | A first rule that earns at least one round trip on its own |
+| Triple-barrier classifiers on gaps and breakouts | 12.2 (half of 24.4, gaps beyond the market; t 1.35 after costs) | about 42 | **Too small:** a round trip near the open costs 13.3 in large companies. The gaps were no better than random purchases on the same days | 84 on large-company gaps |
+| Other entries on gap days (pullback, first hour, time of day) | The same 12.2 | about 42 | The same. The gain found was the gap day's drift, not the entry | The same |
+| Dividend pay date | 15.5 (half of 31, 1996 to 2009, old) | at least 12 to 21 (ten top stocks, one session) | **No figure** from after 2015, and **no pay dates** in our data | 24 to 42 after 2015, and a permitted source of pay dates as known at the time |
+| Small-company losers at the turn of the year (aggressive) | No figure | about 250 *(e)* | **No figure,** and one date a year: at t 3.6, ten dates and a swing of 200 *(e)*, plus 22.6 of costs. Half of the companies are reserved | About 500 after 2015 |
+| **New:** SPY for five sessions after unusually many companies' insiders bought | No figure from after 2015 known to us; 5 to 10 *(e)* | 28 with 150 cases a year, 51 with 50 | **No figure.** Known from older work, but over months. Insiders buy after falls, and our rules that bought SPY after fear stopped paying in 2016 | 57 or 102 in five sessions, after 2015 |
+| **New:** a sector fund after insiders of its companies bought | No figure; 5 to 10 *(e)* | 32 or 52 | **No figure.** We also have no dated list of sectors, and nobody has to sell | 65 or 105, and dated sectors |
+| **New:** companies that report clearly earlier than a year before | No figure for the days after the report | about 49 | **We come too late:** without a calendar of announced dates we learn of the early date from the report itself. The drift after reports failed here | 98 after the report, or a source of announced dates as known at the time |
+
+- **How the needs were worked out.** *Models:* the class table. *Gaps:* 16.3 after costs at t 1.35 is an error of 12.1; 2.83 of these plus 8.1 of costs. *SPY and sectors:* the [map](#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate) at five sessions, noise a quarter larger because the signal follows falls, and the 8 bps that `wf` charges. At SPY's measured cost they would be 21 and 44: same verdict.
+- **The list of the evening sessions, checked again:** nothing to run.
+  - *Volatility gate* and *cost by volatility:* answered on 2026-12-23 (journals 2026-12-22-volatility-gate-clean-list and 2026-12-23-dropped-ideas).
+  - *Earnings gaps, insider clusters, dividend increases:* each waits for a source from after 2015. **None was looked for this time,** because this session had no web search. So this is no finding that there is none.
+  - *Lead for whoever can search:* academic studies of insiders who buy together report, as we remember, about 2% in the following month, on data mostly from before 2015. From memory, not read, so not a source. Spread evenly that is about 48 in five sessions, halved 24, against about 49 needed. A source must show about 98.
+- **No first look at an idea of our own either.** Of the three new ones, the first and second fail gate 3 of [the five](#which-idea-without-a-figure-deserves-a-first-look-2026-12-26) (nobody must trade at a known time) and the third has no signal in time.
