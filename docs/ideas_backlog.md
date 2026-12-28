@@ -18,6 +18,8 @@ More ideas: [original ideas](own_ideas.md), [well-known approaches](known_approa
 
 **After a study:** write it up in `docs/research_journal/<date>-<slug>.md` (hypothesis, what was tried, result, decision), also when it failed, add a line to `docs/journal.md` and a row to the README's tables, and strike the idea through on its page with the result and the entry's name.
 
+**After an idea dropped without a test:** one line with the reason and what would reopen it in [ideas_dropped.md](ideas_dropped.md), not on this page.
+
 ## Entry check for new ideas: what could be shown (2026-12-24)
 
 Moved to [ideas_entry_check.md](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).

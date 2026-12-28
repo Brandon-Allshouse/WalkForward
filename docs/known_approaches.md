@@ -320,7 +320,7 @@ The last three columns show what $10,000 typically becomes, and what one decade 
 
 **A noise measurement on the project's own prices was prepared and not run,** because no result is expected that would change the judgement:
 - A gain of 2.3 points needs a noise of 2.6% or less. The published 7.0% is the median of 5,000 random, equally weighted portfolios of 30 S&P 500 shares, 2002 to 2021. By arithmetic, 100 such shares would still have about 3.5%, even if nothing moved them together. Only with more than about 150 would the noise fall below 2.6%. The prepared measurement went to 50 positions, and an account of $1,000 to $10,000 in whole shares can hardly hold more.
-- For small and mid companies there is no lasting gain from a source, and that they are noisier is a judgement.
+- For small and mid companies no source for a lasting gain is known here, and that they are noisier is a judgement.
 - What could reopen it is a source for a larger gain: from about 6% a year with 30 large companies, at the very least 3.1% with 100. Then the noise of *that idea's own entries* has to be measured, from days and from months. Random shares don't replace that.
 
 *Limits:* the worlds are invented and the size of real drifts is unknown. Two of the published figures are for indexes, not for accounts like the project's.

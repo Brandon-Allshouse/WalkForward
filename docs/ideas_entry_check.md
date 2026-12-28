@@ -149,7 +149,7 @@ Asked after a night in which none of 184 ideas passed: is the check too strict? 
 | Momentum, 1965 to 1989 | 3.07 | 0.35 |
 | Trend in 58 futures, 1985 to 2009 | 7.99 | 0.91 |
 
-Costs are left out, which flatters all four, and **the last three also sell short, which the project's account can't.** So "refused" can't mean "bad". An effect as strong as value or momentum in those papers needs about 21 to 27 years for an even chance in a test, stocks against bills about 74. SPY is the yardstick because of a century of data and a reason why it should pay, not because of a test of the project. Proof in ten years is what is asked of something that is to *replace* it. *Sources, tables read:* [value and the market](https://people.hec.edu/rosu/wp-content/uploads/sites/43/2023/09/Fama-French-Common-risk-factors-1993.pdf), [trend](https://fairmodel.econ.yale.edu/ec439/jpde.pdf); momentum from Jegadeesh and Titman, 1993 (scan).
+Costs are left out, which flatters all four, and **the last three also sell short, which the project's account can't.** So "refused" can't mean "bad". An effect as strong as value or momentum in those papers needs about 21 to 27 years for an even chance in a test, stocks against bills about 74. SPY is held because of a century of data and a reason why it should pay, not because of a test here. Proof in ten years is what is asked of something that is to *replace* it. *Sources, tables read:* [value and the market](https://people.hec.edu/rosu/wp-content/uploads/sites/43/2023/09/Fama-French-Common-risk-factors-1993.pdf), [trend](https://fairmodel.econ.yale.edu/ec439/jpde.pdf); momentum from Jegadeesh and Titman, 1993 (scan).
 
 **Which refused ideas would pass under looser rules** (shares rounded):
 

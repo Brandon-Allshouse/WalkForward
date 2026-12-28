@@ -159,7 +159,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 | L15 | Suppliers of industries that raise their spending plans | 12 to 16% | No plain list of plans with past dates |
 | L16 | After a founder's last sale *(S)* | - | About 30 cases a year (estimate) |
 | L17 | Long bonds when pension funds are covered and swap | - | One or two episodes; everybody reads the figures |
-| L18 | Listed property and credit after private funds limit withdrawals | - | Two or three waves, all recent and already known |
+| L18 | Listed property and credit after private funds limit withdrawals | - | Two or three waves, all recent and already known here |
 
 **Core, for years** (K1 to K18)
 
@@ -178,7 +178,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 | K11 | Reset the mix only at new highs | - | Same gain as SPY and bills of the same fall (simulated) |
 | K12 | Reserve in yen or francs | - | They pay far less than bills |
 | K13 | Equal weights only while the ten largest are over a third | - | Two such periods in a century |
-| K14 | Leave when an inverted curve turns steep again | - | About eight cases since the 1960s, all already known |
+| K14 | Leave when an inverted curve turns steep again | - | About eight cases since the 1960s, all already known here |
 | K15 | Five weak signs, each moves the SPY share by a tenth *(S)* | - | A lead of 0.4 in Sharpe needed even with 30 years, about 0.1 plausible (estimate) |
 | K16 | Lend shares for a fee | - | SPY earns practically nothing |
 | K17 | Split between taxed and tax-free accounts | - | Nothing to test |

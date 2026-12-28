@@ -70,7 +70,7 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 **Shelved, not run** (ruled out by its costs or by a failed check of its data, or closed by another study's result, before any return was looked at; the second one was broken by the project's own repair; neither waiting nor finished):
 - 2026-12-27 [which rules should be fixed now and followed on new days?](research_journal/2026-12-27-forward-rules.md): none. If half of the published gain is real, no known rule has an 80% chance to show it within three years. Reading and arithmetic, no trials.
-  The exception for near misses is stricter: at least 2.2 times the yearly swing, after the real costs measured here. The entry says what must hold before a rule may be fixed later.
+  The exception for near misses is stricter: at least 2.2 times the yearly swing, after all real costs. The entry says what must hold before a rule may be fixed later.
 - 2026-12-23 [do the two model shadows still rank stocks?](research_journal/2026-12-23-model-shadows-reading.md): Broken by the project's own repair after 1 of 252 sessions. Its rule counts that as decayed: no figure, both shadows stopped. It says nothing about the models.
   Missing dividends had to be added, which changes predictions by at most 0.00005. The second attempt is under "Waiting"; no trials.
 - 2026-12-23 [do SPAC shares reach their trust value before the right to redeem ends?](research_journal/2026-12-23-spac-trust-value.md): votes and payouts of SPACs from 2016 to June 2026, read from SEC filings. Dropped on 2026-12-24 before the test, not falsified: 8 of 100 trust values were read too high (5 allowed),
