@@ -89,7 +89,7 @@ Also running: a [research agent](docs/manual.md#the-research-agent) that looks f
 | When | What |
 |---|---|
 | Until Wed 2026-12-30, at the open | The 11 municipal fund shares still missing are ordered again. The rest was bought on Mon 2026-12-28 ([that morning, with a false halt of the champion](docs/progress.md#the-first-session-with-5b18c82-2026-12-28)) |
-| Tue 2026-12-29, evening | Planned: the services change from version 5b18c82 to b142bb8, which holds the code merged on 2026-12-26 ([what is in it](docs/progress.md#deployments-since-the-night-of-2026-12-23)). Not done yet |
+| Tue 2026-12-29, evening | Planned: the services change from version 5b18c82 to b142bb8, which holds the code merged on 2026-12-26 ([what is in it](docs/progress.md#deployments-since-the-night-of-2026-12-23)). It cures the simple cases of Monday's false halt, [not two others](docs/progress.md#the-first-session-with-5b18c82-2026-12-28). Not done yet |
 | From Fri 2027-01-01 | Main tests become possible. **No idea is ready for one, and none is planned for the first quarter** ([why](docs/ideas_backlog.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)). The points aren't spent just to use them |
 | Mon 2027-01-11, at the open | The municipal funds are sold |
 | Tue 2027-01-12, evening (spare day Sat 01-16) | Planned: a version with repairs only |
@@ -116,7 +116,7 @@ Nine areas of possible work were reviewed. **Result: no new strategy, and nothin
 | Are the tests too strict? | They miss most small gains, mainly because the price history is short. The research test stays. For the year on paper there is a proposal, not a decision: compare with the strategy's own benchmark instead of the champion |
 | News and other data | Buy nothing now. A free count comes first |
 
-- **The rule for demoting a champion also removes healthy ones.** In made-up years a strategy that swings like SPY is removed within a year in about 43% of cases, one that swings like today's half-invested champion in about 70%, like a fully invested one in about 82%. For wild strategies the 15% limit does nearly all of that, **and it stays**.
+- **The rule for demoting a champion also removes healthy ones.** In made-up years a strategy that swings like SPY is removed within a year in about 43% of cases, one that swings like today's half-invested champion in about 70%, like a fully invested one in about 82%. For wild strategies the 15% limit does nearly all of that, **and it stays**. Gentler rules, tried on made-up returns on 2026-12-28, remove fewer healthy strategies but miss more losing ones; none reliably tells a healthy one from one whose edge is gone within a year.
 - **Not worth it:** rescuing failed ideas by cheaper trading, optimisers, looser thresholds, and buying news, estimates or option quotes ([all, with reasons](docs/ideas_backlog.md#judged-not-worth-it-so-that-nobody-repeats-it)).
 
 ### Everything tested
@@ -341,6 +341,7 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | Who is forced to trade, or overpays? | 15 mechanisms, 8 of them handled before; four read about | No study. Companies priced below their net current assets show the only large published gain, but it is old or from looser rules: held for a year, the strict rule fell behind the index from 2004 to 2019 in one test, and it swings too much to be shown (at most about 2% chance, estimate). The bitcoin futures premium was below the cost of money in December 2026 ([figures](docs/own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27)) |
 | Which idea deserves a main test in early 2027? | the three nearest ideas | None yet. The nearest, large new listings before index funds buy, would pass in at most about 9% of cases with equal positions if half its published gain is real; opened again if a clearly better idea appears ([figures](docs/ideas_backlog.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)) |
 | Many small bets, so that a test can see the gain | 14 designs | No study, none above a 10% chance. The nearest, hundreds of small bets a day on large stocks, has about 4 to 5% (a judgement): hardly any unused data, mixed evidence after 2015, and it needs short sales ([figures](docs/own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27)) |
+| Tax losses, old news, month end | 5 small ideas | None is left. The best, choosing the municipal funds with the largest paper losses, was closed by a count without returns: 2 of 19 years good enough, 12 needed. Nobody has re-checked this search ([figures](docs/own_ideas.md#five-small-ideas-tax-losses-old-news-month-end-2026-12-28)) |
 | Corners nobody had looked at, among them yes/no contracts on events | the whole map | No strong evidence of a large gain is lying around ([search map](docs/search_map.md)) |
 | Is the entry check too strict? | made-up data | It can't see small gains; even two famous effects, cheap stocks and recent winners, would fail it ([how strict it is](docs/ideas_backlog.md#how-strict-is-this-check-2026-12-25)) |
 

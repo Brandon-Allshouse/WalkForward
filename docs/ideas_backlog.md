@@ -911,13 +911,32 @@ The champion is judged every evening from session 10 on: out if it is below the 
 - **The 5% holds for one evening, not for a year of evenings.**
 - **The 15% limit stays.** It is also a protection, and strictness is a fair choice. Any loosening would need the owner's explicit yes.
 
+**Would a gentler rule do better? (2026-12-28)** Simulated on made-up returns only, no backtest; a second agent rebuilt it with a script of its own. **No limit was changed.** Share removed within a year (252 sessions); ranges cover four runs:
+
+| Yearly swing | Rule | Healthy (Sharpe 0.48) | Edge gone (0) | Losing (-1) | Broken (-3) |
+|---|---|---|---|---|---|
+| 26.5% (the champion as it buys today) | Today: 5% floor and 15% fall | 72 to 73% | 82 to 83% | 97 to 98% | 100% |
+| 26.5% | Floor for the whole year, 25% fall | 33 to 34% | 44 to 46% | 78 to 79% | 100% |
+| 26.5% | Floor for the whole year, fall limit from the own backtest (about 40%) | 11 to 13% | 15 to 18% | 34 to 39% | 90 to 95% |
+| 12% | Today | 31 to 33% | 42 to 43% | 74 to 75% | 100% |
+| 12% | Floor for the whole year, 25% fall | 7 to 10% | 12 to 13% | 30 to 33% | 92 to 93% |
+| 12% | Floor for the whole year, fall limit from the own backtest (about 20%) | 10 to 14% | 16 to 18% | 36 to 40% | 90 to 93% |
+
+*Floor for the whole year* and *own fall limit* are each set so that 5% of years drawn from the backtest break them.
+
+- **None of the rules tried reliably tells "healthy" from "edge gone" within a year:** the shares removed differ by 4 to 13 points. With daily returns alone and an even swing, no rule can get beyond 19 points; with 5% of the healthy ones removed it catches at most 12%. If each day's true swing were known exactly, the ceiling in this made-up world would be about 32 points. To be wrong in 5% and right in 80% of cases takes about 27 years with an even swing.
+- **The gentler rules tried miss more losing strategies,** and those they remove have fallen further. At a swing of 26.5% the worst 1 in 20 healthy ones were down 27 to 28% (25% limit) or 38 to 39% (own limit) when removed or at the end of the year, against 19% today.
+- **A smaller swing has the same effect as a looser limit.** A swing of 12% instead of 26.5% removes fewer healthy ones (about 32 instead of 72%) with the limits in the file unchanged, but also fewer losing ones (75 instead of 98%). At 26.5% a limit of 33% does the same (30% healthy, 70 to 71% losing). A smaller swing also earns less in proportion.
+- **Other made-up worlds,** healthy ones removed at a swing of 26.5%, then 12%: today 71 to 87% and 31 to 38%; whole-year floor with 25% 32 to 39% and 6 to 11%; with the own limit 10 to 15% and 9 to 15%. The order of the rules at 26.5% stays the same.
+- *Limits:* the healthy strategy has the same true Sharpe as its backtest; no costs, and no gap between paper and backtest. The rows with an own limit move most, because each run had only 24 made-up backtests (120 in the second agent's).
+
 ### Safeguards and new data
 
 | # | Opportunity | Evidence | When, first step | Stop when |
 |---|---|---|---|---|
 | 1 | **Let the year on paper compare with the strategy's own benchmark,** in a corrected form. **A proposal, not a decision** | Next section | Before the first main test that names a strategy config is registered. No idea is ready, so waiting costs nothing | Dead gains pass in more than 12%, whatever benchmark is declared, or really strong rules gain fewer than 10 points |
 | 2 | **Older prices** ([Sharadar](https://www.sharadar.com/pricing), $299) | 13 more unused years: in the first part of the main test alone, a true extra Sharpe of 1.0 would pass in 79 instead of 63 to 66% of cases | Only with a written, frozen rule of our own that expects at least 0.8 after costs | No such rule: never buy |
-| 3 | **Did the champion's falling stocks have news?** | Tested once with company filings instead of news: [no better than a placebo](research_journal/2026-12-23-explained-losers.md). A second study was [closed on costs](research_journal/2026-12-22-filing-gaps.md), not run. At best a lead; chance 2 to 4%, a judgement | Free, a count without returns: how many of the picks had news that our filings miss, up to the research cutoff | Under 2 or over 8 of 10 had news, or half of the tags or times are wrong |
+| 3 | **Did the champion's falling stocks have news?** | Tested once with company filings instead of news: [no better than a placebo](research_journal/2026-12-23-explained-losers.md). A second study was [closed on costs](research_journal/2026-12-22-filing-gaps.md), not run. At best a lead; chance 2 to 4%, a judgement | Free, a count without returns: how many of the picks had news that our filings miss, up to the research cutoff. One more column since 2026-12-28: new news, only repeats of old news, or none ([why](own_ideas.md#five-small-ideas-tax-losses-old-news-month-end-2026-12-28)) | Under 2 or over 8 of 10 had news, or half of the tags or times are wrong |
 
 **The research test stays as it is.** *Extra Sharpe* = yearly gain over the benchmark / yearly swing of that gain. Checked with the project's own functions on made-up returns, ten unused years, rules that follow SPY / rules unrelated to it:
 
@@ -969,7 +988,18 @@ Today a challenger must beat the champion, which is itself no proven winner. So 
 | Buying estimates, option quotes, short interest or fund flows | No figure after costs for somebody who only buys, too small, or old |
 | More work on earnings drift, filing text or attention | Drift is [gone](https://cfr.ivo-welch.org/published/papers/martineau2021rest.pdf), since 2016 in tiny companies too; the others don't cover their costs |
 
-**Limits:** simple made-up worlds with steady gains; ten *unused* years, which we don't have for relatives of what we tried. Some papers, prices and forum pages were read only as abstracts or extracts. How often requests fail was not counted.
+### Twelve areas looked at again (2026-12-28)
+Exploration only: nothing was built and no limit changed. Most of the twelve are covered above. Only the simulation of the [demotion rules](#the-demotion-rule-removes-healthy-strategies-too) was checked by a second agent, the rest by nobody. What is new:
+
+| Area | Verdict |
+|---|---|
+| Planned against actual holdings | Risk limits exist. A search of `walkforward/monitoring` and `walkforward/live` (not a full read) found no daily line that compares the share meant to be invested with the share really invested. Planned after 2027-02-10 |
+| How long strategies survive | Can't be studied yet: there are no proven strategies |
+| Demotion judged for the whole portfolio | Needs several proven strategies; there are none |
+| Order size by market depth | Little effect at $1,000 to $10,000 |
+| Ranking the research agent's ideas by what a test could teach and what it costs | Not started |
+
+**Limits of the review of 2026-12-27:** simple made-up worlds with steady gains; ten *unused* years, which we don't have for relatives of what we tried. Some papers, prices and forum pages were read only as abstracts or extracts. How often requests fail was not counted.
 
 ## Options: what is left to try? (search of 2026-12-23)
 Reading, small queries and arithmetic, no return computed. "Chance" is our guess that the idea reaches t 2.5 after costs. The category stays open; these are single ideas.
