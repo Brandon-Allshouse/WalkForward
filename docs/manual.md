@@ -15,7 +15,7 @@ How to install, run and use the system. This text stood in the [README](../READM
 
 ## Before you build
 
-**On the computer where our services run, build nothing in the project folder for now.** Since 2026-12-26 `main` holds code that isn't deployed; a build could start a version that nobody rehearsed. It ends when that version is deployed ([runbook](runbook.md), [what runs](progress.md#deployments-since-the-night-of-2026-12-23)).
+**On the computer where the services run, build nothing in the project folder for now.** Since 2026-12-26 `main` holds code that isn't deployed; a build could start a version that nobody rehearsed. It ends when that version is deployed ([runbook](runbook.md), [what runs](progress.md#deployments-since-the-night-of-2026-12-23)).
 
 - **These build:** `make build`, `runner-up`, `collect-up`, `retrain-up`, `agent-up` and `dashboard`, and every `docker compose` command with `build` or `--build`. All of these `make` commands except `make build` also replace the running container.
 - **`make test` and `make lint` build too,** but only a test image that no service uses. Leave them as well; `make test-local` and `make lint-local` build nothing (they need uv, see [Development](#development)).
@@ -107,7 +107,7 @@ the [archive](progress_archive.md#milestone-5-own-models-built-and-first-results
 one parquet file per UTC month in `data/news/`, deduplicated by article id, resumable. The point-in-time
 stamp is `created_at` (publication time in the feed); research reads it offline with
 `NewsStore(...).read(as_of=t)`, which returns only articles with `created_at <= t` (`strict=True` also
-requires that we had fetched it by `t`). `updated_at` (last edit) is never used for timing. The API's
+requires that it had been fetched by `t`). `updated_at` (last edit) is never used for timing. The API's
 history starts on 2026-04-29 and its articles come from fiscal.ai, not Benzinga, as the spec assumed:
 little of it falls inside the research period (it ends six months before today), so the dataset is for
 forward studies first. Re-run `wf news fetch` to extend it; only the current month is fetched again.
@@ -224,7 +224,7 @@ docker compose run --rm cli paper resume --all       # kill switch off for all s
 
 `halt` only writes a file, so it works from Windows (`uv run wf paper halt`) and in Docker alike. Leave the file there until 09:50 ET and for at least 20 minutes; written after 16:20 or on a day without trading, until 09:50 on the next trading day; longer if Alpaca doesn't answer ([rule and reasons](runbook.md#what-to-do-at-a-critical-alert)).
 After a `halt` for all, `resume <sleeve>` alone starts nothing: only `resume --all` removes that file. Then resume the halted sleeves, in this order.
-An order that got no answer and that Alpaca doesn't know is sent again only on the day it was first sent, before the close, and not while its sleeve is stopped or halted (`held_order`). A daily sleeve's order for the day is sent again only until 09:45 and through every check; after that it is given up with an alert, without a halt. Exits made by `flatten` or the daily loss limit are the exception: a halt doesn't hold them back, and a repeated `paper flatten` sends them again even under a `STOP` file, but only while they do no more than close the position. A day order from an earlier day is closed in our book with an alert. Any other symbol with such an order `flatten` leaves alone. A daily sleeve's lost sale it sends again and then replaces at today's price, if that only closes the position.
+An order that got no answer and that Alpaca doesn't know is sent again only on the day it was first sent, before the close, and not while its sleeve is stopped or halted (`held_order`). A daily sleeve's order for the day is sent again only until 09:45 and through every check; after that it is given up with an alert, without a halt. Exits made by `flatten` or the daily loss limit are the exception: a halt doesn't hold them back, and a repeated `paper flatten` sends them again even under a `STOP` file, but only while they do no more than close the position. A day order from an earlier day is closed in the sleeve's book with an alert. Any other symbol with such an order `flatten` leaves alone. A daily sleeve's lost sale it sends again and then replaces at today's price, if that only closes the position.
 `flatten` names every position that has no working exit for its full size in the end, and ends with exit code 1: an unclear order, a refused one, an old one whose cancel isn't confirmed, or an order placed on Alpaca's website. A `halt` cancels entries and keeps every working order that only closes a position (stops, exits), up to the shares Alpaca shows; to cancel those, use Alpaca's website.
 
 A sleeve halts itself in three cases, and stays halted until a human resumes it:
@@ -400,7 +400,7 @@ opens one pull request per hypothesis with a journal entry, failures included. *
 merge.** It gets no prices from the holdout (known gaps: see Data below): when a PR names a holdout candidate, you decide whether to spend
 a `wf evaluate` look on it.
 
-Its instructions ask it to count events, costs and the smallest detectable edge before any backtest, and to drop ideas that can't pay. The Monday session audits our own best results instead of trying new ideas.
+Its instructions ask it to count events, costs and the smallest detectable edge before any backtest, and to drop ideas that can't pay. The Monday session audits the project's own best results instead of trying new ideas.
 
 The guardrails are code and infrastructure, not just its instructions:
 

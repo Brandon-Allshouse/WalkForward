@@ -1,21 +1,21 @@
 # Known rules, looked up again (2026-12-25)
 
-**Question:** which published trading rules were measured again after their publication, and is one still good enough for a test of ours?
+**Question:** which published trading rules were measured again after their publication, and is one still good enough for a test here?
 
-**Answer: none.** Over 90 rules were looked up by reading and arithmetic. No price of ours was used, nothing was tested or registered. This page lists what others found, so that nobody has to search again.
+**Answer: none.** Over 90 rules were looked up by reading and arithmetic. No price from the project's data was used, nothing was tested or registered. This page lists what others found, so that nobody has to search again.
 
 ## In short
 
-- **24 are repeats by their dates, 17 of them by [our rule](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24):** the same rule, measured only on days after it was published. The other 7 (rows 1 to 3 and 18 to 21, marked *) come from people who sell such strategies or funds, and our rule doesn't accept those. They are shown because all but one speak against the rule they test. Of the 17, four start in the year of publication (marked °), so 13 are beyond doubt. None of the 24 passes our [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
+- **24 are repeats by their dates, 17 of them by [the project's rule](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24):** the same rule, measured only on days after it was published. The other 7 (rows 1 to 3 and 18 to 21, marked *) come from people who sell such strategies or funds, and the project's rule doesn't accept those. They are shown because all but one speak against the rule they test. Of the 17, four start in the year of publication (marked °), so 13 are beyond doubt. None of the 24 passes the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
 - **For a buyer hardly anything is left.** What survives sits mostly in selling short, in small companies, or needs borrowed money. In the one large study with a figure for it, the stocks one would buy were 0.04% a month *behind* the market on average (170 known rules, since 2006, the largest stocks that make up 90% of the market's value: [Chen and Welch, July 2026](https://arxiv.org/pdf/2607.06502), table read). Their t-values look like pure chance (average -0.31), and the authors conclude that any lead of the bought stocks "is entirely due to luck". That is the best evidence on this page; the single rows are weaker.
-- **Whether one of the 24 reaches the t of 3.9 we would need is mostly unknown: 17 give no t at all.** The other 7 are about zero or negative. Without the sellers' 7 it is 15 of 17 without a t. Those rows fail because the gain is too small or missing, not because of a t.
+- **Whether one of the 24 reaches the t of 3.9 that would be needed is mostly unknown: 17 give no t at all.** The other 7 are about zero or negative. Without the sellers' 7 it is 15 of 17 without a t. Those rows fail because the gain is too small or missing, not because of a t.
 - **The three nearest** are below their need: the Nasdaq fund after a weak close, Treasuries at month end, companies with much research spending ([sums](#the-nearest-ones)).
-- **"Repeat" is a trap word.** Most papers that check an old rule start right after the *old sample's* end, years before its publication. We keep only half of such figures.
+- **"Repeat" is a trap word.** Most papers that check an old rule start right after the *old sample's* end, years before its publication. Only half of such figures is counted.
 
 ## How far to trust this
 
-- **The evidence is thin.** 13 of the 24 (13 of the 17 that our rule accepts) come from one website, QuanterLab. It runs a platform for back-tests, and nobody has reviewed it. If its method has a fault, most of the first table falls. 7 come from people who sell strategies or funds; by our own rule such a source never earns the higher share, and here it only speaks against the rules. The other four: a blog, a website, a collection rebuilt by AI, and one working paper.
-- They have no obvious reason to talk these rules down, and where a second source exists it mostly points the same way. That is our judgement.
+- **The evidence is thin.** 13 of the 24 (13 of the 17 that the project's rule accepts) come from one website, QuanterLab. It runs a platform for back-tests, and nobody has reviewed it. If its method has a fault, most of the first table falls. 7 come from people who sell strategies or funds; by the project's own rule such a source never earns the higher share, and here it only speaks against the rules. The other four: a blog, a website, a collection rebuilt by AI, and one working paper.
+- They have no obvious reason to talk these rules down, and where a second source exists it mostly points the same way. That is a judgement.
 - **A verdict here is about the figures found,** in the stocks and years named. It is not a proof that a rule never works. "Not judged" means that no usable figure was found.
 - *Not read, because behind a wall:* NBER, SSRN, Springer, S&P Global, some university pages. About 25 more packages of the collection M weren't opened.
 
@@ -28,10 +28,10 @@
 | S | The source sells strategies or funds |
 | M | [Muravyev, "Does Empirical Finance Replicate?"](https://dmurav.com/replications), September 2026: rebuilt by AI, may contain errors, before costs |
 | CW | Chen and Welch, working paper |
-| C | Runs past the last day our research may see. Only sums over all its years were read. Nothing here may be used to choose a rule for the holdout |
-| * | A repeat by its dates, but not by our rule: the source sells such strategies. Would keep only half |
+| C | Runs past the last day research may see. Only sums over all its years were read. Nothing here may be used to choose a rule for the holdout |
+| * | A repeat by its dates, but not by the project's rule: the source sells such strategies. Would keep only half |
 | ° | Starts in the year of publication, so perhaps a little too early |
-| # | Our own t, from six yearly values read off a chart. Rough |
+| # | The project's own t, from six yearly values read off a chart. Rough |
 | ? | The PDF text shifts the names of this table. Assigned by the paper's authors, who stand on the same lines as the figures (checked twice); the page itself wasn't seen |
 | - | Not given, or not noted |
 
@@ -39,22 +39,22 @@
 
 ## The nearest ones
 
-*Kept* = half, or three quarters for a true repeat. *Need* = from our [map](ideas_entry_check.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate), costs included. *Share* = kept divided by need; 1.0 would pass.
+*Kept* = half, or three quarters for a true repeat. *Need* = from the project's [map](ideas_entry_check.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate), costs included. *Share* = kept divided by need; 1.0 would pass.
 
 | Idea (row) | Measured, buying | Kept | Need | Share | What stands against it |
 |---|---|---|---|---|---|
-| Nasdaq fund QQQ after a weak close (24) | 17.3 bps beyond a normal day | 13 | 16 | 0.8 (0.5 with half, as the repeat starts a little early) | The best of the three US funds, picked afterwards; our own test of the rule failed (`2026-12-22-weak-close-etfs`) |
+| Nasdaq fund QQQ after a weak close (24) | 17.3 bps beyond a normal day | 13 | 16 | 0.8 (0.5 with half, as the repeat starts a little early) | The best of the three US funds, picked afterwards; the project's own test of the rule failed (`2026-12-22-weak-close-etfs`) |
 | SPY, QQQ and IWM together (24) | 10.7 | 8 | 16 | 0.5 | Failed here |
 | 28 country funds (24) | 11.0 | 8.3 | 22 | 0.4 | Refused before. The best single one, South Korea, had 24.4 (share about 0.8), also picked afterwards from 31; four more were ahead of QQQ |
-| Treasuries at month end (7) | 39 bps a case, from a chart | 20; 29 if it counted as a repeat | 39 | 0.5; 0.74 | Same market and years as our own test, closed 2026-12-22. The source calls its result "not achievable in reality" |
+| Treasuries at month end (7) | 39 bps a case, from a chart | 20; 29 if it counted as a repeat | 39 | 0.5; 0.74 | Same market and years as the project's own test, closed 2026-12-22. The source calls its result "not achievable in reality" |
 | Companies with much research spending (48) | 4.0% a year ? | 3.0 | 3.9 (50 stocks) to 9.2 (20) | 0.3 to 0.8 | One of the best of 170, and allowing for that choice the paper itself puts it at zero; held for months, where [a test finds little](ideas_entry_check.md#what-a-test-of-holds-for-months-would-find-2026-12-25) |
 | Options dearer than the stock's own swings (67) | 4.2% a year | 2.1 | 3.9 (50 stocks) to 9.2 (20) | 0.2 to 0.5 | Starts before its publication; the paper puts it at zero too; needs option prices of every stock each month |
 | High volume, small companies (25) | 58 bps in 10 sessions | 29 | above 49 | below 0.6 | Never tested here. Starts before the publication; the group trails SPY |
 | High volume, large companies (25) | 25 bps in 20 sessions | 12.5 | above 26 | below 0.5 | Never tested here |
-| Dips with the VIX above 20 (62) | about 20 bps beyond SPY in 5 sessions, our estimate | 10 | 28 or more | 0.35 | The VIX part was added later; all cases lie in a few weeks |
+| Dips with the VIX above 20 (62) | about 20 bps beyond SPY in 5 sessions, the project's estimate | 10 | 28 or more | 0.35 | The VIX part was added later; all cases lie in a few weeks |
 | Week before a dividend, companies that always raise it (23) | 17 bps | 8.5 | 28 or more | 0.3 | Refused before |
 
-**What would reopen one:** for high volume, a table from 2002 on, large stocks, buying only. For research spending, one with a t and the number of stocks held. We don't plan another broad search for repeats: publication seems to remove just what we need, a strong buying side in stocks we can trade.
+**What would reopen one:** for high volume, a table from 2002 on, large stocks, buying only. For research spending, one with a t and the number of stocks held. No other broad search is planned for repeats: publication seems to remove just what is needed, a strong buying side in stocks that can be traded here.
 
 ## Rules with a buying side, rows 1 to 24
 
@@ -89,7 +89,7 @@ Rows 4 to 6: prices without dividends. Rows 10 to 17: with dividends, renewed mo
 
 ## Rules with a buying side, rows 25 to 67
 
-Nearly all start before their publication, so we keep half.
+Nearly all start before their publication, so half is counted.
 
 | # | Rule | First published | Repeat | Its years | Buying side only | t | True repeat? | Verdict |
 |---|---|---|---|---|---|---|---|---|

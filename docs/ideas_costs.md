@@ -4,11 +4,11 @@ Costs and execution: the cost map, funds, the champion, better trading of the sa
 
 ## Costs and execution (the open question for short-term models)
 - ~~Guard for main tests against `cash`~~: deployed 2026-12-23, 00:22 ET. Bill interest and exposure to long Treasury bonds no longer count as gain (SPEC §7.2). The premiums of short bonds, credit and any other fund that is just held: closed by a third test, beating always holding the same positions (built 2026-12-23). Left to the audit: rules whose look-back plus holding time is more than a year, or that wait for a price; trades within a day, and the positions that study scripts hand in. Timing a single fund that is held half the time or more can hardly pass now, so such ideas are at best leads.
-- ~~Rescue a finished study by trading it more cheaply~~ (passive orders, auctions, fewer trades, longer holds): closed 2026-12-22 by a desk study (journal 2026-12-22-execution-rescue). Measured price improvement of our own small live orders, clearly
+- ~~Rescue a finished study by trading it more cheaply~~ (passive orders, auctions, fewer trades, longer holds): closed 2026-12-22 by a desk study (journal 2026-12-22-execution-rescue). Measured price improvement of the project's own small live orders, clearly
   better than 44% of the spread, could perhaps reopen the 15-minute model (insider purchases were closed at real quotes on 2026-12-23). The 30-minute model and the strong nights fail even with free trading, and the weakest funds have faded since 2022. For new ideas: ask for an edge before costs of at least three times the round trip before running.
 - **Forward evidence** (2026-12-23; reading and arithmetic; [with figures since 2026-12-26](ideas_entry_check.md#why-near-misses-arent-followed-on-new-days-2026-12-26)): no extra paper sleeve and no nightly recorder. Filing times and SIP quotes of past days can be fetched later, so a rule committed today and run once later gives the same evidence. No present lead can be shown to earn money after costs within 24 months; the insider rise before costs could have been, but that look is closed unread, because the rise doesn't pay (journal 2026-12-23-insider-forward). The two model shadows have one fixed reading (2026-12-23-model-shadows-reading).
   - *Paper fills* teach operations (rejections, halts, late jobs), not prices: Alpaca simulates them from the quote.
-- **Patient orders for closed leads, asked again** (2026-12-23; reading and arithmetic, no returns, no new quotes): still no. At the main test's bar (t 3.26) insider purchases from open to close could pay about 12 bps a round trip (about 10 by the "go" rule of `insider-real-costs`), against 15 to 25 expected; waiting at the bid kept only 13 to 40% of the entry's half-spread in our one measurement (+1.8 bps, SE 2.0).
+- **Patient orders for closed leads, asked again** (2026-12-23; reading and arithmetic, no returns, no new quotes): still no. At the main test's bar (t 3.26) insider purchases from open to close could pay about 12 bps a round trip (about 10 by the "go" rule of `insider-real-costs`), against 15 to 25 expected; waiting at the bid kept only 13 to 40% of the entry's half-spread in the project's one measurement (+1.8 bps, SE 2.0).
   The 15-minute model could pay about 0.2 bps (1.0 at t 2.5; rough), at or below the one-cent fee on a $100 sale. The others need a cost near zero or fail even at zero. Never measured: orders at the midpoint or a step inside, and resting exits.
   A random sample of stocks would only show a best case, because the missed orders are the signal's winners.
   - *To reopen:* not insider purchases: `insider-real-costs` missed its limit by 16 bps, and less than about 5 was asked for here. Only a new idea with an edge before costs that is significant on its own and whose price doesn't run away at once. Then measure at that idea's own trades.
@@ -88,7 +88,7 @@ Half-spread **a side** in bps, average:
 
 - **The rule for the value is careful on purpose:** the dearest of the five times of day, there the dearest tenth of days; or half a cent at the fund's lowest price, if that is more. Times 1.5, rounded up to the next half, at least 1.0, at most 4. The last column isn't part of the rule: information, not a proposal of its own.
 - **10:00 itself is a dear moment** (SPY 0.26 against 0.19 at 12:30, all days). The values contain it.
-- **On the crash mornings the 15 core funds cost 9 to 11 bps a side at 09:31,** more than twice the 4 we charge. Quotes show what a tiny order pays, not delay.
+- **On the crash mornings the 15 core funds cost 9 to 11 bps a side at 09:31,** more than twice the 4 charged in the tests. Quotes show what a tiny order pays, not delay.
 - **The limit of 10:00 doesn't cover every bad hour.** On 18 March 2020 IWM still cost 2.1 at 12:30 and 1.5 at 15:30, QQQ 1.1 at 15:30. In the 60 days each of the three was dearer than its value once from 10:00 on, always at 10:00: SPY 1.2 and QQQ 2.2 on 2025-04-11, IWM 2.3 on 2020-03-23.
 - Six industry funds (such as KRE or XBI) weren't in this sample. They stay at 4, and an older sample shows most of them dearer than that at the open.
 
@@ -131,7 +131,7 @@ The other documents point here. Checked in the code; no new backtest.
 | 09:31, 1,135 fill moments of an earlier backtest of the champion's signal | 8.9 bps (median 6.0) |
 | One second after the auction, against its price: the 1,200 orders that the row above comes from ([entry](research_journal/2026-12-22-opening-auction-cost.md)) | 10.6 bps (9.3 to 12.0) |
 
-- **Up to about 15 with our own price effect,** 4.2 bps for a $10,000 order. That part is a formula, never measured; for $100 it is 0.4. An order that really fills in the opening auction would cost about 5.5, of which 4.2 is again the formula. The paper champion sends day orders, and whether a real broker gets them into the auction isn't known.
+- **Up to about 15 with the order's own price effect,** 4.2 bps for a $10,000 order. That part is a formula, never measured; for $100 it is 0.4. An order that really fills in the opening auction would cost about 5.5, of which 4.2 is again the formula. The paper champion sends day orders, and whether a real broker gets them into the auction isn't known.
 - **So "2x costs" (8 bps) is about the real spread for the champion, not a stress.** The run chosen as the next demotion reference has a Sharpe of 0.69 at 4 bps and 0.52 at 8, against SPY's 0.89. The published 0.59 would be about 0.4 at 9 bps: an estimate by arithmetic, not a run.
 - **No verdict changes.** The champion is already below SPY, and a higher cost only makes it worse.
 - **Demotion is a little too strict, not too kind.** The champion is judged by its paper account, which pays about the full spread, against a reference that paid 4.
@@ -140,12 +140,12 @@ The other documents point here. Checked in the code; no new backtest.
 **Known limit, to be decided after 2027-01-28** and before the first challenger with a research pass starts its clock: the promotion gate would compare a challenger charged 4 bps with an account that pays the full spread. For a challenger that trades large stocks at the open as often as the champion, that is roughly 5 to 8% a year in its favour (5 bps on 100 to 155 times the account a year, arithmetic). For one that trades core funds it is the reverse: 4 charged, about 0.6 real at midday. No challenger is affected today: none has a research pass, so none is judged. The table by time of day is no way out: it isn't allowed for daily bars, which the champion trades on.
 
 **Nobody may raise `half_spread_bps` in `configs/system.yaml` to repair this.** Stored runs are measured by today's system costs, so every run made at 4 would become `NOT ALLOWED`, both demotion references included, and the champion would lose its floor (the 15% drawdown limit stays). Checked on 2026-12-25 with 9 bps: all 275 stored runs with a run config are allowed now, none would be.
-- **Proposed, not built** (protected code, needs its own review): a multiplier for the open per dollar-volume tier and a column for the close in the daily table, a volatility column for the top 100 that at first may only raise costs, a row of their own for core funds after a larger sample ([measured since](#what-funds-really-cost-2026-12-26), for the owner to decide), and no flat 4 bps for single stocks outside the top 100 or near the open.
+- **Proposed, not built** (protected code, needs its own review): a multiplier for the open per dollar-volume tier and a column for the close in the daily table, a volatility column for the top 100 that at first may only raise costs, a row of their own for core funds after a larger sample ([measured since](#what-funds-really-cost-2026-12-26), a human decision), and no flat 4 bps for single stocks outside the top 100 or near the open.
 
 ### Would the same signals earn more if they were traded better? (2026-12-26)
 **No new study.** Reading, arithmetic and stored quotes only: no backtest, no new return, nothing registered. *(e)* = estimate.
 
-- **Even with free trading the champion would only about equal SPY for its risk.** With all charges taken off a stored run its Sharpe is 0.89 against SPY's 0.85, a difference that means nothing (t 0.14). It falls by 53% where SPY falls by 34%, but it also swings almost twice as much; at SPY's swing the falls are about equal ([entry](research_journal/2026-12-22-opening-auction-cost.md)). For the reference run of 2026-12-24 we estimate 0.86 against 0.89.
+- **Even with free trading the champion would only about equal SPY for its risk.** With all charges taken off a stored run its Sharpe is 0.89 against SPY's 0.85, a difference that means nothing (t 0.14). It falls by 53% where SPY falls by 34%, but it also swings almost twice as much; at SPY's swing the falls are about equal ([entry](research_journal/2026-12-22-opening-auction-cost.md)). For the reference run of 2026-12-24 the estimate is 0.86 against 0.89.
 - **The one change worth money is known:** trade near the close instead of just after the open. The price is the same there, only the spread is smaller. That makes the champion less bad, not a winner.
 - **The champion stays as it is.** Moving it would break the comparison with its new reference run, for a strategy that isn't better than SPY either way.
 
@@ -163,7 +163,7 @@ The other documents point here. Checked in the code; no new backtest.
 - *At SPY's swing:* about 53% of the money in the champion and the rest in Treasury bills. This is the fair comparison; the champion borrows nothing, its stocks simply swing almost twice as much as SPY (36% a year against 19%).
 - *Which champion:* the version bought in three daily parts. The champion's own rules, in the run of 2026-12-24, give 0.39 at 11 bps (8% a year, fall 55%) for 2016 to 2026 and 0.46 from May 2018 on. The older average over 15 start dates (0.59 at 4 bps) would be about 0.3 at 11 bps *(e)*. The outdated 0.43 is another thing: 4 bps, before many closing prices were corrected; that it looks like 0.41 is chance.
 - *Same basis on both sides:* same days, a list of stocks that includes those that later disappeared, dividends counted. But the two runs were made before closing prices and doubled dividends were corrected; correcting the closing prices moved the Sharpe by about 0.01.
-- *If our broker improves the price:* at the published average (52% of the half-spread paid) today's trading would cost about 5.7 bps instead of 11: Sharpe about 0.65, 18% a year. Not measured at our broker.
+- *If Alpaca improves the price:* at the published average (52% of the half-spread paid) today's trading would cost about 5.7 bps instead of 11: Sharpe about 0.65, 18% a year. Not measured at Alpaca.
 
 The higher yearly gains come with almost twice SPY's swings. These years also flatter the champion: it was chosen on them, among many variants. The uncertainty of the price alone is worth 5.5 points a year either way.
 
@@ -188,21 +188,21 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 | Trade at midday | **Never asked** for this signal | Saves less than the close; no difference in price was found at 09:45 or at the close |
 | Sell the strong nights at 10:31 instead of at the open | **Never asked** | The round trip falls from 10.3 to 5.3 bps, but the picks earn only 4.8 more than the average stock (6.7 more than SPY's night) |
 
-**What moving to the close would save** *(e)*: 3.9 to 5.6 bps of the account a day if we pay the whole quoted spread (10 to 14 points a year, the most possible), 2.0 to 2.4 if our broker improves the price by as much as is published on average (5 to 6 points), 0.5 at the best published figure (about 1 point). Quoted half-spreads of large stocks, 2021 to 2026: 6.4 bps at 09:35, 2.8 at 13:01, 1.6 at 15:57. The champion's own picks just after the open: 8.9 to 10.6.
+**What moving to the close would save** *(e)*: 3.9 to 5.6 bps of the account a day if the whole quoted spread is paid (10 to 14 points a year, the most possible), 2.0 to 2.4 if Alpaca improves the price by as much as is published on average (5 to 6 points), 0.5 at the best published figure (about 1 point). Quoted half-spreads of large stocks, 2021 to 2026: 6.4 bps at 09:35, 2.8 at 13:01, 1.6 at 15:57. The champion's own picks just after the open: 8.9 to 10.6.
 
-**Why comparing two versions day by day doesn't help:** the price part has been measured, and there was none. The cost part can't be settled that way, because a backtest only gives back the charge we put in. It takes quotes and real fills; paper fills are made from quotes.
+**Why comparing two versions day by day doesn't help:** the price part has been measured, and there was none. The cost part can't be settled that way, because a backtest only gives back the charge that was put in. It takes quotes and real fills; paper fills are made from quotes.
 
 **Rule for planning, without a new test:** a strategy in large stocks that passes one day is planned near the close from the start, unless its gain lies in the morning.
 
 **The other strategies have little to save.** The breakout probe loses before costs matter, the municipal funds would gain about $1 a year on $1,000, and the weakest funds earn their gain in the morning or over the session, not at the close.
 
 - *To reopen the same day's close:* a source that measures, after 2010, the first night after a loss over *several days* in the largest stocks, at 19 bps or more beyond the night three sessions later. Half of that is 3.1 bps a day, just what could be shown.
-- *Sources, read in part:* [Lou, Polk and Skouras](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf) (nights after a weak *month*, both sides, 1993 to 2013); [De Groot, Huij and Zhou](https://efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2011-Braga/papers/0259_update.pdf) (keeping losers longer, 100 largest US stocks, 1990 to 2009). Neither uses our three-day signal.
+- *Sources, read in part:* [Lou, Polk and Skouras](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf) (nights after a weak *month*, both sides, 1993 to 2013); [De Groot, Huij and Zhou](https://efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2011-Braga/papers/0259_update.pdf) (keeping losers longer, 100 largest US stocks, 1990 to 2009). Neither uses the project's three-day signal.
 
 ### Does trading near the close bring a closed idea back? (2026-12-26)
 **No.** Near the close funds and large stocks are cheapest to trade, so the finished ideas were held against the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) again, once at today's 4 bps a side and once at the [measured quotes](#what-funds-really-cost-2026-12-26), which the owner has **not** approved. Reading and arithmetic only: no backtest, no new return, nothing registered. Eight more ideas, one of them refused before, failed too: [own ideas](own_ideas.md#cheap-trades-near-the-close-2026-12-26).
 
-*Share* = half the gain divided by the need; 1.0 would pass. *Whole* = the same without halving, at the measured cost. Gain and round trip in bps a trade, gain before costs. *(d)* = t derived by us from published figures, *(e)* = estimate.
+*Share* = half the gain divided by the need; 1.0 would pass. *Whole* = the same without halving, at the measured cost. Gain and round trip in bps a trade, gain before costs. *(d)* = t derived here from published figures, *(e)* = estimate.
 
 | Had an effect before costs, and costs took it | Gain | t before costs | Round trip near the close | Share: 4 bps / near the close | Whole |
 |---|---|---|---|---|---|
@@ -224,7 +224,7 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 | Idea | Share near the close | Whole | Why a lower cost doesn't reopen it |
 |---|---|---|---|
 | Municipal bond trend ([entry](research_journal/2026-12-22-flow-follow-ups.md)) | about 0.6 since 2016, against holding the fund | 1.2 | +0.3% a year before 2016; a place for idle cash, not a rival to SPY |
-| Large losers, 3 sessions (the champion's signal) | 0.4 | 0.8; 1.04 with the lower of our two error estimates | With free trading only level with SPY for its risk ([figures](#would-the-same-signals-earn-more-if-they-were-traded-better-2026-12-26)) |
+| Large losers, 3 sessions (the champion's signal) | 0.4 | 0.8; 1.04 with the lower of the project's two error estimates | With free trading only level with SPY for its risk ([figures](#would-the-same-signals-earn-more-if-they-were-traded-better-2026-12-26)) |
 | Night before the Fed's statement; US month end; bitcoin fund at night | 0.3 each | 0.6 to 0.7 | Best of three tries, 8 cases a year; failed on 1980 to 2002; below SPY for its risk |
 
 Without halving, none of the six in the first table reaches 1.0, but the first two here do or could.

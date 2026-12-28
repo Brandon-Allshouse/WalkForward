@@ -6,7 +6,7 @@ Data and engineering, the steps before the first real $1,000, and the reviews of
 
 ### Still open
 
-- **Special dividends before 2020:** those of US companies aren't marked as special in our corporate actions (Costco's of 2017-05-08 is stored as an ordinary one).
+- **Special dividends before 2020:** those of US companies aren't marked as special in the stored corporate actions (Costco's of 2017-05-08 is stored as an ordinary one).
 - **Histories that start after a bankruptcy** (HTZ, GTX, NE, SDRL, RAD, UPL): look for more, and for a source of the missing years (`docs/broad_universe.md`, bias 4).
 - **The research agent's snapshot:** the leak of later listings is fixed (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found). Still open: reused tickers whose earlier company the vendor overwrote (SUPN, PARA, ECHO), files in the agent's clone of the repo that
   tell of later events, and band membership decided with later listings (`docs/progress_archive.md`, "Accuracy audit").
@@ -20,7 +20,7 @@ Data and engineering, the steps before the first real $1,000, and the reviews of
 - **Databases opened from Windows:** `wf costs report|calibrate`, `wf review daily`, a dashboard started on Windows, `wf agent snapshot` on the host and `experiments/registry.db` (but for `wf evaluate`, refused there while the services run, since PR #130 of 2026-12-26) still have the lock problem
   (`walkforward/data/container.py`). Until that is fixed, run them in Docker, and run no study on the host while a service writes the registry.
 - **Speed:** ~~merge the collector's many small files, faster spread summary~~ (not needed once live recording is off); compute features shared by several jobs only once at the end of the day; `rel_dvol_tod`; the parity check's loop; the nightly snapshot (22 minutes).
-- **Yahoo's data:** its terms, as we read them, forbid automated collection and building a database, so the `yfinance` source and package were removed on 2026-12-23. Old study scripts stay as they were run.
+- **Yahoo's data:** its terms, as read here, forbid automated collection and building a database, so the `yfinance` source and package were removed on 2026-12-23. Old study scripts stay as they were run.
   - `docs/research_journal/scripts/2026-12-22-options-data.py history` and `2026-12-22-daily-close-fixes.py build` therefore can't be repeated.
   - Part of the stored files was deleted on 2026-12-23: three `data/options/yahoo_*.json`, the column `SPY_TR` of `data/options/history.parquet`, and `yahoo` and `yahoo_bps` of `data/official_closes_flagged.parquet`. The corrected closing prices stay.
   - So the closed option studies, `2026-12-22-weak-close-etfs.py` and the daily-close confirmation can't be run again from stored files. Their results stay as written.
@@ -44,7 +44,7 @@ Data and engineering, the steps before the first real $1,000, and the reviews of
 - **The research agent's own folder** (`experiments/agent/`) is deployed since 2026-12-22, 22:26 ET. Limits that stay: if the agent deletes its registry, that is
   noticed, but not how many trials since the last merge were lost; the launcher's alerts reach Discord but not the daily review.
 - ~~Recording: keep dated asset flags, stop recording live bars and quotes~~: deployed 2026-12-23, 01:16 ET (`docs/progress_archive.md`, "The night of 2026-12-23"). Left over:
-  - `data/options/history.parquet` and `data/odd_ideas/` (`vix.csv`, `vix3m.csv`, `DGS10.csv`) still hold data from FRED and Cboe; their terms, as we read them, don't allow that. The script that downloaded the first no longer runs, because it needs the removed `yfinance` package.
+  - `data/options/history.parquet` and `data/odd_ideas/` (`vix.csv`, `vix3m.csv`, `DGS10.csv`) still hold data from FRED and Cboe; their terms, as read here, don't allow that. The script that downloaded the first no longer runs, because it needs the removed `yfinance` package.
   - ~~`fredapi` and `FRED_API_KEY` are unused~~: removed 2026-12-23. A `FRED_API_KEY` left in `.env` is ignored.
   - One year of fresh data decides little: even a true Sharpe of 2.0 passes only about 20% of the time.
 
@@ -72,7 +72,7 @@ Nine areas of possible work were reviewed. **Nothing was built, and no rule or l
 |---|---|---|---|---|
 | 1 | **The switch that lets purchases wait for the sales** | About 95% invested instead of about 55%, counted on a backtest's holdings, not measured in the account. Gains and losses both grow; a better return for the risk isn't shown | **Open again,** [decided by 2027-01-14](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments). The review ranked it first, before its last finding ([below](#the-demotion-rule-removes-healthy-strategies-too)) was weighed | The published rule: under 70% invested, or more than 2 in 10 purchases not made |
 | 2 | **One failed request to the broker must not switch off other protection** | Shown in simulation only; how often it happens is unknown | Installed after 02-10 at the earliest, so that both looks at the switch, if it comes, measure one version | Nothing, before real money. For paper alone it can wait |
-| 3 | **Compare each of the champion's fills with the quote of that second,** not with the opening price | A fault of 2 bps would show in about 11 mornings instead of about 270 (from 12 fills, so rough). It finds faults of ours and of the simulator, not what a real broker charges | Any time: a separate script that only reads, on a copy | Half-spread within 2 bps of the measured 9 to 11 after 60 orders: then only monthly |
+| 3 | **Compare each of the champion's fills with the quote of that second,** not with the opening price | A fault of 2 bps would show in about 11 mornings instead of about 270 (from 12 fills, so rough). It finds faults of the project and of the simulator, not what a real broker charges | Any time: a separate script that only reads, on a copy | Half-spread within 2 bps of the measured 9 to 11 after 60 orders: then only monthly |
 | 4 | **An alarm from outside** when the computer is silent | Today every alert comes from the same computer. It reports, it repairs nothing | With a version after 02-10; first a test signal for a week | More than one false alarm a week |
 | 5 | **Ask Alpaca: does a live order sent before the open join the auction, or pay the quote?** | About 5.5 or up to 15 bps a side for $10,000 orders; at most about 10% of the account a year for the champion's own rules, fully invested. Alpaca's staff point to the dear case ([2024](https://forum.alpaca.markets/t/frustration-with-the-execution-of-pre-market-orders/13787), [2026](https://forum.alpaca.markets/t/considering-alpaca-elite-have-questions/18680), extracts), so probably no gain, only certainty | The question any time; about ten small real orders only once live trading is approved | A clear answer, and ten fills that agree |
 | 6 | **A second line "at 9 bps"** beside the charged 4 | A challenger that trades large stocks at the open as often as the champion would have a head start of about 5 to 8% a year over the champion's account | After 01-28, before a challenger's clock starts ([known limit](ideas_costs.md#what-the-champions-costs-really-are-2026-12-25)) | No challenger that trades at the open |
@@ -89,9 +89,9 @@ Nine areas of possible work were reviewed. **Nothing was built, and no rule or l
 | 1 | **A yardstick for "smaller falls":** beside each result, SPY with Treasury bills at the same swing, and its worst fall | Shows whether a rule offers more than owning less SPY. It lowers no fall by itself | It is decided which loss in dollars is bearable ([table](known_approaches.md#how-much-spy-a-table)) | Only the largest gain counts |
 | 2 | **The demotion rule's false alarms** | Next section | It is decided which rate of false alarms is acceptable | The strict rule is preferred |
 | 3 | **Write down how to combine before there is anything to combine** | Prevents a later search for flattering weights | One paragraph: only strategies that passed alone, weighted equally or by their swings, set once a year, never by recent results | - |
-| 4 | **Long holds: keep the [list of repairs](roadmap.md#builds-that-would-open-new-tests), build nothing** | We can explore holds up to 126 sessions, not prove or trade them. In stocks they weren't tested, so they haven't failed | An idea whose kept gain is at least about 0.9 times its yearly swing | The sum fails, as for every idea so far |
+| 4 | **Long holds: keep the [list of repairs](roadmap.md#builds-that-would-open-new-tests), build nothing** | Holds up to 126 sessions can be explored, not proven or traded. In stocks they weren't tested, so they haven't failed | An idea whose kept gain is at least about 0.9 times its yearly swing | The sum fails, as for every idea so far |
 
-- **Combining needs proven strategies, and we have none.** To reach SPY's Sharpe of 0.85 it takes 3 unrelated strategies of 0.5, or 9 of 0.3; at a correlation of 0.1 it takes 4 and 37.
+- **Combining needs proven strategies, and there are none here.** To reach SPY's Sharpe of 0.85 it takes 3 unrelated strategies of 0.5, or 9 of 0.3; at a correlation of 0.1 it takes 4 and 37.
 - **"Similar return, much smaller fall" can't be shown with ten years.** In made-up markets the deepest fall reveals a real benefit in 12% of cases, the Sharpe in 23%; less if wild times pay more. A new test wouldn't cure that. Owning less SPY lowers the fall without any proof.
 
 #### The demotion rule removes healthy strategies too
@@ -108,7 +108,7 @@ The champion is judged every evening from session 10 on: out if it is below the 
 - **So the champion would probably be demoted within a year even if nothing is wrong with it, with the switch or without:** about 70% as it buys today, 82 to 84% fully invested, whichever reference is used. The switch adds roughly 10 to 15 points. The 15% limit does nearly all of that, the floor hardly matters.
 - **How sure:** the level depends on the made-up world, the order doesn't. These years have calm and wild spells. With plain, even days the 15% limit alone strikes in 79 to 86% of years as it buys today, and in 94 to 96% fully invested. Partly known before: of one-year stretches drawn from an earlier run with the new purchase rule, [91%](research_journal/2026-12-24-demotion-reference.md#pre-registration-written-before-the-run) fall more than 15%. The swing for today is that of the old reference run (26.5%) or an estimate (25%), not measured in the account.
 - **The 5% holds for one evening, not for a year of evenings.**
-- **The 15% limit stays.** It is also a protection, and strictness is a fair choice. Any loosening would need the owner's explicit yes.
+- **The 15% limit stays.** It is also a protection, and strictness is a fair choice. Any loosening would need an explicit yes from the owner.
 
 **Would a gentler rule do better? (2026-12-28)** Simulated on made-up returns only, no backtest; a second agent rebuilt it with a script of its own. **No limit was changed.** Share removed within a year (252 sessions); ranges cover four runs:
 
@@ -134,8 +134,8 @@ The champion is judged every evening from session 10 on: out if it is below the 
 | # | Opportunity | Evidence | When, first step | Stop when |
 |---|---|---|---|---|
 | 1 | **Let the year on paper compare with the strategy's own benchmark,** in a corrected form. **A proposal, not a decision** | Next section | Before the first main test that names a strategy config is registered. No idea is ready, so waiting costs nothing | Dead gains pass in more than 12%, whatever benchmark is declared, or really strong rules gain fewer than 10 points |
-| 2 | **Older prices** ([Sharadar](https://www.sharadar.com/pricing), $299) | 13 more unused years: in the first part of the main test alone, a true extra Sharpe of 1.0 would pass in 79 instead of 63 to 66% of cases | Only with a written, frozen rule of our own that expects at least 0.8 after costs | No such rule: never buy |
-| 3 | **Did the champion's falling stocks have news?** | Tested once with company filings instead of news: [no better than a placebo](research_journal/2026-12-23-explained-losers.md). A second study was [closed on costs](research_journal/2026-12-22-filing-gaps.md), not run. At best a lead; chance 2 to 4%, a judgement | Free, a count without returns: how many of the picks had news that our filings miss, up to the research cutoff. One more column since 2026-12-28: new news, only repeats of old news, or none ([why](own_ideas.md#five-small-ideas-tax-losses-old-news-month-end-2026-12-28)) | Under 2 or over 8 of 10 had news, or half of the tags or times are wrong |
+| 2 | **Older prices** ([Sharadar](https://www.sharadar.com/pricing), $299) | 13 more unused years: in the first part of the main test alone, a true extra Sharpe of 1.0 would pass in 79 instead of 63 to 66% of cases | Only with a written, frozen rule of the project's own that expects at least 0.8 after costs | No such rule: never buy |
+| 3 | **Did the champion's falling stocks have news?** | Tested once with company filings instead of news: [no better than a placebo](research_journal/2026-12-23-explained-losers.md). A second study was [closed on costs](research_journal/2026-12-22-filing-gaps.md), not run. At best a lead; chance 2 to 4%, a judgement | Free, a count without returns: how many of the picks had news that the stored filings miss, up to the research cutoff. One more column since 2026-12-28: new news, only repeats of old news, or none ([why](own_ideas.md#five-small-ideas-tax-losses-old-news-month-end-2026-12-28)) | Under 2 or over 8 of 10 had news, or half of the tags or times are wrong |
 
 **The research test stays as it is.** *Extra Sharpe* = yearly gain over the benchmark / yearly swing of that gain. Checked with the project's own functions on made-up returns, ten unused years, rules that follow SPY / rules unrelated to it:
 
@@ -147,7 +147,7 @@ The champion is judged every evening from session 10 on: out if it is below the 
 The figures for useless rules rest on two or three passes in almost 5,000 tries each, so only their size is known.
 
 - **The main cause is short history:** even one plain test at 5% finds a true 0.5 in fewer than half of the cases. An earlier simulation with other assumptions [says the same](search_map.md#how-often-would-a-real-gain-pass-simulated-2026-12-26).
-- **"About 0.9 times the swing for an even chance"** in our other notes covers the first of the main test's three parts. With all three, costs and the robustness checks, 1.0 isn't enough for a rule that trades every week, as assumed here. For [holds of months](ideas_entry_check.md#what-a-test-of-holds-for-months-would-find-2026-12-25) it still fits: there a true 1.0 passed all three parts in 61%.
+- **"About 0.9 times the swing for an even chance"** in the project's other notes covers the first of the main test's three parts. With all three, costs and the robustness checks, 1.0 isn't enough for a rule that trades every week, as assumed here. For [holds of months](ideas_entry_check.md#what-a-test-of-holds-for-months-would-find-2026-12-25) it still fits: there a true 1.0 passed all three parts in 61%.
 
 #### Proposal, not decided: what the year on paper compares with
 Today a challenger must beat the champion, which is itself no proven winner. So the bar depends on what the champion happens to do. Chance to pass this one step, in % (made-up returns):
@@ -164,14 +164,14 @@ Today a challenger must beat the champion, which is itself no proven winner. So 
 - **Corrected form:** better than its own benchmark with 90% certainty, also after its share of SPY is taken out, and inside its backtest's range on both sides. **Only while the champion hasn't passed a main test itself.**
 - **The two holes:** a rule that moves with SPY could declare cash and pass on SPY's rise alone; and a worse strategy could replace a proven champion.
 - **The price:** for quiet rules dead gains pass more often (10 instead of 3 to 4%), and a quiet strategy could replace a champion that earned more dollars that year.
-- **Before it is final:** it must also take out the share in long bonds and what always holding the same would earn. That wasn't simulated. It is a protected change with its own reviews, and the owner decides. The finished studies stay closed either way.
+- **Before it is final:** it must also take out the share in long bonds and what always holding the same would earn. That wasn't simulated. It is a protected change with its own reviews, and a person decides. The finished studies stay closed either way.
 
 ### Judged not worth it, so that nobody repeats it
 
 | Idea | Why not |
 |---|---|
 | Rescuing failed strategies by cheaper trading; patient limit orders; moving the champion to 09:45 or the close | [Looked at before](ideas_costs.md#would-the-same-signals-earn-more-if-they-were-traded-better-2026-12-26). Limit orders kept only 13 to 40% of the half-spread, and the missed orders ran away by 51 bps |
-| A better model of our own price effect; splitting orders | Too small to matter at $1,000 to $10,000 |
+| A better model of the orders' own price effect; splitting orders | Too small to matter at $1,000 to $10,000 |
 | Learning real costs from paper profit or from more paper fills | They are simulated |
 | Paid real-time data ($99 a month), the paid order plan ($30,000 deposit) | Too dear at this size |
 | An optimiser, a risk or correlation model across strategies | Nothing to combine. In a published comparison none of 14 methods consistently beat equal weights ([abstract](https://econpapers.repec.org/RePEc:oup:rfinst:v:22:y:2009:i:5:p:1915-1953)) |
@@ -198,4 +198,4 @@ Exploration only: nothing was built and no limit changed. Most of the twelve are
 | Order size by market depth | Little effect at $1,000 to $10,000 |
 | Ranking the research agent's ideas by what a test could teach and what it costs | Not started |
 
-**Limits of the review of 2026-12-27:** simple made-up worlds with steady gains; ten *unused* years, which we don't have for relatives of what we tried. Some papers, prices and forum pages were read only as abstracts or extracts. How often requests fail was not counted.
+**Limits of the review of 2026-12-27:** simple made-up worlds with steady gains; ten *unused* years, which aren't there for relatives of what was tried here. Some papers, prices and forum pages were read only as abstracts or extracts. How often requests fail was not counted.

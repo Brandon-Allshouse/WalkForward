@@ -20,136 +20,136 @@ More ideas: [original ideas](own_ideas.md), [well-known approaches](known_approa
 
 ## Entry check for new ideas: what could be shown (2026-12-24)
 
-Moved, unchanged: [ideas_entry_check.md](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
+Moved to [ideas_entry_check.md](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
 
 ## Brief trades in liquid funds and large stocks: the first gate
 
-Moved, unchanged: [ideas_entry_check.md](ideas_entry_check.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate).
+Moved to [ideas_entry_check.md](ideas_entry_check.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate).
 
 ## How strict is this check? (2026-12-25)
 
-Moved, unchanged: [ideas_entry_check.md](ideas_entry_check.md#how-strict-is-this-check-2026-12-25).
+Moved to [ideas_entry_check.md](ideas_entry_check.md#how-strict-is-this-check-2026-12-25).
 
 ## Which part of a published gain we keep (2026-12-25)
 
-Moved, unchanged: [ideas_entry_check.md](ideas_entry_check.md#which-part-of-a-published-gain-we-keep-2026-12-25).
+Moved to [ideas_entry_check.md](ideas_entry_check.md#which-part-of-a-published-gain-we-keep-2026-12-25).
 
 ## Why near misses aren't followed on new days (2026-12-26)
 
-Moved, unchanged: [ideas_entry_check.md](ideas_entry_check.md#why-near-misses-arent-followed-on-new-days-2026-12-26).
+Moved to [ideas_entry_check.md](ideas_entry_check.md#why-near-misses-arent-followed-on-new-days-2026-12-26).
 
 ## Less noise instead of more gain (2026-12-26)
 
-Moved, unchanged: [ideas_entry_check.md](ideas_entry_check.md#less-noise-instead-of-more-gain-2026-12-26).
+Moved to [ideas_entry_check.md](ideas_entry_check.md#less-noise-instead-of-more-gain-2026-12-26).
 
 ## What a test of holds for months would find (2026-12-25)
 
-Moved, unchanged: [ideas_entry_check.md](ideas_entry_check.md#what-a-test-of-holds-for-months-would-find-2026-12-25).
+Moved to [ideas_entry_check.md](ideas_entry_check.md#what-a-test-of-holds-for-months-would-find-2026-12-25).
 
 ## How big must an edge be? (idea search, 2026-12-22)
 
-Moved, unchanged: [ideas_entry_check.md](ideas_entry_check.md#how-big-must-an-edge-be-idea-search-2026-12-22).
+Moved to [ideas_entry_check.md](ideas_entry_check.md#how-big-must-an-edge-be-idea-search-2026-12-22).
 
 ## What funds really cost (2026-12-26)
 
-Moved, unchanged: [ideas_costs.md](ideas_costs.md#what-funds-really-cost-2026-12-26).
+Moved to [ideas_costs.md](ideas_costs.md#what-funds-really-cost-2026-12-26).
 
 ## What the champion's costs really are (2026-12-25)
 
-Moved, unchanged: [ideas_costs.md](ideas_costs.md#what-the-champions-costs-really-are-2026-12-25).
+Moved to [ideas_costs.md](ideas_costs.md#what-the-champions-costs-really-are-2026-12-25).
 
 ## Would the same signals earn more if they were traded better? (2026-12-26)
 
-Moved, unchanged: [ideas_costs.md](ideas_costs.md#would-the-same-signals-earn-more-if-they-were-traded-better-2026-12-26).
+Moved to [ideas_costs.md](ideas_costs.md#would-the-same-signals-earn-more-if-they-were-traded-better-2026-12-26).
 
 ## Does trading near the close bring a closed idea back? (2026-12-26)
 
-Moved, unchanged: [ideas_costs.md](ideas_costs.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26).
+Moved to [ideas_costs.md](ideas_costs.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26).
 
 ## Filings and options
 
-Moved, unchanged: [ideas_by_topic.md](ideas_by_topic.md#filings-and-options).
+Moved to [ideas_by_topic.md](ideas_by_topic.md#filings-and-options).
 
 ## Calendar, flows and funds
 
-Moved, unchanged: [ideas_by_topic.md](ideas_by_topic.md#calendar-flows-and-funds).
+Moved to [ideas_by_topic.md](ideas_by_topic.md#calendar-flows-and-funds).
 
 ## Regime gates (`gated_<strategy>`; journal 2026-12-18-regime-filters)
 
-Moved, unchanged: [ideas_by_topic.md](ideas_by_topic.md#regime-gates-gated_strategy-journal-2026-12-18-regime-filters).
+Moved to [ideas_by_topic.md](ideas_by_topic.md#regime-gates-gated_strategy-journal-2026-12-18-regime-filters).
 
 ## Which idea deserves a main test in the first quarter of 2027? (2026-12-27)
 
-Moved, unchanged: [ideas_searches.md](ideas_searches.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27).
+Moved to [ideas_searches.md](ideas_searches.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27).
 
 ## Nine areas reviewed: what deserves work, and what doesn't (2026-12-27)
 
-Moved, unchanged: [ideas_engineering.md](ideas_engineering.md#nine-areas-reviewed-what-deserves-work-and-what-doesnt-2026-12-27).
+Moved to [ideas_engineering.md](ideas_engineering.md#nine-areas-reviewed-what-deserves-work-and-what-doesnt-2026-12-27).
 
 ## The demotion rule removes healthy strategies too
 
-Moved, unchanged: [ideas_engineering.md](ideas_engineering.md#the-demotion-rule-removes-healthy-strategies-too).
+Moved to [ideas_engineering.md](ideas_engineering.md#the-demotion-rule-removes-healthy-strategies-too).
 
 ## Safeguards and new data
 
-Moved, unchanged: [ideas_engineering.md](ideas_engineering.md#safeguards-and-new-data).
+Moved to [ideas_engineering.md](ideas_engineering.md#safeguards-and-new-data).
 
 ## Proposal, not decided: what the year on paper compares with
 
-Moved, unchanged: [ideas_engineering.md](ideas_engineering.md#proposal-not-decided-what-the-year-on-paper-compares-with).
+Moved to [ideas_engineering.md](ideas_engineering.md#proposal-not-decided-what-the-year-on-paper-compares-with).
 
 ## Judged not worth it, so that nobody repeats it
 
-Moved, unchanged: [ideas_engineering.md](ideas_engineering.md#judged-not-worth-it-so-that-nobody-repeats-it).
+Moved to [ideas_engineering.md](ideas_engineering.md#judged-not-worth-it-so-that-nobody-repeats-it).
 
 ## Twelve areas looked at again (2026-12-28)
 
-Moved, unchanged: [ideas_engineering.md](ideas_engineering.md#twelve-areas-looked-at-again-2026-12-28).
+Moved to [ideas_engineering.md](ideas_engineering.md#twelve-areas-looked-at-again-2026-12-28).
 
 ## Strategies with a capped loss: could one beat SPY clearly? (2026-12-26)
 
-Moved, unchanged: [ideas_options.md](ideas_options.md#strategies-with-a-capped-loss-could-one-beat-spy-clearly-2026-12-26).
+Moved to [ideas_options.md](ideas_options.md#strategies-with-a-capped-loss-could-one-beat-spy-clearly-2026-12-26).
 
 ## One search per trading style (2026-12-24)
 
-Moved, unchanged: [ideas_searches.md](ideas_searches.md#one-search-per-trading-style-2026-12-24).
+Moved to [ideas_searches.md](ideas_searches.md#one-search-per-trading-style-2026-12-24).
 
 ## A small account, holds of 3 days to 3 months (2026-12-25)
 
-Moved, unchanged: [ideas_searches.md](ideas_searches.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25).
+Moved to [ideas_searches.md](ideas_searches.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25).
 
 ## Brief trades in very liquid funds (2026-12-25)
 
-Moved, unchanged: [ideas_searches.md](ideas_searches.md#brief-trades-in-very-liquid-funds-2026-12-25).
+Moved to [ideas_searches.md](ideas_searches.md#brief-trades-in-very-liquid-funds-2026-12-25).
 
 ## Original ideas, from days to years (2026-12-25)
 
-Moved, unchanged: [ideas_original.md](ideas_original.md#original-ideas-from-days-to-years-2026-12-25).
+Moved to [ideas_original.md](ideas_original.md#original-ideas-from-days-to-years-2026-12-25).
 
 ## The nearest ones
 
-Moved, unchanged: [ideas_original.md](ideas_original.md#the-nearest-ones).
+Moved to [ideas_original.md](ideas_original.md#the-nearest-ones).
 
 ## All ideas by type
 
-Moved, unchanged: [ideas_original.md](ideas_original.md#all-ideas-by-type).
+Moved to [ideas_original.md](ideas_original.md#all-ideas-by-type).
 
 ## Which idea without a figure deserves a first look? (2026-12-26)
 
-Moved, unchanged: [ideas_original.md](ideas_original.md#which-idea-without-a-figure-deserves-a-first-look-2026-12-26).
+Moved to [ideas_original.md](ideas_original.md#which-idea-without-a-figure-deserves-a-first-look-2026-12-26).
 
 ## One book of several small gains (2026-12-25)
 
-Moved, unchanged: [ideas_original.md](ideas_original.md#one-book-of-several-small-gains-2026-12-25).
+Moved to [ideas_original.md](ideas_original.md#one-book-of-several-small-gains-2026-12-25).
 
 ## New kinds of data that few small traders use (2026-12-25)
 
-Moved, unchanged: [ideas_searches.md](ideas_searches.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25).
+Moved to [ideas_searches.md](ideas_searches.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25).
 
 ## Looked at and dropped without a test (2026-12-22)
 
-Moved, unchanged: [ideas_dropped.md](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22).
+Moved to [ideas_dropped.md](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22).
 
 ## Old open items put through the entry check (2026-12-27)
 
-Moved, unchanged: [ideas_dropped.md](ideas_dropped.md#old-open-items-put-through-the-entry-check-2026-12-27).
+Moved to [ideas_dropped.md](ideas_dropped.md#old-open-items-put-through-the-entry-check-2026-12-27).

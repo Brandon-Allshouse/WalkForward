@@ -61,7 +61,7 @@ uses no look. The research agent's nightly snapshot gets the band files, cut at 
 129 months (April 2016 to December 2026).
 
 Series ending per year, against SEC Form 25-NSE filings (delistings of any security). The columns count different
-things: ours include old tickers of renamed companies, the SEC's include notes, preferreds and funds.
+things: the project's include old tickers of renamed companies, the SEC's include notes, preferreds and funds.
 
 | year | stock series ending | of these ever members | Form 25-NSE | naming "common stock" |
 |---|---|---|---|---|
@@ -149,7 +149,7 @@ things: ours include old tickers of renamed companies, the SEC's include notes, 
    | VECT | 2023-07-07 | Bought out: $17.00 a share, last 16.85 |
 
    TTM keeps a loss of 20%: $20.09 paid on 2023-09-27 after 43.68% Indian tax ($35.96 before it), last 25.14. The loss
-   is that tax; it could be reclaimed in part or not at all, so we keep it.
+   is that tax; it could be reclaimed in part or not at all, so it is kept.
 
    The source of every row is kept outside the repo, because successors and buyers can be companies of the reserve
    (SPEC §9.4).
