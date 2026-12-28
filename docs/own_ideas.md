@@ -2,7 +2,21 @@
 
 **None of these ideas was backtested.** They come from one night, and the morning after it, of reading, counting, arithmetic and simulations on made-up numbers. No profit was computed from our data, nothing was registered, no money was used. Two checks used past price moves, but no gain after a signal: the preferred shares (falls up to the moment of a purchase) and [the wild earnings season](#the-dropped-ideas-and-why) (size of moves only). This page keeps every idea, also the bad ones, so that nobody has to search twice.
 
-**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#original-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either. Nor do three about [forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26), of the same day, or [orders that wait](#orders-that-wait-can-they-earn-the-spread-2026-12-26) as a way to earn the spread. The [real records of rule-based funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) show no kind that is clearly ahead for its risk. [Staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) (2026-12-27) doesn't make a gain easier to prove; the sure savings there are small. Fifteen mechanisms that [force somebody to trade](#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) (2026-12-27) gave no study either, nor did 14 [designs with many small bets](#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27) of the same day, nor [five small ideas](#five-small-ideas-tax-losses-old-news-month-end-2026-12-28) of 2026-12-28.
+**Later searches.** None gave a study:
+
+| Search | Result |
+|---|---|
+| [184 entries of 2026-12-25](ideas_backlog.md#original-ideas-from-days-to-years-2026-12-25), from trades within the day to a core for years (in the backlog) | None passes |
+| [Trades near the close](#cheap-trades-near-the-close-2026-12-26) (2026-12-26): eight more, one of them refused before | None passes |
+| [Forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26) (2026-12-26): three | None passes |
+| [Orders that wait](#orders-that-wait-can-they-earn-the-spread-2026-12-26) (2026-12-26), as a way to earn the spread | No study |
+| [Real records of rule-based funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) (2026-12-26) | No kind is clearly ahead for its risk |
+| [Staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) (2026-12-27) | Doesn't make a gain easier to prove; the sure savings are small |
+| [Who is forced to trade](#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) (2026-12-27): fifteen mechanisms | No study |
+| [Many small bets](#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27) (2026-12-27): 14 designs | No study |
+| [Tax losses, old news, month end](#five-small-ideas-tax-losses-old-news-month-end-2026-12-28) (2026-12-28): five | None is left |
+
+**On this page:** [bottom line](#the-bottom-line) · [best ideas](#the-best-ideas) · [worked out](#the-ideas-worked-out) · [four wider questions](#four-wider-questions) · [later searches in full](#later-the-same-night) · [all rejected ideas](#all-rejected-ideas) · [what the searches taught](#what-the-searches-taught-us)
 
 ## The bottom line
 
