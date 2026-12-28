@@ -173,7 +173,7 @@ overnight drift and the lean 15- and 30-minute models. Three more were deployed 
 that stays in cash while SPY is volatile, the month-end switch, and yesterday's weakest funds. From 2026-12-17 the lean 15-minute model also
 trades live on stocks in its own paper account (the **model sleeve**). Its job is to measure what
 stocks really cost to trade, but it made no trade in its first four sessions (17 to 22 December): its strongest predicted edge was
-3.4 bps before costs and an entry needs more than 4. All 81 fills that measure costs so far are the probe's, on ETFs. A fourth sleeve, `muni_new_year`, runs since 2026-12-22, in cash until its first decision on 2026-12-24: the municipal fund trade
+3.4 bps before costs and an entry needs more than 4. All 81 fills that measured costs up to then are the probe's, on ETFs. Its first trade came on 2026-12-28 (about -$39). A fourth sleeve, `muni_new_year`, runs since 2026-12-22, in cash until its first decision on 2026-12-24: the municipal fund trade
 on a $1,000 account, once a year. The two other $1,000 accounts stay empty.
 
 Full tables, decisions and dead ends are in [`docs/progress.md`](progress.md).

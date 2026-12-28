@@ -224,6 +224,9 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Large new listings on the fifth trading day | 765 to 1,030 bps for these listings alone | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | End of the quiet period (day 25) | A gain that reaches the need when halved | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Dividends | 300 bps for special ones, 105 for increases | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Several insiders of one company buying together | About 155 to 225 bps *(e)* in five sessions beyond similar stocks | [details](ideas_backlog.md#old-open-items-put-through-the-entry-check-2026-12-27) |
+| SPY after unusually many companies' insiders bought | 57 bps in five sessions with 150 cases a year, 102 with 50 | [details](ideas_backlog.md#old-open-items-put-through-the-entry-check-2026-12-27) |
+| Dividend pay dates | 24 to 42 bps on the day, and the dates as known at the time | [details](ideas_backlog.md#old-open-items-put-through-the-entry-check-2026-12-27) |
 | Coins picked by the week | 130 bps a week beyond an equal mix, after mid-2022, buying only | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | News tone, attention | 32 bps in five sessions, or 30 per shock for news tone | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Gas fund by weather forecast | 25 bps a day, forecasts as really published, after 2019 | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |

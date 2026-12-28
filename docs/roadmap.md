@@ -1,6 +1,6 @@
 # Research roadmap
 
-**In short (2026-12-27):** nothing is proven to beat SPY after costs, two small effects passed a test but aren't proven, and no idea is ready for a main test. What runs is under [Running](#running-paper-and-forward-data-no-real-money), open decisions under [Needs a human decision](#needs-a-human-decision). Sharpe, t, bps and other words are explained in the [README](../README.md#words-used-here).
+**In short (2026-12-28):** nothing is proven to beat SPY after costs, two small effects passed a test but aren't proven, and no idea is ready for a main test. What runs is under [Running](#running-paper-and-forward-data-no-real-money), open decisions under [Needs a human decision](#needs-a-human-decision). Sharpe, t, bps and other words are explained in the [README](../README.md#words-used-here).
 
 What works, what waits, what runs and what failed, one line each. The results are in [`journal.md`](journal.md), the full
 list of ideas (untested, tested, and dropped without a test) in [`ideas_backlog.md`](ideas_backlog.md). A name such as
@@ -70,7 +70,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
 
 | Day (New York time) | What |
 |---|---|
-| Mon 2026-12-28, at the open | The municipal funds are bought; sold at the open of Mon 2027-01-11 |
+| Until Wed 2026-12-30, at the open | The municipal fund shares still missing are ordered again; most were bought on Mon 2026-12-28. Sold at the open of Mon 2027-01-11 |
 | Tue 2026-12-29, evening | Planned, not done: version b142bb8 replaces 5b18c82 ([what is in it](progress.md#deployments-since-the-night-of-2026-12-23)) |
 | Fri 2027-01-08, 16:20, to Mon 01-11, 09:50 | No deployment |
 | Tue 2027-01-12, from 22:01 (spare day Sat 01-16) | Planned: a version with repairs only. It doesn't turn the switch on |
@@ -82,11 +82,11 @@ No category is closed by this. Nearly all of these are known effects, and known 
 
 - **Champion** `xs_reversal_long` (buys the biggest losers of three sessions, holds them three): kept as a reference, not as a candidate. Phase-averaged Sharpe about **0.59** at 1x on the corrected
   top-100 list and corrected prices, SPY 0.85 (`2026-12-22-volatility-gate-clean-list`, 2026-12-23). Assumes 4 bps a side; the measured spread at 09:31 is about 9 ([what that means](ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)). The earlier 0.43 was measured before 779 closing prices and several endings were corrected; the original list gave 0.68. The 0.59 carries some of a fault in the backtest's purchase rule (a full book swings between full and empty), its effect on the return not measured; paper swings too; a change is built, off ([progress](progress.md), "A full book swings between full and empty"). An earlier run without any costs only equalled SPY (0.89 vs 0.85).
-- **`orb_probe`** measures real fills, on ETFs: all 81 marketable ones so far. Since the session of 2026-12-24 its orders go out at a fixed second (version 8c8be8d); compare fills before and after separately, and by delay, as the earlier sessions weren't alike ([progress](progress.md), "A fixed second for the intraday polls"). **`model_sleeve`** works but has made no trade in its four sessions (2026-12-17 to 22), so it measures no stock
-  costs: its strongest predicted edge was 3.4 bps before costs, and an entry needs more than 4. The probe's gap to its replay (+$1,303) was mostly a fault of the replay; with the fix (deployed 2026-12-22, 22:26 ET) it is +$205, almost all of it assumed costs against paper fills ([`progress.md`](progress.md), "Paper check"). **Shadows without orders:** `overnight_shadow` and the three below. The two model shadows are stopped since 2026-12-25.
+- **`orb_probe`** measures real fills, on ETFs: all 81 marketable ones up to 2026-12-22. Since the session of 2026-12-24 its orders go out at a fixed second (version 8c8be8d); compare fills before and after separately, and by delay, as the earlier sessions weren't alike ([progress](progress.md), "A fixed second for the intraday polls"). **`model_sleeve`** made its first trade on 2026-12-28 (about -$39), far too little to measure stock
+  costs. From 2026-12-17 to 22 it made none: its strongest predicted edge was 3.4 bps before costs, and an entry needs more than 4. The probe's gap to its replay (+$1,303) was mostly a fault of the replay; with the fix (deployed 2026-12-22, 22:26 ET) it is +$205, almost all of it assumed costs against paper fills ([`progress.md`](progress.md), "Paper check"). **Shadows without orders:** `overnight_shadow` and the three below. The two model shadows are stopped since 2026-12-25.
 - **`muni_new_year`** (deployed 2026-12-22): the municipal fund trade above, on the $1,000 `ALPACA_WEEK` account, in cash until its first decision. The owner decided on 2026-12-22
   that this one trade may be held longer than five sessions (it needs nine), once a year, on paper only, to collect data. The limit stays for everything else.
-  It decides at the close of Thu 2026-12-24, buys at the open of Mon 2026-12-28 and sells at the open of Mon 2027-01-11. The account was checked on 2026-12-22: $1,000 in cash, no positions, no open orders, all 25 funds tradable.
+  It decided at the close of Thu 2026-12-24, bought at the open of Mon 2026-12-28 (22 of 25 funds in full, 3 in part) and sells at the open of Mon 2027-01-11. The account was checked on 2026-12-22: $1,000 in cash, no positions, no open orders, all 25 funds tradable.
   Limits and known gaps: "Municipal New Year sleeve" in [`progress.md`](progress.md).
 - **Three more shadows, deployed since 2026-12-22, 20:49 ET (they count from 2026-12-23, the last from 2026-12-24):** `reversal_volrank80_shadow` (the champion, in cash while SPY is volatile; failed its re-test on 2026-12-23, so the first to go when a place is needed), `month_end_switch_shadow` (SPY, or TLT at month end when SPY won
   the month) and `weakest_funds_shadow` (yesterday's three weakest of 16 sector and industry funds, open to open; failed after costs, about zero since June 2022). All are leads, not winners. They can't be promoted: that takes a research pass ("Next", 9), which no current shadow has. So they only collect evidence, the last one probably for years, and it can't measure what a real auction order costs.

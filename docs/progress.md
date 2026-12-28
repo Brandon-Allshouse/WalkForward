@@ -1,6 +1,6 @@
 # Progress
 
-## Current status (2026-12-27)
+## Current status (2026-12-28)
 
 **In short:** paper trading runs every market day; no real money is used. Which version runs, and since when: [deployments](#deployments-since-the-night-of-2026-12-23). Nothing tested is proven to beat SPY, and no idea is ready for a main test. For a plain overview read the [README](../README.md) first (it also explains Sharpe, t and bps); this page is the detailed log.
 
@@ -15,8 +15,9 @@
 
 - Milestones 0-7 merged; milestone 8 (dashboard) in its lean version (nine pages); 9 and 10 not started.
 - Paper sleeves: `xs_reversal_long` (champion, daily), `orb_probe` (intraday execution probe: collects real
-  minute fills), `model_sleeve` (`live_model_15m`: ridge_15m_lean on stocks, meant to measure stock costs). The model sleeve works but has made no trade in its four sessions
-  (2026-12-17 to 22): its strongest predicted edge was 3.4 bps before costs, an entry needs more than 4. All 81 marketable fills are `orb_probe`'s ETFs.
+  minute fills), `model_sleeve` (`live_model_15m`: ridge_15m_lean on stocks, meant to measure stock costs). The model sleeve made its first trade on 2026-12-28. From
+  2026-12-17 to 22 it made none: its strongest predicted edge was 3.4 bps before costs, an entry needs more than 4. All 81 marketable fills up to then are `orb_probe`'s ETFs.
+- **2026-12-28, the first session with version 5b18c82:** all orders went out as planned; the champion was halted falsely from 09:35 to 10:02 ([what happened](#the-first-session-with-5b18c82-2026-12-28)).
 - **2026-12-22, 16:20 ET:** the champion's daily decision failed and was repeated at 16:42; no trade was lost. A retry is deployed since 18:27 ET ("Incident 2026-12-22" below).
 - **2026-12-22, evening:** a code audit's fixes (calibration, champion judging, sleeves failing alone, pinned models) are deployed since 18:27 ET ("Code audit" below).
 - Challengers (no orders): `overnight_shadow` (`vwap_reversion_shadow` dropped 2026-12-17). `ridge_15m_lean_shadow`, `ridge_30m_lean_shadow` and their monthly retraining
@@ -25,7 +26,7 @@
 - Research since milestone 6 (studies in `docs/research_journal/`, index in `docs/journal.md`): nothing is proven to beat
   SPY after costs and deflation. Month-end rebalancing passed in four other countries together (2026-12-22-month-end-abroad), but since 2016 nothing is significant outside Canada. It is not on paper: its shadow is deployed since 2026-12-22, 20:49 ET,
   and paper orders need changes in protected live files and a decision on the holding limit. Municipal closed-end funds at New Year passed too (2026-12-22-forced-sellers), but not significantly net of the funds' leverage:
-  approved by the owner for paper only, to collect data, once a year, as the one exception to the five-session limit; measured spreads are fine (7.7 bps a side). Its sleeve `muni_new_year` is deployed and decided for the first time on Thu 2026-12-24 ("Municipal New Year sleeve" below). `docs/roadmap.md` lists what works, waits and failed. Older leads: the volatility-rank gate on the reversal (switched off or at half
+  approved by the owner for paper only, to collect data, once a year, as the one exception to the five-session limit; measured spreads are fine (7.7 bps a side). Its sleeve `muni_new_year` is deployed, decided for the first time on Thu 2026-12-24 and bought on Mon 2026-12-28 ("Municipal New Year sleeve" below). `docs/roadmap.md` lists what works, waits and failed. Older leads: the volatility-rank gate on the reversal (switched off or at half
   gross in the top fifth of SPY volatility), market-relative gap-ups, and buying the reversal at 09:45 (falsified, t 1.70, mostly the open rebalance's
   under-investment; at measured costs its Sharpe is 0.86 against SPY's 1.14). Sells-first rebalance (2026-12-19): opt-in `portfolio.net_pending_sells` (engine) and
   `risk.net_pending_sells` (paper) fix the ~70% invested rebalance (0.92 invested) but lower the walk-forward
@@ -1972,8 +1973,8 @@ The one place that says what the services run. Sections below and in the runbook
   - *After it:* runner, collector and retrainer healthy, dashboard and agent running, no restarts, no errors in the logs. Four sleeves ready, 43 open orders (18 and 25) and 8 positions as before; `paper status` differs only in the heartbeat. One alert: `paper runner started`. `champion_seen.json` was written, with the champion's version ec08b5c455c0.
   - *Problems:* none.
   - *Way back:* images `rollback-d64d2cb` and `agent-rollback-d64d2cb`, by step 8 of the runbook section. Before Mon 2026-12-28, 09:20 ET, it has a price: probably only 13 of the 25 municipal purchases would go out.
-  - *First session with it:* Mon 2026-12-28. At 09:20 it sends the orders that 8c8be8d decided on 2026-12-24, among them 25 purchases of municipal funds. That evening it decides for the first time.
-  - *Not shown yet:* the connections to Alpaca on a trading day, the evening jobs, and whether all 25 purchases go out. **No person has reviewed these changes;** agents did, and the automatic checks passed.
+  - *First session with it:* Mon 2026-12-28 ([what happened](#the-first-session-with-5b18c82-2026-12-28)). At 09:20 it sent the orders that 8c8be8d decided on 2026-12-24, among them 25 purchases of municipal funds. That evening it decides for the first time.
+  - *Not shown yet:* the evening jobs. **No person has reviewed these changes;** agents did, and the automatic checks passed.
 - **A planned restart of the computer, 2026-12-26** (the owner's; a Saturday, markets closed), with 5b18c82 before and after it:
   - *Off:* the services were stopped at 13:12 ET. Windows was switched off at 14:01, on again at 15:38, and restarted once more at 16:04.
   - *Before the start:* the clock was 0.1 s off, and all 224 files on the list of checksums were unchanged.
@@ -1997,6 +1998,21 @@ The one place that says what the services run. Sections below and in the runbook
 - **First evening session of the research agent on 8c8be8d:** 2026-12-23, 20:00 to about 20:58 ET, 58.7 minutes, $6.70 (notional), 26 trials, three pull requests: #58 (explained losers), #61 (entry at 09:45) and #59 (dropped ideas). The titles of #58 and #61 first stated the hypothesis as if it were the result, because its instructions asked for that; the instructions were changed on 2026-12-23.
 - **First nightly refresh of the retrainer on 8c8be8d:** 2026-12-23, 21:30 ET, done in 839 seconds without errors: news, earnings filings, asset flags, bill rates, and spreads of 30 symbols for each of the last three sessions. The minute heartbeat is skipped while a job runs (one warning in the log); the job beats itself after each step instead.
 - **New backtests are allowed again on this computer since 2026-12-24, 18:00 ET.** Until then there were to be none, because an older retrainer would copy the added corporate actions of such a run into the agent's registry, reserved companies among them ("Corporate actions that Alpaca doesn't list"). Only with code from 791ee63 on; older worktrees still settle dead tickers the old way.
+
+### The first session with 5b18c82 (2026-12-28)
+
+Paper only. Times are New York time.
+
+- **09:20, the orders decided on 2026-12-24:** of 43, 35 went out and Alpaca took them: 25 purchases of `muni_new_year`, 8 sales and 2 purchases of the champion. The gross limit refused the champion's other 8 purchases, as expected.
+- **Buying power:** Alpaca's figure fell after every open purchase whose effect can be seen: 24 of 24 for `muni_new_year` (by $917, $916 at the limits) and 2 of 2 for the champion ($20,352 and $20,350). This settles the open point in ["Buying power counted open purchases twice"](#buying-power-counted-open-purchases-twice-2026-12-26-merged-with-pr-118-running-since-deployments), for paper accounts.
+- **False halt of the champion, 09:35:18.** The last share of a sale filled while the runner was comparing its book with Alpaca. The book still had that share and the open order, Alpaca neither; the fill was booked at 09:35:23. It is the first fault of ["Three faults around orders"](#three-faults-around-orders-2026-12-26-merged-with-pr-122-not-deployed), known since 2026-12-26 and seen on paper for the first time.
+  - *What it cost:* the halt cancelled what was left of the two purchases. 27 of 48 and 15 of 33 shares had been bought; the missing 39 are worth about $9,500 at the prices paid. Whether they would have filled by 09:45 isn't known.
+  - *09:45:00, a second mismatch,* also timing: Alpaca still listed as open a sale that had just been cancelled for not filling.
+  - *10:00:38:* the book and Alpaca agreed share by share. The sleeve was resumed at 10:02 and ready at 10:03.
+  - *Sales:* 7 of 8 filled. The eighth, with its limit 3% below the last close, didn't; that stock is still held.
+  - *The repair* is in b142bb8, which isn't installed yet: it looks a second time before it halts. A fill in both looks can still halt a sleeve falsely. Whether it also covers the case of 09:45 wasn't tried.
+- **`muni_new_year`:** 22 funds bought in full, 3 in part, about $882 in all. 11 shares are missing; the rule orders them again at the next closes, for the last time for the open of Wed 12-30. The prices paid were about 66 bps above the last close, that of 12-24. That includes the price move since then, so it is not a measured cost.
+- **`model_sleeve` made its first trade:** 217 shares of one stock, bought at 10:31 at $13.78, sold at 10:46 at $13.60, about -$39 (-1.3%).
 
 ## Faster checks on GitHub (2026-12-23): merged with PR #51
 
@@ -2286,7 +2302,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **A split leaves a lasting false loss.** In a resampling of that run, a false loss of 9% put the champion below the demotion floor in about 43% of cases after 10 sessions, against the normal 5%. One split was held in those eight years (MSTR, 10:1).
 - **Now:** the evening summary names dividends. A split's false amount is stored and alerted every evening until a person confirms it (`paper correct equity`); the gates then leave it out. Until then no challenger is judged, and the champion is demoted only if it fails with the amount and without it.
 - **After the review:** a person's amount is limited to 1.5 times the computed one; a split that Alpaca books later waits for a person again; the amount always has a number, estimated if the official open is missing; a failed evening check holds back demotions and judging for three sessions at most.
-- **Open:** look for MU's $1.80 in the champion's account on 2027-01-15 (ex-date 2026-12-28, paid 2027-01-13), if it is still held after the close on 2026-12-24; otherwise the check moves to the next ex-date. We expect nothing.
+- **Open:** look for MU's $1.80 in the champion's account on 2027-01-15 (ex-date 2026-12-28, paid 2027-01-13). The stock was held after the close on 2026-12-24, so the check stands. None is expected.
 
 ## A run may not charge less than the cost rules (2026-12-24): merged with PR #75 (running since: "Deployments")
 
@@ -2541,7 +2557,7 @@ No order, limit or halt changes. The first two points needed a new runner.
 - **Not seen before,** because the simulated broker didn't reduce its figure. It does now, and with the old check the new test of the basket and the existing one of a whole New Year fail.
 - **Now** only purchases without an answer from Alpaca are added. A confirmed one (accepted, partly filled, cancel under way) is in Alpaca's figure by that page, and so is one placed by hand on the website. One without an answer may be in it or not: it is counted, so at worst purchases are missing. If the figure is late after an acceptance, an order too many goes out, and we expect Alpaca to refuse it (not tried). The gross limit still counts every open purchase of ours, at the last price. For the week account it is 97% and limits lie at most 1% higher, so its purchases stay below the $1,000 in any case. A sleeve with a gross limit of 100% could order a few percent more than its cash if Alpaca's figure doesn't fall.
 - **Purchases that wait for the sales** (`buy_after_sells`, off): the same check, each minute, with Alpaca's figure of that minute. A sale adds to it only once it has filled.
-- **Not certain:** Alpaca's pages contradict each other for multiplier 1. The one on orders says that open purchases reduce the figure; the one on [the account](https://docs.alpaca.markets/us/docs/account-plans) says `buying_power = cash`. If it doesn't take open purchases off, all 25 go out as well; both are tested. The new event `sending` stores the figure read before each order, so Monday will show it. It is written after the order, and an error in writing it stops no order.
+- **Not certain until 2026-12-28, now settled for paper accounts:** Alpaca takes open purchases off. Its figure fell with each one, at multiplier 1 and on the champion's account ([figures](#the-first-session-with-5b18c82-2026-12-28)). A real account hasn't been tried. Before that, Alpaca's pages contradicted each other for multiplier 1. The one on orders says that open purchases reduce the figure; the one on [the account](https://docs.alpaca.markets/us/docs/account-plans) says `buying_power = cash`. If it didn't take open purchases off, all 25 would go out as well; both are tested. The new event `sending` stores the figure read before each order and showed it. It is written after the order, and an error in writing it stops no order.
 - **Deployed on 2026-12-26** together with the four changes before it, by the [runbook](runbook.md#deploy-the-corrected-dividends-and-the-check-for-lost-prices-once).
 - **Dry run of that deployment, 2026-12-26** (02:31 to 02:45 ET, version 5b18c82, on copies of the state of 2026-12-25, 18:15, in containers without network and with invented keys; the deployment itself came later that day):
   - In code and configs the images differ from those of 7e0978c only in the three changed files.
@@ -2640,7 +2656,7 @@ Found in a review of the order code, by simulation on copies of the order books.
 
 **1. A fill during a reconciliation halted the sleeve.**
 
-- **Fault:** the reconciliation asks for each open order, then the account, the positions and the open orders. An order that filled in between made our book and Alpaca differ, and the first difference halted the sleeve and cancelled its open purchases. It hasn't happened on paper so far.
+- **Fault:** the reconciliation asks for each open order, then the account, the positions and the open orders. An order that filled in between made our book and Alpaca differ, and the first difference halted the sleeve and cancelled its open purchases. It hadn't happened on paper by 2026-12-26; it did on [2026-12-28](#the-first-session-with-5b18c82-2026-12-28).
 - **Now** everything is read a second time at once, and only what that look finds counts. A real difference still halts in the same check, also while other orders fill; there is no third look, so a sleeve could still halt falsely if orders fill in both.
 - **How long:** the second look takes about as long as the first. On 2026-12-22 that was about 5 seconds for the champion's 10 orders; 25 orders would take about 12 by proportion. No order is sent in it. An order refused earlier that turns up is still cancelled.
 - **Seen in the order book:** the event `reconcile_again` with what the first look found.

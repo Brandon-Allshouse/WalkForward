@@ -6,7 +6,7 @@
 
 ## In two minutes
 
-As of 2026-12-27.
+As of 2026-12-28.
 
 | Question | Answer |
 |---|---|
@@ -14,7 +14,7 @@ As of 2026-12-27.
 | **Is money at risk?** | No, only fake money on paper accounts. Real trading is locked and needs a person's approval ([safety](#safety)) |
 | **What runs now?** | Four rules may place paper orders, four more only write down what they would do ([list](#running-now)) |
 | **What was tested?** | 79 finished studies: 2 passed but not proven, 9 leads (promising, but not good enough), 60 failed, 8 measurements. One more is waiting, and 9 were closed without a result ([every one with its result](#everything-tested)). Hundreds more ideas were dropped [by reading and arithmetic only](#well-known-approaches-and-ideas-without-a-test) |
-| **What comes next?** | The purchases of the municipal funds (they hold bonds of US states and cities) on 2026-12-28, a few fixed dates, and the search goes on ([dates](#what-comes-next)). No idea is ready for a decisive test |
+| **What comes next?** | A new version of the software, planned for 2026-12-29, a few fixed dates, and the search goes on ([dates](#what-comes-next)). No idea is ready for a decisive test |
 | **Which decisions are open?** | [Open questions](docs/roadmap.md#needs-a-human-decision), among them backups, which are still off |
 
 **On this page:** [words](#words-used-here) · [results](#results-so-far): [running now](#running-now), [what comes next](#what-comes-next), [nine areas reviewed](#nine-areas-reviewed-on-2026-12-27), [everything tested](#everything-tested), [ideas without a test](#well-known-approaches-and-ideas-without-a-test), [which document answers what](#where-to-look-for-more), [for AI agents](#for-ai-agents) · [using it](#using-it) · [how it works](#how-it-works) · [safety](#safety)
@@ -75,8 +75,8 @@ All on paper accounts. None of these is a proven strategy: they run to compare t
 |---|---|---|---|---|
 | **Champion** (`xs_reversal_long`) | Buys the ten stocks that fell most over three days, among the 100 most traded, and sells after three days | 2026-12-17 | Yes | The yardstick for the others. Its test on past prices is behind SPY (about 0.59 vs 0.85), and its [real costs are probably higher](docs/ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25); even free trading would only about [equal SPY for its risk](docs/ideas_backlog.md#would-the-same-signals-earn-more-if-they-were-traded-better-2026-12-26) |
 | **Execution probe** (`orb_probe`) | Buys funds that rise above their range of the first half hour, and sells before the close | 2026-12-17 | Yes | Only to compare the fills of paper orders with the assumed cost. The strategy itself loses |
-| **Model sleeve** (`model_sleeve`) | Buys the stocks that the 15-minute model ranks highest, if the expected gain is worth the cost | 2026-12-17 | Yes | The same for stocks. No trade from 2026-12-17 to 12-22: no expected gain was large enough |
-| **Municipal funds at New Year** (`muni_new_year`) | Buys 25 municipal bond funds after December's tax sales and holds them for nine sessions, once a year, with $1,000 | 2026-12-23 | Yes, first purchases due 2026-12-28 | Passed its test, but not proven; approved for paper trading only, to collect data |
+| **Model sleeve** (`model_sleeve`) | Buys the stocks that the 15-minute model ranks highest, if the expected gain is worth the cost | 2026-12-17 | Yes | The same for stocks. First trade on 2026-12-28: one stock, bought and sold 15 minutes later, about -$39. One trade says nothing about the rule |
+| **Municipal funds at New Year** (`muni_new_year`) | Buys 25 municipal bond funds after December's tax sales and holds them for nine sessions, once a year, with $1,000 | 2026-12-23 | Yes. First purchases on 2026-12-28: 22 funds in full, 3 in part, about $882 | Passed its test, but not proven; approved for paper trading only, to collect data |
 | **Overnight shadow** (`overnight_shadow`) | Holds index funds only at night | 2026-12-17 | No | Costs ate its gain on past prices; it collects new data |
 | **Champion with a volatility switch** (`reversal_volrank80_shadow`) | The champion, but in cash while SPY swings a lot | 2026-12-23 | No | Was a lead, failed its re-test; the first to go when its place is needed |
 | **Month-end switch** (`month_end_switch_shadow`) | Holds SPY, and long Treasuries in a month's last sessions if SPY did better that month | 2026-12-23 | No | Does the month-end effect still exist? Little sign of it since 2016 |
@@ -88,7 +88,7 @@ Also running: a [research agent](docs/manual.md#the-research-agent) that looks f
 
 | When | What |
 |---|---|
-| Mon 2026-12-28, at the open | The municipal funds are bought. All 25 purchases should go out that morning (seen with a simulated broker, not yet at Alpaca; [details](docs/progress.md#deployments-since-the-night-of-2026-12-23)) |
+| Until Wed 2026-12-30, at the open | The 11 municipal fund shares still missing are ordered again. The rest was bought on Mon 2026-12-28 ([that morning, with a false halt of the champion](docs/progress.md#the-first-session-with-5b18c82-2026-12-28)) |
 | Tue 2026-12-29, evening | Planned: the services change from version 5b18c82 to b142bb8, which holds the code merged on 2026-12-26 ([what is in it](docs/progress.md#deployments-since-the-night-of-2026-12-23)). Not done yet |
 | From Fri 2027-01-01 | Main tests become possible. **No idea is ready for one, and none is planned for the first quarter** ([why](docs/ideas_backlog.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)). The points aren't spent just to use them |
 | Mon 2027-01-11, at the open | The municipal funds are sold |
