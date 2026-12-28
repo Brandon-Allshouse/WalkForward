@@ -3,7 +3,7 @@
 *Added 2026-12-24:* seven strategies were run: the five registered first and two (P6, P7) in the second round below.
 
 **Question.** The first options study (`2026-12-22-options.md`) tested one idea, selling puts that expire within a week, on 2.4 years
-of trades. More than $1,000 may be used for a consistent winner, and options strategies need not be aggressive.
+of trades. More than $1,000 is available for a consistent winner, and options strategies need not be aggressive.
 Does any of five different, defined-risk strategies earn something SPY does not?
 
 ## Data (checked before any strategy return was computed)

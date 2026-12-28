@@ -15,7 +15,7 @@ As of 2026-12-27.
 | **What runs now?** | Four rules may place paper orders, four more only write down what they would do ([list](#running-now)) |
 | **What was tested?** | 79 finished studies: 2 passed but not proven, 9 leads (promising, but not good enough), 60 failed, 8 measurements. One more is waiting, and 9 were closed without a result ([every one with its result](#everything-tested)). Hundreds more ideas were dropped [by reading and arithmetic only](#well-known-approaches-and-ideas-without-a-test) |
 | **What comes next?** | The purchases of the municipal funds (they hold bonds of US states and cities) on 2026-12-28, a few fixed dates, and the search goes on ([dates](#what-comes-next)). No idea is ready for a decisive test |
-| **Which decisions are open?** | [The list](docs/roadmap.md#needs-a-human-decision), among them backups, which are still off |
+| **Which decisions are open?** | [Open questions](docs/roadmap.md#needs-a-human-decision), among them backups, which are still off |
 
 **On this page:** [words](#words-used-here) · [results](#results-so-far): [running now](#running-now), [what comes next](#what-comes-next), [nine areas reviewed](#nine-areas-reviewed-on-2026-12-27), [everything tested](#everything-tested), [ideas without a test](#well-known-approaches-and-ideas-without-a-test), [which document answers what](#where-to-look-for-more), [for AI agents](#for-ai-agents) · [using it](#using-it) · [how it works](#how-it-works) · [safety](#safety)
 
