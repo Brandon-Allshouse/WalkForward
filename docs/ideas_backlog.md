@@ -301,7 +301,7 @@ For the other 13 the noise can't be cut enough, or the gain goes with it. Two re
 ## How big must an edge be? (idea search, 2026-12-22)
 **Use the [entry check](#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) above first:** it has mostly measured costs and the rule on doubled costs, which this older table leaves out. This one still helps for shapes of trades that are missing there.
 
-**Planning figures, not measurements:** mostly assumed volatilities, independent bets, 10.5 years of data and a one-sided t of 3.26, what a main test bought with 3 points needs (3.62 with 1 point, 2.83 with 10; `docs/progress.md`, "Main tests").
+**Planning figures, not measurements:** mostly assumed volatilities, independent bets, 10.5 years of data and a one-sided t of 3.26, what a main test bought with 3 points needs (3.62 with 1 point, 2.83 with 10; `docs/progress_archive.md`, "Main tests").
 The table holds for a main test against `cash` (SPEC §7.2), and the edge must be beyond what the trade's exposure to SPY earns. Judged against SPY, a rule that is often out of the market needs far more: the first and the sixth row then pass under 1% of the time.
 *Assumed, in the table's order (volatility of one bet, basket where several; round trip):* 1.0%, 2 bps; 0.54%, 7; 0.95%, 7; 1.1%, 2; 2.0%, 14; 2.0%, 4; 6%, 14.
 
@@ -327,7 +327,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   The last two are no longer unseen on the open half of the companies since 2026-12-23: a model used them as inputs, though no result by single input was made (journal 2026-12-23-ml-small-caps). On the reserved half they still are. Insider purchases, results and past returns were inputs too, but had been studied before.
   A screening found no idea worth using it for, so **it stays closed** ("Mid and small caps, screening" in the last section).
 - *Older US prices with the dead companies:* no free source found. Tiingo's list lacks Lehman and Bear Stearns; B3 (Brazil) forbids automated collection.
-- *The company reserve* (decided by the owner on 2026-12-22, in force since 2026-12-23): half of the companies ranked 101 to 1500 are kept for main tests, by a fixed hash of their SEC company number (SPEC §9.4; `docs/progress.md`, "The company reserve").
+- *The company reserve* (decided by the owner on 2026-12-22, in force since 2026-12-23): half of the companies ranked 101 to 1500 are kept for main tests, by a fixed hash of their SEC company number (SPEC §9.4; `docs/progress_archive.md`, "The company reserve").
   It costs power (a true Sharpe of 1.0 passes 64% of the time on all companies, 29 to 50% on half) and protects nothing market-wide.
 - **Longer histories for short-horizon rules** (2026-12-23; reading and arithmetic, no returns looked at): no study, nothing bought. A main test can't start before 2002-07-31, so 60 years of data only help to explore; the real gain is 24 years instead of 10.5 (a true Sharpe of 0.5 passes 35% instead of 11% of the time at 10 points, 0.7 passes 72% instead of 29%; approximation).
   - *Ideas (chance, a judgement):* index reversal over 1 to 5 days (1 to 3%; published Sharpe 0.67 before costs to 2016, Baltussen, van Bekkum and Da; nothing in our close relative since). SPY in even weeks after Fed meetings (under 1%; +11.5 bps a day in 1994-2016, -12.0 in 2017-2021 according to the Federal Reserve working paper FEDS 2026-023, table 5; the later audit couldn't confirm these two figures). Treasuries after a rising month (2 to 4%; about $10 to $15 a year on $1,000, holds a month). Industry momentum: about zero since 2000.
@@ -778,11 +778,11 @@ Without halving, none of the six in the first table reaches 1.0, but the first t
 - **Special dividends before 2020:** those of US companies aren't marked as special in our corporate actions (Costco's of 2017-05-08 is stored as an ordinary one).
 - **Histories that start after a bankruptcy** (HTZ, GTX, NE, SDRL, RAD, UPL): look for more, and for a source of the missing years (`docs/broad_universe.md`, bias 4).
 - **The research agent's snapshot:** the leak of later listings is fixed (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found). Still open: reused tickers whose earlier company the vendor overwrote (SUPN, PARA, ECHO), files in the agent's clone of the repo that
-  tell of later events, and band membership decided with later listings (`docs/progress.md`, accuracy audit).
+  tell of later events, and band membership decided with later listings (`docs/progress_archive.md`, "Accuracy audit").
 - **The research agent's own folder** (`experiments/agent/`) is deployed since 2026-12-22, 22:26 ET. Limits that stay: if the agent deletes its registry, that is
   noticed, but not how many trials since the last merge were lost; the launcher's alerts reach Discord but not the daily review.
 - **Main tests against `cash`, before 2027-01-01:** the guard removes exposure to SPY, TLT and bills but not credit risk. Calculated: a fund that pays 1% a year above bills would pass at 10 points about 70 to 80% of the time just by being held. Until that is fixed, a main test of a strategy in bond funds must also beat holding the same funds all the time.
-- **Main tests:** models and walk-forward runs can't be main tests yet, so neither can lead to a promotion. The error budget aims at about 10% a year, but an audit measured more with day-to-day correlation and with rare large losses; fixed after two audits. A rare large loss that nobody declared still breaks it, and the code can't detect that (`docs/progress.md`, "Main tests").
+- **Main tests:** models and walk-forward runs can't be main tests yet, so neither can lead to a promotion. The error budget aims at about 10% a year, but an audit measured more with day-to-day correlation and with rare large losses; fixed after two audits. A rare large loss that nobody declared still breaks it, and the code can't detect that (`docs/progress_archive.md`, "Main tests").
 - **Snapshot, small:** labels blanked at one cutoff stay blank in a copied feature store after the cutoff has passed them, until the store is
   rebuilt; a snapshot taken while `wf earnings` rebuilds has no filings until the next night.
 - **Broad universe, at the next planned rebuild, under a new table name** (`docs/broad_universe.md`, biases 4 and 6): add the common stocks left out by mistake (about 430 member-months, nearly all in `small`: BNS, AMX, BF.B and others), decide once how business
@@ -791,7 +791,7 @@ Without halving, none of the six in the first table reaches 1.0, but the first t
 - **Databases opened from Windows:** `wf costs report|calibrate`, `wf review daily`, a dashboard started on Windows, `wf agent snapshot` on the host and `experiments/registry.db` (but for `wf evaluate`, refused there while the services run, since PR #130 of 2026-12-26) still have the lock problem
   (`walkforward/data/container.py`). Until that is fixed, run them in Docker, and run no study on the host while a service writes the registry.
 - **Speed:** ~~merge the collector's many small files, faster spread summary~~ (not needed once live recording is off); compute features shared by several jobs only once at the end of the day; `rel_dvol_tod`; the parity check's loop; the nightly snapshot (22 minutes).
-- ~~Recording: keep dated asset flags, stop recording live bars and quotes~~: deployed 2026-12-23, 01:16 ET (`docs/progress.md`, "The night of 2026-12-23"). Left over:
+- ~~Recording: keep dated asset flags, stop recording live bars and quotes~~: deployed 2026-12-23, 01:16 ET (`docs/progress_archive.md`, "The night of 2026-12-23"). Left over:
   - `data/options/history.parquet` and `data/odd_ideas/` (`vix.csv`, `vix3m.csv`, `DGS10.csv`) still hold data from FRED and Cboe; their terms, as we read them, don't allow that. The script that downloaded the first no longer runs, because it needs the removed `yfinance` package.
   - ~~`fredapi` and `FRED_API_KEY` are unused~~: removed 2026-12-23. A `FRED_API_KEY` left in `.env` is ignored.
   - One year of fresh data decides little: even a true Sharpe of 2.0 passes only about 20% of the time.

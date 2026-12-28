@@ -278,9 +278,9 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 
 | What was tested | Held for | Result | Verdict | Entry |
 |---|---|---|---|---|
-| Daily models for the next 1 to 5 days (ridge) | 1 to 5 sessions | Behind SPY (0.26 at best vs 0.81); ranks stocks no better than chance | Failed | [models](docs/progress.md#milestone-5-own-models-built-and-first-results-2026-12-16) |
+| Daily models for the next 1 to 5 days (ridge) | 1 to 5 sessions | Behind SPY (0.26 at best vs 0.81); ranks stocks no better than chance | Failed | [models](docs/progress_archive.md#milestone-5-own-models-built-and-first-results-2026-12-16) |
 | Daily models for the next 3 and 5 days (LightGBM) | 3 or 5 sessions | Behind SPY (0.44 at best vs 0.81); ranks stocks no better than chance | Failed | [lgbm-daily](docs/research_journal/2026-12-17-lgbm-daily.md) |
-| 60-minute model (LightGBM) | 60 minutes | Lost money (−0.20 vs 0.80) | Failed | [models](docs/progress.md#milestone-5-own-models-built-and-first-results-2026-12-16) |
+| 60-minute model (LightGBM) | 60 minutes | Lost money (−0.20 vs 0.80) | Failed | [models](docs/progress_archive.md#milestone-5-own-models-built-and-first-results-2026-12-16) |
 | 15-, 30- and 60-minute models: which keeps most after costs? | 15 to 60 minutes | They rank stocks better than chance, but not by enough to pay for trading (best, 30 minutes: 0.34 vs 0.80) | Lead | [cost-edge](docs/research_journal/2026-12-17-cost-edge.md) |
 | 15-minute ranking, held to the close | hours | Lost money (−0.41 vs 0.80) | Failed | [close-horizon](docs/research_journal/2026-12-20-close-horizon.md) |
 | Half sold after 15 minutes, half after 30 | 15 to 30 minutes | Far behind SPY (0.08 vs 0.80) | Failed | [scaled-exit-label](docs/research_journal/2026-12-20-scaled-exit-label.md) |
@@ -376,7 +376,7 @@ A history back to 1926 [wouldn't help](docs/known_approaches.md#would-a-much-lon
 | What works, waits, runs and comes next? | [`docs/roadmap.md`](docs/roadmap.md) |
 | Has somebody already thought of this idea? | [`docs/ideas_backlog.md`](docs/ideas_backlog.md), [`docs/own_ideas.md`](docs/own_ideas.md), [`docs/known_approaches.md`](docs/known_approaches.md), [`docs/known_rules_again.md`](docs/known_rules_again.md) |
 | Which corners have been searched, and what would reopen a question? | [`docs/search_map.md`](docs/search_map.md) |
-| What was built, decided and deployed, and when? | [`docs/progress.md`](docs/progress.md) |
+| What was built, decided and deployed, and when? | [`docs/progress.md`](docs/progress.md); before 2026-12-23: [`docs/progress_archive.md`](docs/progress_archive.md) |
 | How is it set up and used? Every command and setting | [`docs/manual.md`](docs/manual.md) |
 | An alert came, or the disk is lost. What now? | [`docs/runbook.md`](docs/runbook.md) |
 | How do the pieces fit together, and how is a result judged? | [`docs/architecture.md`](docs/architecture.md) |

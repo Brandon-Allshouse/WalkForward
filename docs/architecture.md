@@ -1,7 +1,7 @@
 # Architecture
 
 How the pieces fit together. The *why* behind each rule is in [`SPEC.md`](SPEC.md); the build history
-and results are in [`progress.md`](progress.md).
+and results are in [`progress.md`](progress.md) and its [archive](progress_archive.md).
 
 ## Services
 
