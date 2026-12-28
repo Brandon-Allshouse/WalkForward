@@ -39,7 +39,7 @@ Weak leads, none significant enough to trade:
 
 ## Best idea per trading style (search of 2026-12-24)
 
-Four searches by reading and arithmetic, no return from our data looked at. They are not studies and not in the count above. Chances are judgements. All ideas with reasons: [`ideas_backlog.md`](ideas_backlog.md), "One search per trading style".
+Four searches by reading and arithmetic, no return from our data looked at. They are not studies and not in the count above. Chances are judgements. All ideas with reasons: [`ideas_searches.md`](ideas_searches.md#one-search-per-trading-style-2026-12-24), "One search per trading style".
 
 | Style | Best idea | Chance | State |
 |---|---|---|---|
@@ -51,7 +51,7 @@ Four searches by reading and arithmetic, no return from our data looked at. They
 
 No category is closed by this. Nearly all of these are known effects, and known effects tend to fade.
 
-**Original strategies of our own come first** (since 2026-12-24). They are documented openly like everything else, and tested for honesty and efficient code. The first searches are in [`own_ideas.md`](own_ideas.md), 184 more entries of 2026-12-25 over every horizon in the [backlog](ideas_backlog.md#original-ideas-from-days-to-years-2026-12-25); no winner so far. Since 2026-12-24 research may also hold for longer than a week, in addition to all shorter horizons: up to 126 sessions, as an exploration only. Trading keeps five sessions. For single stocks held for months there is no search now (our judgement; ideas stay welcome, [why](known_approaches.md#holding-for-months-how-it-would-be-tested-and-what-can-be-shown)).
+**Original strategies of our own come first** (since 2026-12-24). They are documented openly like everything else, and tested for honesty and efficient code. The first searches are in [`own_ideas.md`](own_ideas.md), 184 more entries of 2026-12-25 over every horizon in the [backlog](ideas_original.md#original-ideas-from-days-to-years-2026-12-25); no winner so far. Since 2026-12-24 research may also hold for longer than a week, in addition to all shorter horizons: up to 126 sessions, as an exploration only. Trading keeps five sessions. For single stocks held for months there is no search now (our judgement; ideas stay welcome, [why](known_approaches.md#holding-for-months-how-it-would-be-tested-and-what-can-be-shown)).
 
 ## Waiting (pre-registered or written, not run)
 
@@ -75,7 +75,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
 | Tue 2027-01-12, from 22:01 (spare day Sat 01-16) | Planned: a version with repairs only. It doesn't turn the switch on |
 | Sat 2027-01-16, 10:00 (spare day Sun 01-17) | **Open again since the evening of 2026-12-27; decided by Thu 2027-01-14, evening** ([why](ideas_backlog.md#the-demotion-rule-removes-healthy-strategies-too)). Decided earlier that day as planned (the owner was asked, the lower floor included, and left the decision to Claude): the switch `buy_after_sells`, together with `same_purchase_rule` and the champion's new demotion reference (run `20261224-232633-8982885f`, `2026-12-24-demotion-reference`), whose floor is 2.6 to 4.9 points lower. If the owner objects before then, all three stay off. If the repairs slip to 01-16: Sat 01-23. Until 2026-12-27 this was planned for 01-02 |
 | Tue 2027-02-02 and Wed 02-10, after 16:30 | Only if the switch was on from Wed 01-20: the two looks at it, by the rule in [progress](progress.md), "Purchases that wait for the morning's sales". With the switch on 01-23: Fri 02-05 and Tue 02-16 |
-| After Thu 2027-01-28, and before the first challenger with a research pass starts its clock | A person decides what a challenger that trades at the open pays in its replay ([known limit](ideas_backlog.md#what-the-champions-costs-really-are-2026-12-25)) |
+| After Thu 2027-01-28, and before the first challenger with a research pass starts its clock | A person decides what a challenger that trades at the open pays in its replay ([known limit](ideas_costs.md#what-the-champions-costs-really-are-2026-12-25)) |
 
 ## Running (paper and forward data, no real money)
 
@@ -105,9 +105,9 @@ No category is closed by this. Nearly all of these are known effects, and known 
    the rebound of yesterday's weakest funds (leads above), which its costs still take; its shadow is built ("Running"). In options
    nothing is close: the hedged skew (leads above) is weak even before costs.
 3. **January's points for main tests: no candidate is left.** Both checks said stop on 2026-12-23, insiders and filing gaps (29.9 bps a round trip, 15 allowed; `2026-12-22-filing-gaps`). The points stay unspent: nothing is tested just to use them.
-   **Nor is one planned for the first quarter of 2027** (decided 2026-12-27); opened again if a clearly better idea appears ([the three nearest](ideas_backlog.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)).
+   **Nor is one planned for the first quarter of 2027** (decided 2026-12-27); opened again if a clearly better idea appears ([the three nearest](ideas_searches.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)).
    **No rule is fixed now to be judged on new days either** (decided 2026-12-27; [why, and what must hold for a later one](research_journal/2026-12-27-forward-rules.md)).
-   A new idea needs an entry of its own, with its chance at measured costs and a sample nobody has looked at. On the costs and gains assumed there, no known effect has more than a 10% chance ([`ideas_backlog.md`](ideas_backlog.md), "Which known effect deserves a main test").
+   A new idea needs an entry of its own, with its chance at measured costs and a sample nobody has looked at. On the costs and gains assumed there, no known effect has more than a 10% chance ([`ideas_searches.md`](ideas_searches.md#which-known-effect-deserves-a-main-test-in-january-2027-2026-12-23), "Which known effect deserves a main test").
    Under "Waiting" is only `model-shadows-second-reading`, with its fixed day in January 2028.
 4. **Costs of volatile large caps.** The intraday table prices a random large cap (7.3 bps a round trip); the stocks the 30-minute model picked cost 9.8.
    The next intraday study needs a volatility column, or real quotes at its own trades.
@@ -123,7 +123,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
    - *What to spend points on* (a calculation of 2026-12-22, no returns looked at): no present lead deserves a main test in 2027. The filing gaps, then on hold, are closed too since 2026-12-23. With estimates shrunk for luck, none has more than a few percent chance of passing within five years.
      One fixed combination of the leads is at best twice as good and still useless in that time: an 80% chance takes 54 to 92 years. The municipal New Year trade has 19 dates and needs 30, so no verdict before 2037.
    - *For new ideas:* set part of the data aside *before* looking at it. For mid and small caps that is decided: half of the companies are kept for main tests (the company reserve, SPEC §9.4; in force since 2026-12-23). Always pay 10 points as long as points aren't scarce, and never spend them just to use them up.
-10. **SPACs below their trust value: dropped on 2026-12-24,** before the test and without a price, so not refuted. The check of its trust values failed, and the gain needed is about twice the one expected ([decision and what would reopen it](research_journal/2026-12-23-spac-trust-value.md#decision-of-2026-12-24-dropped-before-the-test)). The older check of holding to the deadline is in [`ideas_backlog.md`](ideas_backlog.md), "SPACs below trust value".
+10. **SPACs below their trust value: dropped on 2026-12-24,** before the test and without a price, so not refuted. The check of its trust values failed, and the gain needed is about twice the one expected ([decision and what would reopen it](research_journal/2026-12-23-spac-trust-value.md#decision-of-2026-12-24-dropped-before-the-test)). The older check of holding to the deadline is in [`ideas_by_topic.md`](ideas_by_topic.md#calendar-flows-and-funds), "SPACs below trust value".
 11. **The one look at the holdout: repair merged, not deployed (planned for 2026-12-29 with b142bb8)** (PR #130; protected code, found, built and merged 2026-12-26, decided in away mode; no person has reviewed it). The key contains the costs, so an idea with another cost or a parameter changed by 0.1% would have got a second look. With the repair every strategy of a family that had a look is refused, unless the owner signs a line for that run; until it is installed a person must refuse it ([SPEC](SPEC.md) §9.4, [details](progress.md#one-look-at-the-holdout-per-family-2026-12-26-merged-with-pr-130-not-deployed)).
     - **For a person:** read the change. It is stricter than before, never looser.
     - **Order:** deploy it before the next lower cost is approved, a cost table for funds is used or `wf evaluate` is called. The promotion clock's key (13) separately afterwards, and before the first research pass: the holdout must ignore costs, the clock must notice them.
@@ -132,12 +132,12 @@ No category is closed by this. Nearly all of these are known effects, and known 
 
 ### Decided or closed, nothing open
 
-- **Options on single stocks around earnings** (a short iron fly over the report, top 100): closed on 2026-12-24, not run ([backlog](ideas_backlog.md#one-search-per-trading-style-2026-12-24)).
+- **Options on single stocks around earnings** (a short iron fly over the report, top 100): closed on 2026-12-24, not run ([backlog](ideas_searches.md#one-search-per-trading-style-2026-12-24)).
   - *It comes back only if* a published result shows at least 8% of the straddle's price after real costs, or if past quotes are bought for another reason.
   - *Older reckoning:* it needs paid quotes (Alpha Vantage, about $50 for one month, daily bid and ask from 2008; not verified for delisted tickers). The free quotes on DoltHub may be used for a rough check only, never for a pass. By the project's notes Alpaca's option history has no quotes (tried on 2026-12-24: 404).
   - *Expected to fail or be marginal:* published returns after the spread are about zero for buyers and sellers. About 3,400 events since 2016 can only detect an edge of about 3% of the straddle's price. One contract at 2% risk needs roughly $35,000.
-- **Shorting stays off** (decided on 2026-12-23). Market-neutral versions (pairs, for example) need it. The reversal at volatility peaks was closed on 2026-12-23 without a run: too few cases, and it loses when volatility jumps. Alpaca asks for at least $2,000 of equity and whole shares, so it can't start with $1,000; from $2,000 it would be possible, but it stays off. Near twins (one fund bought, its twin sold short) aren't worth building it for ([our own ideas](own_ideas.md)). Shorting on bad news was rejected on 2026-12-22 (see the [backlog](ideas_backlog.md)).
-- **Remaining Yahoo files: delete in January 2027** (decided on 2026-12-23). 108 files in `data/odd_ideas` stay until the `muni_new_year` trade has ended, because both passed studies rest on them; then they are deleted. Nothing new is downloaded from Yahoo ([backlog](ideas_backlog.md), "Yahoo's data").
+- **Shorting stays off** (decided on 2026-12-23). Market-neutral versions (pairs, for example) need it. The reversal at volatility peaks was closed on 2026-12-23 without a run: too few cases, and it loses when volatility jumps. Alpaca asks for at least $2,000 of equity and whole shares, so it can't start with $1,000; from $2,000 it would be possible, but it stays off. Near twins (one fund bought, its twin sold short) aren't worth building it for ([our own ideas](own_ideas.md)). Shorting on bad news was rejected on 2026-12-22 (see the [backlog](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22)).
+- **Remaining Yahoo files: delete in January 2027** (decided on 2026-12-23). 108 files in `data/odd_ideas` stay until the `muni_new_year` trade has ended, because both passed studies rest on them; then they are deleted. Nothing new is downloaded from Yahoo ([backlog](ideas_engineering.md#still-open), "Yahoo's data").
 
 ### What the tests can show (audited 2026-12-24)
 
@@ -146,17 +146,17 @@ No category is closed by this. Nearly all of these are known effects, and known 
 - **Wider books are easier to judge.** With 10 large stocks changed weekly we can see a gain of about 17 bps a trade after costs, with 50 about 9 (random books; real picks are wilder). So new stock ideas are tested on 30 to 50 names, sized by volatility and measured against the market and sectors. This makes a gain easier to see, not more likely.
 - **A retest on data already seen** must state its chance to pass *given the old result*, for a useless rule too, not as if the data were fresh. Rules are closed, categories never.
   For a study's own bars, `research/placebo.py` estimates how often a useless rule holds them (2026-12-24). It doesn't take the old result into account.
-  Example: the reversal at 15:57, withdrawn on 2026-12-24 ([backlog](ideas_backlog.md), "Regime gates").
+  Example: the reversal at 15:57, withdrawn on 2026-12-24 ([backlog](ideas_by_topic.md#regime-gates-gated_strategy-journal-2026-12-18-regime-filters), "Regime gates").
 
 ### Why it is hard, and what follows for new ideas
 
 - **Large caps and ETFs are the most efficient corner of the market.** Mid and small caps should be easier, and a $1,000 account has no capacity limit, but
   nothing tried there so far passed (reversal, earnings drift, momentum, breakouts, insider purchases, buybacks, sharp moves with and without a filing, lagging small caps, a model on 31 weak signals).
-  A screening of their untouched data found no idea worth testing, so that part stays closed ([`ideas_backlog.md`](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22), "Mid and small caps, screening").
+  A screening of their untouched data found no idea worth testing, so that part stays closed ([`ideas_dropped.md`](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22), "Mid and small caps, screening").
 - **Most tests reshuffle the same prices and volumes.** New edges need new information (news, earnings, events) or someone who must trade at a known time.
 - **A strategy alone against SPY in a strong bull market is a hard test.** Weak uncorrelated leads combined, or an overlay on SPY, are fairer.
 - **Costs.** Older backtests charge an assumed 8 bps a round trip, newer ones a measured table. Large caps: 11.7 bps at 09:31, 5.0 at 09:50, 2.0-2.9 from midday
-  (quoted medians); core ETFs 1.0-1.7. Measured on 60 days since 2016: on average 1.3 from 10:00 on and 2.1 at 09:31, SPY 0.4 ([by fund](ideas_backlog.md#what-funds-really-cost-2026-12-26)).
+  (quoted medians); core ETFs 1.0-1.7. Measured on 60 days since 2016: on average 1.3 from 10:00 on and 2.1 at 09:31, SPY 0.4 ([by fund](ideas_costs.md#what-funds-really-cost-2026-12-26)).
 
 ## Builds that would open new tests
 
@@ -166,7 +166,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
 | Earnings filings (SEC 8-K) | Built for the top 100 (`data/earnings/`: Item 2.02 from 2004-08, Item 12 from 2003-07) and for mid and small caps ([`earnings_coverage.md`](earnings_coverage.md): 98.6% of live and 97.2% of delisted domestic member months have a recent filing). Refreshed nightly; 12 wrong mappings (XOM and 11 more) fixed | Drift: falsified. Explained against unexplained gaps: closed on costs, not run |
 | News | Built (`wf news fetch`), but its history starts 2026-04-29, about 7 weeks before the research cutoff | News counts, once a year has accumulated |
 | Point-in-time sectors, XLC and XLRE bars | Needs a dated source of sectors and two more ETF histories | The sector-relative studies again, without today's map |
-| A main test for holds of weeks to months | **Decided 2026-12-25: not built now.** It would find almost nothing we know of ([table](ideas_backlog.md#what-a-test-of-holds-for-months-would-find-2026-12-25)). *Condition:* the small version (about 60 lines of code, protected files, own review) is built once an idea with evidence from outside passes this sum: the part we keep of its gain, after costs, is at least about 0.9 times its yearly swing beside SPY (ten years of data). Until then `wf backtest` refuses a main test for holds of more than 7 sessions ([SPEC](SPEC.md) §4); a study script without a strategy config isn't refused, but its pass can't lead to a promotion | None; no idea passes the sum |
+| A main test for holds of weeks to months | **Decided 2026-12-25: not built now.** It would find almost nothing we know of ([table](ideas_entry_check.md#what-a-test-of-holds-for-months-would-find-2026-12-25)). *Condition:* the small version (about 60 lines of code, protected files, own review) is built once an idea with evidence from outside passes this sum: the part we keep of its gain, after costs, is at least about 0.9 times its yearly swing beside SPY (ten years of data). Until then `wf backtest` refuses a main test for holds of more than 7 sessions ([SPEC](SPEC.md) §4); a study script without a strategy config isn't refused, but its pass can't lead to a promotion | None; no idea passes the sum |
 | Quote features (family G) | Need months of quotes. Full-market quotes of past days can be downloaded, so nothing has to be recorded first; not built | Spread and imbalance in the 15-minute ranker |
 
 ## Needs a human decision
@@ -183,11 +183,11 @@ No category is closed by this. Nearly all of these are known effects, and known 
 - **May new ideas in the largest funds be tested at a lower cost?** (open since 2026-12-26; nothing changes until the owner answers) Our tests charge 40 cents for every $1,000 of a fund bought or sold. In SPY, QQQ and IWM it really costs 2 to 3 cents on a normal day. The question: 10 cents for SPY and QQQ and 15 for IWM, still about three to six times what we measured on normal days?
   - *With a yes:* new ideas only, each approved by name; only trades from 10:00 on; an own measurement first for ideas that buy in falls or on nervous days; one look at the holdout for each idea; still profitable at twice the cost. Stocks, the running paper strategies and finished results stay as they are. The code can't enforce the limit of 10:00 yet, so whoever approves an idea must check it.
   - *What speaks against it:* more weak ideas get into a test, and some will look good by luck. Twice the new cost is 20 to 30 cents, less than the 40 we charge today. In the first minutes of the worse of two crash mornings in 2020 the real cost was 11 cents in SPY, 31 in QQQ and 40 in IWM, and on that day IWM was still above 15 cents at noon.
-  - *With a no:* nothing is lost today, no idea is waiting for it. *Our advice:* yes. [Figures, limits and a fault whose repair waits for its deployment](ideas_backlog.md#what-funds-really-cost-2026-12-26)
+  - *With a no:* nothing is lost today, no idea is waiting for it. *Our advice:* yes. [Figures, limits and a fault whose repair waits for its deployment](ideas_costs.md#what-funds-really-cost-2026-12-26)
 - **May a live account send auction orders? Ask Alpaca, before any live step that needs them.** Alpaca's [plan page](https://alpaca.markets/elite) (read 2026-12-22) lists orders for the opening and closing auction, and IOC orders, as "Not included" in the
   commission-free plan. They are included in Smart Router: at least $30,000 net deposit and a commission, for example $0.0040 a share. The [order documentation](https://docs.alpaca.markets/docs/orders-at-alpaca) says "Yes*", contact the sales team, and "No" for
   fractional shares. Not confirmed with Alpaca. The paper account accepts such orders, so success on paper doesn't show that a live account may send them.
-- **From the [review of nine areas](ideas_backlog.md#nine-areas-reviewed-what-deserves-work-and-what-doesnt-2026-12-27): proposals, nothing changed** (2026-12-27, reviewed by no person).
+- **From the [review of nine areas](ideas_engineering.md#nine-areas-reviewed-what-deserves-work-and-what-doesnt-2026-12-27): proposals, nothing changed** (2026-12-27, reviewed by no person).
   1. *How many false alarms may the demotion rule give?* On made-up returns it removes a healthy strategy that swings like SPY within a year in about 43% of cases, one that swings like today's half-invested champion in about 70%, like a fully invested one in about 82%. The 15% limit stays; any loosening needs the owner's explicit yes.
   2. *Not to be answered yet: what must a challenger beat in its year on paper?* Proposed, in a corrected form: its own benchmark, with any share of SPY taken out, instead of the champion, as long as the champion hasn't passed a main test itself. To be asked before the first main test that names a strategy config is registered.
 - **Real stock costs.** The free plan serves historical SIP quotes, so spreads are measured; real-time SIP needs a paid plan. Paper fills are simulated:
@@ -285,7 +285,7 @@ One line each; "measured" is not a test of an idea. Numbers are Sharpe at 1x cos
 - Can cheaper trading rescue an effect that costs destroyed? No, by arithmetic on published results; no new test proposed (`2026-12-22-execution-rescue`).
 - The champion's demotion floor when sales are counted first: 2.6 to 4.9 points lower than today's, so less likely to apply; in use only with `buy_after_sells`. The run itself: 0.69 vs 0.89, no better than random entries (`2026-12-24-demotion-reference`).
 
-Looked at and dropped without a test: see [`ideas_backlog.md`](ideas_backlog.md). Among them, on 2026-12-22, closed-end funds after a sudden widening of the discount (measured round trip 34.0 bps, limit 20), dividend changes and flows of ordinary funds.
+Looked at and dropped without a test: see [`ideas_dropped.md`](ideas_dropped.md). Among them, on 2026-12-22, closed-end funds after a sudden widening of the discount (measured round trip 34.0 bps, limit 20), dividend changes and flows of ordinary funds.
 
 ## How studies are counted, and which rules were in git first
 

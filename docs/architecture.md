@@ -157,7 +157,7 @@ flowchart LR
 - **Sleeves fail alone.** An error in one sleeve is alerted and the others still run. A sleeve that couldn't start tries again before its next job.
 - **One side opens a database.** SQLite locks don't cross the mount between Windows and the containers. Enforced since 2026-12-22 (`data/container.py`): outside a container
   offline work reads a private copy of the manifest, downloads are refused while a service's heartbeat is fresh, and `wf paper` with its order databases is refused (`halt` and `health` work
-  everywhere). Not covered yet: `docs/ideas_backlog.md`, "Data and engineering, open".
+  everywhere). Not covered yet: `docs/ideas_engineering.md`, "Data and engineering, open".
 - **Missed jobs are alerted, not caught up** (`live/jobs.py`). Each job has a latest start, 09:27 ET for the orders and 20:00 for the evening jobs.
   At startup the runner checks today's orders, fill check, decision and end of day. A missed decision can be made by hand until 20:00 (`wf paper decide`), never a second time.
   A decision or end of day that never ran is alerted once per session (`missed session`), from 20:00 or when the computer is back. The next evening's job makes a missed decision up.

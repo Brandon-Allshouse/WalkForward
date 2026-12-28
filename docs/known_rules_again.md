@@ -6,7 +6,7 @@
 
 ## In short
 
-- **24 are repeats by their dates, 17 of them by [our rule](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24):** the same rule, measured only on days after it was published. The other 7 (rows 1 to 3 and 18 to 21, marked *) come from people who sell such strategies or funds, and our rule doesn't accept those. They are shown because all but one speak against the rule they test. Of the 17, four start in the year of publication (marked °), so 13 are beyond doubt. None of the 24 passes our [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
+- **24 are repeats by their dates, 17 of them by [our rule](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24):** the same rule, measured only on days after it was published. The other 7 (rows 1 to 3 and 18 to 21, marked *) come from people who sell such strategies or funds, and our rule doesn't accept those. They are shown because all but one speak against the rule they test. Of the 17, four start in the year of publication (marked °), so 13 are beyond doubt. None of the 24 passes our [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
 - **For a buyer hardly anything is left.** What survives sits mostly in selling short, in small companies, or needs borrowed money. In the one large study with a figure for it, the stocks one would buy were 0.04% a month *behind* the market on average (170 known rules, since 2006, the largest stocks that make up 90% of the market's value: [Chen and Welch, July 2026](https://arxiv.org/pdf/2607.06502), table read). Their t-values look like pure chance (average -0.31), and the authors conclude that any lead of the bought stocks "is entirely due to luck". That is the best evidence on this page; the single rows are weaker.
 - **Whether one of the 24 reaches the t of 3.9 we would need is mostly unknown: 17 give no t at all.** The other 7 are about zero or negative. Without the sellers' 7 it is 15 of 17 without a t. Those rows fail because the gain is too small or missing, not because of a t.
 - **The three nearest** are below their need: the Nasdaq fund after a weak close, Treasuries at month end, companies with much research spending ([sums](#the-nearest-ones)).
@@ -35,11 +35,11 @@
 | ? | The PDF text shifts the names of this table. Assigned by the paper's authors, who stand on the same lines as the figures (checked twice); the page itself wasn't seen |
 | - | Not given, or not noted |
 
-*True repeat* = the same signal, side, kind of security, time of buying and holding time, all counted days after the first publication ([rule](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24), point 2). "No" usually means that the repeat starts before the publication. *A against B* = yearly return of the rule against simply holding, unless noted. Before costs unless noted.
+*True repeat* = the same signal, side, kind of security, time of buying and holding time, all counted days after the first publication ([rule](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24), point 2). "No" usually means that the repeat starts before the publication. *A against B* = yearly return of the rule against simply holding, unless noted. Before costs unless noted.
 
 ## The nearest ones
 
-*Kept* = half, or three quarters for a true repeat. *Need* = from our [map](ideas_backlog.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate), costs included. *Share* = kept divided by need; 1.0 would pass.
+*Kept* = half, or three quarters for a true repeat. *Need* = from our [map](ideas_entry_check.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate), costs included. *Share* = kept divided by need; 1.0 would pass.
 
 | Idea (row) | Measured, buying | Kept | Need | Share | What stands against it |
 |---|---|---|---|---|---|
@@ -47,7 +47,7 @@
 | SPY, QQQ and IWM together (24) | 10.7 | 8 | 16 | 0.5 | Failed here |
 | 28 country funds (24) | 11.0 | 8.3 | 22 | 0.4 | Refused before. The best single one, South Korea, had 24.4 (share about 0.8), also picked afterwards from 31; four more were ahead of QQQ |
 | Treasuries at month end (7) | 39 bps a case, from a chart | 20; 29 if it counted as a repeat | 39 | 0.5; 0.74 | Same market and years as our own test, closed 2026-12-22. The source calls its result "not achievable in reality" |
-| Companies with much research spending (48) | 4.0% a year ? | 3.0 | 3.9 (50 stocks) to 9.2 (20) | 0.3 to 0.8 | One of the best of 170, and allowing for that choice the paper itself puts it at zero; held for months, where [a test finds little](ideas_backlog.md#what-a-test-of-holds-for-months-would-find-2026-12-25) |
+| Companies with much research spending (48) | 4.0% a year ? | 3.0 | 3.9 (50 stocks) to 9.2 (20) | 0.3 to 0.8 | One of the best of 170, and allowing for that choice the paper itself puts it at zero; held for months, where [a test finds little](ideas_entry_check.md#what-a-test-of-holds-for-months-would-find-2026-12-25) |
 | Options dearer than the stock's own swings (67) | 4.2% a year | 2.1 | 3.9 (50 stocks) to 9.2 (20) | 0.2 to 0.5 | Starts before its publication; the paper puts it at zero too; needs option prices of every stock each month |
 | High volume, small companies (25) | 58 bps in 10 sessions | 29 | above 49 | below 0.6 | Never tested here. Starts before the publication; the group trails SPY |
 | High volume, large companies (25) | 25 bps in 20 sessions | 12.5 | above 26 | below 0.5 | Never tested here |

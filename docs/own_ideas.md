@@ -6,7 +6,7 @@
 
 | Search | Result |
 |---|---|
-| [184 entries of 2026-12-25](ideas_backlog.md#original-ideas-from-days-to-years-2026-12-25), from trades within the day to a core for years (in the backlog) | None passes |
+| [184 entries of 2026-12-25](ideas_original.md#original-ideas-from-days-to-years-2026-12-25), from trades within the day to a core for years (in the backlog) | None passes |
 | [Trades near the close](#cheap-trades-near-the-close-2026-12-26) (2026-12-26): eight more, one of them refused before | None passes |
 | [Forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26) (2026-12-26): three | None passes |
 | [Orders that wait](#orders-that-wait-can-they-earn-the-spread-2026-12-26) (2026-12-26), as a way to earn the spread | No study |
@@ -96,7 +96,7 @@ Many banks, insurers and property companies have several nearly equal *preferred
   - *Many falls are correct:* a dividend, an early repayment, bad news. If 3% of the dividend dates are wrong, about one signal in five is false.
   - *The spread eats the rebound.* At 40 bps a third of the gap must close just to break even.
   - *It isn't new as a trade.* A newsletter even publishes self-chosen results. A measured test over many companies with real spreads wasn't found.
-- **Need, corrected on 2026-12-25:** about 16 to 23 bps a trade after costs, against bills (read off the skeptic's simulation with 1,600 trades, so rough), not the 11 of the draft. "The trades minus their siblings" isn't an allowed main test: it can show whether the effect exists, but the account can't hold it ([rule](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24)). The late draft that would test it this way must not be used. No change: dropped for too few cases.
+- **Need, corrected on 2026-12-25:** about 16 to 23 bps a trade after costs, against bills (read off the skeptic's simulation with 1,600 trades, so rough), not the 11 of the draft. "The trades minus their siblings" isn't an allowed main test: it can show whether the effect exists, but the account can't hold it ([rule](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24)). The late draft that would test it this way must not be used. No change: dropped for too few cases.
 - **Repairs (proposed before that; the first no longer holds):** test the trades against their siblings, from ask to bid; keep every series until its last trade, not only while a later list shows it; two sources for dividend dates.
 - **Cost check, done and audited independently.** On ordinary days in 2017-2026, the median quoted round trip in preferred shares of 15 very large issuers was 16.5 bps at 15:55 (mean 37; median 22 since 2022). That passes the 25 bps line but is a best case: spreads after the falls the rule buys, and at smaller issuers, weren't measured in this first check.
 - **The line was moved during the check.** It was tightened from 40 to 25 bps at 02:59:46 on 2026-12-24, about three quarters through the collection, after two rows of results had been seen. The result passes both.
@@ -355,7 +355,7 @@ The plan: 15 to 20 "pictures" of data that we store but have hardly used, such a
 - **The plan's own verdict:** too many pictures, five at most. Chance of one confirmed rule within three months: about 2%.
 - **The skeptic's: about 0.4%, or 0.7% if cut down.** The plan's rules cancelled its own chances (a pattern with 1,500 trades held five sessions could practically never pass), its proof was simulated as an easier test than ours is, and three of the five pictures mostly reopened closed ideas.
 - **Decided: only three steps, none of which looks at a return.**
-  1. *Are our costs right?* Done: [backlog](ideas_backlog.md), "Cost map".
+  1. *Are our costs right?* Done: [backlog](ideas_costs.md#cost-map-what-we-charge-against-real-quotes-2026-12-24), "Cost map".
   2. *Does anything happen after routine filings?* Done, see below.
   3. *Spreads right after filings:* not started, because step 2 ended the programme.
 
@@ -433,7 +433,7 @@ The question: which securities with a contractual end value could be shown to be
 
 ### Short trades, starting from what a test can show
 
-The question: in which kinds of short trades could a gain be shown at all, and is there an idea for them? **None is proposed for a test.** Arithmetic on our published figures and a few web searches; no return was computed. *Reviewed by the skeptic: table corrected, conclusion holds.* The table is now the [entry check for new ideas](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
+The question: in which kinds of short trades could a gain be shown at all, and is there an idea for them? **None is proposed for a test.** Arithmetic on our published figures and a few web searches; no return was computed. *Reviewed by the skeptic: table corrected, conclusion holds.* The table is now the [entry check for new ideas](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
 
 | Idea | Who pays | Chance | Why not |
 |---|---|---|---|
@@ -447,7 +447,7 @@ The question: our rankings of stocks are real but too weak to pay for a trade al
 
 - **Choosing names: the gains don't add up.** The ten best by a sum aren't the ten best of each ranking. Reversal 21 bps and strong nights 6 (three nights of 2.0, t 0.65) give about 21.8 together, not 27, if the two rankings are unrelated. *Open point:* opposed rankings (one high where the other is low) can give more. With these two gains the halved ceiling would reach the need only at a correlation of about -0.8 (-0.7 with the lower error). We haven't measured the correlation.
 - **Choosing the moment does add,** because the trade is made anyway. But a stock rarely has a strong 15-minute signal just then; we guess about 1 bp a trade.
-- **The ceiling is out of reach, and halved it is too low.** With a 15-minute signal above the 2 bps bar at both ends of every trade (3.7 and 3.6) and the last half hour (1.8) on top, the gain is 30.9 bps before costs. That is just above what the [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) asks for: 28 bps, 2 more than in its table, because choosing the moment means trading away from the close (5.6 instead of 3.4 bps a round trip). But these are the best of many past results, so the check counts half: 0.55 of the need (0.7 with the lower error). About two thirds of it is the old reversal, on days already used.
+- **The ceiling is out of reach, and halved it is too low.** With a 15-minute signal above the 2 bps bar at both ends of every trade (3.7 and 3.6) and the last half hour (1.8) on top, the gain is 30.9 bps before costs. That is just above what the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) asks for: 28 bps, 2 more than in its table, because choosing the moment means trading away from the close (5.6 instead of 3.4 bps a round trip). But these are the best of many past results, so the check counts half: 0.55 of the need (0.7 with the lower error). About two thirds of it is the old reversal, on days already used.
 
 | Tried before | Result |
 |---|---|
@@ -464,7 +464,7 @@ The question: our rankings of stocks are real but too weak to pay for a trade al
 
 ### Cheap trades near the close (2026-12-26)
 
-Eight ideas for the time of day at which trading is cheapest; O4 had been refused before, and O2 and O5 to O8 are relatives of tested ideas. Reading and arithmetic only, no backtest. **None passes the [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24),** neither at 4 bps a side nor at the measured costs, which the owner hasn't approved. The closed ideas held against the same costs are in the [backlog](ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26). *Share* = the part of the gain we keep, divided by the need; 1.0 would pass. *(e)* = estimate.
+Eight ideas for the time of day at which trading is cheapest; O4 had been refused before, and O2 and O5 to O8 are relatives of tested ideas. Reading and arithmetic only, no backtest. **None passes the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24),** neither at 4 bps a side nor at the measured costs, which the owner hasn't approved. The closed ideas held against the same costs are in the [backlog](ideas_costs.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26). *Share* = the part of the gain we keep, divided by the need; 1.0 would pass. *(e)* = estimate.
 
 | | Idea | Held | Gain we may count on | Share: 4 bps / measured cost | Why not |
 |---|---|---|---|---|---|
@@ -473,7 +473,7 @@ Eight ideas for the time of day at which trading is cheapest; O4 had been refuse
 | O3 | The 3 strongest sectors instead of SPY in the week before month end and on the day after it | 5 sessions, then 1 | 0.5% a year, half of a [blog's](https://quantpedia.com/sectoral-intramonth-momentum-cycle/) figure (not reviewed; December 1998 to June 2026) | 0.1 / 0.15 *(e)* | Too small: real costs take 0.5% too |
 | O4 | **The S&P 500's strongest stocks as a fund,** instead of the whole index | months | 1.4 to 2.0% a year; see below | 0.17 to 0.25 at either cost *(e)* | Can't be shown |
 | O5 | Options, capped loss: sell an SPY put spread at 15:55, buy it back at 10:00 | 1 night | about $1 a contract *(e)*, from a [paper](https://fmai.memberclicks.net/assets/docs/Derivatives2025/Terstegge.pdf) (table A.6, hedged puts, 2011 to 2023) | below 0.1 | Too small: one round trip costs $6.39 |
-| O6 | The day's worst large stocks from 15:55 to 10:00 (aggressive) | 1 night | 1.1 to 2.2 bps *(e)*, from a [paper](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf) on last *month's* losers, 1993 to 2013 | 0.1 / 0.1 to 0.2 | Too small; a [newer paper](ideas_backlog.md#one-search-per-trading-style-2026-12-24) finds the day's losers behind its winners over that night |
+| O6 | The day's worst large stocks from 15:55 to 10:00 (aggressive) | 1 night | 1.1 to 2.2 bps *(e)*, from a [paper](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf) on last *month's* losers, 1993 to 2013 | 0.1 / 0.1 to 0.2 | Too small; a [newer paper](ideas_searches.md#one-search-per-trading-style-2026-12-24) finds the day's losers behind its winners over that night |
 | O7 | Trend switch on the same evening instead of a session later | months | no source | - | No figure |
 | O8 | A double S&P fund at night, bills by day (aggressive) | 1 night | none beyond the market | - | Too small: SPY's nights are worse than SPY for their risk (Sharpe 0.77 against 0.86, before costs) |
 
@@ -488,12 +488,12 @@ Eight ideas for the time of day at which trading is cheapest; O4 had been refuse
 
 ### Forced traders and whole-dollar prices (2026-12-26)
 
-Three ideas about people who must trade or trade by habit, where a small account might have an advantage. Reading and arithmetic only, checked by a second reader; no return was computed. **None passes the [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).** In bps a trade, before costs. *(e)* = estimate.
+Three ideas about people who must trade or trade by habit, where a small account might have an advantage. Reading and arithmetic only, checked by a second reader; no return was computed. **None passes the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).** In bps a trade, before costs. *(e)* = estimate.
 
 | Idea | Gain we may count on | Needed | Why not |
 |---|---|---|---|
 | A large stock whose bid climbs to a whole dollar, held a day | none: about -0.9 for the buyer, 2001 to 2006 ([paper](https://ideas.repec.org/a/inm/ormnsc/v58y2012i2p413-431.html), table 8, midpoint to midpoint) | 12 at the measured cost (not approved), 13 to 16 at the cost table from 10:30 on | The source finds no gain on our side. Buying when the *ask falls* to the dollar: +2.1, half is 1.1, too small |
-| After staff sell the shares of their purchase plan, five sessions (relative of [W20](ideas_backlog.md#all-ideas-by-type) and of "Staff share plans" [above](#starting-from-the-data-we-hold)) | about 1 *(e)* | 71 *(e)* | Too small: it doesn't cover one round trip |
+| After staff sell the shares of their purchase plan, five sessions (relative of [W20](ideas_original.md#all-ideas-by-type) and of "Staff share plans" [above](#starting-from-the-data-we-hold)) | about 1 *(e)* | 71 *(e)* | Too small: it doesn't cover one round trip |
 | After leveraged closed-end funds had to cut debt, five sessions | no figure found | 1,750 to 2,480 *(e)* | No figure; under one episode a year *(e)* |
 
 - **The paper compares with prices that end in a nickel, not with SPY,** and its -0.9 isn't clearly different from zero. So it shows no gain for us, not a sure loss. No study of this rule after 2015 was found.
@@ -507,7 +507,7 @@ Three ideas about people who must trade or trade by habit, where a small account
 - **Read: institutions** ([2012 to 2016](https://conference.nber.org/conf_papers/f145256/f145256.pdf)). 31% of their waiting limit orders were filled, and within ten seconds of a fill the price had moved 2.0 bps against them on average.
 - **Computed: break-even.** If prices have no memory and a missed order is bought at once afterwards, waiting is free only when half of *all* orders are filled without the price moving on.
 - **Computed: how much waiting saves is uncertain.** Our [one test](research_journal/2026-12-22-passive-orders.md), with missed orders bought later, saved 11% of the half-spread, 41% at the upper end of the 95% range, and the saving isn't clearly different from zero. The private investors' figures give about 83% against paying the full quote. They had no signal; our missed orders were the winners.
-- **Computed: the 14 classes of the [entry check](ideas_backlog.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).** With half the recorded gain (for closed-end funds half of an assumed one), 13 fail even if trading were free. The 16 sector funds would have to *earn* 1.9 bps a round trip; they pay 5.0. The exception, small and mid-size stocks on the day of an event, needs 94% of its costs gone. It was stopped at [real prices](research_journal/2026-12-22-insider-real-costs.md), and nothing here changes that.
+- **Computed: the 14 classes of the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).** With half the recorded gain (for closed-end funds half of an assumed one), 13 fail even if trading were free. The 16 sector funds would have to *earn* 1.9 bps a round trip; they pay 5.0. The exception, small and mid-size stocks on the day of an event, needs 94% of its costs gone. It was stopped at [real prices](research_journal/2026-12-22-insider-real-costs.md), and nothing here changes that.
 - **Assumed:** that a saving measured elsewhere carries over to our orders. How Alpaca's trading firms fill waiting orders isn't known. Its staff wrote in 2023 that they generally don't display them ([forum](https://forum.alpaca.markets/t/alpaca-limit-orders-not-executing-in-paper-account/12032)).
 - **Not answered:** small funds with wide spreads (no study found), and orders at the middle price at our broker. For an idea that passes the entry check at full costs, waiting may be a small extra, measured on its own trades.
 - *What would reopen it:* the [search map](search_map.md#look-again-when), table C.
@@ -555,7 +555,7 @@ Three ideas about people who must trade or trade by habit, where a small account
 
 **No study.** Published figures and arithmetic only, checked by a second reader; no return was computed on our data. The question: who must sell, or overpays, and could a small buyer be on the other side?
 
-- **Eight were handled before:** private funds that list ([one phrase](#starting-from-new-rules-and-products)), index leavers and spin-offs ([backlog](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22)), closed-end funds that must cut debt ([above](#forced-traders-and-whole-dollar-prices-2026-12-26)), December's tax sales ([README](../README.md#calendar-and-flows)), mixed funds that sell what rose (H10, [backlog](ideas_backlog.md#all-ideas-by-type)), savings banks that go public and exchange offers ([the best ideas](#the-best-ideas)), and shares thrown off an exchange. That last one stood here only for [bankruptcies](#the-dropped-ideas-and-why): our broker doesn't let us buy shares traded over the counter.
+- **Eight were handled before:** private funds that list ([one phrase](#starting-from-new-rules-and-products)), index leavers and spin-offs ([backlog](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22)), closed-end funds that must cut debt ([above](#forced-traders-and-whole-dollar-prices-2026-12-26)), December's tax sales ([README](../README.md#calendar-and-flows)), mixed funds that sell what rose (H10, [backlog](ideas_original.md#all-ideas-by-type)), savings banks that go public and exchange offers ([the best ideas](#the-best-ideas)), and shares thrown off an exchange. That last one stood here only for [bankruptcies](#the-dropped-ideas-and-why): our broker doesn't let us buy shares traded over the counter.
 - **Three end in one line:** Treasury bills due near a debt-limit date (few episodes, tiny gain *(e)*), trend funds that sell when a trend breaks (no measured rebound after 2015 found, one search), sanctioned shares (the ban binds us too).
 - **Four were read about,** in % a year. *Kept* = half the published gain. *Needed* = 0.9 times the yearly swing plus costs.
 
@@ -621,7 +621,7 @@ Three ideas about people who must trade or trade by habit, where a small account
 | Options sold across bond, gold and stock funds | No study after costs found | none | No figure; four spreads a trade | A study of funds after costs, at the yardstick |
 | Options of single stocks, chosen by a model | A profit after costs, 1996 to 2020 ([paper](https://libra.unine.ch/server/api/core/bitstreams/22f02a64-96bf-4bdb-801d-6734fce4f7c7/content), abstract) | not known | Hundreds of contracts at once, bought and sold; past quotes cost money | A version with few contracts and a limited loss, after 2020 |
 | Short an option-income fund, long its stock | They lag their stocks *(x)* | none; about 0 *(j)* | Mostly just less exposure; about three years of data; a short sale | A figure after hedging and loan fees, over five years |
-| Cash takeovers, 15 at a time | Funds kept 0.6 to 1.8% a year above bills *(x)* | about 0.4; about 6% | [Closed twice](#known-end-values-against-treasury-bills); one break costs about 1.6% | The [condition there](ideas_backlog.md#calendar-flows-and-funds): 0.6% a month after costs, after 2010 |
+| Cash takeovers, 15 at a time | Funds kept 0.6 to 1.8% a year above bills *(x)* | about 0.4; about 6% | [Closed twice](#known-end-values-against-treasury-bills); one break costs about 1.6% | The [condition there](ideas_by_topic.md#calendar-flows-and-funds): 0.6% a month after costs, after 2010 |
 
 **What this teaches:** a design with enough bets and years nobody has used rarely come together. New ground would be a cheap price history from before 2016 that includes vanished companies. What one costs, and whether its terms allow our use, isn't looked up yet.
 
@@ -634,7 +634,7 @@ Three ideas about people who must trade or trade by habit, where a small account
 | | Idea | Verdict | Look again when |
 |---|---|---|---|
 | 1 | **At New Year, buy the 10 of the 25 municipal funds whose holders sit on the largest paper losses,** instead of all 25 | **Closed by a count without returns:** the funds must differ clearly in their paper losses, by 3 points or more in at least 12 of 19 years. They did in 2 | A source shows, with year effects, that paper losses rank the funds within the same January, with a gain worth the look at 2 points of difference |
-| 2 | **Falls whose only news repeats old news,** bought near the next close, held three sessions | No study of its own: one more column in the [news count already planned](ideas_backlog.md#safeguards-and-new-data). Chance about 1%, if a gain of 10 bps were real | That count finds enough cases: at least 100 falls a year with only repeats, and fewer than half of the tickers or times wrong |
+| 2 | **Falls whose only news repeats old news,** bought near the next close, held three sessions | No study of its own: one more column in the [news count already planned](ideas_engineering.md#safeguards-and-new-data). Chance about 1%, if a gain of 10 bps were real | That count finds enough cases: at least 100 falls a year with only repeats, and fewer than half of the tickers or times wrong |
 | 3 | **Month-end losers,** the ten weakest of the 100 largest stocks, bought at the last close at which a sale still brings cash in time, held three sessions | Rejected, chance about 0.6%: only 12 dates a year, and a close relative of the champion. About 18 bps a trade left after costs, 70 to 87 needed | A source shows about 140 to 175 bps for the bought side alone, large stocks, after 2017 |
 | 4 | **The New Year trade only after years with large paper losses** | Rejected: showing it would take roughly 165 years | - |
 | 5 | **Other countries' tax dates:** an Australia fund after 30 June, a Britain fund after 5 April | Rejected, chance under 1%: one date a year and country; about 113 bps needed, under 20 plausible *(e)* | 225 bps in five sessions for large Australian companies |
@@ -725,7 +725,7 @@ One line each, for the searches before "Later the same night" (that part has its
 | Three filings during the session: early results, a merger (buy the rivals), a large new shareholder | - | Late copies, over in a second, or too few |
 | Fund paused while its twin trades on | - | Nearly all on a few crash days |
 | Three unusual openings: opens late without news, first minutes of a new listing, first day after a split | - | Dearest minutes, 5 to 10% of noise, or no hurried side |
-| European funds right after their home close at 11:30, sold the same day | - | Under 1 bp against 4 (a guess). Held until the next session is another idea, also refused, for its old source and a failed relative: 18.7 against 24 to 31 with the 33 to 21 cases a year counted ([backlog](ideas_backlog.md#brief-trades-in-very-liquid-funds-2026-12-25)) |
+| European funds right after their home close at 11:30, sold the same day | - | Under 1 bp against 4 (a guess). Held until the next session is another idea, also refused, for its old source and a failed relative: 18.7 against 24 to 31 with the 33 to 21 cases a year counted ([backlog](ideas_searches.md#brief-trades-in-very-liquid-funds-2026-12-25)) |
 | Thin share class behind its liquid sister | - | The ask is updated in milliseconds |
 | Evening-news stock once its spread is normal | - | By then the rise is gone too |
 | Treasury buybacks of old bonds | - | Known beforehand, small, only since 2024 |
