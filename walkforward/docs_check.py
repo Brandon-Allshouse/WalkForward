@@ -5,7 +5,7 @@ Six things slip easily when studies are written quickly:
 - every study in `docs/research_journal/` is linked from its index, `docs/journal.md`;
 - its table by type and outcome gives every study one outcome, in backticks and without the date;
 - the index links each study only once (two lines about one study soon disagree);
-- the README's tables under "Everything we have tested" have a row for every study, with the verdict that
+- the README's tables under "Everything tested" have a row for every study, with the verdict that
   the index gives it (a study with several rows: its best one), and count the studies per verdict correctly;
 - every relative link in `README.md` and `docs/*.md` leads somewhere, with the exact upper and lower case
   (Windows forgives a wrong case, Linux and GitHub don't);
@@ -35,7 +35,7 @@ PROGRESS = "docs/progress.md"
 ENTRIES = "docs/research_journal"
 
 INDEX_HEADING = "Index by type and outcome"
-OVERVIEW_HEADING = "Everything we have tested"
+OVERVIEW_HEADING = "Everything tested"
 WAITING = "Waiting"
 SHELVED = "Shelved, not run"  # ruled out by its costs or power before any result was looked at
 MEASURED = "Measured"
