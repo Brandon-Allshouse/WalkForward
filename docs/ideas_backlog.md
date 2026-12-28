@@ -903,11 +903,11 @@ The champion is judged every evening from session 10 on: out if it is below the 
 | 7% | 3% | 27% | **27%** |
 | 12% | 17% | 26% | **32%** |
 | 17% (like SPY) | 35% | 26% | **43%** |
-| 25 to 26.5% (like the champion as it buys today, about half invested) | 67 to 71% | 22 to 28% | **68 to 72%** |
+| 25 to 26.5% (like the champion as it buys today, about half invested) | 65 to 71% | 21 to 28% | **67 to 73%** |
 | 35% (like the champion, fully invested) | 82% | 25 to 28% | **82%** |
 
 - **So the champion would probably be demoted within a year even if nothing is wrong with it, with the switch or without:** about 70% as it buys today, 82 to 84% fully invested, whichever reference is used. The switch adds roughly 10 to 15 points. The 15% limit does nearly all of that, the floor hardly matters.
-- **How sure:** the level depends on the made-up world, the order doesn't. These years have calm and wild spells. With plain, even days the 15% limit alone strikes in 79 to 85% of years as it buys today, and in 94 to 96% fully invested. Partly known before: drawn from an earlier run with the new purchase rule, [91% of one-year stretches](research_journal/2026-12-24-demotion-reference.md#pre-registration-written-before-the-run) pass that limit. The swing for today is that of the old reference run (26.5%) or an estimate (25%), not measured in the account.
+- **How sure:** the level depends on the made-up world, the order doesn't. These years have calm and wild spells. With plain, even days the 15% limit alone strikes in 79 to 86% of years as it buys today, and in 94 to 96% fully invested. Partly known before: of one-year stretches drawn from an earlier run with the new purchase rule, [91%](research_journal/2026-12-24-demotion-reference.md#pre-registration-written-before-the-run) fall more than 15%. The swing for today is that of the old reference run (26.5%) or an estimate (25%), not measured in the account.
 - **The 5% holds for one evening, not for a year of evenings.**
 - **The 15% limit stays.** It is also a protection, and strictness is a fair choice. Any loosening would need the owner's explicit yes.
 
@@ -945,7 +945,7 @@ Today a challenger must beat the champion, which is itself no proven winner. So 
 
 - **Corrected form:** better than its own benchmark with 90% certainty, also after its share of SPY is taken out, and inside its backtest's range on both sides. **Only while the champion hasn't passed a main test itself.**
 - **The two holes:** a rule that moves with SPY could declare cash and pass on SPY's rise alone; and a worse strategy could replace a proven champion.
-- **The price:** for quiet rules dead gains pass more often (10 instead of 3%), and a quiet strategy could replace a champion that earned more dollars that year.
+- **The price:** for quiet rules dead gains pass more often (10 instead of 3 to 4%), and a quiet strategy could replace a champion that earned more dollars that year.
 - **Before it is final:** it must also take out the share in long bonds and what always holding the same would earn. That wasn't simulated. It is a protected change with its own reviews, and the owner decides. The finished studies stay closed either way.
 
 ### Judged not worth it, so that nobody repeats it
