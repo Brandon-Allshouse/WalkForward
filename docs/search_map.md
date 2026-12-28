@@ -1,6 +1,6 @@
 # Where have we looked, and when do we look again?
 
-A map of the whole search, for the owner and for agents (as of 2026-12-27). It adds no test: documents, published papers and arithmetic only; no return was computed on our data and nothing was registered. *(e)* = estimate.
+A map of the whole search (as of 2026-12-27). It adds no test: documents, published papers and arithmetic only; no return was computed on our data and nothing was registered. *(e)* = estimate.
 
 - **What the search says:** no strong evidence of a large gain is lying around. That is not the same as "nothing works": our tests can't see small gains ([what our rules shut out](#what-our-own-rules-make-impossible-to-pass)).
 - **Nearly every kind of idea has been touched at least once,** but only about 4 in 10 cells of the maps were tested with our data; most others were dropped by reading or arithmetic. None of the ten blanks looked at on 2026-12-26 looks better than the places we know; seven of them were read twice that night.
@@ -37,7 +37,7 @@ A map of the whole search, for the owner and for agents (as of 2026-12-27). It a
 | Too small for large investors | R | R | R | R | R | [only for a tiny account](own_ideas.md#only-for-a-tiny-account) |
 | Bettors who love long shots | N | R, N | N | N | - | [below](#event-contracts-at-alpaca) |
 
-**Which market?** For the single ideas search the tables of the [README](../README.md#everything-we-have-tested), the [backlog](ideas_backlog.md) and the [own ideas](own_ideas.md).
+**Which market?** For the single ideas search the tables of the [README](../README.md#everything-tested), the [backlog](ideas_backlog.md) and the [own ideas](own_ideas.md).
 
 | Market | Minutes, hours | One day or night | 2 to 10 days | Weeks, months | Years |
 |---|---|---|---|---|---|
@@ -188,7 +188,7 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Idea | The source must show at least | More |
 |---|---|---|
 | **Within the day** | | |
-| Orders that wait, without a signal | A cost below zero with the missed orders counted, for private investors in large US stocks or funds: at the best quote (0.5 bps in May 2020), or further from the price in another, calm period (-3.7 to -20 in May 2020) | [details](own_ideas.md#orders-that-wait-can-we-earn-the-spread-2026-12-26) |
+| Orders that wait, without a signal | A cost below zero with the missed orders counted, for private investors in large US stocks or funds: at the best quote (0.5 bps in May 2020), or further from the price in another, calm period (-3.7 to -20 in May 2020) | [details](own_ideas.md#orders-that-wait-can-they-earn-the-spread-2026-12-26) |
 | Breakouts of a chip fund | 11 bps a day after costs, on that fund | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
 | Stock funds after a bond auction | 5 bps a trade, from an independent source | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
 | Bond funds before a 30-year auction | 10 bps, auctions after 2020 | [details](ideas_backlog.md#one-search-per-trading-style-2026-12-24) |
@@ -218,7 +218,7 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Yesterday's weakest sector and industry funds, at the *same* close (O2) | 13 bps a session beyond the average fund, from a price before the close, at the measured cost (2 bps a round trip, not approved); 25 at today's 4 a side | [details](ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26) |
 | Gold only at night | 7 bps a night beyond holding gold at the measured cost (not approved), about 18% a year; 21 to 32 at today's. Hardly to be expected | [details](ideas_backlog.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26) |
 | Wild funds by night, calm ones by day (O1) | 24 bps a day after 2016 at the measured cost (not approved) *(e)*; 64 at today's | [details](own_ideas.md#cheap-trades-near-the-close-2026-12-26) |
-| The champion's losers, bought at the same day's close | 19 bps in the first night after a loss over several days, beyond the night three sessions later; largest stocks, after 2010 | [details](ideas_backlog.md#would-the-same-signals-earn-more-if-we-traded-them-better-2026-12-26) |
+| The champion's losers, bought at the same day's close | 19 bps in the first night after a loss over several days, beyond the night three sessions later; largest stocks, after 2010 | [details](ideas_backlog.md#would-the-same-signals-earn-more-if-they-were-traded-better-2026-12-26) |
 | Large stocks whose bid climbs to a whole dollar | 26 to 32 bps beyond SPY in a day at today's cost table, for purchases from 10:30 on (25 at the measured cost, not approved). The only source found for this rule, 2001 to 2006, shows no gain for the buyer. Hardly to be expected | [details](own_ideas.md#forced-traders-and-whole-dollar-prices-2026-12-26) |
 | SPACs, last five sessions | 0.3% at bid and ask | [details](ideas_backlog.md#calendar-flows-and-funds) |
 | Large new listings on the fifth trading day | 765 to 1,030 bps for these listings alone | [details](ideas_backlog.md#looked-at-and-dropped-without-a-test-2026-12-22) |
@@ -281,10 +281,10 @@ Said openly, so that nobody reads "refused" as "bad". **No loosening is proposed
 | About ten years of prices for single stocks | Small gains. A true 4% a year whose lead over SPY swings by 10% passes a main test in at most 6% of cases |
 | Half of the published gain must reach the need | A source must show about 1.75 times its yearly swing. Value and momentum, as first published, would have reached 0.31 and 0.35 of the need. Ten good ideas of 4% a year at a swing of 10% would still give zero passes in about 99% of cases |
 | Compared with SPY, not with bills | Quiet things that earn 4 to 7% a year. Right for the goal, but a good place for cash never "passes" |
-| Main tests only for holds of up to 7 sessions | All slow ideas, at least 150 of the 476 entries above. They can only be [explored](known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown) |
+| Main tests only for holds of up to 7 sessions | All slow ideas, at least 150 of the 476 entries above. They can only be [explored](known_approaches.md#holding-for-months-how-it-would-be-tested-and-what-can-be-shown) |
 | A main test must also beat always holding the same | "Just own this kind of share", whatever it gains |
 | One look, then the years are used up | Large stocks, funds and index options are practically used up, and the best leads are there |
-| 8 bps a round trip charged in core funds; SPY really costs about 0.4 from 10:00 on | Gains of 4 to 8 bps in SPY. Here the figure itself is in question; it is [with the owner](roadmap.md#needs-a-human-decision) ([measurement](ideas_backlog.md#what-funds-really-cost-2026-12-26)) |
+| 8 bps a round trip charged in core funds; SPY really costs about 0.4 from 10:00 on | Gains of 4 to 8 bps in SPY. Here the figure itself is in question; it is [an open decision](roadmap.md#needs-a-human-decision) ([measurement](ideas_backlog.md#what-funds-really-cost-2026-12-26)) |
 | Research stops six months before today | New products. Event contracts at Alpaca since about December 2026 can't be studied on its own prices before mid-2027. Nothing has to be recorded for that: the exchange says it keeps past markets ([above](#event-contracts-at-alpaca)) |
 | Buying only | Everything that must be sold short, where most of the surviving effects are. After borrowing fees they earned about nothing anyway |
 

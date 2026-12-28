@@ -2,7 +2,7 @@
 
 **None of these ideas was backtested.** They come from one night, and the morning after it, of reading, counting, arithmetic and simulations on made-up numbers. No profit was computed from our data, nothing was registered, no money was used. Two checks used past price moves, but no gain after a signal: the preferred shares (falls up to the moment of a purchase) and [the wild earnings season](#the-dropped-ideas-and-why) (size of moves only). This page keeps every idea, also the bad ones, so that nobody has to search twice.
 
-**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#our-own-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either. Nor do three about [forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26), of the same day, or [orders that wait](#orders-that-wait-can-we-earn-the-spread-2026-12-26) as a way to earn the spread. The [real records of rule-based funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) show no kind that is clearly ahead for its risk. [Staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) (2026-12-27) doesn't make a gain easier to prove; the sure savings there are small. Fifteen mechanisms that [force somebody to trade](#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) (2026-12-27) gave no study either, nor did 14 [designs with many small bets](#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27) of the same day.
+**Later:** 184 more entries from the evening of 2026-12-25, from trades within the day to a core for years, are in the [backlog](ideas_backlog.md#original-ideas-from-days-to-years-2026-12-25). None passes. Eight more of 2026-12-26, one of them refused before, stand [below](#cheap-trades-near-the-close-2026-12-26); none passes either. Nor do three about [forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26), of the same day, or [orders that wait](#orders-that-wait-can-they-earn-the-spread-2026-12-26) as a way to earn the spread. The [real records of rule-based funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) show no kind that is clearly ahead for its risk. [Staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) (2026-12-27) doesn't make a gain easier to prove; the sure savings there are small. Fifteen mechanisms that [force somebody to trade](#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) (2026-12-27) gave no study either, nor did 14 [designs with many small bets](#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27) of the same day.
 
 ## The bottom line
 
@@ -38,7 +38,7 @@
 | **Promised $25** (cash substitute) | Buy a preferred share or small bond whose repayment is already promised in another document | Holders who haven't read it | 3%, only against bills / not reviewed | $8 | $75 | Not estimated | None planned. It can never beat SPY |
 | **One shelf for known end values** (cash substitute) | Idle cash goes to whatever known payout pays most per day | Holders who don't want to wait | 3%, probably too high / not reviewed | $10 to 20 | $100 to 200 | Not estimated | The SPAC study it waited for was dropped on 2026-12-24 without a price ([why](research_journal/2026-12-23-spac-trust-value.md#decision-of-2026-12-24-dropped-before-the-test)). No check planned |
 | **Exchange offers** (event) | Swap under 100 shares of a parent for shares of the company it splits off | The parent, on purpose | under 1% to prove, about 40% to earn something / not reviewed | **-$40** at Alpaca, $30 at a broker without a fee | $245 at Alpaca, up to $315 without a fee | One known case lost about a third of the money | Not a study, the owner's decision |
-| **A third for the market** (frame, not a rule) | A third of the money in a fund that moves three times as much as SPY, the rest free for quiet trades | Nobody; it needs a quiet rule that has passed | 3% / **under 1%** | $7 to 20 | $65 to 200 | About SPY's own fall (simulated over 20 years: typically 39%, SPY alone 38%; [over ten years](known_approaches.md#how-much-spy-a-table-for-the-owner) SPY alone about 33%) | Waits until a quiet rule passes its own test with at least 2% a year above bills. Also needs the owner's OK for such a fund and for longer holds |
+| **A third for the market** (frame, not a rule) | A third of the money in a fund that moves three times as much as SPY, the rest free for quiet trades | Nobody; it needs a quiet rule that has passed | 3% / **under 1%** | $7 to 20 | $65 to 200 | About SPY's own fall (simulated over 20 years: typically 39%, SPY alone 38%; [over ten years](known_approaches.md#how-much-spy-a-table) SPY alone about 33%) | Waits until a quiet rule passes its own test with at least 2% a year above bills. Also needs the owner's OK for such a fund and for longer holds |
 | **Depositor's priority** (event) | Hold small savings at banks that may go public; depositors may buy shares first | The bank, through a low issue price | 45% to earn anything in three years / not reviewed | $30 | $180 | A few percent; 15 to 25% if the market crashes meanwhile | Not a trading strategy. A count could settle it |
 | **Paid to leave** (event) | Hold fewer shares than a limit when a company pays out small holders | The company | 45% that it isn't a loss / not reviewed | about $10, could be $0 | about $105, could be $0 | About 45% of a position | Not a study |
 
@@ -124,7 +124,7 @@ A large company sometimes offers its shareholders about $107.50 in shares of a s
 - **Reported by a service that sells such ideas:** 14.9% on average over 16 offers, with one loss of 37% ([page](https://www.specialsituationinvestments.com/2020/06/analysis-of-different-split-off-trading-strategies/), summary). Not recomputed.
 - **Cost.** Alpaca charges $100, which takes the assumed gain below about $2,200. A comparison page lists three other brokers at $0 ([page](https://www.brokerage-review.com/account-fee/broker-reorganization-fee.aspx), summary; their own price lists weren't checked).
 - **Risk:** all the money is in one share for one to two weeks, far beyond our usual limits. One bad case costs more than ten years of gains.
-- **Next, if the owner wants it.** One question to the broker: the fee, and how late shares bought on the last pricing day can still be offered.
+- **Possible next step.** One question to the broker: the fee, and how late shares bought on the last pricing day can still be offered.
 
 ---
 
@@ -233,16 +233,16 @@ A large company sometimes offers its shareholders about $107.50 in shares of a s
 
 ## Later the same night
 
-Six more notes followed: rules held for months, rules for the calm core on long history, a plan to look through our own data, a check of our costs, and two searches that started from the data we hold and from new rules and products. **None of them led to an idea worth a test.** The best chance is about 2%. The twelve well-known approaches from the owner's list have a page of their own: [known approaches](known_approaches.md).
+Six more notes followed: rules held for months, rules for the calm core on long history, a plan to look through our own data, a check of our costs, and two searches that started from the data we hold and from new rules and products. **None of them led to an idea worth a test.** The best chance is about 2%. Twelve well-known approaches have a page of their own: [known approaches](known_approaches.md).
 
 ### Holding for three weeks to twelve months
 
-Since 2026-12-24 the owner allows research on longer holds, *in addition* to all the shorter ones: up to 126 sessions, as an exploration only. Paper and live trading keep their limit of five sessions ([progress](progress.md), "Longer holds: what is allowed and what is missing").
+Since 2026-12-24 research on longer holds is allowed, *in addition* to all the shorter ones: up to 126 sessions, as an exploration only. Paper and live trading keep their limit of five sessions ([progress](progress.md), "Longer holds: what is allowed and what is missing").
 
 **None deserves a test; the best have about 1 to 2%** (the bar was 5%). Longer holds do remove most of the cost. They uncover a bigger problem:
 
 - **Mid and small companies trailed SPY by about 4 points a year** since 2013, by a public comparison of funds that runs past our research cutoff, so the single figures are left out here. It helped to reject ideas and chose none. A basket of such companies starts with that handicap.
-- **How such a rule would be tested, and when a study is worth running,** is written [in one place](known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown).
+- **How such a rule would be tested, and when a study is worth running,** is written [in one place](known_approaches.md#holding-for-months-how-it-would-be-tested-and-what-can-be-shown).
 - **Ten years stay ten years.** The six rules below need about 6 to 21% a year more than similar shares for an even chance to be shown better than SPY (simulated). We expect 0 to 5%.
 - **"Somebody is preparing a sale" can't be strong enough.** About 5% of listed companies are bought each year, at 36% above the old price ([paper](https://aeaweb.org/conference/2018/preliminary/paper/BKfBZ8RB), extract). A sign that doubles the odds adds only about 2 points a year.
 
@@ -464,7 +464,7 @@ Eight ideas for the time of day at which trading is cheapest; O4 had been refuse
 | O8 | A double S&P fund at night, bills by day (aggressive) | 1 night | none beyond the market | - | Too small: SPY's nights are worse than SPY for their risk (Sharpe 0.77 against 0.86, before costs) |
 
 **O4 isn't new to us, and the evidence for it is weak:**
-- An index of large companies with strong past prices was refused on 2026-12-24; its provider's own fact sheet, which was read, shows [no lead over the last ten years](known_approaches.md#holding-for-months-how-we-would-test-it-and-what-can-be-shown).
+- An index of large companies with strong past prices was refused on 2026-12-24; its provider's own fact sheet, which was read, shows [no lead over the last ten years](known_approaches.md#holding-for-months-how-it-would-be-tested-and-what-can-be-shown).
 - The lead assumed here, 2.7% a year on average for two funds, comes from comparison pages of which only search summaries were seen, and they disagree with each other and with that fact sheet. The better fund alone (4%) would reach 0.25 to 0.4, but it was picked afterwards.
 - *Half or three quarters?* Three quarters give 2.0% and 0.25. Our rule allows them only if two papers with dates are named; they weren't, so half (1.4%, 0.17) is the figure that counts.
 - With a swing of 9% a year against SPY *(e)*, an even chance in a test would take about 175 years at 2.0% and 415 at 1.4%. Owning such a fund would be a preference, not a proven strategy.
@@ -485,7 +485,7 @@ Three ideas about people who must trade or trade by habit, where a small account
 - **The paper compares with prices that end in a nickel, not with SPY,** and its -0.9 isn't clearly different from zero. So it shows no gain for us, not a sure loss. No study of this rule after 2015 was found.
 - *What would reopen them:* the [search map](search_map.md#look-again-when), table C.
 
-### Orders that wait: can we earn the spread? (2026-12-26)
+### Orders that wait: can they earn the spread? (2026-12-26)
 
 **No study.** Reading and arithmetic only, checked by a second reader; no return was computed. *Half-spread* = from the middle price to the price we pay.
 
@@ -880,7 +880,7 @@ One line each, for the searches before "Later the same night" (that part has its
 | Never send less than one share | 45% to save a third of the costs, 2% to rescue a rule | A sensible habit, no strategy |
 | Ask in the middle first, then cross | 12% to save a third, 1% to rescue a rule | Only real orders can show it |
 | The cheapest of several near-identical funds | - | At most 1 to 2 bps of trading cost; the yearly fee is [counted separately](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) |
-| Wait at the bid | - | Tested on one model: the winners leave without us. [Asked again](#orders-that-wait-can-we-earn-the-spread-2026-12-26) on 2026-12-26 |
+| Wait at the bid | - | Tested on one model: the winners leave without us. [Asked again](#orders-that-wait-can-they-earn-the-spread-2026-12-26) on 2026-12-26 |
 | Wait at the bid with less than one share | - | Fills only when the price falls to us |
 | Hold until a buyer comes | - | A day's noise is 20 times the saving |
 | Opening or closing auction | - | Needs a paid plan (says Alpaca's staff in its forum) with a $30,000 deposit (plan page, summary); not confirmed with Alpaca directly |

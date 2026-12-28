@@ -36,7 +36,7 @@ Before costs unless it says *after*, so most are too kind. They also assume a st
 
 ## The exception is stricter now
 
-The [exception for near misses](../ideas_backlog.md#why-we-dont-follow-near-misses-on-new-days-2026-12-26) asked for a yearly gain of 1.8 times its swing *before* costs. In its kindest case the first row of the table meets that (2.0), but after costs it has at most 1.36.
+The [exception for near misses](../ideas_backlog.md#why-near-misses-arent-followed-on-new-days-2026-12-26) asked for a yearly gain of 1.8 times its swing *before* costs. In its kindest case the first row of the table meets that (2.0), but after costs it has at most 1.36.
 
 **New: at least 2.2 times, after all our real costs.** An 80% chance within 756 sessions at the main test's bar (again only its first part) takes (2.83 + 0.84) / √3 = 2.12; 2.1 gives 79%, 2.2 gives 84%. The gain must still cover two round trips. Costs only lower a gain, so whatever passes now would have passed before: the rule only gets stricter. No known idea passes.
 

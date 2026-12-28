@@ -31,7 +31,7 @@ TABLE = """### Index by type and outcome
 
 ### Every study
 """
-OVERVIEW = """### Everything we have tested
+OVERVIEW = """### Everything tested
 
 | Verdict | Studies |
 |---|---|
@@ -143,9 +143,7 @@ def test_missing_table(root: Path) -> None:
 
 def test_study_without_a_row_in_the_overview(root: Path) -> None:
     write(root, "README.md", DOCUMENTS["README.md"].replace(ROW, ""))
-    assert check(root) == [
-        'README.md: no row for docs/research_journal/first.md under "Everything we have tested"'
-    ]
+    assert check(root) == ['README.md: no row for docs/research_journal/first.md under "Everything tested"']
 
 
 def test_a_link_outside_the_overview_is_not_a_row(root: Path) -> None:
@@ -160,7 +158,7 @@ def test_a_link_outside_the_overview_is_not_a_row(root: Path) -> None:
 
 def test_missing_overview(root: Path) -> None:
     write(root, "README.md", DOCUMENTS["README.md"].removeprefix(OVERVIEW))
-    assert check(root) == ['README.md: no section "Everything we have tested"']  # not one line a study
+    assert check(root) == ['README.md: no section "Everything tested"']  # not one line a study
 
 
 @pytest.mark.parametrize(

@@ -1,6 +1,6 @@
 # Runbook: backups, a lost disk, and alerts
 
-For the owner. Everything here is paper trading: no real money is at stake. All times are New York time.
+Everything here is paper trading: no real money is at stake. All times are New York time.
 
 Type the commands in **PowerShell**, in the project folder (`cd C:\Repos\WalkForward`). Docker Desktop must be running.
 
