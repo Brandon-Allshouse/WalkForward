@@ -1,0 +1,20 @@
+# Audit of the month-end switch's shadow (journal 2026-12-28-audit-month-end-and-municipal), not a candidate.
+# month_end_switch.yaml under a name of its own, so that no promotion gate reads it, and at the normal 4 bps a
+# side: its lower costs are approved for that one file only. Compare with month_end_limit_7.
+name: audit_month_end_limit_5
+description: "The month-end switch as its shadow runs, positions sold after five sessions, at normal costs."
+strategy: month_end_switch
+params:
+  stock_symbol: SPY
+  bond_symbol: TLT
+  weight: 1.0
+  sessions_left: 4
+  fill_minutes_before_close: 1
+symbols: SPY,TLT
+timeframe: 1Min
+feed: sip
+start: 2016-05-02
+end: 2026-06-18
+warmup_sessions: 25
+seed: 7
+portfolio: {max_position_fraction: 1.0, net_pending_sells: true, max_holding_days: 5}
