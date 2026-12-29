@@ -237,6 +237,18 @@ def test_holding_limit_is_kept_and_spy_bought_back() -> None:
     ]
 
 
+@pytest.mark.parametrize(("limit", "forced"), [(5, 4), (7, 3)])
+def test_the_holding_limit_costs_two_trades_each_time(limit: int, forced: int) -> None:
+    """Journal 2026-12-28-audit-month-end-and-municipal: a drag that the study, which held SPY, didn't have."""
+    # 23 sessions follow the purchase on Dec 29. Prices never move and TLT leads, so only costs are left:
+    # 4 bps for the purchase, then 8 for each forced sale and the purchase after it.
+    portfolio = FULL.model_copy(update={"max_holding_days": limit})
+    result = run(bars(JAN, flat, spy_up), portfolio)
+    sold = [f for f in result.portfolio.fills if f.reason is ExitReason.FORCED_HOLDING_LIMIT]
+    assert len(sold) == forced
+    assert 1e4 * (result.final_equity / 100_000 - 1) == pytest.approx(-(4 + 8 * forced), abs=0.2)
+
+
 def test_without_netting_the_purchase_follows_a_bar_later() -> None:
     got = fills(run(bars(JAN, spy_up, flat), PortfolioConfig(max_position_fraction=1.0)))
     assert ("2024-01-26 09:30", "sell", "SPY") in got

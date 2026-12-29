@@ -1,0 +1,20 @@
+# Audit of the month-end switch's shadow (journal 2026-12-28-audit-month-end-and-municipal), not a candidate.
+# month_end_limit_5 with the longest hold a minute-bar run may ask for. Nothing else differs, so the gap between
+# the two is what two more sessions between forced sales are worth.
+name: audit_month_end_limit_7
+description: "The month-end switch with positions sold after seven sessions, at normal costs. Research only."
+strategy: month_end_switch
+params:
+  stock_symbol: SPY
+  bond_symbol: TLT
+  weight: 1.0
+  sessions_left: 4
+  fill_minutes_before_close: 1
+symbols: SPY,TLT
+timeframe: 1Min
+feed: sip
+start: 2016-05-02
+end: 2026-06-18
+warmup_sessions: 25
+seed: 7
+portfolio: {max_position_fraction: 1.0, net_pending_sells: true, max_holding_days: 7}   # over 5: research only
