@@ -1,6 +1,6 @@
 # Search map: what was looked at, and when to look again
 
-A map of the whole search (as of 2026-12-27). It adds no test: documents, published papers and arithmetic only; no return was computed on the project's data and nothing was registered. *(e)* = estimate.
+A map of the whole search (as of 2026-12-28). It adds no test: documents, published papers and arithmetic only; no return was computed on the project's data and nothing was registered. *(e)* = estimate.
 
 - **What the search says:** no strong evidence of a large gain is lying around. That is not the same as "nothing works": the project's tests can't see small gains ([what the rules shut out](#what-the-projects-own-rules-make-impossible-to-pass)).
 - **Nearly every kind of idea has been touched at least once,** but only about 4 in 10 cells of the maps were tested with the project's data; most others were dropped by reading or arithmetic. None of the ten blanks looked at on 2026-12-26 looks better than the places already known; seven of them were read twice that night.
@@ -47,6 +47,7 @@ A map of the whole search (as of 2026-12-27). It adds no test: documents, publis
 | Foreign funds | R | T | T | T (in mixes), N | T (in mixes), R, N |
 | Bond funds | T | T | T | T | T (in mixes) |
 | Gold and commodity funds | R | T | T | R | T (gold) |
+| Currency funds | R | - | R | R | - |
 | Closed-end funds | - | R | T (New Year), R | R | R |
 | Preferred shares, small listed bonds | R | R | R | N | R (as cash only) |
 | Listed property | - | - | only in mixes | only in mixes, N | only in mixes |
@@ -253,6 +254,9 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Stocks that fell for three to five years | A figure for the bought side alone, after 2004 and outside January, of about 25% a year *(e)* beyond SPY. Hardly to be expected | [details](#the-other-nine-blanks) |
 | Companies priced below their net current assets | About 60 to 70% a year *(e)* beyond SPY, with all debts taken off, vanished companies counted with their loss. Hardly to be expected | [details](own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
 | Many small bets on large US stocks, bought and sold short | Yearly gain after costs at least 2 times its swing, after 2021, by an independent study with vanished companies and trades after the signal, **and** about ten years of prices no relative has used | [details, and 13 more designs](own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27) |
+| Treasuries or company bonds after days with many new bonds | After 2015: 13 bps in Treasuries (IEF) in the session after such days, or 28 in the company bond fund (LQD) in three sessions, buying only | [details](own_ideas.md#interest-rate-hedgers-and-currency-funds-2026-12-28) |
+| Treasuries while mortgage holders carry much rate risk | About 9% a year on IEF beyond bills, counted over the whole year, after 2015 | [details](own_ideas.md#interest-rate-hedgers-and-currency-funds-2026-12-28) |
+| Dollar funds by the interest gap | A Sharpe of about 1.8 after 2015, in funds that can be bought here | [details](own_ideas.md#interest-rate-hedgers-and-currency-funds-2026-12-28) |
 | Companies that hold coins, priced below them | A gain beyond the coin itself, bought side, that halved passes the entry check | [details](own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
 | Preferred shares, chosen by a rule | Any measured rule, bought side; then the entry check | [details](#the-other-nine-blanks) |
 | Listed property below its buildings | About 22% a year *(e)* beyond SPY after 2016, **and** a free history of building values. Hardly to be expected | [details](#the-other-nine-blanks) |
@@ -314,4 +318,4 @@ Said openly, so that nobody reads "refused" as "bad". **No loosening is proposed
 - The letters of the map and the 476 reasons are one agent's judgement. An auditor drew 20 cells: all ten "tested" ones were tested, but three of ten "blank" ones had been touched before; these and a few other cells are corrected. "Blank" rests on a word search, so an idea in other words may be hidden.
 - Some papers and pages on event contracts reach past the research cutoff. They were used only to refuse, never to choose.
 - Several figures are extracts or summaries, marked as such.
-- The triggers were collected on 2026-12-26 from the backlog, own ideas, known approaches and known rules, not from every single study entry; four from [fifteen mechanisms](own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) were added on 2026-12-27, and one line for 14 [designs with many bets](own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27); the conditions of the other 13 stand only there. A new closed idea with a clear trigger gets its line here in the same change.
+- The triggers were collected on 2026-12-26 from the backlog, own ideas, known approaches and known rules, not from every single study entry; four from [fifteen mechanisms](own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) were added on 2026-12-27, and one line for 14 [designs with many bets](own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27); the conditions of the other 13 stand only there. Three lines for [interest-rate hedgers and currency funds](own_ideas.md#interest-rate-hedgers-and-currency-funds-2026-12-28) were added on 2026-12-29. A new closed idea with a clear trigger gets its line here in the same change.

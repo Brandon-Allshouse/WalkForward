@@ -95,7 +95,6 @@ All on paper accounts. None of these is a proven strategy: they run to compare t
 | From Fri 2027-01-01 | Main tests become possible. **No idea is ready for one, and none is planned for the first quarter** ([why](docs/ideas_searches.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)). The points aren't spent just to use them |
 | Mon 2027-01-11, at the open | The municipal funds are sold |
 | Tue 2027-01-12, evening (spare day Sat 01-16) | Planned: a version with repairs only |
-| Sat 2027-01-16, 10:00 (spare day Sun 01-17) | **Open again; decided by Thu 2027-01-14:** a change of settings that lets purchases wait for the morning's sales. It [loosens a loss limit](docs/progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments), and makes it somewhat likelier that a healthy champion is demoted within a year: about 82 instead of 70% of made-up years ([figures](docs/ideas_backlog.md#the-demotion-rule-removes-healthy-strategies-too)) |
 | January 2027, last sessions | First month in which the month-end trade could go to paper; that also needs changes in protected files |
 | Once a month | Somebody goes through the list ["Look again when..."](docs/search_map.md#look-again-when) |
 | Mon 2028-01-10 | One calculation: did the two stopped models still rank stocks better than chance? |
@@ -106,7 +105,7 @@ More, with the reasons: [roadmap](docs/roadmap.md). Ideas that just missed the b
 
 **Result: no new strategy, and nothing urgent to build.** Calculations and simulations on made-up returns, not new backtests. No person has checked them, and no rule or limit has changed. [All opportunities with evidence, trigger and stop condition](docs/ideas_engineering.md#nine-areas-reviewed-what-deserves-work-and-what-doesnt-2026-12-27).
 
-- **Paper against backtest:** the largest known gap is how much gets bought, about 55% invested on paper against 95% intended (counted on a backtest's holdings). A repair is built, off; whether it comes is open (2027-01-16 above).
+- **Paper against backtest:** the largest known gap is how much gets bought, about 55% invested on paper against 95% intended (counted on a backtest's holdings). A change of settings that lets purchases wait for the morning's sales is built, off. **Decided against on 2026-12-28:** it needed 7 of that morning's 8 sales complete by 09:35, and 2 were ([outcome](docs/progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)).
 - **Costs:** the largest unknown is what a real order before the open pays. Only real orders can show it.
 - **Worth doing:** one failed request must not switch off other protection, and an alarm from outside when the computer is silent.
 - **Not now:** combining strategies or moving money between them (it needs proven ones, and there are none), holds of 20 to 120 sessions (they can be explored, not proven or traded, and no idea is strong enough yet), buying news or other data. A free count of news comes first.
@@ -340,6 +339,7 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | Which idea deserves a main test in early 2027? | the three nearest ideas | None yet. The nearest, large new listings before index funds buy, passes in at most about 9% of cases with equal positions if half its published gain is real ([figures](docs/ideas_searches.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)) |
 | Many small bets, so that a test can see the gain | 14 designs | No study, none above a 10% chance. The nearest, hundreds of small bets a day on large stocks, has about 4 to 5% (a judgement) and needs short sales ([figures](docs/own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27)) |
 | Tax losses, old news, month end | 5 small ideas | None is left. The best was closed by a count without returns: 2 of 19 years good enough, 12 needed. Nobody has re-checked this search ([figures](docs/own_ideas.md#five-small-ideas-tax-losses-old-news-month-end-2026-12-28)) |
+| Interest-rate hedging around new company bonds and mortgages, and currency funds | 5 ideas | None passes. The nearest, a company bond fund after days with many new bonds, was closed by a count without returns: 20 to 37 cases a year, 50 needed ([figures](docs/own_ideas.md#interest-rate-hedgers-and-currency-funds-2026-12-28)) |
 | Corners nobody had looked at, among them yes/no contracts on events | the whole map | No strong evidence of a large gain is lying around ([search map](docs/search_map.md)) |
 | Is the entry check too strict? | made-up data | It can't see small gains; even two famous effects, cheap stocks and recent winners, would fail it ([how strict it is](docs/ideas_entry_check.md#how-strict-is-this-check-2026-12-25)) |
 

@@ -15,6 +15,7 @@
 | [Who is forced to trade](#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) (2026-12-27): fifteen mechanisms | No study |
 | [Many small bets](#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27) (2026-12-27): 14 designs | No study |
 | [Tax losses, old news, month end](#five-small-ideas-tax-losses-old-news-month-end-2026-12-28) (2026-12-28): five | None is left |
+| [Interest-rate hedgers and currency funds](#interest-rate-hedgers-and-currency-funds-2026-12-28) (2026-12-28): five | None passes |
 
 **On this page:** [bottom line](#the-bottom-line) · [best ideas](#the-best-ideas) · [worked out](#the-ideas-worked-out) · [four wider questions](#four-wider-questions) · [later searches in full](#later-the-same-night) · [all rejected ideas](#all-rejected-ideas) · [what the searches taught](#what-the-searches-taught)
 
@@ -986,3 +987,33 @@ One line each, for the searches before "Later the same night" (that part has its
 - Taxes, nearly everywhere.
 - Most sources were seen as summaries or extracts only, none from first to last page. **"Not found" means a few searches, no proof that an idea is new.**
 - The simulations use simple assumptions. In real crashes everything falls at once.
+
+### Interest-rate hedgers and currency funds (2026-12-28)
+
+**None passes.** Two places not searched before: people who hedge interest rates around new company bonds and mortgages, and currency funds. Reading, arithmetic and one count of filing dates (14 web searches, 6 pages); no price, yield or return was opened, no backtest, no trial added. A second agent checked and corrected it and repeated the count with its own code; no person has reviewed it.
+
+*Kept* = half the published gain. Kept, needed and costs in bps a trade unless marked; costs are a round trip at normal / doubled charge. *Chance* = passing the first of the main test's three parts in about ten years if the kept gain is real, so real chances are lower. *(e)* = estimate or judgement, *(x)* = search extract only.
+
+| | Idea | Cases a year | Kept | Needed | Costs | Chance | Look again when |
+|---|---|---|---|---|---|---|---|
+| 1 | **Treasuries (IEF) after days with many new company bonds,** one session | about 47 | 0.2 *(e)* | 6.7 | 1.0 / 2.0 | about 0 | A study after 2015 shows at least 13 bps in the session *after* such days |
+| 2 | **The company bond fund (LQD) after such days,** three sessions (the nearest) | 29, counted | at most 2 | 14 | 0.9 / 1.8 | 0.5% | A study after 2015 shows at least 28 bps in LQD or the whole index in the three sessions after such days, buying only |
+| 3 | **Treasuries while mortgage holders carry much rate risk,** for months | 2 to 4 switches *(e)* | 0.6% a year | about 4.4% a year | 1 / 2 a switch | about 1% | About 9% a year on IEF beyond bills, counted over the whole year, after 2015 |
+| 4 | **A dollar fund or its opposite (UUP, UDN) by the interest gap** | a few switches *(e)* | half of a Sharpe of 0.5 *(x)* | a Sharpe of about 0.9 | not measured | 2% | A Sharpe of about 1.8 after 2015 in funds that can be bought here |
+| 5 | **LQD in weeks when companies hardly issue bonds** | about 8 *(e)* | no figure; under 2 *(e)* | about 26 | 0.9 / 1.8 | under 0.5% *(e)* | 50 bps a case after 2015 |
+
+- **Why 1 and 2 fail:** the forced trades probably end on the day of the sale, and the filing comes up to two days after the terms are fixed. Idea 2 rests on a higher yield of the *new* bond on crowded days, measured on its first day, not on a gain of the fund afterwards.
+- **Why 3 and 4 fail:** the figures are old (samples to 2012 and to about 2010), and ten years hold too few independent bets.
+
+**The count that closed idea 2.** Definition and limits were fixed before the count; that rests on file times outside git. *Deal* = one company on one day whose filing with the final terms of a bond names a Treasury benchmark. *Heavy day* = at least 5 deals and 1.5 times the average of the 60 sessions before. *Case* = three sessions, no overlap. January 2016 to 26 June 2026: 6,912 deals, 488 heavy days, 305 cases.
+
+| Limit, fixed before | Counted | |
+|---|---|---|
+| At least 50 cases in every full year from 2017 | 20 to 37 | **missed** |
+| At least 300 cases in all | 305 | met |
+| The thinnest year has at least half the deals of the median year | 473 against 653 | met |
+
+- **By-product: a free, dated history of company bond issues.** Under the SEC's [Rule 433](https://www.law.cornell.edu/cfr/text/17/230.433) a sheet with only the final terms is filed within two days of the day they are fixed or first used, whichever is later. The remark "no history of issue volume" at [C12](ideas_original.md#all-ideas-by-type) is outdated; C12 stays refused.
+- *Limits of the count:* it counts companies, not dollars. Bonds sold without an SEC filing, and sheets with other wording, are missing. One of 7,577 documents couldn't be fetched. The limit of 50 was a judgement; a looser "heavy" wasn't tried.
+- *Sources:* 2: [Siani](https://economics.princeton.edu/wp-content/uploads/2022/01/Siani-JMP.pdf) (read in part), company bonds without banks, 2000 to 2020. 3: [Malkhozov and others](https://researchonline.lse.ac.uk/id/eprint/64915/1/Vedolin_Mortgage%20risk_2016.pdf) (read in part), December 1989 to December 2012. For 1 and 5 no study of the price effect was found; for 4 only extracts were seen.
+- *Not checked:* later work on ideas 3 and 4, the dollar size of the bond sales, the spreads of UUP and UDN, and LQD's spread on heavy days.

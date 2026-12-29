@@ -245,7 +245,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 | C9 | EFA opens too low; open to close *(S)* | 9.1 | Sector funds with a low opening gave no usable figure |
 | C10 | EFA lags VGK and EWJ; night | 8 to 11 | The whole gap is 5.6 to 8.3 |
 | C11 | LQD lags Treasuries and stocks; night | 3.6 | Nearest of its kind, above |
-| C12 | New bond issues are digested; LQD Wednesday to Friday | about 9 | No history of issue volume here |
+| C12 | New bond issues are digested; LQD Wednesday to Friday | about 9 | No history of issue volume here. *Since 2026-12-28:* SEC filings give one free of charge, but the refusal stands ([count](own_ideas.md#interest-rate-hedgers-and-currency-funds-2026-12-28)) |
 | C13 | Asia buys the dip in Treasuries; IEF night | 4.4 | Price changes abroad are unbiased (abstract) |
 | C14 | Fright in SPY's last hour; IEF night | 4.5 | No source for a link from stocks |
 | C15 | German bonds rally, IEF lags | - | Both trade nonstop; no figure |
