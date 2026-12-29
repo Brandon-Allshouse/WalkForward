@@ -79,7 +79,7 @@ All on paper accounts. None of these is a proven strategy: they run to compare t
 | **Municipal funds at New Year** (`muni_new_year`) | Buys 25 municipal bond funds after December's tax sales and holds them for nine sessions, once a year, with $1,000 | 2026-12-23 | Yes. First purchases on 2026-12-28: 22 funds in full, 3 in part, about $882 | Passed its test, but not proven; approved for paper trading only, to collect data |
 | **Overnight shadow** (`overnight_shadow`) | Holds index funds only at night | 2026-12-17 | No | Costs ate its gain on past prices; it collects new data |
 | **Champion with a volatility switch** (`reversal_volrank80_shadow`) | The champion, but in cash while SPY swings a lot | 2026-12-23 | No | Was a lead, failed its re-test; the first to go when its place is needed |
-| **Month-end switch** (`month_end_switch_shadow`) | Holds SPY, and long Treasuries in a month's last sessions if SPY did better that month | 2026-12-23 | No | Does the month-end effect still exist? Little sign of it since 2016 |
+| **Month-end switch** (`month_end_switch_shadow`) | Holds SPY, and long Treasuries in a month's last sessions if SPY did better that month | 2026-12-23 | No | Collects data only. Since 2026-12-28 no longer read as a test of the month-end effect: forced sales every five sessions take most of its small lead, and a proof would take decades ([audit](docs/research_journal/2026-12-28-audit-month-end-and-municipal.md)) |
 | **Yesterday's weakest funds** (`weakest_funds_shadow`) | Buys yesterday's three weakest of 16 sector and industry funds for one day | 2026-12-24 | No | A lead before costs; failed after them |
 
 - **Also running:** a [research agent](docs/manual.md#the-research-agent) that looks for new ideas four evenings a week. Its proposals change nothing until a person merges them.
@@ -309,7 +309,7 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | Wrong closing prices in the stored data | n/a | 779 corrected; no verdict changed | Measured | [daily-closes](docs/research_journal/2026-12-22-daily-closes.md) |
 | Can cheaper trading rescue a failed idea? | n/a | No, by arithmetic on finished studies | Measured | [execution-rescue](docs/research_journal/2026-12-22-execution-rescue.md) |
 | The champion's limit for demotion, once sales are counted first | n/a | The limit would lie 2.6 to 4.9 points lower, so a demotion by it is less likely; not in use yet. The run itself is behind SPY (0.69 vs 0.89, and 0.52 at more realistic costs) | Measured | [demotion-reference](docs/research_journal/2026-12-24-demotion-reference.md) |
-| Do the two passed results hold, and do their forward tests measure them? | n/a | No error found that changes them. But the month-end shadow must sell SPY every five sessions, which takes most of its small lead (at normal costs 0.73 vs 0.89), and the municipal trade isn't significant at twice its assumed costs (t 1.6) | Measured | [audit-month-end-and-municipal](docs/research_journal/2026-12-28-audit-month-end-and-municipal.md) |
+| Do the two passed results hold, and do their forward tests measure them? | n/a | No error found that changes them; their prices couldn't be checked again. The month-end shadow must sell SPY every five sessions, which by an estimate takes about 0.8 of 1.2 points a year of its lead (at normal costs 0.73 vs 0.89). The municipal trade isn't significant at twice its assumed costs (t 1.6) | Measured | [audit-month-end-and-municipal](docs/research_journal/2026-12-28-audit-month-end-and-municipal.md) |
 | Rules to fix now and follow on new days | n/a | None: if half of its published gain is real, no known rule has an 80% chance to show it within three years (arithmetic). The bar for an exception is higher now, and counts after costs | Not run | [forward-rules](docs/research_journal/2026-12-27-forward-rules.md) |
 
 ### Well-known approaches and ideas without a test
@@ -437,7 +437,7 @@ flowchart LR
 - **No looking ahead.** A rule sees prices only up to its own moment, and its orders fill later. Asking for later data raises an error.
 - **Costs are always on,** and every result is shown again at doubled costs.
 - **The last six months stay locked** (the holdout). Research never sees them and nothing is tuned on them; only a finished candidate gets one look.
-- **Every try is counted,** because with enough tries something always looks good. Registry trial count: 32,482 at the last finished study (2026-12-24), a lower bound, because at least one run was never logged.
+- **Every try is counted,** because with enough tries something always looks good. Registry trial count: 32,484 with the last finished study (2026-12-28; its two runs are counted in the research agent's copy, which an hourly job merges into the main registry), a lower bound, because at least one run was never logged.
 - **The rules come first.** They are now stored in git before a study runs. For 22 studies of 2026-12-22, both passes among them, git can't show that ([details](docs/results.md)).
 - **New days are the final judge.** A strategy with a passed main test is judged once, on its first 252 sessions after it. None has one, so nothing can be promoted now.
 - **The research agent proposes, a person decides.** It works on a copy of the data without the last six months and can't change the protected parts of the code.
