@@ -16,6 +16,7 @@
 | [Many small bets](#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27) (2026-12-27): 14 designs | No study |
 | [Tax losses, old news, month end](#five-small-ideas-tax-losses-old-news-month-end-2026-12-28) (2026-12-28): five | None is left |
 | [Interest-rate hedgers and currency funds](#interest-rate-hedgers-and-currency-funds-2026-12-28) (2026-12-28): five | None passes |
+| [Option expiry and legal waiting periods](#shares-delivered-at-option-expiry-and-legal-waiting-periods-2026-12-29) (2026-12-29): six | None passes |
 
 **On this page:** [bottom line](#the-bottom-line) · [best ideas](#the-best-ideas) · [worked out](#the-ideas-worked-out) · [four wider questions](#four-wider-questions) · [later searches in full](#later-the-same-night) · [all rejected ideas](#all-rejected-ideas) · [what the searches taught](#what-the-searches-taught)
 
@@ -1017,3 +1018,27 @@ One line each, for the searches before "Later the same night" (that part has its
 - *Limits of the count:* it counts companies, not dollars. Bonds sold without an SEC filing, and sheets with other wording, are missing. One of 7,577 documents couldn't be fetched. The limit of 50 was a judgement; a looser "heavy" wasn't tried.
 - *Sources:* 2: [Siani](https://economics.princeton.edu/wp-content/uploads/2022/01/Siani-JMP.pdf) (read in part), company bonds without banks, 2000 to 2020. 3: [Malkhozov and others](https://researchonline.lse.ac.uk/id/eprint/64915/1/Vedolin_Mortgage%20risk_2016.pdf) (read in part), December 1989 to December 2012. For 1 and 5 no study of the price effect was found; for 4 only extracts were seen.
 - *Not checked:* later work on ideas 3 and 4, the dollar size of the bond sales, the spreads of UUP and UDN, and LQD's spread on heavy days.
+
+### Shares delivered at option expiry, and legal waiting periods (2026-12-29)
+
+**None passes.** Two places not searched before: shares that exercised options put into accounts that don't want them, and investors who must wait a legal number of days before they act. Reading and arithmetic only (12 web searches, 9 pages requested); no price or return was opened, no backtest, no trial added. A second agent checked and corrected it; no person has reviewed it.
+
+*Kept* = half the published gain. Kept, needed and costs in bps a trade; costs are a round trip at normal / doubled charge. *Chance* = passing the first of the main test's three parts in about ten years if the kept gain is real, so real chances are lower. *(e)* = estimate or judgement, *(x)* = abstract or search extract only.
+
+| | Idea | Dates a year | Kept | Needed | Costs | Chance | Look again when |
+|---|---|---|---|---|---|---|---|
+| 1 | **Stocks with many exercised calls, bought at the close of expiry Friday,** five sessions (the nearest) | 12 | at most 40 *(x)*; no figure for the rebound itself | 82 to 90 | 6.7 to 15 / 13 to 30 | 1 to 3% at that ceiling | A study after 2015 shows the *rebound*, buying only, beyond SPY: 165 to 180 bps in five sessions or 75 to 90 in one; and past open contracts per stock are free |
+| 2 | **The wildest stocks, bought at the close of the Monday after,** five sessions | 12 | below 0 | 82 to 90 | as 1 | about 0 | The same gain for the bought side, after 2015 |
+| 3 | **SPY, sold from Thursday's to Monday's close around expiry** | 12 | about 4 *(e)* | about 43 | 0.8 / 1.6 | 0.4% | A fall of SPY of about 85 bps over the two days, after 2015 |
+| 4 | **Large fallen stocks just before day 31,** when tax sellers may buy back, three sessions | nearly every session *(e)* | no figure; at most 2.5 *(e)* | 26 | 3.4 / 6.8 | about 0.2% | 52 bps in three sessions after 2015, large stocks, buying only, beyond SPY |
+| 5 | **Dividend payers after day 61,** when buyers for the dividend may sell | many *(e)* | no figure | 26 | 3.4 / 6.8 | - | As 4 |
+| 6 | **Stocks six months after insiders bought,** when they may sell without giving up the profit | many *(e)* | no figure | about 49 to 58 | 6.7 to 15 / 13 to 30 | - | 100 to 115 bps in five sessions after 2015, buying only |
+
+- **Why 1 fails:** the published figure, up to 80 bps, is the *fall* on expiry day, not what a buyer earns afterwards. The 40 assume that all of it comes back.
+  - *Arithmetic alone doesn't close it:* if all of it came back in one session, 37 to 46 would be needed, close to the 40. Nothing found supports that; the paper behind idea 2 shows falling prices on that Monday, too.
+- **Why 2 and 3 fail:** the wildest fifth of stocks lost 0.35% over expiry Friday and the Monday after (1973 to 2016), but in the five sessions that followed, those with options still lost 0.18% (t -0.70, 1996 to 2016). By decade the fall is gone: +0.25% in 2006 to 2016 (t 1.16). The calmest fifth, the stand-in for SPY in idea 3 *(e)*, lost 0.08% over all years and gained 0.03% in 2006 to 2016.
+- **Why 4 to 6 fail:** no study of prices around these days was found. "May act from this day on" isn't "must act on this day": the waiting periods spread the cases over the year, but the orders too.
+- **What it teaches:** many cases aren't many dates. Options deliver shares in hundreds of stocks at once *(e)*, but the stocks of one Friday count as one case.
+- *Sources:* 1: [Chiang](https://ideas.repec.org/a/eee/empfin/v28y2014icp273-290.html) (2014, abstract only). 2 and 3: [Cao, Chordia and Zhan](https://www.aeaweb.org/conference/2021/preliminary/paper/Q888hGzN) (read in part, with the tables). 4: a [study of brokerage accounts](https://nber.org/system/files/working_papers/w10275/w10275.pdf) (extract only): outside December, sales at a loss in taxed accounts were about as often followed by a purchase within 30 days as sales in tax-deferred ones; another extract points partly the other way. 5: the [61-day rule](https://www.fidelity.com/tax-information/tax-topics/qualified-dividends) (extract).
+- *Resting on judgement:* the number of cases in 1, 2 and 4 to 6, the 2.5 bps in 4, and the error behind the needs of 1, 2 and 6, taken from another event in mid and small companies and scaled to 12 dates (6: about 52).
+- *Not checked:* size, length and years of the reversal in Chiang's full text, weekly expiries, a free history of open contracts per stock (one search), spreads near the close on expiry days, and how tax programs really buy back.
