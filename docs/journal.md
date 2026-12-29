@@ -60,7 +60,7 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 | Combinations | | | `weak-lead-portfolio` | | |
 | Several types at once | | | | | `forward-rules` |
 
-Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `small-cap-costs`, `opening-auction-cost`, `daily-closes`, `execution-rescue`, `entry-0945-measured-costs`, `demotion-reference`.
+Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `small-cap-costs`, `opening-auction-cost`, `daily-closes`, `execution-rescue`, `entry-0945-measured-costs`, `demotion-reference`, `audit-month-end-and-municipal`.
 
 ### Every study
 
@@ -88,6 +88,8 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
 
 **Finished:**
 
+- 2026-12-28 [audit of the two passes](research_journal/2026-12-28-audit-month-end-and-municipal.md): measured, two runs, no verdict changes, no lookahead found. The month-end shadow doesn't test the study's rule: selling SPY every five sessions takes about 0.8 of the roughly 1.2 points a year by which the switch beat SPY since 2016
+  (at 4 bps a side: Sharpe 0.73 against 0.89, 7.0% a year at 2x costs). The municipal pass is lost at 26.6 bps a side; at 2x costs its t is 1.6. The paper trade differs from the study in four ways, and neither study can be reproduced from the registry.
 - 2026-12-24 [stocks, Treasuries and gold all fall on one day](research_journal/2026-12-24-joint-fall.md): falsified, an own idea of the project explored once, three runs. All three bought near that close and held one session: +1.4 bps a trade before costs (t 0.18; 67 trades), where about 30 were needed; -6.6 after 8 bps of costs.
   Days on which SPY fell but not all three did were no worse (+6.1 a trade before costs, t 1.5). Sharpe -0.27, at 2x costs -0.60, SPY 0.89.
 - 2026-12-24 [the champion's demotion reference when sales are counted first](research_journal/2026-12-24-demotion-reference.md): measured, one run, no new test of the strategy. The loss at which the champion is demoted lies 2.6 to 4.9 points lower than with today's reference

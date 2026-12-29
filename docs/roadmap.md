@@ -94,6 +94,7 @@ Dates, figures and known gaps of each: [progress, "Paper sleeves and shadows"](p
 
 1. **Month-end trade on paper,** to see whether the effect still exists: abroad there is nothing significant since 2016 outside Canada. Built as `month_end_switch`. No closing-auction order is needed. Its shadow runs ("Running"). Paper orders also need changes in protected live files, and either the loser alone (fits the five-session
    limit) or a human exemption for SPY. First possible month: January 2027.
+   **The shadow can't answer the question** (audit of 2026-12-28): it sells SPY every five sessions, which takes about 0.8 of the roughly 1.2 points a year the switch was ahead since 2016, and even without that it would take decades ([audit](research_journal/2026-12-28-audit-month-end-and-municipal.md)).
 2. **Strategies that trade often, in stocks, funds and options** (since 2026-12-22). They stand or fall with costs, so start where trading is cheapest. The closest so far is
    the rebound of yesterday's weakest funds (leads above), which its costs still take; its shadow is built ("Running"). In options
    nothing is close: the hedged skew (leads above) is weak even before costs.
@@ -283,7 +284,7 @@ Looked at and dropped without a test: see [`ideas_dropped.md`](ideas_dropped.md)
 
 ## How studies are counted, and which rules were in git first
 
-**Count (2026-12-27): 79 finished studies**, 71 of them ideas put to a test and 8 measurements or corrections (marked "Measured" in the README).
+**Count (2026-12-28): 80 finished studies**, 71 of them ideas put to a test and 9 measurements or corrections (marked "Measured" in the README).
 
 - *One study* is one file in `docs/research_journal/`, however many rules it holds. It is finished once its results are written, so it is no longer under "Waiting" in the journal.
 - *Not counted:*

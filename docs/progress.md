@@ -9,7 +9,7 @@
 | **Software** | Version 5b18c82 runs since 2026-12-26. b142bb8 is planned for the evening of Tue 2026-12-29 ([deployments](#deployments-since-the-night-of-2026-12-23)) |
 | **Paper trading** | Four sleeves place paper orders, four shadows only take notes ([list](../README.md#running-now)). On 2026-12-28 the champion was halted falsely from 09:35 to 10:02 ([what happened](#the-first-session-with-5b18c82-2026-12-28)) |
 | **Champion** | Reference on past prices: Sharpe about 0.59, SPY 0.85, worst fall -44%, at normal costs ([details](#champion-reference)) |
-| **Research** | 79 finished studies, none proven to beat SPY; no main test planned for the first quarter of 2027. Results: [README](../README.md#everything-tested); counts of trials: [research log](#research-log-since-2026-12-20-oldest-first) |
+| **Research** | 80 finished studies, none proven to beat SPY; no main test planned for the first quarter of 2027. Results: [README](../README.md#everything-tested); counts of trials: [research log](#research-log-since-2026-12-20-oldest-first) |
 | **Open decision** | Whether purchases may wait for the morning's sales, by Thu 2027-01-14 ([rule and reasons](#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)). All others: [roadmap](roadmap.md#needs-a-human-decision) |
 | **Next dates** | [Fixed dates](roadmap.md#waiting-pre-registered-or-written-not-run) in the roadmap |
 | **Known gaps** | No backup outside this computer; paper trading runs only while the computer is on ([roadmap](roadmap.md#needs-a-human-decision)) |
