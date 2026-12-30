@@ -6,7 +6,7 @@
 
 ## In two minutes
 
-As of 2026-12-28.
+As of 2026-12-29.
 
 | Question | Answer |
 |---|---|
@@ -76,7 +76,7 @@ All on paper accounts. None of these is a proven strategy: they run to compare t
 | **Champion** (`xs_reversal_long`) | Buys the ten stocks that fell most over three days, among the 100 most traded, and sells after three days | 2026-12-17 | Yes | The yardstick for the others. Its test on past prices is behind SPY (about 0.59 vs 0.85), and its [real costs are probably higher](docs/ideas_costs.md#what-the-champions-costs-really-are-2026-12-25); even free trading would only about [equal SPY for its risk](docs/ideas_costs.md#would-the-same-signals-earn-more-if-they-were-traded-better-2026-12-26) |
 | **Execution probe** (`orb_probe`) | Buys funds that rise above their range of the first half hour, and sells before the close | 2026-12-17 | Yes | Only to compare the fills of paper orders with the assumed cost. The strategy itself loses |
 | **Model sleeve** (`model_sleeve`) | Buys the stocks that the 15-minute model ranks highest, if the expected gain is worth the cost | 2026-12-17 | Yes | The same for stocks. First trade on 2026-12-28: one stock, bought and sold 15 minutes later, about -$39. One trade says nothing about the rule |
-| **Municipal funds at New Year** (`muni_new_year`) | Buys 25 municipal bond funds after December's tax sales and holds them for nine sessions, once a year, with $1,000 | 2026-12-23 | Yes. First purchases on 2026-12-28: 22 funds in full, 3 in part, about $882 | Passed its test, but not proven; approved for paper trading only, to collect data |
+| **Municipal funds at New Year** (`muni_new_year`) | Buys 25 municipal bond funds after December's tax sales and holds them for nine sessions, once a year, with $1,000 | 2026-12-23 | Yes. Bought on 2026-12-28 and 2026-12-29: all 25 funds, about $948 | Passed its test, but not proven; approved for paper trading only, to collect data |
 | **Overnight shadow** (`overnight_shadow`) | Holds index funds only at night | 2026-12-17 | No | Costs ate its gain on past prices; it collects new data |
 | **Champion with a volatility switch** (`reversal_volrank80_shadow`) | The champion, but in cash while SPY swings a lot | 2026-12-23 | No | Was a lead, failed its re-test; the first to go when its place is needed |
 | **Month-end switch** (`month_end_switch_shadow`) | Holds SPY, and long Treasuries in a month's last sessions if SPY did better that month | 2026-12-23 | No | Collects data only. Since 2026-12-28 no longer read as a test of the month-end effect: forced sales every five sessions take most of its small lead, and a proof would take decades ([audit](docs/research_journal/2026-12-28-audit-month-end-and-municipal.md)) |
@@ -90,7 +90,6 @@ All on paper accounts. None of these is a proven strategy: they run to compare t
 
 | When | What |
 |---|---|
-| Until Wed 2026-12-30, at the open | The 11 municipal fund shares still missing are ordered again. The rest was bought on Mon 2026-12-28 ([that morning, with a false halt of the champion](docs/progress.md#the-first-session-with-5b18c82-2026-12-28)) |
 | From Fri 2027-01-01 | Main tests become possible. **No idea is ready for one, and none is planned for the first quarter** ([why](docs/ideas_searches.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)). The points aren't spent just to use them |
 | Mon 2027-01-11, at the open | The municipal funds are sold |
 | Tue 2027-01-12, evening (spare day Sat 01-16) | Planned: a version with repairs only |

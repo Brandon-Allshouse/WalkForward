@@ -2,7 +2,7 @@
 
 How to install, run and use the system. This text stood in the [README](../README.md) until 2026-12-26 and was moved here unchanged except for links and a few corrections. What was tested and what runs now is in the README; what to do at an alert in the [runbook](runbook.md).
 
-- [Before you build](#before-you-build): not now on the computer where the services run
+- [Before you build](#before-you-build): not on the computer where the services run
 - [Getting started](#getting-started): keys, checks, download, services
 - [Running it every day](#running-it-every-day): the day by the clock, the dashboard, [when something's wrong](#when-somethings-wrong)
 - [Doing research](#doing-research): strategies, models, gates, costs, holdout
@@ -60,7 +60,7 @@ cp .env.example .env
 
 ### 2. Check that everything works
 
-`make test` builds an image: not now on the computer where the services run ([note](#before-you-build)).
+`make test` builds an image: not on the computer where the services run ([note](#before-you-build)).
 
 ```bash
 make test                               # lint, type checks and the full test suite, in Docker
@@ -128,11 +128,11 @@ gap check in the [archive](progress_archive.md#earnings-dates-from-sec-8-k-item-
 **Nightly refresh** (`configs/data_refresh.yaml`, `walkforward/data/refresh.py`): the retrainer service
 runs `wf news fetch` for the current month and the incremental `wf earnings fetch` at 21:30 ET on weekdays,
 so both datasets keep growing with honest `first_seen_at` times. Then it stores a dated copy of Alpaca's asset flags (`data/reference/assets_daily`), updates the US Treasury's 3-month bill rates
-(`data/reference/bill_rates.parquet`; by hand: `wf data bills`, `--full` for all years since 2002) and samples the day's real spreads from full-market quotes (`data/costs/spreads_sip`, about five minutes). One that fails is alerted, the others still run. Rebuild the image to pick up a change (not now: [note](#before-you-build)).
+(`data/reference/bill_rates.parquet`; by hand: `wf data bills`, `--full` for all years since 2002) and samples the day's real spreads from full-market quotes (`data/costs/spreads_sip`, about five minutes). One that fails is alerted, the others still run. Rebuild the image to pick up a change (not on the computer where the services run: [note](#before-you-build)).
 
 ### 4. Start the services
 
-All five commands build: not now on the computer where the services run ([note](#before-you-build)). To start stopped services there, check the clock first ([steps](runbook.md#the-computers-clock-is-off)), then `docker compose --profile services --profile agent start`.
+All five commands build: not on the computer where the services run ([note](#before-you-build)). To start stopped services there, check the clock first ([steps](runbook.md#the-computers-clock-is-off)), then `docker compose --profile services --profile agent start`.
 
 ```bash
 make runner-up      # the paper trading service
@@ -424,7 +424,7 @@ Setup, once:
    `triage.md`, and `wf agent settings` to generate `agent/settings.json`. Run it again whenever the list of
    protected paths has changed (last done on 2026-12-23).
 4. `make retrain-up` (nightly snapshot), then `make agent-up` (the scheduled service) or `make agent-run`
-   (one run now). The first two build: not now on the computer where the services run ([note](#before-you-build)).
+   (one run now). The first two build: not on the computer where the services run ([note](#before-you-build)).
 
 **The company reserve** (in force since 2026-12-23; [SPEC](SPEC.md) §9.4). Half of the companies ranked 101 to 1,500 are kept for main tests, so that an idea found on one half can be proven on companies that nobody explores from now on. Earlier studies saw both halves.
 The agent's folder leaves them out. On the host it is only a rule: study scripts skip them through a helper, `wf backtest` on a `us_broad` band still sees both halves. All steps were done on 2026-12-23. For the record:
