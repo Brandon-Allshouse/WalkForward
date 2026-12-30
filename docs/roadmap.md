@@ -1,6 +1,6 @@
 # Research roadmap
 
-**In short (2026-12-28):** nothing is proven to beat SPY after costs, two small effects passed a test but aren't proven, and no idea is ready for a main test. What runs is under [Running](#running-paper-and-forward-data-no-real-money), open decisions under [Needs a human decision](#needs-a-human-decision). Sharpe, t, bps and other words are explained in the [README](../README.md#words-used-here).
+**In short (2026-12-30):** nothing is proven to beat SPY after costs, two small effects passed a test but aren't proven, and no idea is ready for a main test. What runs is under [Running](#running-paper-and-forward-data-no-real-money), open decisions under [Needs a human decision](#needs-a-human-decision). Sharpe, t, bps and other words are explained in the [README](../README.md#words-used-here).
 
 What works, what waits, what runs and what failed, one line each. The results are in [`journal.md`](journal.md), the full
 list of ideas (untested, tested, and dropped without a test) in [`ideas_backlog.md`](ideas_backlog.md). A name such as
@@ -169,10 +169,9 @@ Dates, figures and known gaps of each: [progress, "Paper sleeves and shadows"](p
 | Question | When |
 |---|---|
 | How many false alarms may the demotion rule give? | Open |
-| How much of the money goes into SPY? First the bearable loss in dollars | Open |
+| How much of the money goes into SPY? | Open. The largest loss to plan with is set: 30% (2026-12-27); a person confirms it before real money |
 | May new ideas in SPY, QQQ and IWM be tested at a lower cost? | Open since 2026-12-26; no idea waits for it |
 | Interest, fees and tax: seven proposals | Two questions to Alpaca and one to a tax professional before going live; the tax export before the first live dollar |
-| Backups outside this computer: which synced folder, which password? | Open; a known gap until then |
 | What does a challenger that trades at the open pay in its replay? (last row under "Fixed dates") | After Thu 2027-01-28, before the first such challenger starts its clock |
 | What must a challenger beat in its year on paper? | Not yet: before the first main test that names a strategy config |
 | May a live account send auction orders? (ask Alpaca) | Before any live step that needs them |
@@ -180,11 +179,11 @@ Dates, figures and known gaps of each: [progress, "Paper sleeves and shadows"](p
 | Which outside service raises the alarm when the computer is silent? | Open; not built, no date ([row 4](ideas_engineering.md#execution-costs-and-reliability)) |
 | May the French data library be used to develop trading models? (ask it) | Nothing new is downloaded until there is an answer |
 
-Known gaps beside these: the gross limit counts held shares at the last close (to be repaired before real money), real stock costs, and a second measure against overfitting. Each point in full is in the next section.
+Known gaps beside these: no backup outside this computer (a known risk), the gross limit counts held shares at the last close (to be repaired before real money), real stock costs, and a second measure against overfitting. Each point in full is in the next section.
 
 ## Open decisions and gaps in detail
 
-- **How much SPY?** First choose the loss in dollars that is bearable, then read the share of SPY from [the table](known_approaches.md#how-much-spy-a-table), by its bold column. This is a calculation to help divide the money; it changes no trading limit.
+- **How much SPY?** The planning figure for the largest bearable loss is 30% of the money put in, $3,000 of $10,000 (a delegated decision of 2026-12-27; a person confirms it before real money). Open is the share of SPY, read from [the table](known_approaches.md#how-much-spy-a-table) by its bold column: 50% SPY stands at 31%, 40% at 25%. This is a calculation to help divide the money; it changes no trading limit.
 - **Interest, fees and tax: proposals, nothing changed** (2026-12-26, [figures](live_readiness.md#what-is-certain-interest-fees-and-tax-2026-12-26)). In the proposed order; none is decided:
   1. Before going live a person asks Alpaca the two questions there (does the interest programme cover an account that trades daily, does unsettled money earn interest), and a tax professional whether a normal or a retirement account fits.
   2. A line "after tax" in every report, the rule at 12, 22 and 32% beside SPY held to the end (protected files).
@@ -206,7 +205,7 @@ Known gaps beside these: the gross limit counts held shares at the last close (t
 - **Real stock costs.** The free plan serves historical SIP quotes, so spreads are measured; real-time SIP needs a paid plan. Paper fills are simulated:
   only real orders measure price improvement, auction fills and impact.
 - **Overfitting metrics.** Probability of backtest overfitting (combinatorially purged CV) next to the deflated Sharpe; the research metrics are protected.
-- **Backups (known gap until set up).** No backup exists outside this computer: every copy of the trial registry, the paper order books and the notes is on one disk. The nightly "research snapshot" isn't a backup. The encrypted daily one is built (SPEC §12.6) and was tried once on a copy of the real data, outside Docker (2026-12-27), but it is off: the owner picks the synced folder and the password ([runbook](runbook.md), five steps). Then: one restore test, repeated every few months. Not in the backup: `data/collected/`.
+- **Backups (a known risk until set up, not an open question).** No backup exists outside this computer: every copy of the trial registry, the paper order books and the notes is on one disk. The nightly "research snapshot" isn't a backup. The encrypted daily one is built (SPEC §12.6) and was tried once on a copy of the real data, outside Docker (2026-12-27), but it is off: the owner picks the synced folder and the password ([runbook](runbook.md), five steps). Then: one restore test, repeated every few months. Not in the backup: `data/collected/`.
 - **Before real money: the gross limit counts held shares at the last close (known gap, found 2026-12-26, no person has reviewed it).** If together they rise about 10% before the open, one purchase too many can go out. That puts more than the account's value into stocks mainly if the morning's sales then don't fill. In a simulation with made-up prices the shares rose 12% and fell back below the sales' limits: 1.08x was invested at $10,000 and $100,000. With the sales filled it stayed far below 1x. At $1,000 the simulated buying power stopped the extra purchase; Alpaca's real one wasn't tried. On paper no money is at risk. Planned: count held shares at the higher of the last close and the current price. In the simulation, with the switch `buy_after_sells` on, that dropped about 1 purchase in 130, more after a restart in the morning. It was to come after the second look at that switch (Wed 2027-02-10). The switch was decided against on 2026-12-28, so that reason is gone.
 - **Computer always on (known gap).** Paper trading runs only while the computer it runs on is on. While it is off nothing new is decided or sent. Orders already at Alpaca keep working, but only until that day's close, among them the stops of `orb_probe`; the other sleeves have no stop there. A missed session is alerted once the computer is back (from version 8c8be8d on; what runs: `progress.md`, "Deployments"). Decided on 2026-12-23: this is handled later, together with the cloud backups. It should be solved before real money.
 - **Ask the French data library** whether its terms allow use in developing trading models. They name academic use and don't mention trading; until there is an answer, nothing new is downloaded. Global Factor Data may be used for research; whether its terms cover steering real money would have to be asked before a rule needs it. None does now ([own ideas](own_ideas_long_holds.md#the-calm-core-on-long-history), "The calm core on long history").

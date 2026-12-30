@@ -86,7 +86,7 @@ Nine areas of possible work were reviewed. **Nothing was built, and no rule or l
 
 | # | Opportunity | Evidence | When, first step | Stop when |
 |---|---|---|---|---|
-| 1 | **A yardstick for "smaller falls":** beside each result, SPY with Treasury bills at the same swing, and its worst fall | Shows whether a rule offers more than owning less SPY. It lowers no fall by itself | It is decided which loss in dollars is bearable ([table](known_approaches.md#how-much-spy-a-table)) | Only the largest gain counts |
+| 1 | **A yardstick for "smaller falls":** beside each result, SPY with Treasury bills at the same swing, and its worst fall | Shows whether a rule offers more than owning less SPY. It lowers no fall by itself | The bearable loss is decided: planning figure 30% since 2026-12-27 ([table](known_approaches.md#how-much-spy-a-table)) | Only the largest gain counts |
 | 2 | **The demotion rule's false alarms** | Next section | It is decided which rate of false alarms is acceptable | The strict rule is preferred |
 | 3 | **Write down how to combine before there is anything to combine** | Prevents a later search for flattering weights | One paragraph: only strategies that passed alone, weighted equally or by their swings, set once a year, never by recent results | - |
 | 4 | **Long holds: keep the [list of repairs](roadmap.md#builds-that-would-open-new-tests), build nothing** | Holds up to 126 sessions can be explored, not proven or traded. In stocks they weren't tested, so they haven't failed | An idea whose kept gain is at least about 0.9 times its yearly swing | The sum fails, as for every idea so far |

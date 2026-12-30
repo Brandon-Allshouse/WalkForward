@@ -1,13 +1,13 @@
 # Progress
 
-## Current status (2026-12-29)
+## Current status (2026-12-30)
 
 **In short:** paper trading runs every market day; no real money is used. Which version runs, and since when: [deployments](#deployments-since-the-night-of-2026-12-23). Nothing tested is proven to beat SPY, and no idea is ready for a main test. For a plain overview read the [README](../README.md) first (it also explains Sharpe, t and bps); this page is the detailed log.
 
 | Topic | State |
 |---|---|
 | **Software** | Version b142bb8 runs since 2026-12-29, 22:04 ET ([deployments](#deployments-since-the-night-of-2026-12-23)) |
-| **Paper trading** | Four sleeves place paper orders, four shadows only take notes ([list](../README.md#running-now)). On 2026-12-28 the champion was halted falsely from 09:35 to 10:02 ([what happened](#the-first-session-with-5b18c82-2026-12-28)) |
+| **Paper trading** | Four sleeves place paper orders, four shadows only take notes ([list](../README.md#running-now)). On 2026-12-28 the champion was halted falsely from 09:35 to 10:02 ([what happened](#the-first-session-with-5b18c82-2026-12-28)). The [first session with b142bb8](#the-first-session-with-b142bb8-2026-12-30), 2026-12-30, had no halt |
 | **Champion** | Reference on past prices: Sharpe about 0.59, SPY 0.85, worst fall -44%, at normal costs ([details](#champion-reference)) |
 | **Research** | 80 finished studies, none proven to beat SPY; no main test planned for the first quarter of 2027. Results: [README](../README.md#everything-tested); counts of trials: [research log](#research-log-since-2026-12-20-oldest-first) |
 | **Open decisions** | [Roadmap](roadmap.md#needs-a-human-decision). Whether purchases may wait for the morning's sales was [decided against on 2026-12-28](#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments) |
@@ -290,7 +290,7 @@ The one place that says what the services run. Sections below and in the runbook
   - *Waiting order:* the champion's sale of 12 MU, due at 09:20 ET on 2026-12-30. The sale of 2026-12-28 stayed unfilled and was cancelled at 09:45; now the holding limit closes the position. It was the only open order at the installation.
   - *Problems:* none.
   - *Way back:* images `rollback-5b18c82` and `agent-rollback-5b18c82`.
-  - *Not shown yet:* a trading session and the evening jobs. **No person has reviewed these changes;** agents did, and the automatic checks passed.
+  - *First session with it:* Wed 2026-12-30 ([what happened](#the-first-session-with-b142bb8-2026-12-30)). **No person has reviewed these changes;** agents did, and the automatic checks passed.
 - **Before the deployment of 8c8be8d** a rehearsal with a simulated broker and made-up later prices passed: the normal course up to 2027-01-12, a computer asleep over Thursday's close, a short sleep and a restart. With a network outage it showed the two faults below. Alpaca itself was not part of it.
 - **After it:** all services healthy, four sleeves ready, positions unchanged, no alert except `paper runner started`.
 - **Break in `orb_probe`'s series:** Thu 2026-12-24, a short day, is the first session with it. From then on the polls come at second 8 of each minute (["A fixed second for the intraday polls"](progress_archive.md#a-fixed-second-for-the-intraday-polls-2026-12-23-merged-with-pr-50-running-since-deployments)).
@@ -328,6 +328,27 @@ Paper only. Times are New York time.
   - *Not cured:* another order filling during the second look as well, and a list that still shows the cancelled order then. At 57 ms a request, a list 0.3 s behind the cancel passes and one 0.4 s behind halts. How far it lagged that morning isn't known, only that it was more than about 0.17 s.
   - *Planned:* a repair for both, with the version of 2027-01-12. It isn't merged.
 
+### The first session with b142bb8 (2026-12-30)
+
+Paper only. Times are New York time. Sources: the daily summary, the daily review, the runner's log and the sleeves' equity records.
+
+- **Orders:** one was due, the champion's sale of 12 MU. It went out at 09:20 and filled in full at $719.00 (booked at 09:35).
+- **No halt and no critical alert.** Every comparison with Alpaca agreed, so the second look before a halt wasn't needed.
+
+| Sleeve | Equity at the day's end | Day | What it did |
+|---|---|---|---|
+| Champion | $100,144 | -$104 | The sale. 2 positions, 90% cash |
+| `orb_probe` | $101,300 | -$1 | No trade. At the check at 10:52 no fund had closed above its high of the first 30 minutes |
+| `model_sleeve` | $99,961 | $0 | No trade |
+| `muni_new_year` | $996 of $1,000 | +$5 | Holds its 25 funds |
+
+- **All four together:** $302,401, +0.47% on the $301,000 they started with. SPY rose 4.8% from the close of 2026-12-16 ($696.15) to that of 2026-12-30 ($729.61), 5.1% with its dividend of 2026-12-18. The two aren't like for like: the sleeves were mostly in cash, and the municipal funds began a week later. Ten sessions, the first day included, prove nothing in either direction.
+- **Evening jobs:** decision 16:20 to 16:21 (70 s), end of day 16:30 to 16:32 (131 s), review 17:30 (2 s).
+- **Orders for 2026-12-31:** 11, all of the champion, 10 purchases and 1 sale.
+- **Shadow `month_end_switch_shadow`:** its fills and its equity up to 2026-12-29 are the same as under 5b18c82.
+- **Review:** two warnings, both about drift of `model_sleeve`: its predictions moved by 0.58 standard deviations of the training, and their spread is 0.45 times that of the training.
+- **Demotion check:** the champion has 9 of the 10 results it needs (next section).
+
 ### Dry run of the first demotion check (2026-12-30)
 
 Paper only. The code of b142bb8 was read and tried on a copy of the data up to 2026-12-29, with a simulated broker; checked and corrected by a second agent, no person has reviewed it. Nothing was changed in the services.
@@ -339,7 +360,14 @@ Paper only. The code of b142bb8 was read and tried on a copy of the data up to 2
 - **Fault 2:** the daily summary says `ok` both for "judged and kept" and for "not judged yet".
 - **No plausibility check:** a single false account figure from Alpaca below the floor demotes at once.
 - **Sales one session later than written:** after a demotion on 2026-12-31 `cash` decides on Mon 01-04 at 16:20, and its sales go out on Tue 01-05 at 09:20. [SPEC §8.3](SPEC.md) and the comments in `strategies/cash.py` and `configs/strategies/cash.yaml` say "at the next open". The SPEC wasn't changed.
-- **Repairs** for both faults are in preparation, not running. b142bb8 runs until 2027-01-12 at least. Until then the [runbook](runbook.md#the-champion-was-demoted) has the steps by hand.
+- **Repairs** for both faults were built and reviewed by an agent on 2026-12-30, on a local branch: not merged, not running. The rule and its limits are unchanged.
+  - *An equity figure of 0:* one from an earlier evening raises an alert there instead of passing as `ok`; a 0 on the evening itself still demotes.
+- **Until then:** b142bb8 runs until 2027-01-12 at least, and the [runbook](runbook.md#the-champion-was-demoted) has the steps by hand.
+
+### Should a hung service restart itself? (2026-12-30)
+
+- **Result: no automatic restart.** By reading only: the one stop on record (2026-12-17) was probably a slow job, not a hung one, and a restart would mostly hit slow jobs.
+- **Two weak spots in b142bb8:** a stuck 09:20 order job is reported only at 10:20, and a minute-bar request that hangs can delay the sale before the close to its last seconds. Repairs (alert at 09:24, a limit of 40 s) are built on the same local branch: not merged, not running.
 
 ## Builds with something still open
 
@@ -357,7 +385,7 @@ First what stays open in builds that are finished; they were moved unchanged to 
 - **The saved model image** for January 2028 has no copy on a second disk ([details](progress_archive.md#the-two-model-shadows-are-stopped-one-calculation-in-2028-instead-2026-12-25-merged-with-pr-97-running-since-deployments)).
 - **Backtest option for purchases:** promotion and demotion still compare two different purchase rules ([details](progress_archive.md#a-backtest-option-that-counts-purchases-like-paper-2026-12-23-off-merged-with-pr-64-running-since-deployments)).
 - **Checks on GitHub:** a worker that crashes while it shuts down stays green ([details](progress_archive.md#faster-checks-on-github-2026-12-23-merged-with-pr-51)).
-- **Bearable loss in dollars, then the share of SPY:** open decision ([roadmap](roadmap.md#needs-a-human-decision), [background](progress_archive.md#seven-directions-for-longer-holds-and-how-much-spy-2026-12-24)).
+- **The share of SPY:** open decision; the largest loss to plan with is 30%, decided on 2026-12-27 ([roadmap](roadmap.md#needs-a-human-decision), [background](progress_archive.md#seven-directions-for-longer-holds-and-how-much-spy-2026-12-24)).
 
 ## A full book swings between full and empty (2026-12-23): found, a change is built, off
 
