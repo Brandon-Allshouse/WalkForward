@@ -114,7 +114,7 @@ Half-spread **a side** in bps, average:
 - Any finished study. **The overlay before Fed statements stays closed,** also at SPY's real cost: it would only just reach its old line of 2, as the best of three tries.
 
 **Rules that would hold with a yes**
-1. New ideas only, each approved by a person by name, in `configs/costs/approved_lower.yaml`. Not through `data/costs/calibrated.yaml`: that would change every run at once.
+1. New ideas only, each approved by the owner by name, in `configs/costs/approved_lower.yaml`. Not through `data/costs/calibrated.yaml`: that would change every run at once.
 2. Never for a trade before 10:00; there the 4 stay. **The code can't enforce that yet,** because a cost by symbol holds for the whole day. Until it can, only an idea that never trades before 10:00 may be approved.
 3. An idea that trades in falls or on nervous days first needs its own measurement of exactly those moments.
 4. One look at the holdout for each idea, whatever its cost. Doubled costs stay part of every test.
