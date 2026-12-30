@@ -337,12 +337,13 @@ Paper only. Times are New York time. Sources: the daily summary, the daily revie
 
 | Sleeve | Equity at the day's end | Day | What it did |
 |---|---|---|---|
-| Champion | $100,144 | -$104 | The sale. 2 positions, 90% cash |
-| `orb_probe` | $101,300 | -$1 | No trade. At the check at 10:52 no fund had closed above its high of the first 30 minutes |
+| Champion | $100,144 | -$76 | The sale. 2 positions, 90% cash |
+| `orb_probe` | $101,300 | -$1 | No trade: by the sleeve's own minute bars, up to 15:52, none of the 15 funds closed above its high of the first 30 minutes. The $1.47 fits the SEC fee on the seven sales of 2026-12-29 (7 times $0.21, calculated; no account statement was read) |
 | `model_sleeve` | $99,961 | $0 | No trade |
 | `muni_new_year` | $996 of $1,000 | +$5 | Holds its 25 funds |
 
-- **All four together:** $302,401, +0.47% on the $301,000 they started with. SPY rose 4.8% from the close of 2026-12-16 ($696.15) to that of 2026-12-30 ($729.61), 5.1% with its dividend of 2026-12-18. The two aren't like for like: the sleeves were mostly in cash, and the municipal funds began a week later. Ten sessions, the first day included, prove nothing in either direction.
+- **"Day"** is the change from the evening record of 2026-12-29 to that of 2026-12-30. The daily summary says -$104 for the champion: it measures from Alpaca's own figure for the previous close.
+- **All four together:** $302,401, +0.47% on the $301,000 they started with. SPY rose 4.8% from the close of 2026-12-16 ($696.15) to that of 2026-12-30 ($729.61), 5.1% with its dividend of 2026-12-18. The two aren't like for like: the sleeves were mostly in cash, the municipal funds began a week later, and SPY's figure leaves out the first session, 2026-12-16, which `orb_probe` ended at $100,278. Ten sessions, the first day included, prove nothing in either direction.
 - **Evening jobs:** decision 16:20 to 16:21 (70 s), end of day 16:30 to 16:32 (131 s), review 17:30 (2 s).
 - **Orders for 2026-12-31:** 11, all of the champion, 10 purchases and 1 sale.
 - **Shadow `month_end_switch_shadow`:** its fills and its equity up to 2026-12-29 are the same as under 5b18c82.
@@ -360,7 +361,7 @@ Paper only. The code of b142bb8 was read and tried on a copy of the data up to 2
 - **Fault 2:** the daily summary says `ok` both for "judged and kept" and for "not judged yet".
 - **No plausibility check:** a single false account figure from Alpaca below the floor demotes at once.
 - **Sales one session later than written:** after a demotion on 2026-12-31 `cash` decides on Mon 01-04 at 16:20, and its sales go out on Tue 01-05 at 09:20. [SPEC §8.3](SPEC.md) and the comments in `strategies/cash.py` and `configs/strategies/cash.yaml` say "at the next open". The SPEC wasn't changed.
-- **Repairs** for both faults were built and reviewed by an agent on 2026-12-30, on a local branch: not merged, not running. The rule and its limits are unchanged.
+- **Repairs** for both faults were built and reviewed by an agent on 2026-12-30, on a local branch: not merged, not running, not reviewed by a person. The rule and its limits are unchanged.
   - *An equity figure of 0:* one from an earlier evening raises an alert there instead of passing as `ok`; a 0 on the evening itself still demotes.
 - **Until then:** b142bb8 runs until 2027-01-12 at least, and the [runbook](runbook.md#the-champion-was-demoted) has the steps by hand.
 
