@@ -80,7 +80,7 @@ Before tax, if the rates stay for a year. The lines belong to different sleeves,
 | What | $1,000 | $5,000 | $10,000 | Sure? |
 |---|---|---|---|---|
 | Interest at 3.82% on idle cash, champion with 30% idle (backtest) | $11 | $57 | $115 | If the account is eligible, after signing up |
-| The same with 45% idle (as paper invests) | $17 | $86 | $172 | The same |
+| The same with 45% idle (paper's purchase rule, counted on a backtest's holdings; in the first eight sessions about 60% was idle) | $17 | $86 | $172 | The same |
 | The same for the municipal sleeve, idle 96% of the year | $37 | $184 | $368 | The same |
 | Lending out shares | $0 | $0 | $0 | Don't count on it |
 | *Avoided:* the paid data plan, $99 a month | $1,188 | $1,188 | $1,188 | If it isn't bought |

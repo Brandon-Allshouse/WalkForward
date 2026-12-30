@@ -2,7 +2,7 @@
 
 Searches from 2026-12-24 to 27: holds of weeks to months, the calm core, several small gains together, and what real funds have achieved against SPY. Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
 
-**On this page:** [three weeks to twelve months](#holding-for-three-weeks-to-twelve-months) · [calm core](#the-calm-core-on-long-history) · [several small gains together](#can-several-small-gains-together-beat-spy) · [real records of funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) · [staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27)
+**On this page:** [three weeks to twelve months](#holding-for-three-weeks-to-twelve-months) · [the usual ideas for 20 to 126 sessions](#the-usual-ideas-for-20-to-126-sessions-one-by-one) · [calm core](#the-calm-core-on-long-history) · [several small gains together](#can-several-small-gains-together-beat-spy) · [real records of funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) · [staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27)
 
 ## Holding for three weeks to twelve months
 
@@ -29,7 +29,21 @@ Since 2026-12-24 research on longer holds is allowed, *in addition* to all the s
 - **The project's own studies give only two weak hints for longer holds:** the small-company model earned 4.2% a year without the five-session limit and -0.2% with it (mostly saved trading costs), and bitcoin's four-week trend did far better than its one-week trend (that is the look-back, not the holding time). Both studies failed. No gain in stocks was clearly still growing at the end. Insider purchases shrink from 12.5 bps after one session to 0.8 after 20, buybacks go from +7.7 to -29.6.
 - *A rule that was bent:* the fund comparisons used here come from a public page that runs to December 2026, past the research cutoff. No idea was chosen by them, but they support rejecting some.
 
-**Rejected quickly**
+### The usual ideas for 20 to 126 sessions, one by one
+
+No study here has held stocks for 20 sessions or more as its main rule; two looked at 20 sessions as a side check.
+
+| Idea | Tested here? | What is known |
+|---|---|---|
+| **Fundamental momentum** (companies whose profits are growing) | No, and no search under this name was found | Nearest: quality, value and profitability, buying only, [closed by reading](known_approaches.md#11-quality-and-low-volatility) |
+| **Earnings drift** (prices go on rising after good results) | For 3 to 5 sessions only, failed: [top 100](research_journal/2026-12-21-earnings-drift.md), [mid-size and small companies](research_journal/2026-12-21-small-cap-earnings-drift.md). Longer holds weren't tested | Published, S&P 500, 2006 to 2025: behind the index in all 36 versions (one unreviewed website, [row 9](known_rules_again.md)) |
+| **Revisions of analysts' estimates** | No. Past estimates aren't stored here | Small analyst changes: about zero or reversed ([list](known_rules_again.md)). Upgrades: the drift is gone, and there is no free history ([dropped ideas](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22)) |
+| **Industry momentum** (the strongest industries) | Weekly only, failed: [three of 12 industries](research_journal/2026-12-22-ten-odd-ideas.md), +3.4% a year since 2016, could be luck (t 1.03) | Monthly rotation: [no, by reading](known_approaches.md#12-sector-rotation) |
+| **Prices that fell for years** | No, and no search for single stocks was found | Country markets that paid least over ten years: under 1% ([calm core](#the-calm-core-on-long-history)). Companies below their net current assets: about 2% ([figures](own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27)) |
+
+For all of them the sum for [holds of months](ideas_entry_check.md#what-a-test-of-holds-for-months-would-find-2026-12-25) comes first.
+
+### Rejected quickly
 
 | Idea | Why not |
 |---|---|
