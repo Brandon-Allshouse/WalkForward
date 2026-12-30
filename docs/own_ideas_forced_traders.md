@@ -41,7 +41,7 @@ The plan: 15 to 20 "pictures" of data that are stored but hardly used, such as e
 - **The plan's own verdict:** too many pictures, five at most. Chance of one confirmed rule within three months: about 2%.
 - **The skeptic's: about 0.4%, or 0.7% if cut down.** The plan's rules cancelled its own chances (a pattern with 1,500 trades held five sessions could practically never pass), its proof was simulated as an easier test than the project's is, and three of the five pictures mostly reopened closed ideas.
 - **Decided: only three steps, none of which looks at a return.**
-  1. *Are the project's costs right?* Done: [backlog](ideas_costs.md#cost-map-what-we-charge-against-real-quotes-2026-12-24), "Cost map".
+  1. *Are the project's costs right?* Done: [cost map](ideas_costs.md#cost-map-what-the-tests-charge-against-real-quotes-2026-12-24).
   2. *Does anything happen after routine filings?* Done, see below.
   3. *Spreads right after filings:* not started, because step 2 ended the programme.
 
@@ -115,7 +115,7 @@ Three ideas about people who must trade or trade by habit, where a small account
 
 **No study.** Published figures and arithmetic only, checked by a second reader; no return was computed on the project's data. The question: who must sell, or overpays, and could a small buyer be on the other side?
 
-- **Eight were handled before:** private funds that list ([one phrase](#starting-from-new-rules-and-products)), index leavers and spin-offs ([backlog](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22)), closed-end funds that must cut debt ([above](#forced-traders-and-whole-dollar-prices-2026-12-26)), December's tax sales ([README](../README.md#calendar-and-flows)), mixed funds that sell what rose (H10, [backlog](ideas_original.md#all-ideas-by-type)), savings banks that go public and exchange offers ([the best ideas](own_ideas_best.md#the-best-ideas)), and shares thrown off an exchange. That last one stood on these pages only for [bankruptcies](own_ideas_long_holds.md#holding-for-three-weeks-to-twelve-months): Alpaca doesn't sell shares traded over the counter.
+- **Eight were handled before:** private funds that list ([one phrase](#starting-from-new-rules-and-products)), index leavers and spin-offs ([dropped ideas](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22)), closed-end funds that must cut debt ([above](#forced-traders-and-whole-dollar-prices-2026-12-26)), December's tax sales ([README](../README.md#calendar-and-flows)), mixed funds that sell what rose (H10, [original ideas](ideas_original.md#all-ideas-by-type)), savings banks that go public and exchange offers ([the best ideas](own_ideas_best.md#the-best-ideas)), and shares thrown off an exchange. That last one stood on these pages only for [bankruptcies](own_ideas_long_holds.md#holding-for-three-weeks-to-twelve-months): Alpaca doesn't sell shares traded over the counter.
 - **Three end in one line:** Treasury bills due near a debt-limit date (few episodes, tiny gain *(e)*), trend funds that sell when a trend breaks (no measured rebound after 2015 found, one search), sanctioned shares (the ban binds the project too).
 - **Four were read about,** in % a year. *Kept* = half the published gain. *Needed* = 0.9 times the yearly swing plus costs.
 

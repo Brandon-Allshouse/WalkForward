@@ -2,6 +2,8 @@
 
 Ideas about models, features, portfolio, events, filings, options, the calendar, flows, funds, the time of day and regime gates. Tested ones are ~~struck through~~. All idea pages: [ideas backlog](ideas_backlog.md#contents).
 
+*Words:* **IC** = how well a model's ranking matches what the stocks did afterwards (0 = chance, 1 = perfect); **ORB** = the opening range breakout; **beta** = how strongly something moves with the market; **1x / 2x** = at normal / doubled costs; *falsified* = failed the rule written down before the test. Sharpe, t and bps: [README](../README.md#words-used-here).
+
 ## Labels and models
 - ~~Meta-labeling: a classifier that decides whether to take the primary model's trade.~~ Not run, [counted 2026-12-27](ideas_dropped.md#old-open-items-put-through-the-entry-check-2026-12-27).
 - ~~Hurst trade-state filter ("Petri Dish", external unreviewed write-up)~~: tested 2026-12-18 as a post-hoc
@@ -66,7 +68,7 @@ Ideas about models, features, portfolio, events, filings, options, the calendar,
   as a *feature* (per-stock, for the ranking models' family J) rather than a standalone rule.
 - ~~Entries other than the range breakout, each against random entries: VWAP pullback, first-hour
   momentum, time of day.~~ Not run, [counted 2026-12-27](ideas_dropped.md#old-open-items-put-through-the-entry-check-2026-12-27).
-- Aggressive track (user's direction 2026-12-18): the same events with `select_by: total_return`,
+- Aggressive track (decided by a person 2026-12-18): the same events with `select_by: total_return`,
   concentrated sizing, and a drawdown / worst-day limit reported alongside; its own ~$1,000 paper
   account if anything passes.
   First try 2026-12-18 (gap_go_aggr, gap_go_rel_sector_aggr; 50% x 2): +19% vs SPY +78%, max DD -35 to

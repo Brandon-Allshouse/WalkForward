@@ -74,7 +74,7 @@ The question: the project's rankings of stocks are real but too weak to pay for 
 
 ## Cheap trades near the close (2026-12-26)
 
-Eight ideas for the time of day at which trading is cheapest; O4 had been refused before, and O2 and O5 to O8 are relatives of tested ideas. Reading and arithmetic only, no backtest. **None passes the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24),** neither at 4 bps a side nor at the measured costs, which the owner hasn't approved. The closed ideas held against the same costs are in the [backlog](ideas_costs.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26). *Share* = the part of the gain that is counted, divided by the need; 1.0 would pass. *(e)* = estimate.
+Eight ideas for the time of day at which trading is cheapest; O4 had been refused before, and O2 and O5 to O8 are relatives of tested ideas. Reading and arithmetic only, no backtest. **None passes the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24),** neither at 4 bps a side nor at the measured costs, which aren't approved. The closed ideas held against the same costs are on the [page about costs](ideas_costs.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26). *Share* = the part of the gain that is counted, divided by the need; 1.0 would pass. *(e)* = estimate.
 
 | | Idea | Held | Gain that may be counted on | Share: 4 bps / measured cost | Why not |
 |---|---|---|---|---|---|

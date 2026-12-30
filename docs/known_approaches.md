@@ -4,12 +4,12 @@ Twelve well-known approaches, checked by reading, arithmetic and simulations on 
 
 ## The short answer
 
-- **The list is good, but mostly for losing less, not for earning more.** Nearly every approach has serious research behind it.
+- **Most of the twelve are ways to lose less, not to earn more.** Nearly every approach has published research behind it.
 - **None is likely to be shown better than SPY.** The best has about 1% on its own. Combining strategies has 3%, but only if a new strategy passes first.
 - **The simple mix is the yardstick.** Part SPY and part Treasury bills lowers gain and risk together, for free. Each approach has to beat that, and most don't.
 - **About half was already tested here** in some form. None beat SPY. Volatility targeting and trend did make the worst falls clearly smaller.
 - **New here:** cutting the holding *only* in storms, a fast and a slow trend signal together on the market itself, and holding for months.
-- **The honest tool for smaller falls is the share of SPY.** Nothing here replaces SPY with as much in bills as the bearable loss requires. On $10,000 a typical worst fall in ten years is about $3,300 in SPY alone and $1,900 with 60% SPY and 40% bills, for about two points a year less (simulated); if 2007 to 2009 came again, about $5,500 and $3,700 ([table](#how-much-spy-a-table)). This page first said $3,800 and $2,300: those were for made-up periods of 20 years, in which a deep crash has more time to come.
+- **The simplest tool for smaller falls is the share of SPY.** Nothing here replaces SPY with as much in bills as the bearable loss requires. On $10,000 a typical worst fall in ten years is about $3,300 in SPY alone and $1,900 with 60% SPY and 40% bills, for about two points a year less (simulated); if 2007 to 2009 came again, about $5,500 and $3,700 ([table](#how-much-spy-a-table)). This page first said $3,800 and $2,300: those were for made-up periods of 20 years, in which a deep crash has more time to come.
 - **Over 90 other published rules** were looked up again on 2026-12-25; none is good enough for a test ([list](known_rules_again.md)).
 - **A second list,** seven directions for longer holds and for dividing the money, has [a section of its own](#seven-directions-for-longer-holds-2026-12-24).
 - **Holding single stocks for months:** open for ideas, but no search now. With 30 large companies a rule would need about 6% a year more than SPY to have an even chance of being noticed in ten years ([why](#holding-for-months-how-it-would-be-tested-and-what-can-be-shown)).
@@ -69,7 +69,7 @@ Half the money follows the last 12 months, the other half the last month.
 
 ### 5. Combining strategies
 - **Tested here:** four leads in one portfolio: Sharpe 0.16 against SPY's 0.76 (`2026-12-21-weak-lead-portfolio`). One account switching between calendar effects failed too (`2026-12-22-combined-effects`).
-- **For:** ten *real* unrelated strategies with small gains would be excellent together. **Against:** there are none here, and useless ones don't become good by mixing.
+- **For:** ten *real* unrelated strategies with small gains would strengthen each other. **Against:** there are none here, and useless ones don't become good by mixing.
 - **The project's rule: prove singly, combine afterwards.**
 
 ### 6. Averaging several models
@@ -99,7 +99,7 @@ Choose the mix of stocks that swings least.
 - **Against:** [errors in the estimates eat the benefit](https://econpapers.repec.org/RePEc:oup:rfinst:v:22:y:2009:i:5:p:1915-1953) (extract), and in practice it buys low-volatility stocks. The funds that do this don't beat SPY with some bills.
 
 ### 11. Quality and low volatility
-- **Closed by reading on 2026-12-23** ([backlog](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22), "Company accounts"): no large fund of this kind is ahead of SPY by 2% a year since 2013.
+- **Closed by reading on 2026-12-23** ([dropped ideas](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22), "Company accounts"): no large fund of this kind is ahead of SPY by 2% a year since 2013.
 - **For:** profitable companies beat unprofitable ones by 0.37% a month after costs, 1963 to 2013 ([paper](https://mysimon.rochester.edu/novy-marx/research/ToAatTC.pdf), read). That needs short sales.
 - *To reopen:* a buy-only rule that beats SPY by 2% a year after its publication, and passes [the sum for long holds](#holding-for-months-how-it-would-be-tested-and-what-can-be-shown).
 - *Newer figures of others* ([list](known_rules_again.md), mostly one unreviewed website): good marks from the accounts, the Magic Formula, high gross profit and calm stocks were level with or behind the index.
@@ -183,7 +183,7 @@ Seven directions for longer holds and for dividing the money, checked against th
 
 ### How much SPY? A table
 
-**First choose the loss you could bear without selling.** Example: if $2,500 of $10,000 is the most, take the row with 25% in the bold column: 40% SPY, $4,000, and $6,000 in Treasury bills. At $1,000 divide the dollars by ten.
+**The starting point is the loss that can be borne without selling.** Example: if $2,500 of $10,000 is the most, take the row with 25% in the bold column: 40% SPY, $4,000, and $6,000 in Treasury bills. At $1,000 divide the dollars by ten.
 
 **This is a calculation, not a promise, and not the worst case:** from 1929 to 1932 the US market fell by more than 80% (84% in [the project's own record](research_journal/2026-12-22-weekly-market-timing.md)). It changes no trading limit; paper and live keep theirs.
 
@@ -200,7 +200,7 @@ The last three columns show what $10,000 typically becomes, and what one decade 
 
 **Read this with it:**
 1. **Where it comes from.** Every column but the bold one comes from made-up decades. The bold one is calculated from the real fall of 55.25% with dividends ([table](https://portfolioslab.com/symbol/%5ESP500TR), extract); it reproduces two mixes from the project's own record (69% SPY fell 41%, 73% fell 43%).
-2. **Rebalancing.** Both kinds of figures assume that the mix is set back to its share about once a month, which means buying SPY while it falls. Without that, the fall in a repeat of 2007 to 2009 is 3 to 5 points smaller from the same starting share, but after good years the share of SPY, and with it the next fall, is larger than you chose.
+2. **Rebalancing.** Both kinds of figures assume that the mix is set back to its share about once a month, which means buying SPY while it falls. Without that, the fall in a repeat of 2007 to 2009 is 3 to 5 points smaller from the same starting share, but after good years the share of SPY, and with it the next fall, is larger than chosen.
 3. **Large crashes are too rare in the made-up decades.** A fall of 45% or more comes in 16% of them. Of the calendar decades that began in 1950 to 2016, about 40% had one. This is rough: only three separate crashes, from memory, and without dividends, while the made-up falls include them.
 4. **SPY may earn less than 9%.** Two fund houses expect 5.2% and 5.9% a year for large US companies over ten years (extracts; no links, because the addresses name companies). Hence the columns for 6%. The falls in the table assume 9%; at 6% the made-up ones are up to 3 points deeper (typical) and up to 5 (one decade in ten).
 5. **Bills are assumed to pay 3.5% a year for ten years.** They pay about [4.3% now](https://fedratecalc.com/3-month-treasury-bill-rate/) (read; 4.34% on 2026-12-03) and paid almost nothing for much of 2009 to 2021 (from memory). If they paid 1%, 40% SPY would typically end near $15,500 with SPY still at 9%, and near $14,100 if SPY earned 2.5 points less as well.
@@ -273,7 +273,7 @@ The last three columns show what $10,000 typically becomes, and what one decade 
 
 **The judgement for now: no search for single stocks to hold for months.**
 - *Why:* by luck alone 30 large stocks stray so far from SPY (about 7% a year) that a rule must earn about 6% a year more than SPY to have an even chance of being noticed in ten years. The best published figure found that reaches to the present is 2.3% a year since 1994 (large companies, partly a backtest), and over the last ten years even that index was slightly behind.
-- *The category stays open.* An idea is welcome if an outside source supports a gain that passes the sum below, or if it is quieter than these books: a fixed end value, funds, a very broad book. Quieter means against what the account would hold instead, not only against similar shares ([corrected rule](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24)). A person can decide otherwise. Explorations of long holds stay allowed; an exploration can't prove anything.
+- *The category stays open.* An idea is looked at if an outside source supports a gain that passes the sum below, or if it is quieter than these books: a fixed end value, funds, a very broad book. Quieter means against what the account would hold instead, not only against similar shares ([corrected rule](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24)). A person can decide otherwise. Explorations of long holds stay allowed; an exploration can't prove anything.
 
 *Basis:* made-up numbers, arithmetic and published figures of 2026-12-24, attacked by a skeptic with worlds of his own. No strategy was tested.
 
@@ -293,7 +293,7 @@ The last three columns show what $10,000 typically becomes, and what one decade 
 | 100 small and mid companies, industries balanced, against a fund of their kind. **Says nothing about SPY** | 3.5% | 3.1% / 2.0% | 81% / nearly 100% |
 
 - **Events that come in clusters need more:** 10 to 39% a year for small and mid companies, 7 to 32% for large ones, in the project's simulations of 100 to 1,000 events in ten years. At a true 4% the chance is then at most 5% with small and mid companies and at most 15% with large ones.
-- **Known rules don't earn that much.** An index of large companies with strong past prices gained 2.3 points a year on its parent since 1994 (13.8% against 14.1% a year in the last ten years), with 8.6% noise (the index provider's fact sheet, *read*): a 2% chance in ten years, 6% in 24. An industry-balanced quality index gained 0.4 points since 1998 with 3.1% noise (the same provider, *read*): 1 and 2%. Both are partly backtests by the seller, before the project's costs. They run past the research cutoff and were used only to reject. (Looked at again on 2026-12-26 as a [fund](own_ideas_short_trades.md#cheap-trades-near-the-close-2026-12-26): refused again.) The largest older figure known here, about 8.5% a year in small cash merger targets, ends in 2010 and is before costs ([backlog](ideas_by_topic.md#calendar-flows-and-funds)).
+- **Known rules don't earn that much.** An index of large companies with strong past prices gained 2.3 points a year on its parent since 1994 (13.8% against 14.1% a year in the last ten years), with 8.6% noise (the index provider's fact sheet, *read*): a 2% chance in ten years, 6% in 24. An industry-balanced quality index gained 0.4 points since 1998 with 3.1% noise (the same provider, *read*): 1 and 2%. Both are partly backtests by the seller, before the project's costs. They run past the research cutoff and were used only to reject. (Looked at again on 2026-12-26 as a [fund](own_ideas_short_trades.md#cheap-trades-near-the-close-2026-12-26): refused again.) The largest older figure known here, about 8.5% a year in small cash merger targets, ends in 2010 and is before costs ([figures](ideas_by_topic.md#calendar-flows-and-funds)).
 - **Buying older prices doesn't change this.** 24 years instead of 10.5 cut the needed gain by a third.
 
 **When useless rules pass** (made-up; 300 events held six months, 4,000 samples a row; 0.5% should pass):
@@ -316,7 +316,7 @@ The last three columns show what $10,000 typically becomes, and what one decade 
 
 **One idea that looked quieter was looked at on 2026-12-25: closed-end funds that look cheap, held for months.** It isn't worth a test. It is quiet only against the average fund of this kind. Against SPY, which the account would hold instead, about 8.5% a year before costs is needed even if these funds as a group kept up with SPY, and half the best published gain is 7.4%. For the version by discount no asset values that may be used were found either ([figures and what would reopen it](ideas_searches.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25)).
 
-**For the other end, trades of 30 minutes to five sessions,** the backlog has a [map of the gain needed](ideas_entry_check.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate) in funds and large stocks, by holding time. Nine ideas for very liquid funds were held against it on 2026-12-25; [none is worth a test](ideas_searches.md#brief-trades-in-very-liquid-funds-2026-12-25).
+**For the other end, trades of 30 minutes to five sessions,** the entry check has a [map of the gain needed](ideas_entry_check.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate) in funds and large stocks, by holding time. Nine ideas for very liquid funds were held against it on 2026-12-25; [none is worth a test](ideas_searches.md#brief-trades-in-very-liquid-funds-2026-12-25).
 
 **A noise measurement on the project's own prices was prepared and not run,** because no result is expected that would change the judgement:
 - A gain of 2.3 points needs a noise of 2.6% or less. The published 7.0% is the median of 5,000 random, equally weighted portfolios of 30 S&P 500 shares, 2002 to 2021. By arithmetic, 100 such shares would still have about 3.5%, even if nothing moved them together. Only with more than about 150 would the noise fall below 2.6%. The prepared measurement went to 50 positions, and an account of $1,000 to $10,000 in whole shares can hardly hold more.

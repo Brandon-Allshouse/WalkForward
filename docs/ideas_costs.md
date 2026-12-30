@@ -41,7 +41,9 @@ Costs and execution: the cost map, funds, the champion, better trading of the sa
 - ~~Cap or drop the extreme tail of predictions (predicted gross > 12 bps, or < -8 bps)~~: those rows
   reverse (15-minute model: realized -8 / +12 bps). Must be chosen inside the training windows. Not run, [counted 2026-12-27](ideas_dropped.md#old-open-items-put-through-the-entry-check-2026-12-27).
 
-## Cost map: what we charge against real quotes (2026-12-24)
+<a id="cost-map-what-we-charge-against-real-quotes-2026-12-24"></a>
+
+## Cost map: what the tests charge against real quotes (2026-12-24)
 A measurement without returns, on the stored quote samples up to the research cutoff; rules written down before any spread was compared. An auditor recomputed the figures. The script's hash was taken after the run, not before. It is not a finished study and has no journal entry.
 
 | Half-spread a side, average | Real | Charged by the daily table |
@@ -57,7 +59,7 @@ A measurement without returns, on the stored quote samples up to the research cu
 - **Not a reason to rerun anything:** no finished study is run again at lower costs, and no config may charge less than the tables or defaults because of this map. New studies use the costs in force. For run configs the code now enforces this (built 2026-12-24, running from version c2de7bd on; SPEC §3.3, with the exceptions and with what it can't check, such as costs that a study script calculates itself).
 
 ### What funds really cost (2026-12-26)
-**Nothing is decided. Today's 4 bps a side stay for every fund until the owner answers the [question](roadmap.md#needs-a-human-decision).** No idea is waiting for it.
+**Nothing is decided. Today's 4 bps a side stay for every fund until a person has decided the [question](roadmap.md#needs-a-human-decision).** No idea is waiting for it.
 
 **How it was measured:** 20 funds on 60 full days from May 2016 to May 2026, 25 of them nervous (VIX, the market's fear gauge, at 25 or more). Five times a day (09:31, 10:00, 12:30, 15:30, 15:55), three moments each: 900 requests for past full-market quotes, 98% of the quotes usable. Days, moments and the rule for the values were written down before the first request (by the file times on this computer, the last change 12 seconds before it), but with the earlier, smaller samples known. Nervous days are 42% of the sample and 14% of history, so averages over all 60 days are a little too high. Spreads only, no return. The crash mornings are 12 and 18 March 2020, from the older quote sample.
 
@@ -112,12 +114,12 @@ Half-spread **a side** in bps, average:
 - Any finished study. **The overlay before Fed statements stays closed,** also at SPY's real cost: it would only just reach its old line of 2, as the best of three tries.
 
 **Rules that would hold with a yes**
-1. New ideas only, each approved by the owner by name, in `configs/costs/approved_lower.yaml`. Not through `data/costs/calibrated.yaml`: that would change every run at once.
+1. New ideas only, each approved by a person by name, in `configs/costs/approved_lower.yaml`. Not through `data/costs/calibrated.yaml`: that would change every run at once.
 2. Never for a trade before 10:00; there the 4 stay. **The code can't enforce that yet,** because a cost by symbol holds for the whole day. Until it can, only an idea that never trades before 10:00 may be approved.
 3. An idea that trades in falls or on nervous days first needs its own measurement of exactly those moments.
 4. One look at the holdout for each idea, whatever its cost. Doubled costs stay part of every test.
 
-**Fault with a repair merged on 2026-12-26 (PR #130), running since 2026-12-29 (b142bb8): the holdout key contains the costs.** The key that gives each candidate one look (`candidate_key` in `walkforward/research/evaluator.py`) also covers its own and the system's costs, so the same idea with another cost would have got a second look. Nobody used that: on 2026-12-26 the registry held no look at all, and none of its 382 runs reached into the holdout. The key stays; a second check by family of strategies now stands behind it ([SPEC](SPEC.md) §9.4). So an approved lower cost buys no second look.
+**Fault with a repair merged on 2026-12-26 (PR #130), running since 2026-12-29 (b142bb8): the holdout key contains the costs.** The key that gives each candidate one look (`candidate_key` in `walkforward/research/evaluator.py`) also covers its own and the system's costs, so the same idea with another cost would have got a second look. It was never used: on 2026-12-26 the registry held no look at all, and none of its 382 runs reached into the holdout. The key stays; a second check by family of strategies now stands behind it ([SPEC](SPEC.md) §9.4). So an approved lower cost buys no second look.
 
 ### What the champion's costs really are (2026-12-25)
 The other documents point here. Checked in the code; no new backtest.
@@ -215,7 +217,7 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 - *Sources, read in part:* [Lou, Polk and Skouras](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf) (nights after a weak *month*, both sides, 1993 to 2013); [De Groot, Huij and Zhou](https://efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2011-Braga/papers/0259_update.pdf) (keeping losers longer, 100 largest US stocks, 1990 to 2009). Neither uses the project's three-day signal.
 
 ### Does trading near the close bring a closed idea back? (2026-12-26)
-**No.** Near the close funds and large stocks are cheapest to trade, so the finished ideas were held against the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) again, once at today's 4 bps a side and once at the [measured quotes](#what-funds-really-cost-2026-12-26), which the owner has **not** approved. Reading and arithmetic only: no backtest, no new return, nothing registered. Eight more ideas, one of them refused before, failed too: [own ideas](own_ideas_short_trades.md#cheap-trades-near-the-close-2026-12-26).
+**No.** Near the close funds and large stocks are cheapest to trade, so the finished ideas were held against the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) again, once at today's 4 bps a side and once at the [measured quotes](#what-funds-really-cost-2026-12-26), which are **not** approved. Reading and arithmetic only: no backtest, no new return, nothing registered. Eight more ideas, one of them refused before, failed too: [own ideas](own_ideas_short_trades.md#cheap-trades-near-the-close-2026-12-26).
 
 *Share* = half the gain divided by the need; 1.0 would pass. *Whole* = the same without halving, at the measured cost. Gain and round trip in bps a trade, gain before costs. *(d)* = t derived here from published figures, *(e)* = estimate.
 

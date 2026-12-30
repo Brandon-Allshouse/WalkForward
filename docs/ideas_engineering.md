@@ -10,7 +10,7 @@ Data and engineering, the steps before the first real $1,000, and the reviews of
 - **Histories that start after a bankruptcy** (HTZ, GTX, NE, SDRL, RAD, UPL): look for more, and for a source of the missing years (`docs/broad_universe.md`, bias 4).
 - **The research agent's snapshot:** the leak of later listings is fixed (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found). Still open: reused tickers whose earlier company the vendor overwrote (SUPN, PARA, ECHO), files in the agent's clone of the repo that
   tell of later events, and band membership decided with later listings (`docs/progress_archive.md`, "Accuracy audit").
-- **Main tests against `cash`, before 2027-01-01:** the guard removes exposure to SPY, TLT and bills but not credit risk. Calculated: a fund that pays 1% a year above bills would pass at 10 points about 70 to 80% of the time just by being held. Until that is fixed, a main test of a strategy in bond funds must also beat holding the same funds all the time.
+- ~~**Main tests against `cash`, before 2027-01-01**~~: closed on 2026-12-23. The guard removes exposure to SPY, TLT and bills but not credit risk. Calculated: a fund that pays 1% a year above bills would have passed at 10 points about 70 to 80% of the time just by being held. Since then every main test must also beat holding the same funds all the time ([SPEC](SPEC.md) §7.2).
 - **Main tests:** models and walk-forward runs can't be main tests yet, so neither can lead to a promotion. The error budget aims at about 10% a year, but an audit measured more with day-to-day correlation and with rare large losses; fixed after two audits. A rare large loss that nobody declared still breaks it, and the code can't detect that (`docs/progress_archive.md`, "Main tests").
 - **Snapshot, small:** labels blanked at one cutoff stay blank in a copied feature store after the cutoff has passed them, until the store is
   rebuilt; a snapshot taken while `wf earnings` rebuilds has no filings until the next night.
@@ -58,7 +58,7 @@ The gaps with file, line and example: [`live_readiness.md`](live_readiness.md). 
 - **Last, large:** a computer that is always on, an outside check that it is alive, and a stop button on the phone.
 - **After that** the four weeks of rehearsal at the stage-1 capital (about $1,000) begin, with one sleeve and exactly the live settings. The gates of SPEC 12.3 stay: three months on paper, chaos tests, a written note.
 - **Can wait:** booking dividends, the tax export.
-- **For the owner:** the numbers for the live limits, among them one for the loss since the account's high.
+- **A person decides:** the numbers for the live limits, among them one for the loss since the account's high.
 - **Ask Alpaca:** may this account send auction orders? When does a split show in the account? Does the equity of the last close change with deposits?
 
 ## Nine areas reviewed: what deserves work, and what doesn't (2026-12-27)
@@ -108,7 +108,7 @@ The champion is judged every evening from session 10 on: out if it is below the 
 - **So the champion would probably be demoted within a year even if nothing is wrong with it, with the switch or without:** about 70% as it buys today, 82 to 84% fully invested, whichever reference is used. The switch adds roughly 10 to 15 points. The 15% limit does nearly all of that, the floor hardly matters.
 - **How sure:** the level depends on the made-up world, the order doesn't. These years have calm and wild spells. With plain, even days the 15% limit alone strikes in 79 to 86% of years as it buys today, and in 94 to 96% fully invested. Partly known before: of one-year stretches drawn from an earlier run with the new purchase rule, [91%](research_journal/2026-12-24-demotion-reference.md#pre-registration-written-before-the-run) fall more than 15%. The swing for today is that of the old reference run (26.5%) or an estimate (25%), not measured in the account.
 - **The 5% holds for one evening, not for a year of evenings.**
-- **The 15% limit stays.** It is also a protection, and strictness is a fair choice. Any loosening would need an explicit yes from the owner.
+- **The 15% limit stays.** It is also a protection. Any loosening needs a person's explicit approval.
 
 **Would a gentler rule do better? (2026-12-28)** Simulated on made-up returns only, no backtest; a second agent rebuilt it with a script of its own. **No limit was changed.** Share removed within a year (252 sessions); ranges cover four runs:
 
