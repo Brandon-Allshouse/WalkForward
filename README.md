@@ -14,7 +14,7 @@ As of 2026-12-28.
 | **Is money at risk?** | No, only fake money on paper accounts. Real trading is locked and needs a person's approval ([safety](#safety)) |
 | **What runs now?** | Four rules may place paper orders, four more only write down what they would do ([list](#running-now)) |
 | **What was tested?** | 80 finished studies: 2 passed but not proven, 9 leads (promising, but not good enough), 60 failed, 9 measurements. One more is waiting, and 9 were closed without a result ([every one with its result](#everything-tested)). Hundreds more ideas were dropped [by reading and arithmetic only](#well-known-approaches-and-ideas-without-a-test) |
-| **What comes next?** | A new version of the software, planned for 2026-12-29, a few fixed dates, and the search goes on ([dates](#what-comes-next)). No idea is ready for a decisive test |
+| **What comes next?** | A few fixed dates, and the search goes on ([dates](#what-comes-next)). No idea is ready for a decisive test |
 | **Which decisions are open?** | [Open questions](docs/roadmap.md#needs-a-human-decision), among them backups, which are still off |
 
 **On this page:** [words](#words-used-here) · [results](#results-so-far): [running now](#running-now), [what comes next](#what-comes-next), [nine areas reviewed](#nine-areas-reviewed-on-2026-12-27), [everything tested](#everything-tested), [ideas without a test](#well-known-approaches-and-ideas-without-a-test), [which document answers what](#where-to-look-for-more), [for AI agents](#for-ai-agents) · [using it](#using-it) · [how it works](#how-it-works) · [safety](#safety)
@@ -91,7 +91,6 @@ All on paper accounts. None of these is a proven strategy: they run to compare t
 | When | What |
 |---|---|
 | Until Wed 2026-12-30, at the open | The 11 municipal fund shares still missing are ordered again. The rest was bought on Mon 2026-12-28 ([that morning, with a false halt of the champion](docs/progress.md#the-first-session-with-5b18c82-2026-12-28)) |
-| Tue 2026-12-29, evening | Planned: the services change from version 5b18c82 to b142bb8, which holds the code merged on 2026-12-26 ([what is in it](docs/progress.md#deployments-since-the-night-of-2026-12-23)). It cures the simple cases of Monday's false halt, [not two others](docs/progress.md#the-first-session-with-5b18c82-2026-12-28). Not done yet |
 | From Fri 2027-01-01 | Main tests become possible. **No idea is ready for one, and none is planned for the first quarter** ([why](docs/ideas_searches.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)). The points aren't spent just to use them |
 | Mon 2027-01-11, at the open | The municipal funds are sold |
 | Tue 2027-01-12, evening (spare day Sat 01-16) | Planned: a version with repairs only |
@@ -408,7 +407,7 @@ make agent-up             # the research agent (optional)
 make dashboard            # everything at a glance: http://127.0.0.1:8501
 ```
 
-`make test`, the `make ...-up` commands and `make dashboard` build from the code in the folder. **On the computer where the services run, build nothing for now:** since 2026-12-26 merged code waits there for its rehearsal ([which commands](docs/manual.md#before-you-build), [runbook](docs/runbook.md)).
+`make test`, the `make ...-up` commands and `make dashboard` build from the code in the folder. **On the computer where the services run, build nothing in the project folder:** only images that passed a rehearsal are installed there ([which commands](docs/manual.md#before-you-build), [runbook](docs/runbook.md)).
 
 Once the services run there is nothing to do by hand. A daily summary comes after the close (16:30 New York time), alerts at any time; [what to do at each critical alert](docs/runbook.md#what-to-do-at-a-critical-alert).
 

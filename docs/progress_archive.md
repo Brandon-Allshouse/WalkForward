@@ -783,7 +783,7 @@ Families J, G, K, L (later M5 phases, each with ablation), the research agent (M
   holdout (after the research cutoff, to the newest cached session) at 1x and 2x costs; returns only
   pass/fail and a few metrics. Pass: Sharpe >= 0.5, >= 0.5 x its research Sharpe, positive at 2x costs,
   >= 10 trades (`evaluator:` in system.yaml). Budget: one look per candidate (keyed by strategy, params,
-  symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look; *fault found 2026-12-26:* one with another cost or a slightly changed parameter would; [repair merged, not deployed](progress.md#one-look-at-the-holdout-per-family-2026-12-26-merged-with-pr-130-not-deployed), until then a person must refuse it) and 4 a month; every
+  symbols, timeframe, feed and costs, so a renamed rerun doesn't buy another look; *fault found 2026-12-26:* one with another cost or a slightly changed parameter would; [repaired, running since 2026-12-29](progress.md#one-look-at-the-holdout-per-family-2026-12-26-merged-with-pr-130-running-since-deployments)) and 4 a month; every
   query logged in `holdout_queries`. Model runs are refused (they go through the `model` strategy).
 - Verified on synthetic data only. Running it on real data spends a holdout look, which is the
   human's call.

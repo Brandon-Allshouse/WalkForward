@@ -15,7 +15,7 @@ How to install, run and use the system. This text stood in the [README](../READM
 
 ## Before you build
 
-**On the computer where the services run, build nothing in the project folder for now.** Since 2026-12-26 `main` holds code that isn't deployed; a build could start a version that nobody rehearsed. It ends when that version is deployed ([runbook](runbook.md), [what runs](progress.md#deployments-since-the-night-of-2026-12-23)).
+**On the computer where the services run, build nothing in the project folder.** Only images that passed a rehearsal are installed there; a build could start a version that nobody rehearsed, also when `main` holds no code that waits for its deployment ([runbook](runbook.md), [what runs](progress.md#deployments-since-the-night-of-2026-12-23)).
 
 - **These build:** `make build`, `runner-up`, `collect-up`, `retrain-up`, `agent-up` and `dashboard`, and every `docker compose` command with `build` or `--build`. All of these `make` commands except `make build` also replace the running container.
 - **`make test` and `make lint` build too,** but only a test image that no service uses. Leave them as well; `make test-local` and `make lint-local` build nothing (they need uv, see [Development](#development)).
@@ -144,7 +144,7 @@ make dashboard      # the read-only dashboard at http://127.0.0.1:8501
 
 They start again after a crash and report health to Docker (`docker ps` shows `healthy`). A hung service is shown as
 `unhealthy` but not restarted: do that by hand (`docker compose restart runner`). After a code
-change, run the same command again: it rebuilds the image and recreates the container. Not while a merged version waits for its deployment: then follow its section in the [runbook](runbook.md) instead.
+change, run the same command again: it rebuilds the image and recreates the container. Not on the computer where the services run: only rehearsed images are installed there ([before you build](#before-you-build)).
 
 ## Running it every day
 
@@ -385,10 +385,10 @@ Exceptions are a person's decision, one for each exact config, in `configs/costs
 
 `wf evaluate` is deliberately scarce: one look per idea and four a month, all logged. A changed cost or a slightly changed
 parameter is no new idea: after one look the whole family of the strategy is refused, unless the owner signs a line in
-`configs/holdout_second_looks.yaml` (*built 2026-12-26, not deployed:* until then a person must refuse it; what the code can't see: [SPEC](SPEC.md) §9.4). The line counts only once it is committed,
+`configs/holdout_second_looks.yaml` (from version b142bb8 on; what the code can't see, a person must refuse: [SPEC](SPEC.md) §9.4). The line counts only once it is committed,
 and only outside the containers, which have no git: `uv run wf evaluate` in the repository, with all services stopped ([steps](runbook.md#a-run-is-refused-costs-below-the-rules), "A second look with your signed line"). If other families had looks, the command stops with their list
-and uses no look; if none is the same idea, call it again with `--not-the-same-idea <run ID>` for each run in the list. It does
-not take broad-universe runs yet (*built 2026-12-26, not deployed:* it does, and it refuses a run whose data was corrected since: repeat that run first). Use it for a finished candidate, never to tune one.
+and uses no look; if none is the same idea, call it again with `--not-the-same-idea <run ID>` for each run in the list. It takes
+broad-universe runs from version b142bb8 on, and it refuses a run whose data was corrected since: repeat that run first. Use it for a finished candidate, never to tune one.
 
 ## The research agent
 
