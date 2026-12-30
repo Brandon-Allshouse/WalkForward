@@ -9,7 +9,7 @@ This page is the way in; the ideas themselves stand on the five pages below, so 
 | [The best ones](own_ideas_best.md) | The first searches' best ideas, the reasons for dropping them, where the notes disagree |
 | [Long holds and beating SPY](own_ideas_long_holds.md) | Weeks to months, the calm core, small gains together, records of real funds |
 | [Short trades and their costs](own_ideas_short_trades.md) | Within the day to a few days, near twins, yardsticks, trading near the close, waiting orders, many small bets |
-| [Forced traders, company events and new data](own_ideas_forced_traders.md) | Known end values, tiny accounts, stored data, new rules, forced sales, tax dates, bond issues, option expiry |
+| [Forced traders, company events and new data](own_ideas_forced_traders.md) | Known end values, tiny accounts, stored data, new rules, forced sales, tax dates, bond issues, option expiry, coins |
 | [Quick rejections](own_ideas_rejected.md) | One line each for the other ideas of the first searches |
 
 More ideas: [backlog](ideas_backlog.md), [184 entries of 2026-12-25](ideas_original.md#original-ideas-from-days-to-years-2026-12-25), from trades within the day to a core for years (none passes), [well-known approaches](known_approaches.md), [published rules](known_rules_again.md), [the map of all searches](search_map.md).
@@ -62,6 +62,7 @@ More ideas: [backlog](ideas_backlog.md), [184 entries of 2026-12-25](ideas_origi
 | [Company bond fund (LQD) after days with many new bonds](own_ideas_forced_traders.md#interest-rate-hedgers-and-currency-funds-2026-12-28) | 2026-12-28 | counted | 20 to 37 cases a year, 50 needed |
 | [Treasuries after such days; Treasuries and mortgage risk; dollar funds; LQD in quiet weeks](own_ideas_forced_traders.md#interest-rate-hedgers-and-currency-funds-2026-12-28) | 2026-12-28 | refused | None passes, 2% at best |
 | [Option expiry (three) and legal waiting periods (three)](own_ideas_forced_traders.md#shares-delivered-at-option-expiry-and-legal-waiting-periods-2026-12-29) | 2026-12-29 | refused | None passes |
+| [Coins and bitcoin funds: forced sales (two), scheduled releases, short sellers who pay, daily option expiry, miners](own_ideas_forced_traders.md#forced-sales-and-dated-events-in-coins-2026-12-30) | 2026-12-30 | refused | None passes; for most no figure was found |
 | [Quick rejections: stocks and funds held for days](own_ideas_rejected.md#stocks-and-funds-held-for-days) | 2026-12-24 | refused | 42 lines: convertible bonds, preferred shares, insiders, filings, index days, buybacks, halts, Nasdaq breakouts, bitcoin at night, language models |
 | [Quick rejections: within the day](own_ideas_rejected.md#within-the-day) | 2026-12-24 | refused | 25 lines: earnings calls, crashes at midday, openings, European funds, block sales, Treasury buybacks, inverse funds |
 | [Quick rejections: very aggressive](own_ideas_rejected.md#very-aggressive) | 2026-12-24 | refused | 28 lines: calls and puts, SPACs, leveraged funds, runners, halts, bankrupt shares, crash days, rumours |
