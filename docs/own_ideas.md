@@ -18,13 +18,13 @@ More ideas: [backlog](ideas_backlog.md), [184 entries of 2026-12-25](ideas_origi
 
 ## Every idea and search
 
-**The searches since 2026-12-25 gave no study.** *Tested* = a return was computed: no idea here. *Counted* = a count or a measurement without returns decided it. *Refused* = by reading, arithmetic or simulation. *Open* = not refused, but it waits for a condition or a decision, and nothing is planned for it alone. The percentages are [chances](#how-to-read-it), all of them judgements.
+**The searches since 2026-12-25 gave no study.** *Tested* = a return was computed: no idea here. *Counted* = a count or a measurement without returns decided it. *Refused* = by reading, arithmetic or simulation. *Open* = not refused, but it waits for a condition or a decision, and nothing is planned for it alone. "1 to 2% at best" and the like are [chances](#how-to-read-it), all of them judgements; other percentages say what they measure.
 
 | Idea or search | Date | Status | Verdict |
 |---|---|---|---|
 | [Promised $25; one shelf for known end values](own_ideas_best.md#the-best-ideas) | 2026-12-24 | open | Uses for idle cash, no check planned |
-| [Exchange offers; depositor's priority; paid to leave](own_ideas_best.md#the-best-ideas) | 2026-12-24 | open | Offers only a small account can take: a human decision, not a study |
-| [A third for the market](own_ideas_best.md#the-best-ideas) | 2026-12-24 | open | Waits until a quiet rule has passed |
+| [Exchange offers; depositor's priority; paid to leave](own_ideas_best.md#the-best-ideas) | 2026-12-24 | open | Offers only a small account can take, not studies: the first is a human decision, for the second a count could settle it |
+| [A third for the market](own_ideas_best.md#the-best-ideas) | 2026-12-24 | open | Waits until a quiet rule passes with at least 2% a year above bills, then needs a human OK; skeptic: under 1% |
 | [Preferred share behind its siblings](own_ideas_best.md#1-the-preferred-share-behind-its-siblings-dropped-8-skeptic-2-to-3-at-the-end-under-1) | 2026-12-24 | counted | Costs passed, probably too few cases; dropped by judgement |
 | [Wild earnings season](own_ideas_best.md#the-dropped-ideas-and-why) | 2026-12-24 | counted | Late reporters move 10.7% more, 13% needed |
 | [Closing funds, last day](own_ideas_best.md#the-dropped-ideas-and-why) | 2026-12-24 | counted | Too few usable days |
@@ -48,16 +48,16 @@ More ideas: [backlog](ideas_backlog.md), [184 entries of 2026-12-25](ideas_origi
 | [Trades near the close: eight, one of them refused before](own_ideas_short_trades.md#cheap-trades-near-the-close-2026-12-26) | 2026-12-26 | refused | None passes |
 | [Orders that wait, as a way to earn the spread](own_ideas_short_trades.md#orders-that-wait-can-they-earn-the-spread-2026-12-26) | 2026-12-26 | refused | No study |
 | [Many small bets: 14 designs, among them statistical arbitrage, pairs of funds and index options](own_ideas_short_trades.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27) | 2026-12-27 | refused | None above 10%; the nearest about 4 to 5% |
-| [Bond funds that will pay out](own_ideas_forced_traders.md#known-end-values-against-treasury-bills) | 2026-12-24 | open | Not now: even a success is worth little money |
+| [Bond funds that will pay out](own_ideas_forced_traders.md#known-end-values-against-treasury-bills) | 2026-12-24 | open | Not done now: about 15% by its finder, and even a success is worth little money. First step, if ever: read the final notices |
 | [Cash mergers; listed notes; called preferred shares; closing exchange-traded funds; tenders and rights](own_ideas_forced_traders.md#known-end-values-against-treasury-bills) | 2026-12-24 | refused | About 6% at best |
-| [Only for a tiny account: reverse splits that round up, and two of the open offers above](own_ideas_forced_traders.md#what-exists-only-because-an-account-is-tiny) | 2026-12-24 | refused | Reverse splits: not recommended |
+| [Only for a tiny account: reverse splits that round up](own_ideas_forced_traders.md#what-exists-only-because-an-account-is-tiny) | 2026-12-24 | refused | Not recommended: buyers were sued, accounts left short. The section also covers two of the open offers in the second row |
 | [What happens after routine filings: 13 kinds](own_ideas_forced_traders.md#looking-through-the-projects-own-data-without-self-deception) | 2026-12-24 | counted | 1 of 13 kinds passed; programme closed |
 | [Stored data: closed-end fund after a payout cut, thrown out of the dividend funds, capped sector fund, large year-end payout, split in the Dow index, and 6 lines of quick rejections (trade sizes, staff share plans, bank holidays)](own_ideas_forced_traders.md#starting-from-the-stored-data) | 2026-12-24 | refused | 1 to 2% at best |
 | [New rules and products: foreign insiders, a fund that becomes an ETF, yes/no options](own_ideas_forced_traders.md#starting-from-new-rules-and-products) | 2026-12-24 | refused | 1 to 2% at best |
 | [Whole-dollar prices; staff share plans; leveraged closed-end funds that cut debt](own_ideas_forced_traders.md#forced-traders-and-whole-dollar-prices-2026-12-26) | 2026-12-26 | refused | None passes |
 | [Who is forced to trade: fifteen mechanisms, among them companies below their net current assets, bitcoin against its future, companies that hold coins](own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) | 2026-12-27 | refused | No study |
 | [Municipal funds with the largest paper losses at New Year](own_ideas_forced_traders.md#five-small-ideas-tax-losses-old-news-month-end-2026-12-28) | 2026-12-28 | counted | The funds differ enough in 2 of 19 years, 12 needed |
-| [Falls whose only news repeats old news](own_ideas_forced_traders.md#five-small-ideas-tax-losses-old-news-month-end-2026-12-28) | 2026-12-28 | open | No study of its own: one more column in a planned count |
+| [Falls whose only news repeats old news](own_ideas_forced_traders.md#five-small-ideas-tax-losses-old-news-month-end-2026-12-28) | 2026-12-28 | open | No study of its own, about 1%: one more column in a [planned count](ideas_engineering.md#safeguards-and-new-data), which must first find enough cases |
 | [Month-end losers; New Year trade only after large losses; other countries' tax dates](own_ideas_forced_traders.md#five-small-ideas-tax-losses-old-news-month-end-2026-12-28) | 2026-12-28 | refused | Under 1%, or about 165 years to show it |
 | [Company bond fund (LQD) after days with many new bonds](own_ideas_forced_traders.md#interest-rate-hedgers-and-currency-funds-2026-12-28) | 2026-12-28 | counted | 20 to 37 cases a year, 50 needed |
 | [Treasuries after such days; Treasuries and mortgage risk; dollar funds; LQD in quiet weeks](own_ideas_forced_traders.md#interest-rate-hedgers-and-currency-funds-2026-12-28) | 2026-12-28 | refused | None passes, 2% at best |
