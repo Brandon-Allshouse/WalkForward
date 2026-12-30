@@ -31,7 +31,7 @@ The two reviews of main tests for early 2027, and the searches by trading style,
 ## Which idea deserves a main test in the first quarter of 2027? (2026-12-27)
 **Decision: no main test is planned for the first quarter of 2027. The question is opened again if a clearly better idea appears.** Reading and arithmetic only, checked by a second reader: no return computed, nothing registered, no trial, no points spent; the count stays at 32,482. Points aren't scarce (200 a year, 10 for the easiest test); data nobody here has used are.
 
-**Why none:** ten unused years show a gain only if it is about 0.9 times its yearly swing (an even chance in the first of the main test's three parts, [less with all three](ideas_engineering.md#safeguards-and-new-data)). No idea whose data are still unused comes near that, and those that look strong were picked on the years a test would use. Fourteen designs with many small bets were searched the same day, with the same answer ([figures](own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27)).
+**Why none:** ten unused years show a gain only if it is about 0.9 times its yearly swing (an even chance in the first of the main test's three parts, [less with all three](ideas_engineering.md#safeguards-and-new-data)). No idea whose data are still unused comes near that, and those that look strong were picked on the years a test would use. Fourteen designs with many small bets were searched the same day, with the same answer ([figures](own_ideas_short_trades.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27)).
 
 | The three nearest | Chance to pass if half the published gain is real | Why not | Look again when |
 |---|---|---|---|
@@ -54,7 +54,7 @@ Four desk studies: reading and arithmetic, no return computed from the project's
 - "(extract)": seen only as a search result or page summary. "The usual loss": 58% less after publication.
 - No category is closed. For dropped ideas without a condition in the reports, "Reopen" was worked out from the reason when this list was written.
 
-**The project's own ideas** (later the same night) have a page of their own: [`own_ideas.md`](own_ideas.md), with the best ones, all rejected ones and the reason for each. None was backtested. A skeptic cut all six chances it reviewed, and all six are dropped, the last one (preferred shares behind their siblings) for probably too few cases. A second round dropped nine of the ten left; none is ready for a test. Holds of months and the calm core on long history were searched too: 2% at best. Twelve well-known approaches: [`known_approaches.md`](known_approaches.md).
+**The project's own ideas** (later the same night) have pages of their own: [`own_ideas.md`](own_ideas.md) and the five it lists, with the best ones, all rejected ones and the reason for each. None was backtested. A skeptic cut all six chances it reviewed, and all six are dropped, the last one (preferred shares behind their siblings) for probably too few cases. A second round dropped nine of the ten left; none is ready for a test. Holds of months and the calm core on long history were searched too: 2% at best. Twelve well-known approaches: [`known_approaches.md`](known_approaches.md).
 
 **Open, no result yet**
 
@@ -169,7 +169,7 @@ Desk study: reading, counting documents and one measurement of noise on the proj
   | Company announces a "strategic review", held six months | Hopeful buyers, who overpay | about 400 | 7.6% | -9.7% (by the authors' summary against companies of similar size and book value) in the six months after the first three days (extract) | **Buying trailed similar shares** in the one study found |
 
   The numbers of cases are guesses; those of the five middle rows start from counted SEC documents, the first and the last from no count. *To reopen one:* a published gain from after 2015, buying only and with dates that were public then, that reaches the need when halved.
-- *Already on the project's lists, nothing better found:* fund tenders, liquidations and rights offerings, listed notes around calls, odd lots, cash mergers near their end. Spin-offs sold by index funds fall further at first, and the gain comes only over a year (extract). For shares after a bankruptcy the reason has changed ([own ideas](own_ideas.md#holding-for-three-weeks-to-twelve-months)).
+- *Already on the project's lists, nothing better found:* fund tenders, liquidations and rights offerings, listed notes around calls, odd lots, cash mergers near their end. Spin-offs sold by index funds fall further at first, and the gain comes only over a year (extract). For shares after a bankruptcy the reason has changed ([own ideas](own_ideas_long_holds.md#holding-for-three-weeks-to-twelve-months)).
 - *Learned:* being small opens places that funds avoid, but they are rare, dear to trade, or pay in a way that can't be told from a chance low price.
 
 ## Brief trades in very liquid funds (2026-12-25)

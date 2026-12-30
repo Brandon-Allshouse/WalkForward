@@ -14,7 +14,7 @@ These are single ideas, not categories: don't scout the same one again without a
 - **First 13D filings, five sessions:** probably too few events (roughly 80 a year), and most of the rise comes before the filing.
 - **Closing-auction dislocations:** too small. Looked at again 2026-12-24: [about 9 bps into the close](https://www.dimensional.com/us-en/insights/measuring-the-costs-of-index-reconstitution-a-global-perspective) for stocks added to an index (extract), a few dates a year, no free imbalance feed. **Trading halts:** obscure stocks. In large stocks 83 to 87% of pauses reverse ([SEC staff](https://www.sec.gov/files/marketstructure/research/luld-white-paper.pdf), extract), but they are rare and cluster in two or three crashes. **Short interest:** 0.1-0.2% a quarter.
 - **Analyst upgrades:** the drift is gone, and there is no free history. **S&P additions:** mostly gone since 2010. **Splits.**
-- **Index changes and company events:** S&P and Russell deletions, spin-offs, reverse splits, lock-up expiries, secondary offerings (with a reason in [`own_ideas.md`](own_ideas.md), "Decided: dropped after a second look"). (Small cash mergers: closed 2026-12-23, see ["Calendar, flows and funds"](ideas_by_topic.md#calendar-flows-and-funds).)
+- **Index changes and company events:** S&P and Russell deletions, spin-offs, reverse splits, lock-up expiries, secondary offerings (with a reason in [`own_ideas_best.md`](own_ideas_best.md#decided-dropped-after-a-second-look), "Decided: dropped after a second look"). (Small cash mergers: closed 2026-12-23, see ["Calendar, flows and funds"](ideas_by_topic.md#calendar-flows-and-funds).)
 - **Funds and flows:** leveraged-fund flows, commodity rolls, CFTC positions, bitcoin fund flows, volatility funds.
 - **Odd-lot tenders** (holders of under 100 shares are bought out in full): Alpaca charges $100 per voluntary election (fee schedule revised 2026-12-11). In 20 completed offers from March 2023
   to December 2026 (so partly after the research cutoff) the mean gain was +2.7%, about -0.1% without one outlier; after the fee one of the 20 made money.
@@ -102,7 +102,7 @@ These are single ideas, not categories: don't scout the same one again without a
   - Single-stock leveraged funds' trading at the close: no effect in US stocks.
   - Weekly reversal of lottery-like stocks: needs shorting and trade-level data.
   - Retail order imbalance: about 3% a year.
-  - Preferred shares around the rebalance of the PFF fund and on ex-dividend days: no measured effect found, and no data. Preferred shares against their own siblings are a different idea, dropped on 2026-12-24: [`own_ideas.md`](own_ideas.md).
+  - Preferred shares around the rebalance of the PFF fund and on ex-dividend days: no measured effect found, and no data. Preferred shares against their own siblings are a different idea, dropped on 2026-12-24: [`own_ideas_best.md`](own_ideas_best.md#1-the-preferred-share-behind-its-siblings-dropped-8-skeptic-2-to-3-at-the-end-under-1).
 - **Mid and small caps, screening of the untouched data** (2026-12-22; counts, published evidence and arithmetic, no returns): **no idea is worth it.** In brackets, in bps after costs per trade of five sessions: what is needed for a 50% chance
   at 10 points on all companies / half the published size.
   - Insider sales followed by a purchase (22 / negative): prices keep falling, no rebound found. Officers and directors sold on 123,726 days in the two bands.

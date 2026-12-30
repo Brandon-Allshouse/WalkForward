@@ -2157,13 +2157,13 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 
 - **New section** in [known approaches](known_approaches.md#holding-for-months-how-it-would-be-tested-and-what-can-be-shown): how a rule that holds for months would be tested, what it would have to earn, and why we don't search for one among single stocks now (our judgement; the category stays open). Checked by simulations on made-up numbers, then attacked by a skeptic.
 - **New sum before any such study:** the gain that a source outside our data supports must give at least an even chance (our choice).
-- **Contractual end values against Treasury bills,** searched the same day by reading, arithmetic and a count: none reaches an even chance, no study ([own ideas](own_ideas.md#known-end-values-against-treasury-bills)).
+- **Contractual end values against Treasury bills,** searched the same day by reading, arithmetic and a count: none reaches an even chance, no study ([own ideas](own_ideas_forced_traders.md#known-end-values-against-treasury-bills)).
 - **Not run:** a measurement of how much random shares swing around SPY was prepared and dropped, because we expect no result that would change the judgement. No real price was read, nothing was registered.
 - **Nothing to deploy.**
 
 ## Weak signals together, and what going back does to the config (2026-12-24, evening)
 
-- **Search:** can several of our weak rankings together pay for one trade? No idea came out of it; chance under 1%, a judgement ([own ideas](own_ideas.md#can-several-weak-signals-together-pay-for-one-trade)). Recorded figures and a simulation on made-up numbers only: no study, no trial. Reviewed by the skeptic: two texts corrected, conclusion holds.
+- **Search:** can several of our weak rankings together pay for one trade? No idea came out of it; chance under 1%, a judgement ([own ideas](own_ideas_short_trades.md#can-several-weak-signals-together-pay-for-one-trade)). Recorded figures and a simulation on made-up numbers only: no study, no trial. Reviewed by the skeptic: two texts corrected, conclusion holds.
 - **Corrected** in SPEC §8.3 and in "A fairer comparison for promotion and demotion": the config isn't rolled back separately. It is part of the image, so a switch that is on only in the newer image is off after going back.
 - **Nothing to deploy.**
 
@@ -2173,7 +2173,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 - **Named in** the README (for people, and for AI agents before they propose anything) and in SPEC §8.3: passing the paper comparison means "not refuted". No gate, cost or limit changes.
 - **Below the need:** no main test, and no backtest of a known effect or of another variant of a tested idea. An idea of our own without a source may be explored once, with conditions. No category is closed. The rule is our choice; exploration stays unlimited in SPEC §7.2.
 - **Corrected while checking the figures:** the error of the three-session trades in large stocks is 7.9 bps by its entry, not 5.9, so the need is 26 bps, not 20.
-- **The search behind it** rejected three ideas ([own ideas](own_ideas.md#short-trades-starting-from-what-a-test-can-show)). Arithmetic only: no study, no trial, no journal entry. Reviewed by a skeptic.
+- **The search behind it** rejected three ideas ([own ideas](own_ideas_short_trades.md#short-trades-starting-from-what-a-test-can-show)). Arithmetic only: no study, no trial, no journal entry. Reviewed by a skeptic.
 - **Nothing to deploy.** `agent/AGENT.md` should tell the research agent to do the check; that file is protected and not in git.
 
 ## An early warning for the computer's clock (2026-12-24): merged with PR #86 (running since: "Deployments")

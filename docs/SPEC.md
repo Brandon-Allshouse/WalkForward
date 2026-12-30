@@ -558,7 +558,7 @@ The LLM is used only where it adds something code can't: forming hypotheses and 
 - **Network:** the agent container can reach only Anthropic, GitHub and Discord (the launcher's alerts), through a proxy.
 - **GitHub access:** the agent has its own GitHub account, a Write collaborator on this repo, with a classic token (scope `repo`). It can push branches and open PRs but **not** merge its own or change settings: `main` has branch protection with one required approval, required CI checks, no force-pushes, no direct pushes. The agent works in its own clone inside its container.
 - **Autonomy level** in config: `propose` (opens PRs, a human merges), `auto_shadow` (auto-merges to shadow challengers; promotion to champion still automatic via gates), or `off`. Default: `auto_shadow`. The repo config starts at `propose` for the first ~4 supervised weeks (§17 milestone 7), then switches.
-- **Already seen outside the evaluator:** public figures that reach past the research cutoff, noted so that nobody takes a later final test for fully unseen. *The S&P 500's strongest stocks as a fund* (idea O4, [own ideas](own_ideas.md#cheap-trades-near-the-close-2026-12-26)): on 2026-12-26 an agent saw one figure for the latest year and one for the latest five years. They weren't used, and they aren't written down here. The ten-year averages used to refuse the idea also run past the cutoff, and so do those of the [index fact sheet](known_approaches.md#holding-for-months-how-it-would-be-tested-and-what-can-be-shown) read on 2026-12-24. If it or a relative ever asks for its look, the person who decides must count this against it.
+- **Already seen outside the evaluator:** public figures that reach past the research cutoff, noted so that nobody takes a later final test for fully unseen. *The S&P 500's strongest stocks as a fund* (idea O4, [own ideas](own_ideas_short_trades.md#cheap-trades-near-the-close-2026-12-26)): on 2026-12-26 an agent saw one figure for the latest year and one for the latest five years. They weren't used, and they aren't written down here. The ten-year averages used to refuse the idea also run past the cutoff, and so do those of the [index fact sheet](known_approaches.md#holding-for-months-how-it-would-be-tested-and-what-can-be-shown) read on 2026-12-24. If it or a relative ever asks for its look, the person who decides must count this against it.
 
 ### 9.5 Cost control
 Values in `configs/system.yaml`, all adjustable (the first design had 1 run a week, 60 turns, $3 a run and $15 a month):
@@ -936,7 +936,9 @@ configs/       strategies/ (one subfolder per study)  events/  features/  models
 tests/         mirrors walkforward/ one-to-one, plus fixtures/ and integration/
 docs/          SPEC.md  progress.md  progress_archive.md  roadmap.md  journal.md  research_journal/  results.md  architecture.md
                ideas_backlog.md (way in to: ideas_entry_check.md  ideas_costs.md  ideas_by_topic.md  ideas_engineering.md  ideas_searches.md
-               ideas_options.md  ideas_original.md  ideas_dropped.md)  own_ideas.md  known_approaches.md  known_rules_again.md  search_map.md  manual.md
+               ideas_options.md  ideas_original.md  ideas_dropped.md)  known_approaches.md  known_rules_again.md  search_map.md  manual.md
+               own_ideas.md (way in to: own_ideas_best.md  own_ideas_long_holds.md  own_ideas_short_trades.md  own_ideas_forced_traders.md
+               own_ideas_rejected.md)
                broad_universe.md  earnings_coverage.md  runbook.md  live_readiness.md  multiple_testing_proposal.md  deploy.md (milestone 9)
 .github/workflows/  ci.yml  protected-paths.yml
 data/  experiments/  models/  reports/  logs/        (git-ignored, Docker volumes)

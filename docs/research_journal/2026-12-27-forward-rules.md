@@ -12,7 +12,7 @@
 
 | Rule | Ratio | Easy bar (t 1.65) | Main test, 10 points (t 2.83) |
 |---|---|---|---|
-| [Many small bets on large US stocks](../own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27), bought and sold short, *after* costs | 0.6 to 1.36 | 840 to 4,300 | 1,840 to 9,400 |
+| [Many small bets on large US stocks](../own_ideas_short_trades.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27), bought and sold short, *after* costs | 0.6 to 1.36 | 840 to 4,300 | 1,840 to 9,400 |
 | Insider purchases, same day | 1.3 | 920 | no use: half the gain is below its cost |
 | Last half hour, single stocks | 0.8 | 2,300 | no use: below its cost |
 | European funds after their home close | 0.55 to 0.8 | 2,300 to 5,200 | 5,000 to 11,400 |
