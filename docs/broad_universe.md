@@ -22,8 +22,8 @@ Because of the company reserve (SPEC §9.4) a person runs `python -m walkforward
 A run config selects a band with `symbols: us_broad:mid` (also `large`, `small`; `us_broad:mid+core` adds
 the core ETFs). The band name is part of the
 existing `symbols` string, so no config field was added and existing hashes can't change (golden hashes in
-`tests/research/test_cli.py`). `wf evaluate` accepts a band since a change built 2026-12-26, *not deployed*; before it stops with an error and
-uses no look. The research agent's nightly snapshot gets the band files, cut at the research cutoff, since 2026-12-22 (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found).
+`tests/research/test_cli.py`). `wf evaluate` accepts a band from version b142bb8 on; before, it stopped with an error and
+used no look. The research agent's nightly snapshot gets the band files, cut at the research cutoff, since 2026-12-22 (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found).
 
 ## Rules
 
@@ -40,7 +40,7 @@ uses no look. The research agent's nightly snapshot gets the band files, cut at 
 - **Actions of renamed companies:** Alpaca files bars under the latest ticker but actions under the ticker of the
   day (BALL's 2:1 split of 2017 is under BLL). `build` writes them to `inherited_actions.parquet` (401 splits,
   2,980 dividends) and band runs read them. A split is taken only if the bars show it.
-- **Corrected actions** (`action_fixes.parquet`; band runs, and since a change built 2026-12-26, not deployed, runs on the top 100 and on fixed lists too): 427 rows filed under a kept ticker by the company
+- **Corrected actions** (`action_fixes.parquet`; band runs, and from version b142bb8 on runs on the top 100 and on fixed lists too): 427 rows filed under a kept ticker by the company
   that used it before are dropped (COR's dividends to 2021 were CoreSite's, its bars AmerisourceBergen's), and 39
   "splits" the bars contradict are only flagged (mostly spin-offs filed as reverse splits, NVS 2019-04-09).
 - **Added actions** (`configs/added_actions.yaml`, every run, top 100 too): events that Alpaca doesn't list, each

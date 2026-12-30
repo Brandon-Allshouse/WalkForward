@@ -245,7 +245,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 | C9 | EFA opens too low; open to close *(S)* | 9.1 | Sector funds with a low opening gave no usable figure |
 | C10 | EFA lags VGK and EWJ; night | 8 to 11 | The whole gap is 5.6 to 8.3 |
 | C11 | LQD lags Treasuries and stocks; night | 3.6 | Nearest of its kind, above |
-| C12 | New bond issues are digested; LQD Wednesday to Friday | about 9 | No history of issue volume here |
+| C12 | New bond issues are digested; LQD Wednesday to Friday | about 9 | No history of issue volume here. *Since 2026-12-28:* SEC filings give one free of charge, but the refusal stands ([count](own_ideas_forced_traders.md#interest-rate-hedgers-and-currency-funds-2026-12-28)) |
 | C13 | Asia buys the dip in Treasuries; IEF night | 4.4 | Price changes abroad are unbiased (abstract) |
 | C14 | Fright in SPY's last hour; IEF night | 4.5 | No source for a link from stocks |
 | C15 | German bonds rally, IEF lags | - | Both trade nonstop; no figure |
@@ -315,5 +315,5 @@ Can refused ideas pass together? Desk study: made-up returns, and swings of rand
 - **Held for months:** three to eight ideas would reach 1 to 3% in a main test, which today only a study script could run. All shift money among the same large companies, so they move together, and without borrowing the book earns the average of their gains, not the sum.
 - *Ranges:* the lower figure lets the copy that "always holds the same" earn its share of the gain too, as in the real third test. The scripts are outside the repo.
 - *To reopen:* a source from after 2015 for European funds, buying only, that shows about 48 bps a case with 33 cases a year or 62 with 21 (in a book every gain is halved, also that of a repeat), or at least nine unrelated ideas that fit the rules. Then with a chance above 50% if all are real and above 20% if half are.
-- **The project's own near misses instead of published ideas (2026-12-26): also no.** None of the six may be a member: each lacks a published figure from after 2015 or is closed for another reason ([sums](own_ideas.md#can-several-small-gains-together-beat-spy)).
+- **The project's own near misses instead of published ideas (2026-12-26): also no.** None of the six may be a member: each lacks a published figure from after 2015 or is closed for another reason ([sums](own_ideas_long_holds.md#can-several-small-gains-together-beat-spy)).
 - *A reading aid, not a new rule (a person decides whether it becomes one):* before any return, measure on random picks how the members move together, days of market stress included. If they move together by 0.05 overall, an even chance in the first part of the main test takes 15 members that each earn 0.3 of their swing, not 9; above about 0.12 no number is enough. Members that are rarely in the market on the same days suffer less from stress.

@@ -1,11 +1,11 @@
 # Search map: what was looked at, and when to look again
 
-A map of the whole search (as of 2026-12-27). It adds no test: documents, published papers and arithmetic only; no return was computed on the project's data and nothing was registered. *(e)* = estimate.
+A map of the whole search (as of 2026-12-29). It adds no test: documents, published papers and arithmetic only; no return was computed on the project's data and nothing was registered. *(e)* = estimate.
 
 - **What the search says:** no strong evidence of a large gain is lying around. That is not the same as "nothing works": the project's tests can't see small gains ([what the rules shut out](#what-the-projects-own-rules-make-impossible-to-pass)).
 - **Nearly every kind of idea has been touched at least once,** but only about 4 in 10 cells of the maps were tested with the project's data; most others were dropped by reading or arithmetic. None of the ten blanks looked at on 2026-12-26 looks better than the places already known; seven of them were read twice that night.
 - **What to do with that:** no more wide searches by type for now. Once a month somebody goes through the list ["Look again when..."](#look-again-when).
-- **Real funds don't point to a missed corner either:** no kind of rule-based fund that a private person can buy is clearly ahead of SPY for its risk ([figures](own_ideas.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26)).
+- **Real funds don't point to a missed corner either:** no kind of rule-based fund that a private person can buy is clearly ahead of SPY for its risk ([figures](own_ideas_long_holds.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26)).
 - **No category is closed,** only single ideas.
 
 | Question | Section |
@@ -34,7 +34,7 @@ A map of the whole search (as of 2026-12-27). It adds no test: documents, publis
 | Winners go on winning (trends) | T | T | T | R; funds and coins T | T | [momentum](../README.md#momentum-and-relative-strength), [long-term trend](../README.md#long-term-trend-and-asset-allocation), [known rules](known_rules_again.md) |
 | Long overreaction (cheap, or fallen for years) | no meaning | no meaning | no meaning | R | N | [known rules](known_rules_again.md) 11 to 13 and 54 to 57 |
 | Limits on others (law, size, mandate) | R | R | R | R | R | [D26 to D40, W26 to W46](ideas_original.md#all-ideas-by-type) |
-| Too small for large investors | R | R | R | R | R | [only for a tiny account](own_ideas.md#only-for-a-tiny-account) |
+| Too small for large investors | R | R | R | R | R | [only for a tiny account](own_ideas_rejected.md#only-for-a-tiny-account) |
 | Bettors who love long shots | N | R, N | N | N | - | [below](#event-contracts-at-alpaca) |
 
 **Which market?** For the single ideas search the tables of the [README](../README.md#everything-tested), the [backlog](ideas_backlog.md) and the [own ideas](own_ideas.md).
@@ -47,6 +47,7 @@ A map of the whole search (as of 2026-12-27). It adds no test: documents, publis
 | Foreign funds | R | T | T | T (in mixes), N | T (in mixes), R, N |
 | Bond funds | T | T | T | T | T (in mixes) |
 | Gold and commodity funds | R | T | T | R | T (gold) |
+| Currency funds | R | - | R | R | - |
 | Closed-end funds | - | R | T (New Year), R | R | R |
 | Preferred shares, small listed bonds | R | R | R | N | R (as cash only) |
 | Listed property | - | - | only in mixes | only in mixes, N | only in mixes |
@@ -163,8 +164,8 @@ Of the cells dropped only by reading, these would tell most. Each would be an ex
 | Small gaps on company filings | A round trip costs about 15 bps or less, or a gain above about 60 bps is published | The same; [details](ideas_by_topic.md#filings-and-options) |
 | Trading after hours on filings | The mean evening half-spread of these stocks is below 50 bps | The same; [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | A calm mix with borrowed money | Borrowing costs at most 0.5 points more than bills **and** ten-year Treasuries pay at least 2 points more than bills | Alpaca's margin rate, Treasury yields; [details](known_approaches.md#can-a-calm-mix-with-borrowed-money-beat-spy-2026-12-26) |
-| Rewards for waiting orders on the event exchange | They go on after 2027-01-01, are open to customers of futures brokers, **and** a year of payments is published | The exchange's help page; [details](own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
-| Buy bitcoin, sell the future | The premium on the regulated US exchange stays 12 points a year above bills for three months *(e)*, **and** the project's account may sell futures | Press, the exchange's own page; [details](own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
+| Rewards for waiting orders on the event exchange | They go on after 2027-01-01, are open to customers of futures brokers, **and** a year of payments is published | The exchange's help page; [details](own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
+| Buy bitcoin, sell the future | The premium on the regulated US exchange stays 12 points a year above bills for three months *(e)*, **and** the project's account may sell futures | Press, the exchange's own page; [details](own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
 | SPACs below trust value, last five sessions | A cheap way to redeem shares, or at least 100 trades a year with enough size (or a source, table C) | Alpaca's documents; [details](ideas_by_topic.md#calendar-flows-and-funds) |
 
 **B. The account, the owner or a purchase (the owner says)**
@@ -188,7 +189,7 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Idea | The source must show at least | More |
 |---|---|---|
 | **Within the day** | | |
-| Orders that wait, without a signal | A cost below zero with the missed orders counted, for private investors in large US stocks or funds: at the best quote (0.5 bps in May 2020), or further from the price in another, calm period (-3.7 to -20 in May 2020) | [details](own_ideas.md#orders-that-wait-can-they-earn-the-spread-2026-12-26) |
+| Orders that wait, without a signal | A cost below zero with the missed orders counted, for private investors in large US stocks or funds: at the best quote (0.5 bps in May 2020), or further from the price in another, calm period (-3.7 to -20 in May 2020) | [details](own_ideas_short_trades.md#orders-that-wait-can-they-earn-the-spread-2026-12-26) |
 | Breakouts of a chip fund | 11 bps a day after costs, on that fund | [details](ideas_searches.md#one-search-per-trading-style-2026-12-24) |
 | Stock funds after a bond auction | 5 bps a trade, from an independent source | [details](ideas_searches.md#one-search-per-trading-style-2026-12-24) |
 | Bond funds before a 30-year auction | 10 bps, auctions after 2020 | [details](ideas_searches.md#one-search-per-trading-style-2026-12-24) |
@@ -217,9 +218,9 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Closed-end funds far behind similar ones | 175 bps beyond similar funds or 145 beyond SPY in five sessions; held always, 95 or 65 | [details](ideas_by_topic.md#calendar-flows-and-funds) |
 | Yesterday's weakest sector and industry funds, at the *same* close (O2) | 13 bps a session beyond the average fund, from a price before the close, at the measured cost (2 bps a round trip, not approved); 25 at today's 4 a side | [details](ideas_costs.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26) |
 | Gold only at night | 7 bps a night beyond holding gold at the measured cost (not approved), about 18% a year; 21 to 32 at today's. Hardly to be expected | [details](ideas_costs.md#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26) |
-| Wild funds by night, calm ones by day (O1) | 24 bps a day after 2016 at the measured cost (not approved) *(e)*; 64 at today's | [details](own_ideas.md#cheap-trades-near-the-close-2026-12-26) |
+| Wild funds by night, calm ones by day (O1) | 24 bps a day after 2016 at the measured cost (not approved) *(e)*; 64 at today's | [details](own_ideas_short_trades.md#cheap-trades-near-the-close-2026-12-26) |
 | The champion's losers, bought at the same day's close | 19 bps in the first night after a loss over several days, beyond the night three sessions later; largest stocks, after 2010 | [details](ideas_costs.md#would-the-same-signals-earn-more-if-they-were-traded-better-2026-12-26) |
-| Large stocks whose bid climbs to a whole dollar | 26 to 32 bps beyond SPY in a day at today's cost table, for purchases from 10:30 on (25 at the measured cost, not approved). The only source found for this rule, 2001 to 2006, shows no gain for the buyer. Hardly to be expected | [details](own_ideas.md#forced-traders-and-whole-dollar-prices-2026-12-26) |
+| Large stocks whose bid climbs to a whole dollar | 26 to 32 bps beyond SPY in a day at today's cost table, for purchases from 10:30 on (25 at the measured cost, not approved). The only source found for this rule, 2001 to 2006, shows no gain for the buyer. Hardly to be expected | [details](own_ideas_forced_traders.md#forced-traders-and-whole-dollar-prices-2026-12-26) |
 | SPACs, last five sessions | 0.3% at bid and ask | [details](ideas_by_topic.md#calendar-flows-and-funds) |
 | Large new listings on the fifth trading day | 765 to 1,030 bps for these listings alone | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | End of the quiet period (day 25) | A gain that reaches the need when halved | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
@@ -232,8 +233,8 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Gas fund by weather forecast | 25 bps a day, forecasts as really published, after 2019 | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Taxable closed-end funds in January | 124 bps after costs in the days held | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Staff shares sold for tax | A rebound of 20 bps in large companies | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
-| After staff sell the shares of their purchase plan | 140 bps beyond SPY in five sessions, with about 20 dates a year *(e)*. Hardly to be expected | [details](own_ideas.md#forced-traders-and-whole-dollar-prices-2026-12-26) |
-| What leveraged closed-end funds had to sell | A rebound over at least 100 fund-level cases, with dates that were public then | [details](own_ideas.md#forced-traders-and-whole-dollar-prices-2026-12-26) |
+| After staff sell the shares of their purchase plan | 140 bps beyond SPY in five sessions, with about 20 dates a year *(e)*. Hardly to be expected | [details](own_ideas_forced_traders.md#forced-traders-and-whole-dollar-prices-2026-12-26) |
+| What leveraged closed-end funds had to sell | A rebound over at least 100 fund-level cases, with dates that were public then | [details](own_ideas_forced_traders.md#forced-traders-and-whole-dollar-prices-2026-12-26) |
 | Stocks, Treasuries and gold after a common fall | A named seller, and a gain that reaches the need | [details](ideas_by_topic.md#calendar-flows-and-funds) |
 | **Weeks to years** | | |
 | The quiet book (L3) | 2.2% a year in a live record, as close to the S&P 500 | [details](ideas_original.md#the-nearest-ones) |
@@ -244,20 +245,26 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | A book of several small gains | At least nine unrelated ideas (15 if they move together by 0.05), each with a figure of its own that, halved, is 0.3 of its yearly swing *after* costs. That is only an even chance in the first part of the main test; the other conditions are in the link. The project's own near misses don't count | [details](ideas_original.md#one-book-of-several-small-gains-2026-12-25) |
 | Stocks sold by funds that lose investors | 1,100 bps in six months, 970 without tiny ones; beyond SPY 520 or 390 | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Closed-end funds that fell furthest behind, held for months | 17% a year beyond the S&P 500 at equal risk, without the first days | [details](ideas_searches.md#a-small-account-holds-of-3-days-to-3-months-2026-12-25) |
-| The S&P 500's strongest stocks as a fund (O4) | 16% a year beyond SPY, or 11% if it repeats a rule published before. Hardly to be expected | [details](own_ideas.md#cheap-trades-near-the-close-2026-12-26) |
+| The S&P 500's strongest stocks as a fund (O4) | 16% a year beyond SPY, or 11% if it repeats a rule published before. Hardly to be expected | [details](own_ideas_short_trades.md#cheap-trades-near-the-close-2026-12-26) |
 | Good, cheap or profitable companies | A buying rule that beats SPY by 2% a year after its publication | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | A trend fund on SPY, or a fund of calm stocks, with some bills | Ahead of SPY | [details](ideas_searches.md#one-search-per-trading-style-2026-12-24) |
 | Stocks, bonds, property and gold mixed | A better Sharpe than SPY after costs, after 2016 | [details](ideas_searches.md#one-search-per-trading-style-2026-12-24) |
 | Quiet bond funds | About 8% a year above bills, beyond stocks and long bonds | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | High volume in large companies; research spending | A table from 2002 on, buying only; a t and the number of stocks | [details](known_rules_again.md#the-nearest-ones) |
 | Stocks that fell for three to five years | A figure for the bought side alone, after 2004 and outside January, of about 25% a year *(e)* beyond SPY. Hardly to be expected | [details](#the-other-nine-blanks) |
-| Companies priced below their net current assets | About 60 to 70% a year *(e)* beyond SPY, with all debts taken off, vanished companies counted with their loss. Hardly to be expected | [details](own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
-| Many small bets on large US stocks, bought and sold short | Yearly gain after costs at least 2 times its swing, after 2021, by an independent study with vanished companies and trades after the signal, **and** about ten years of prices no relative has used | [details, and 13 more designs](own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27) |
-| Companies that hold coins, priced below them | A gain beyond the coin itself, bought side, that halved passes the entry check | [details](own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
+| Companies priced below their net current assets | About 60 to 70% a year *(e)* beyond SPY, with all debts taken off, vanished companies counted with their loss. Hardly to be expected | [details](own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
+| Many small bets on large US stocks, bought and sold short | Yearly gain after costs at least 2 times its swing, after 2021, by an independent study with vanished companies and trades after the signal, **and** about ten years of prices no relative has used | [details, and 13 more designs](own_ideas_short_trades.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27) |
+| Treasuries or company bonds after days with many new bonds | After 2015: 13 bps in Treasuries (IEF) in the session after such days, or 28 in the company bond fund (LQD) in three sessions, buying only | [details](own_ideas_forced_traders.md#interest-rate-hedgers-and-currency-funds-2026-12-28) |
+| Treasuries while mortgage holders carry much rate risk | About 9% a year on IEF beyond bills, counted over the whole year, after 2015 | [details](own_ideas_forced_traders.md#interest-rate-hedgers-and-currency-funds-2026-12-28) |
+| Dollar funds by the interest gap | A Sharpe of about 1.8 after 2015, in funds that can be bought here | [details](own_ideas_forced_traders.md#interest-rate-hedgers-and-currency-funds-2026-12-28) |
+| Stocks with many exercised calls, bought after expiry Friday | After 2015, the rebound itself, buying only, beyond SPY: 165 to 180 bps in five sessions or 75 to 90 in one; **and** a free history of open contracts per stock | [details](own_ideas_forced_traders.md#shares-delivered-at-option-expiry-and-legal-waiting-periods-2026-12-29) |
+| Large fallen stocks just before day 31, dividend payers after day 61 | 52 bps in three sessions after 2015, buying only, beyond SPY | [details](own_ideas_forced_traders.md#shares-delivered-at-option-expiry-and-legal-waiting-periods-2026-12-29) |
+| Stocks six months after insiders bought | 100 to 115 bps in five sessions after 2015, buying only | [details](own_ideas_forced_traders.md#shares-delivered-at-option-expiry-and-legal-waiting-periods-2026-12-29) |
+| Companies that hold coins, priced below them | A gain beyond the coin itself, bought side, that halved passes the entry check | [details](own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
 | Preferred shares, chosen by a rule | Any measured rule, bought side; then the entry check | [details](#the-other-nine-blanks) |
 | Listed property below its buildings | About 22% a year *(e)* beyond SPY after 2016, **and** a free history of building values. Hardly to be expected | [details](#the-other-nine-blanks) |
-| Any kind of rule-based stock fund | All funds of the kind, closed ones included and named beforehand: 2% a year beyond SPY with bills at equal risk, over ten years after launch | [details](own_ideas.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) |
-| Funds that stay close to the S&P 500 | Ten live years after fees with a lead of 0.9 times its yearly swing, in a fund or kind of fund named beforehand, not picked as the best of many | [details](own_ideas.md#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) |
+| Any kind of rule-based stock fund | All funds of the kind, closed ones included and named beforehand: 2% a year beyond SPY with bills at equal risk, over ten years after launch | [details](own_ideas_long_holds.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) |
+| Funds that stay close to the S&P 500 | Ten live years after fees with a lead of 0.9 times its yearly swing, in a fund or kind of fund named beforehand, not picked as the best of many | [details](own_ideas_long_holds.md#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) |
 | Trend futures and similar funds | A Sharpe of 0.5 beyond stocks and bonds after costs, after 2010 | [details](ideas_entry_check.md#how-big-must-an-edge-be-idea-search-2026-12-22) |
 | A calm mix with borrowed money | A gain over SPY at the same fall after fees, without resting on gold | [details](known_approaches.md#can-a-calm-mix-with-borrowed-money-beat-spy-2026-12-26) |
 | **Options, short sales, events** | | |
@@ -269,7 +276,7 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Call spreads on the VIX; straddles after a volatility jump | $110 a spread; 20% of the premium, sold side alone | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Calls sold over the monthly roll | A result for index options after 2014; for single stocks about 17% of the option's price (four times the cost of 4.3%; the older line in the backlog, "above 4.3%", only breaks even) | [details](ideas_searches.md#one-search-per-trading-style-2026-12-24) |
 | Reversal at volatility peaks, bought and sold short | 80 bps a hold with borrowing fees known, or daily prices back to 2001 with dead companies | [details](ideas_by_topic.md#regime-gates-gated_strategy-journal-2026-12-18-regime-filters) |
-| Near twins, one side sold short | 5 bps a trade after real spreads, after 2018 | [details](own_ideas.md#does-short-selling-open-up-near-twins) |
+| Near twins, one side sold short | 5 bps a trade after real spreads, after 2018 | [details](own_ideas_short_trades.md#does-short-selling-open-up-near-twins) |
 | Short sale of what insiders sell; worst tenth of results | 80 to 90 bps; 135 bps, in stocks that are cheap to borrow | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Event contracts: favourites, politics or weather | Four times the whole cost of a purchase, today at least 12 cents a contract, each event counted once, after 2024 | [details](#event-contracts-at-alpaca) |
 
@@ -314,4 +321,4 @@ Said openly, so that nobody reads "refused" as "bad". **No loosening is proposed
 - The letters of the map and the 476 reasons are one agent's judgement. An auditor drew 20 cells: all ten "tested" ones were tested, but three of ten "blank" ones had been touched before; these and a few other cells are corrected. "Blank" rests on a word search, so an idea in other words may be hidden.
 - Some papers and pages on event contracts reach past the research cutoff. They were used only to refuse, never to choose.
 - Several figures are extracts or summaries, marked as such.
-- The triggers were collected on 2026-12-26 from the backlog, own ideas, known approaches and known rules, not from every single study entry; four from [fifteen mechanisms](own_ideas.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) were added on 2026-12-27, and one line for 14 [designs with many bets](own_ideas.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27); the conditions of the other 13 stand only there. A new closed idea with a clear trigger gets its line here in the same change.
+- The triggers were collected on 2026-12-26 from the backlog, own ideas, known approaches and known rules, not from every single study entry; four from [fifteen mechanisms](own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) were added on 2026-12-27, and one line for 14 [designs with many bets](own_ideas_short_trades.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27); the conditions of the other 13 stand only there. Three lines for [interest-rate hedgers and currency funds](own_ideas_forced_traders.md#interest-rate-hedgers-and-currency-funds-2026-12-28) and three for [option expiry and legal waiting periods](own_ideas_forced_traders.md#shares-delivered-at-option-expiry-and-legal-waiting-periods-2026-12-29) were added on 2026-12-29. A new closed idea with a clear trigger gets its line here in the same change.

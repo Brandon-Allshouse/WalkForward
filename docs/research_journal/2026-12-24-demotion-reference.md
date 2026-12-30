@@ -91,6 +91,8 @@ The known split error isn't in it: three splits fell on stocks it held, none lef
 
 **Added on the evening of 2026-12-27: the switch is open again.** Whether it comes on 2027-01-16 is decided by Thu 2027-01-14 ([why](../ideas_backlog.md#the-demotion-rule-removes-healthy-strategies-too)). If it doesn't, today's reference stays. The run and its rules are unchanged.
 
+**Added on 2026-12-29: the switch was decided against on 2026-12-28, so this run isn't used as the reference.** By the rule above today's reference stays. The condition for the switch, 7 of 8 sales complete by 09:35 on 2026-12-28, was missed with 2 of 8 ([outcome](../progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)). The run and its rules are unchanged.
+
 One counted trial; the registry counts 32,479. The runs at 2x costs and one session later are diagnostics and aren't counted.
 
 **Added 2026-12-25: made before the correction of wrong dividends, and not rerun.** Alpaca lists some dividends twice, two of them of stocks while in the top 100: GE's of 2021-06-25 and a reserved company's. By arithmetic the run could have gained at most about 5 bps once from the two. Its stored trades show that it held neither stock on that day. Whether corrected signals would have changed a choice of stocks isn't known. The reference stays valid: the desk reads the stored daily results and doesn't compare data hashes ([progress](../progress.md), "Dividends that Alpaca lists wrongly").

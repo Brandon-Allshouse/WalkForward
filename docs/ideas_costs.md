@@ -117,12 +117,12 @@ Half-spread **a side** in bps, average:
 3. An idea that trades in falls or on nervous days first needs its own measurement of exactly those moments.
 4. One look at the holdout for each idea, whatever its cost. Doubled costs stay part of every test.
 
-**Fault with a repair merged on 2026-12-26 (PR #130), not deployed: the holdout key contains the costs.** The key that gives each candidate one look (`candidate_key` in `walkforward/research/evaluator.py`) also covers its own and the system's costs, so the same idea with another cost would have got a second look. Nobody used that: on 2026-12-26 the registry held no look at all, and none of its 382 runs reached into the holdout. The key stays; a second check by family of strategies now stands behind it ([SPEC](SPEC.md) §9.4). So with it an approved lower cost buys no second look. Until it is installed a person must refuse one.
+**Fault with a repair merged on 2026-12-26 (PR #130), running since 2026-12-29 (b142bb8): the holdout key contains the costs.** The key that gives each candidate one look (`candidate_key` in `walkforward/research/evaluator.py`) also covers its own and the system's costs, so the same idea with another cost would have got a second look. Nobody used that: on 2026-12-26 the registry held no look at all, and none of its 382 runs reached into the holdout. The key stays; a second check by family of strategies now stands behind it ([SPEC](SPEC.md) §9.4). So an approved lower cost buys no second look.
 
 ### What the champion's costs really are (2026-12-25)
 The other documents point here. Checked in the code; no new backtest.
 
-- **Charged: a flat 4 bps a side** (`half_spread_bps` in `configs/system.yaml`), 8 at "2x costs". It applies to the champion's backtest and most of its variants, its replay every evening, and its demotion reference, today's and the one that would come with the switch (2027-01-16, open). Exceptions name a cost table, such as `champion_close` and the clean 09:45 study.
+- **Charged: a flat 4 bps a side** (`half_spread_bps` in `configs/system.yaml`), 8 at "2x costs". It applies to the champion's backtest and most of its variants, its replay every evening, and its demotion reference, and the run made for the switch that was [decided against on 2026-12-28](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments). Exceptions name a cost table, such as `champion_close` and the clean 09:45 study.
 - **Measured just after the open: about 9 to 11 bps a side.**
 
 | Cost of the spread a side, top 100 | Mean |
@@ -132,7 +132,7 @@ The other documents point here. Checked in the code; no new backtest.
 | One second after the auction, against its price: the 1,200 orders that the row above comes from ([entry](research_journal/2026-12-22-opening-auction-cost.md)) | 10.6 bps (9.3 to 12.0) |
 
 - **Up to about 15 with the order's own price effect,** 4.2 bps for a $10,000 order. That part is a formula, never measured; for $100 it is 0.4. An order that really fills in the opening auction would cost about 5.5, of which 4.2 is again the formula. The paper champion sends day orders, and whether a real broker gets them into the auction isn't known.
-- **So "2x costs" (8 bps) is about the real spread for the champion, not a stress.** The run chosen as the next demotion reference has a Sharpe of 0.69 at 4 bps and 0.52 at 8, against SPY's 0.89. The published 0.59 would be about 0.4 at 9 bps: an estimate by arithmetic, not a run.
+- **So "2x costs" (8 bps) is about the real spread for the champion, not a stress.** The reference run made for the switch has a Sharpe of 0.69 at 4 bps and 0.52 at 8, against SPY's 0.89. The published 0.59 would be about 0.4 at 9 bps: an estimate by arithmetic, not a run.
 - **No verdict changes.** The champion is already below SPY, and a higher cost only makes it worse.
 - **Demotion is a little too strict, not too kind.** The champion is judged by its paper account, which pays about the full spread, against a reference that paid 4.
 - **No alert will show this.** The monthly comparison of paper fills with the cost model leaves out orders decided on one day and filled on the next, so all of the champion's.
@@ -142,12 +142,27 @@ The other documents point here. Checked in the code; no new backtest.
 **Nobody may raise `half_spread_bps` in `configs/system.yaml` to repair this.** Stored runs are measured by today's system costs, so every run made at 4 would become `NOT ALLOWED`, both demotion references included, and the champion would lose its floor (the 15% drawdown limit stays). Checked on 2026-12-25 with 9 bps: all 275 stored runs with a run config are allowed now, none would be.
 - **Proposed, not built** (protected code, needs its own review): a multiplier for the open per dollar-volume tier and a column for the close in the daily table, a volatility column for the top 100 that at first may only raise costs, a row of their own for core funds after a larger sample ([measured since](#what-funds-really-cost-2026-12-26), a human decision), and no flat 4 bps for single stocks outside the top 100 or near the open.
 
+### Paper fills against the quote of their moment (2026-12-28)
+**Measured, one morning only: a diagnostic, it decides nothing.** Each paper fill of Mon 2026-12-28 was compared with the best bid and offer of all US exchanges (SIP) at the broker's fill time. In bps, plus = worse for the account; averages over orders, parts of an order weighted by shares; the error takes the orders as independent.
+
+| | Fills / orders | Against the side to be paid (ask for purchases, bid for sales) | Against the middle | Quoted half-spread |
+|---|---|---|---|---|
+| Champion, 09:30 to 09:38, 7 sales and 2 purchases | 14 / 9 | **0.01** (error 0.81) | 7.99 (error 2.04) | 7.97 |
+| Municipal funds, 09:30 to 09:39, purchases | 34 / 25 | **-2.59** (error 1.37) | 21.63 (error 3.70) | 24.22 |
+
+- **What it tests:** the project's orders and the paper simulator. About 0 against the side is what a simulator that fills at the quote gives. It doesn't show what a real broker charges, nor the cost of waiting between the open and the fill.
+- **Old quotes:** 24 of the 34 municipal fills met a quote older than 5 seconds, 1 of the champion's 14. In the municipal funds 29 fills were exactly at the ask and 5 better.
+- **Average prices:** some fills consist of several executions, and only the last one's time is known, so earlier parts are compared with a slightly wrong quote. That probably explains all 5 better municipal fills, checked by hand against the quotes since 09:30. Three of them (NAD, IQI, NMZ; 11.7 to 31.0 bps better) looked like single prices, because the average fell on a full cent. No SIP trade or quote near the time of the fill explains NAD's $9.64, for example, but three shares at $9.63, the ask from 09:30:17 to 09:31:51, and one at $9.67, the ask at the fill, average exactly that. The single executions weren't looked up. So the -2.59 is no sign of purchases below the ask.
+- **The municipal funds' 24.2 bps beside the 7.7 and 26.6 published for that trade:** all three are half-spreads a side. The 7.7 was measured one to three minutes before the close, over ten New Years, purchase and sale sessions; 26.6 is the average of purchase and sale at which the study's t falls to 2.0, or 22.6 if bought at the next open ([audit](research_journal/2026-12-28-audit-month-end-and-municipal.md#results-municipal-funds)). So the purchases of this one morning cost about three times the figure near the close and lie near the limit, but they are one side of one year: whether the study would pass at the open's real costs isn't shown, and the spread at the sale on 2027-01-11 is still to come.
+- **Not counted:** the champion's 13 fills up to 2026-12-22. For them the order book holds the time of the project's own check, not that of the fill.
+- **How many are needed:** at this scatter a fault of 2 bps would show within about 10 orders of the champion and 73 of the municipal funds (80% chance), if orders are independent. Orders of one morning may move together, so at least three mornings are needed before a deviation is looked into.
+
 ### Would the same signals earn more if they were traded better? (2026-12-26)
 **No new study.** Reading, arithmetic and stored quotes only: no backtest, no new return, nothing registered. *(e)* = estimate.
 
 - **Even with free trading the champion would only about equal SPY for its risk.** With all charges taken off a stored run its Sharpe is 0.89 against SPY's 0.85, a difference that means nothing (t 0.14). It falls by 53% where SPY falls by 34%, but it also swings almost twice as much; at SPY's swing the falls are about equal ([entry](research_journal/2026-12-22-opening-auction-cost.md)). For the reference run of 2026-12-24 the estimate is 0.86 against 0.89.
 - **The one change worth money is known:** trade near the close instead of just after the open. The price is the same there, only the spread is smaller. That makes the champion less bad, not a winner.
-- **The champion stays as it is.** Moving it would break the comparison with its new reference run, for a strategy that isn't better than SPY either way.
+- **The champion stays as it is.** Moving it would break the comparison with its reference run, for a strategy that isn't better than SPY either way.
 
 **What each charge would mean for the champion, beside SPY** (May 2018 to June 2026)
 
@@ -179,7 +194,7 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 | Three overlapping books, one renewed each day | **Tested** ([entry](research_journal/2026-12-20-staggered-reversal.md)) | 0.45 against 0.67: it trades more, not less |
 | Hold 1, 3 or 5 sessions | **Tested** in the champion's own search ([config](../configs/strategies/xs_reversal.yaml)) | In other strategies longer holds lost the gain as fast as they saved costs ([desk study](research_journal/2026-12-22-execution-rescue.md)) |
 | Trade one session later | Only a check beside a run ([entry](research_journal/2026-12-24-demotion-reference.md)) | 0.74 against 0.69; no finding |
-| Sell first, buy with the money | **Tested, failed** ([entry](research_journal/2026-12-19-sells-first-rebalance.md)) | Possible on 2027-01-16, open again: a repair of the paper account, not a gain |
+| Sell first, buy with the money | **Tested, failed** ([entry](research_journal/2026-12-19-sells-first-rebalance.md)) | For the paper account [decided against on 2026-12-28](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments); it would have been a repair, not a gain |
 | Fewer, larger trades | **Dropped** by reasoning ([desk study](research_journal/2026-12-22-execution-rescue.md)) | No fixed fee to save |
 | Weakest funds in the auction, or for the first half hour only | **Tested, failed** ([auction](research_journal/2026-12-22-losers-in-the-auction.md), [half hour](research_journal/2026-12-22-first-half-hour.md)) | The charge takes the gain; the half hour had too little |
 | Buy at the *same* day's close, deciding at about 15:45 | **Never asked** for this signal | +0.4 to +1.5 bps a day after halving *(e)*, 3.1 needed: 37 years at the very best |
@@ -200,7 +215,7 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 - *Sources, read in part:* [Lou, Polk and Skouras](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf) (nights after a weak *month*, both sides, 1993 to 2013); [De Groot, Huij and Zhou](https://efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2011-Braga/papers/0259_update.pdf) (keeping losers longer, 100 largest US stocks, 1990 to 2009). Neither uses the project's three-day signal.
 
 ### Does trading near the close bring a closed idea back? (2026-12-26)
-**No.** Near the close funds and large stocks are cheapest to trade, so the finished ideas were held against the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) again, once at today's 4 bps a side and once at the [measured quotes](#what-funds-really-cost-2026-12-26), which the owner has **not** approved. Reading and arithmetic only: no backtest, no new return, nothing registered. Eight more ideas, one of them refused before, failed too: [own ideas](own_ideas.md#cheap-trades-near-the-close-2026-12-26).
+**No.** Near the close funds and large stocks are cheapest to trade, so the finished ideas were held against the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) again, once at today's 4 bps a side and once at the [measured quotes](#what-funds-really-cost-2026-12-26), which the owner has **not** approved. Reading and arithmetic only: no backtest, no new return, nothing registered. Eight more ideas, one of them refused before, failed too: [own ideas](own_ideas_short_trades.md#cheap-trades-near-the-close-2026-12-26).
 
 *Share* = half the gain divided by the need; 1.0 would pass. *Whole* = the same without halving, at the measured cost. Gain and round trip in bps a trade, gain before costs. *(d)* = t derived here from published figures, *(e)* = estimate.
 
