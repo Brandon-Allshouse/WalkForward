@@ -31,7 +31,7 @@ Since 2026-12-24 research on longer holds is allowed, *in addition* to all the s
 
 ### The usual ideas for 20 to 126 sessions, one by one
 
-No study here has held stocks for 20 sessions or more as its main rule; two looked at 20 sessions as a side check.
+No study was found here whose main rule holds single stocks for a fixed 20 sessions or more: the longest fixed hold was six ([table](known_approaches.md), row 1), and two studies looked at 20 as a side check. One [model for mid-size and small companies](research_journal/2026-12-23-ml-small-caps.md) decided anew every week and could keep a stock longer; it failed.
 
 | Idea | Tested here? | What is known |
 |---|---|---|
@@ -39,7 +39,7 @@ No study here has held stocks for 20 sessions or more as its main rule; two look
 | **Earnings drift** (prices go on rising after good results) | For 3 to 5 sessions only, failed: [top 100](research_journal/2026-12-21-earnings-drift.md), [mid-size and small companies](research_journal/2026-12-21-small-cap-earnings-drift.md). Longer holds weren't tested | Published, S&P 500, 2006 to 2025: behind the index in all 36 versions (one unreviewed website, [row 9](known_rules_again.md)) |
 | **Revisions of analysts' estimates** | No. Past estimates aren't stored here | Small analyst changes: about zero or reversed ([list](known_rules_again.md)). Upgrades: the drift is gone, and there is no free history ([dropped ideas](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22)) |
 | **Industry momentum** (the strongest industries) | Weekly only, failed: [three of 12 industries](research_journal/2026-12-22-ten-odd-ideas.md), +3.4% a year since 2016, could be luck (t 1.03) | Monthly rotation: [no, by reading](known_approaches.md#12-sector-rotation) |
-| **Prices that fell for years** | No, and no search for single stocks was found | Country markets that paid least over ten years: under 1% ([calm core](#the-calm-core-on-long-history)). Companies below their net current assets: about 2% ([figures](own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27)) |
+| **Prices that fell for years** | No, by reading only | Stocks that fell for three to five years: [no study](search_map.md#the-other-nine-blanks), the gain is unknown since 2004 and too noisy to show. Country markets that paid least over ten years: under 1% ([calm core](#the-calm-core-on-long-history)). Companies below their net current assets: about 2% ([figures](own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27)) |
 
 For all of them the sum for [holds of months](ideas_entry_check.md#what-a-test-of-holds-for-months-would-find-2026-12-25) comes first.
 

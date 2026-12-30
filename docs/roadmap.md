@@ -74,6 +74,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
 | Tue 2027-01-12, from 22:01 (spare day Sat 01-16) | Planned: a version with repairs only |
 | After Thu 2027-01-28, and before the first challenger with a research pass starts its clock | A person decides what a challenger that trades at the open pays in its replay ([known limit](ideas_costs.md#what-the-champions-costs-really-are-2026-12-25)) |
 | Wed 2027-02-10, after 19:00 | One reading, from the nightly copy: did the champion's sales fill early enough on the mornings from 01-06 on? Only then is `buy_after_sells` alone, with today's demotion reference, a candidate for the February version. Else it stays off for this champion ([condition of 2026-12-29](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)) |
+| A version after Wed 2027-02-10, no date yet | Planned, built on a branch, not merged: a daily line with the planned against the actual share invested, and repairs so that one failed request to Alpaca doesn't switch off other protection ([areas](ideas_engineering.md#execution-costs-and-reliability)) |
 
 **No longer planned (decided on 2026-12-28):** the switch `buy_after_sells`, with `same_purchase_rule` and the new demotion reference, on 2027-01-16, and the two looks at it in February. Its condition, written down on 2026-12-26, was missed: 7 of 8 sales complete by 09:35 were needed on 2026-12-28, and 2 were. All three settings stay off, and today's demotion reference stays ([outcome and table](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)).
 
@@ -176,6 +177,7 @@ Dates, figures and known gaps of each: [progress, "Paper sleeves and shadows"](p
 | What must a challenger beat in its year on paper? | Not yet: before the first main test that names a strategy config |
 | May a live account send auction orders? (ask Alpaca) | Before any live step that needs them |
 | How is the computer kept always on? | Before real money |
+| Which outside service raises the alarm when the computer is silent? | Open; not built, no date ([row 4](ideas_engineering.md#execution-costs-and-reliability)) |
 | May the French data library be used to develop trading models? (ask it) | Nothing new is downloaded until there is an answer |
 
 Known gaps beside these: the gross limit counts held shares at the last close (to be repaired before real money), real stock costs, and a second measure against overfitting. Each point in full is in the next section.
