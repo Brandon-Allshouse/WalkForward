@@ -2081,7 +2081,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 ## Our own ideas, known approaches and a cost map (2026-12-24)
 
 - **Merged with PR #73:** [own ideas](own_ideas.md), every idea of our own from the night's searches with the reasons for the rejected ones.
-- **With this change,** documents only: the later searches on that page (holds of months, the calm core on long history, reactions to filings), a new page on [twelve known approaches](known_approaches.md), and the cost map in the [backlog](ideas_costs.md#cost-map-what-we-charge-against-real-quotes-2026-12-24). Nothing was backtested or registered, no cost, limit or verdict changed, and there is nothing to deploy.
+- **With this change,** documents only: the later searches on that page (holds of months, the calm core on long history, reactions to filings), a new page on [twelve known approaches](known_approaches.md), and the cost map in the [backlog](ideas_costs.md#cost-map-what-the-tests-charge-against-real-quotes-2026-12-24). Nothing was backtested or registered, no cost, limit or verdict changed, and there is nothing to deploy.
 - **Eleven more ideas dropped on 2026-12-24, before any backtest:** first the preferred share behind its siblings (by judgement: costs passed, probably too few cases) and the wild earnings season (late reporters moved more after wild early ones, 10.7%, but less than the 13% we estimate the options need; no option price was looked at). Then a skeptic dropped nine of the ten trading ideas left, by reading and arithmetic. A new search, from rule changes and new products since 2024, found nothing ready for a test. Details in [own ideas](own_ideas.md). Documents only.
 
 ## Longer holds: what is allowed and what is missing (2026-12-24)
