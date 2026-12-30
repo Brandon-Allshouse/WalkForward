@@ -328,6 +328,19 @@ Paper only. Times are New York time.
   - *Not cured:* another order filling during the second look as well, and a list that still shows the cancelled order then. At 57 ms a request, a list 0.3 s behind the cancel passes and one 0.4 s behind halts. How far it lagged that morning isn't known, only that it was more than about 0.17 s.
   - *Planned:* a repair for both, with the version of 2027-01-12. It isn't merged.
 
+### Dry run of the first demotion check (2026-12-30)
+
+Paper only. The code of b142bb8 was read and tried on a copy of the data up to 2026-12-29, with a simulated broker; checked and corrected by a second agent, no person has reviewed it. Nothing was changed in the services.
+
+- **Who is judged:** only the champion, `xs_reversal_long`. The other three sleeves have no demotion check.
+- **When:** at the earliest on the evening of Thu 2026-12-31, with the 10th result. If one evening's line is missing, on Mon 2027-01-04.
+- **Floor at 10 results: -7.56%.** That is an account below about $92,439 on 2026-12-31, 7.8% under the $100,220 of 2026-12-29. The return up to 2026-12-29 was +0.22%. The 15% limit lies lower, at about $85,871.
+- **Fault 1:** if the evening job is repeated by hand and demotes, the running service doesn't notice and goes on trading the old strategy until it is restarted.
+- **Fault 2:** the daily summary says `ok` both for "judged and kept" and for "not judged yet".
+- **No plausibility check:** a single false account figure from Alpaca below the floor demotes at once.
+- **Sales one session later than written:** after a demotion on 2026-12-31 `cash` decides on Mon 01-04 at 16:20, and its sales go out on Tue 01-05 at 09:20. [SPEC §8.3](SPEC.md) and the comments in `strategies/cash.py` and `configs/strategies/cash.yaml` say "at the next open". The SPEC wasn't changed.
+- **Repairs** for both faults are in preparation, not running. b142bb8 runs until 2027-01-12 at least. Until then the [runbook](runbook.md#the-champion-was-demoted) has the steps by hand.
+
 ## Builds with something still open
 
 First what stays open in builds that are finished; they were moved unchanged to the [archive](progress_archive.md) on 2026-12-28. Each point is short here: the full text, with every condition, is behind its link. After the list come the changes that are switched off or waiting for a decision, the eleven that run since 2026-12-29 (b142bb8), and three finished ones that a waiting branch still changes ("Smaller findings", "Dividends that Alpaca lists wrongly", "Buying power counted open purchases twice").
