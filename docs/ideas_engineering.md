@@ -211,7 +211,7 @@ Exploration only: nothing was built and no limit changed. Most of the twelve are
 ### Would a ranking of research ideas help? (2026-12-30)
 **Not built: not shown to help, and there is nothing to order.** The score tried is the share of the need: half the gain known before a study, divided by what the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) asks for. Reading and arithmetic only, no trial added. A second agent checked it: the decision stayed, its reason was corrected.
 
-- **Sample:** 28 rules from finished studies with a gain stated beforehand: 2 passed (not proven), 4 leads, 22 failed.
+- **Sample:** 28 rules from finished studies with a gain stated beforehand: 2 passed (not proven), 4 leads, 22 failed. One of the gains was the project's own guess, and in four rows part of the noise or cost became known only later.
 - **Result:** a passed rule scored higher than another one in 84% of pairs (50% is chance); luck does as well in 7% of random orders. Passes and leads together against the failures: 54%, luck 39%.
 - **Uncertainty:** other defensible inputs give 62 to 88% for the passes, a stricter meaning of "lead" up to 78% for both together. With two passes only about 85% or more would stand out from luck, so the sample shows neither that a ranking helps nor that it doesn't. One reader who knew the outcomes chose and scored the rows, and at least three rules with a figure, all failed, are missing.
 - **Why not build it:** no known idea is above the line and ready for a test; the score is the figure the entry check already gives; before a source is read there is only a guess to rank.

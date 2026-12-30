@@ -130,7 +130,7 @@ Six more notes followed: rules held for months, rules for the calm core on long 
 12. **A usual gap must be estimated in the simulation too,** as the real rule would have to.
 13. **With a hard loss limit, wild trades stay small,** and so does their profit.
 14. **New rules mostly make single dates, not series, and new products usually have professional dealers from the first day.** A new kind of public report is the better place to look: many cases, free, no old studies.
-15. **Many events can be few cases.** Several hundred bank reports a year come on four dates, and most annual meetings fall in one season. Count separate dates, as the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) does, not events.
+15. **Many events can be few cases.** Well over a thousand bank reports a year give a rule that waits for all of them only four buying dates, and most annual meetings fall in one season. Count separate dates, as the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) does, not events.
 16. **The published size of a price reaction is a rough ceiling for any rule that trades it.** Where a study gives only how far prices move, not in which direction, even perfect foresight earns no more than that on the average case. Working it out takes minutes and can come before any search for a gain. It is only as good as the usual move that is assumed.
 
 *Already built because of this:* `research/placebo.py`, which estimates how often a useless rule would pass a study's own bars ([SPEC](SPEC.md) 7.2).
