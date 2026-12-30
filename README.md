@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Brandon-Allshouse/WalkForward/actions/workflows/ci.yml/badge.svg)](https://github.com/Brandon-Allshouse/WalkForward/actions/workflows/ci.yml)
 
-**A system that looks for trading rules that beat simply holding SPY, the fund that follows the 500 largest US companies.** It checks ideas by arithmetic first and tests the better ones on past prices, tries hard not to fool itself, and lets a few rules trade with fake money.
+**A system that looks for trading rules that beat simply holding SPY, the fund that follows the 500 largest US companies.** It checks ideas by arithmetic first, tests the better ones on past prices under rules that make lucky results less likely to pass, and lets a few rules trade with fake money.
 
 ## In two minutes
 
@@ -10,10 +10,10 @@ As of 2026-12-29.
 
 | Question | Answer |
 |---|---|
-| **Is anything good enough for real money?** | **No.** Nothing tested so far is proven to beat SPY after costs. Two small effects passed their own test, but neither is proven and both look weaker in recent years. "Nothing works yet" is a valid answer here |
+| **Is anything good enough for real money?** | **No.** Nothing tested so far is proven to beat SPY after costs. Two small effects passed their own test, but neither is proven and both look weaker in recent years. The search may also end without a rule that beats SPY |
 | **Is money at risk?** | No, only fake money on paper accounts. Real trading is locked and needs a person's approval ([safety](#safety)) |
 | **What runs now?** | Four rules may place paper orders, four more only write down what they would do ([list](#running-now)) |
-| **What was tested?** | 80 finished studies: 2 passed but not proven, 9 leads (promising, but not good enough), 60 failed, 9 measurements. One more is waiting, and 9 were closed without a result ([every one with its result](#everything-tested)). Hundreds more ideas were dropped [by reading and arithmetic only](#well-known-approaches-and-ideas-without-a-test) |
+| **What was tested?** | 80 finished studies: 2 passed but not proven, 9 leads (positive in some part, but not good enough), 60 failed, 9 measurements. One more is waiting, and 9 were closed without a result ([every one with its result](#everything-tested)). Hundreds more ideas were dropped [by reading and arithmetic only](#well-known-approaches-and-ideas-without-a-test) |
 | **What comes next?** | A few fixed dates, and the search goes on ([dates](#what-comes-next)). No idea is ready for a decisive test |
 | **Which decisions are open?** | [Open questions](docs/roadmap.md#needs-a-human-decision), among them backups, which are still off |
 
@@ -23,7 +23,7 @@ As of 2026-12-29.
 
 | Word | Meaning |
 |---|---|
-| **SPY** | The yardstick: a fund that holds the 500 largest US companies. A rule that doesn't beat it isn't worth its trouble |
+| **SPY** | The yardstick: a fund that holds the 500 largest US companies. A rule that doesn't beat it brings nothing over simply holding SPY |
 | **Study** | One idea (or a few related ones) with rules written down first, then tested on past prices. One file each in [`docs/research_journal/`](docs/research_journal/); a name such as `2026-12-22-options` is its file |
 | **Sharpe** | Gain for the ups and downs taken; higher is better. **(0.54 vs 0.41)** always means: the rule 0.54, SPY 0.41 in the same years, after normal costs. SPY had about 0.8 to 0.9 since 2016 and about 0.5 over longer periods |
 | **Could be luck, t** | *t* says how clearly a result differs from luck. At least 2 is required, usually more. A rule can have the higher number and still fail, because the lead could be luck or is gone in recent years |
@@ -33,6 +33,7 @@ As of 2026-12-29.
 | **Paper trading** | Orders with fake money at the broker Alpaca, which simulates the fills |
 | **Champion** | The paper strategy that a new one would have to beat. It is a yardstick, not a winner |
 | **Shadow** | A rule that runs on live data without orders and only writes down what it would have done |
+| **Sleeve** | A strategy that places paper orders, with a paper account and an order book of its own |
 | **Holdout** | The last six months of prices. Research never sees them; a finished candidate gets one look |
 | **Main test** | The one decisive test a study may announce and pay for with **points** from a yearly budget, so that luck can't pass by many tries. Possible from 2027-01-01 |
 | **Aggressive** | A rule that risks large losses for a chance of a large gain |
@@ -124,7 +125,7 @@ A study with several rules has several rows and counts once in this table, at it
 | Verdict | What it means | Studies |
 |---|---|---|
 | Passed, not proven | Met the rules written for it, but isn't confirmed | 2 |
-| Lead | Promising in some part; not good enough to trade, and several failed their own test | 9 |
+| Lead | Positive in some part; not good enough to trade, and several failed their own test | 9 |
 | Failed | This version doesn't work. The idea's category stays open | 60 |
 | Measured | A measurement or correction, not a strategy | 9 |
 | Waiting | Rules are written, the result isn't in | 1 |
@@ -332,14 +333,14 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | Forced traders, and effects only a small account can use | 3 candidates | None passes: no gain for the buyer at whole-dollar prices, too little after staff sell their plan shares and too few funds that must cut their debt (both estimates) ([figures](docs/own_ideas_forced_traders.md#forced-traders-and-whole-dollar-prices-2026-12-26)) |
 | Orders that wait, to earn the bid-ask spread or avoid it | the 14 classes of the entry check, two published studies | No study. Even with free trading 13 of the 14 classes fail, and the last was stopped at real prices ([figures](docs/own_ideas_short_trades.md#orders-that-wait-can-they-earn-the-spread-2026-12-26)) |
 | Funds that follow fixed rules: did any kind beat SPY with real money? | published records of about a dozen kinds | No kind that a private person can buy was clearly ahead for its risk ([figures](docs/own_ideas_long_holds.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26)) |
-| Staying close to SPY: is a small gain easier to prove, or even sure? | seven funds, one published count of 123, and fund fees | No study: closeness doesn't make a gain easier to prove. What is sure is small, about $0.75 a year on $1,000 of new money in a cheaper S&P 500 fund (arithmetic, no advice) ([figures](docs/own_ideas_long_holds.md#staying-close-to-spy-and-the-few-sure-savings-2026-12-27)) |
+| Staying close to SPY: is a small gain easier to prove, or even sure? | seven funds, one published count of 123, and fund fees | No study: closeness doesn't make a gain easier to prove. The sure saving is small, about $0.75 a year on $1,000 of new money in a cheaper S&P 500 fund (arithmetic, no advice) ([figures](docs/own_ideas_long_holds.md#staying-close-to-spy-and-the-few-sure-savings-2026-12-27)) |
 | Who is forced to trade, or overpays? | 15 mechanisms, 8 of them handled before | No study. The only large published gain, companies priced below their net current assets, is old or from looser rules, and can't be shown (at most about 2% chance, estimate) ([figures](docs/own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27)) |
 | Which idea deserves a main test in early 2027? | the three nearest ideas | None yet. The nearest, large new listings before index funds buy, passes in at most about 9% of cases with equal positions if half its published gain is real ([figures](docs/ideas_searches.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)) |
 | Many small bets, so that a test can see the gain | 14 designs | No study, none above a 10% chance. The nearest, hundreds of small bets a day on large stocks, has about 4 to 5% (a judgement) and needs short sales ([figures](docs/own_ideas_short_trades.md#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27)) |
 | Tax losses, old news, month end | 5 small ideas | None is left. The best was closed by a count without returns: 2 of 19 years good enough, 12 needed. Nobody has re-checked this search ([figures](docs/own_ideas_forced_traders.md#five-small-ideas-tax-losses-old-news-month-end-2026-12-28)) |
 | Interest-rate hedging around new company bonds and mortgages, and currency funds | 5 ideas | None passes. The nearest, a company bond fund after days with many new bonds, was closed by a count without returns: 20 to 37 cases a year, 50 needed ([figures](docs/own_ideas_forced_traders.md#interest-rate-hedgers-and-currency-funds-2026-12-28)) |
 | Shares delivered at option expiry, and investors who wait for a legal number of days | 6 ideas | None passes. For the nearest, stocks with many exercised calls bought on expiry Friday, only the fall is published, not the rebound; a related fall was gone in 2006 to 2016 ([figures](docs/own_ideas_forced_traders.md#shares-delivered-at-option-expiry-and-legal-waiting-periods-2026-12-29)) |
-| Corners nobody had looked at, among them yes/no contracts on events | the whole map | No strong evidence of a large gain is lying around ([search map](docs/search_map.md)) |
+| Corners nobody had looked at, among them yes/no contracts on events | the whole map | No strong evidence of a large gain was found ([search map](docs/search_map.md)) |
 | Is the entry check too strict? | made-up data | It can't see small gains; even two famous effects, cheap stocks and recent winners, would fail it ([how strict it is](docs/ideas_entry_check.md#how-strict-is-this-check-2026-12-25)) |
 
 **Well-known approaches** (all with reasons in [known approaches](docs/known_approaches.md))

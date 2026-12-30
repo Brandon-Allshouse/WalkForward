@@ -12,7 +12,7 @@ This page is the way in; the ideas themselves stand on the five pages below, so 
 | [Forced traders, company events and new data](own_ideas_forced_traders.md) | Known end values, tiny accounts, stored data, new rules, forced sales, tax dates, bond issues, option expiry |
 | [Quick rejections](own_ideas_rejected.md) | One line each for the other ideas of the first searches |
 
-More ideas: [backlog](ideas_backlog.md), [184 entries of 2026-12-25](ideas_original.md#original-ideas-from-days-to-years-2026-12-25), from trades within the day to a core for years (in the backlog; none passes), [well-known approaches](known_approaches.md), [published rules](known_rules_again.md), [the map of all searches](search_map.md).
+More ideas: [backlog](ideas_backlog.md), [184 entries of 2026-12-25](ideas_original.md#original-ideas-from-days-to-years-2026-12-25), from trades within the day to a core for years (none passes), [well-known approaches](known_approaches.md), [published rules](known_rules_again.md), [the map of all searches](search_map.md).
 
 **After a new search:** its section goes on the page of its subject, with one row per search or idea in the table below.
 
@@ -88,6 +88,7 @@ More ideas: [backlog](ideas_backlog.md), [184 entries of 2026-12-25](ideas_origi
 
 - **Chance** is a judgement, not a result. "4%" means: of 25 ideas that look like this one, about one can be expected to work after costs *and* to be shown by its test. No chance was measured.
 - **The chances aren't exactly comparable.** Some notes mean the project's main test (a strict bar), others a softer bar or the idea's own test. For the small-account ideas a chance only means "earns something". A difference of one or two points means nothing.
+- **Finder** = the agent that proposed an idea. **Skeptic** = a second reader whose task was to find what speaks against it.
 - **bp** (basis point) = 0.01%. On $1,000, 10 bps are $1.
 - **Spread** = the gap between the price to buy at (*ask*) and to sell at (*bid*). A *round trip*, buying and selling once, costs the whole spread.
 - **Noise** = how much single results jump around. More noise means more cases are needed to tell a real gain from luck.
@@ -98,13 +99,13 @@ More ideas: [backlog](ideas_backlog.md), [184 entries of 2026-12-25](ideas_origi
 
 ## Later the same night
 
-Six more notes followed: rules held for months, rules for the calm core on long history, a plan to look through the project's own data, a check of the project's costs, and two searches that started from the stored data and from new rules and products. **None of them led to an idea worth a test.** The best chance is about 2%. Twelve well-known approaches have a page of their own: [known approaches](known_approaches.md). The six notes stand under [longer holds](own_ideas_long_holds.md#holding-for-three-weeks-to-twelve-months), [the calm core](own_ideas_long_holds.md#the-calm-core-on-long-history), [the project's own data](own_ideas_forced_traders.md#looking-through-the-projects-own-data-without-self-deception), [the cost map](ideas_costs.md#cost-map-what-we-charge-against-real-quotes-2026-12-24), [the stored data](own_ideas_forced_traders.md#starting-from-the-stored-data) and [new rules and products](own_ideas_forced_traders.md#starting-from-new-rules-and-products).
+Six more notes followed: rules held for months, rules for the calm core on long history, a plan to look through the project's own data, a check of the project's costs, and two searches that started from the stored data and from new rules and products. **None of them led to an idea worth a test.** The best chance is about 2%. Twelve well-known approaches have a page of their own: [known approaches](known_approaches.md). The six notes stand under [longer holds](own_ideas_long_holds.md#holding-for-three-weeks-to-twelve-months), [the calm core](own_ideas_long_holds.md#the-calm-core-on-long-history), [the project's own data](own_ideas_forced_traders.md#looking-through-the-projects-own-data-without-self-deception), [the cost map](ideas_costs.md#cost-map-what-the-tests-charge-against-real-quotes-2026-12-24), [the stored data](own_ideas_forced_traders.md#starting-from-the-stored-data) and [new rules and products](own_ideas_forced_traders.md#starting-from-new-rules-and-products).
 
 ## What this part taught
 
 - **Months remove costs, not doubt.** Instead of the spread, the movement of small companies against SPY decides.
 - **Do the takeover arithmetic first:** extra odds times 36%. Under 10 extra points in six months there is no strategy against SPY.
-- **Similar shares make a gain easier to see, not bigger.** Passing against them doesn't mean that the owner earns more than SPY.
+- **Similar shares make a gain easier to see, not bigger.** Passing against them doesn't mean that the account earns more than SPY.
 - **Count the cases and the unusual trading before looking at a return.** It costs nothing and usually ends the idea.
 - **No number may come from memory.** Everybody knows when the crashes were. Allowed are a cost, a zero, a plain half or quarter.
 

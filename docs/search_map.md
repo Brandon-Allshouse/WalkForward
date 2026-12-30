@@ -2,7 +2,7 @@
 
 A map of the whole search (as of 2026-12-29). It adds no test: documents, published papers and arithmetic only; no return was computed on the project's data and nothing was registered. *(e)* = estimate.
 
-- **What the search says:** no strong evidence of a large gain is lying around. That is not the same as "nothing works": the project's tests can't see small gains ([what the rules shut out](#what-the-projects-own-rules-make-impossible-to-pass)).
+- **What the search says:** no strong evidence of a large gain was found. That is not the same as "nothing works": the project's tests can't see small gains ([what the rules shut out](#what-the-projects-own-rules-make-impossible-to-pass)).
 - **Nearly every kind of idea has been touched at least once,** but only about 4 in 10 cells of the maps were tested with the project's data; most others were dropped by reading or arithmetic. None of the ten blanks looked at on 2026-12-26 looks better than the places already known; seven of them were read twice that night.
 - **What to do with that:** no more wide searches by type for now. Once a month somebody goes through the list ["Look again when..."](#look-again-when).
 - **Real funds don't point to a missed corner either:** no kind of rule-based fund that a private person can buy is clearly ahead of SPY for its risk ([figures](own_ideas_long_holds.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26)).
@@ -56,7 +56,7 @@ A map of the whole search (as of 2026-12-29). It adds no test: documents, publis
 | Crypto (coins, funds) | R | T | R | T | N |
 | Event contracts | N | N | N | N | - |
 
-- *Rightly still blank:* closed-end funds and property within the day (spreads of 15 bps and more, nobody forced to trade), options on single stocks held for years (one contract is larger than the account).
+- *Still blank, with a reason:* closed-end funds and property within the day (spreads of 15 bps and more, nobody forced to trade), options on single stocks held for years (one contract is larger than the account).
 - *Not possible here:* single bonds and new shares at the issue price. Alpaca offers them only to firms that build on its Broker API ([bonds](https://docs.alpaca.markets/us/docs/fixed-income.md), [new issues](https://docs.alpaca.markets/us/docs/us-ipos-initial-public-offerings.md)).
 
 ## Why closed ideas failed
@@ -74,7 +74,7 @@ A map of the whole search (as of 2026-12-29). It adds no test: documents, publis
 - **The pattern:** short trades often die of their costs, long ones of doubt (too few cases). At 2 to 10 days "no gain" is the most frequent reason, about a third. *Beware:* many README rows give only the result after costs, so "no gain" and "costs" can't always be told apart.
 - **Among the 106 README rows** costs weigh more: 36% no gain, 30% costs, 12% only the market's rise, 11% gone, 10% too few cases.
 - **"Gone in later years" is too low here,** because most entries name an earlier obstacle. The [known rules](known_rules_again.md) say more: for somebody who only buys, hardly anything survived its publication.
-- **What a small account really has:** nobody can force it to trade or to sell. "Too small for large investors" sounds better than it is: there a fixed fee or a wide spread takes the gain.
+- **The advantage of a small account:** nobody can force it to trade or to sell. "Too small for large investors" helps it little: there a fixed fee or a wide spread takes the gain.
 
 ## Event contracts at Alpaca
 The one large blank that turned up. Alpaca now passes on yes/no contracts of a US prediction exchange: elections, weather, economic data, sport. A contract pays $1 or nothing. Paper accounts can trade them ([page](https://docs.alpaca.markets/us/docs/prediction-markets.md), [questions](https://docs.alpaca.markets/us/docs/prediction-markets-faqs.md), versions of 2026-12-02): limit orders only, whole contracts, cash only, no short sales.
@@ -104,7 +104,7 @@ In % a year. *Kept* = half the published gain. *Needed* = 0.9 times the yearly s
 |---|---|---|---|---|---|
 | Stocks thrown out of an index, up to five years | 5 beyond the market, 1991 to 2023 *(s, 1)* | [One year after removal](https://rpc.cfainstitute.org/sites/default/files/docs/research-reports/rf_arnott-wu_active-indexing_online.pdf) 20.4% ahead of the market to June 2021, **11.9% behind** from July 2021 to May 2024 (29 cases, no t; both figures are beyond the market) *(s)* | 2.5 | about 17 | No rebound in the latest years, on few cases; far too noisy in any case |
 | The stronger half (or third) of the countries, renewed twice a year | [2.8](https://blog.iese.edu/jestrada/files/2025/10/LMMS.pdf) beyond the world index, 1970 to 2024 | [15 country funds](https://www.mdpi.com/2227-7072/14/12/345), 2013 to 2025: 0.3 ahead of the equal mix, 3.2 **behind** a world fund that includes the US | 0.2 to 1.4 | about 7.5 | Too small |
-| The cheapest countries | [About 5](https://zaguan.unizar.es/record/130945/files/texto_completo.pdf?version=1) beyond a country index, 1996 to 2017; nothing significant after costs | The fund that does it: 2.0 a year behind the world from 2016 to 2025, 5.1 without its one great year, 2025 (+56%) *(w)* | none after costs | about 14 beside SPY | Behind in ten years, ahead of the world in the last five; can't be shown either way |
+| The cheapest countries | [About 5](https://zaguan.unizar.es/record/130945/files/texto_completo.pdf?version=1) beyond a country index, 1996 to 2017; nothing significant after costs | The fund that does it: 2.0 a year behind the world from 2016 to 2025, 5.1 without its one very good year, 2025 (+56%) *(w)* | none after costs | about 14 beside SPY | Behind in ten years, ahead of the world in the last five; can't be shown either way |
 | Stocks that fell for three to five years | About 3.6 for the worst tenth, 1968 to 2001; [without January](https://www.bauer.uh.edu/tgeorge/papers/gh5-paper.pdf) about 0.7 and not significant *(1)* | Losers minus winners +0.9 from 1983 to 2025 (t 0.6): +3.8 to 2003, -1.9 since. The author split at 2004 with hindsight, because the gain peaked there *(1, an [unreviewed article](https://github.com/JerBouma/jerbouma.github.io/pull/1514))*. **The bought side alone: not found** | 1.8 | 12 or more *(e)* | Unknown since 2004, and far too noisy for the project's tests |
 | Small cheap companies instead of SPY | About 4 beyond the market, 1991 to 2019 (t 1.52, Fama and French) | Two funds 4.3 and 5.3 a year behind SPY from 2016 to 2025 *(w)* | 2.0 | about 12.4 | A question of which fund to own, not a strategy |
 | Preferred shares, chosen by a rule | **No figure after ten searches** | - | - | - | Unknown, not disproved |
@@ -168,7 +168,7 @@ Of the cells dropped only by reading, these would tell most. Each would be an ex
 | Buy bitcoin, sell the future | The premium on the regulated US exchange stays 12 points a year above bills for three months *(e)*, **and** the project's account may sell futures | Press, the exchange's own page; [details](own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
 | SPACs below trust value, last five sessions | A cheap way to redeem shares, or at least 100 trades a year with enough size (or a source, table C) | Alpaca's documents; [details](ideas_by_topic.md#calendar-flows-and-funds) |
 
-**B. The account, the owner or a purchase (the owner says)**
+**B. The account, a decision or a purchase (a person checks)**
 
 | Idea | Look again when | More |
 |---|---|---|
@@ -274,14 +274,14 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Small S&P options dearer than large ones | $170 a contract | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | One-month calls on low-priced stocks | 0.8% a week at the middle price, after 2017 | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Call spreads on the VIX; straddles after a volatility jump | $110 a spread; 20% of the premium, sold side alone | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
-| Calls sold over the monthly roll | A result for index options after 2014; for single stocks about 17% of the option's price (four times the cost of 4.3%; the older line in the backlog, "above 4.3%", only breaks even) | [details](ideas_searches.md#one-search-per-trading-style-2026-12-24) |
+| Calls sold over the monthly roll | A result for index options after 2014; for single stocks about 17% of the option's price (four times the cost of 4.3%; the older line on the idea page, "above 4.3%", only breaks even) | [details](ideas_searches.md#one-search-per-trading-style-2026-12-24) |
 | Reversal at volatility peaks, bought and sold short | 80 bps a hold with borrowing fees known, or daily prices back to 2001 with dead companies | [details](ideas_by_topic.md#regime-gates-gated_strategy-journal-2026-12-18-regime-filters) |
 | Near twins, one side sold short | 5 bps a trade after real spreads, after 2018 | [details](own_ideas_short_trades.md#does-short-selling-open-up-near-twins) |
 | Short sale of what insiders sell; worst tenth of results | 80 to 90 bps; 135 bps, in stocks that are cheap to borrow | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Event contracts: favourites, politics or weather | Four times the whole cost of a purchase, today at least 12 cents a contract, each event counted once, after 2024 | [details](#event-contracts-at-alpaca) |
 
 ## What the project's own rules make impossible to pass
-Said openly, so that nobody reads "refused" as "bad". **No loosening is proposed:** looser rules would mostly let in the same near misses ([how strict is the check?](ideas_entry_check.md#how-strict-is-this-check-2026-12-25)).
+"Refused" doesn't mean "bad": some ideas can't pass because of the rules alone. **No loosening is proposed:** looser rules would mostly let in the same near misses ([how strict is the check?](ideas_entry_check.md#how-strict-is-this-check-2026-12-25)).
 
 | Rule or fact | What it shuts out |
 |---|---|

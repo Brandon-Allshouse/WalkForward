@@ -299,7 +299,7 @@ Point 3 of [the rule](ideas_entry_check.md#entry-check-for-new-ideas-what-could-
 **What would make a first look worthwhile**
 1. Somebody who must trade by the clock in SPY, QQQ or IWM on at least 50 days a year, and a reason for 4 to 5 bps or more. There a look can show 7 to 9 bps, the smallest gains a look can see.
 2. Part of the years left unseen for a main test. A look at only half of them raises the smallest visible gain by about 40%.
-3. The cost that `wf` charges for core funds (8 bps a round trip; SPY's measured cost is about 0.4, corrected from 0.8 on 2026-12-26: [figures](ideas_costs.md#what-funds-really-cost-2026-12-26)) is an open point for the owner; nothing is decided here. Until then no gain of 4 to 8 bps in SPY can show a profit in a run.
+3. The cost that `wf` charges for core funds (8 bps a round trip; SPY's measured cost is about 0.4, corrected from 0.8 on 2026-12-26: [figures](ideas_costs.md#what-funds-really-cost-2026-12-26)) is an [open decision](roadmap.md#needs-a-human-decision); nothing is decided here. Until then no gain of 4 to 8 bps in SPY can show a profit in a run.
 
 *Limits:* the lists were searched for the marked words, so an idea worded differently may be missing. What counts as a close relative, and who "has to" trade, is a judgement.
 

@@ -33,13 +33,13 @@ In bps a trade, options in $ a contract. *Half* = half of the best gain on recor
 | Index options, hedged skew | $11.97 | $0.62 (18) | in the gain | **$24** | $1.20 | 0.03 |
 
 - ***a*** = assumed. ***e*** = estimated, at least in part; for the market roughly 5 bps a session. ***t*** = charged from the project's cost table, not measured on these trades. ***l*** = with the group's lag behind SPY, a stand-in taken from averages of whole groups: 15 bps a week for closed-end funds, 11.5 in five sessions for mid and small companies. The other costs are measured quotes. *Error* = standard error of the average gain, mostly the published gain divided by its t.
-- *Why half:* the records are the best of many tries, and published gains lose about half to 58% after the source's years and publication. A high t of the source hardly protects against that ([evidence](#which-part-of-a-published-gain-we-keep-2026-12-25)).
+- *Why half:* the records are the best of many tries, and published gains lose about half to 58% after the source's years and publication. A high t of the source hardly protects against that ([evidence](#which-part-of-a-published-gain-counts-2026-12-25)).
 - *Raised on 2026-12-25 by the corrected rule:* closed-end funds from 26 to about 47, five sessions after an event from 37 to about 49 (about 58 at 15 bps of cost). Both had been measured against similar securities. For small and mid companies only the lag was added; the error is still the one against similar stocks, so 49, 58, 550 and 480 are lower limits. No verdict changes. Older needs of 35 to 47 bps further down and on the other idea pages for such trades are too low for the same reason.
 - **No class reaches its need,** and none would with the whole record either, except large stocks over 3 sessions if the lower error of 5.9 holds (21 against 20).
 
 **The rule** (the project's choice, not part of the main test)
 1. **Find the class;** for a brief trade the map below gives the need. A new class needs its round trip (quotes of the stocks it would pick, not of the average stock) and its error: **the swing of the average of all trades opened on the same day**, divided by the square root of the number of such days (for trades that overlap, the number of separate holding periods). First guesses for the swing are in the next section.
-2. **Name a source for the gain:** from after 2015, buying only, before costs. (New text for ideas judged from 2026-12-26 on; [why](#which-part-of-a-published-gain-we-keep-2026-12-25).)
+2. **Name a source for the gain:** from after 2015, buying only, before costs. (New text for ideas judged from 2026-12-26 on; [why](#which-part-of-a-published-gain-counts-2026-12-25).)
    - **Keep half,** reviewed or not, whatever its t. A recent source isn't an exception: gains fade after its own years.
    - **Keep three quarters** only if the same rule had been published before the first day the source measured. *Same* = signal, side, kind of security, time of buying and holding time. Only the newer figure counts, never the old one, and only from days after the first publication. Name both papers with their dates. A back-test by someone who sells the product isn't a repeat. If in doubt, half.
    - **Write down how many of the project's years the source didn't use.** On shared years a main test isn't a second proof: it can't notice that a gain has ended since.
@@ -71,11 +71,11 @@ In bps a trade, options in $ a contract. *Half* = half of the best gain on recor
 - *Funds for one session:* `2026-12-22-yesterdays-losers`, +13.0% (t 3.26) and +3.4% a year (t 1.34) beyond the funds' average and SPY, divided by 252 days. The 2.6 are the project's average of the nine quoted spreads there.
 - *Large stocks, 15 minutes:* gain from `2026-12-17-cost-edge` (all day, priced at 2 bps; higher bars earned more a trade on few trades). The 5.6 hold from 15:30 on, about 7.5 for the volatile stocks a model picks (`2026-12-23-dropped-ideas`). At midday the table charges the most traded stocks 6 to 12 between $10 and $400 a share, 18 above.
 - *30 minutes:* `2026-12-22-passive-orders`. *Core funds:* `2026-12-21-etf-intraday`, best tenth only.
-- *Night:* `2026-12-21-overnight-persistence`, 10.5 less the 3.8 of SPY's own night (corrected 2026-12-25; before, 4.8 beyond the average stock); the cost is the average half-spread at 15:57 plus the one at 09:31 (["Cost map"](ideas_costs.md#cost-map-what-we-charge-against-real-quotes-2026-12-24)). *Last half hour:* `2026-12-22-last-half-hour`, gain above the average stock, error of the account.
+- *Night:* `2026-12-21-overnight-persistence`, 10.5 less the 3.8 of SPY's own night (corrected 2026-12-25; before, 4.8 beyond the average stock); the cost is the average half-spread at 15:57 plus the one at 09:31 (["Cost map"](ideas_costs.md#cost-map-what-the-tests-charge-against-real-quotes-2026-12-24)). *Last half hour:* `2026-12-22-last-half-hour`, gain above the average stock, error of the account.
 - *Options:* `2026-12-22-options-third-batch`, `2026-12-22-options-second-batch` (after its correction for interest).
 
 ### Brief trades in liquid funds and large stocks: the first gate
-For a trade that is in the market only briefly, look here first (map of 2026-12-25). It shows the **needed** gain a trade in bps, before costs, with **150 trades a year (in brackets: 50)**. Count the days on which you buy: several funds or stocks of a group bought on the same day are one case, because they move together.
+For a trade that is in the market only briefly, look here first (map of 2026-12-25). It shows the **needed** gain a trade in bps, before costs, with **150 trades a year (in brackets: 50)**. What counts is the number of days with a purchase: several funds or stocks of a group bought on the same day are one case, because they move together.
 
 | Held | SPY, QQQ, IWM | Nine sector funds | Six industry funds | Bond funds | Gold, silver, oil, miners | 18 country funds | Ten top stocks at once | One top stock |
 |---|---|---|---|---|---|---|---|---|
@@ -165,7 +165,7 @@ Costs are left out, which flatters all four, and **the last three also sell shor
 *z* = the published 25 bps belong to a note that moves more than IEF; about 19 are left for IEF ([correction](ideas_searches.md#brief-trades-in-very-liquid-funds-2026-12-25)).
 
 **Why it isn't loosened:**
-- These are the ideas already called "nearest". A line moved now would be moved for them. The one change made, three quarters for a repeat, lets none of them through ([below](#which-part-of-a-published-gain-we-keep-2026-12-25)).
+- These are the ideas already called "nearest". A line moved now would be moved for them. The one change made, three quarters for a repeat, lets none of them through ([below](#which-part-of-a-published-gain-counts-2026-12-25)).
 - Half is about right for a first source. Published gains were 26% lower outside the source's own years and 58% lower after publication ([McLean and Pontiff](https://www.gwern.net/doc/economics/2016-mclean.pdf)), and short sources are mostly noise: in a cautious made-up world 26 to 57% of a ten-year figure was real even in its own years.
 - A recent source and the project's test often use the same years. A lucky source then confirms itself: 9% of worthless published ideas would reach t 2.83 on the same years, 0.2% on fresh ones.
 - Every main test uses up its years, for related ideas too.
@@ -178,7 +178,9 @@ Costs are left out, which flatters all four, and **the last three also sell shor
 - Earlier refusals were searched by keyword, not all read again, so one more could belong in the last table.
 - The scripts are outside the repo.
 
-### Which part of a published gain we keep (2026-12-25)
+<a id="which-part-of-a-published-gain-we-keep-2026-12-25"></a>
+
+### Which part of a published gain counts (2026-12-25)
 Half, or three quarters for a rule that was measured again after its publication (point 2 of "The rule"). This replaces the old exception, which kept the whole gain if it was "measured on days nobody chose from". **The exception keeps less now** (three quarters instead of all), and its condition can be checked: two named papers and their dates. No waiting or running study used the old one. Reading and made-up data; no return from the project's data was looked at.
 
 **What the sources measured**
@@ -211,7 +213,7 @@ Half, or three quarters for a rule that was measured again after its publication
 | The book of the project's weak rankings | up to 1.0 | No published figure of its own |
 | The quiet book | 0.8 | A back-test by the index's seller |
 
-**The temptation:** to call a similar older paper "the same rule". That is why both papers must be named, and why doubt means half. *Searched the same night:* over 90 known rules, 24 of them repeats by their dates, 17 by the project's rule (7 come from sellers of such strategies); none passes ([list](known_rules_again.md)). The nearest is QQQ after a weak close (share 0.8, picked afterwards, and the project's own test failed). Another broad search for repeats isn't planned.
+**The risk:** calling a similar older paper "the same rule". That is why both papers must be named, and why doubt means half. *Searched the same night:* over 90 known rules, 24 of them repeats by their dates, 17 by the project's rule (7 come from sellers of such strategies); none passes ([list](known_rules_again.md)). The nearest is QQQ after a weak close (share 0.8, picked afterwards, and the project's own test failed). Another broad search for repeats isn't planned.
 
 ### Why near misses aren't followed on new days (2026-12-26)
 **Decision: "no shadow, no waiting list" stays.** Nobody has seen new days, so they are the cleanest proof. But they come slowly: with the swings of recent years none of the project's near misses would give a clear answer (an 80% chance of seeing a true gain) within two years, even if its whole published gain is true.
@@ -323,7 +325,7 @@ The table holds for a main test against `cash` (SPEC §7.2), and the edge must b
   The last two are no longer unseen on the open half of the companies since 2026-12-23: a model used them as inputs, though no result by single input was made (journal 2026-12-23-ml-small-caps). On the reserved half they still are. Insider purchases, results and past returns were inputs too, but had been studied before.
   A screening found no idea worth using it for, so **it stays closed** ("Mid and small caps, screening", [among the dropped ideas](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22)).
 - *Older US prices with the dead companies:* no free source found. Tiingo's list lacks Lehman and Bear Stearns; B3 (Brazil) forbids automated collection.
-- *The company reserve* (decided by the owner on 2026-12-22, in force since 2026-12-23): half of the companies ranked 101 to 1500 are kept for main tests, by a fixed hash of their SEC company number (SPEC §9.4; `docs/progress_archive.md`, "The company reserve").
+- *The company reserve* (decided by a person on 2026-12-22, in force since 2026-12-23): half of the companies ranked 101 to 1500 are kept for main tests, by a fixed hash of their SEC company number (SPEC §9.4; `docs/progress_archive.md`, "The company reserve").
   It costs power (a true Sharpe of 1.0 passes 64% of the time on all companies, 29 to 50% on half) and protects nothing market-wide.
 - **Longer histories for short-horizon rules** (2026-12-23; reading and arithmetic, no returns looked at): no study, nothing bought. A main test can't start before 2002-07-31, so 60 years of data only help to explore; the real gain is 24 years instead of 10.5 (a true Sharpe of 0.5 passes 35% instead of 11% of the time at 10 points, 0.7 passes 72% instead of 29%; approximation).
   - *Ideas (chance, a judgement):* index reversal over 1 to 5 days (1 to 3%; published Sharpe 0.67 before costs to 2016, Baltussen, van Bekkum and Da; nothing in the project's close relative since). SPY in even weeks after Fed meetings (under 1%; +11.5 bps a day in 1994-2016, -12.0 in 2017-2021 according to the Federal Reserve working paper FEDS 2026-023, table 5; the later audit couldn't confirm these two figures). Treasuries after a rising month (2 to 4%; about $10 to $15 a year on $1,000, holds a month). Industry momentum: about zero since 2000.

@@ -1,8 +1,8 @@
 # Proposal: a multiple-testing rule that can be passed, but not by luck
 
-Written 2026-12-22 for the owner to decide, before anything in the code or the configs was changed.
+Written 2026-12-22 as the basis for a decision, before anything in the code or the configs was changed.
 
-**Decision, 2026-12-22 (evening):** the owner approved both parts: the yearly error budget with one named main test a study (10% a year), and
+**Decision, 2026-12-22 (evening):** a person approved both parts: the yearly error budget with one named main test a study (10% a year), and
 promotion on fixed check dates only, for strategies that have passed a study.
 
 **As built, 2026-12-22 (night), merged, deployed 2026-12-22.** The rules as built are in [SPEC](SPEC.md) §7.2 and §8.3; the rest of this file is the proposal as it was written.
@@ -11,7 +11,7 @@ promotion on fixed check dates only, for strategies that have passed a study.
 - Only a fixed strategy config tested with `wf backtest --study` can lead to a promotion. Models and walk-forward runs can't be main tests yet. No current shadow has a research pass, so none can be promoted.
 - **The chance of any false research pass is about 10% a year at most in the ordinary cases simulated, not counting large losses nobody declared.** Measured: about 3 to 4% a year for independent days, 5 to 6% at an autocorrelation of 0.10, 8 to 9% at 0.20. It is no proven limit. An audit found the first version too lenient: up to 2.4 times the paid rate when days depend on each other, far more for rare large losses. Since then the standard error is multiplied by 1.10, rules with capped gains must declare their largest loss (two days with it are added), returns booked over several days can't pass, and market exposure doesn't count as gain. A long sample now needs a t of about 3.62, 3.26 or 2.83 for 1, 3 or 10 points.
 - **The 5% for a false *confirmed* result belongs to a step that was not built** (a separate confirmation after the forward year). No such figure holds for the system as built.
-- **Benchmark:** SPY, or `cash` for a market-neutral strategy, declared beforehand with the risk premium it earns; exposure to SPY or to long Treasury bonds (TLT) of the same or the previous day never counts as gain, nor does T-bill interest (bonds and bills: deployed 2026-12-23, 00:22 ET). Nor does a premium earned by just sitting in the same funds (built 2026-12-23): the strategy must also beat always holding its own average positions, with the same p-value. Main tests need samples that start on 2002-07-31 or later (TLT's first daily return in the prices we can get).
+- **Benchmark:** SPY, or `cash` for a market-neutral strategy, declared beforehand with the risk premium it earns; exposure to SPY or to long Treasury bonds (TLT) of the same or the previous day never counts as gain, nor does T-bill interest (bonds and bills: deployed 2026-12-23, 00:22 ET). Nor does a premium earned by just sitting in the same funds (built 2026-12-23): the strategy must also beat always holding its own average positions, with the same p-value. Main tests need samples that start on 2002-07-31 or later (TLT's first daily return in the prices available here).
 
 **Why "always holding the same" and not another hedge (2026-12-23).** An ultra-short bond fund that pays 1% a year above bills passed at 10 points in 73.7% of ten-year samples just by being held. Three ways to close that were weighed:
 - *More hedges:* with LQD (since 2002-07-30) a credit fund no longer passes, but the ultra-short fund still does (72.0%), as would any premium without its own hedge. HYG would move the first possible sample from 2002 to 2007.
@@ -28,7 +28,7 @@ The price: a premium that is always collected can't be a research pass, and timi
 ## Summary
 
 - **The problem.** Test enough useless ideas and one will look good. The deflated Sharpe check corrects for that, but it now asks for an annual
-  Sharpe of about 7.7 over ten years of data. Good and useless ideas both fail it, so it tells us nothing.
+  Sharpe of about 7.7 over ten years of data. Good and useless ideas both fail it, so it says nothing about either.
 - **What it blocks today: nothing automatic.** It is a red or green line in reports and the dashboard. The holdout evaluator and the promotion of a
   challenger never read it.
 - **The larger risk is elsewhere.** The promotion gate is checked every evening. In the simulation a useless challenger passes its confidence rule at
@@ -42,9 +42,9 @@ The price: a premium that is always collected can't be a research pass, and timi
 **Words used.** *Gain*: the strategy's return minus its benchmark's, as an annual Sharpe. *t*: how many standard errors a result is above zero; for a
 gain it is about the Sharpe times the square root of the years. *False pass*: a useless idea that passes. *Power*: the chance that a good idea passes.
 
-**Blindness.** I did not compute, print or look up which existing strategy, study or run would pass or fail any method here, nor their individual
-Sharpes. From a copy of the registry I used only totals: counts, family sizes, session lengths and the spread of the Sharpes. The project documents I
-had to read do state some past verdicts under the old rules, so I am not blind to those; they played no part in the choice. The simulation uses made-up
+**Blindness.** The author of this proposal did not compute, print or look up which existing strategy, study or run would pass or fail any method here, nor their individual
+Sharpes. From a copy of the registry only totals were used: counts, family sizes, session lengths and the spread of the Sharpes. The project documents that
+had to be read do state some past verdicts under the old rules, so the author wasn't blind to those; they played no part in the choice. The simulation uses made-up
 returns only. One of its settings (the engine studies' cost drag) was raised after a first short run, to bring the made-up spread closer to the real one.
 
 ## 1. Where the number is used
@@ -63,7 +63,7 @@ It matters through people and the research agent: SPEC §2 and §7.2 and the age
 shadow ever passed a study: any strategy shadow in the config that passes the forward gate takes over the champion's paper account
 (`walkforward/live/scheduler.py:374-406`).
 
-**Corrections to the problem as it was put to me**
+**Corrections to the problem as first stated**
 
 - The arithmetic is right: 27,335 trials with a spread of 1.74 give a luck hurdle of 7.12. The 95% certainty comes on top, so passing takes about 7.7
   with ten years of data.
@@ -80,7 +80,7 @@ used and no promotion recorded.
 
 ## 2. The methods
 
-| Method | Assumes | How it can be gamed | Data needed, and do we have it |
+| Method | Assumes | How it can be gamed | Data needed, and is it there |
 |---|---|---|---|
 | **1. Today**: all trials, their own spread | Trials are independent and similar | Adding terrible trials raises the bar, dropping them lowers it (in the simulation from 6.7 to 2.1) | Yes |
 | **2. Effective number of trials**, spread of pure luck | Correlations are measured well; clusters mean something | Choice of clusters, window and correlation cut-off; adding near-copies | **No**: needs each trial's daily returns, so nearly all trials would have to be run again |
@@ -172,7 +172,7 @@ even a confirmed result is not certain.
    the other robustness checks. The points replace only the deflated Sharpe line.
 3. **Confirmed**: a research pass, then 252 paper sessions with a gain above zero after costs and a Sharpe inside the backtest's band.
 4. **Champion**: the existing forward gate stays, but only a research pass may be promoted and the gate is judged on fixed dates (decision 2 below).
-   Live trading stays a separate decision of the owner.
+   Live trading stays a separate step that needs a person's explicit approval.
 
 A failure in step 2 means "undecided" unless the result also rules out a useful gain; the study should give the range of gains still possible.
 
@@ -203,10 +203,10 @@ sees only the stitched test windows.
 
 ### Why not the others
 
-- **2** can't be computed from what we store, and it depends on how clusters are drawn. **3** depends on what is called a family.
+- **2** can't be computed from what is stored, and it depends on how clusters are drawn. **3** depends on what is called a family.
 - **4** is the closest alternative. Its verdicts change as studies are added, and if several ideas really work it allows more false ones beside them. An
   "online" version for studies arriving one by one exists (Javanmard and Montanari) but is harder to explain and to check.
-- **5** is the simplest. It doesn't get stricter as we test more, and at our pace that matters.
+- **5** is the simplest. It doesn't get stricter as more is tested, and at the project's pace that matters.
 
 ## 5. How much evidence it takes
 
@@ -246,7 +246,9 @@ All of these files are protected, so a person has to approve them.
 
 Steps 1 to 3 first, then a check on made-up studies, then the rest. Start on 1 January 2027 with a full budget.
 
-## 7. What the owner has to decide
+## 7. What a person has to decide
+
+Questions 1 and 2 were answered with yes (decision at the top of this page).
 
 1. **Adopt method 6 with a 10% yearly budget?** With 5% (100 points) false passes halve, and either half as many studies fit or each needs a higher t.
    Keeping today's rule is also possible, but then it should be described as information, because it can't tell good from bad.

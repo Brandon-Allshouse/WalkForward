@@ -3,7 +3,7 @@
 Ideas closed by reading, counting or arithmetic, each with its reason, and the old open items put through the entry check. All idea pages: [ideas backlog](ideas_backlog.md#contents).
 
 ## Looked at and dropped without a test (2026-12-22)
-These are single ideas, not categories: don't scout the same one again without a new reason. Where no reason is given, none was written down.
+These are single ideas, not categories: the same one is looked at again only for a new reason. Where no reason is given, none was written down.
 - ~~Opening-range breakouts in stocks in play (Zarattini, Barbon, Aziz 2024)~~: closed 2026-12-23 without a run (journal 2026-12-23-stocks-in-play): published edge 7.9 bps a trade (derived), quoted round trip 11.3 to 15.7 bps.
 - **Low share of short sales in daily volume (FINRA files):** FINRA's terms of use forbid bulk downloads, building a database and models that predict trades. Looked at again 2026-12-24: the terms still say so (the project's reading, no legal advice), and the long side would be worth about 16 bps before shrinking, only above $100M a day.
 - **Text of company filings** (desk study 2026-12-24, no returns looked at, several sources read only as search extracts; needed: about 49 to 58 bps over five sessions before costs (corrected 2026-12-25; before, 36 to 47), purchases only, evidence from after 2015; costs about 15 bps from the table):
