@@ -9,7 +9,7 @@ This page is the way in; the ideas themselves stand on the five pages below, so 
 | [The best ones](own_ideas_best.md) | The first searches' best ideas, the reasons for dropping them, where the notes disagree |
 | [Long holds and beating SPY](own_ideas_long_holds.md) | Weeks to months, the calm core, small gains together, records of real funds |
 | [Short trades and their costs](own_ideas_short_trades.md) | Within the day to a few days, near twins, yardsticks, trading near the close, waiting orders, many small bets, own near misses |
-| [Forced traders, company events and new data](own_ideas_forced_traders.md) | Known end values, tiny accounts, stored data, new rules, forced sales, tax dates, bond issues, option expiry, coins, commodities |
+| [Forced traders, company events and new data](own_ideas_forced_traders.md) | Known end values, tiny accounts, stored data, new rules, forced sales, tax dates, bond issues, option expiry, coins, commodities, bank reports, shareholder meetings |
 | [Quick rejections](own_ideas_rejected.md) | One line each for the other ideas of the first searches |
 
 More ideas: [backlog](ideas_backlog.md), [184 entries of 2026-12-25](ideas_original.md#original-ideas-from-days-to-years-2026-12-25), from trades within the day to a core for years (none passes), [well-known approaches](known_approaches.md), [published rules](known_rules_again.md), [the map of all searches](search_map.md).
@@ -65,6 +65,7 @@ More ideas: [backlog](ideas_backlog.md), [184 entries of 2026-12-25](ideas_origi
 | [Coins and bitcoin funds: forced sales (two), scheduled releases, short sellers who pay, daily option expiry, miners](own_ideas_forced_traders.md#forced-sales-and-dated-events-in-coins-2026-12-30) | 2026-12-30 | refused | None passes; for most no figure was found |
 | [Commodity funds: what speculators just sold (two), what producers hedge most, oil producers close to default, the oil fund's monthly move, corn before summer](own_ideas_forced_traders.md#commodity-hedgers-and-futures-traders-2026-12-30) | 2026-12-30 | refused | None passes, 3% at best |
 | [From the project's own near misses: month-end cycle, gap-ups beside SPY, trend mix under 3x SPY, Canada at month end, weakest funds with money that is reinvested anyway](own_ideas_short_trades.md#built-from-the-projects-own-near-misses-2026-12-30) | 2026-12-30 | refused | None passes; the nearest reaches 0.46 of its need |
+| [Bank reports (two), stocks before their annual meeting (two), before investor conferences](own_ideas_forced_traders.md#bank-reports-shareholder-meetings-and-investor-conferences-2026-12-30) | 2026-12-30 | refused | None passes; for three there is a gain on record, which covers the costs but is too small to be shown |
 | [Quick rejections: stocks and funds held for days](own_ideas_rejected.md#stocks-and-funds-held-for-days) | 2026-12-24 | refused | 42 lines: convertible bonds, preferred shares, insiders, filings, index days, buybacks, halts, Nasdaq breakouts, bitcoin at night, language models |
 | [Quick rejections: within the day](own_ideas_rejected.md#within-the-day) | 2026-12-24 | refused | 25 lines: earnings calls, crashes at midday, openings, European funds, block sales, Treasury buybacks, inverse funds |
 | [Quick rejections: very aggressive](own_ideas_rejected.md#very-aggressive) | 2026-12-24 | refused | 28 lines: calls and puts, SPACs, leveraged funds, runners, halts, bankrupt shares, crash days, rumours |
@@ -128,6 +129,8 @@ Six more notes followed: rules held for months, rules for the calm core on long 
 12. **A usual gap must be estimated in the simulation too,** as the real rule would have to.
 13. **With a hard loss limit, wild trades stay small,** and so does their profit.
 14. **New rules mostly make single dates, not series, and new products usually have professional dealers from the first day.** A new kind of public report is the better place to look: many cases, free, no old studies.
+15. **Many events can be few cases.** Several hundred bank reports a year come on four dates, and most annual meetings fall in one season. Count separate dates, as the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) does, not events.
+16. **The published size of a price reaction is a rough ceiling for any rule that trades it.** Where a study gives only how far prices move, not in which direction, even perfect foresight earns no more than that on the average case. Working it out takes minutes and can come before any search for a gain. It is only as good as the usual move that is assumed.
 
 *Already built because of this:* `research/placebo.py`, which estimates how often a useless rule would pass a study's own bars ([SPEC](SPEC.md) 7.2).
 

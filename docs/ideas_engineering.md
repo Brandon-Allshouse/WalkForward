@@ -1,6 +1,6 @@
 # Ideas: what to build or repair
 
-Data and engineering, the steps before the first real $1,000, and the reviews of nine and of twelve areas, with the demotion rule. All idea pages: [ideas backlog](ideas_backlog.md#contents).
+Data and engineering, the steps before the first real $1,000, and the reviews of nine and of twelve areas, with the demotion rule and a ranking of ideas. All idea pages: [ideas backlog](ideas_backlog.md#contents).
 
 ## Data and engineering, open (audit and efficiency review of 2026-12-22)
 
@@ -204,6 +204,16 @@ Exploration only: nothing was built and no limit changed. Most of the twelve are
 | How long strategies survive | Can't be studied yet: there are no proven strategies |
 | Demotion judged for the whole portfolio | Needs several proven strategies; there are none |
 | Order size by market depth | Little effect at $1,000 to $10,000 |
-| Ranking the research agent's ideas by what a test could teach and what it costs | Not started |
+| Ranking the research agent's ideas by what a test could teach and what it costs | Looked at on 2026-12-30, [not built](#would-a-ranking-of-research-ideas-help-2026-12-30) |
 
 **Limits of the review of 2026-12-27:** simple made-up worlds with steady gains; ten *unused* years, which aren't there for relatives of what was tried here. Some papers, prices and forum pages were read only as abstracts or extracts. How often requests fail was not counted.
+
+### Would a ranking of research ideas help? (2026-12-30)
+**Not built: not shown to help, and there is nothing to order.** The score tried is the share of the need: half the gain known before a study, divided by what the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) asks for. Reading and arithmetic only, no trial added. A second agent checked it: the decision stayed, its reason was corrected.
+
+- **Sample:** 28 rules from finished studies with a gain stated beforehand: 2 passed (not proven), 4 leads, 22 failed.
+- **Result:** a passed rule scored higher than another one in 84% of pairs (50% is chance); luck does as well in 7% of random orders. Passes and leads together against the failures: 54%, luck 39%.
+- **Uncertainty:** other defensible inputs give 62 to 88% for the passes, a stricter meaning of "lead" up to 78% for both together. With two passes only about 85% or more would stand out from luck, so the sample shows neither that a ranking helps nor that it doesn't. One reader who knew the outcomes chose and scored the rows, and at least three rules with a figure, all failed, are missing.
+- **Why not build it:** no known idea is above the line and ready for a test; the score is the figure the entry check already gives; before a source is read there is only a guess to rank.
+- **Reconsider when** three or more ideas reach their need at the same time and there are fewer main tests or evenings than ideas. Ordering them by hand by this share is then enough.
+- *Not tested:* whether the data are ready (every finished study had its data) and effort (no hours are recorded).
