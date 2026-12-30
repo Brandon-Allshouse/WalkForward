@@ -39,6 +39,7 @@ More ideas: [backlog](ideas_backlog.md), [184 entries of 2026-12-25](ideas_origi
 | [Several small gains together; the project's own near misses in one book](own_ideas_long_holds.md#can-several-small-gains-together-beat-spy) | 2026-12-24 and 26 | refused | Prove singly, combine afterwards |
 | [Real records of rule-based funds](own_ideas_long_holds.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) | 2026-12-26 | refused | No kind is clearly ahead for its risk |
 | [Staying close to SPY](own_ideas_long_holds.md#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) | 2026-12-27 | refused | Doesn't make a gain easier to prove; the sure savings are small |
+| [The usual long holds: growing profits, raised estimates, earnings drift, strongest industries](own_ideas_long_holds.md#four-of-them-by-reading-and-arithmetic-2026-12-30) | 2026-12-30 | refused | None passes; for such long holds untested here, not failed. The nearest reaches about a quarter of its need |
 | [Very aggressive trades within the day: 32 situations](own_ideas_short_trades.md#very-aggressive-trades-within-the-day) | 2026-12-24 | refused | None reaches 5% |
 | [An old rule with cheaper trading](own_ideas_short_trades.md#can-trading-be-so-cheap-that-an-old-rule-works-after-all) | 2026-12-24 | refused | No finished rule deserves a new test for that reason |
 | [Near twins with short selling: 34 kinds](own_ideas_short_trades.md#does-short-selling-open-up-near-twins) | 2026-12-24 | refused | Not worth building |
