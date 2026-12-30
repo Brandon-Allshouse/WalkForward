@@ -1,6 +1,6 @@
 # Ideas: what to build or repair
 
-Data and engineering, the steps before the first real $1,000, and the reviews of nine and of twelve areas, with the demotion rule. All idea pages: [ideas backlog](ideas_backlog.md#contents).
+Data and engineering, the steps before the first real $1,000, and the reviews of nine and of twelve areas, with the demotion rule and a ranking of ideas. All idea pages: [ideas backlog](ideas_backlog.md#contents).
 
 ## Data and engineering, open (audit and efficiency review of 2026-12-22)
 
@@ -64,16 +64,16 @@ The gaps with file, line and example: [`live_readiness.md`](live_readiness.md). 
 ## Nine areas reviewed: what deserves work, and what doesn't (2026-12-27)
 Nine areas of possible work were reviewed. **Nothing was built, and no rule or limit has changed.** Reading, calculations and simulations on made-up returns: no backtest, nothing registered, the count stays at 32,482. AI agents wrote it and others checked and corrected it. **No person has reviewed it.**
 
-**In short:** no new strategy came out of it, and there is no urgent build. The largest known gap between paper and backtest is how much gets bought, not the price. Ten years of data are too few to show small gains or smaller falls. The order in each table is a judgement by urgency, cost and fairness of the test, **not by size of benefit**.
+**In short:** no new strategy came out of it, and there is no urgent build. The largest known gap between paper and backtest is how much gets bought, not the price: the champion plans to be 100% invested and was 39.8% invested on average at the close of its first eight sessions, 2026-12-17 to 12-29 ([order book](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)). Ten years of data are too few to show small gains or smaller falls. The order in each table is a judgement by urgency, cost and fairness of the test, **not by size of benefit**.
 
 ### Execution, costs and reliability
 
 | # | Opportunity | Evidence | When, first step | Stop when |
 |---|---|---|---|---|
-| 1 | **The switch that lets purchases wait for the sales** | About 95% invested instead of about 55%, counted on a backtest's holdings, not measured in the account. Gains and losses both grow; a better return for the risk isn't shown | **Decided against on 2026-12-28:** 2 of 8 sales were complete by 09:35, 7 were needed ([outcome](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)). The review had ranked it first, before its last finding ([below](#the-demotion-rule-removes-healthy-strategies-too)) was weighed | A new attempt needs a new condition, written down before its data, and an explicit approval of the looser loss limit. *2026-12-29:* a [new condition](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments) for the switch alone, without the looser limit, is read once on 2027-02-10; missed, it stays off for this champion |
+| 1 | **The switch that lets purchases wait for the sales** | Measured in the account without it: 39.8% (above). Counted on a backtest's holdings, 2016 to 2026: about 55% by paper's purchase rule, about 95% in the run that counts sales first. The count knows only the refusals for lack of room; the account also lost purchases to an order type given up since, to price limits and to a false halt. Gains and losses both grow; a better return for the risk isn't shown | **Decided against on 2026-12-28:** 2 of 8 sales were complete by 09:35, 7 were needed ([outcome](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)). The review had ranked it first, before its last finding ([below](#the-demotion-rule-removes-healthy-strategies-too)) was weighed | A new attempt needs a new condition, written down before its data, and an explicit approval of the looser loss limit. *2026-12-29:* a [new condition](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments) for the switch alone, without the looser limit, is read once on 2027-02-10; missed, it stays off for this champion |
 | 2 | **One failed request to the broker must not switch off other protection** | Shown in simulation only; how often it happens is unknown | Built on a branch, not deployed. Planned for the version after 2027-02-10, so that the reading of the [condition for `buy_after_sells`](progress.md) sees as few version changes as possible | Nothing, before real money. For paper alone it can wait |
-| 3 | **Compare each of the champion's fills with the quote of that second,** not with the opening price | A fault of 2 bps would show in about 11 mornings instead of about 270 (from 12 fills, so rough). It finds faults of the project and of the simulator, not what a real broker charges | Measured for the first time for [2026-12-28](ideas_costs.md#paper-fills-against-the-quote-of-their-moment-2026-12-28): 9 orders, no deviation from the quoted side; one morning only. A separate script that only reads, on a copy | Half-spread within 2 bps of the measured 9 to 11 after 60 orders: then only monthly |
-| 4 | **An alarm from outside** when the computer is silent | Today every alert comes from the same computer. It reports, it repairs nothing | With a version after 02-10; first a test signal for a week | More than one false alarm a week |
+| 3 | **Compare each of the champion's fills with the quote of that second,** not with the opening price | A fault of 2 bps would show in about 11 mornings instead of about 270 (from 12 fills, so rough). It finds faults of the project and of the simulator, not what a real broker charges | Measured for the first time for [2026-12-28](ideas_costs.md#paper-fills-against-the-quote-of-their-moment-2026-12-28-and-29): 9 orders, no deviation from the quoted side; one morning only. A separate script that only reads, on a copy | Half-spread within 2 bps of the measured 9 to 11 after 60 orders: then only monthly |
+| 4 | **An alarm from outside** when the computer is silent | Today every alert comes from the same computer. It reports, it repairs nothing | Not built. It needs a service outside this computer, and none has been chosen ([open question](roadmap.md#needs-a-human-decision)). Not before a version after 02-10; first a test signal for a week | More than one false alarm a week |
 | 5 | **Ask Alpaca: does a live order sent before the open join the auction, or pay the quote?** | About 5.5 or up to 15 bps a side for $10,000 orders; at most about 10% of the account a year for the champion's own rules, fully invested. Alpaca's staff point to the dear case ([2024](https://forum.alpaca.markets/t/frustration-with-the-execution-of-pre-market-orders/13787), [2026](https://forum.alpaca.markets/t/considering-alpaca-elite-have-questions/18680), extracts), so probably no gain, only certainty | The question any time; about ten small real orders only once live trading is approved | A clear answer, and ten fills that agree |
 | 6 | **A second line "at 9 bps"** beside the charged 4 | A challenger that trades large stocks at the open as often as the champion would have a head start of about 5 to 8% a year over the champion's account | After 01-28, before a challenger's clock starts ([known limit](ideas_costs.md#what-the-champions-costs-really-are-2026-12-25)) | No challenger that trades at the open |
 | 7 | **A way to send orders near the close** for daily strategies | Half-spread 1.6 bps at 15:57 against 8.7 at 09:31 (measured) | When a strategy that needs it has passed | No strategy passes |
@@ -86,7 +86,7 @@ Nine areas of possible work were reviewed. **Nothing was built, and no rule or l
 
 | # | Opportunity | Evidence | When, first step | Stop when |
 |---|---|---|---|---|
-| 1 | **A yardstick for "smaller falls":** beside each result, SPY with Treasury bills at the same swing, and its worst fall | Shows whether a rule offers more than owning less SPY. It lowers no fall by itself | It is decided which loss in dollars is bearable ([table](known_approaches.md#how-much-spy-a-table)) | Only the largest gain counts |
+| 1 | **A yardstick for "smaller falls":** beside each result, SPY with Treasury bills at the same swing, and its worst fall | Shows whether a rule offers more than owning less SPY. It lowers no fall by itself | The bearable loss is decided: planning figure 30% since 2026-12-27 ([table](known_approaches.md#how-much-spy-a-table)) | Only the largest gain counts |
 | 2 | **The demotion rule's false alarms** | Next section | It is decided which rate of false alarms is acceptable | The strict rule is preferred |
 | 3 | **Write down how to combine before there is anything to combine** | Prevents a later search for flattering weights | One paragraph: only strategies that passed alone, weighted equally or by their swings, set once a year, never by recent results | - |
 | 4 | **Long holds: keep the [list of repairs](roadmap.md#builds-that-would-open-new-tests), build nothing** | Holds up to 126 sessions can be explored, not proven or traded. In stocks they weren't tested, so they haven't failed | An idea whose kept gain is at least about 0.9 times its yearly swing | The sum fails, as for every idea so far |
@@ -107,6 +107,7 @@ The champion is judged every evening from session 10 on: out if it is below the 
 
 - **So the champion would probably be demoted within a year even if nothing is wrong with it, with the switch or without:** about 70% as it buys today, 82 to 84% fully invested, whichever reference is used. The switch adds roughly 10 to 15 points. The 15% limit does nearly all of that, the floor hardly matters.
 - **How sure:** the level depends on the made-up world, the order doesn't. These years have calm and wild spells. With plain, even days the 15% limit alone strikes in 79 to 86% of years as it buys today, and in 94 to 96% fully invested. Partly known before: of one-year stretches drawn from an earlier run with the new purchase rule, [91%](research_journal/2026-12-24-demotion-reference.md#pre-registration-written-before-the-run) fall more than 15%. The swing for today is that of the old reference run (26.5%) or an estimate (25%), not measured in the account.
+- **"About half invested"** here and in the tables below is the count on a backtest's holdings (54 to 55%), not the 39.8% measured in the account's first eight sessions. The simulations rest on the count and were not repeated.
 - **The 5% holds for one evening, not for a year of evenings.**
 - **The 15% limit stays.** It is also a protection. Any loosening needs a person's explicit approval.
 
@@ -128,6 +129,13 @@ The champion is judged every evening from session 10 on: out if it is below the 
 - **A smaller swing has the same effect as a looser limit.** A swing of 12% instead of 26.5% removes fewer healthy ones (about 32 instead of 72%) with the limits in the file unchanged, but also fewer losing ones (75 instead of 98%). At 26.5% a limit of 33% does the same (30% healthy, 70 to 71% losing). A smaller swing also earns less in proportion.
 - **Other made-up worlds,** healthy ones removed at a swing of 26.5%, then 12%: today 71 to 87% and 31 to 38%; whole-year floor with 25% 32 to 39% and 6 to 11%; with the own limit 10 to 15% and 9 to 15%. The order of the rules at 26.5% stays the same.
 - *Limits:* the healthy strategy has the same true Sharpe as its backtest; no costs, and no gap between paper and backtest. The rows with an own limit move most, because each run had only 24 made-up backtests (120 in the second agent's).
+
+#### Other ways to detect a lost edge
+
+- **Not tested:** Bayesian monitoring (a running estimate of how likely the edge is gone) and change point detection (a search for the day on which returns changed). A search of the code, configs and documents found neither.
+- **Thresholds adjusted to volatility:** only the fall limit taken from the strategy's own backtest, in the table above (about 40% at a swing of 26.5%, about 20% at 12%). It removes 11 to 13% of the healthy and 15 to 18% of those without an edge at the larger swing, so it doesn't tell them apart either.
+- **What limits all of them:** the ceilings above (19 points with an even swing, about 32 if each day's true swing were known) hold for any rule that uses daily returns alone, within a year and in that made-up world.
+- **What runs:** for the champion the 5% floor and the 15% limit, every evening from session 10 on, and a warning in the daily review when a sleeve's day lies outside its backtest's usual range.
 
 ### Safeguards and new data
 
@@ -192,10 +200,20 @@ Exploration only: nothing was built and no limit changed. Most of the twelve are
 
 | Area | Verdict |
 |---|---|
-| Planned against actual holdings | Risk limits exist. A search of `walkforward/monitoring` and `walkforward/live` (not a full read) found no daily line that compares the share meant to be invested with the share really invested. Planned after 2027-02-10 |
+| Planned against actual holdings | Risk limits exist. The running version has no daily line that compares the share meant to be invested with the share really invested. Built on a branch, not merged; planned for a version after 2027-02-10 |
 | How long strategies survive | Can't be studied yet: there are no proven strategies |
 | Demotion judged for the whole portfolio | Needs several proven strategies; there are none |
 | Order size by market depth | Little effect at $1,000 to $10,000 |
-| Ranking the research agent's ideas by what a test could teach and what it costs | Not started |
+| Ranking the research agent's ideas by what a test could teach and what it costs | Looked at on 2026-12-30, [not built](#would-a-ranking-of-research-ideas-help-2026-12-30) |
 
 **Limits of the review of 2026-12-27:** simple made-up worlds with steady gains; ten *unused* years, which aren't there for relatives of what was tried here. Some papers, prices and forum pages were read only as abstracts or extracts. How often requests fail was not counted.
+
+### Would a ranking of research ideas help? (2026-12-30)
+**Not built: not shown to help, and there is nothing to order.** The score tried is the share of the need: half the gain known before a study, divided by what the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) asks for. Reading and arithmetic only, no trial added. A second agent checked it: the decision stayed, its reason was corrected.
+
+- **Sample:** 28 rules from finished studies with a gain stated beforehand: 2 passed (not proven), 4 leads, 22 failed. One of the gains was the project's own guess, and in four rows part of the noise or cost became known only later.
+- **Result:** a passed rule scored higher than another one in 84% of pairs (50% is chance); luck does as well in 7% of random orders. Passes and leads together against the failures: 54%, luck 39%.
+- **Uncertainty:** other defensible inputs give 62 to 88% for the passes, a stricter meaning of "lead" up to 78% for both together. With two passes only about 85% or more would stand out from luck, so the sample shows neither that a ranking helps nor that it doesn't. One reader who knew the outcomes chose and scored the rows, and at least three rules with a figure, all failed, are missing.
+- **Why not build it:** no known idea is above the line and ready for a test; the score is the figure the entry check already gives; before a source is read there is only a guess to rank.
+- **Reconsider when** three or more ideas reach their need at the same time and there are fewer main tests or evenings than ideas. Ordering them by hand by this share is then enough.
+- *Not tested:* whether the data are ready (every finished study had its data) and effort (no hours are recorded).

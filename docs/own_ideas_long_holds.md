@@ -1,8 +1,8 @@
 # Own ideas: long holds and beating SPY
 
-Searches from 2026-12-24 to 27: holds of weeks to months, the calm core, several small gains together, and what real funds have achieved against SPY. Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
+Searches from 2026-12-24 to 30: holds of weeks to months, the calm core, several small gains together, and what real funds have achieved against SPY. Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
 
-**On this page:** [three weeks to twelve months](#holding-for-three-weeks-to-twelve-months) · [calm core](#the-calm-core-on-long-history) · [several small gains together](#can-several-small-gains-together-beat-spy) · [real records of funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) · [staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27)
+**On this page:** [three weeks to twelve months](#holding-for-three-weeks-to-twelve-months) · [the usual ideas for 20 to 126 sessions](#the-usual-ideas-for-20-to-126-sessions-one-by-one), [four of them checked](#four-of-them-by-reading-and-arithmetic-2026-12-30) · [calm core](#the-calm-core-on-long-history) · [several small gains together](#can-several-small-gains-together-beat-spy) · [real records of funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) · [staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27)
 
 ## Holding for three weeks to twelve months
 
@@ -29,7 +29,49 @@ Since 2026-12-24 research on longer holds is allowed, *in addition* to all the s
 - **The project's own studies give only two weak hints for longer holds:** the small-company model earned 4.2% a year without the five-session limit and -0.2% with it (mostly saved trading costs), and bitcoin's four-week trend did far better than its one-week trend (that is the look-back, not the holding time). Both studies failed. No gain in stocks was clearly still growing at the end. Insider purchases shrink from 12.5 bps after one session to 0.8 after 20, buybacks go from +7.7 to -29.6.
 - *A rule that was bent:* the fund comparisons used here come from a public page that runs to December 2026, past the research cutoff. No idea was chosen by them, but they support rejecting some.
 
-**Rejected quickly**
+### The usual ideas for 20 to 126 sessions, one by one
+
+No study was found here whose main rule holds single stocks for a fixed 20 sessions or more: the longest fixed hold was six ([table](known_approaches.md), row 1), and two studies looked at 20 as a side check. One [model for mid-size and small companies](research_journal/2026-12-23-ml-small-caps.md) decided anew every week and could keep a stock longer; it failed.
+
+| Idea | Tested here? | What is known |
+|---|---|---|
+| **Fundamental momentum** (companies whose profits are growing) | No | S&P 500, 2000 to 2026: companies with rising margins level with the rest, those with most improving marks behind SPY since 2010. Joined with price momentum, one seller's list: 6.6 points a year ahead, share of the need 0.22 to 0.25 ([below](#four-of-them-by-reading-and-arithmetic-2026-12-30)). Related: quality, value and profitability, buying only, [closed by reading](known_approaches.md#11-quality-and-low-volatility) |
+| **Earnings drift** (prices go on rising after good results) | For 3 to 5 sessions only, failed: [top 100](research_journal/2026-12-21-earnings-drift.md), [mid-size and small companies](research_journal/2026-12-21-small-cap-earnings-drift.md). Longer holds weren't tested here | By others, S&P 500, 2006 to 2025, bought side, up to 42 sessions: behind the index in all 36 versions (one unreviewed website, [row 9](known_rules_again.md)). Up to 60 sessions, both sides, without the smallest companies: no drift from 2006 to 2015, reversed from 2016 to 2019 ([below](#four-of-them-by-reading-and-arithmetic-2026-12-30)) |
+| **Revisions of analysts' estimates** | No. Past estimates aren't stored here | One seller's list, 2018 to 2025: level with the S&P 500 ([below](#four-of-them-by-reading-and-arithmetic-2026-12-30)). Small analyst changes: about zero or reversed ([list](known_rules_again.md)). Upgrades: the drift is gone, and there is no free history ([dropped ideas](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22)) |
+| **Industry momentum** (the strongest industries) | Weekly only, failed: [three of 12 industries](research_journal/2026-12-22-ten-odd-ideas.md), +3.4% a year since 2016, could be luck (t 1.03) | Monthly rotation: [no, by reading](known_approaches.md#12-sector-rotation). Renewed quarterly, 2006 to 2025, after costs: best three of nine sector funds 9.4% a year, all nine 10.0%, SPY 10.45% (one unreviewed website, [below](#four-of-them-by-reading-and-arithmetic-2026-12-30)) |
+| **Prices that fell for years** | No, by reading only | Stocks that fell for three to five years: [no study](search_map.md#the-other-nine-blanks), the gain is unknown since 2004 and too noisy to show. Country markets that paid least over ten years: under 1% ([calm core](#the-calm-core-on-long-history)). Companies below their net current assets: about 2% ([figures](own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27)) |
+
+For all of them the sum for [holds of months](ideas_entry_check.md#what-a-test-of-holds-for-months-would-find-2026-12-25) comes first.
+
+### Four of them by reading and arithmetic (2026-12-30)
+
+**None passes the entry check, so none gets a test. For holds this long they remain *untested here*, which is not *failed*.** No return from the project's data was computed, no backtest, no trial added. A second agent checked the sources and corrected the text; no verdict changed from refused to passed, two reasons did. No person has reviewed it.
+
+*Kept* = half the published gain beyond SPY or a like yardstick. *Needed* = 0.9 times the yearly swing beside SPY plus a year's costs, for an even chance in ten years. Both in points a year. *(e)* = estimate, *(x)* = seen only in an extract.
+
+| Idea | Kept | Needed | Refused because | Look again when (buying only, before costs, after 2015) |
+|---|---|---|---|---|
+| **Fundamental momentum,** alone | 0.2 at best, beside an equal mix that itself trailed SPY | 2.5 or more only to make up that lag and the costs | Too small in large companies; no figure for smaller ones | An independent source, not a seller, beyond the market: 9.4% a year with about 100 large companies, 14% with 30 (6.3 and 9.3% if it repeats a rule published before) |
+| **The same joined with price momentum** | 3.3 | 13 to 15 | Can't be shown: share of the need 0.22 to 0.25, more than 300 years for an even chance | As above |
+| **Revisions of estimates** | none after 2015; 0.9 to 1.9 by a source that ends in 2003 | 7.2 to 7.8 with 30 large companies | Too small; also no free history found | A dated history is free or bought for another reason, **and** 14 to 16% a year beyond SPY with 30 large companies, or 10 to 11% with 100 |
+| **Earnings drift, 20 to 60 sessions** | about 0.3 in the kindest reading *(e)* | 7.2 with 30 large companies, 10.6 or more with small and mid ones | Closed for another reason: the sign is reversed in the source, a relative failed here | From the second session on, without the smallest companies: about 14% a year beyond SPY with 30 large companies, 21 to 22% with small and mid ones. Hardly to be expected |
+| **Industry momentum** | none | about 7 | Closed for another reason: behind in the source, a relative failed here | About 14.6% a year beyond SPY, or 9.8% if it repeats a rule published before. Hardly to be expected |
+
+- **How far to trust it:** one unreviewed website that sells software, QuanterLab, carries much of the first, fourth and fifth row. For earnings drift a reviewed paper points the same way.
+- **Fundamental momentum:** in the S&P 500, July 2000 to July 2026, companies with rising margins were 0.1 points a year behind an equal mix of the same companies ([row 11](known_rules_again.md)). Those with eight or nine of Piotroski's nine good marks, five of which ask whether something improved, were ahead of SPY over all 26 years, because of 2000 to 2009, and behind it since 2010; since July 2016 11.1% a year against 15.2%.
+- **Joined with price momentum:** the strongest figure in favour is [a seller's list](https://zeusnew.validea.com/twin-momentum-investor-portfolio/dashan-huang) of ten stocks, 19.1% a year against 12.5% for the S&P 500, 2018 to 2025, both without dividends.
+  - *Why it counts little:* the seller mixes back-tested and possibly live results without saying where one ends, and charges no costs. Size and renewal were chosen afterwards. The yearly lead swings by 13.6 points (t about 1.6); without its best year, 2020, the lead is 3.6 points.
+  - It is the fourth best of 20 lists on that site; their median is about 1 point a year behind. The list for price momentum alone did better, so the gain can't be credited to the accounts.
+- **A condition of the search map was met.** The row ["Good, cheap or profitable companies"](search_map.md#look-again-when) asks for a buying rule that beats SPY by 2% a year after its publication. Three of the seller's lists reach that: this one; [cash returned to shareholders](https://zeusnew.validea.com/shareholder-yield-investor-portfolio/meb-faber), 9.5 points a year ahead, all of it from 2021 (without that year 1.6 behind); and [small growing companies with solid accounts and strong prices](https://zeusnew.validea.com/small-cap-growth-investor-portfolio/motley-fool), 6.8 ahead (that its rule was published before 2018 is from memory).
+  - All three went back to the entry check, as the rule says, and end at "can't be shown": shares of the need about 0.22 to 0.25, 0.1 and 0.1 (the third keeps 3.4 points and needs more than 30). The row stays closed and its wording stays as it was.
+  - The seller's ten lists for good, cheap or profitable companies as such lie between 7.3 points behind and 1.0 ahead.
+- **Revisions:** [another list of the seller](https://zeusnew.validea.com/earnings-revision-investor-portfolio/wayne-thorp), with the same doubts, was level with the S&P 500 from 2018 to 2025 (12.5% a year each). In favour: a basket of 100 large companies is said to be ahead over one and five years, without a figure *(x)*.
+- **Earnings drift:** without the smallest companies the best tenth of surprises was level with the worst from 2006 to 2015 and about 1.8% *behind* it from 2016 to 2019, sessions 2 to 60 ([Martineau](https://cfr.ivo-welch.org/published/papers/martineau2021rest.pdf), read in part). That compares both sides. The bought side alone for mid-size and small companies after 2015 wasn't found. *In favour, but old:* over 1974 to 2020 and all sizes it was 3.6% a quarter ahead of similar companies, before costs; both sides together can't be told from zero after 2017 ([working paper of 2022](https://business.columbia.edu/sites/default/files-efs/imce-uploads/CEASA/Events%20Page/PEAD_Declined_over_time.pdf), read in part).
+- **Industry momentum:** the best three of nine sector funds, renewed quarterly, earned 9.4% a year after costs, all nine 10.0%, SPY 10.45% ([2006 to 2025](https://quanterlab.com/research/the-sector-playbook-audited-rotation-two-gates-and-two-hedges-on-one-scoreboard)).
+- **Costs and data aren't the obstacle,** except for estimates: profits as first filed are free at the SEC but not stored here. A study of drift in mid-size and small companies over 42 sessions could run on [stored data](earnings_coverage.md); the entry check forbids it below the need, and even a clear yes would hardly lead to a gain over SPY.
+- *Not checked:* the full paper behind the joined rule; the seller's other versions and the start of its live record; figures after 2015 for revisions from an independent source. The seller's pages also show figures for 2026 past the research cutoff: seen, not given here, and they decided nothing.
+
+### Rejected quickly
 
 | Idea | Why not |
 |---|---|
@@ -37,7 +79,7 @@ Since 2026-12-24 research on longer holds is allowed, *in addition* to all the s
 | Shares after a bankruptcy | From 2010 to 2019 no gain beyond the usual risk factors, and less than that for shares traded on an exchange. The gain before came from shares traded over the counter, which Alpaca doesn't sell (Jiang, Wang and Yang, authors' summary read on 2026-12-25; t and number of cases not seen). Also few cases, and gaps in the stored histories |
 | Company buys back a tenth of the volume; buyback seen only in the falling share count; buyback announcements held longer | Buyback funds trail SPY; a textbook factor; the project's own study turns negative |
 | New severance plans for managers; a score that adds up several signs of a sale | One more takeover in a hundred a year; predicted targets earned nothing extra |
-| First investor presentation after years; registration for new shares expires unused | It often wants to sell shares; nobody is forced |
+| First investor presentation after years; registration for new shares expires unused | It often wants to sell shares; nobody is forced. Conferences in general were looked at on 2026-12-30 and refused too ([ideas 5a and 5b](own_ideas_forced_traders.md#bank-reports-shareholder-meetings-and-investor-conferences-2026-12-30)) |
 | Financial investor sold his last share; majority owner keeps buying | 74 cases in ten years; under 30 |
 | Several lockups after a listing, bought after the last | New listings are poor holdings on average |
 | Funds of private loans that go public, holders freed in steps | A clean forced seller, but perhaps 20 cases |

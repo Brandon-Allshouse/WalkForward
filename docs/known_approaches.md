@@ -102,7 +102,8 @@ Choose the mix of stocks that swings least.
 - **Closed by reading on 2026-12-23** ([dropped ideas](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22), "Company accounts"): no large fund of this kind is ahead of SPY by 2% a year since 2013.
 - **For:** profitable companies beat unprofitable ones by 0.37% a month after costs, 1963 to 2013 ([paper](https://mysimon.rochester.edu/novy-marx/research/ToAatTC.pdf), read). That needs short sales.
 - *To reopen:* a buy-only rule that beats SPY by 2% a year after its publication, and passes [the sum for long holds](#holding-for-months-how-it-would-be-tested-and-what-can-be-shown).
-- *Newer figures of others* ([list](known_rules_again.md), mostly one unreviewed website): good marks from the accounts, the Magic Formula, high gross profit and calm stocks were level with or behind the index.
+- *Newer figures of others* ([list](known_rules_again.md), mostly one unreviewed website): good marks from the accounts, the Magic Formula, high gross profit and calm stocks were level with or behind the index (for the good marks: behind an equal mix of the same companies).
+- *The condition above is shorter in the [search map](search_map.md#look-again-when) and in the dropped ideas:* there the second half, passing the sum for long holds, is missing. On 2026-12-30 three lists of one seller met the shorter wording but not this one ([why it stays closed](own_ideas_long_holds.md#four-of-them-by-reading-and-arithmetic-2026-12-30)).
 
 ### 12. Sector rotation
 - **Tested here:** only short forms; the weakest sectors for a day gained 2.9% a year after costs (t 0.74) and faded (`2026-12-22-frequent-etf-rules`). Monthly rotation by strength was never tested.

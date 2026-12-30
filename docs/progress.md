@@ -1,13 +1,13 @@
 # Progress
 
-## Current status (2026-12-29)
+## Current status (2026-12-30)
 
 **In short:** paper trading runs every market day; no real money is used. Which version runs, and since when: [deployments](#deployments-since-the-night-of-2026-12-23). Nothing tested is proven to beat SPY, and no idea is ready for a main test. For a plain overview read the [README](../README.md) first (it also explains Sharpe, t and bps); this page is the detailed log.
 
 | Topic | State |
 |---|---|
 | **Software** | Version b142bb8 runs since 2026-12-29, 22:04 ET ([deployments](#deployments-since-the-night-of-2026-12-23)) |
-| **Paper trading** | Four sleeves place paper orders, four shadows only take notes ([list](../README.md#running-now)). On 2026-12-28 the champion was halted falsely from 09:35 to 10:02 ([what happened](#the-first-session-with-5b18c82-2026-12-28)) |
+| **Paper trading** | Four sleeves place paper orders, four shadows only take notes ([list](../README.md#running-now)). On 2026-12-28 the champion was halted falsely from 09:35 to 10:02 ([what happened](#the-first-session-with-5b18c82-2026-12-28)). The [first session with b142bb8](#the-first-session-with-b142bb8-2026-12-30), 2026-12-30, had no halt |
 | **Champion** | Reference on past prices: Sharpe about 0.59, SPY 0.85, worst fall -44%, at normal costs ([details](#champion-reference)) |
 | **Research** | 80 finished studies, none proven to beat SPY; no main test planned for the first quarter of 2027. Results: [README](../README.md#everything-tested); counts of trials: [research log](#research-log-since-2026-12-20-oldest-first) |
 | **Open decisions** | [Roadmap](roadmap.md#needs-a-human-decision). Whether purchases may wait for the morning's sales was [decided against on 2026-12-28](#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments) |
@@ -39,9 +39,9 @@
 
 - **The probe's gap to its replay** (+$1,303) was mostly a fault of the replay; with the fix (deployed 2026-12-22, 22:26 ET) it is +$205, almost all of it assumed costs against paper fills ([paper check](progress_archive.md#paper-check-2026-12-22-night-fixes-deployed-2226-et)).
 - **Shadows without orders:** `overnight_shadow` and the three below. The two model shadows are stopped since 2026-12-25.
-- **`muni_new_year`** (deployed 2026-12-22): the municipal fund trade above, on the $1,000 `ALPACA_WEEK` account, in cash until its first decision. A person decided on 2026-12-22
+- **`muni_new_year`** (deployed 2026-12-22): the municipal fund trade above, on the $1,000 `ALPACA_WEEK` account. A person decided on 2026-12-22
   that this one trade may be held longer than five sessions (it needs nine), once a year, on paper only, to collect data. The limit stays for everything else.
-  It decided at the close of Thu 2026-12-24, bought at the open of Mon 2026-12-28 (22 of 25 funds in full, 3 in part) and sells at the open of Mon 2027-01-11. The account was checked on 2026-12-22: $1,000 in cash, no positions, no open orders, all 25 funds tradable.
+  It decided at the close of Thu 2026-12-24, bought at the open of Mon 2026-12-28 (22 of 25 funds in full, 3 in part) and Tue 2026-12-29 (10 more shares), and sells at the open of Mon 2027-01-11. The account was checked on 2026-12-22: $1,000 in cash, no positions, no open orders, all 25 funds tradable.
   Limits and known gaps: [Municipal New Year sleeve](progress_archive.md#municipal-new-year-sleeve-2026-12-22-deployed-1827-et).
 - **Three more shadows, deployed since 2026-12-22, 20:49 ET (they count from 2026-12-23, the last from 2026-12-24):** `reversal_volrank80_shadow` (the champion, in cash while SPY is volatile; failed its re-test on 2026-12-23, so the first to go when a place is needed), `month_end_switch_shadow` (SPY, or TLT at month end when SPY won
   the month) and `weakest_funds_shadow` (yesterday's three weakest of 16 sector and industry funds, open to open; failed after costs, about zero since June 2022). All are leads, not winners. They can't be promoted: that takes a research pass ("Next", 9), which no current shadow has. So they only collect evidence, the last one probably for years, and it can't measure what a real auction order costs.
@@ -54,7 +54,7 @@
 ### Research and the research agent
 
 - **Month-end rebalancing** passed in four other countries together (`2026-12-22-month-end-abroad`), but since 2016 nothing is significant outside Canada. Not on paper: its shadow is deployed since 2026-12-22, 20:49 ET. Paper orders need changes in protected live files and a decision on the holding limit.
-- **Municipal closed-end funds at New Year** passed too (`2026-12-22-forced-sellers`), but not significantly net of the funds' leverage. Approved by the owner for paper only, to collect data, once a year, as the one exception to the five-session limit. Measured spreads are fine near the close (7.7 bps a side); just after the open of 2026-12-28 they were 24.2 ([comparison](ideas_costs.md#paper-fills-against-the-quote-of-their-moment-2026-12-28)). Its sleeve `muni_new_year` decided for the first time on Thu 2026-12-24 and bought on Mon 2026-12-28 ([how it works](progress_archive.md#municipal-new-year-sleeve-2026-12-22-deployed-1827-et)).
+- **Municipal closed-end funds at New Year** passed too (`2026-12-22-forced-sellers`), but not significantly net of the funds' leverage. Approved by the owner for paper only, to collect data, once a year, as the one exception to the five-session limit. Measured spreads are fine near the close (7.7 bps a side); just after the open of 2026-12-28 they were 24.2, and the whole purchase of both mornings cost 23.9 bps against the middle of the quotes, 20 assumed ([comparison](ideas_costs.md#paper-fills-against-the-quote-of-their-moment-2026-12-28-and-29)). Its sleeve `muni_new_year` decided for the first time on Thu 2026-12-24 and bought on Mon 2026-12-28 ([how it works](progress_archive.md#municipal-new-year-sleeve-2026-12-22-deployed-1827-et)).
 - **Older leads:** the volatility-rank gate on the reversal (switched off or at half gross in the top fifth of SPY volatility), market-relative gap-ups, and buying the reversal at 09:45 (falsified, t 1.70, mostly the open rebalance's under-investment; at measured costs its Sharpe is 0.86 against SPY's 1.14).
 - **What works, waits and failed:** [roadmap](roadmap.md). Every study: [journal](journal.md).
 - Written, not run yet: one calculation with the two frozen models, on 2028-01-10 (`docs/journal.md`, "Waiting"). The SPAC study (2026-12-23-spac-trust-value) was dropped on 2026-12-24, before the test. Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
@@ -93,7 +93,7 @@ Reading, arithmetic, counts and simulations on made-up numbers, oldest first. No
 - **The project's own ideas, every horizon (evening of 2026-12-25):** four desk studies and a measurement of spreads; no study run, nothing registered. 184 entries, many of them relatives (the legal limit on large funds appears four times); no published gain, halved, reaches its need ([backlog](ideas_original.md#original-ideas-from-days-to-years-2026-12-25)). Measured: EFA, VGK, EWJ, IEF and LQD cost 0.9 to 1.4 bps a round trip at the close, so their needs in the [map](ideas_entry_check.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate) fell. European funds after their home close would need about 52 days a year; counted later that night are 21 to 33, so their share is 0.60 to 0.78, and no study of the rule after 2015 was found ([details](ideas_searches.md#brief-trades-in-very-liquid-funds-2026-12-25)).
 - **New kinds of data (night of 2026-12-25):** a desk search, no study run, nothing registered. 56 sources, none passes ([backlog](ideas_searches.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25)). One first check without returns is allowed, for drug trial records, after a person has read their current terms.
 - **How strict is the entry check? (night of 2026-12-25):** simulated on made-up data, no return from the project's data looked at. No number changes, except the next point. Where the difference to SPY swings by 10% a year, true gains of up to about 6% hardly ever get through it, and with ten years of data the main test would find few of them either. If a source is recent and its gain hasn't faded, the check is stricter still. Two texts are new: the comparison at the same exposure to SPY is written down as information, and a refusal names its reason from a fixed list, from 2026-12-26 on ([backlog](ideas_entry_check.md#how-strict-is-this-check-2026-12-25)). Holds of more than seven sessions: see "A main test for holds of months" below.
-- **Part of a published gain that is counted (night of 2026-12-25):** half, or three quarters if the same rule had been published before the source's first day. Replaces "all of it, if measured on days nobody chose from", which no waiting or running study used. Applies from 2026-12-26 on; no known idea passes because of it. Three quarters is derived, not measured ([backlog](ideas_entry_check.md#which-part-of-a-published-gain-we-keep-2026-12-25)).
+- **Part of a published gain that is counted (night of 2026-12-25):** half, or three quarters if the same rule had been published before the source's first day. Replaces "all of it, if measured on days nobody chose from", which no waiting or running study used. Applies from 2026-12-26 on; no known idea passes because of it. Three quarters is derived, not measured ([backlog](ideas_entry_check.md#which-part-of-a-published-gain-counts-2026-12-25)).
 - **Several small gains in one book (night of 2026-12-25):** simulated on made-up returns, nothing registered. No book is worth a main test: the three ideas that fit the rules would pass in about 8 to 10% of cases ([backlog](ideas_original.md#one-book-of-several-small-gains-2026-12-25)).
 - **A main test for holds of months: not built now (decided in the night of 2026-12-25).** On made-up data it would find a true 4% a year beyond SPY in about 3% of cases at a swing of 10%, a true 10% in 61% ([table](ideas_entry_check.md#what-a-test-of-holds-for-months-would-find-2026-12-25)). It is built once an idea with outside evidence passes the sum "about 0.9 times the yearly swing" ([condition](roadmap.md#builds-that-would-open-new-tests)). Corrected: a study script without a strategy config can already run such a test, but its pass can't lead to a promotion (SPEC §4).
 - **Known rules looked up again (night of 2026-12-25):** reading only, no study run, nothing registered. Over 90 published rules, 24 repeats by their dates, 17 by the project's rule (the other 7 come from sellers of such strategies), none passes the entry check ([list with every figure](known_rules_again.md)). Thin evidence: 13 of the 17 come from one unreviewed website, 15 give no t.
@@ -117,7 +117,15 @@ Reading, arithmetic, counts and simulations on made-up numbers, oldest first. No
 - **Demotion rules compared, twelve areas looked at again, five small ideas (2026-12-28):** made-up returns, reading and one count without returns; nothing built, nothing registered, no limit changed, count unchanged at 32,482. No rule tried reliably tells a healthy strategy from one whose edge is gone within a year ([table](ideas_engineering.md#the-demotion-rule-removes-healthy-strategies-too)); little is new in the [twelve areas](ideas_engineering.md#twelve-areas-looked-at-again-2026-12-28); none of the [five ideas](own_ideas_forced_traders.md#five-small-ideas-tax-losses-old-news-month-end-2026-12-28) is left for a study.
 - **Interest-rate hedgers and currency funds (late evening of 2026-12-28):** five ideas by reading, arithmetic and one count of filing dates; no price or return opened, no trial added. None passes. The nearest, a company bond fund after days with many new bonds, was closed by its count: 20 to 37 cases a year, 50 needed ([figures](own_ideas_forced_traders.md#interest-rate-hedgers-and-currency-funds-2026-12-28)).
 - **Option expiry and legal waiting periods (2026-12-29):** six ideas by reading and arithmetic; no price or return opened, no trial added, count unchanged at 32,482. None passes. For the nearest, stocks with many exercised calls bought on expiry Friday, no figure for the rebound was found ([figures](own_ideas_forced_traders.md#shares-delivered-at-option-expiry-and-legal-waiting-periods-2026-12-29)).
-- **Paper fills against the quote of their moment (measured for the morning of 2026-12-28):** the champion's 9 orders filled at the quoted side on average (0.01 bps from it, error 0.81), about 8 bps from the middle. One morning, a diagnostic only; it decides nothing ([figures and limits](ideas_costs.md#paper-fills-against-the-quote-of-their-moment-2026-12-28)).
+- **Forced sales and dated events in coins (2026-12-30):** six ideas by reading and arithmetic; no price or return data opened, no trial added, count unchanged at 32,482. None passes. The nearest, a bitcoin fund after a month in which short sellers paid, has about nine dates; 30 are needed ([figures](own_ideas_forced_traders.md#forced-sales-and-dated-events-in-coins-2026-12-30)).
+- **Commodity hedgers and futures traders (2026-12-30):** six ideas by reading and arithmetic; no price data opened, no trial added, count unchanged at 32,482; recomputed and corrected by a second agent, no verdict changed. None passes. The nearest, commodities that speculators just sold where producers hedge most, keeps 41 bps in 16 sessions; 102 are needed beside bills, 169 beside SPY ([figures](own_ideas_forced_traders.md#commodity-hedgers-and-futures-traders-2026-12-30)).
+- **Built from the project's own near misses (2026-12-30):** five ideas by reading and arithmetic; no price or return opened, no trial added, count unchanged at 32,482; recomputed and corrected by a second agent, no verdict changed. None passes. The nearest, a month-end cycle of loser, then winner, reaches 0.46 of its need since 2016 ([figures](own_ideas_short_trades.md#built-from-the-projects-own-near-misses-2026-12-30)).
+- **Bank reports, shareholder meetings, investor conferences (2026-12-30):** five ideas by reading and arithmetic; no price data opened, no trial added, count unchanged at 32,482; checked and corrected by a second agent, no verdict changed. None passes: no gain with a direction for the bank reports, old gains below the need before annual meetings, no free archive of conference dates ([figures](own_ideas_forced_traders.md#bank-reports-shareholder-meetings-and-investor-conferences-2026-12-30)).
+- **A ranking of research ideas (looked at 2026-12-30, not built):** on 28 rules from finished studies the share of the need put passes and leads hardly above failures (54%, chance is 50%). The sample is too small to show whether a ranking helps, and no idea is waiting above the line; no trial added, checked by a second agent ([figures](ideas_engineering.md#would-a-ranking-of-research-ideas-help-2026-12-30)).
+- **Four usual ideas for holds of 20 to 126 sessions (2026-12-30):** growing profits, raised estimates, earnings drift, strongest industries, by reading and arithmetic; no trial added, count unchanged at 32,482; checked and corrected by a second agent. None passes; for such long holds they remain untested here, not failed ([figures](own_ideas_long_holds.md#four-of-them-by-reading-and-arithmetic-2026-12-30)).
+- **A "look again" condition was met (2026-12-30):** "Good, cheap or profitable companies" in the [search map](search_map.md#look-again-when), by three lists of one seller. All three went back to the entry check and ended at "can't be shown" (shares of the need about 0.22 to 0.25 for the nearest, about 0.1 for the two others). The row stays closed; its wording wasn't changed.
+- **Forced trades on dates known in advance (2026-12-30):** five ideas by reading and arithmetic; no price or return opened, no trial added, count unchanged at 32,482; checked and corrected by a second agent. None passes. For the nearest, stocks dropped from a rule-based index, a gain can't be shown: 2 dates a year, perhaps 6 with other indexes ([figures](own_ideas_forced_traders.md#forced-trades-on-dates-known-in-advance-2026-12-30)).
+- **Paper fills against the quote of their moment (measured for the mornings of 2026-12-28 and 29):** the champion's 9 orders of the first morning filled at the quoted side on average (0.01 bps from it, error 0.81), about 8 bps from the middle. The municipal funds' purchase on both mornings cost 23.9 bps against the middle. A diagnostic only; it decides nothing ([figures and limits](ideas_costs.md#paper-fills-against-the-quote-of-their-moment-2026-12-28-and-29)).
 
 ## Research log (since 2026-12-20, oldest first)
 
@@ -282,7 +290,7 @@ The one place that says what the services run. Sections below and in the runbook
   - *Waiting order:* the champion's sale of 12 MU, due at 09:20 ET on 2026-12-30. The sale of 2026-12-28 stayed unfilled and was cancelled at 09:45; now the holding limit closes the position. It was the only open order at the installation.
   - *Problems:* none.
   - *Way back:* images `rollback-5b18c82` and `agent-rollback-5b18c82`.
-  - *Not shown yet:* a trading session and the evening jobs. **No person has reviewed these changes;** agents did, and the automatic checks passed.
+  - *First session with it:* Wed 2026-12-30 ([what happened](#the-first-session-with-b142bb8-2026-12-30)). **No person has reviewed these changes;** agents did, and the automatic checks passed.
 - **Before the deployment of 8c8be8d** a rehearsal with a simulated broker and made-up later prices passed: the normal course up to 2027-01-12, a computer asleep over Thursday's close, a short sleep and a restart. With a network outage it showed the two faults below. Alpaca itself was not part of it.
 - **After it:** all services healthy, four sleeves ready, positions unchanged, no alert except `paper runner started`.
 - **Break in `orb_probe`'s series:** Thu 2026-12-24, a short day, is the first session with it. From then on the polls come at second 8 of each minute (["A fixed second for the intraday polls"](progress_archive.md#a-fixed-second-for-the-intraday-polls-2026-12-23-merged-with-pr-50-running-since-deployments)).
@@ -313,12 +321,54 @@ Paper only. Times are New York time.
   - *10:00:38:* the book and Alpaca agreed share by share. The sleeve was resumed at 10:02 and ready at 10:03.
   - *Sales:* 7 of 8 filled, 2 of them completely by 09:35 ([times](#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)). The eighth, with its limit 3% below the last close, didn't; that stock is still held.
   - *The repair* is in b142bb8, running since 2026-12-29: it looks a second time before it halts. A fill in both looks can still halt a sleeve falsely. What it does in the case of 09:45: last point of this section.
-- **`muni_new_year`:** 22 funds bought in full, 3 in part, about $882 in all. 11 shares were missing that day. The rule ordered 10 of them again that evening, and all 10 were bought on 2026-12-29, so 117 shares are held; the evening of 2026-12-29 brought no further order. The prices paid on 2026-12-28 were about 66 bps above the last close, that of 12-24. That includes the price move since then, so it is not a measured cost.
+- **`muni_new_year`:** 22 funds bought in full, 3 in part, about $882 in all. 11 shares were missing that day. The rule ordered 10 of them again that evening, and all 10 were bought on 2026-12-29, so 117 shares are held; the evening of 2026-12-29 brought no further order. The prices paid on 2026-12-28 were about 66 bps above the last close, that of 12-24. That includes the price move since then, so it is not a measured cost. Against the middle of the quotes at the fills, both mornings together cost $2.26, or 23.9 bps, where 20 were assumed ([figures](ideas_costs.md#paper-fills-against-the-quote-of-their-moment-2026-12-28-and-29)).
 - **`model_sleeve` made its first trade:** 217 shares of one stock, bought at 10:31 at $13.78, sold at 10:46 at $13.60, about -$39 (-1.3%).
 - **What b142bb8 does about the false halt** (tried the same day with a simulated broker only; no person has reviewed it). Its second look starts at once.
   - *Cured:* the case of 09:35, one order filling during the comparison, and the case of 09:45, if Alpaca's list is right again at the second look.
   - *Not cured:* another order filling during the second look as well, and a list that still shows the cancelled order then. At 57 ms a request, a list 0.3 s behind the cancel passes and one 0.4 s behind halts. How far it lagged that morning isn't known, only that it was more than about 0.17 s.
   - *Planned:* a repair for both, with the version of 2027-01-12. It isn't merged.
+
+### The first session with b142bb8 (2026-12-30)
+
+Paper only. Times are New York time. Sources: the daily summary, the daily review, the runner's log and the sleeves' equity records.
+
+- **Orders:** one was due, the champion's sale of 12 MU. It went out at 09:20 and filled in full at $719.00 (booked at 09:35).
+- **No halt and no critical alert.** Every comparison with Alpaca agreed, so the second look before a halt wasn't needed.
+
+| Sleeve | Equity at the day's end | Day | What it did |
+|---|---|---|---|
+| Champion | $100,144 | -$76 | The sale. 2 positions, 90% cash |
+| `orb_probe` | $101,300 | -$1 | No trade: by the sleeve's own minute bars, up to 15:52, none of the 15 funds closed above its high of the first 30 minutes. The $1.47 fits the SEC fee on the seven sales of 2026-12-29 (7 times $0.21, calculated; no account statement was read) |
+| `model_sleeve` | $99,961 | $0 | No trade |
+| `muni_new_year` | $996 of $1,000 | +$5 | Holds its 25 funds |
+
+- **"Day"** is the change from the evening record of 2026-12-29 to that of 2026-12-30. The daily summary says -$104 for the champion: it measures from Alpaca's own figure for the previous close.
+- **All four together:** $302,401, +0.47% on the $301,000 they started with. SPY rose 4.8% from the close of 2026-12-16 ($696.15) to that of 2026-12-30 ($729.61), 5.1% with its dividend of 2026-12-18. The two aren't like for like: the sleeves were mostly in cash, the municipal funds began a week later, and SPY's figure leaves out the first session, 2026-12-16, which `orb_probe` ended at $100,278. Ten sessions, the first day included, prove nothing in either direction.
+- **Evening jobs:** decision 16:20 to 16:21 (70 s), end of day 16:30 to 16:32 (131 s), review 17:30 (2 s).
+- **Orders for 2026-12-31:** 11, all of the champion, 10 purchases and 1 sale.
+- **Shadow `month_end_switch_shadow`:** its fills and its equity up to 2026-12-29 are the same as under 5b18c82.
+- **Review:** two warnings, both about drift of `model_sleeve`: its predictions moved by 0.58 standard deviations of the training, and their spread is 0.45 times that of the training.
+- **Demotion check:** the champion has 9 of the 10 results it needs (next section).
+
+### Dry run of the first demotion check (2026-12-30)
+
+Paper only. The code of b142bb8 was read and tried on a copy of the data up to 2026-12-29, with a simulated broker; checked and corrected by a second agent, no person has reviewed it. Nothing was changed in the services.
+
+- **Who is judged:** only the champion, `xs_reversal_long`. The other three sleeves have no demotion check.
+- **When:** at the earliest on the evening of Thu 2026-12-31, with the 10th result. If one evening's line is missing, on Mon 2027-01-04.
+- **Floor at 10 results: -7.56%.** That is an account below about $92,439 on 2026-12-31, 7.8% under the $100,220 of 2026-12-29. The return up to 2026-12-29 was +0.22%. The 15% limit lies lower, at about $85,871.
+- **Fault 1:** if the evening job is repeated by hand and demotes, the running service doesn't notice and goes on trading the old strategy until it is restarted.
+- **Fault 2:** the daily summary says `ok` both for "judged and kept" and for "not judged yet".
+- **No plausibility check:** a single false account figure from Alpaca below the floor demotes at once.
+- **Sales one session later than written:** after a demotion on 2026-12-31 `cash` decides on Mon 01-04 at 16:20, and its sales go out on Tue 01-05 at 09:20. [SPEC §8.3](SPEC.md) and the comments in `strategies/cash.py` and `configs/strategies/cash.yaml` say "at the next open". The SPEC wasn't changed.
+- **Repairs** for both faults were built and reviewed by an agent on 2026-12-30, on a local branch: not merged, not running, not reviewed by a person. The rule and its limits are unchanged.
+  - *An equity figure of 0:* one from an earlier evening raises an alert there instead of passing as `ok`; a 0 on the evening itself still demotes.
+- **Until then:** b142bb8 runs until 2027-01-12 at least, and the [runbook](runbook.md#the-champion-was-demoted) has the steps by hand.
+
+### Should a hung service restart itself? (2026-12-30)
+
+- **Result: no automatic restart.** By reading only: the one stop on record (2026-12-17) was probably a slow job, not a hung one, and a restart would mostly hit slow jobs.
+- **Two weak spots in b142bb8:** a stuck 09:20 order job is reported only at 10:20, and a minute-bar request that hangs can delay the sale before the close to its last seconds. Repairs (alert at 09:24, a limit of 40 s) are built on the same local branch: not merged, not running.
 
 ## Builds with something still open
 
@@ -336,7 +386,7 @@ First what stays open in builds that are finished; they were moved unchanged to 
 - **The saved model image** for January 2028 has no copy on a second disk ([details](progress_archive.md#the-two-model-shadows-are-stopped-one-calculation-in-2028-instead-2026-12-25-merged-with-pr-97-running-since-deployments)).
 - **Backtest option for purchases:** promotion and demotion still compare two different purchase rules ([details](progress_archive.md#a-backtest-option-that-counts-purchases-like-paper-2026-12-23-off-merged-with-pr-64-running-since-deployments)).
 - **Checks on GitHub:** a worker that crashes while it shuts down stays green ([details](progress_archive.md#faster-checks-on-github-2026-12-23-merged-with-pr-51)).
-- **Bearable loss in dollars, then the share of SPY:** open decision ([roadmap](roadmap.md#needs-a-human-decision), [background](progress_archive.md#seven-directions-for-longer-holds-and-how-much-spy-2026-12-24)).
+- **The share of SPY:** open decision; the largest loss to plan with is 30%, decided on 2026-12-27 ([roadmap](roadmap.md#needs-a-human-decision), [background](progress_archive.md#seven-directions-for-longer-holds-and-how-much-spy-2026-12-24)).
 
 ## A full book swings between full and empty (2026-12-23): found, a change is built, off
 
