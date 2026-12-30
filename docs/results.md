@@ -1,6 +1,6 @@
 # Results in detail
 
-**A snapshot of 2026-12-24.** This is the text that stood in the README under "Results so far" until then, word for word; only links and headings were changed. It isn't updated any more.
+**A snapshot of 2026-12-24.** This is the text that stood in the README under "Results so far" until then, word for word; only links and headings were changed. It isn't updated any more, except for the first trades of two paper sleeves, the model sleeve and `muni_new_year`.
 For the current state use the [README's tables](../README.md#results-so-far), for a study its entry, listed in the [journal](journal.md).
 
 **Points where this text is unclear or differs from the entries** (found while the tables were made; the entries count):
@@ -123,7 +123,7 @@ It must be sold at the month's last close; an ordinary order in the last two min
 +1.5% beyond an ordinary municipal fund, net of assumed costs (19 years, t 2.19), but only about +0.6% since 2020, and only funds that still exist were tested.
 The funds are leveraged, and net of that exposure the gain is not significant (t 1.58 to 1.90 depending on the method; without 2009 t 1.20 to 1.68).
 The owner approved it for paper only, to collect data and not as a proven strategy, as the one exception to the five-session limit. Real spreads are lower than
-assumed (7.7 bps a side, not 20). Its paper sleeve (`muni_new_year`) runs since 2026-12-22 and decides for the first time on 2026-12-24.
+assumed (7.7 bps a side, not 20). Its paper sleeve (`muni_new_year`) runs since 2026-12-22, decided for the first time on 2026-12-24 and bought on 2026-12-28 and 2026-12-29.
 
 **How far "written beforehand" can be trusted:** for 22 studies of 2026-12-22, this municipal one and the month-end studies included, the first trial was logged 3 to 107 seconds after the time stated for the written rules, and no entry
 was in git before its results. That no return was seen before the rules were fixed rests on the project's word. From now on an entry and its script are committed before the study runs.
@@ -173,7 +173,7 @@ overnight drift and the lean 15- and 30-minute models. Three more were deployed 
 that stays in cash while SPY is volatile, the month-end switch, and yesterday's weakest funds. From 2026-12-17 the lean 15-minute model also
 trades live on stocks in its own paper account (the **model sleeve**). Its job is to measure what
 stocks really cost to trade, but it made no trade in its first four sessions (17 to 22 December): its strongest predicted edge was
-3.4 bps before costs and an entry needs more than 4. All 81 fills that measured costs up to then are the probe's, on ETFs. Its first trade came on 2026-12-28 (about -$39). A fourth sleeve, `muni_new_year`, runs since 2026-12-22, in cash until its first decision on 2026-12-24: the municipal fund trade
+3.4 bps before costs and an entry needs more than 4. All 81 fills that measured costs up to then are the probe's, on ETFs. Its first trade came on 2026-12-28 (about -$39). A fourth sleeve, `muni_new_year`, runs since 2026-12-22, decided for the first time on 2026-12-24 and bought on 2026-12-28 and 2026-12-29: the municipal fund trade
 on a $1,000 account, once a year. The two other $1,000 accounts stay empty.
 
 Full tables, decisions and dead ends are in [`docs/progress.md`](progress.md) and its [archive](progress_archive.md).

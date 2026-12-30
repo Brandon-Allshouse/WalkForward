@@ -144,7 +144,7 @@ The other documents point here. Checked in the code; no new backtest.
 **Nobody may raise `half_spread_bps` in `configs/system.yaml` to repair this.** Stored runs are measured by today's system costs, so every run made at 4 would become `NOT ALLOWED`, both demotion references included, and the champion would lose its floor (the 15% drawdown limit stays). Checked on 2026-12-25 with 9 bps: all 275 stored runs with a run config are allowed now, none would be.
 - **Proposed, not built** (protected code, needs its own review): a multiplier for the open per dollar-volume tier and a column for the close in the daily table, a volatility column for the top 100 that at first may only raise costs, a row of their own for core funds after a larger sample ([measured since](#what-funds-really-cost-2026-12-26), a human decision), and no flat 4 bps for single stocks outside the top 100 or near the open.
 
-### Paper fills against the quote of their moment (2026-12-28)
+### Paper fills against the quote of their moment (2026-12-28 and 29)
 **Measured on one morning for the champion and two for the municipal funds: a diagnostic, it decides nothing.** Each paper fill of Mon 2026-12-28, and the municipal funds' three of Tue 2026-12-29, was compared with the best bid and offer of all US exchanges (SIP) at the broker's fill time. In bps, plus = worse for the account; averages over orders, parts of an order weighted by shares; the error takes the orders as independent.
 
 | | Fills / orders | Against the side to be paid (ask for purchases, bid for sales) | Against the middle | Quoted half-spread |

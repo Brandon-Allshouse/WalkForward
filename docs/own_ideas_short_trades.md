@@ -1,8 +1,8 @@
 # Own ideas: short trades and their costs
 
-Searches from 2026-12-24 to 27: trades within the day and over a few days, near twins, securities with a yardstick, cheaper trading, and designs with many small bets. Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
+Searches from 2026-12-24 to 30: trades within the day and over a few days, near twins, securities with a yardstick, cheaper trading, designs with many small bets, and ideas built from the project's own near misses. Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
 
-**On this page:** [very aggressive](#very-aggressive-trades-within-the-day) · [cheaper trading](#can-trading-be-so-cheap-that-an-old-rule-works-after-all) · [near twins](#does-short-selling-open-up-near-twins) · [with a yardstick](#ideas-with-a-yardstick) · [what a test can show](#short-trades-starting-from-what-a-test-can-show) · [weak signals together](#can-several-weak-signals-together-pay-for-one-trade) · [near the close](#cheap-trades-near-the-close-2026-12-26) · [orders that wait](#orders-that-wait-can-they-earn-the-spread-2026-12-26) · [many small bets](#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27)
+**On this page:** [very aggressive](#very-aggressive-trades-within-the-day) · [cheaper trading](#can-trading-be-so-cheap-that-an-old-rule-works-after-all) · [near twins](#does-short-selling-open-up-near-twins) · [with a yardstick](#ideas-with-a-yardstick) · [what a test can show](#short-trades-starting-from-what-a-test-can-show) · [weak signals together](#can-several-weak-signals-together-pay-for-one-trade) · [near the close](#cheap-trades-near-the-close-2026-12-26) · [orders that wait](#orders-that-wait-can-they-earn-the-spread-2026-12-26) · [many small bets](#designs-with-many-small-bets-do-they-give-a-test-enough-power-2026-12-27) · [own near misses](#built-from-the-projects-own-near-misses-2026-12-30)
 
 ## Very aggressive trades within the day
 
@@ -156,3 +156,29 @@ Eight ideas for the time of day at which trading is cheapest; O4 had been refuse
 **What this teaches:** a design with enough bets and years nobody has used rarely come together. New ground would be a cheap price history from before 2016 that includes vanished companies. What one costs, and whether its terms allow the project's use, isn't looked up yet.
 
 *Limits:* the chances assume bell-shaped returns and count only the first of the main test's three parts, so real ones are lower.
+
+## Built from the project's own near misses (2026-12-30)
+
+**None passes, and none deserves a main test now.** Five ideas put together from finished studies that gained before costs or moved little with SPY. Reading and arithmetic only (one web search, one paper read in part); no price or return was opened, no backtest, no trial added. All five are closed first because a close relative failed; as variants of tested ideas they can't be explored as new ones either. **No second agent has checked it yet.**
+
+*Kept* = half the gain on record. Kept, needed and costs in bps before costs; costs are one round trip. *(e)* = estimate or assumption.
+
+| | Idea | Cases a year | Kept | Needed | Costs | Kept / needed | Also refused because | Look again when |
+|---|---|---|---|---|---|---|---|---|
+| 1 | **Month-end cycle:** hold the month's loser of SPY and TLT (long Treasuries) into the last close, then the winner for the first four sessions (the nearest) | 12 months, two holds each | 32 a month since 2016 | 70 | 6 for both holds | 0.46; 0.73 on all years since 2002 | Can't be shown; the US years are used up | A source shows, buying only and after 2015, about 140 bps a month before costs for the whole cycle, or about the same in countries not used here, with dates fixed beforehand |
+| 2 | **Stocks that open far above SPY's own gap, beside SPY** instead of in its place, within the day | about 145 trades | 12 | 46 | about 10 | 0.26 | Too small: doubled costs aren't covered | After 2015, large stocks, buying only, at a price after the first 15 minutes: about 92 bps a trade, or about 40 with several thousand cases |
+| 3 | **A third of the money in a fund that moves three times as much as SPY, two thirds in the trend mix** | held always | about 0 a year after the frame's cost *(e)* | far above | about 0.7% of the account a year | about 0 | Too small; rests on gold; held too long | No condition named. The frame alone still [waits for a quiet rule](own_ideas_best.md#the-best-ideas) |
+| 4 | **Canada at month end, shares only:** the fund EWC, three sessions, when Canadian shares trail bonds for the month | about 4 *(e)* | 13 | 89 or more | 1.3 to 6 *(e)* | 0.15 or less | Can't be shown: far too few dates; picked as the best of four countries | A source with data after 2015 names the rule and shows about 180 bps a case for the shares alone |
+| 5 | **Yesterday's weakest funds, bought only with money that must be reinvested anyway** | about 250 purchases of a fifth of the account | 2.0 to 2.6 | 9.5 or more | 5.0 | at most 0.3 | Too small: below one round trip | As for [these funds at the same close](search_map.md#look-again-when) |
+
+- **Idea 1:** both halves are finished studies, the loser from [one screen](research_journal/2026-12-22-ten-odd-ideas.md), the winner from [another](research_journal/2026-12-22-seven-flow-ideas.md). Since 2016 they gained 3.3% (t 1.77) and 3.7% a year (t 1.86) after costs.
+  - Together that would be about 7.0% a year, t about 2.6, *if* the halves are unrelated. That was assumed, not measured; if they move together by 0.3, t is about 2.25.
+  - *Strongest arguments against:* the second half failed in [four other countries](research_journal/2026-12-22-flow-follow-ups.md) (t 0.61, 1.65 needed), and adding two near misses from the same days always looks better than either alone.
+  - A [paper of January 2026](https://www.edhec.edu/sites/default/files/2026-03/Scientific%20paper.%20ssrn-5122748.pdf) (read in part) supports the mechanism: funds with fixed shares of stocks and bonds push prices before the month ends, and most of the push goes away afterwards. The parts read give no figure for buying only or for the years after 2015.
+  - If half the gain is real, an even chance to show it takes about 63 years at the swing since 2016. The 6 bps are what the studies charged; at today's default of 4 bps a side both holds cost 16.
+- **Idea 2:** the [study](research_journal/2026-12-18-relative-gaps.md) has 24.5 bps before and 16.3 after costs on 694 trades, t 1.35, and random entries in the same stocks on the same days did as well at the bar used. It hardly moves with SPY (0.17). May 2016 to July 2020 wasn't used by this rule, but those years couldn't show a gain of this size: under 1% chance if half is real.
+- **Idea 3:** the [trend mix](research_journal/2026-12-22-diversified-core.md) has a Sharpe of 0.65 against SPY's 0.75 since 2016, and 0.39 without gold's gain since 2005. Its correlation with SPY isn't published; 0.5 to 0.7 is assumed.
+- **Idea 4:** Canada alone had +2.7% a year since 2016 (t 2.58), shares and bonds mixed; the four countries together +0.6% (t 0.64) ([study](research_journal/2026-12-22-month-end-abroad.md)). EWC's spread isn't measured. How often Canadian shares were the loser is taken from the US.
+- **Idea 5:** the [gain on record](research_journal/2026-12-22-yesterdays-losers.md) is 4.0 to 5.2 bps a session before costs. Even after the 0.8 bps saved on the trade in SPY that it replaces, the kept part is below the costs.
+- **What it teaches:** for four of the five, noise or the lack of unused years is what remains after a repair, not the spread. Little movement with SPY helps only where a gain is shown.
+- *Not checked:* how the two halves of idea 1 move together, the trend mix's correlation with SPY, whether another study touched large stocks' mornings from May 2016 to July 2020 (none with a gap rule was found by keyword), and the registry itself.
