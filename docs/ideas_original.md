@@ -261,7 +261,24 @@ The rows not named above stay closed until a source from after 2015, buying only
 | C25 | C1, C3, C5 and C22 vote | - | Four ideas without a gain don't make one |
 | C26 | LQD only after calm days | 3.6 | No reason why calm nights should pay more |
 
-**Sources of the rows with a published figure** (read at least in part unless marked): D14 [elections](https://mpra.ub.uni-muenchen.de/302/1/MPRA_paper_302.pdf); D26 [votes](https://www.law.nyu.edu/sites/default/files/Price%20of%20Vote%20October%202021.pdf), [lent shares](https://www.unsw.edu.au/business/sites/default/files/seminars-conferences/seminar-pedro-saffi.pdf); W6 [insiders and buybacks](https://corpgov.law.harvard.edu/2016/05/04/what-do-insiders-know/) (summary); W26 [buybacks](https://www.business.kaist.ac.kr/faculty/inmoo/Articles/RepurchasesHaveChanged_June2019_final.pdf); W28, W42 [index demand](https://www.aeaweb.org/conference/2021/preliminary/paper/T4TdR8bh); W39 [shunned companies](https://dmurav.com/replications/releases/v2026-09-06/reports/paper-b5c2a9c165f9.pdf); L12 [parents](https://business.purdue.edu/faculty/mcconnell/publications/The%20Stock%20Price...2013%20jpm.2015.42.1.143.pdf); L14 [sector model](https://cdn.ihsmarkit.com/www/pdf/Sector_Rotation_model_for_US_markets.pdf) (extract); K3 [tax losses](https://www.aqr.com/-/media/AQR/Documents/Journal-Articles/AQR-The-Tax-Benefits-of-Direct-Indexing.pdf?sc_lang=en); K10 [jobs and prices](https://www.cxoadvisory.com/economic-indicators/combining-market-unemployment-and-interest-rate-trends/) (extract); V4 [convertible bonds](https://www.gla.ac.uk/media/media_199412_en.pdf); V6 [options by day](https://www3.nd.edu/~zda/IntraOption.pdf); C6 [closing auctions](https://arxiv.org/pdf/2003.10353v1); C7 [currency fixings](https://www.wu.ac.at/fileadmin/wu/d/ri/isk/VSFX_2022/Paper/Session_III_1a_Krohn__foreign_Exchange_Fixings_Returns_Around_The_Clock_0712.pdf); C16 [before the Fed](https://en.saif.sjtu.edu.cn/junpan/FOMC_new.pdf); C18 [news days](https://faculty.wharton.upenn.edu/wp-content/uploads/2012/04/Draft20111128p_edited.pdf).
+**Sources of the rows with a published figure** (read at least in part unless marked):
+
+- D14: [elections](https://mpra.ub.uni-muenchen.de/302/1/MPRA_paper_302.pdf)
+- D26: [votes](https://www.law.nyu.edu/sites/default/files/Price%20of%20Vote%20October%202021.pdf), [lent shares](https://www.unsw.edu.au/business/sites/default/files/seminars-conferences/seminar-pedro-saffi.pdf)
+- W6: [insiders and buybacks](https://corpgov.law.harvard.edu/2016/05/04/what-do-insiders-know/) (summary)
+- W26: [buybacks](https://www.business.kaist.ac.kr/faculty/inmoo/Articles/RepurchasesHaveChanged_June2019_final.pdf)
+- W28, W42: [index demand](https://www.aeaweb.org/conference/2021/preliminary/paper/T4TdR8bh)
+- W39: [shunned companies](https://dmurav.com/replications/releases/v2026-09-06/reports/paper-b5c2a9c165f9.pdf)
+- L12: [parents](https://business.purdue.edu/faculty/mcconnell/publications/The%20Stock%20Price...2013%20jpm.2015.42.1.143.pdf)
+- L14: [sector model](https://cdn.ihsmarkit.com/www/pdf/Sector_Rotation_model_for_US_markets.pdf) (extract)
+- K3: [tax losses](https://www.aqr.com/-/media/AQR/Documents/Journal-Articles/AQR-The-Tax-Benefits-of-Direct-Indexing.pdf?sc_lang=en)
+- K10: [jobs and prices](https://www.cxoadvisory.com/economic-indicators/combining-market-unemployment-and-interest-rate-trends/) (extract)
+- V4: [convertible bonds](https://www.gla.ac.uk/media/media_199412_en.pdf)
+- V6: [options by day](https://www3.nd.edu/~zda/IntraOption.pdf)
+- C6: [closing auctions](https://arxiv.org/pdf/2003.10353v1)
+- C7: [currency fixings](https://www.wu.ac.at/fileadmin/wu/d/ri/isk/VSFX_2022/Paper/Session_III_1a_Krohn__foreign_Exchange_Fixings_Returns_Around_The_Clock_0712.pdf)
+- C16: [before the Fed](https://en.saif.sjtu.edu.cn/junpan/FOMC_new.pdf)
+- C18: [news days](https://faculty.wharton.upenn.edu/wp-content/uploads/2012/04/Draft20111128p_edited.pdf)
 
 ### What the 184 entries taught
 - **Few cases kill calendar and "wild day" ideas:** with 4 to 15 a year they need 35 to 140 bps.
