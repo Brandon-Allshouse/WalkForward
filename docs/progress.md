@@ -127,6 +127,8 @@ Reading, arithmetic, counts and simulations on made-up numbers, oldest first. No
 - **Forced trades on dates known in advance (2026-12-30):** five ideas by reading and arithmetic; no price or return opened, no trial added, count unchanged at 32,482; checked and corrected by a second agent. None passes. For the nearest, stocks dropped from a rule-based index, a gain can't be shown: 2 dates a year, perhaps 6 with other indexes ([figures](own_ideas_forced_traders.md#forced-trades-on-dates-known-in-advance-2026-12-30)).
 - **Paper fills against the quote of their moment (measured for the mornings of 2026-12-28 and 29):** the champion's 9 orders of the first morning filled at the quoted side on average (0.01 bps from it, error 0.81), about 8 bps from the middle. The municipal funds' purchase on both mornings cost 23.9 bps against the middle. A diagnostic only; it decides nothing ([figures and limits](ideas_costs.md#paper-fills-against-the-quote-of-their-moment-2026-12-28-and-29)).
 
+- **Main results recomputed by a second program (2026-12-30):** both passes, the champion and the nearest leads, from stored prices and fills. An arithmetic check: no trial, no study, count unchanged at 32,484. The headline figures agree and no verdict changes. One figure was wrong: bought at the next open, the municipal pass is lost at about 29.0 bps a side, not 22.6 ([figures](research_journal/checks/2026-12-30-recomputation-main-results.md)).
+
 ## Research log (since 2026-12-20, oldest first)
 
 One item a batch of studies, with the registry's trial count after it (a lower bound: at least one engine run was never logged, and diagnostic reruns are not counted); the count only grows, and the newest one must equal the README's

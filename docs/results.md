@@ -1,9 +1,9 @@
 # Results in detail
 
-**A snapshot of 2026-12-24.** This is the text that stood in the README under "Results so far" until then, word for word; only links and headings were changed. It isn't updated any more, except for the first trades of two paper sleeves, the model sleeve and `muni_new_year`.
+**A snapshot of 2026-12-24.** This is the text that stood in the README under "Results so far" until then, word for word; only links and headings were changed. It isn't updated any more, except for the first trades of two paper sleeves, the model sleeve and `muni_new_year`, and the list of points below.
 For the current state use the [README's tables](../README.md#results-so-far), for a study its entry, listed in the [journal](journal.md).
 
-**Points where this text is unclear or differs from the entries** (found while the tables were made; the entries count):
+**Points where this text is unclear or differs from the entries** (found while the tables were made, the last three on 2026-12-30; the entries count):
 - "7 of 8" regime gates lower the reversal's Sharpe: at normal costs it was 6 of 8. The gate on market breadth reached 0.74 against 0.67, but fell to 0.45 against 0.71 at doubled costs and failed ([entry](research_journal/2026-12-18-regime-filters.md)).
 - In the table of 2026-12-22, the second number of "30-minute model with orders that wait at the bid" (-0.48) isn't the result at doubled costs. It is a harsher assumption about which orders get filled ([entry](research_journal/2026-12-22-passive-orders.md)).
 - The champion's first walk-forward run is given as +270% against SPY's +223%. The later rerun, which the studies compare with, has +276.5% against +220.8%, with the same Sharpe ([entry](research_journal/2026-12-18-regime-filters.md)).
@@ -11,6 +11,9 @@ For the current state use the [README's tables](../README.md#results-so-far), fo
 - The market-neutral reversal's 0.20 and +18% are slightly too high: it was short XLF on 2016-09-19 and never paid the XLRE shares that were distributed. Without this error about 0.18 and +16%, an estimate by arithmetic, not a new run. The verdict stays ([progress](progress.md), "Dividends that Alpaca lists wrongly").
 - "Paper trading started 2026-12-16": on that day the services started and `orb_probe` got its first fills. The champion decided that evening and sent its first orders for the open of 2026-12-17, the first day that counts for both in `configs/system.yaml`.
 - The champion's figures (0.67, and about 0.59 on corrected data) assume 4 bps a side; the measured spread at 09:31 is about 9 ([what that means](ideas_costs.md#what-the-champions-costs-really-are-2026-12-25)).
+- The champion's 0.59 is the result of 15 start days held side by side. A single account corresponds to the mean of the single starts, 0.51 (range 0.20 to 0.86). At 2x costs the 0.59 becomes 0.45, with the picks unchanged ([recomputation](research_journal/checks/2026-12-30-recomputation-main-results.md#champion-15-reference-runs)).
+- The trend in municipal bonds since 2016 depends on two years: without 2020 and 2022 it is +0.9% a year (t 1.43) instead of +3.1% (t 3.85) ([recomputation](research_journal/checks/2026-12-30-recomputation-main-results.md#leads)).
+- The municipal funds at New Year without 2008 and 2009: +69 bps, t 2.35, below the 80 bps its rule asked of all 19 years together ([recomputation](research_journal/checks/2026-12-30-recomputation-main-results.md#municipal-funds-at-new-year)).
 
 All of these are after costs, on research data (2016 to mid-2026). Failures stay on the board.
 
