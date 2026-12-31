@@ -161,7 +161,7 @@ The files of Global Factor Data were not opened. Start dates and gaps must be ch
 
 ### Month end and New Year beside SPY: doubled costs, Sharpe and tax (2026-12-31)
 
-**No study.** Reading and arithmetic on recorded figures; no price or return opened, no trial added; checked and corrected by a second reader. The last point above gives the estimate by the share that is real; this table adds what was missing there.
+**No study:** reading and arithmetic on recorded figures. The last point above gives the estimate by the share that is real; this table adds what was missing there.
 
 Points a year beyond SPY, before tax. In brackets: change of the Sharpe ratio (SPY 0.89).
 
@@ -173,15 +173,17 @@ Points a year beyond SPY, before tax. In brackets: change of the Sharpe ratio (S
 | Both, New Year without 2009 | +1.6 (+0.14) | +0.7 (+0.09) | -0.6 (+0.01) | -1.5 (-0.04) |
 | Both, New Year since 2020 | +1.2 (+0.12) | +0.3 (+0.07) | -0.8 (0.00) | -1.7 (-0.05) |
 
-- **How it is halved:** only the effect is halved. What SPY ordinarily earns on the days without it is taken off in full, since that return doesn't fade with the effect. If the month end's lead over SPY is halved instead, both together give +0.4 at 1x and -0.5 at 2x. That is kinder, because it halves SPY's lost return too.
+- **How it is halved:** only the effect is halved. What SPY ordinarily earns on the days it isn't held is taken off in full, since that return doesn't fade with the effect. If the month end's lead over SPY is halved instead, both together give +0.4 at 1x and -0.5 at 2x. That is kinder, because it halves SPY's lost return too.
 - **The estimate above is higher** (1 to 1.5 points) because it uses the month end's figures since 2002 and takes off only SPY's premium above bills.
-- **"As seen" is flattered:** both effects were picked on these years, and January 2009 alone is 43% of the New Year sum.
+- **"As seen" is flattered:** both effects were picked after their results on these years were known, and January 2009 alone is 43% of the New Year sum.
 - **Sharpe:** about 0.04 of the rise comes from the month end's smaller swings and would be there without any gain.
 - **In dollars a year, both together at 1x:** as seen $22, $108 and $217 on $1,000, $5,000 and $10,000; half kept -$3, -$16 and -$33. $1,000 buys one whole share of SPY ($729.61 on 2026-12-30). The idle 27% would cost about 4 points a year, so that size needs fractions.
 - **Tax:** the [extra a rule must earn](live_readiness.md#what-tax-takes-from-short-holds) is 0.9 to 1.5 points a year if SPY makes 7 to 9%, at income rates of 12 to 24%. At the 15.4% used here the same sum gives 2.1 to 2.9, about the whole gain as seen or more.
 - **Years of new days, if the whole gain as seen is real:** about 53 for an even chance and 92 for 80%, judged by the Sharpe ratio; 94 and 164, judged by the return. With half kept there is no gain to prove.
-- *Inputs:* SPY 15.4% a year, the switch 1.7 points ahead before 0.5 of costs ([audit](research_journal/2026-12-28-audit-month-end-and-municipal.md#results-month-end), itself an estimate); New Year 192 bps before 40 of costs ([entry](research_journal/2026-12-22-forced-sellers.md)).
+- **1x is cheap trading for the month end:** 1 bp a side for SPY and 2 for the Treasury fund, held without a break. At the engine's normal 4 bps a side, +1.2 becomes about +0.4, and -0.5 about -1.3. The sales forced by the five-session limit would take about 0.8 points more at the cheap rates; they aren't in the table.
+- *Inputs:* SPY 15.4% a year, the switch 1.7 points ahead before 0.5 of costs ([audit](research_journal/2026-12-28-audit-month-end-and-municipal.md#results-month-end), itself an estimate); New Year 192 bps beyond an ordinary municipal fund before 40 of costs, since 2020 96 ([entry](research_journal/2026-12-22-forced-sellers.md)).
 - *Assumed:* long Treasuries and the ordinary municipal fund earn 3% a year; one of twelve month ends is lost to New Year; the two effects are unrelated. If SPY earned 10% a year instead, half kept would give +0.2 at 1x and -0.7 at 2x.
+- *To repeat it:* about 33 sessions a year out of SPY for the month end (83 switches of four sessions in 10.1 years) and nine at New Year, there with 1 bp a side for SPY (assumed). Sharpe without a bill rate; yearly swing 17.3% for SPY, 16.6% with the month-end switch, 3.0 points for the New Year trade (1.5 without 2009, 1.0 since 2020). Years = (t bar x scatter / gain)², with bars of 2.83 (even chance) and 3.73 (80%); scatter of the yearly lead 7.4 points for the return and 0.44 for the Sharpe ratio, worked back from the t of 1.11 (month end) and 2.19 (New Year, plus SPY's own swing in its nine sessions).
 
 ## Live records: did any kind of rule-based fund beat SPY? (2026-12-26)
 

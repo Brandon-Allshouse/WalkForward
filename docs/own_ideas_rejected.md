@@ -220,7 +220,7 @@ One line each, for the searches before ["Six more notes of the first night"](own
 | SPY plus Nasdaq breakouts with credit that is free until the close | 2% | Failed in two other funds; about 150 years to show it |
 | Market share by volatility and trend together | under 1%; about 30% to show smaller falls | Less risk, not more profit |
 | Slow bonds as the bond part of 60/40 | - | Earns less than SPY |
-| SPY, left only while somebody must sell (month end, New Year) | - | At New Year the lost premium eats the gain; the month end adds perhaps 0.5 to 1.5% a year before tax, too little to prove (["Can several small gains"](own_ideas_long_holds.md#can-several-small-gains-together-beat-spy); [doubled costs, Sharpe, tax](own_ideas_long_holds.md#month-end-and-new-year-beside-spy-doubled-costs-sharpe-and-tax-2026-12-31)) |
+| SPY, left only while somebody must sell (month end, New Year) | - | By the first estimates the lost premium eats the gain at New Year, and the month end adds perhaps 0.5 to 1.5% a year before tax, too little to prove. With SPY's whole return taken off and half of the effects kept, the pair is behind SPY (["Can several small gains"](own_ideas_long_holds.md#can-several-small-gains-together-beat-spy); [doubled costs, Sharpe, tax](own_ideas_long_holds.md#month-end-and-new-year-beside-spy-doubled-costs-sharpe-and-tax-2026-12-31)) |
 | SPY rebuilt with each sector's losers | - | Only equalled SPY, even without costs |
 | Two kinds of trades that lose on different days | - | No proven piece yet |
 | One order book for all models | - | Saves only where the signals are weakest |
