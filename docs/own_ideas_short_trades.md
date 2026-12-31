@@ -188,7 +188,7 @@ Eight ideas for the time of day at which trading is cheapest; O4 had been refuse
 
 **None of three passes the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).** The question: do free quotes and single trades hold a signal for trades within the day? Reading and arithmetic only, corrected by a second reader; no price or return opened, no trial added.
 
-In bps a trade, before costs. *Kept* = half the gain. *Costs* = one round trip at measured quotes. *(e)* = estimate or assumption.
+In bps a trade, before costs. *Kept* = half the gain. *Costs* = one round trip at measured quotes: 2.8 a side, or 6.4 at 09:35 and 1.6 at the close. The need of 12 assumes an error of about 2.2 *(e)*: 2.83 x 2.2 + 5.6. *(e)* = estimate or assumption.
 
 | Idea | Gain, buying only | Kept | Needed | Costs | Why not | Look again when: after 2015, buying only |
 |---|---|---|---|---|---|---|
@@ -204,5 +204,4 @@ In bps a trade, before costs. *Kept* = half the gain. *Costs* = one round trip a
   - *Relatives refused before:* [the steady seller goes home](own_ideas_rejected.md#stocks-and-funds-held-for-days), and [unusual trade sizes or average prices](own_ideas_small_accounts_new_data.md#starting-from-the-stored-data).
 - **The free plan's delay doesn't decide any of the three.** Full-market data are free only once they are [15 minutes old](https://docs.alpaca.markets/us/docs/about-market-data-api.md); live there is one exchange, IEX. Paid live data remove the wait, not the costs.
 - **Prints of the opening auction: no figure, which is no evidence against them.** The project measured only [the first minute afterwards](research_journal/2026-12-22-opening-auction-cost.md#4-not-being-in-the-auction), for one strategy's orders: no drift on average (-0.02 bps at 09:31, range -3.2 to +3.1). Later minutes and unusually large auctions weren't measured. The print can be read for free from about 09:45.
-- *Covered before, nothing new:* closing auctions, halts, news times, filings during the session, gaps in the spread.
 - *Not checked:* how many average-price prints there are and when they are reported, spreads at the moments of these trades, and whether old quotes give sizes in one unit for all years.
