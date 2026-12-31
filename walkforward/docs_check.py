@@ -9,10 +9,13 @@ Seven things slip easily when studies are written quickly:
   the index gives it (a study with several rows: its best one), and count the studies per verdict correctly;
 - every relative link in `README.md` and `docs/*.md` leads somewhere, with the exact upper and lower case
   (Windows forgives a wrong case, Linux and GitHub don't);
-- every link to a heading of a Markdown page (`#...`) matches one, by GitHub's rules (headings are the lines
-  that start with `#`; underlined, indented or quoted ones aren't read,
+- every such link to a place in a Markdown page (`#...`) matches a heading by GitHub's rules, or an `<a id>`
+  (headings are the lines that start with `#`; underlined, indented or quoted ones aren't read,
   and HTML comments aren't skipped);
 - the registry trial count in `README.md` is the newest one in `docs/progress.md`.
+
+Not checked: links inside the journal's entries, and reference links (`[text][name]`). Not read as on GitHub:
+link syntax inside code in a heading, and brackets or parentheses nested in a heading's link.
 
 `tests/test_docs_check.py` runs it on this repository, so CI fails when a document falls behind. By hand:
 
