@@ -20,7 +20,7 @@ One line each, for the searches before ["Six more notes of the first night"](own
 | Takeover cash flows to the target's rivals | under 1% | A few bps against 15 of cost |
 | Small stocks held by a closing fund | about 0 | Closing funds are too small to move them |
 | Stocks falling below $5, which funds "must" sell | - | No rule forces them; wide spreads |
-| Four after mergers and offers: the buyer's share after closing, shares returned after a partly filled offer, a collapsed share deal, a ratio fixed over ten days | - | A few dozen cases a year at most; partly published |
+| Four after mergers and offers: the buyer's share after closing, shares returned after a partly filled offer, a collapsed share deal, a ratio fixed over ten days | - | A few dozen cases a year at most; partly published. The first and the last with figures: [2026-12-31](own_ideas_long_holds.md#ten-mechanisms-for-holds-of-one-week-to-six-months-2026-12-31) |
 | New ticker symbol | - | Gives no direction |
 | Stock that closes just past an option strike on expiry day | - | No free history of open contracts |
 | Repurchases 31 days after December's tax losses | - | One date a year |
@@ -42,7 +42,7 @@ One line each, for the searches before ["Six more notes of the first night"](own
 | Foreign shares after their dividend day | - | A few bps against 12 to 18 |
 | Share returns to the "easy to borrow" list | - | The project's record starts 2026-12-23 |
 | Equal-weight funds that must buy what fell | - | 33 bps after decay, 50 needed |
-| Reopening after a trading halt | - | Too few; no stored history |
+| Reopening after a trading halt | - | Too few; no stored history. No figure found on [2026-12-31](own_ideas_long_holds.md#ten-mechanisms-for-holds-of-one-week-to-six-months-2026-12-31) either |
 | Other municipal closed-end funds while their market rises | under 0.1% | 15.4 bps of cost, three times the gain |
 | Mid and small stocks after a move without a filing | 0.7% | 5 bps after discount for luck, 70 needed |
 | Hold back a sale when a stock opens far lower | 1.1% | The present price limit already does this |
