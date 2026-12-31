@@ -18,6 +18,8 @@ from walkforward.data.calendar import MarketCalendar
 from walkforward.data.corporate_actions import share_changes
 from walkforward.data.sources.base import empty_actions
 from walkforward.live.inputs import Window
+from walkforward.live.oms import OrderManager
+from walkforward.live.runner import SleeveRunner
 from walkforward.monitoring.alerts import Alerter, FileSink
 from walkforward.strategies.base import ADJ_FACTOR, StrategyEnv
 
@@ -109,6 +111,22 @@ def utc(session: date, hour: int, minute: int = 0, second: int = 0) -> datetime:
         datetime(session.year, session.month, session.day, hour, minute, second), tz="America/New_York"
     )
     return ts.tz_convert(UTC).to_pydatetime()
+
+
+@pytest.fixture(autouse=True)
+def _no_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Sleeves don't really sleep between two looks at the broker (tests of the waits set `runner.sleep`), and
+    their order databases don't wait for the disk: that matters only if the computer loses power."""
+    defaults = SleeveRunner.__init__.__kwdefaults__
+    assert defaults is not None
+    monkeypatch.setitem(defaults, "sleep", lambda seconds: None)
+    start = OrderManager.__init__
+
+    def without_sync(self: OrderManager, *args: Any, **kw: Any) -> None:
+        start(self, *args, **kw)
+        self._db.execute("PRAGMA synchronous=OFF")
+
+    monkeypatch.setattr(OrderManager, "__init__", without_sync)
 
 
 @pytest.fixture

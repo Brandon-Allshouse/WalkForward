@@ -93,7 +93,7 @@ def test_all_steps(config: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
 def test_listings(config: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     empty = httpx.MockTransport(lambda _r: httpx.Response(200, text=""))
     monkeypatch.setattr(broad_cli, "_web", lambda: httpx.Client(transport=empty))
-    monkeypatch.setattr("walkforward.data.ratelimit.time.sleep", lambda _s: None)
+    monkeypatch.setattr("walkforward.data.ratelimit.IntervalLimiter.acquire", lambda _self: None)
     assert "0 directory copies saved (3 requests)" in invoke("listings", config)
 
 

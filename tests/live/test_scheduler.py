@@ -132,8 +132,11 @@ def test_the_start_reports_incomplete_added_actions_once(svc) -> None:  # type: 
     assert all(s.ready and s.risk.no_entries is None for s in service.sleeves)
 
 
-def test_lost_prices_alert_and_stop_the_decision_but_not_the_service(svc, tmp_path: Path) -> None:  # type: ignore[no-untyped-def]
+def test_lost_prices_alert_and_stop_the_decision_but_not_the_service(  # type: ignore[no-untyped-def]
+    svc, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
     service, clock, broker = svc
+    monkeypatch.setattr("walkforward.data.lost_files.time.sleep", lambda _s: None)
     at(clock, broker, utc(date(2016, 6, 28), 16, 20))
     service.startup()
     assert LOST_FILES not in alerts(service)
