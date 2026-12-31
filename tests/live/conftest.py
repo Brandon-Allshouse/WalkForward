@@ -116,9 +116,10 @@ def utc(session: date, hour: int, minute: int = 0, second: int = 0) -> datetime:
 
 @pytest.fixture(autouse=True)
 def _no_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Sleeves don't really sleep between two looks at the broker (tests of the waits set `runner.sleep`), and
-    their order databases don't wait for the disk: that matters only if the computer loses power. Outside the
-    tests both must be on, so that is checked first."""
+    """A `SleeveRunner` doesn't really sleep unless the test passes or sets `sleep`; tests of the waits do. Other
+    waits, such as the scheduler's own, are not covered. The database of an `OrderManager` doesn't wait for the
+    disk, which matters only if the computer loses power or crashes. Outside the tests both must be on, so that is
+    checked first."""
     defaults = SleeveRunner.__init__.__kwdefaults__
     assert defaults is not None
     assert defaults["sleep"] is time.sleep

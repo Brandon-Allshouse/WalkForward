@@ -576,6 +576,8 @@ Conventions:
   - coverage stays at or above 90% (currently ~99%);
   - unit tests never use the network;
   - CI runs them in parallel, in any order: each one needs its own folder (`tmp_path`) and no state from another;
+  - `yaml.safe_load` reads each text once per worker, and the exchange schedule is built once per worker; every caller gets its own copy (`tests/conftest.py`);
+  - in `tests/live` a sleeve doesn't really sleep unless the test sets `sleep` (`runner.sleep = waits.append` records the waits), and order databases don't wait for the disk (`tests/live/conftest.py`);
   - known gap: a parallel worker that crashes while it shuts down, after its last test, isn't noticed (`tests/conftest.py`).
 - **Features:** every feature needs a hand-computed test and a truncation test. Recomputing on data
   cut at any point must reproduce the same past values, which proves there's no lookahead.

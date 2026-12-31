@@ -799,7 +799,7 @@ htmlcov/
 - **Stack:** Python 3.12 (CI also runs 3.11), `uv`, pandas, numpy, pyarrow, scikit-learn, lightgbm, shap, alpaca-py, pandas_market_calendars, pydantic, typer (CLI), APScheduler, plotly, streamlit, python-dotenv, httpx, cryptography (backup); dev: pytest, pytest-cov, pytest-xdist, hypothesis, ruff, mypy, pandas-stubs, pre-commit. Ask before adding anything else substantial.
 - `mypy --strict` on the project's code, with `pandas-stubs`; per-module overrides only for untyped third-party libraries, each with a comment saying why.
 - Seed everything (numpy, LightGBM with deterministic settings) for reproducible tests.
-- GitHub Actions on every push/PR: `ruff`, `mypy --strict`, `pytest` with the coverage threshold, protected-path check, Docker build and the whole suite in the image. Python 3.11 and 3.12. Tests run on four workers (`pytest -n 4 --dist worksteal`). Actions that aren't GitHub's own are pinned to a commit.
+- GitHub Actions on every push/PR: `ruff`, `mypy --strict`, `pytest` with the coverage threshold, protected-path check, Docker build and the whole suite in the image. Python 3.11 and 3.12. Tests run on four workers (`pytest -n 4 --dist worksteal`); what they share and what is switched off in them: [manual](manual.md#development). Actions that aren't GitHub's own are pinned to a commit.
 - `pre-commit` hooks for ruff and mypy.
 - README: badges (CI, coverage), architecture diagram, how lookahead and overfitting are prevented, how the agent loop works, sample reports, honest leaderboard (failures included), how to run, and "what I learned".
 - MIT license.

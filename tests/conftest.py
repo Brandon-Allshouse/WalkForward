@@ -60,7 +60,8 @@ def _yaml_texts_parsed_once() -> Iterator[None]:
 
 @pytest.fixture(scope="session", autouse=True)
 def _exchange_schedule_built_once() -> Iterator[None]:
-    """The sessions of 40 years take 0.1 s and are always the same. Every `MarketCalendar` gets its own copy."""
+    """Working out the sessions of 2000 to 2040 takes about 0.1 s and always gives the same. Every `MarketCalendar`
+    gets its own copy."""
     # not at the top: this file is read before a parallel worker starts to measure coverage
     from walkforward.data.calendar import MarketCalendar
 
