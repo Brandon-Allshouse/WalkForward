@@ -85,6 +85,7 @@ The finished build log, oldest first, moved here unchanged (but for links) from 
 - [Warning if the champion changed unnoticed (2026-12-25): merged with PR #104 (running since: "Deployments")](#warning-if-the-champion-changed-unnoticed-2026-12-25-merged-with-pr-104-running-since-deployments)
 - [Saved variables of another strategy (2026-12-25): merged with PR #107 (running since: "Deployments")](#saved-variables-of-another-strategy-2026-12-25-merged-with-pr-107-running-since-deployments)
 - [Status points replaced since (moved 2026-12-28)](#status-points-replaced-since-moved-2026-12-28)
+- [Deploy the corrected dividends and the check for lost prices (once)](#deploy-the-corrected-dividends-and-the-check-for-lost-prices-once)
 
 ## Milestone 0: repo setup (2026-12-15)
 
@@ -2242,7 +2243,7 @@ No order, limit or halt changes. The first two points needed a new runner.
 - **Not noticed:** data lost in part, for example after an interrupted copy, or old prices beside a newer list. A service that needs no new prices from Alpaca doesn't notice either that price files went meanwhile.
 - **Runbook:** prices now come before the start of the runner, not at the very end; new are the time it takes and what stays lost ([restore](runbook.md#restore-after-a-lost-disk)).
 - **Backup:** once it is switched on, the daily one also holds `data/actions/changes.jsonl`, the list of late corporate actions, which can't be fetched again.
-- **Deployed on 2026-12-26** together with the corrected dividends, by the [runbook](runbook.md#deploy-the-corrected-dividends-and-the-check-for-lost-prices-once); no order or limit changed. Between the build and the first start `data forget-lost`, without `--write`, had to say `nothing to forget`, and did. If it names a kind of prices whose folder was once deleted on purpose, commands that need prices would refuse, and the runner and the collector would alert at every start, until `--write` has removed it from the list. Two new settings, `data.lost_files_looks` and `data.lost_files_look_seconds`, and the new entry of the backup change the config's hash.
+- **Deployed on 2026-12-26** together with the corrected dividends, by these [steps](#deploy-the-corrected-dividends-and-the-check-for-lost-prices-once); no order or limit changed. Between the build and the first start `data forget-lost`, without `--write`, had to say `nothing to forget`, and did. If it names a kind of prices whose folder was once deleted on purpose, commands that need prices would refuse, and the runner and the collector would alert at every start, until `--write` has removed it from the list. Two new settings, `data.lost_files_looks` and `data.lost_files_look_seconds`, and the new entry of the backup change the config's hash.
 - **Dry run of this deployment, 2026-12-25** (15:14 to 15:28 ET, version 6b4fd98 with both changes, on copies, in containers without network and keys; nothing was deployed):
   - *Replays, d64d2cb against the new version:* fills, equity, orders and rejections of all eight (four sleeves, four strategy shadows) identical through 2026-12-24. They cover only the few days since each began, and four of them have no fills.
   - *Lost prices:* `forget-lost` found `nothing to forget`, also in the research agent's data. The check at a start takes 0.1 seconds. After files were put back, the first job that uses them can wait once: about 51 seconds for the IEX minute bars, 20 for the SIP daily bars.
@@ -2261,7 +2262,7 @@ No order, limit or halt changes. The first two points needed a new runner.
 - **Not noticed:** changed code of a strategy (the version is a hash of its config), an edited `since` or `previous` in `champion.yaml` (from `since` on the champion is judged), and an edit while the runner runs, until its next start. Until then the sleeve trades the old strategy, but the evening review already judges by the edited file; that was so before and isn't changed here. After a restore from a backup the record is as old as the champion file, so an older champion that comes back isn't reported.
 - **The version** also changes after a deployment that touched the strategy's config or the form of all run configs. The alert says so.
 - **Other programs:** the file is in the daily backup with the rest of `data/live` (once the backup is on). No other program reads it, nor does c2de7bd, the version kept for January 2028: in the main folder of `data/live` it opens only files that it knows by name (looked up in its code, not run).
-- **Deployed on 2026-12-26** together with the corrected dividends and the check for lost prices, by the [runbook](runbook.md#deploy-the-corrected-dividends-and-the-check-for-lost-prices-once). The dry run of 2026-12-25 was made without this change and was repeated on 2026-12-26. An older version ignores the file. If the champion changes while an older one runs, the first start of a newer one reports it once more.
+- **Deployed on 2026-12-26** together with the corrected dividends and the check for lost prices, by these [steps](#deploy-the-corrected-dividends-and-the-check-for-lost-prices-once). The dry run of 2026-12-25 was made without this change and was repeated on 2026-12-26. An older version ignores the file. If the champion changes while an older one runs, the first start of a newer one reports it once more.
 
 ## Saved variables of another strategy (2026-12-25): merged with PR #107 (running since: "Deployments")
 
@@ -2273,7 +2274,7 @@ No order, limit or halt changes. The first two points needed a new runner.
 - **Critical, not a warning,** because it is said only once: only critical alerts are sent again if Discord or Telegram can't be reached. After a crash before the new variables are saved, the old file is still in place, and the next try finds and tells the same.
 - **Failures:** a mark that can't be read counts as none. If the file can't be renamed, the new variables replace it, and the alert says so.
 - **Older fault, not changed here:** a sleeve's file also brings back settings, for example the model of `live_model`. *Corrected 2026-12-26:* this entry said that no sleeve is affected. That was wrong: "Settings that came back from the saved state" below. Until that correction runs: before an edit of `model_version`, or of a gated strategy's settings, stop the runner after the close and rename the sleeve's `strategy_state.pkl`.
-- **Deployed on 2026-12-26** together with the three changes before it, by the [runbook](runbook.md#deploy-the-corrected-dividends-and-the-check-for-lost-prices-once). The dry run of 2026-12-25 doesn't cover it; in the one of 2026-12-26 both versions worked with the sleeves' files (next section). No change to limits, promotion rules or the orders of a strategy that stays.
+- **Deployed on 2026-12-26** together with the three changes before it, by these [steps](#deploy-the-corrected-dividends-and-the-check-for-lost-prices-once). The dry run of 2026-12-25 doesn't cover it; in the one of 2026-12-26 both versions worked with the sleeves' files (next section). No change to limits, promotion rules or the orders of a strategy that stays.
 
 ## Status points replaced since (moved 2026-12-28)
 
@@ -2288,3 +2289,118 @@ From "Behind the status" of the progress page. **None of it describes today.**
 - **2026-12-22, 16:20 ET:** the champion's daily decision failed and was repeated at 16:42; no trade was lost. A retry is deployed since 18:27 ET ([incident](#incident-2026-12-22-the-champions-daily-decision-failed)).
 - **2026-12-22, evening:** a code audit's fixes (calibration, champion judging, sleeves failing alone, pinned models) are deployed since 18:27 ET ([code audit](#code-audit-2026-12-22-evening-fixes-deployed-1827-et)).
 - **Sales first (2026-12-19):** opt-in `portfolio.net_pending_sells` (engine) and `risk.net_pending_sells` (paper) fix the ~70% invested rebalance (0.92 invested) but lower the walk-forward Sharpe (0.55 vs 0.67, t -0.23): falsified, both flags off, paper unchanged (a lead at fixed 3/3 only).
+
+## Deploy the corrected dividends and the check for lost prices (once)
+
+Moved from the [runbook](runbook.md) on 2026-12-31. "The section above" and quoted section names mean the runbook.
+
+**Done on 2026-12-26, 12:13 ET, with version 5b18c82** (what was checked: [progress](progress.md), "Deployments"). No order was sent and no position changed. **The steps stay here as a record.** Don't repeat them for a newer version: since 2026-12-29 b142bb8 runs, and the images named here are older. **Step 8 no longer fits either:** the version before is now 5b18c82, kept as `rollback-5b18c82` and `agent-rollback-5b18c82`. For going back from b142bb8 use "[Go back to the version before](runbook.md#go-back-to-the-version-before)", not these steps, and not while a sale is held back (alert `sales held back`).
+
+**What it brought** (PRs #98, #96, #104, #107 and #118; [progress](progress.md), "Dividends that Alpaca lists wrongly" and "Buying power counted open purchases twice"; [archive](progress_archive.md), "Prices after a restore", "Warning if the champion changed unnoticed" and "Saved variables of another strategy"). All five are in the same version, so it was one deployment. It was done before Mon 2026-12-28, 09:20 ET, so that the municipal sleeve should send all of its 25 purchases (25 of 25 with a simulated broker; Alpaca itself will show it on Monday). The version before, d64d2cb, would send only 13 of them if Alpaca counts open purchases as its page says. **Until it was done, no other pull request with code, configs or Docker files could be merged:** the first command of step 4 would have printed something, and the tried images would no longer have fitted.
+
+**When to go back, if it was needed:** at the times in "[Go back to the version before](runbook.md#go-back-to-the-version-before)". It takes 5 to 10 minutes with the checks; each service is away for a few seconds.
+
+**After a restart of the computer:** first check what runs (`after.sh start` must end with `THE SERVICES ARE BACK`, without a line `STOP`), and make up for jobs it names as missed. It compares with the last record. So make a new one after going back too (last point of step 7): with an old record `after.sh start` would stop at the next restart.
+
+**Until it was done, nothing could be built** (and nothing is built in the project folder today either, see the top of the [runbook](runbook.md)): no `--build`, no `docker compose build`, no `make build`, `runner-up`, `collect-up`, `retrain-up`, `dashboard` or `agent-up`. The project folder can stand on a newer `main` than the running version. Then a build replaces the image `prod`, and the next `up` starts it without the checks below. `docker compose --profile services --profile agent stop`, `start` and `restart` keep the running version. So does the `up` in the runbook's "Set up the backup", as long as nothing was built.
+
+1. **Put the private file in place before the pull. Done on this computer** on 2026-12-25, 14:18 ET. Without it the new version stops research and training, and the services use only the public rows and warn. The older version doesn't read it. On another computer it comes back with `data/reserve`, if the daily backup is on; it is off until the owner sets it up, and until then the only copies are on this computer. If it is missing here, in Git Bash, in the project folder:
+
+   ```
+   cp ~/.walkforward-backups/doubledividends/dividend_corrections.yaml data/reserve/
+   ```
+
+2. **Pull** (`git pull` in the project folder) and check: `uv run python -m walkforward.data.reserve check`. It must end without `error`. The older version doesn't look for this file and would pass without it.
+3. **Keep the running images and the state,** in Git Bash, before step 4. First only look:
+
+   ```
+   docker images walkforward
+   docker inspect -f '{{.Name}} {{.Image}}' $(docker compose --profile services --profile agent ps -q)
+   ```
+
+   Runner, collector, retrainer and dashboard must have the ID of `prod` and `new-d64d2cb` (`fba7b7cb7068…`), the agent that of `agent` (`3a705c88cead…`). The agent-proxy has an image of its own, which doesn't change. If another ID is wrong: stop. If a tag `rollback-d64d2cb` or `agent-rollback-d64d2cb` exists already, somebody has begun before: never run the two `docker tag` lines below again, because they could put the new version under the name of the old one. With `fba7b7cb7068` and `3a705c88cead` behind these two names the way back is there: leave out the two lines and go on with the third. With any other ID: stop.
+
+   ```
+   docker tag walkforward:prod walkforward:rollback-d64d2cb
+   docker tag walkforward:agent walkforward:agent-rollback-d64d2cb
+   docker compose run --rm -T cli paper status > ~/.walkforward-backups/status-before.txt
+   cat ~/.walkforward-backups/status-before.txt
+   ```
+
+   Look at it: four sleeves, none `HALTED`, no `STOP`, 25 open orders of `muni_new_year` and 18 of `xs_reversal_long` (until Mon 2026-12-28, 09:20). Anything else: stop and find the cause first.
+
+4. **Give the tried image the name `prod`, but start nothing yet.** On 2026-12-26, 02:31 to 02:45 ET, this version was tried with two images: `new-5b18c82` for the services and `agent-new-5b18c82` for the agent. They are on this computer. First check that nothing in them has changed since:
+
+   ```
+   git diff --stat 5b18c82 HEAD -- walkforward configs Dockerfile docker-compose.yml .dockerignore pyproject.toml uv.lock
+   docker images walkforward
+   ```
+
+   (`README.md` and `LICENSE` are copied into the images too, but no service reads them, so a change there doesn't matter. The agent's instructions, the proxy's settings and the dashboard's theme aren't in the images: the containers read them from the project folder.)
+
+   The first command must print nothing: then only documents have changed since. `new-5b18c82` must have the ID `77bd6bbaf12a`, `agent-new-5b18c82` the ID `09759f5d8be8`. Then:
+
+   ```
+   docker tag walkforward:new-5b18c82 walkforward:prod
+   ```
+
+   The services go on with the old version. The agent's image gets its name in step 6. If the first command prints something, or an ID is wrong: stop. The trial doesn't cover that version, and it must be repeated with new images. Don't use the images of the earlier trials: `new-6b4fd98` lacks PRs #104, #107 and #118, `new-7e0978c` and `agent-new-7e0978c` lack #118.
+5. **Check for lost prices with the new version:** `docker compose run --rm cli data forget-lost`, without `--write`. It must say `nothing to forget` (so it did in all three trials on 2026-12-25 and 26). If it says anything else, or ends with an error: start nothing, go back with `docker tag walkforward:rollback-d64d2cb walkforward:prod`, and [find the cause first](runbook.md#find-the-cause-first). Was a folder only moved? See [Stored prices are missing](runbook.md#stored-prices-are-missing).
+6. **Start the new version.** First the clock: these two times must be at most 3 seconds apart.
+
+   ```
+   curl -sI https://paper-api.alpaca.markets/v2/clock | grep -i '^date' ; docker exec walkforward-runner-1 date -u
+   ```
+
+   If they aren't, don't start: a runner that starts with a clock more than 5 seconds off halts its sleeves and cancels the 43 orders waiting for Monday, and `paper resume` doesn't bring them back. Stop the services (`docker compose --profile services --profile agent stop`), press "Sync now" in Windows (Time & language), restart Docker Desktop, compare again with `docker run --rm --entrypoint date walkforward:rollback-d64d2cb -u` instead of the second command, and only then go on:
+
+   ```
+   docker compose --profile services up -d --no-build --force-recreate retrainer
+   docker compose --profile services up -d --no-build --force-recreate runner collector dashboard
+   ```
+
+   Then the agent, not during its run (Sun, Mon, Wed and Thu, 20:00). The first line adds the new protected files to its rules (three lines more in the trial):
+
+   ```
+   uv run wf agent settings
+   docker tag walkforward:agent-new-5b18c82 walkforward:agent
+   docker compose --profile agent up -d --no-build agent
+   ```
+
+   The last line only before 19:58 on an evening on which the agent runs, or after its run has ended.
+
+7. **Compare before and after,** two minutes after the start, in Git Bash:
+
+   ```
+   docker images --no-trunc walkforward
+   docker inspect -f '{{.Name}} {{.Image}} {{.State.Status}}' $(docker compose --profile services --profile agent ps -aq)
+   docker compose --profile services ps
+   docker compose run --rm -T cli paper status | diff ~/.walkforward-backups/status-before.txt -
+   tail -n 5 logs/alerts.log
+   ```
+
+   - Runner, collector, retrainer and dashboard must have the ID of `walkforward:prod`, the agent that of `walkforward:agent`, and all must be `running`. The agent-proxy has an image of its own, which doesn't change. Another ID for one of the others: that service still has the old version; repeat its line of step 6.
+   - Runner, collector and retrainer must be `healthy`. `starting` in the first two minutes is normal: look again.
+   - **When to go back (step 8):** a service is `unhealthy` or restarts again and again after five minutes, a sleeve isn't `ready`, or `diff` shows other orders or positions. **If a sleeve is `HALTED`, don't resume it and don't go back yet:** its waiting orders are cancelled, in both versions. Stop the services (`docker compose --profile services --profile agent stop`) and [find the cause first](runbook.md#find-the-cause-first): the order books come back from the copy of the last planned stop, as long as nothing was sent since.
+   - `diff` may show only the line `heartbeat`. (`paper status` reads stored files and counts the open orders. It doesn't show whether the runner works.)
+   - The newest alert is `paper runner started`, with `ready` for all four sleeves. No other new alert is expected. If `stored prices are missing` or `added corporate actions incomplete` comes: see its row or section in the runbook.
+   - New is the file `data/live/champion_seen.json`. The first start writes it without an alert. `cat data/live/champion_seen.json` must show the same version of `xs_reversal_long` as the alert `paper runner started`. If the file is missing, trading goes on, only this check doesn't work: look in `logs/paper.log` for `the champion was not compared`, and [find the cause first](runbook.md#find-the-cause-first).
+   - Only after the next trading day's evening decision (16:20): `grep -c walkforward-state-of data/live/*/strategy_state.pkl` must show 1 for each sleeve that isn't halted. Until its first decision a sleeve's file doesn't say whose it is, and 0 is normal. No alert `saved state of another strategy not used` is expected.
+
+   - After Mon 2026-12-28, 09:20: 25 purchases sent by `muni_new_year` (not every one fills at once), and no alert `order vetoed (buying_power)` from `muni_new_year`. Of the champion's 10 purchases the gross limit is expected to refuse about 8, as before: its sales haven't filled yet at 09:20. That gives no alert, only events `veto` in its order book. The event `sending` in each sleeve's order book shows Alpaca's buying power before every order. If purchases are missing, send nothing by hand: the strategy orders them again at the next two closes.
+   - **The same day, as soon as the points for today are right** (don't wait for Monday), make a new record for the next restart. It only looks and writes a small folder; the last line must begin with `RECORDED`: `bash ~/.walkforward-backups/outage/before.sh record`. The copies of the order books stay in the folder of the last planned stop.
+
+   Nothing else is rebuilt: not the table of tickers that stopped trading, not the agent's copy, and `recheck-actions` isn't needed.
+8. **Going back,** from 5b18c82 to d64d2cb, and only to that: anything older starts the model shadows again. **Not while b142bb8 runs.** The times, the clock, the status and the commands are those of "[Go back to the version before](runbook.md#go-back-to-the-version-before)", with `<old version>` d64d2cb and the IDs `fba7b7cb7068` for the services and `3a705c88cead` for the agent. After step 4 or 5 here only the first `docker tag` line was needed: no service had the new version yet. What was known about d64d2cb:
+
+   - Keep the tags `rollback-d64d2cb` and `agent-rollback-d64d2cb`: a second try leaves out the two `docker tag` lines of step 3.
+   - The project folder still stands on the newer version, so again no `up --build` afterwards.
+   - `agent/settings.json` can stay: it only forbids the agent more files.
+   - `data/live/champion_seen.json` can stay; d64d2cb doesn't read it. If the champion changes under d64d2cb, the next start of a newer version reports that once more.
+   - The sleeves' `strategy_state.pkl` can stay; d64d2cb reads them. When it saves, the mark that names the strategy is gone until a newer version saves again.
+   - The order books can stay. The new version writes a new kind of event, `sending`; in the trial d64d2cb's runner, `paper status`, daily review and dashboard read such a book without an error.
+   - **Before Mon 2026-12-28, 09:20, going back has a price:** d64d2cb would probably send only 13 of the municipal sleeve's 25 purchases.
+   - The private file can stay; d64d2cb doesn't read it. It counts the wrong dividends again as Alpaca lists them.
+   - Prices and corporate actions that the new version fetched can stay: in the trial d64d2cb opened a copy that the new version had used.
+   - After `forget-lost --write` (not part of this deployment) nothing needs to be undone: the list then no longer names what is gone, so the older version should fetch it again too. Not tried.
+   - **Files are missing and not yet forgotten? Repair that first:** d64d2cb has no check for it and would decide on the few prices fetched since.
