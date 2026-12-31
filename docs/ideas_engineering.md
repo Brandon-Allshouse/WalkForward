@@ -158,7 +158,7 @@ The figures for useless rules rest on two or three passes in almost 5,000 tries 
 - **"About 0.9 times the swing for an even chance"** in the project's other notes covers the first of the main test's three parts. With all three, costs and the robustness checks, 1.0 isn't enough for a rule that trades every week, as assumed here. For [holds of months](ideas_entry_check.md#what-a-test-of-holds-for-months-would-find-2026-12-25) it still fits: there a true 1.0 passed all three parts in 61%.
 
 #### What the year on paper compares with: unchanged, looked at again on 2026-12-31
-**Decision of 2026-12-31: the rule for the year on paper stays as it is.** It is looked at again before the first main test that names a strategy config, with a simulation by the project's own functions, a bar of 1.35 and one year, not two. First the proposal of 2026-12-27, then the [five options](#five-options-for-finding-more-small-gains-2026-12-31) behind the decision.
+**Decision of 2026-12-31: the rule for the year on paper stays as it is.** It is looked at again before the first main test that names a strategy config, with a simulation by the project's own functions, a bar of t 1.35 (explained below) and one year, not two. First the proposal of 2026-12-27, then the [five options](#five-options-for-finding-more-small-gains-2026-12-31) behind the decision.
 
 Today a challenger must beat the champion, which is itself no proven winner. So the bar depends on what the champion happens to do. Chance to pass this one step, in % (made-up returns; each row keeps its champion for the whole year, without a demotion on the way):
 
@@ -179,7 +179,7 @@ Today a challenger must beat the champion, which is itself no proven winner. So 
 #### Five options for finding more small gains (2026-12-31)
 **Question:** can the procedure recognise more small real gains without letting more lucky ones through? **Answer: somewhat, only in the year on paper;** most gains of 2 to 4% a year would still be missed. Made-up returns only; no price, registry or holdout was opened, no rule changed.
 
-Every bar was set so that useless rules pass as often as today. Shares for a true gain of 4% a year over SPY, at equal risk:
+Every bar was set so that useless rules pass as often as today. "Today" assumes a champion that is never demoted, unless the table says otherwise. Shares for a true gain of 4% a year over SPY, at equal risk:
 
 | Option | Today | With the option | Verdict |
 |---|---|---|---|
@@ -191,7 +191,7 @@ Every bar was set so that useless rules pass as often as today. Shares for a tru
 
 - **Own lead** = the gain beyond bills after the strategy's share of SPY is taken out; it must have t above 1.35 (after the safety factor of 1.10, roughly 93% confidence).
 - **What option 4 brings depends on the champion.** If it survives the year, about twice as many real gains pass, with as many useless ones. If it can be demoted, as in the code, about as many real gains pass, but less than half as many useless and died-out ones ([today's figures for both cases](search_map.md#how-often-would-a-real-gain-pass-simulated-2026-12-26)).
-- **Its risks:** a quiet strategy that earns fewer dollars could replace the champion. Beside a champion that has passed a main test itself, today's comparison would have to stay.
+- **Its risks:** a quiet strategy that earns fewer dollars could replace the champion. In a very strong year for SPY more useless rules pass this step than today if the champion survives (7 instead of 4%). Beside a champion that has passed a main test itself, today's comparison would have to stay.
 - **Two years instead of one** find more (7.5 instead of 5.1%), but the longer wait pays only for gains that hardly fade.
 - **What was checked:** a second simulation, written from the rules' text, rebuilt only the year on paper and corrected it. Options 1, 2, 3 and 5 weren't recalculated. The share of long bonds and always holding the same weren't simulated in that check.
 - **The holdout isn't asked for in the code:** the promotion code asks only for the research pass, not for a passed holdout. In the simulation about twice as many useless rules pass without it, under both rules. A repair is planned with the February version ([roadmap](roadmap.md#waiting-pre-registered-or-written-not-run)). "Passes everything" here and in the search map includes the holdout.
