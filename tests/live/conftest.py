@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -18,6 +19,8 @@ from walkforward.data.calendar import MarketCalendar
 from walkforward.data.corporate_actions import share_changes
 from walkforward.data.sources.base import empty_actions
 from walkforward.live.inputs import Window
+from walkforward.live.oms import OrderManager
+from walkforward.live.runner import SleeveRunner
 from walkforward.monitoring.alerts import Alerter, FileSink
 from walkforward.strategies.base import ADJ_FACTOR, StrategyEnv
 
@@ -109,6 +112,26 @@ def utc(session: date, hour: int, minute: int = 0, second: int = 0) -> datetime:
         datetime(session.year, session.month, session.day, hour, minute, second), tz="America/New_York"
     )
     return ts.tz_convert(UTC).to_pydatetime()
+
+
+@pytest.fixture(autouse=True)
+def _no_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A `SleeveRunner` doesn't really sleep unless the test passes or sets `sleep`; tests of the waits do. Other
+    waits, such as the scheduler's own, are not covered. The database of an `OrderManager` doesn't wait for the
+    disk, which matters only if the computer loses power or crashes. Outside the tests both must be on, so that is
+    checked first."""
+    defaults = SleeveRunner.__init__.__kwdefaults__
+    assert defaults is not None
+    assert defaults["sleep"] is time.sleep
+    monkeypatch.setitem(defaults, "sleep", lambda seconds: None)
+    start = OrderManager.__init__
+
+    def without_sync(self: OrderManager, *args: Any, **kw: Any) -> None:
+        start(self, *args, **kw)
+        assert self._db.execute("PRAGMA synchronous").fetchone()[0] == 2  # FULL
+        self._db.execute("PRAGMA synchronous=OFF")
+
+    monkeypatch.setattr(OrderManager, "__init__", without_sync)
 
 
 @pytest.fixture
