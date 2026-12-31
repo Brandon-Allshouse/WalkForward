@@ -13,7 +13,7 @@ A map of the whole search (as of 2026-12-31). It adds no test: documents, publis
 | Has this corner been looked at? | [The map](#the-map) |
 | Why did ideas fail? | [Reasons](#why-closed-ideas-failed) |
 | What about yes/no contracts on events? | [Event contracts](#event-contracts-at-alpaca) |
-| Which blanks were filled last? | [The other nine](#the-other-nine-blanks) |
+| Which blanks were filled last? | [The other nine](#the-other-nine-blanks) (2026-12-26), [nine cells and three designs](own_ideas_rates_coins_commodities.md#blank-cells-of-the-search-map-2026-12-31) (2026-12-31) |
 | What could still be tested with the project's own data? | [Three tests, and why not now](#three-tests-that-the-stored-data-allow-and-why-they-arent-run) |
 | What would bring a closed idea back? | [Look again when...](#look-again-when) |
 | What could never pass here? | [The project's own rules](#what-the-projects-own-rules-make-impossible-to-pass) |
@@ -29,7 +29,7 @@ A map of the whole search (as of 2026-12-31). It adds no test: documents, publis
 | Index funds and others who trade on a known date | T | T | T | R | N | [month end](research_journal/2026-12-22-month-end-rebalancing.md), [expiry morning](research_journal/2026-12-22-expiry-morning.md), [D21 to D25](ideas_original.md#all-ideas-by-type) |
 | Leveraged and volatility funds, option dealers | T | T | T | R | R | [dealer gamma](research_journal/2026-12-23-dealer-gamma.md), [frequent stock rules](research_journal/2026-12-22-frequent-stock-rules.md), [V2, V10](ideas_original.md#all-ideas-by-type) |
 | Buyers of insurance | R | T | T | T | R | [options on index funds](../README.md#options-on-index-funds), [K1, K7, K8](ideas_original.md#all-ideas-by-type) |
-| People in a hurry | T | T | T | R | - | [reversal](../README.md#reversal-buying-what-fell), [passive orders](research_journal/2026-12-22-passive-orders.md) |
+| People in a hurry | T | T | T | R | no meaning | [reversal](../README.md#reversal-buying-what-fell), [passive orders](research_journal/2026-12-22-passive-orders.md) |
 | Those who hear news late | T | T | T | R | R | [company events](../README.md#company-events-and-insiders), [L1 to L18](ideas_original.md#all-ideas-by-type), [N1 to N5](ideas_searches.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25) |
 | Winners go on winning (trends) | T | T | T | R; funds and coins T | T | [momentum](../README.md#momentum-and-relative-strength), [long-term trend](../README.md#long-term-trend-and-asset-allocation), [known rules](known_rules_again.md) |
 | Long overreaction (cheap, or fallen for years) | no meaning | no meaning | no meaning | R | N | [known rules](known_rules_again.md) 11 to 13 and 54 to 57 |
@@ -47,16 +47,17 @@ A map of the whole search (as of 2026-12-31). It adds no test: documents, publis
 | Foreign funds | R | T | T | T (in mixes), N | T (in mixes), R, N |
 | Bond funds | T | T | T | T | T (in mixes) |
 | Gold and commodity funds | R | T | T | R | T (gold) |
-| Currency funds | R | - | R | R | - |
-| Closed-end funds | - | R | T (New Year), R | R | R |
+| Currency funds | R | R | R | R | R |
+| Closed-end funds | R | R | T (New Year), R | R | R |
 | Preferred shares, small listed bonds | R | R | R | N | R (as cash only) |
-| Listed property | - | - | only in mixes | only in mixes, N | only in mixes |
+| Listed property | R | - | in mixes and stock lists | only in mixes, N | only in mixes |
 | Options on index funds | R | T | T | T | R |
 | Options on single stocks | R | R | R | R | - |
 | Crypto (coins, funds) | R | T | R | T | N |
 | Event contracts | N | N | N | N | - |
 
-- *Still blank, with a reason:* closed-end funds and property within the day (spreads of 15 bps and more, nobody forced to trade), options on single stocks held for years (one contract is larger than the account).
+- *Still blank:* property over one day or night, options on single stocks for years, event contracts for years. No figure was found for any of them, which is no evidence against them. The nine cells blank until 2026-12-31 were [read again](own_ideas_rates_coins_commodities.md#blank-cells-of-the-search-map-2026-12-31).
+- *Not in a row of their own:* single property shares were in the lists of the stock tests (how often they were picked wasn't counted); inflation-linked bonds belong to the bond funds.
 - *Not possible here:* single bonds and new shares at the issue price. Alpaca offers them only to firms that build on its Broker API ([bonds](https://docs.alpaca.markets/us/docs/fixed-income.md), [new issues](https://docs.alpaca.markets/us/docs/us-ipos-initial-public-offerings.md)).
 
 ## Why closed ideas failed
@@ -89,6 +90,7 @@ The one large blank that turned up. Alpaca now passes on yes/no contracts of a U
 | Politics only, at 75 cents | 13.6 cents in [one paper](https://arxiv.org/pdf/2602.19520) that counts every trade, so that a few huge elections decide; 0.5 in the paper above, which counts each contract and day | 6.8 or 0.3 | 6.7 to 10.7 *(e)* | The second count is trusted more here. A [third paper](https://arxiv.org/pdf/2609.12878), on another exchange, has about 1.0 to 1.4% at 90 cents and more |
 | **The project's own:** daily high temperatures by city, free forecasts against the price | None | - | 6 to 10 cents a contract *(e)* | No figure. Everybody reads the same forecast, and the sources disagree even on whether favourites are too cheap |
 
+- *How far the figure reaches:* the first paper covers only the last ten days before a contract closes. For contracts held for weeks or longer the fee is the same, but the published gain may be another.
 - *No category helps:* the best one, halved, gives 1.3 cents. Placing a bid and waiting earned more in the paper (about 1 cent after halving), still less than the fee.
 - *No past prices at Alpaca,* so a study would need another source, whose terms must be read first. The nearest is the exchange itself: by its documentation it keeps [settled markets and trades](https://docs.kalshi.com/getting_started/historical_data), with [bid and ask by the minute](https://docs.kalshi.com/api-reference/historical/get-historical-market-candlesticks) (summaries read 2026-12-27; nothing fetched, how far back isn't said).
 - **Look again when** a source from after 2024 that counts each event once shows a gain before costs of **at least four times the whole cost of a purchase** (all fees plus the spread): half is kept, and the kept half must cover the cost twice. With 2 cents of fees and 1 of spread that is 12 cents. For the weather idea the same, from forecasts. The number of events must then still pass the noise part of the entry check.
@@ -290,6 +292,9 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Preferred shares left behind by a takeover or delisting; notes with a right to 101% | 100 cases since 2016, **and** for the preferred shares a published recovery before the last listed day, or a broker that lets them be bought after it | [details](own_ideas_small_accounts_new_data.md#advantages-of-a-small-account-2026-12-31) |
 | Funds of private loans after a staged release of shares | After 2015, buying only: 2.9% in the week after the release, over at least 80 releases | [details](own_ideas_small_accounts_new_data.md#advantages-of-a-small-account-2026-12-31) |
 | Companies that limit owners to 4.9% | After 2015, buying only: at least 48% a year beyond similar companies after the adoption. Not to be expected | [details](own_ideas_small_accounts_new_data.md#advantages-of-a-small-account-2026-12-31) |
+| Dollar fund every night | After 2015: 14 bps a night in the dollar. Hardly to be expected | [details](own_ideas_rates_coins_commodities.md#blank-cells-of-the-search-map-2026-12-31) |
+| Property shares that lagged their group | After 2015, property shares and purchases only: 52 bps in three sessions beyond SPY, plus twice property's lag, **and** a human decision about the failed relatives | [details](own_ideas_rates_coins_commodities.md#blank-cells-of-the-search-map-2026-12-31) |
+| Short inflation-linked bonds by price forecasts | After 2015, from an independent source: 12 bps in five sessions beyond bills, at least 26 purchases a year | [details](own_ideas_rates_coins_commodities.md#blank-cells-of-the-search-map-2026-12-31) |
 | Companies that hold coins, priced below them | A gain beyond the coin itself, bought side, that halved passes the entry check | [details](own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
 | Preferred shares, chosen by a rule | Any measured rule, bought side; then the entry check | [details](#the-other-nine-blanks) |
 | Listed property below its buildings | About 22% a year *(e)* beyond SPY after 2016, **and** a free history of building values. Hardly to be expected | [details](#the-other-nine-blanks) |
