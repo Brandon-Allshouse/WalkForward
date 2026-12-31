@@ -388,6 +388,7 @@ First what stays open in builds that are finished; they were moved unchanged to 
 - **The saved model image** for January 2028 has no copy on a second disk ([details](progress_archive.md#the-two-model-shadows-are-stopped-one-calculation-in-2028-instead-2026-12-25-merged-with-pr-97-running-since-deployments)).
 - **Backtest option for purchases:** promotion and demotion still compare two different purchase rules ([details](progress_archive.md#a-backtest-option-that-counts-purchases-like-paper-2026-12-23-off-merged-with-pr-64-running-since-deployments)).
 - **Checks on GitHub:** a worker that crashes while it shuts down stays green ([details](progress_archive.md#faster-checks-on-github-2026-12-23-merged-with-pr-51)).
+- **The protected-path check on GitHub** (2026-12-31): it now takes its list and script from the base branch and also covers pull requests that another account than the owner's opened or last changed. Before, it ran only for `agent/` branches, with the pull request's own copy. Actions that aren't GitHub's own are pinned to a commit. Left: its limits ([SPEC](SPEC.md#94-guardrails) §9.4). Nothing to deploy.
 - **The share of SPY:** open decision; the largest loss to plan with is 30%, decided on 2026-12-27 ([roadmap](roadmap.md#needs-a-human-decision), [background](progress_archive.md#seven-directions-for-longer-holds-and-how-much-spy-2026-12-24)).
 
 ## A full book swings between full and empty (2026-12-23): found, a change is built, off

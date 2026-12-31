@@ -1,10 +1,16 @@
 name: Protected paths
 
-# Fails any PR from the research agent's branch prefix that touches a protected path
-# (SPEC §9.4). Make this a required check on main; only a human can merge such a PR.
+# Fails a pull request that touches a protected path (SPEC §9.4), unless the repository's owner opened it, its
+# last push or edit was the owner's too, and its branch isn't the research agent's (agent/...). It is a required
+# check on main, so only a person with the right to override it can merge such a pull request.
+#
+# The list of paths and the check itself come from the base branch, so a pull request isn't judged by its own copy.
+# Its limits: this workflow file itself comes from the pull request, and the check knows who caused the latest
+# event, not who wrote each commit. Whoever merges looks at the commits and at any change under .github/.
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited]   # edited: the base branch may have changed
 
 permissions:
   contents: read
@@ -12,13 +18,28 @@ permissions:
 jobs:
   protected-paths:
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Check changed paths
-        if: startsWith(github.head_ref, 'agent/')
-        run: python3 -m walkforward.tooling.protected_paths --base "origin/${{ github.base_ref }}"
-      - name: Not an agent PR
-        if: ${{ !startsWith(github.head_ref, 'agent/') }}
-        run: echo "Not from an agent/ branch; protected-path check not required."
+        shell: python
+        env:   # texts of the pull request reach the script only as variables, never as code
+          OWNER: ${{ github.repository_owner }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          SENDER: ${{ github.event.sender.login }}
+          HEAD_BRANCH: ${{ github.head_ref }}
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          import os, pathlib, subprocess, sys
+
+          owner, base = os.environ["OWNER"], os.environ["BASE"]
+          by_owner = bool(owner) and os.environ["AUTHOR"] == os.environ["SENDER"] == owner
+          if by_owner and not os.environ["HEAD_BRANCH"].lower().startswith("agent/"):
+              print("Opened and last changed by the owner, not an agent/ branch: no check needed.")
+              sys.exit(0)
+          source = f"{base}:walkforward/tooling/protected_paths.py"
+          script = pathlib.Path(os.environ["RUNNER_TEMP"], "protected_paths.py")
+          script.write_bytes(subprocess.run(["git", "show", source], check=True, capture_output=True).stdout)
+          sys.exit(subprocess.run([sys.executable, "-I", str(script), "--base", base]).returncode)
