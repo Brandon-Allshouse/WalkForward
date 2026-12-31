@@ -4,13 +4,16 @@ Everything here is paper trading: no real money is at stake. All times are New Y
 
 Type the commands in **PowerShell**, in the project folder (`cd C:\Repos\WalkForward`). Docker Desktop must be running.
 
-**On this computer only images that passed a rehearsal are installed. Use no command on this page with `--build`, and no `make ...-up`, `make build` or `make dashboard`:** they would start a version that nobody rehearsed, also when `main` holds no code that waits for its deployment. `stop`, `start` and `restart` are fine. If a step needs a build, stop before it, also after a lost disk: the version must be rehearsed first ([before you build](manual.md#before-you-build)), and this page has no general steps for a rehearsal. What runs: [deployments](progress.md#deployments-since-the-night-of-2026-12-23).
+**On this computer only images that passed a rehearsal are installed. Use no command on this page with `--build`, and no `make ...-up`, `make build` or `make dashboard`:** they would start a version that nobody rehearsed, also when `main` holds no code that waits for its deployment. `stop`, `start` and `restart` are fine. If a step needs a build, stop before it, also after a lost disk: the version must be rehearsed first ([what that takes](#rehearse-a-new-version), [before you build](manual.md#before-you-build)). Built by mistake? [The right names back](#after-a-build-by-mistake-the-right-image-names-back). What runs: [deployments](progress.md#deployments-since-the-night-of-2026-12-23).
 
 - [Find the cause first](#find-the-cause-first)
 - [Set up the backup](#set-up-the-backup)
 - [A database is damaged, the disk is fine](#a-database-is-damaged-the-disk-is-fine)
 - [Restore after a lost disk](#restore-after-a-lost-disk)
 - [The model reading in January 2028: what to keep](#the-model-reading-in-january-2028-what-to-keep)
+- [Rehearse a new version](#rehearse-a-new-version)
+- [Go back to the version before](#go-back-to-the-version-before)
+- [After a build by mistake: the right image names back](#after-a-build-by-mistake-the-right-image-names-back)
 - [Deploy the added corporate actions (once)](#deploy-the-added-corporate-actions-once)
 - [Deploy the late corporate actions (once)](#deploy-the-late-corporate-actions-once)
 - [Deploy the corrected dividends and the check for lost prices (once)](#deploy-the-corrected-dividends-and-the-check-for-lost-prices-once)
@@ -21,7 +24,7 @@ Type the commands in **PowerShell**, in the project folder (`cd C:\Repos\WalkFor
 
 Steps on this page that say "find the cause first" end there. Until the cause is known, don't `resume`, restore, build, delete, trade by hand or go on to the next step. What is stopped stays stopped.
 
-1. **Is the runner on, and could wrong orders go out?** Then halt first: `docker compose run --rm cli paper halt` ([what it stops and what not](#what-to-do-at-a-critical-alert)), also with a damaged database. After a build by mistake use `New-Item -ItemType File data\live\STOP` instead: it does the same without the new image. All other steps here only read.
+1. **Is the runner on, and could wrong orders go out?** Then halt first: `docker compose run --rm cli paper halt` ([what it stops and what not](#what-to-do-at-a-critical-alert)), also with a damaged database. After a build by mistake use `New-Item -ItemType File data\live\STOP` instead: it does the same without the new image ([the right names back](#after-a-build-by-mistake-the-right-image-names-back)). All other steps here only read.
 2. **Read the logs:** `Get-Content logs\alerts.log -Tail 30 -Encoding utf8`, the same with `logs\paper.log`, and `docker compose logs --tail 200 <service>` (`runner`, `retrainer`, `collector`, `dashboard` or `agent`).
 3. **Look at the account** on Alpaca's website, and at `docker compose run --rm cli paper status`. Leave out `paper status` if a database is damaged or after a build by mistake.
 4. **Read the section or table row for that message** on this page, and [what was deployed last](progress.md#deployments-since-the-night-of-2026-12-23).
@@ -217,7 +220,163 @@ On 2028-01-10 two frozen models are run once ([entry](research_journal/2026-12-2
   The second line must print `ok`.
 - **Does somebody repair stored data** (bars, corporate actions, stock lists) because of an error of the project? Then write the reason, the rows and the date into the entry, "Repairs and breaks", before the reading. After 2027-12-31 no such repair is made at all until the reading is done: the error is named beside the result instead.
 - **If `model_sleeve` is stopped or changed,** its bars must be fetched another way: see the entry, "What must be kept until the look".
-- **Going back to an older version:** every image from before the shadows were stopped (before d64d2cb, so `rollback-c2de7bd` too) starts them again, and its first evening job on a counted day ends the reading for good. If you must go back, build that version with `paper.model_shadows: []`. An older retrainer stops when `retrain.configs` is empty, so leave that list filled there.
+- **Going back to an older version:** every image from before the shadows were stopped (before d64d2cb, so `rollback-c2de7bd` too) starts them again, and its first evening job on a counted day ends the reading for good. If you must go back, build that version with `paper.model_shadows: []`, outside the project folder, and [rehearse it](#rehearse-a-new-version). An older retrainer stops when `retrain.configs` is empty, so leave that list filled there.
+
+## Rehearse a new version
+
+Before a version is installed, it runs on copies beside the version that runs. This is a list of what a rehearsal must contain, not a script. The scripts used so far fit one version each and aren't in this repository.
+
+**Why nothing is built in the project folder:** a build there gives the names `walkforward:prod` and `walkforward:agent` to the new image at once. The next `docker compose up` or `docker compose run` then uses it, rehearsed or not. The folder can also hold a newer `main` or changes that nobody committed.
+
+- **One fixed commit,** in a checkout of its own outside the project folder. Its two images get names of their own (`new-<version>`, `agent-new-<version>`). `prod` and `agent` must have the same IDs before and after. The code and `configs/` in the image are compared with the commit.
+- **Copies of the state:** order books, saved variables, registries, the list of stored prices, and the prices and corporate actions that the sleeves read. The databases come from a copy made while the services were stopped, or from a finished nightly copy. The files in use are never opened for it.
+- **Containers with names and a compose project of their own,** without network, without `.env`, with made-up keys, and with only the copies mounted.
+- **A made-up broker and made-up prices** for the sessions to come. A try to reach the network counts as a failure.
+- **The old version as counter-check:** the same sessions with both. Orders, fills, positions, alerts and replays must be equal, or a change must explain the difference. Every repaired fault gets a case in which the old version still shows it.
+- **Trouble, in both versions:** a halt and a `STOP` file before the open, with sales waiting; an order that Alpaca rejects or suspends. Outside these cases no sleeve may halt, and no critical alert or program error may come.
+- **The model sleeve:** the new code computes the same features as at the model's training.
+- **What the version changes beyond that:** the month's stock list, backups or stored data, if it touches them.
+- **The way back:** the old version reads what the new one has written (order books, saved variables), and goes on trading after a session of the new one. In the compose project of the rehearsal: old version up, new one, old one again, each without a build. All services must run, without a restart.
+- **The commands around it:** `paper status`, `python -m walkforward.data.reserve check`, every page of the dashboard.
+- **The result:** every check passed, or no installation. It holds only for this commit, these two images and this old version. If anything but documents changes afterwards, it is repeated.
+
+When: not while the market is open or an evening or night job runs. One on 2026-12-29 took 40 minutes; 30 GB of free disk were planned for it. Afterwards delete only what the rehearsal made, and keep the two images. **What a rehearsal can't show:** Alpaca itself, and the change of the real services.
+
+## Go back to the version before
+
+**Not tried by hand.** The steps follow the script that installed b142bb8 (its part for going back never ran with the real services) and a comparison of the code of both versions. Tried in the rehearsal, with copies and a made-up broker: old, new and old version started one after the other; 5b18c82 reads the order books and saved variables of b142bb8, and after one session of b142bb8 goes on with the same orders.
+
+**Which version:** only the one directly before the running one. As of 2026-12-31 that is 5b18c82, before b142bb8. Versions, image IDs and the names for the way back are in [deployments](progress.md#deployments-since-the-night-of-2026-12-23). Anything before d64d2cb: not with these steps ([why](#the-model-reading-in-january-2028-what-to-keep)).
+
+**When it is right:** five minutes after an installation a service is `unhealthy` or restarts again and again, a sleeve isn't `ready` although Alpaca and the internet work, or orders or positions differ from before without a reason. Later: only if the [cause](#find-the-cause-first) is known and lies in the new version.
+
+**When it is allowed.** All of these must hold, and the script checks only a part of them (the weekday hours, held sales, image IDs, the clock):
+
+- *Time:* on a weekend, or on a weekday begun after 21:50 and finished before 08:30. On a weekday without trading, 08:30 to 18:00 is fine too. On a trading day's evening the data refresh must be done: `data/costs/spreads_sip/<today>.parquet` exists.
+- *Never while a job runs:* 01:50 to 02:30 every night, Saturday 05:50 to 06:10, minutes 45 to 53 of any hour, during the research agent's run (Sun, Mon, Wed and Thu from 19:45 until it has ended), and Sunday from 18:10 until the backup is done, if backups are on.
+- *No sale is held back* (step 3). 5b18c82 doesn't know the mark. While the halt or `STOP` file lasts, it cancels these sales without an alert that names them, and the positions stay. If the halt has ended, it sends them, even days late; sending them on their morning was tried with a made-up broker only. So wait until they have gone out or are cancelled (from 09:27 of their morning).
+- *No sleeve is `HALTED`, and there is no `STOP` file.* Going back ends neither, and 5b18c82 cancels all orders not sent yet in such a sleeve, sales too. There are no steps here for that case: leave the sleeve halted and [find the cause first](#find-the-cause-first).
+- *No unexplained `order in trouble`:* 5b18c82 takes `stopped` for cancelled and `suspended` for rejected, although such an order can still trade. A status that it doesn't know is an error there.
+- *No open order on Alpaca's website for an amount in dollars:* 5b18c82 can't read it, and the sleeve's checks fail.
+- *No alert `the strategy opens nothing`:* 5b18c82 doesn't have that check. The model sleeve would buy again, without a message, on features that may be wrong.
+- *Orders that wait for the next 09:20 may stay.* The older version sends them.
+- *No installation, rehearsal, study or other `wf` command runs.*
+
+**What 5b18c82 does with what b142bb8 has written** (from the code; only for these two versions):
+
+| Stored | After going back |
+|---|---|
+| Order books | Same tables. New kinds of events and marks are ignored, but for held sales (above) |
+| Saved variables (`strategy_state.pkl`) | Read. 5b18c82 also takes a sleeve's settings from this file, not only from its config. The configs of the sleeves are the same in both versions |
+| Settings | Each image has its own `configs/`. `configs/system.yaml` is the same in both |
+| `splits.jsonl`, entries of `paper correct` | Read; both know them |
+| Corporate actions | Same file. 5b18c82 doesn't read `missing.json` and `untold.jsonl` beside it, so a warning still waiting there isn't sent. Without any message it counts dividends again that b142bb8 corrects |
+| Registry | Same tables. But 5b18c82 allows more looks at the locked data: no `wf evaluate` with it |
+
+The faults that b142bb8 repaired come back too: a false halt if an order fills during the comparison with Alpaca, sales lost by a halt before the open, one rejected order that blocks its sleeve, and `flatten` that leaves a position without stop and exit beside an order from the website.
+
+**Steps,** in **Git Bash** (not PowerShell), in the project folder. Up to step 4 nothing is changed, so stopping there is safe. From step 5 on, go on to step 7 without a break. `<old version>` is the older commit, for example `5b18c82`.
+
+1. **Compare the images.** This only reads:
+
+   ```
+   docker inspect -f '{{.Name}} {{.Image}} {{.State.Status}}' walkforward-{runner,collector,retrainer,dashboard,agent}-1
+   docker images walkforward
+   git diff --stat <old version> -- docker-compose.yml docker/agent-proxy
+   ```
+
+   - `rollback-<old version>` must have the `<old image ID>` and `agent-rollback-<old version>` the `<old agent image ID>`. Both are in [deployments](progress.md#deployments-since-the-night-of-2026-12-23), at the deployment of that older version (5b18c82: `77bd6bbaf12a` and `09759f5d8be8`). Another ID or no such name: stop.
+   - `prod` must have the running version's ID, else step 3 uses a wrong image: first [the right names back](#after-a-build-by-mistake-the-right-image-names-back).
+   - The last command must print nothing. Otherwise the older version would start with settings it wasn't tried with: stop.
+
+2. **Keep the status:**
+
+   ```
+   docker compose run --rm -T cli paper status > ~/.walkforward-backups/status-before-back.txt
+   cat ~/.walkforward-backups/status-before-back.txt
+   ```
+
+   A sleeve is `HALTED`, or a `STOP` file is named: stop, and [find the cause first](#find-the-cause-first). If the command itself fails because the new version is broken (`diff` in step 7 then has nothing to compare), note positions and open orders from Alpaca's website, and look for `HALTED` in `logs/alerts.log`.
+3. **Count the sales held back.** This only reads:
+
+   ```
+   docker compose run --rm -T --entrypoint python cli -c 'import glob, sqlite3; q = "SELECT COUNT(*) FROM orders o JOIN kv ON kv.key = ? || o.client_order_id WHERE o.state = ?"; n = [sqlite3.connect("file:" + b + "?mode=ro", uri=True, timeout=30).execute(q, ("held_sale:", "new")).fetchone()[0] for b in glob.glob("data/live/*/oms.sqlite")]; print("books", len(n), "held back", sum(n))'
+   ```
+
+   It must print `books 4 held back 0` (4: one for each paper sleeve). Anything else, also an error: stop.
+4. **Compare the clock.** The two times must be at most 3 seconds apart, else stop: a sleeve that starts with a clock more than 5 seconds off halts, and 5b18c82 then cancels its waiting orders, sales too ([the computer's clock](#the-computers-clock-is-off)).
+
+   ```
+   curl -sI https://paper-api.alpaca.markets/v2/clock | grep -i '^date' ; docker info --format '{{.SystemTime}}'
+   ```
+
+5. **Give the old images the names that the services use.** Nothing is started by this:
+
+   ```
+   docker tag walkforward:rollback-<old version> walkforward:prod
+   docker tag walkforward:agent-rollback-<old version> walkforward:agent
+   docker images walkforward
+   ```
+
+   `prod` and `agent` must now have the two old IDs. **If not, or if you stop here:** the new version still runs, but the next `up` or `run` would use the old one. So give the names back to the running version ([steps](#after-a-build-by-mistake-the-right-image-names-back)).
+6. **Start the old version,** without a build:
+
+   ```
+   docker compose --profile services up -d --no-build --force-recreate retrainer runner collector dashboard
+   docker compose --profile agent up -d --no-build agent
+   ```
+
+   Interrupted, or only some services changed? Repeat both lines, before 08:30: until then two versions may run side by side, or a service may be off.
+7. **Did it work?** Two minutes later:
+
+   ```
+   docker inspect -f '{{.Name}} {{.Image}} {{.State.Status}} {{.RestartCount}}' walkforward-{runner,collector,retrainer,dashboard,agent}-1
+   docker compose --profile services ps
+   docker compose run --rm -T cli paper status | diff ~/.walkforward-backups/status-before-back.txt -
+   tail -n 5 logs/alerts.log
+   ```
+
+   - All five are `running` with 0 restarts, the four services with the `<old image ID>`, the agent with the `<old agent image ID>`. Runner, collector and retrainer are `healthy` (`starting` is normal in the first two minutes).
+   - `diff` shows only the line `heartbeat`. The newest alert is `paper runner started`, with `ready` for all four sleeves.
+   - **When to stop:** a sleeve is `HALTED` or `NOT ready`, orders or positions differ, or a service is still `unhealthy` after five minutes. Don't `resume`. Stop the services (`docker compose --profile services --profile agent stop`) and [find the cause first](#find-the-cause-first). This costs nothing while the market is closed. But from the next open on nothing guards the positions while the services are off, not even the loss limit: only stops and sales already at Alpaca work.
+8. **Afterwards:** make the new record for the next restart (`bash ~/.walkforward-backups/outage/before.sh record`; the last line must begin with `RECORDED`). Write date, reason and image IDs into [deployments](progress.md#deployments-since-the-night-of-2026-12-23). Keep all image names. The order books stay as they are; nothing is copied back. `main` still holds the newer code, so again build nothing. There are no steps here for going forward again: that is an installation, with its own rehearsal.
+
+## After a build by mistake: the right image names back
+
+**Not tried as a whole.** `docker tag` itself was used at every deployment since 2026-12-26. It only moves a name: it starts and stops nothing. So steps 1 to 4 are allowed at any time, also in market hours and with orders waiting, but not while an installation or a rehearsal runs. Steps 1 to 4 work in PowerShell and in Git Bash; step 5 needs **Git Bash**.
+
+1. **Is the build still running?** Stop it with Ctrl+C. Until step 4 is done: no `docker compose up`, no `docker compose run`, no `make`. `stop`, `start` and `restart` keep the image of each container. Delete no images (`docker image prune -a` would also delete those for the way back).
+2. **Look.** This only reads:
+
+   ```
+   docker inspect -f '{{.Name}} {{.Image}} {{.State.Status}}' walkforward-runner-1 walkforward-collector-1 walkforward-retrainer-1 walkforward-dashboard-1 walkforward-agent-1
+   docker images walkforward
+   ```
+
+   The right IDs are in [deployments](progress.md#deployments-since-the-night-of-2026-12-23), at the deployment of the version marked **running** (b142bb8: `ae2088db8a74` for the four services, `a766471c68e9` for the agent). The first command shows them in full length, after `sha256:`; compare the first 12 characters. Note every container that has another ID or is missing, for step 5.
+3. **Move the names back.** The rehearsed images also have the names `new-<running version>` and `agent-new-<running version>`. After going back to an older version these are `rollback-<version>` and `agent-rollback-<version>`. Do they have the right IDs? Then:
+
+   ```
+   docker tag walkforward:new-<running version> walkforward:prod
+   docker tag walkforward:agent-new-<running version> walkforward:agent
+   ```
+
+   Is such a name missing? Look for the ID with `docker images -a`, which also lists images without a name. It is there? Then use the ID: `docker tag <image ID> walkforward:prod`, and the agent's for `walkforward:agent`. Not there either: stop, start nothing, and [find the cause first](#find-the-cause-first).
+4. **Did it work?** `docker images walkforward` shows the right ID at `prod` and at `agent`. The image built by mistake then has no name (`docker images -a` shows it as `<untagged>` or `<none>`): leave it. The name `dev` (from `make build`, `make test` or `make lint`) belongs to a test image that no service uses.
+
+   **Did all five containers have the right ID in step 2? Then this is the end:** the new image never ran.
+5. **A container had another ID?** Then an image that nobody rehearsed runs there; that happens with `up --build` and with `make ...-up`. The names alone don't change it.
+   - *Only the dashboard:* it only reads. `docker compose --profile services up -d --no-build --force-recreate dashboard`, at any time.
+   - *The runner:* halt first if wrong orders could go out, and always before 09:20 of the next trading day if the comparison below isn't done: `touch data/live/STOP`. What it does and when it may go: "[What to do at a critical alert](#what-to-do-at-a-critical-alert)".
+   - *Runner, collector, retrainer or agent:* compare the code. This only counts if the project folder hasn't changed since the build (no `git pull`, no edit):
+
+     ```
+     git status --short
+     git diff --stat <running version> -- walkforward configs Dockerfile docker-compose.yml .dockerignore pyproject.toml uv.lock
+     ```
+
+     - *The first prints nothing, and the second nothing or only files known to change nothing for the services:* it was built from the same code, though perhaps on newer base packages. (On 2026-12-31 these were four files: two study configs, `docs_check.py`, and comments in `protected_paths.py`.) Wait for a time allowed in [Go back to the version before](#go-back-to-the-version-before); its other conditions don't apply, because the version stays the same. Do its steps 2 and 4. A `STOP` file from above or a held sale is no obstacle here. Then `docker compose --profile services up -d --no-build --force-recreate <service>` (for the agent `docker compose --profile agent up -d --no-build agent`), then its step 7 with the right IDs of step 2 here. End the `STOP` file only after that.
+     - *Anything else is printed, or the folder has changed since:* there are no steps here. Leave the runner halted. Somebody who knows the code must see what the other version may have written, and whether the running version can read it.
 
 ## Deploy the added corporate actions (once)
 
@@ -271,11 +430,11 @@ Keep this order: an older retrainer copies the actions that a new run used into 
 
 ## Deploy the corrected dividends and the check for lost prices (once)
 
-**Done on 2026-12-26, 12:13 ET, with version 5b18c82** (what was checked: [progress](progress.md), "Deployments"). No order was sent and no position changed. **The steps stay here as a record.** Don't repeat them for a newer version: since 2026-12-29 b142bb8 runs, and the images named here are older. **Step 8 no longer fits either:** the version before is now 5b18c82, kept as `rollback-5b18c82` and `agent-rollback-5b18c82`. For going back from b142bb8 there are no steps here: don't try it with these. Not at all while a sale is held back (alert `sales held back`), because that wasn't tried.
+**Done on 2026-12-26, 12:13 ET, with version 5b18c82** (what was checked: [progress](progress.md), "Deployments"). No order was sent and no position changed. **The steps stay here as a record.** Don't repeat them for a newer version: since 2026-12-29 b142bb8 runs, and the images named here are older. **Step 8 no longer fits either:** the version before is now 5b18c82, kept as `rollback-5b18c82` and `agent-rollback-5b18c82`. For going back from b142bb8 use "[Go back to the version before](#go-back-to-the-version-before)", not these steps, and not while a sale is held back (alert `sales held back`).
 
 **What it brought** (PRs #98, #96, #104, #107 and #118; [progress](progress.md), "Dividends that Alpaca lists wrongly" and "Buying power counted open purchases twice"; [archive](progress_archive.md), "Prices after a restore", "Warning if the champion changed unnoticed" and "Saved variables of another strategy"). All five are in the same version, so it was one deployment. It was done before Mon 2026-12-28, 09:20 ET, so that the municipal sleeve should send all of its 25 purchases (25 of 25 with a simulated broker; Alpaca itself will show it on Monday). The version before, d64d2cb, would send only 13 of them if Alpaca counts open purchases as its page says. **Until it was done, no other pull request with code, configs or Docker files could be merged:** the first command of step 4 would have printed something, and the tried images would no longer have fitted.
 
-**When to go back, if it is needed:** on a weekend, or Monday to Friday **finished before 08:30** or begun after 21:50. On a weekday without trading, 08:30 to 18:00 is fine too. Never at these times, because a job runs: 01:55 to 02:20 every night (the research agent's copy), Saturday 05:55 to 06:10 (weekly digest), minutes 48 to 53 of any hour, and Sunday from 18:10 until the backup is done, if backups are on. It takes 5 to 10 minutes with the checks; each service is away for a few seconds.
+**When to go back, if it was needed:** at the times in "[Go back to the version before](#go-back-to-the-version-before)". It takes 5 to 10 minutes with the checks; each service is away for a few seconds.
 
 **After a restart of the computer:** first check what runs (`after.sh start` must end with `THE SERVICES ARE BACK`, without a line `STOP`), and make up for jobs it names as missed. It compares with the last record. So make a new one after going back too (last point of step 7): with an old record `after.sh start` would stop at the next restart.
 
@@ -368,16 +527,9 @@ Keep this order: an older retrainer copies the actions that a new run used into 
    - **The same day, as soon as the points for today are right** (don't wait for Monday), make a new record for the next restart. It only looks and writes a small folder; the last line must begin with `RECORDED`: `bash ~/.walkforward-backups/outage/before.sh record`. The copies of the order books stay in the folder of the last planned stop.
 
    Nothing else is rebuilt: not the table of tickers that stopped trading, not the agent's copy, and `recheck-actions` isn't needed.
-8. **Going back,** only to d64d2cb. Anything older starts the model shadows again. After step 4 or 5 only the first line is needed: no service has the new version yet. During or after step 6 run all four. They are safe if only some services were changed. **First compare the clock as in step 6:** the old version also halts and cancels waiting orders if it starts more than 5 seconds off. Not during the agent's run (Sun, Mon, Wed and Thu from 19:58 until it has ended). From Mon 2026-12-28, 09:20, on, write a new `status-before.txt` first (last command of step 3), because orders and positions have changed since.
+8. **Going back,** from 5b18c82 to d64d2cb, and only to that: anything older starts the model shadows again. **Not while b142bb8 runs.** The times, the clock, the status and the commands are those of "[Go back to the version before](#go-back-to-the-version-before)", with `<old version>` d64d2cb and the IDs `fba7b7cb7068` for the services and `3a705c88cead` for the agent. After step 4 or 5 here only the first `docker tag` line was needed: no service had the new version yet. What was known about d64d2cb:
 
-   ```
-   docker tag walkforward:rollback-d64d2cb walkforward:prod
-   docker tag walkforward:agent-rollback-d64d2cb walkforward:agent
-   docker compose --profile services up -d --no-build --force-recreate retrainer runner collector dashboard
-   docker compose --profile agent up -d --no-build agent
-   ```
-
-   - Then check as in step 7, now with `fba7b7cb7068` for the services and `3a705c88cead` for the agent, and make the new record there too. Keep the tags `rollback-d64d2cb` and `agent-rollback-d64d2cb`: a second try leaves out the two `docker tag` lines of step 3.
+   - Keep the tags `rollback-d64d2cb` and `agent-rollback-d64d2cb`: a second try leaves out the two `docker tag` lines of step 3.
    - The project folder still stands on the newer version, so again no `up --build` afterwards.
    - `agent/settings.json` can stay: it only forbids the agent more files.
    - `data/live/champion_seen.json` can stay; d64d2cb doesn't read it. If the champion changes under d64d2cb, the next start of a newer version reports that once more.
@@ -443,7 +595,7 @@ Closing positions: `docker compose run --rm cli paper flatten <sleeve>`. If it s
 | `not everything could be closed` | `flatten`, the end-of-day close or the daily loss limit left something open, and the alert names it. **`the fate of the order in <symbol> is unclear`:** no answer came. The sleeve sends its own exits again by itself until the close, unless a STOP file is there. **`<symbol>: ... shares have no working exit`:** our book and Alpaca disagree about the shares (then nothing was sent: compare them on the website first; `flatten` sells what Alpaca shows), the order was refused, an older one isn't cancelled yet, an open order on the website for the same stock comes first (from version b142bb8 on: ours is then for the rest; if yours may sell everything, as one in dollars may, none of ours goes out and our stop stays at first; see `exit cancelled` for what ends it. Before that version our stop was cancelled and nothing sent), or a split is listed (then don't repeat `flatten`: see `split listed for a held stock`) | **The position may have no stop now:** `flatten` cancels it before it sends the exit, and that exit can be refused. The loss limit, the close at the end of the day and the sale of shares held over a night try again by themselves during market hours, unless a STOP file is there. After `paper flatten` by hand nothing does, so you must: run `paper flatten <sleeve>` again after a minute. It sends what is missing, but never more than the position. Still named? Look on Alpaca's website. An open order of yours there: cancel it and run `flatten` again at once, or let it close the position and then enter the sale ("Correct the order book" below). No order, but the position is there: first run `paper halt --sleeve <sleeve>`, so that the runner doesn't sell at the same moment, cancel any open order for it on the website, then close the position there. The old exit is then not sent again, also after a `resume`; the sleeve halts with a mismatch |
 | `kill switch` | A STOP file is there. The alert names the stops and sales that keep working | Nothing, if you did it. Don't remove it too early (see the top of this section). `paper resume --all` removes the one for all sleeves, `paper resume <sleeve>` the one of a sleeve |
 | `broker error`, `broker unavailable at startup`, `cancel failed` | Alpaca or the internet is down | Look at Alpaca's status page. The sleeve tries again by itself. After `cancel failed`, cancel the orders on the website |
-| `<sleeve>: the strategy opens nothing` | (from version b142bb8 on) Today's code computes other features than the sleeve's model was trained on, or the check of that failed; the alert says which. The sleeve buys nothing, and its exits go on. Sent once a session | Nothing on Alpaca. Open positions are sold as usual, so nothing is urgent. This page has no steps for the repair: leave the sleeve as it is, and [find the cause first](#find-the-cause-first). If only the check failed ("the check failed" or "can't be read"), it is tried again at the next poll, and the sleeve may buy again without another message. The repair, by somebody who knows the code: the change of the features is undone, or the runner goes back to the image from before the deployment (none older than d64d2cb: those start the model shadows again). A new model is only the last choice: it needs its own test first. Never write the files in `configs/features/checks/` anew to silence it |
+| `<sleeve>: the strategy opens nothing` | (from version b142bb8 on) Today's code computes other features than the sleeve's model was trained on, or the check of that failed; the alert says which. The sleeve buys nothing, and its exits go on. Sent once a session | Nothing on Alpaca. Open positions are sold as usual, so nothing is urgent. This page has no steps for the repair: leave the sleeve as it is, and [find the cause first](#find-the-cause-first). If only the check failed ("the check failed" or "can't be read"), it is tried again at the next poll, and the sleeve may buy again without another message. The repair, by somebody who knows the code: the change of the features is undone, or the runner goes back to the image from before the deployment (none older than d64d2cb: those start the model shadows again; 5b18c82 and older don't have this check, so there the sleeve buys whatever the features are). A new model is only the last choice: it needs its own test first. Never write the files in `configs/features/checks/` anew to silence it |
 | `stored prices are missing` | (from version 5b18c82 on) At its start the runner or the collector found none of the files of one kind of prices, or of the corporate actions, although `data/manifest.sqlite` lists them. Nothing was changed. Stops, the loss limit and `paper flatten` work, but no sleeve decides with these prices, so its planned sales aren't made either. If the files go while a service runs, this alert doesn't come. Instead a job fails with `LostFilesError` in the text (`paper job ... failed`, `collector end of day failed`, `retrainer job ... failed`) | "Stored prices are missing" below |
 | `<sleeve>: the saved champion can't run in this sleeve` | (from version 791ee63 on) The strategy in `data/live/champion.yaml` doesn't fit the sleeve's options, or its config is missing. The sleeve is halted and keeps its positions, unless the daily loss limit sells them; the others run. If the alert says `NOT started`, nothing is watched there: use Alpaca's website | [Find the cause first](#find-the-cause-first): the alert names what doesn't fit. This page has no steps for correcting it, so the sleeve stays halted. If the champion trades within the day, its positions aren't closed before the close: `docker compose run --rm cli paper flatten <sleeve>` closes them. After the correction restart the runner, and only then `paper resume <sleeve>` |
 | `champion changed` (warning) | The evening review has promoted a challenger or demoted the champion; the alert names both and the reason. The sleeve trades the new strategy from its next decision, and positions carry over until then | After a promotion nothing. After a demotion check the same evening whether the account's figure was right: "The champion was demoted" below. The history is in `data/live/journal.md` |
@@ -589,7 +741,7 @@ What this doesn't do: the account stays that much smaller, the comparison with t
 
 **If the evening's check itself fails** (`ex-dates failed`, or `ex-dates not known yet` in the summary), nobody is demoted or judged that evening; the next one decides. After three sessions in a row that ends, and the account's figures count as they are, with a possible false loss in them: so [find the cause first](#find-the-cause-first) on the first evening.
 
-**Going back to an older version:** it doesn't know `splits.jsonl`. The false loss counts again, also a confirmed one, and can demote the champion the same evening. So look first whether `data/live/<sleeve>/splits.jsonl` exists for the champion's sleeve and holds a split from the last year or since it became champion. The false loss could demote the champion, or help a challenger that is judged. If so, don't go back: there are no steps here for that case. The file stays and counts again with the newer version.
+**Going back to a version before 791ee63:** it doesn't know `splits.jsonl` (5b18c82 and all others since 791ee63 do). The false loss counts again, also a confirmed one, and can demote the champion the same evening. So look first whether `data/live/<sleeve>/splits.jsonl` exists for the champion's sleeve and holds a split from the last year or since it became champion. The false loss could demote the champion, or help a challenger that is judged. If so, don't go back: there are no steps here for that case. The file stays and counts again with the newer version.
 
 **`promotion failed` (critical, every evening):** nobody is promoted or demoted until it works again. One cause is a damaged `splits.jsonl` in the champion's sleeve: "[A damaged splits.jsonl](#a-damaged-splitsjsonl)". Don't delete it.
 
@@ -634,7 +786,7 @@ What this doesn't do: the account stays that much smaller, the comparison with t
 - **A split entered too early** (Alpaca was late and a part was already sold, which the command can't notice): `undo` it at once, and enter it again when Alpaca has booked it. Until then the loss limit, which also works during a halt, may take the difference for a loss and sell the sleeve's other stocks. After a `resume` the sleeve would only halt again.
 - **`a split of ... on that day is already entered`:** each split goes in once. Was the first wrong? `undo` it.
 - **`check --at`:** the sale is dated before the purchase. Usually a wrong day or hour.
-- **The runner must already run this version** when you `resume`: an older one doesn't know the entries, sees the old number and halts again. The same after going back to an older version (which also counts false losses again: "A split in a paper account"). Nothing is lost or sent by that; the entries count again with the newer version.
+- **The runner must already run this version** when you `resume`: one from before 791ee63 doesn't know the entries, sees the old number and halts again. The same after going back to such a version (which also counts false losses again: "A split in a paper account"). Nothing is lost or sent by that; the entries count again with the newer version.
 - **After a new symbol** the strategy may not know the stock and then can't sell it. If it is still there the next evening: `paper flatten <sleeve>` during market hours, which closes everything in that sleeve.
 - **It refuses because Alpaca doesn't list the split:** how soon Alpaca lists a split isn't known: try again the next day, then [find the cause first](#find-the-cause-first).
 - **A takeover paid only in cash:** "[A held stock was delisted or taken over](#a-held-stock-was-delisted-or-taken-over)".
