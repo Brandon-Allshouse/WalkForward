@@ -104,7 +104,7 @@ The rows at 8, 9 and 11 bps are arithmetic on the stored fills, not new runs: th
 
 - **0.59 belongs to 15 books held side by side.** A single account, as on paper, corresponds to the mean of 0.51.
 - **Fill bar:** all fills but 21 are at the raw open of the session after the decision, plus 4 bps. The 21 are settlements of vanished stocks.
-- **No lookahead in the picks,** checked on 3 of the 15 starts. 99.9 to 100% of the purchases were among the 12 weakest members at the close *before* the fill, and 63 to 65% at the close of the same day. No stock outside the list was bought.
+- **No lookahead in the picks,** checked on 3 of the 15 starts. 99.9 to 100% of the purchases were among the 12 weakest members at the close *before* the fill, and 63 to 65% at the close of the same day. The look-back (1, 3 or 5 sessions) wasn't read from the runs: each day the one that fits best was taken. With one best-fitting look-back per half year the shares are 99.9 to 100% and 51 to 59%. No stock outside the list was bought.
 - **Against SPY:** beta 1.03, gain beyond it -0.4% a year (t -0.07). Leaving out any one year gives a Sharpe of 0.46 to 0.77.
 - **Slightly too low:** idle cash, 29% on average, earns nothing in the backtest. With bill interest the Sharpe is 0.62 instead of 0.59. In excess of bills it is 0.52 with interest and 0.49 without, against SPY's 0.71.
 - **Slightly too high:** positions open at the end of a half-year window are dropped without a selling cost, about 3 bps each time, 17 times.
