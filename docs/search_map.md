@@ -231,6 +231,8 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Several insiders of one company buying together | About 155 to 225 bps *(e)* in five sessions beyond similar stocks | [details](ideas_dropped.md#old-open-items-put-through-the-entry-check-2026-12-27) |
 | SPY after unusually many companies' insiders bought | 57 bps in five sessions with 150 cases a year, 102 with 50 | [details](ideas_dropped.md#old-open-items-put-through-the-entry-check-2026-12-27) |
 | Dividend pay dates | 24 to 42 bps on the day, and the dates as known at the time | [details](ideas_dropped.md#old-open-items-put-through-the-entry-check-2026-12-27) |
+| Large stocks on the ex-dividend day itself | 44 bps from the open to the close | [details](ideas_dropped.md#four-ideas-around-results-and-dividends-counted-2026-12-30) |
+| Large losers just before their expected results | 85 to 150 bps in three sessions, the bought side alone | [details](ideas_dropped.md#four-ideas-around-results-and-dividends-counted-2026-12-30) |
 | Coins picked by the week | 130 bps a week beyond an equal mix, after mid-2022, buying only | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | News tone, attention | 32 bps in five sessions, or 30 per shock for news tone | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Gas fund by weather forecast | 25 bps a day, forecasts as really published, after 2019 | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
