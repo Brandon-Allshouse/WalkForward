@@ -34,7 +34,7 @@ A map of the whole search (as of 2026-12-31). It adds no test: documents, publis
 | Winners go on winning (trends) | T | T | T | R; funds and coins T | T | [momentum](../README.md#momentum-and-relative-strength), [long-term trend](../README.md#long-term-trend-and-asset-allocation), [known rules](known_rules_again.md) |
 | Long overreaction (cheap, or fallen for years) | no meaning | no meaning | no meaning | R | N | [known rules](known_rules_again.md) 11 to 13 and 54 to 57 |
 | Limits on others (law, size, mandate) | R | R | R | R | R | [D26 to D40, W26 to W46](ideas_original.md#all-ideas-by-type) |
-| Too small for large investors | R | R | R | R | R | [only for a tiny account](own_ideas_rejected.md#only-for-a-tiny-account), [advantages of a small account](own_ideas_small_accounts_new_data.md#advantages-of-a-small-account-2026-12-31) |
+| Too small for large investors | R | R | R | R | R | [only for a tiny account](own_ideas_rejected.md#only-for-a-tiny-account), [advantages of a small account](own_ideas_small_accounts_new_data.md#advantages-of-a-small-account-2026-12-31), [ten mechanisms](own_ideas_long_holds.md#ten-mechanisms-for-holds-of-one-week-to-six-months-2026-12-31) |
 | Bettors who love long shots | N | R, N | N | N | - | [below](#event-contracts-at-alpaca) |
 
 **Which market?** For the single ideas search the tables of the [README](../README.md#everything-tested), the [backlog](ideas_backlog.md) and the [own ideas](own_ideas.md).
@@ -49,7 +49,7 @@ A map of the whole search (as of 2026-12-31). It adds no test: documents, publis
 | Gold and commodity funds | R | T | T | R | T (gold) |
 | Currency funds | R | R | R | R | R |
 | Closed-end funds | R | R | T (New Year), R | R | R |
-| Preferred shares, small listed bonds | R | R | R | N | R (as cash only) |
+| Preferred shares, small listed bonds | R | R | R | R, N | R (as cash only) |
 | Listed property | R | - | in mixes and stock lists | only in mixes, N | only in mixes |
 | Options on index funds | R | T | T | T | R |
 | Options on single stocks | R | R | R | R | - |
@@ -298,6 +298,11 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Dollar fund every night | After 2015: 14 bps a night in the dollar. Hardly to be expected | [details](own_ideas_rates_coins_commodities.md#blank-cells-of-the-search-map-2026-12-31) |
 | Property shares that lagged their group | After 2015, property shares and purchases only: 52 bps in three sessions beyond SPY, plus twice property's lag, **and** a human decision about the failed relatives | [details](own_ideas_rates_coins_commodities.md#blank-cells-of-the-search-map-2026-12-31) |
 | Short inflation-linked bonds by price forecasts | After 2015, from an independent source: 12 bps in five sessions beyond bills, at least 26 purchases a year | [details](own_ideas_rates_coins_commodities.md#blank-cells-of-the-search-map-2026-12-31) |
+| Buyer in a share-paid takeover with a floating ratio, after the price-setting days | After 2015, buying only: about 6.2% beyond the market in the month afterwards, or 4.1% if it repeats the published rule; less with more than about 8 cases a year | [details](own_ideas_long_holds.md#ten-mechanisms-for-holds-of-one-week-to-six-months-2026-12-31) |
+| Shares that are hard to sell | After 2015, buying only: about 26% a year beyond SPY itself, not at equal risk. Hardly to be expected | [details](own_ideas_long_holds.md#ten-mechanisms-for-holds-of-one-week-to-six-months-2026-12-31) |
+| Companies that lose their analysts | After 2015, buying only: about 23% a year beyond SPY, **and** a free dated history of coverage. Hardly to be expected | [details](own_ideas_long_holds.md#ten-mechanisms-for-holds-of-one-week-to-six-months-2026-12-31) |
+| Preferred shares with a suspended dividend | After 2015: all suspensions counted, failures included, with the buyer's return beyond SPY by date of purchase; then the need is worked out | [details](own_ideas_long_holds.md#ten-mechanisms-for-holds-of-one-week-to-six-months-2026-12-31) |
+| Six more: buyer after a fixed-ratio takeover, notice for trading under $1, fund above its 15% limit, halts of days, sales for estate tax, listed slices of one bond | The missing piece named for each, mostly a published gain for the buyer; then the entry check | [details](own_ideas_long_holds.md#ten-mechanisms-for-holds-of-one-week-to-six-months-2026-12-31) |
 | Companies that hold coins, priced below them | A gain beyond the coin itself, bought side, that halved passes the entry check | [details](own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
 | Preferred shares, chosen by a rule | Any measured rule, bought side; then the entry check | [details](#the-other-nine-blanks) |
 | Listed property below its buildings | About 22% a year *(e)* beyond SPY after 2016, **and** a free history of building values. Hardly to be expected | [details](#the-other-nine-blanks) |

@@ -7,7 +7,7 @@ This page is the way in; the ideas themselves stand on the seven pages below, so
 | Page | What is on it |
 |---|---|
 | [The best ones](own_ideas_best.md) | The first searches' best ideas, the reasons for dropping them, where the notes disagree |
-| [Long holds and beating SPY](own_ideas_long_holds.md) | Weeks to months, the calm core, small gains together, records of real funds |
+| [Long holds and beating SPY](own_ideas_long_holds.md) | A week to months, among them ten mechanisms of forced or unwilling sellers, the calm core, small gains together, records of real funds |
 | [Short trades and their costs](own_ideas_short_trades.md) | Within the day to a few days, near twins, yardsticks, trading near the close, waiting orders, many small bets, own near misses, quotes and single trades |
 | [People who must trade, dates known in advance](own_ideas_forced_traders.md) | Forced sales, whole-dollar prices, tax dates, old news, month end, option expiry, waiting periods, index changes and weights, foreign holidays |
 | [Interest rates, currency funds, coins, commodities](own_ideas_rates_coins_commodities.md) | Bond issues, mortgage hedging, dollar funds, bitcoin and other coins, commodity funds, blank cells of the search map |
@@ -74,6 +74,7 @@ More ideas: [backlog](ideas_backlog.md), [184 entries of 2026-12-25](ideas_origi
 | [Advantages of a small account: majority owner's first bid, listed note behind a bond of the same company, half-converted banks, preferred shares left behind, notes with a right to 101%, companies that limit owners to 4.9%; again: private-loan funds that list, lending out shares](own_ideas_small_accounts_new_data.md#advantages-of-a-small-account-2026-12-31) | 2026-12-31 | refused | None of eight passes, two of them refused before; for five no figure was found |
 | [Blank cells of the search map: a dollar fund over night, property shares after a fall, short inflation-linked bonds before price data](own_ideas_rates_coins_commodities.md#blank-cells-of-the-search-map-2026-12-31) | 2026-12-31 | refused | None of three passes: one too small, one with failed relatives, one without a figure. Four of the nine cells stay open |
 | [Within the day, from quotes and single trades: quote sizes, stocks sold off-exchange the day before, large average-price prints](own_ideas_short_trades.md#quote-sizes-off-exchange-trades-and-average-price-prints-2026-12-31) | 2026-12-31 | refused | None of three passes: one too small, for two no figure was found |
+| [Ten mechanisms for one week to six months: buyer in a share-paid takeover after the price-setting days or after completion, shares that are hard to sell, lost analyst coverage, suspended preferred dividends, notice for trading under $1, fund above its 15% limit, halts of days, sales for estate tax, listed slices of one bond](own_ideas_long_holds.md#ten-mechanisms-for-holds-of-one-week-to-six-months-2026-12-31) | 2026-12-31 | refused | None of ten passes. Four were checked: one can't be shown, two are too small, one has no figure |
 | [Quick rejections: stocks and funds held for days](own_ideas_rejected.md#stocks-and-funds-held-for-days) | 2026-12-24 | refused | 42 lines: convertible bonds, preferred shares, insiders, filings, index days, buybacks, halts, Nasdaq breakouts, bitcoin at night, language models |
 | [Quick rejections: within the day](own_ideas_rejected.md#within-the-day) | 2026-12-24 | refused | 25 lines: earnings calls, crashes at midday, openings, European funds, block sales, Treasury buybacks, inverse funds |
 | [Quick rejections: very aggressive](own_ideas_rejected.md#very-aggressive) | 2026-12-24 | refused | 28 lines: calls and puts, SPACs, leveraged funds, runners, halts, bankrupt shares, crash days, rumours |
@@ -143,6 +144,7 @@ Six more notes followed: rules held for months, rules for the calm core on long 
 18. **A fund dilutes a forced trade.** If only a small part of its holdings is sold by force, the fund moves by that part of the effect. Multiply by the share first, then search for figures.
 19. **What keeps large funds out also keeps the evidence small.** Being too small for a fund mostly means few cases or wide spreads. The best counted case of [eight such ideas](own_ideas_small_accounts_new_data.md#advantages-of-a-small-account-2026-12-31) gives about 91 events since 2016.
 20. **A fixed fee turns the small account's advantage around.** An election at $100 is 10% of $1,000 and 1% of $10,000.
+21. **A gain "at equal risk" isn't a gain over SPY.** Calm or thinly traded shares move less with the market, so add their market exposure back before comparing. For [shares that are hard to sell](own_ideas_long_holds.md#ten-mechanisms-for-holds-of-one-week-to-six-months-2026-12-31) that turned +7.4% a year into about -0.7.
 
 *Already built because of this:* `research/placebo.py`, which estimates how often a useless rule would pass a study's own bars ([SPEC](SPEC.md) 7.2).
 
