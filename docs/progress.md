@@ -279,7 +279,7 @@ The one place that says what the services run. Sections below and in the runbook
   - *Before the start:* `forget-lost` said `nothing to forget`, and the clock was within 2 seconds of Alpaca's.
   - *After it:* runner, collector and retrainer healthy, dashboard and agent running, no restarts, no errors in the logs. Four sleeves ready, 43 open orders (18 and 25) and 8 positions as before; `paper status` differs only in the heartbeat. One alert: `paper runner started`. `champion_seen.json` was written, with the champion's version ec08b5c455c0.
   - *Problems:* none.
-  - *Way back:* images `rollback-d64d2cb` and `agent-rollback-d64d2cb`, by step 8 of the runbook section. Before Mon 2026-12-28, 09:20 ET, it has a price: probably only 13 of the 25 municipal purchases would go out.
+  - *Way back:* images `rollback-d64d2cb` and `agent-rollback-d64d2cb`, by step 8 of the same steps. Before Mon 2026-12-28, 09:20 ET, it has a price: probably only 13 of the 25 municipal purchases would go out.
   - *First session with it:* Mon 2026-12-28 ([what happened](#the-first-session-with-5b18c82-2026-12-28)). At 09:20 it sent the orders that 8c8be8d decided on 2026-12-24, among them 25 purchases of municipal funds. That evening it decided for the first time.
   - *Evening jobs:* they ran on 2026-12-28 and 2026-12-29. **No person has reviewed these changes;** agents did, and the automatic checks passed.
 - **A planned restart of the computer, 2026-12-26** (the owner's; a Saturday, markets closed), with 5b18c82 before and after it:
