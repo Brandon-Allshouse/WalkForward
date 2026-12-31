@@ -528,7 +528,9 @@ The LLM is used only where it adds something code can't: forming hypotheses and 
 - `agent/AGENT.md` holds the agent's standing instructions: the ground rules (§2), protected paths, the trial budget, the journal format, and "report failures honestly; negative results are valuable".
 - Optional: a GitHub Actions workflow using `anthropics/claude-code-action@v1` to review the agent's PRs.
 
-### 9.4 Guardrails (enforced in code and infrastructure, not just in the prompt)
+### 9.4 Guardrails
+
+Enforced in code and infrastructure, not just in the prompt:
 - **Data separation:** the agent's only market data is `data/research/`, which holds data up to `RESEARCH_CUTOFF` (rolling: today minus 6 months). A nightly job materializes this snapshot, **including derived artifacts** (feature store, labels, caches), cut at the same date.
   - **Its own folder (deployed 2026-12-22, 22:26 ET; `agent/merge.py`):** the agent works in `experiments/agent/` (registry, runs, the launcher's log), and neither the main `experiments/` nor `logs/` is mounted. The retrainer joins the registries when it starts and every hour at minute 50: new trials, runs and spend go into the main one; back go all trials (one that ends after the cutoff counts, but its name and result are blank), the runs up to the cutoff, and the main tests with their verdicts. Main tests, promotions or holdout looks written by the agent are refused and reported. Every row is checked first (`agent/untrusted.py`): an unusable trial still counts, without its result; other unusable rows stay out; both are reported. The launcher doesn't start a run if the last merge is more than 24 hours old.
   - *Limits:* a deleted agent registry is noticed, but not how many trials since the last merge are lost, and the launcher's alerts reach Discord but not the daily review. By design, the most recent 6 months and all forward data are available only outside the agent's container: to the `retrainer`, the `runner` and the `wf evaluate` command. The agent can't read trained model files from after the cutoff.
