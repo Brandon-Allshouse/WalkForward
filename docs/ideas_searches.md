@@ -305,7 +305,7 @@ Checked for the idea of a [listed note behind a bond of the same company](own_id
 
 | | FINRA's website | FINRA's data for universities | Open Source Bond Asset Pricing |
 |---|---|---|---|
-| Free? | [Yes](https://www.finra.org/finra-data/fixed-income/about-cna-trade), for non-commercial use | No: contract and fees, universities only | [Yes](https://openbondassetpricing.com/data/), no registration mentioned |
+| Free? | [Yes](https://www.finra.org/finra-data/fixed-income/about-cna-trade), for non-commercial use | No: contract and fees, universities only | [Public files](https://openbondassetpricing.com/data/), no price or registration mentioned; the full versions need a WRDS account and licences |
 | History | Daily figures up to ten years, single trades up to three | From July 2002 *(s)* | Daily, July 2002 to 2025; last month not stated |
 | Delay | "Updated daily" | 36 months *(s)* | One release a year |
 | Form | A table on the screen; no download named | Files | Two files, prices by bond number (CUSIP) |
