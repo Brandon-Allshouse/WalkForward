@@ -4,6 +4,8 @@
 
 **In short.** No lookahead was found in either, and the published figures of the municipal trade fit together. But **the month-end shadow doesn't run the study's rule unchanged:** by an estimate, the sales forced by the five-session limit cost about 0.8 of the roughly 1.2 points a year by which the switch without that limit would have beaten SPY from May 2016 to June 2026. At normal costs the shadow's version is behind SPY (Sharpe 0.73 against 0.89). The municipal pass is lost at 26.6 bps a side, and at twice its assumed costs its t is 1.6.
 
+*Corrected on 2026-12-30:* two figures of the municipal funds, 22.6 bps a side to about 29.0 and +177 to +176, each marked where it stands. A [second program](checks/2026-12-30-recomputation-main-results.md) recomputed this trade from prices. No verdict changes.
+
 ## What is checked (written and committed before the two runs below, commit 0510ebd)
 
 **Month-end** (`month-end-rebalancing`, `month-end-abroad`, `month-end-tradable`; `month_end_switch.py`):
@@ -52,7 +54,7 @@ Apart from the limit, the two configs differ from the shadow's only in name, des
 
 **What holds.** The decision uses only closes up to the deciding session, the trade follows at the next open or close (`month_end_switch.py:120-137`; in the studies `laggard`, `old_sample`, `on_top`). Session counts come from the calendar, the month's base is the previous month's last close, and a dividend in between is counted. The unit tests of both strategies pass, the truncation tests among them. The studies' statistics use 10 Newey-West lags, more than the holding time.
 
-**The claim "passed"** stands as written, for 2002 to 2026 in four countries. The entry already says that nothing significant is left since 2016 outside Canada. Its prices can't be checked here.
+**The claim "passed"** stands as written, for 2002 to 2026 in four countries. The entry already says that nothing significant is left since 2016 outside Canada. Its prices can't be checked here (*added 2026-12-30:* [checked since](checks/2026-12-30-recomputation-main-results.md#month-end-abroad), the figures agree).
 
 ## Results: municipal funds
 
@@ -60,7 +62,7 @@ Recomputed by hand from the entry's own table (19 years, +152 bps, t 2.19, 20 bp
 
 | | Net a trade | t |
 |---|---|---|
-| 7.7 bps a side (measured near the close) | +177 | 2.5 |
+| 7.7 bps a side (measured near the close) | +176 *(corrected 2026-12-30, was +177)* | 2.5 |
 | 20, as studied | +152 | 2.19 (p 0.02 in one direction) |
 | **26.6: the pass is lost** | +139 | 2.0 |
 | 40, twice the assumed costs | +112 | **1.6** |
@@ -69,11 +71,13 @@ Recomputed by hand from the entry's own table (19 years, +152 bps, t 2.19, 20 bp
 - **The entry left out that at 2x costs the t is 1.6.** Its rule asked only for a mean above zero there, so the pass stands, but "passes at 2x" would say too much.
 - **January 2009 is 43% of the sum** of all 19 net results (1,242 of 2,888 bps).
 - **Since 2020:** +56 bps, t 1.43 on seven trades, p about 0.10. Beyond what these funds earned around other month ends, about +50 bps before costs, t about 1.2.
-- **What these rest on:** the t values come from the published, rounded mean and t, with the same scatter at every cost. That scatter doesn't change, because costs are a fixed amount each year. The comparisons with other month ends also need the scatter of those months, which was worked back from the published Welch t.
+- **What these rest on:** the t values come from the published, rounded mean and t, with the same scatter at every cost. That is right for costs, because they are a fixed amount each year. *Added 2026-12-30:* it isn't right for buying at the open instead of the close, which changes each year's return and so the scatter too. The comparisons with other month ends also need the scatter of those months, which was worked back from the published Welch t.
 - **No lookahead:** dates come from the calendar alone (`2026-12-22-forced-sellers.py:34-52`), and there is nothing to choose. The survivor list stays the main weakness; it can't be tested here.
 
 **The paper trade differs from the study in four ways.** How much they matter together isn't measured:
-1. *Bought at the next open, not at the close.* That cost 8 bps in the study. With it the pass is lost at 22.6 bps a side instead of 26.6, and the spread just after the open isn't measured. Today's purchases were about 66 bps above the last close (`progress.md`); that includes the price move since then, and how much of it is spread isn't known.
+1. *Bought at the next open, not at the close.* That cost 8 bps in the study. The spread just after the open wasn't measured when this was written.
+   *Corrected 2026-12-30:* bought at the next open, the pass is lost at about **29.0 bps a side** with MUB also bought at the open, 27.2 with MUB at the close, beside 26.6 for the funds bought at the close. This entry first said 22.6. That figure assumed the same scatter as at the close, but from the open the scatter is smaller, because of January 2009. Yahoo's opens weren't checked against quotes ([figures](checks/2026-12-30-recomputation-main-results.md#municipal-funds-at-new-year)).
+   Today's purchases were about 66 bps above the last close (`progress.md`); that includes the price move since then, and how much of it is spread isn't known.
 2. *Sold at the open after the study's last close.* The extra night was never measured.
 3. *The basket.* The study's average resets 25 equal parts every day (line 85). Paper buys whole shares and doesn't reset them. It plans to invest at most 95% of $1,000; about $882 was bought on 2026-12-28, and the 11 missing shares are ordered again for the opens of 12-29 and 12-30.
 4. *The yardstick.* The study's gain is beyond MUB. The account's own return isn't comparable: MUB over the same sessions must be taken off, from the same prices (open to open).
@@ -97,3 +101,4 @@ Measured; no verdict changes and there is no candidate.
 1. **The month-end shadow** is no longer read as a test of the effect. It may go on running; nothing in `configs/system.yaml` changes. The effect can be followed without it: once a month, TLT less SPY over the last four sessions of the months in which SPY led, from daily prices.
 2. **The municipal trade** is measured as [fixed above](#how-the-paper-trade-is-measured-fixed-on-2026-12-28-before-the-sale-on-2027-01-11). What it can teach is the spread at the open.
 3. **Open, for a person to decide:** whether the prices are checked again. That is possible only before `data/odd_ideas` is deleted. The missing figures are the extra night, a basket bought once, and the yearly net returns without the leverage.
+   *Added 2026-12-30:* the prices were [checked again](checks/2026-12-30-recomputation-main-results.md). A basket bought once gives +150.9 bps, t 2.18. Net of leverage only averages were recomputed. The extra night is still missing.
