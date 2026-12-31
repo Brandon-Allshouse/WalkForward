@@ -1,102 +1,21 @@
-# Own ideas: forced traders, company events and new data
+# Own ideas: people who must trade, and dates known in advance
 
-Searches from 2026-12-24 to 30: known end values, offers for small accounts, stored data, new rules and products, people who must trade on a known day, bank reports and shareholder meetings, dates known in advance, foreign holidays and index weights. Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
+Searches from 2026-12-26 to 30 for people who must trade or trade by habit, many of them on a known day: whole-dollar prices, forced sales, tax dates, month end, option expiry, legal waiting periods, index changes, foreign holidays, bonds that must be sold. **None of these ideas passes.**
 
-**On this page:** [known end values](#known-end-values-against-treasury-bills) · [tiny accounts](#what-exists-only-because-an-account-is-tiny) · [routine filings](#looking-through-the-projects-own-data-without-self-deception) · [stored data](#starting-from-the-stored-data) · [new rules and products](#starting-from-new-rules-and-products) · [whole-dollar prices and forced sales](#forced-traders-and-whole-dollar-prices-2026-12-26) · [fifteen mechanisms](#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) · [tax losses, old news, month end](#five-small-ideas-tax-losses-old-news-month-end-2026-12-28) · [interest-rate hedgers](#interest-rate-hedgers-and-currency-funds-2026-12-28) · [option expiry and waiting periods](#shares-delivered-at-option-expiry-and-legal-waiting-periods-2026-12-29) · [forced sales in coins](#forced-sales-and-dated-events-in-coins-2026-12-30) · [commodity hedgers](#commodity-hedgers-and-futures-traders-2026-12-30) · [bank reports, meetings, conferences](#bank-reports-shareholder-meetings-and-investor-conferences-2026-12-30) · [dates known in advance](#forced-trades-on-dates-known-in-advance-2026-12-30) · [foreign funds, indexes and bonds](#forced-trades-in-foreign-funds-indexes-and-bonds-2026-12-30)
+Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
 
-## Known end values against Treasury bills
+Related searches: [interest rates, coins, commodities](own_ideas_rates_coins_commodities.md) and [small accounts, company events, new data](own_ideas_small_accounts_new_data.md).
 
-The question: which securities with a contractual end value could be shown to beat Treasury bills? **None reaches an even chance on a gain that a source supports, so no study.** Reading, arithmetic and a count of names in delisting notices; no price was looked at and no return computed; only published fund returns were used. *Not reviewed by the skeptic.*
+*Kept* = half the published gain, *needed* = what the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) asks for; both before costs. The sections give the details.
 
-| Idea | Who pays | Cases | Needed / expected after costs and market risk | Chance (finder) | State |
-|---|---|---|---|---|---|
-| **Bond funds that will pay out** (closed-end, end date or liquidation) | Income holders who leave once the payout stops | About 48 on 40 days since 2016, judged by name | 1.1% / 0.5 to 1.0% an event (both rest on guesses) | about 15% (6 to 38%) | Not now, see below |
-| **Cash mergers after signing** | Holders who won't carry the risk of a break | 45 a year bought, 15 at a time (assumed) | 2.6% (noise assumed) / 0 to 1.9% a year | about 6% | No. [Closed before](ideas_backlog.md); longer holds don't rescue it |
-| **Listed notes near maturity** | Private holders, thin trading | 5 of 56 on one list mature in 2027 or 2028, three from one company | 3.5% / 0 to 1.0% a year (noise a guess) | under 3% | No: mostly pay for the risk of default |
-| **Called preferred shares and notes** | Nobody is forced | About 60 a year | 8 / 0 to 5 bps a trade | 3% | No, known before |
-| **Exchange-traded funds that are closing** | Holders who sell before the cash comes | Many, not counted | 0.4% / about 0 to 0.1% a year (guess) | about 1% | No |
-| **Fund tenders, rights, mergers with a choice; share-for-share mergers** | - | - | - | none | No: $100 a case, or needs shorting |
-
-- **Bond funds, the nearest.** The only outside figure is old: 3.8% before costs from the announcement to the end, all kinds of funds, data before 2008 ([paper](https://interim.business.utsa.edu/wps/fin/0049FIN-092-2008.pdf), summary; the site didn't answer). Today's discounts and the noise (2.5% an event) are guesses. If it works: about $8 a year on $1,000, $85 on $10,000. *Rare loss:* holders vote no and the discount returns (5 to 8%), or the bonds fall first (20% and more in March 2020).
-  - *First step, without a price:* read the final notices of the 48. **Stop if** fewer than 35 separate payout dates are left, the median printed discount is below 1.5%, or fewer than 10 funds printed one. The finder expects a stop.
-  - **Decided 2026-12-24: not done now,** because even a success is worth little money.
-- **Cash mergers.** Funds that do this kept about 0.6 to 1.8% a year above bills after fees over ten years (summaries), and part of that is market risk. One break costs about 1.6% of an account with 15 places.
-- The [SPAC trust study](research_journal/2026-12-23-spac-trust-value.md) was the only one planned when this was written; it was dropped later the same day, before any price.
-
-## What exists only because an account is tiny?
-
-- **Real, but small:** an estimated $20 to $300 a year for the best ideas, and none can be proven by the project's tests. They rest on reading a contract, not on statistics.
-- **Alpaca doesn't suit them:** $100 for every voluntary election and for every direct transfer of registered shares.
-- **Depositor's priority.** When a bank owned by its depositors goes public, earlier depositors may buy first. In seven cases that a search turned up, the first day ranged from -0.5 to +40% (extracts; not a fair sample). Wanted shares are handed out thinly. At $1,000 it doesn't pay.
-- **Paid to leave.** Some companies pay out everyone below a number of shares at a fixed price. Two ways to lose 20 to 45%: the company calls it off, or the broker books it wrongly. One service counts 11 cases since 2020, two of them failed.
-- **Not recommended: one share before a reverse split that rounds up.** On paper $50 to $350 a year. The reasons against it:
-  - *Buyers were sued.* One company alleged manipulation, and everyone who had bought shortly before was named, writes [the author of a public list of such trades](https://www.revrss.com/2025/05/04/manipulation_investigations_2.html) (read). He says that the suit was dismissed; a later company report calls a complaint pending. Which is right couldn't be settled.
-  - *Accounts were left short.* Instructions were changed afterwards from rounding up to cash. Whoever had already sold the extra share owed it.
-  - *Gray area.* The same author calls it a legal gray area and stopped. Other holders pay for the gain, and brokers are ending it.
-
-## Looking through the project's own data without self-deception
-
-The plan: 15 to 20 "pictures" of data that are stored but hardly used, such as every kind of company filing and the size of the closing auction, and a proof of the best pattern on the reserved companies.
-
-- **The plan's own verdict:** too many pictures, five at most. Chance of one confirmed rule within three months: about 2%.
-- **The skeptic's: about 0.4%, or 0.7% if cut down.** The plan's rules cancelled its own chances (a pattern with 1,500 trades held five sessions could practically never pass), its proof was simulated as an easier test than the project's is, and three of the five pictures mostly reopened closed ideas.
-- **Decided: only three steps, none of which looks at a return.**
-  1. *Are the project's costs right?* Done: [cost map](ideas_costs.md#cost-map-what-the-tests-charge-against-real-quotes-2026-12-24).
-  2. *Does anything happen after routine filings?* Done, see below.
-  3. *Spreads right after filings:* not started, because step 2 ended the programme.
-
-**What step 2 found.** 13 kinds of filing by mid and small companies, about 200 to 5,400 cases each, 2016 to 2026, weeks with results left out. Volume in the five sessions afterwards was compared with that of similar shares.
-- **Only 1 of 13 kinds passed, and it is uncertain:** the notice that a registration of new shares takes effect (EFFECT): +14.9% volume, range 8.9 to 21.2, where 10 was asked for. It has 516 cases, and the middle case shows only +6%.
-- **With fewer than three kinds the rule fixed beforehand says stop. The programme is closed.** No return was computed. The one kind left would need about 60 bps a trade after costs for an even chance.
-- *What it means:* routine filings hardly move trading, so nobody seems forced to trade. That doesn't prove that prices don't drift. The bursts of 41 to 72% on some filing days come from results published the same day.
-
-## Starting from the stored data
-
-The question: which stored data have hardly been used, and does somebody have to trade behind them? **Nothing good enough: the best has 1 to 2%.** Counts, reading and arithmetic only; no price after an event was looked at. No second reader.
-
-| Idea | Who has to trade | Events counted | Needed / plausible after costs | Chance | Why not |
-|---|---|---|---|---|---|
-| **Closed-end fund after a payout cut,** held three months | Private holders who want the income and leave whatever the value | 186 since 2016, 76 of them in funds that trade $1M a day or more | 1.3 to 1.5% / 0.3 to 0.5% a trade | 1 to 2% | A lower payout may deserve a lasting wider discount. About $28 a year on $10,000, with falls of 30% and more possible |
-| **Thrown out of the dividend funds,** held for weeks | Dividend index funds, on fixed dates | 474 cuts or missed payments since 2017, perhaps a third in such funds (guess) | not calculated / about 0 | 1% | The cut is public long before the funds sell; close relatives are closed |
-| **The capped sector fund,** 5 days | Funds that must stay under legal weight limits | 4 dates a year, 42 since 2016 | 65 bps / about 0 | under 1% | Brokers publish the trades beforehand |
-| **Large year-end payout of a closed-end fund,** days | Reinvestment plans that buy after it | 24 on 15 dates | too few | under 1% | Published: the rise reverses within days ([study](https://ideas.repec.org/a/cup/jfinqa/v52y2017i04p1765-1795_00.html), extract) |
-| **A member of the Dow index splits its shares,** 1 to 2 days | Funds on an index weighted by price | 2 since 2016 (from memory) | too few | about 0 | No test possible |
-
-- **The plausible gains are guesses,** beyond similar holdings and only if the idea works. The $28 rests on one of them (about 7 cases a year, 10% of the account each, 0.4% a trade). The falls are judgements from memory. The gains needed rest on assumed noise (4% a trade in the first idea), and are higher in truth, because the holds overlap.
-- **The first idea's own check already says stop:** at most 0.6% a trade may be needed, and by this count it is 1.3%.
-- *Limits of the counts:* funds were picked by name, and most of the names have no payouts in the stored data. The ex-date is stored, not the announcement.
-
-**Dropped at once**
-
-| Idea | Why not |
-|---|---|
-| Unusual trade size, number of trades or average price | Nobody is forced |
-| Staff share plans that sell on fixed dates | A sister idea's volume check failed |
-| Selling once a gain is a year old | Published, known to all |
-| Bank holidays with open exchanges | Two dates a year |
-| Foreign shares while their conversion is suspended | No free home prices |
-| New round-lot sizes | Saves costs at most; history only from late 2025 |
-
-## Starting from new rules and products
-
-The question: have rule changes, new products or changes in the market since 2024 opened something that is too new for old studies? **Nothing good enough: the best has 1 to 2% by its finder.** Reading, web search and arithmetic only.
-
-| Idea | Who pays | Chance (finder) | A year on $1,000 / $10,000, if it works | Likely deepest fall | State |
-|---|---|---|---|---|---|
-| **Foreign insiders' first visible purchases** (5 sessions) | Holders who don't read a report that is new; nobody is forced | 1 to 2% | $80 / $800 | 15 to 25% (guess) | Dropped: the hoped gain couldn't be shown before about 2037 |
-| **Last discount before a closed-end fund becomes an ETF** (4 to 8 weeks) | Holders who sell before the date | about 1% | $10 / $100 | 5 to 10%, more in a crash | Dropped: probably too few cases, and past official values are missing |
-| **The favourite in the new S&P yes/no options** (same or next day) | Small bettors who overpay for long shots | under 1% | $125 / $625 | 40 to 60% at $1,000, 20 to 30% at $10,000 | Stopped: Alpaca lists them as not supported ([page](https://docs.alpaca.markets/us/docs/index-options), summary) |
-
-The dollars show the hoped-for case. What the finder really expects is about zero for all three (foreign insiders: 0 to 15 bps a trade).
-
-- **Foreign insiders.** Since 2026-03-18 directors and officers of foreign companies listed in the US must report trades within two business days ([overview](https://corpgov.law.harvard.edu/2026/01/18/section-16a-insider-reporting-legislation-ends-foreign-private-issuer-exemption/), extract). Several countries with reports of their own are exempt. The rule: after a reported purchase of $25,000 or more in a share that costs $5 or more and trades at least $10 million a day, buy at the close of the next session and sell five sessions later. 100 to 300 cases a year (guess), 12 to 36 bps a round trip, hoped for 40 bps after costs.
-  - *Why dropped:* at 300 cases a year, a gain of 40 bps needs about 3,200 trades to show, more than ten years. Only 75 bps would show by autumn 2029.
-  - *Also against it:* programs read such reports in seconds. The project's own test of ordinary insider purchases over five sessions failed ([entry](research_journal/2026-12-22-insider-purchases.md)); no study was found of purchases at foreign companies.
-  - *Before anybody counts cases:* the project's rule keeps insider purchases reported after 2026-06-23 unused until somebody decides otherwise ([entry](research_journal/2026-12-23-insider-forward.md)).
-- **A fund becomes an ETF.** After holders have approved, buy at least 1% below the official value and sell the ETF on its second day. 2 to 5 cases a year (guess), 20 to 35 bps a round trip, hoped for 50 bps.
-- **Yes/no options** pay $100 or nothing. Buy the side priced at $90 to $96 if it is cheaper than the same bet from ordinary options. Up to 250 cases a year, a fee of $0.04 to $0.30 a side plus an unknown spread, hoped for $0.50 a contract.
-- **Also looked at and dropped, among others:** faster entry of huge new listings into the Nasdaq-100, the second yearly Russell rebuild, trading at night on the exchanges since December 2026, more option expiries and longer option hours, private credit funds that cap withdrawals, private funds that list, closing leveraged funds, the end of the $25,000 rule for day trading, and shorter takeover offers. Most have too few cases, are one-off events, or trade at wide spreads. The day-trading rule and the shorter offers bring no new gain, and for the closing funds past values are missing.
-- **Limits:** most sources were seen as extracts only. Gains, noise and most numbers of cases are guesses. Some articles showed prices after the research cutoff; no idea was picked because of them. No skeptic reviewed these ideas; a technical review found the point about 2037.
+| Section | Date | Answer |
+|---|---|---|
+| [Forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26) | 2026-12-26 | None of three passes. The source shows no gain for the buyer at whole-dollar prices; after staff sell the shares of their purchase plan about 1 bp is kept, 71 needed (both estimates); for closed-end funds that cut debt no figure was found |
+| [Who is forced to trade? Fifteen mechanisms](#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) | 2026-12-27 | No study. Eight of the fifteen were handled before. The only large published gain, companies priced below their net current assets, has a chance of about 2% at best |
+| [Five small ideas: tax losses, old news, month end](#five-small-ideas-tax-losses-old-news-month-end-2026-12-28) | 2026-12-28 | None is left for a study. Municipal funds with the largest paper losses were closed by a count: they differ enough in 2 of 19 years, 12 needed. Old news repeated is only one more column in a planned count |
+| [Shares delivered at option expiry, and legal waiting periods](#shares-delivered-at-option-expiry-and-legal-waiting-periods-2026-12-29) | 2026-12-29 | None of six passes. For the nearest, stocks with many exercised calls, no figure for the rebound was found; at most 40 bps could be kept, 82 to 90 are needed. For three others no figure was found either |
+| [Forced trades on dates known in advance](#forced-trades-on-dates-known-in-advance-2026-12-30) | 2026-12-30 | None of five passes. Stocks dropped from an index of calm stocks keep 24.5 bps, on old data and not significant; 102 to 114 are needed, 60 to 72 if other indexes bring six dates a year. For two others no figure was found. The last table lists the kinds of dates that were covered before |
+| [Forced trades in foreign funds, indexes and bonds](#forced-trades-in-foreign-funds-indexes-and-bonds-2026-12-30) | 2026-12-30 | None of eight passes; for four there is no usable figure. A Europe fund over a US holiday keeps 15 bps, on old data; 44 to 52 are needed |
 
 ## Forced traders and whole-dollar prices (2026-12-26)
 
@@ -105,7 +24,7 @@ Three ideas about people who must trade or trade by habit, where a small account
 | Idea | Gain that may be counted on | Needed | Why not |
 |---|---|---|---|
 | A large stock whose bid climbs to a whole dollar, held a day | none: about -0.9 for the buyer, 2001 to 2006 ([paper](https://ideas.repec.org/a/inm/ormnsc/v58y2012i2p413-431.html), table 8, midpoint to midpoint) | 12 at the measured cost (not approved), 13 to 16 at the cost table from 10:30 on | The source finds no gain on the bought side. Buying when the *ask falls* to the dollar: +2.1, half is 1.1, too small |
-| After staff sell the shares of their purchase plan, five sessions (relative of [W20](ideas_original.md#all-ideas-by-type) and of "Staff share plans" [above](#starting-from-the-stored-data)) | about 1 *(e)* | 71 *(e)* | Too small: it doesn't cover one round trip |
+| After staff sell the shares of their purchase plan, five sessions (relative of [W20](ideas_original.md#all-ideas-by-type) and of "Staff share plans" [in the stored data](own_ideas_small_accounts_new_data.md#starting-from-the-stored-data)) | about 1 *(e)* | 71 *(e)* | Too small: it doesn't cover one round trip |
 | After leveraged closed-end funds had to cut debt, five sessions | no figure found | 1,750 to 2,480 *(e)* | No figure; under one episode a year *(e)* |
 
 - **The paper compares with prices that end in a nickel, not with SPY,** and its -0.9 isn't clearly different from zero. So it shows no gain for the buyer here, not a sure loss. No study of this rule after 2015 was found.
@@ -115,7 +34,7 @@ Three ideas about people who must trade or trade by habit, where a small account
 
 **No study.** Published figures and arithmetic only, checked by a second reader; no return was computed on the project's data. The question: who must sell, or overpays, and could a small buyer be on the other side?
 
-- **Eight were handled before:** private funds that list ([one phrase](#starting-from-new-rules-and-products)), index leavers and spin-offs ([dropped ideas](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22)), closed-end funds that must cut debt ([above](#forced-traders-and-whole-dollar-prices-2026-12-26)), December's tax sales ([README](../README.md#calendar-and-flows)), mixed funds that sell what rose (H10, [original ideas](ideas_original.md#all-ideas-by-type)), savings banks that go public and exchange offers ([the best ideas](own_ideas_best.md#the-best-ideas)), and shares thrown off an exchange. That last one stood on these pages only for [bankruptcies](own_ideas_long_holds.md#holding-for-three-weeks-to-twelve-months): Alpaca doesn't sell shares traded over the counter.
+- **Eight were handled before:** private funds that list ([one phrase](own_ideas_small_accounts_new_data.md#starting-from-new-rules-and-products)), index leavers and spin-offs ([dropped ideas](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22)), closed-end funds that must cut debt ([above](#forced-traders-and-whole-dollar-prices-2026-12-26)), December's tax sales ([README](../README.md#calendar-and-flows)), mixed funds that sell what rose (H10, [original ideas](ideas_original.md#all-ideas-by-type)), savings banks that go public and exchange offers ([the best ideas](own_ideas_best.md#the-best-ideas)), and shares thrown off an exchange. That last one stood on these pages only for [bankruptcies](own_ideas_long_holds.md#holding-for-three-weeks-to-twelve-months): Alpaca doesn't sell shares traded over the counter.
 - **Three end in one line:** Treasury bills due near a debt-limit date (few episodes, tiny gain *(e)*), trend funds that sell when a trend breaks (no measured rebound after 2015 found, one search), sanctioned shares (the ban binds the project too).
 - **Four were read about,** in % a year. *Kept* = half the published gain. *Needed* = 0.9 times the yearly swing plus costs.
 
@@ -157,36 +76,6 @@ Three ideas about people who must trade or trade by habit, where a small account
 - *Sources:* 1: [Carrion and Zhang](https://bondcasebriefs.com/wp-content/uploads/2021/08/SSRN-id3907044.pdf) (read in part): a fund 10 points further below its holders' purchase price gained about 3.1 points more in January, 2007 to 2019. 2: [Tetlock](https://www.econbiz.de/Record/all-the-news-that-s-fit-to-reprint-do-investors-react-to-stale-information-tetlock-paul/10012714357) and [Fedyk and Hodson](https://econpapers.repec.org/RePEc:eee:jfinec:v:149:y:2023:i:1:p:92-113) (extracts; no gain in bps found). 3: [Etula and others](https://acris.aalto.fi/ws/portalfiles/portal/40965155/hhz054.pdf) (read in part): the weakest tenth gained about 43 bps more than the average, 1995 to 2013, before costs; a [paper of 2026](https://theideafarm.com/?p=9652) (extract). 5: a [study](https://ideas.repec.org/a/bla/acctfi/v50y2010i4p783-808.html) of Australian losers, 1994 to 2007, mostly small mining stocks (extract).
 - **What it teaches:** a clearer cause doesn't add dates. Forced sales at known times come 1 to 12 times a year. Trading at the close solves the cost, not the noise.
 
-## Interest-rate hedgers and currency funds (2026-12-28)
-
-**None passes.** Two places not searched before: people who hedge interest rates around new company bonds and mortgages, and currency funds. Reading, arithmetic and one count of filing dates (14 web searches, 6 pages); no price, yield or return was opened, no backtest, no trial added. A second agent checked and corrected it and repeated the count with its own code; no person has reviewed it.
-
-*Kept* = half the published gain. Kept, needed and costs in bps a trade unless marked; costs are a round trip at normal / doubled charge. *Chance* = passing the first of the main test's three parts in about ten years if the kept gain is real, so real chances are lower. *(e)* = estimate or judgement, *(x)* = search extract only.
-
-| | Idea | Cases a year | Kept | Needed | Costs | Chance | Look again when |
-|---|---|---|---|---|---|---|---|
-| 1 | **Treasuries (IEF) after days with many new company bonds,** one session | about 47 | 0.2 *(e)* | 6.7 | 1.0 / 2.0 | about 0 | A study after 2015 shows at least 13 bps in the session *after* such days |
-| 2 | **The company bond fund (LQD) after such days,** three sessions (the nearest) | 29, counted | at most 2 | 14 | 0.9 / 1.8 | 0.5% | A study after 2015 shows at least 28 bps in LQD or the whole index in the three sessions after such days, buying only |
-| 3 | **Treasuries while mortgage holders carry much rate risk,** for months | 2 to 4 switches *(e)* | 0.6% a year | about 4.4% a year | 1 / 2 a switch | about 1% | About 9% a year on IEF beyond bills, counted over the whole year, after 2015 |
-| 4 | **A dollar fund or its opposite (UUP, UDN) by the interest gap** | a few switches *(e)* | half of a Sharpe of 0.5 *(x)* | a Sharpe of about 0.9 | not measured | 2% | A Sharpe of about 1.8 after 2015 in funds that can be bought here |
-| 5 | **LQD in weeks when companies hardly issue bonds** | about 8 *(e)* | no figure; under 2 *(e)* | about 26 | 0.9 / 1.8 | under 0.5% *(e)* | 50 bps a case after 2015 |
-
-- **Why 1 and 2 fail:** the forced trades probably end on the day of the sale, and the filing comes up to two days after the terms are fixed. Idea 2 rests on a higher yield of the *new* bond on crowded days, measured on its first day, not on a gain of the fund afterwards.
-- **Why 3 and 4 fail:** the figures are old (samples to 2012 and to about 2010), and ten years hold too few independent bets.
-
-**The count that closed idea 2.** Definition and limits were fixed before the count; that rests on file times outside git. *Deal* = one company on one day whose filing with the final terms of a bond names a Treasury benchmark. *Heavy day* = at least 5 deals and 1.5 times the average of the 60 sessions before. *Case* = three sessions, no overlap. January 2016 to 26 June 2026: 6,912 deals, 488 heavy days, 305 cases.
-
-| Limit, fixed before | Counted | |
-|---|---|---|
-| At least 50 cases in every full year from 2017 | 20 to 37 | **missed** |
-| At least 300 cases in all | 305 | met |
-| The thinnest year has at least half the deals of the median year | 473 against 653 | met |
-
-- **By-product: a free, dated history of company bond issues.** Under the SEC's [Rule 433](https://www.law.cornell.edu/cfr/text/17/230.433) a sheet with only the final terms is filed within two days of the day they are fixed or first used, whichever is later. The remark "no history of issue volume" at [C12](ideas_original.md#all-ideas-by-type) is outdated; C12 stays refused.
-- *Limits of the count:* it counts companies, not dollars. Bonds sold without an SEC filing, and sheets with other wording, are missing. One of 7,577 documents couldn't be fetched. The limit of 50 was a judgement; a looser "heavy" wasn't tried.
-- *Sources:* 2: [Siani](https://economics.princeton.edu/wp-content/uploads/2022/01/Siani-JMP.pdf) (read in part), company bonds without banks, 2000 to 2020. 3: [Malkhozov and others](https://researchonline.lse.ac.uk/id/eprint/64915/1/Vedolin_Mortgage%20risk_2016.pdf) (read in part), December 1989 to December 2012. For 1 and 5 no study of the price effect was found; for 4 only extracts were seen.
-- *Not checked:* later work on ideas 3 and 4, the dollar size of the bond sales, the spreads of UUP and UDN, and LQD's spread on heavy days.
-
 ## Shares delivered at option expiry, and legal waiting periods (2026-12-29)
 
 **None passes.** Two places not searched before: shares that exercised options put into accounts that don't want them, and investors who must wait a legal number of days before they act. Reading and arithmetic only (12 web searches, 9 pages requested); no price or return was opened, no backtest, no trial added. A second agent checked and corrected it; no person has reviewed it.
@@ -210,94 +99,6 @@ Three ideas about people who must trade or trade by habit, where a small account
 - *Sources:* 1: [Chiang](https://ideas.repec.org/a/eee/empfin/v28y2014icp273-290.html) (2014, abstract only). 2 and 3: [Cao, Chordia and Zhan](https://www.aeaweb.org/conference/2021/preliminary/paper/Q888hGzN) (read in part, with the tables). 4: a [study of brokerage accounts](https://nber.org/system/files/working_papers/w10275/w10275.pdf) (extract only): outside December, sales at a loss in taxed accounts were about as often followed by a purchase within 30 days as sales in tax-deferred ones; another extract points partly the other way. 5: the [61-day rule](https://www.fidelity.com/tax-information/tax-topics/qualified-dividends) (extract).
 - *Resting on judgement:* the number of cases in 1, 2 and 4 to 6, the 2.5 bps in 4, and the error behind the needs of 1, 2 and 6, taken from another event in mid and small companies and scaled to 12 dates (6: about 52).
 - *Not checked:* size, length and years of the reversal in Chiang's full text, weekly expiries, a free history of open contracts per stock (one search), spreads near the close on expiry days, and how tax programs really buy back.
-
-## Forced sales and dated events in coins (2026-12-30)
-
-**None passes.** Six ideas on coins such as bitcoin and on bitcoin funds: borrowed positions that an exchange closes by force, locked coins released on published dates, option expiry, and miners who must sell. Reading and arithmetic only (13 searches and 12 pages, then 12 web requests for the check); no price or return data was opened, no backtest, no trial added. A second agent checked and corrected it; no person has reviewed it.
-
-*Kept* = half the published gain, after bitcoin's usual rise where that applies. Kept, needed and costs in bps a trade unless marked; costs are a round trip at normal / doubled charge. *(e)* = estimate or judgement, *(x)* = summary or search extract only.
-
-| | Idea | Cases a year | Kept | Needed | Costs | Refused because | Look again when |
-|---|---|---|---|---|---|---|---|
-| 1 | **Coins bought after a day of forced sales,** one day | 25 to 50 days *(e)* | no figure for such days; at most 45 from ordinary days | 174 to 271 | 70 to 115 / 140 to 230 | No figure; trading coins is excluded | 350 to 540 bps in a day after 2022, buying only, **and** coins may be traded |
-| 2 | **A bitcoin fund at the US open after forced sales overnight or at the weekend,** sold at the close | 25 to 50 *(e)* | no figure | 54 to 92 | 4 / 8 (assumed) | No figure | 110 to 185 bps from open to close on such days, buying only |
-| 3 | **Coins two weeks after a large scheduled release,** five days | about 30 *(e)* | no usable figure | 422 to 467 | as 1 | No figure; trading coins is excluded | 850 to 930 bps in the five days, buying only, **and** coins may be traded |
-| 4 | **A bitcoin fund after a month in which short sellers paid,** 90 days (the nearest) | about 1 | 25 to 26% *(x)* | 30 to 31% | 0.04 / 0.08% | About nine dates, held 90 days; below its need | An independent source with 30 separate dates, holds of up to 7 sessions and twice the need, beyond bitcoin's usual rise |
-| 5 | **Bitcoin for two hours after the daily option expiry** (08:00 UTC), on the busiest days | about 35 | no figure | 120 in the coin, 25 in a fund | 60 / 120; about 7 / 14 *(e)* | No figure | 50 bps in the two hours, in a fund at a measured cost of 7 |
-| 6 | **Bitcoin once miners stop giving up** (the network's computing power recovers after a long fall) | about 1 | no usable figure | as 4 | as 4 | No figure; nine cases | As 4 |
-
-- **The rules behind it:** the main test asks for at least 30 trades or dates and for holds of at most 7 sessions, which closes 4 ([SPEC](SPEC.md) 7.2). SPEC section 1 excludes trading coins, also on paper; coin prices may be used as data, and bitcoin funds may be tested and paper traded.
-- **"No figure" is missing evidence, not evidence against.** The refusals of 2 and 5 are the least certain for that reason. For 2, a bitcoin fund lost 14.0 bps a day between open and close after costs over *all* days, October 2021 to June 2026 ([study](research_journal/2026-12-22-bitcoin-etf-nights.md)); that says little about days after forced sales.
-- **Idea 4 in detail.** Holders of borrowed bitcoin contracts pay each other a regular fee; when its 30-day average is negative, those who bet on a fall pay.
-  - A broker's research gave 79% on average over the next 90 days in [September 2024](https://www.theblock.co/post/315831/perp-signal-bitcoin-bottom-bullish-year-end-k33) (seventh case since 2018) and 62% in [March 2026](https://forklog.com/en/the-worst-is-over-k33-highlights-end-of-bitcoin-sell-off/) (tenth case).
-  - Bitcoin's usual rise of about 11% in 90 days comes off, then half: 34% from the older figure, just above the 33% needed with the cases of that time, and 25 to 26% from the newer one, below the 30 to 31% needed.
-  - If both reports count alike, the three cases added averaged only about 26 to 31%.
-  - Over 30 days about 5% are kept and 18% needed.
-- **Idea 1:** in [100 liquid coins](https://www.riksbank.se/globalassets/media/rapporter/working-papers/2022/no.-413-trading-volume-and-liquidity-provision-in-cryptocurreny-markets.pdf), March 2017 to March 2022, the weakest third gained 0.72% the next day after low volume and 0.13% (not significant) after high volume, equally weighted, before costs. The weakest tenth of all gained 0.91%. The table covers all days, not days of forced sales.
-- **Idea 3:** a [market maker's study](https://keyrock.com/from-locked-to-liquidity-what-16000-token-unlocks-teach-us/) of 16,000 releases in 40 coins *(x)* finds falling prices in the 30 days before and "neutral" ones about 14 days after. One kind, releases that pay for development, shows +1.18% on average, its window unclear; half of that is below one round trip.
-- **What it teaches**
-  - Heavy selling alone doesn't show a cheap price: a gain must be measured for the days of forced sales themselves.
-  - At a fee of [25 bps a side](https://docs.alpaca.markets/us/docs/crypto-fees.md) for orders that take the price, a one-day trade in most coins needs a published gain of about 140 to 230 bps for one round trip after halving, 280 to 460 for two. Waiting orders pay 15 a side, but may stay unfilled; not calculated.
-  - A signal that comes once a year can't bring 30 separate dates in ten years. Splitting a long hold into weeks adds trades, not independent cases.
-- *Other sources:* 5: Weiss and others, Finance Research Letters 107 (2026), known only from a [summary](https://www.securities.io/bitcoin-options-expiration-spot-price-reversals/) without the size of the effect. 6: the [inventor's page](https://medium.com/capriole/hash-ribbons-bitcoin-bottoms-60da13095836) (extract). Bitcoin's usual rise: from [$13,657 on 2018-01-01](https://www.statmuse.com/money/ask/bitcoin-price-january-1-2018) to $56,718 on 2024-09-11.
-- *Partly looked at before:* borrowing fees and forced sales in coins had one line (S14, [new kinds of data](ideas_searches.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25)), the fund after a weekend fall another (V9, [original ideas](ideas_original.md#all-ideas-by-type)).
-- *Not checked:* the dates and single results behind idea 4, the charts of the study behind 3, the size of the effect in 5, the numbers of cases marked *(e)*, a free history of forced sales, and the spreads of bitcoin funds before 09:30 and on wild mornings. The costs of coins come from one night.
-
-## Commodity hedgers and futures traders (2026-12-30)
-
-**None passes.** Six ideas on funds that hold commodity futures (contracts to buy oil, corn and so on at a later date). The other side is somebody who pays: speculators in a hurry, producers who sell their output in advance (*hedgers*), or a large fund that must leave an expiring contract on known days. Reading and arithmetic only (11 searches, 17 page requests, some empty or refused); no price data was opened, no backtest, no trial added. A second agent recomputed the figures, opened every source linked here and corrected the text; no person has reviewed it. What neither checked is in the last point.
-
-*Kept* = half the published gain. *Needed* = before costs, measured beside Treasury bills / beside SPY. In bps a trade unless marked; costs are a round trip at normal / doubled charge, all judged, none measured. *Chance* = passing the first of the main test's three parts in 10.4 years beside bills if the kept gain is real, so real chances are lower. *(e)* = estimate or judgement, *(m)* = from memory, not looked up.
-
-| | Idea | Trades a year | Kept | Needed | Costs *(e)* | Chance | Refused because | Look again when (buying only, before costs, after 2015) |
-|---|---|---|---|---|---|---|---|---|
-| 1 | **Commodities that speculators just sold,** bought after the weekly report of traders' positions, six sessions | about 42 | 10.5 | 43 / 68 | 10 / 20 | 0.3% | Too small: one round trip, not two; behind SPY | About 140 bps beyond bills in the six sessions after the report (90 if judged beside bills only) |
-| 2 | **The same, only where producers hedge most,** 16 sessions (the nearest) | about 16 | 41 | 102 / 169 | 10 / 20 | 3% | Beside SPY too small, beside bills it can't be shown; held too long for a main test | About 340 (200 beside bills only), in at most 7 sessions |
-| 3 | **Commodities whose producers hedge most,** held for months | held always | 4.8% a year | 17 / 28% a year | 1.5% a year | 1.3% | Too small beside SPY; mixed evidence after 2004 | About 56% a year (35 beside bills only): in practice closed |
-| 4 | **An oil fund while oil producers are close to default** | in the market half the time | 3.2% a year | 26 / 31% a year | 1% a year | 0.5% | Too small beside SPY; years to 2010 | About 62% a year (52 beside bills only): in practice closed |
-| 5 | **A twelve-month oil fund (USL) while the largest oil fund (USO) moves to its next contract** | 12 | 12.5, only for a pair | 128 / not calculated | 5 / 10 | 0.4% at most | No figure for buying alone | About 260 bps a move for buying alone |
-| 6 | **A corn fund from December to early June** | 1 | 2.3% | 19 / 24% | 0.2 / 0.4% | 0.6% | Too small beside SPY; one date a year | About 48% in the half year: in practice closed |
-
-- **None comes near.** Even the whole published gain, not halved, stays below the need beside bills in all six; for idea 2, the nearest, it is 82 bps against 102.
-- **Ideas 1 and 2:** in a [draft of 2016](https://www7.uc.cl/economia/finance_uc/docs/conferences/11th/Rouwenhorst-Tale%20of%20two%20premiums.pdf) (read in part) on 26 futures, 1994 to 2014, the fifth that hedgers had bought most earned 0.21% beyond bills on days 5 to 10, the first a buyer can get after the report. Where producers hedge most it was 0.82% on days 5 to 20, the best of several cells in one table.
-  - A [thesis](https://libra.unine.ch/bitstreams/13baaae7-c889-4717-925f-96c921ca8288/download) (read in part) finds the effect again: to 2017 for buying one side and selling the other, to 2020 in a regression, both with the days before the report counted. Its years overlap with the draft's, so it isn't a repeat on new years.
-  - SPY is counted at about 25 bps beyond bills in six sessions and 67 in 16, more than the kept part.
-  - Since 16 December 2026 the report comes [twice a week](https://www.cftc.gov/PressRoom/PressReleases/9336-26), after two days instead of three. Even without any delay about 5.5% a year would be kept, and about 100 purchases a year at 10 bps cost 10%.
-- **Idea 3:** the same thesis has 9.7% a year beyond bills, 1994 to 2017. After 2004 its results are mixed: buying one side and selling the other earned more than before (10.5% a year against 6.8%), but one of its two kinds of regression finds nothing significant.
-- **Idea 4:** a [paper](https://w4.stern.nyu.edu/sternfin/vacharya/public_html/CommodityPaper_18may2012_total.pdf) (2012 version, read in part), 1979 to 2010. The risk stays high for years at a time *(m)*, so ten years hold few cases. No later test was looked for.
-- **Idea 5:** the gap between two contracts widens by 25 bps a move, April 2006 to December 2013 ([paper](https://www.cftc.gov/idc/groups/public/@economicanalysis/documents/file/oce_predatorysunshine0314.pdf), read in part); earning it needs a short sale. The move takes five days since January 2026, before ten ([annual report](https://www.sec.gov/Archives/edgar/data/1327068/000110465926021501/uso-20251231x10k.htm)).
-- **Idea 6:** the figure is for one futures contract, 2000 to 2020, not for the fund ([article](https://farmdocdaily.illinois.edu/wp-content/uploads/2021/06/fdd020621.pdf), read in part). The article itself is about the fall after June.
-- **Dropped at once,** one search each, no price study found: Mexico's yearly oil hedge, and hedges that lenders ask for in spring and autumn.
-- **What it teaches:** an effect with good evidence can still be too small for funds; its gain goes to those who trade the futures themselves and can sell short. Reports twice a week double the costs, not the number of years.
-- *Partly looked at before:* [oil funds after the monthly roll](own_ideas_rejected.md#near-twins-one-side-bought-the-other-sold-short) as a pair, [commodity carry and momentum](ideas_searches.md#one-search-per-trading-style-2026-12-24), corn and soybean funds after the crop report (V8, [original ideas](ideas_original.md#all-ideas-by-type)).
-- *Not checked:* the published version of the draft (Journal of Finance, 2020), any result after 2020 for ideas 1 to 3, and the spreads, start dates and contents of the commodity funds. That about ten funds hold a single commodity is from memory. No source tested a fund.
-
-## Bank reports, shareholder meetings and investor conferences (2026-12-30)
-
-**None passes, and no count is worth doing now.** Five ideas, the last in two versions, from three kinds of information not used here before: the quarterly reports that US banks file with their regulators (*Call Reports*), the invitations to annual meetings (*proxy statements*, SEC form DEF 14A) with the votes, and investor conferences. Reading and arithmetic only; no price data was opened, no backtest, no trial added. A second agent checked the figures and corrected the text, no verdict changed; no person has reviewed it. What was not checked is in the last point.
-
-*Kept* = half the published gain. *Needed* = before costs, a trade (idea 2: a date). Every need rests on an assumed swing, so it is rough. *Costs* = one round trip. *(e)* = estimate or assumption, *(x)* = seen only in a search extract or summary, *(m)* = from memory.
-
-| | Idea | Cases a year | Kept | Needed *(e)* | Costs *(e)* | Refused because | Look again when (buying only, before costs, after 2015) |
-|---|---|---|---|---|---|---|---|
-| 1 | **Banks whose Call Report comes out before their own results,** bought if profit rose, sold at the close of the results day | 82, or about 225 with reports within a day of another filing; perhaps half after the profit rule *(e)* | no figure | 2.9% | 1.6% | Closed for another reason: the true release times of past reports can't be had free of charge. Also no figure | A free archive of true release times, **and** about 5.8% a case. Hardly to be expected |
-| 2 | **Banks whose loans got better, by the Call Report,** the best fifth, five sessions, bought only once every report is out | about 255 purchases, but on 4 dates | no figure | 1.6% | 0.36% | No figure | About 3.2% in five sessions beyond SPY. Hardly to be expected |
-| 3 | **The past year's worst tenth of stocks, from proxy statement to annual meeting,** about 40 days | about 280 *(e)*, in two or three separate periods | 1.7%, old | 2.8 to 3.9% | 0.36% | Can't be shown: about 32 to 69 years for an even chance; held too long for a main test | About 5.5 to 8% beyond SPY |
-| 4 | **Companies whose last vote went badly,** the same days | up to about 640 *(x)*, in the same periods | 0.3 to 0.9% *(x)*, old; poor performers 1.2 to 2.0% *(x)* | 1.9 to 2.7%; poor performers 2.6 to 3.7% | 0.2% | Can't be shown; held too long | About 4 to 5.5% beyond SPY |
-| 5a | **Before an investor conference,** ten sessions | about 13,600 presentations *(x)* | 0.5% *(x)*, only where insiders sold and news came out | at least 0.72% | 0.28% | Closed for another reason: no free, permitted archive of announcement dates. Also can't be shown; held too long | Such an archive, **and** about 1.45% for all companies that can be recognised beforehand |
-| 5b | **The same, only for a first presentation in two years** | several hundred *(e)* | no figure | not calculated | 0.28% | Closed for another reason: no archive, and a [close relative was refused before](own_ideas_long_holds.md#rejected-quickly). Also no figure | As for 5a |
-
-- **Ideas 1 and 2:** a study of 319 listed bank holding companies ([working paper of 2017](https://www.kellogg.northwestern.edu/~/media/Files/Departments/Accounting/BBE_3272017.pdf), read in part; January 2012 to March 2014) measured only the *size* of price moves, not their direction.
-  - The regulators' site gives the date of the last update, which an amendment overwrites; 36.3% of the reports were amended within three months, mostly by little.
-  - Moves on days with a report were larger than on other days by a factor of only 1.07. When a report came out early, the later results moved the price about 40% less than at other banks.
-  - *A rough ceiling (e):* knowing the direction of all news beforehand would earn about 1.5% a case in idea 1 and 1.0% a date in idea 2, less than needed. It assumes a usual two-day move of 1.5%; at 2.5% both ceilings rise to the need or near it, so neither verdict rests on it.
-- **Idea 3:** 3.4% beyond the market in 40 days for the worst tenth ([Dimitrov and Jain 2011](https://ideas.repec.org/a/bla/joares/v49y2011i5p1193-1221.html), abstract only), on data from before 2011. The abstract also gives 7.0% without saying against what; if that were beyond the market, half of it would lie within the range needed, but the age and the long hold would still refuse the idea. Such stocks also bounce for other reasons, and the season is the same every year.
-- **Idea 4:** before contested meetings 0.6 to 1.8%, for poor performers 2.3 to 4.0%, 2003 to 2012 ([Brochet, Ferri, Miller](https://academicnewsletter.sufe.edu.cn/info/410979), extract).
-  - *Newer, against it:* a [draft of 2023](https://tippie.uiowa.edu/sites/tippie.uiowa.edu/files/2023-05/Do%20Shareholder%20Meetings%20Matter_2023%20holland-2.pdf) by Holland, Lim and Yi (read in part), with 29,512 meetings from 2003 to 2020 of companies with options, finds about zero between proxy statement and meeting, also with a shareholder proposal or a close vote. Past losers aren't shown separately.
-- **Idea 5:** the 1% was earned only where insiders were selling and the company published news in the ten days before; where they weren't selling it was about -0.13% ([authors' summary](https://clsbluesky.law.columbia.edu/2021/01/20/the-dark-side-of-investor-conferences/), extract; 2008 to 2016). That is known only after the rise, and afterwards the price falls.
-- **What it teaches:** [many events can be few separate dates, and the size of a reaction is a ceiling](own_ideas.md#what-the-searches-taught) (15 and 16).
-- *Named but not looked into:* lobbying reports, drilling permits, insurance rate filings, complaints about banks, workplace and environmental inspections. Set aside by judgement, no source read.
-- *Not checked:* the full papers behind ideas 3 to 5; the 2.3 to 4.0% of idea 4, which the second agent didn't find again; all assumed swings; today's number of listed banks; the full terms of the bank data site. No study limited to the years after 2015 was found.
 
 ## Forced trades on dates known in advance (2026-12-30)
 
@@ -331,7 +132,7 @@ In bps a trade, before costs. *Kept* = half the published gain. *Needed* = 2.83 
 |---|---|
 | Treasury auctions, settlement and coupon dates; fixings, currency hedging, window dressing, payday money | After auctions [tested, not significant](ideas_searches.md#one-search-per-trading-style-2026-12-24); the rest [refused as a group](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Month end; balanced funds that return to fixed shares | Tested in [several](research_journal/2026-12-22-seven-flow-ideas.md) [forms](research_journal/2026-12-22-forced-sellers.md); one only collects data on paper |
-| Futures and commodity rolls | [Refused](#commodity-hedgers-and-futures-traders-2026-12-30) |
+| Futures and commodity rolls | [Refused](own_ideas_rates_coins_commodities.md#commodity-hedgers-and-futures-traders-2026-12-30) |
 | Option expiry and settlement | [Tested](research_journal/2026-12-22-expiry-morning.md) or [refused](#shares-delivered-at-option-expiry-and-legal-waiting-periods-2026-12-29) |
 | Daily reset of leveraged funds; reset of buffer funds | Tested in SPY and QQQ, [refused in sector funds](ideas_searches.md#brief-trades-in-very-liquid-funds-2026-12-25); buffer funds [under 1 bp](own_ideas_rejected.md#options) |
 | Dividend pay dates and ex-dates | [Refused](ideas_dropped.md#old-open-items-put-through-the-entry-check-2026-12-27); the run-up before ex-dates in large companies [failed its test](research_journal/2026-12-22-expected-dates.md) |

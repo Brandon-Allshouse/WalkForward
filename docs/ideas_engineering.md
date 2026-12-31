@@ -10,7 +10,6 @@ Data and engineering, the steps before the first real $1,000, and the reviews of
 - **Histories that start after a bankruptcy** (HTZ, GTX, NE, SDRL, RAD, UPL): look for more, and for a source of the missing years (`docs/broad_universe.md`, bias 4).
 - **The research agent's snapshot:** the leak of later listings is fixed (deployed; first full run on 2026-12-22 checked, nothing after the cutoff found). Still open: reused tickers whose earlier company the vendor overwrote (SUPN, PARA, ECHO), files in the agent's clone of the repo that
   tell of later events, and band membership decided with later listings (`docs/progress_archive.md`, "Accuracy audit").
-- ~~**Main tests against `cash`, before 2027-01-01**~~: closed on 2026-12-23. The guard removes exposure to SPY, TLT and bills but not credit risk. Calculated: a fund that pays 1% a year above bills would have passed at 10 points about 70 to 80% of the time just by being held. Since then every main test must also beat holding the same funds all the time ([SPEC](SPEC.md) §7.2).
 - **Main tests:** models and walk-forward runs can't be main tests yet, so neither can lead to a promotion. The error budget aims at about 10% a year, but an audit measured more with day-to-day correlation and with rare large losses; fixed after two audits. A rare large loss that nobody declared still breaks it, and the code can't detect that (`docs/progress_archive.md`, "Main tests").
 - **Snapshot, small:** labels blanked at one cutoff stay blank in a copied feature store after the cutoff has passed them, until the store is
   rebuilt; a snapshot taken while `wf earnings` rebuilds has no filings until the next night.
@@ -30,6 +29,7 @@ Data and engineering, the steps before the first real $1,000, and the reviews of
 
 ### Built or deployed, with what is left over
 
+- ~~**Main tests against `cash`, before 2027-01-01**~~: closed on 2026-12-23. The guard removes exposure to SPY, TLT and bills but not credit risk. Calculated: a fund that pays 1% a year above bills would have passed at 10 points about 70 to 80% of the time just by being held. Since then every main test must also beat holding the same funds all the time ([SPEC](SPEC.md) §7.2).
 - ~~A fraction of a share left by a split (engine)~~: fixed 2026-12-24, running from version c2de7bd on (`docs/progress_archive.md`, "Fractions of a share after a split are paid out"). The fraction is now paid in cash.
   12 of 271 stored runs had the error, all of studies that failed or of the old top-100 list. The champion's current reference (about 0.59) doesn't rest on them; some quoted study results do: short-term momentum in mid caps (0.05), the reversal in mid caps and beside its sector, the staggered reversal at 2x and the old phase averages at 2x. The effect on their returns was not measured (estimated 0.02 to 0.05 of Sharpe).
   Five entries have a note; the runs aren't repeated, because that would add trials for ideas already failed. `wf reproduce` names this reason if the fills first differ there (built 2026-12-25, in the containers from version d64d2cb on; `docs/progress_archive.md`, "Small follow-ups").

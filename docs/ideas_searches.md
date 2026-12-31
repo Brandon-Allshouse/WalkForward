@@ -1,6 +1,6 @@
 # Ideas: which one deserves a main test, and what the searches found
 
-The two reviews of main tests for early 2027, and the searches by trading style, for a small account, for brief trades in funds and for new kinds of data. All idea pages: [ideas backlog](ideas_backlog.md#contents).
+The two reviews of main tests for early 2027, and the searches by trading style, for a small account, for brief trades in funds and for new kinds of data, with the check of free bond prices. All idea pages: [ideas backlog](ideas_backlog.md#contents).
 
 ## Which known effect deserves a main test in January 2027? (2026-12-23)
 **On the assumptions below none is above 10%, and on the company reserve alone none is above about 4%.** The first checks could have changed that for rows 1 and 2; both said stop on 2026-12-23. **So no candidate is left for January** (reading and arithmetic; no returns looked at, no trials). Judged at 10 points, so t 2.83 is needed. In bps a trade, or a month where stated; *t* is the expected value after 1x costs.
@@ -54,9 +54,9 @@ Four desk studies: reading and arithmetic, no return computed from the project's
 - "(extract)": seen only as a search result or page summary. "The usual loss": 58% less after publication.
 - No category is closed. For dropped ideas without a condition in the reports, "Reopen" was worked out from the reason when this list was written.
 
-**The project's own ideas** (later the same night) have pages of their own: [`own_ideas.md`](own_ideas.md) and the five it lists, with the best ones, all rejected ones and the reason for each. None was backtested. A skeptic cut all six chances it reviewed, and all six are dropped, the last one (preferred shares behind their siblings) for probably too few cases. A second round dropped nine of the ten left; none is ready for a test. Holds of months and the calm core on long history were searched too: 2% at best. Twelve well-known approaches: [`known_approaches.md`](known_approaches.md).
+**The project's own ideas** (later the same night) have pages of their own: [`own_ideas.md`](own_ideas.md) and the seven it lists, with the best ones, all rejected ones and the reason for each. None was backtested. A skeptic cut all six chances it reviewed, and all six are dropped, the last one (preferred shares behind their siblings) for probably too few cases. A second round dropped nine of the ten left; none is ready for a test. Holds of months and the calm core on long history were searched too: 2% at best. Twelve well-known approaches: [`known_approaches.md`](known_approaches.md).
 
-**Open, no result yet**
+**Not run, with a condition to come back**
 
 | Idea | Style | Chance | State |
 |---|---|---|---|
@@ -299,3 +299,19 @@ S and X numbers are those of the search. A reason applies to this use, not to th
 | | **Asian trade data** | |
 | S9 | Monthly sales of every company in Taiwan | Works for Taiwanese shares *(s)*; no study for US shares; 12 dates a year |
 | S10 | Korean exports of the first 10 and 20 days | 24 to 36 dates a year, preliminary figures *(k)* |
+
+### Prices of single company bonds (2026-12-31)
+Checked for the idea of a [listed note behind a bond of the same company](own_ideas_small_accounts_new_data.md#advantages-of-a-small-account-2026-12-31); not one of the 56 sources above. The project stores no bond prices. **Free prices exist, but none was found that a program may read on the same day.** The project's reading of the terms, no legal advice.
+
+| | FINRA's website | FINRA's data for universities | Open Source Bond Asset Pricing |
+|---|---|---|---|
+| Free? | [Yes](https://www.finra.org/finra-data/fixed-income/about-cna-trade), for non-commercial use | No: contract and fees, universities only | [Public files](https://openbondassetpricing.com/data/), no price or registration mentioned; the full versions need a WRDS account and licences |
+| History | Daily figures up to ten years, single trades up to three | From July 2002 *(s)* | Daily, July 2002 to 2025; last month not stated |
+| Delay | "Updated daily" | 36 months *(s)* | One release a year |
+| Form | A table on the screen; no download named | Files | Two files, prices by bond number (CUSIP) |
+| Use by a program for a trading model | **No** | **No:** [academic research only](https://www.finra.org/sites/default/files/Academic-Corporate-Bond-Data-Agreement.pdf) | **Unclear:** the [page of the files](https://huggingface.co/datasets/OpenBondAssetPricing/CorporateBonds) names the licence CC BY 4.0, which allows any use with the source named |
+
+- **FINRA's terms:** the [agreement for bond data](https://www.finra.org/finra-data/fixed-income/user-agreement) allows personal, non-commercial use, but no "robot, spider, other automatic or manual process to monitor or copy the Data". The terms of the whole site also forbid a database, bulk collection and analyses "designed to predict trades" *(s)*; the same terms rule out its [short sale files](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22).
+- **Unclear, the open source:** it is built from FINRA's trade reports. Its authors say that no licensed data is passed on; whether FINRA agrees isn't known. Nor is it known whether a daily price contains trades after the stock market's close, which would let a test look ahead. No file was opened.
+- **Unclear, FINRA's programming interface:** private persons can get an account. The parts read name only market totals for bonds. The rest of the page and its separate terms weren't read, so prices of single bonds there aren't ruled out.
+- **What follows:** a test on the past would need a human decision about the open source, best after a question to its authors or to FINRA. Trading by such a rule isn't possible with these sources.
