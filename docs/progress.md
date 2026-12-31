@@ -293,7 +293,7 @@ The one place that says what the services run. Sections below and in the runbook
   - *After it:* runner, collector and retrainer healthy, dashboard and agent running, no restarts, no errors in the runner's log. Four sleeves ready, 28 positions as before; `paper status` differs only in the heartbeat. One alert: `paper runner started`.
   - *Waiting order:* the champion's sale of 12 MU, due at 09:20 ET on 2026-12-30. The sale of 2026-12-28 stayed unfilled and was cancelled at 09:45; now the holding limit closes the position. It was the only open order at the installation.
   - *Problems:* none.
-  - *Way back:* images `rollback-5b18c82` and `agent-rollback-5b18c82`.
+  - *Way back:* images `rollback-5b18c82` and `agent-rollback-5b18c82`, by the [runbook](runbook.md#go-back-to-the-version-before) (not tried by hand).
   - *First session with it:* Wed 2026-12-30 ([what happened](#the-first-session-with-b142bb8-2026-12-30)). **No person has reviewed these changes;** agents did, and the automatic checks passed.
 - **Before the deployment of 8c8be8d** a rehearsal with a simulated broker and made-up later prices passed: the normal course up to 2027-01-12, a computer asleep over Thursday's close, a short sleep and a restart. With a network outage it showed the two faults below. Alpaca itself was not part of it.
 - **After it:** all services healthy, four sleeves ready, positions unchanged, no alert except `paper runner started`.
@@ -531,7 +531,7 @@ Splits that were listed twice were already counted once. Dividends weren't. Corr
 
 ## Buying power counted open purchases twice (2026-12-26): merged with PR #118 (running since: "Deployments")
 
-- **This loosens a protected check, in favour of the project's own paper orders.** An agent built it and agents checked it; no person has reviewed it. No limit's value changes. Live trading stays off, but it would use the same check, so a person should read this change before any real money.
+- **This loosens a protected check, in favour of the project's own paper orders.** Built and checked on 2026-12-26; no person has reviewed it. No limit's value changes. Live trading stays off, but it would use the same check, so a person should read this change before any real money.
 - **Fault:** the risk check compared Alpaca's `buying_power` with the new purchase plus all of the project's open ones. By its page on orders, Alpaca's figure is [already reduced](https://docs.alpaca.markets/us/docs/orders-at-alpaca) by open purchases, so they counted twice. In all versions before 5b18c82.
 - **What it would have done:** the week account has $1,000 of buying power and multiplier 1 (asked on 2026-12-26). On a copy of its order book, with a simulated broker that counts as that page says, 13 of the 25 purchases of Mon 2026-12-28 go out and 12 are cancelled, although all 25 together need only $957.10 at their limits. The strategy orders missing funds again at the next two closes, for 12-29 and 12-30; by the project's arithmetic about two would still be missing in the end. So it would have been with d64d2cb, the version that ran until 2026-12-26, and with 7e0978c too. The champion isn't affected at 2x or 4x.
 - **Not seen before,** because the simulated broker didn't reduce its figure. It does now, and with the old check the new test of the basket and the existing one of a whole New Year fail.
@@ -629,7 +629,7 @@ Alpaca files corporate actions under the ticker of the day, but prices under the
 
 Found in a review of the order code, by simulation on copies of the order books. They weren't in 5b18c82, which sent the orders of Mon 2026-12-28. Running since 2026-12-29 (b142bb8).
 
-**These change protected checks.** An agent built them; no person has reviewed them. No limit's value changes.
+**These change protected checks.** Built on 2026-12-26; no person has reviewed them. No limit's value changes.
 
 - *Looser:* a first difference in the reconciliation no longer halts, only one in the second look. An answer about an order that doesn't fit the sleeve's book is an alert and no longer an error that stops everything. After a halt that ends in time, sales go out that were cancelled before; no purchase does. An open order missing in Alpaca's list no longer halts if Alpaca calls it stopped, suspended or something unknown, unless it is a protective stop or has no end. `paper correct` works while sales wait.
 - *Tighter:* a suspended, stopped or unknown order counts as open and is cancelled at 09:45. A suspended one no longer counts as protection. Sales that a halt cancels are named in an alert.
@@ -670,7 +670,7 @@ Found in a review of the order code, by simulation on copies of the order books.
 
 ## `flatten` beside an order from the website (2026-12-26): merged with PR #132 (running since: "Deployments")
 
-**This changes a protected check.** An agent built it; no person has reviewed it. No limit's value changes. Running since 2026-12-29 (b142bb8).
+**This changes a protected check.** Built on 2026-12-26; no person has reviewed it. No limit's value changes. Running since 2026-12-29 (b142bb8).
 
 - **Fault, shown by tests that failed first:** `flatten` cancelled the sleeve's own stop, then sent no exit if an order placed on Alpaca's website was open for the same stock, even for one share. An alert named the position, but it had neither stop nor exit. The loss limit, the close of an intraday sleeve, positions held over a close and `paper flatten` all use this path. It isn't known to have happened.
 - **Now** `flatten` first looks at what the website orders leave:
@@ -686,7 +686,7 @@ Found in a review of the order code, by simulation on copies of the order books.
 
 ## One look at the holdout per family (2026-12-26): merged with PR #130 (running since: "Deployments")
 
-- **Stricter than before, never looser.** An agent built it in away mode; no person has reviewed it. Neither `wf evaluate` nor the real registry was used for it: made-up runs and temporary registries only.
+- **Stricter than before, never looser.** Built on 2026-12-26 without an approval beforehand; no person has reviewed it. Neither `wf evaluate` nor the real registry was used for it: made-up runs and temporary registries only.
 - **Fault:** the key of a look (`candidate_key`) contains costs, parameters and spelling. A cost of 4.01 instead of 4 bps, a parameter changed by 0.1% or `UNIVERSE` for `universe` bought another look. Nobody used it.
 - **Now** the key is compared as before. Behind it, `check_family` refuses a candidate if a strategy of its family had a look, before any price is loaded. The rule is in [SPEC](SPEC.md) §9.4.
 - **The family is stored with each look,** in the existing summary; the database is unchanged. Stored and today's family both count. Today's ten relatives are also pinned in the code, and a test fails if a new relative isn't.
