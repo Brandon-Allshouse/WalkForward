@@ -1,8 +1,8 @@
 # Own ideas: long holds and beating SPY
 
-Searches from 2026-12-24 to 30: holds of weeks to months, the calm core, several small gains together, and what real funds have achieved against SPY. Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
+Searches from 2026-12-24 to 31: holds of weeks to months, the calm core, several small gains together, and what real funds have achieved against SPY. Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
 
-**On this page:** [three weeks to twelve months](#holding-for-three-weeks-to-twelve-months) · [the usual ideas for 20 to 126 sessions](#the-usual-ideas-for-20-to-126-sessions-one-by-one), [four of them checked](#four-of-them-by-reading-and-arithmetic-2026-12-30) · [calm core](#the-calm-core-on-long-history) · [several small gains together](#can-several-small-gains-together-beat-spy) · [real records of funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) · [staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27)
+**On this page:** [three weeks to twelve months](#holding-for-three-weeks-to-twelve-months) · [the usual ideas for 20 to 126 sessions](#the-usual-ideas-for-20-to-126-sessions-one-by-one), [four of them checked](#four-of-them-by-reading-and-arithmetic-2026-12-30) · [calm core](#the-calm-core-on-long-history) · [several small gains together](#can-several-small-gains-together-beat-spy), [month end and New Year beside SPY](#month-end-and-new-year-beside-spy-doubled-costs-sharpe-and-tax-2026-12-31) · [real records of funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) · [staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27)
 
 ## Holding for three weeks to twelve months
 
@@ -158,6 +158,30 @@ The files of Global Factor Data were not opened. Start dates and gaps must be ch
   - *Estimated:* about 1% a year more than SPY before tax if a third of the gain is real, 1.5% if half is. An earlier estimate of the project was lower: about 0.5% from the month end and nothing from New Year, as nine sessions without SPY cost about what the funds are expected to earn.
   - *After tax (general arithmetic, not advice):* if a third to a half is real, a taxable account ends between 0.8 points a year behind SPY and 0.6 ahead, because SPY is sold again and again (income tax rates of 12 to 24%; higher ones cost more). With the earlier estimate it ends behind. A Roth account has no such handicap; whether the trade can run in one at Alpaca isn't checked.
   - *Unproven:* that anything is left today. Since 2016 the switch at month end isn't significant beside SPY (t 1.11). Its shadow and the New Year trade on paper go on unchanged.
+
+### Month end and New Year beside SPY: doubled costs, Sharpe and tax (2026-12-31)
+
+**No study.** Reading and arithmetic on recorded figures; no price or return opened, no trial added; checked and corrected by a second reader. The last point above gives the estimate by the share that is real; this table adds what was missing there.
+
+Points a year beyond SPY, before tax. In brackets: change of the Sharpe ratio (SPY 0.89).
+
+| | As seen, 1x costs | As seen, 2x | Half kept, 1x | Half kept, 2x |
+|---|---|---|---|---|
+| Month end alone (long Treasuries for SPY), May 2016 to June 2026 | +1.2 (+0.11) | +0.7 (+0.08) | -0.5 (+0.01) | -1.0 (-0.02) |
+| New Year alone (municipal funds for SPY), 19 years | +1.1 (+0.06) | +0.6 (+0.04) | +0.1 (+0.01) | -0.3 (-0.02) |
+| **Both** | **+2.2 (+0.17)** | **+1.3 (+0.11)** | **-0.3 (+0.02)** | **-1.2 (-0.04)** |
+| Both, New Year without 2009 | +1.6 (+0.14) | +0.7 (+0.09) | -0.6 (+0.01) | -1.5 (-0.04) |
+| Both, New Year since 2020 | +1.2 (+0.12) | +0.3 (+0.07) | -0.8 (0.00) | -1.7 (-0.05) |
+
+- **How it is halved:** only the effect is halved. What SPY ordinarily earns on the days without it is taken off in full, since that return doesn't fade with the effect. If the month end's lead over SPY is halved instead, both together give +0.4 at 1x and -0.5 at 2x. That is kinder, because it halves SPY's lost return too.
+- **The estimate above is higher** (1 to 1.5 points) because it uses the month end's figures since 2002 and takes off only SPY's premium above bills.
+- **"As seen" is flattered:** both effects were picked on these years, and January 2009 alone is 43% of the New Year sum.
+- **Sharpe:** about 0.04 of the rise comes from the month end's smaller swings and would be there without any gain.
+- **In dollars a year, both together at 1x:** as seen $22, $108 and $217 on $1,000, $5,000 and $10,000; half kept -$3, -$16 and -$33. $1,000 buys one whole share of SPY ($729.61 on 2026-12-30). The idle 27% would cost about 4 points a year, so that size needs fractions.
+- **Tax:** the [extra a rule must earn](live_readiness.md#what-tax-takes-from-short-holds) is 0.9 to 1.5 points a year if SPY makes 7 to 9%, at income rates of 12 to 24%. At the 15.4% used here the same sum gives 2.1 to 2.9, about the whole gain as seen or more.
+- **Years of new days, if the whole gain as seen is real:** about 53 for an even chance and 92 for 80%, judged by the Sharpe ratio; 94 and 164, judged by the return. With half kept there is no gain to prove.
+- *Inputs:* SPY 15.4% a year, the switch 1.7 points ahead before 0.5 of costs ([audit](research_journal/2026-12-28-audit-month-end-and-municipal.md#results-month-end), itself an estimate); New Year 192 bps before 40 of costs ([entry](research_journal/2026-12-22-forced-sellers.md)).
+- *Assumed:* long Treasuries and the ordinary municipal fund earn 3% a year; one of twelve month ends is lost to New Year; the two effects are unrelated. If SPY earned 10% a year instead, half kept would give +0.2 at 1x and -0.7 at 2x.
 
 ## Live records: did any kind of rule-based fund beat SPY? (2026-12-26)
 
