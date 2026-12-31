@@ -144,7 +144,7 @@ A large company sometimes offers its shareholders about $107.50 in shares of a s
 | Siblings: spread that ends the idea | 40 bps (fixed before the check) | 25 bps | Decided: 25 |
 | Siblings: is there a track record? | "None given" | A newsletter shows self-chosen, unaudited results | Second is right |
 | Siblings: can a wide spread create a signal? | No | Yes, through yesterday's price | Second is right |
-| Youngest sibling: usable cases | 150 to 220 | 60; 120 to 150 with a sibling of the same kind | Not counted yet |
+| Youngest sibling: usable cases | 150 to 220 | 60; 120 to 150 with a sibling of the same kind | Never counted; the idea is dropped |
 | SPY through a look-alike: passes, if real | 27% (first simulation) | 2% (honest one) | Second |
 | Claim ticket: yearly return | About 10%, 4 points of it interest | 1.0 to 1.5% above cash, or zero | Skeptic: slip in the simulation, dropped |
 | Claim ticket: what claims pay | 21 cents (law firm) | 54 cents (newsletter) | Open; the count carries more weight |

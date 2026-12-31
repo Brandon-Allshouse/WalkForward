@@ -6,7 +6,7 @@ The ideas of 2026-12-24 that were rejected in one line each, by type. Terms, mar
 
 ## All rejected ideas
 
-One line each, for the searches before ["Later the same night"](own_ideas.md#later-the-same-night) (that part has its own lists, on the pages of its searches). *Chance* only where a note gives one. Some ideas appear in several notes; they stand here once, where the notes agree. Finalists that were not taken further are included. The ideas in the two tables of [the best ideas](own_ideas_best.md#the-best-ideas) aren't repeated.
+One line each, for the searches before ["Six more notes of the first night"](own_ideas.md#six-more-notes-of-the-first-night-2026-12-24) (that part has its own lists, on the pages of its searches). *Chance* only where a note gives one. Some ideas appear in several notes; they stand here once, where the notes agree. Finalists that were not taken further are included. The ideas in the two tables of [the best ideas](own_ideas_best.md#the-best-ideas) aren't repeated.
 
 ### Stocks and funds held for days
 

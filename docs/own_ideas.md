@@ -87,7 +87,7 @@ More ideas: [backlog](ideas_backlog.md), [184 entries of 2026-12-25](ideas_origi
 
 - **What the night found:** no idea is ready for a test, and a flaw turned up in the plan of the project's SPAC study (repaired the same day, before any price). None of the ideas is likely to beat SPY; most died on costs or on too few cases.
 - **Every style was searched:** holding 5 to 7 days, trading within the day, very aggressive trades within the day, options, holding for three weeks to twelve months, the calm core (through combinations, then on long history), and gains only a small account can take.
-- **The later searches changed nothing** ([below](#later-the-same-night)): holds of months have about 1 to 2% at best, the calm core about 2%. A look at how the market reacts to company filings was stopped by its own rule before any return. Searches that started from the stored data, and from new rules and products, found nothing above 1 to 2%. [Known end values against Treasury bills](own_ideas_small_accounts_new_data.md#known-end-values-against-treasury-bills) reach about 15% at best by their finder, for about $85 a year on $10,000.
+- **The later searches changed nothing** ([below](#six-more-notes-of-the-first-night-2026-12-24)): holds of months have about 1 to 2% at best, the calm core about 2%. A look at how the market reacts to company filings was stopped by its own rule before any return. Searches that started from the stored data, and from new rules and products, found nothing above 1 to 2%. [Known end values against Treasury bills](own_ideas_small_accounts_new_data.md#known-end-values-against-treasury-bills) reach about 15% at best by their finder, for about $85 a year on $10,000.
 - **Read every finder's chance as two to three times too high.** The project's record says so: of 70 finished ideas none became a proven strategy. (Two passed their own test, but neither is confirmed.) That suggests about 1.4% for the next idea, not 3 to 8%. The factor is a judgement.
 - **A skeptic reviewed the six ideas that looked best and cut all six.** All of them are dropped now. A second round, later the same day, looked at the ten trading ideas that were left: nine are dropped, one waits (a third of the money for the market, until a quiet rule has passed). None deserved a first check, and no idea that got a second reader kept its chance.
 - **The last of the first six, a preferred share behind its siblings, is dropped too.** Its trading costs passed two checks, but it probably has too few cases, and the gain would be about $80 a year on $10,000. Dropping it was a judgement: the 800 cases it needs are just inside the estimated range. Its chance fell from 8% to under 1%.
@@ -107,11 +107,11 @@ More ideas: [backlog](ideas_backlog.md), [184 entries of 2026-12-25](ideas_origi
 - Marks on sources: *(read)* = the relevant part was read, not the whole text; *(summary)* = automatic summary or abstract; *(extract)* = search result only.
 - Costs, gains, noise and numbers of cases are estimates unless "counted", "measured" or a source stands next to them.
 
-## Later the same night
+## Six more notes of the first night (2026-12-24)
 
 Six more notes followed: rules held for months, rules for the calm core on long history, a plan to look through the project's own data, a check of the project's costs, and two searches that started from the stored data and from new rules and products. **None of them led to an idea worth a test.** The best chance is about 2%. Twelve well-known approaches have a page of their own: [known approaches](known_approaches.md). The six notes stand under [longer holds](own_ideas_long_holds.md#holding-for-three-weeks-to-twelve-months), [the calm core](own_ideas_long_holds.md#the-calm-core-on-long-history), [the project's own data](own_ideas_small_accounts_new_data.md#looking-through-the-projects-own-data-without-self-deception), [the cost map](ideas_costs.md#cost-map-what-the-tests-charge-against-real-quotes-2026-12-24), [the stored data](own_ideas_small_accounts_new_data.md#starting-from-the-stored-data) and [new rules and products](own_ideas_small_accounts_new_data.md#starting-from-new-rules-and-products).
 
-## What this part taught
+## What the six notes taught
 
 - **Months remove costs, not doubt.** Instead of the spread, the movement of small companies against SPY decides.
 - **Do the takeover arithmetic first:** extra odds times 36%. Under 10 extra points in six months there is no strategy against SPY.

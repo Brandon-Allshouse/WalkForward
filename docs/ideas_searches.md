@@ -56,7 +56,7 @@ Four desk studies: reading and arithmetic, no return computed from the project's
 
 **The project's own ideas** (later the same night) have pages of their own: [`own_ideas.md`](own_ideas.md) and the seven it lists, with the best ones, all rejected ones and the reason for each. None was backtested. A skeptic cut all six chances it reviewed, and all six are dropped, the last one (preferred shares behind their siblings) for probably too few cases. A second round dropped nine of the ten left; none is ready for a test. Holds of months and the calm core on long history were searched too: 2% at best. Twelve well-known approaches: [`known_approaches.md`](known_approaches.md).
 
-**Open, no result yet**
+**Not run, with a condition to come back**
 
 | Idea | Style | Chance | State |
 |---|---|---|---|
