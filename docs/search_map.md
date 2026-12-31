@@ -348,11 +348,20 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | 4% | 28% | about 2.5% |
 | 8% | 66% | about 8% |
 
+**The last column assumes that the champion is never demoted** (added 2026-12-31). By the code's rules a champion like the assumed one is demoted in 65 to 78% of the made-up years. Then the year on paper is easier to pass, for useless rules too. From a separate simulation with a simpler main test, so its figures for useless rules compare only within this table:
+
+| Passes everything | True 4% | True 8% | Former 8%, gone after the test | None |
+|---|---|---|---|---|
+| Champion never demoted | 2.4% | 8.1% | 1.9% | 0.0028% |
+| Champion demoted by the code's rules | 4.6 to 5.4% | 14 to 16% | 4.3 to 5.1% | 0.0062 to 0.0073% |
+
+Could the procedure find more small gains without more lucky ones? [Five options, and why no rule changes](ideas_engineering.md#what-the-year-on-paper-compares-with-unchanged-looked-at-again-on-2026-12-31) (2026-12-31).
+
 - **So a real gain of 2 to 4% would usually be missed.** That is the price of ten years of data, not a reason for looser rules.
 - **These figures are kind.** If SPY earned only half as much for its risk, 2, 4 and 8% would pass the main test in 3, 9 and 40% of cases. If half of the gain is gone after the test, about half as many pass everything.
 - **The mix decides much.** Rules that move like SPY (correlation 0.9) pass the main test in only 2, 14 and 73%. The averages are higher because a rule unrelated to SPY is tested against cash, where all it earns counts. The table above says "at most 6%" for a true 4%, because there the lead over SPY swings by 10% a year.
 - **Luck grows with the number of tries.** Of 65 worthless ideas at least one passes the main test in about 4% of cases, of 300 in about 16%, if each is tested once on the same years. If the best of many is picked on years already seen and tested on the same years, a pass proves little.
-- **The year on paper stops most winners too:** about four of five real 8% gains fail it. It looks for faults and faded gains; it is no proof.
+- **The year on paper stops most winners too:** about four of five real 8% gains fail it if the champion isn't demoted. It looks for faults and faded gains; it is no proof.
 - **None of this ended the project's studies.** Main tests start on 2027-01-01, and no strategy has had its look on paper. The studies that failed did so on their own bars, and many simply lost money or were behind SPY. Most of those bars asked for t of at least 2 on much the same years, so they too could miss gains of a few percent. **That doesn't make a failed idea a hidden winner:** a worthless one fails in the same way, and nothing here tells them apart. Finished studies stay closed; an idea comes back only for a reason under ["Look again when..."](#look-again-when).
 
 **What can be proven, for an even chance at the main test's level** (*swing* = how much the lead over SPY typically goes up and down in a year):

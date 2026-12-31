@@ -98,7 +98,7 @@ Moved to [ideas_engineering.md](ideas_engineering.md#safeguards-and-new-data).
 
 ## Proposal, not decided: what the year on paper compares with
 
-Moved to [ideas_engineering.md](ideas_engineering.md#proposal-not-decided-what-the-year-on-paper-compares-with).
+Decided on 2026-12-31: the rule stays as it is. Moved to [ideas_engineering.md](ideas_engineering.md#what-the-year-on-paper-compares-with-unchanged-looked-at-again-on-2026-12-31).
 
 ## Judged not worth it, so that nobody repeats it
 

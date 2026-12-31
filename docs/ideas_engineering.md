@@ -141,7 +141,7 @@ The champion is judged every evening from session 10 on: out if it is below the 
 
 | # | Opportunity | Evidence | When, first step | Stop when |
 |---|---|---|---|---|
-| 1 | **Let the year on paper compare with the strategy's own benchmark,** in a corrected form. **A proposal, not a decision** | Next section | Before the first main test that names a strategy config is registered. No idea is ready, so waiting costs nothing | Dead gains pass in more than 12%, whatever benchmark is declared, or really strong rules gain fewer than 10 points |
+| 1 | **Let the year on paper compare with the strategy's own benchmark,** in a corrected form. **Decided 2026-12-31: the rule stays as it is for now** | Next section | Looked at again before the first main test that names a strategy config is registered. No idea is ready, so waiting costs nothing | Dead gains pass in more than 12%, whatever benchmark is declared, or really strong rules gain fewer than 10 points |
 | 2 | **Older prices** ([Sharadar](https://www.sharadar.com/pricing), $299) | 13 more unused years: in the first part of the main test alone, a true extra Sharpe of 1.0 would pass in 79 instead of 63 to 66% of cases | Only with a written, frozen rule of the project's own that expects at least 0.8 after costs | No such rule: never buy |
 | 3 | **Did the champion's falling stocks have news?** | Tested once with company filings instead of news: [no better than a placebo](research_journal/2026-12-23-explained-losers.md). A second study was [closed on costs](research_journal/2026-12-22-filing-gaps.md), not run. At best a lead; chance 2 to 4%, a judgement | Free, a count without returns: how many of the picks had news that the stored filings miss, up to the research cutoff. One more column since 2026-12-28: new news, only repeats of old news, or none ([why](own_ideas_forced_traders.md#five-small-ideas-tax-losses-old-news-month-end-2026-12-28)) | Under 2 or over 8 of 10 had news, or half of the tags or times are wrong |
 
@@ -152,13 +152,15 @@ The champion is judged every evening from session 10 on: out if it is below the 
 | Passes the main test and the robustness checks | 0.04 / 0.06% | 3.8 / 3.8% | 36 / 37% |
 | Passes everything, the year on paper included | about 0.003 / 0.001% | 0.4 / 0.1% | 6 / 2% |
 
-The figures for useless rules rest on two or three passes in almost 5,000 tries each, so only their size is known.
+The figures for useless rules rest on two or three passes in almost 5,000 tries each, so only their size is known. The last row assumes that the champion isn't demoted during the year.
 
 - **The main cause is short history:** even one plain test at 5% finds a true 0.5 in fewer than half of the cases. An earlier simulation with other assumptions [says the same](search_map.md#how-often-would-a-real-gain-pass-simulated-2026-12-26).
 - **"About 0.9 times the swing for an even chance"** in the project's other notes covers the first of the main test's three parts. With all three, costs and the robustness checks, 1.0 isn't enough for a rule that trades every week, as assumed here. For [holds of months](ideas_entry_check.md#what-a-test-of-holds-for-months-would-find-2026-12-25) it still fits: there a true 1.0 passed all three parts in 61%.
 
-#### Proposal, not decided: what the year on paper compares with
-Today a challenger must beat the champion, which is itself no proven winner. So the bar depends on what the champion happens to do. Chance to pass this one step, in % (made-up returns):
+#### What the year on paper compares with: unchanged, looked at again on 2026-12-31
+**Decision of 2026-12-31: the rule for the year on paper stays as it is.** It is looked at again before the first main test that names a strategy config, with a simulation by the project's own functions, a bar of t 1.35 (explained below) and one year, not two. First the proposal of 2026-12-27, then the [five options](#five-options-for-finding-more-small-gains-2026-12-31) behind the decision.
+
+Today a challenger must beat the champion, which is itself no proven winner. So the bar depends on what the champion happens to do. Chance to pass this one step, in % (made-up returns; each row keeps its champion for the whole year, without a demotion on the way):
 
 | Rule | Follows SPY, tested against SPY: 1.0 / 0.5 / gain died | Unrelated, against cash | Follows SPY, but declares cash |
 |---|---|---|---|
@@ -173,6 +175,26 @@ Today a challenger must beat the champion, which is itself no proven winner. So 
 - **The two holes:** a rule that moves with SPY could declare cash and pass on SPY's rise alone; and a worse strategy could replace a proven champion.
 - **The price:** for quiet rules dead gains pass more often (10 instead of 3 to 4%), and a quiet strategy could replace a champion that earned more dollars that year.
 - **Before it is final:** it must also take out the share in long bonds and what always holding the same would earn. That wasn't simulated. It is a protected change with its own reviews, and a person decides. The finished studies stay closed either way.
+
+#### Five options for finding more small gains (2026-12-31)
+**Question:** can the procedure recognise more small real gains without letting more lucky ones through? **Answer: somewhat, only in the year on paper;** most gains of 2 to 4% a year would still be missed. Made-up returns only; no price, registry or holdout was opened, no rule changed.
+
+Every bar was set so that useless rules pass as often as today. "Today" assumes a champion that is never demoted, unless the table says otherwise. Shares for a true gain of 4% a year over SPY, at equal risk:
+
+| Option | Today | With the option | Verdict |
+|---|---|---|---|
+| 1. Less noise: compare with a fitted share of SPY, or also with similar stocks | main test 28%; 37% in the world assumed for similar stocks | 28%; 49% | The first gains almost nothing. The second lets more useless rules through once the similar stocks lag SPY |
+| 2. Four related rules tested as one | main test 28% | 63% if all four are real and move together by 0.3 (44% at 0.6), 10% if only two are real | Harms unless nearly all are real |
+| 3. Past, holdout and paper year added up | everything 2.4% | 11% | Gains that have died out pass too: 17 instead of 1.9% for a former 8% |
+| 4. **Paper year judged by the strategy's own lead** | everything 2.4%; 4.6 to 5.4% if the champion can be demoted | 5.1% (audit: 5.0 to 5.5%) | The best place, but see below |
+| 5. More budget for ideas with better prior evidence | main test 28% | 31%; 25% if the prior is worth nothing | Small |
+
+- **Own lead** = the gain beyond bills after the strategy's share of SPY is taken out; it must have t above 1.35 (after the safety factor of 1.10, roughly 93% confidence).
+- **What option 4 brings depends on the champion.** If it survives the year, about twice as many real gains pass, with as many useless ones. If it can be demoted, as in the code, about as many real gains pass, but less than half as many useless and died-out ones ([today's figures for both cases](search_map.md#how-often-would-a-real-gain-pass-simulated-2026-12-26)).
+- **Its risks:** a quiet strategy that earns fewer dollars could replace the champion. In a very strong year for SPY more useless rules pass this step than today if the champion survives (7 instead of 4%). Beside a champion that has passed a main test itself, today's comparison would have to stay.
+- **Two years instead of one** find more (7.5 instead of 5.1%), but the longer wait pays only for gains that hardly fade.
+- **What was checked:** a second simulation, written from the rules' text, rebuilt only the year on paper and corrected it. Options 1, 2, 3 and 5 weren't recalculated. The share of long bonds and always holding the same weren't simulated in that check.
+- **The holdout isn't asked for in the code:** the promotion code asks only for the research pass, not for a passed holdout. In the simulation about twice as many useless rules pass without it, under both rules. A repair is planned with the February version ([roadmap](roadmap.md#waiting-pre-registered-or-written-not-run)). "Passes everything" here and in the search map includes the holdout.
 
 ### Judged not worth it, so that nobody repeats it
 
