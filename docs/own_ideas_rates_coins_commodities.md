@@ -1,6 +1,6 @@
 # Own ideas: interest rates, currency funds, coins and commodities
 
-Searches from 2026-12-28 to 30 outside the stock market: hedgers of interest rates, currency funds, bitcoin and other coins, commodity funds. **None of these ideas passes.**
+Searches from 2026-12-28 to 31, mostly outside the stock market: hedgers of interest rates, currency funds, bitcoin and other coins, commodity funds, and the last blank cells of the search map. **None of these ideas passes.**
 
 Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
 
@@ -13,6 +13,7 @@ Related searches: [people who must trade](own_ideas_forced_traders.md) and [smal
 | [Interest-rate hedgers and currency funds](#interest-rate-hedgers-and-currency-funds-2026-12-28) | 2026-12-28 | None of five passes. The nearest, a company bond fund (LQD) after days with many new bonds, keeps at most 2 bps, 14 needed, and was closed by a count: 20 to 37 cases a year, 50 needed |
 | [Forced sales and dated events in coins](#forced-sales-and-dated-events-in-coins-2026-12-30) | 2026-12-30 | None of six passes. The nearest, a bitcoin fund after a month in which short sellers paid, has about nine dates, 30 needed. For the other five no usable figure was found, which is no evidence against them. Trading coins themselves is excluded |
 | [Commodity hedgers and futures traders](#commodity-hedgers-and-futures-traders-2026-12-30) | 2026-12-30 | None of six passes. The nearest, commodities that speculators just sold where producers hedge most, keeps 41 bps in 16 sessions; 102 are needed beside bills, 169 beside SPY |
+| [Blank cells of the search map](#blank-cells-of-the-search-map-2026-12-31) | 2026-12-31 | None of three designs passes: a dollar fund over night, property shares after a fall, short inflation-linked bonds before price data. Of nine blank cells four stay open, all for lack of a figure |
 
 ## Interest-rate hedgers and currency funds (2026-12-28)
 
@@ -104,3 +105,40 @@ Related searches: [people who must trade](own_ideas_forced_traders.md) and [smal
 - **What it teaches:** an effect with good evidence can still be too small for funds; its gain goes to those who trade the futures themselves and can sell short. Reports twice a week double the costs, not the number of years.
 - *Partly looked at before:* [oil funds after the monthly roll](own_ideas_rejected.md#near-twins-one-side-bought-the-other-sold-short) as a pair, [commodity carry and momentum](ideas_searches.md#one-search-per-trading-style-2026-12-24), corn and soybean funds after the crop report (V8, [original ideas](ideas_original.md#all-ideas-by-type)).
 - *Not checked:* the published version of the draft (Journal of Finance, 2020), any result after 2020 for ideas 1 to 3, and the spreads, start dates and contents of the commodity funds. That about ten funds hold a single commodity is from memory. No source tested a fund.
+
+## Blank cells of the search map (2026-12-31)
+
+**None of three designs passes.** The nine cells of the [search map](search_map.md#the-map) still marked as blank were read again, and three designs were worked out in or near them. Reading and arithmetic only; no price or return was opened, no backtest, no trial added. A second reader checked and corrected it.
+
+Marks: *(e)* = assumed or judged, *(x)* = search extract or abstract only. *Need* and *kept* as at the top of this page. Swings are assumed, so a cell counts as refused only where the refusal holds for any believable swing.
+
+| Cell | Handled before? | Result |
+|---|---|---|
+| Currency funds, one day or night | Yes: [currencies around the daily fixings](ideas_searches.md#one-search-per-trading-style-2026-12-24) | Refused, design A |
+| Currency funds, years | Yes: a reserve in yen or francs (K12), [currency carry](known_rules_again.md) (1.6% a year before costs, -0.9% after) | Refused. Beside bills about 6% a year would be needed at a swing of 7% *(e)*; even a swing of 2% asks for more than half the carry |
+| Closed-end funds, within the day | Yes: the [air pocket](own_ideas_best.md#5-the-air-pocket-in-a-closed-end-fund-dropped-3-skeptic-under-05) | Refused by cost |
+| Listed property, within the day | Yes: close momentum in a 3x property fund, [one book, one year](ideas_searches.md#one-search-per-trading-style-2026-12-24) | Refused in that form; no other figure found. The old reason, wide spreads, probably doesn't fit the large property funds: 1 to 3 bps *(e, not measured)* |
+| People in a hurry, years | No | No meaning: such a gain comes within hours or days |
+| Listed property, one day or night | Only single property shares, inside tests of many stocks | **Open, no figure.** Need about 6 to 16 bps *(e)* |
+| Options on single stocks, years | No | **Open, no figure.** The old reason, one contract is larger than the account, is wrong for cheap shares: a one-year call on a $10 share costs roughly $200 *(e)*. A round trip of 10% of the premium *(e)* would ask for a gain of 20% |
+| Event contracts, years (one cell in each table) | Only contracts close to their end | **Open, no figure.** The [published gain](search_map.md#event-contracts-at-alpaca) was measured in the last ten days before closing. [Page and Clemen](https://people.duke.edu/~clemen/bio/Published%20Papers/45.PredictionMarkets-Page&Clemen-EJ-2013.pdf) (2013, read in part) find larger errors far from the end and explain them by the wait for the money. That part is interest, not a gain beyond bills |
+
+**The three designs,** in bps a trade before costs:
+
+| | A. Dollar fund over night | B. Property shares after a fall | C. Short inflation-linked bonds before price data |
+|---|---|---|---|
+| Rule | Buy UUP at 15:57, sell at 09:31, every night | Of the large property shares, the five that lagged their group most over three sessions, without a filing; hold three sessions | Buy a fund such as VTIP five sessions before the monthly price report if a public forecast is above the usual estimate; or the same every week |
+| Cases a year | 250 | 84 | 6; weekly 26 |
+| Swing of a case *(e)* | 35 | 206 beside SPY, 125 beside a property fund | 20 |
+| Round trip *(e)* | 3.6 (one cent at about $28) | 6 | 2.5 |
+| Published | 1.05 | no usable figure for this hold | none found |
+| Kept | 0.5 | - | - |
+| **Need** | **7.2** | **26** beside SPY, before property's own lag | **9.7; weekly 5.9** |
+| Refused because | Too small: less than one round trip, at any swing | Closed for another reason: three relatives failed here | No figure |
+| Look again when | After 2015: 14 bps a night | After 2015, property shares and purchases only: 52 bps in three sessions beyond SPY, plus twice property's lag | After 2015, independent: 12 bps in five sessions beyond bills, at least 26 purchases a year |
+
+- **A:** [Krohn, Mueller and Whelan](https://www.bankofcanada.ca/wp-content/uploads/2021/10/swp2021-48.pdf) (table II read), nine currencies against the dollar. From 17:00 to the euro fixing at 08:15 the dollar gained 2.65% a year in 2014 to 2019, or 1.05 bps a night; in 1999 to 2004 it was 2.5. The stretch from 08:15 to 09:31 is missing; the whole time to the London fixing at 11:00 adds 0.6. The paper says that returns close to a fixing are usually more than offset by costs, and that longer holds may pay for traders with good conditions. Nine equal currencies aren't UUP's basket.
+- **B:** the failed relatives are `2026-12-21-residual-reversal`, `2026-12-21-small-cap-reversal` and `2026-12-22-frequent-stock-rules`; none looked at property alone. Two papers report that falls of property shares reverse ([1973 to 1995](https://econpapers.repec.org/RePEc:jre:issued:v:18:n:2:1999:p:313-334), [1987 to 2023](https://papers.ssrn.com/abstract=5250691)), without a size in the part seen *(x)*. The only figure is for all industries, 1963 to 2006, bought and sold short: [1.46% a month](https://ideas.repec.org/a/cup/jfinqa/v50y2015i1-2p89-117_00.html) *(x)*. A quarter of it is 0.37%; a month's hold would need about 1.4% *(e)*.
+- **C:** a forecast whose link with the fund's move is *q* (a correlation) earns about 0.8 x *q* x swing. As half counts, a source would have to show a *q* of about 1.2 before the report, and never below 0.9 whatever the swing; weekly about 0.74. A [paper by a data seller](https://globalmarkets.statestreet.com/research/portal/insights/article/e7acba69-bde3-4656-b2d2-f50c7348b3ad) (2023) uses online prices this way *(x)*; its figures couldn't be read. *Touched before:* such bonds instead of bills (K18), their monthly index step, and a fund of them in a [tested trend mix](research_journal/2026-12-22-frequent-etf-rules.md).
+- **Smaller corners, open and without a figure:** funds of mortgage bonds, of convertible bonds, of uranium and carbon, and listed lenders (business development companies). They were found by a word search and hardly examined.
+- *Not checked:* every spread and swing here, the terms and history of public price forecasts, and a dated list of property companies. "No figure" means a few searches; it is no evidence against an idea.
