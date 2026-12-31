@@ -1,6 +1,6 @@
 # Own ideas: people who must trade, and dates known in advance
 
-Searches from 2026-12-26 to 30 for people who must trade, or trade by habit, on a known day: whole-dollar prices, forced sales, tax dates, month end, option expiry, legal waiting periods, index changes, foreign holidays, bonds that must be sold. **None of these ideas passes.**
+Searches from 2026-12-26 to 30 for people who must trade or trade by habit, many of them on a known day: whole-dollar prices, forced sales, tax dates, month end, option expiry, legal waiting periods, index changes, foreign holidays, bonds that must be sold. **None of these ideas passes.**
 
 Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
 
@@ -13,9 +13,9 @@ Related searches: [interest rates, coins, commodities](own_ideas_rates_coins_com
 | [Forced traders and whole-dollar prices](#forced-traders-and-whole-dollar-prices-2026-12-26) | 2026-12-26 | None of three passes. The source shows no gain for the buyer at whole-dollar prices; after staff sell the shares of their purchase plan about 1 bp is kept, 71 needed (both estimates); for closed-end funds that cut debt no figure was found |
 | [Who is forced to trade? Fifteen mechanisms](#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) | 2026-12-27 | No study. Eight of the fifteen were handled before. The only large published gain, companies priced below their net current assets, has a chance of about 2% at best |
 | [Five small ideas: tax losses, old news, month end](#five-small-ideas-tax-losses-old-news-month-end-2026-12-28) | 2026-12-28 | None is left for a study. Municipal funds with the largest paper losses were closed by a count: they differ enough in 2 of 19 years, 12 needed. Old news repeated is only one more column in a planned count |
-| [Shares delivered at option expiry, and legal waiting periods](#shares-delivered-at-option-expiry-and-legal-waiting-periods-2026-12-29) | 2026-12-29 | None of six passes. The nearest, stocks with many exercised calls, keeps at most 40 bps; 82 to 90 are needed |
-| [Forced trades on dates known in advance](#forced-trades-on-dates-known-in-advance-2026-12-30) | 2026-12-30 | None of five passes. Stocks dropped from an index of calm stocks keep 24.5 bps; 60 to 114 are needed. The last table lists the kinds of dates that were covered before |
-| [Forced trades in foreign funds, indexes and bonds](#forced-trades-in-foreign-funds-indexes-and-bonds-2026-12-30) | 2026-12-30 | None of eight passes; for four there is no usable figure. Europe funds over a US holiday keep 15 bps; 44 to 52 are needed |
+| [Shares delivered at option expiry, and legal waiting periods](#shares-delivered-at-option-expiry-and-legal-waiting-periods-2026-12-29) | 2026-12-29 | None of six passes. For the nearest, stocks with many exercised calls, no figure for the rebound was found; at most 40 bps could be kept, 82 to 90 are needed. For three others no figure was found either |
+| [Forced trades on dates known in advance](#forced-trades-on-dates-known-in-advance-2026-12-30) | 2026-12-30 | None of five passes. Stocks dropped from an index of calm stocks keep 24.5 bps, on old data and not significant; 102 to 114 are needed, 60 to 72 if other indexes bring six dates a year. For two others no figure was found. The last table lists the kinds of dates that were covered before |
+| [Forced trades in foreign funds, indexes and bonds](#forced-trades-in-foreign-funds-indexes-and-bonds-2026-12-30) | 2026-12-30 | None of eight passes; for four there is no usable figure. A Europe fund over a US holiday keeps 15 bps, on old data; 44 to 52 are needed |
 
 ## Forced traders and whole-dollar prices (2026-12-26)
 

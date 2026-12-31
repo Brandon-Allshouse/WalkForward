@@ -12,11 +12,11 @@ Related searches: [people who must trade](own_ideas_forced_traders.md) and [inte
 |---|---|---|
 | [Known end values against Treasury bills](#known-end-values-against-treasury-bills) | 2026-12-24 | None reaches an even chance. Bond funds that will pay out have about 15% by their finder; not done now, because even a success is worth little money |
 | [What exists only because an account is tiny?](#what-exists-only-because-an-account-is-tiny) | 2026-12-24 | Real but small, an estimated $20 to $300 a year for the best, and none can be proven by the project's tests. One share before a reverse split that rounds up: not recommended |
-| [Advantages of a small account](#advantages-of-a-small-account-2026-12-31) | 2026-12-31 | None of eight passes; for five no figure was found. A majority owner's first bid brought a buyer after the news about nothing beyond the market in six weeks, on old data |
+| [Advantages of a small account](#advantages-of-a-small-account-2026-12-31) | 2026-12-31 | None of eight passes; for five no figure was found, which is no evidence against them. A majority owner's first bid brought a buyer after the news about nothing beyond the market in six weeks, on old data |
 | [Looking through the project's own data without self-deception](#looking-through-the-projects-own-data-without-self-deception) | 2026-12-24 | Closed. Only 1 of 13 kinds of routine filing passed the volume check, and that one is uncertain; at least three were asked for |
 | [Starting from the stored data](#starting-from-the-stored-data) | 2026-12-24 | Nothing good enough. The best, a closed-end fund after a payout cut, has 1 to 2% |
 | [Starting from new rules and products](#starting-from-new-rules-and-products) | 2026-12-24 | Nothing good enough. The best, foreign insiders' first visible purchases, has 1 to 2% by its finder |
-| [Bank reports, shareholder meetings and investor conferences](#bank-reports-shareholder-meetings-and-investor-conferences-2026-12-30) | 2026-12-30 | None of five passes. For bank reports no figure was found; the past year's worst stocks before their annual meeting keep 1.7%, 2.8 to 3.9% needed |
+| [Bank reports, shareholder meetings and investor conferences](#bank-reports-shareholder-meetings-and-investor-conferences-2026-12-30) | 2026-12-30 | None of five passes. For bank reports no figure was found; the past year's worst stocks before their annual meeting keep 1.7%, on old data, 2.8 to 3.9% needed |
 
 ## Known end values against Treasury bills
 

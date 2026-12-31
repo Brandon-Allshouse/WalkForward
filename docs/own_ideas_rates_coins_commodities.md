@@ -11,7 +11,7 @@ Related searches: [people who must trade](own_ideas_forced_traders.md) and [smal
 | Section | Date | Answer |
 |---|---|---|
 | [Interest-rate hedgers and currency funds](#interest-rate-hedgers-and-currency-funds-2026-12-28) | 2026-12-28 | None of five passes. The nearest, a company bond fund (LQD) after days with many new bonds, keeps at most 2 bps, 14 needed, and was closed by a count: 20 to 37 cases a year, 50 needed |
-| [Forced sales and dated events in coins](#forced-sales-and-dated-events-in-coins-2026-12-30) | 2026-12-30 | None of six passes. The nearest, a bitcoin fund after a month in which short sellers paid, has about nine dates, 30 needed. Trading coins themselves is excluded |
+| [Forced sales and dated events in coins](#forced-sales-and-dated-events-in-coins-2026-12-30) | 2026-12-30 | None of six passes. The nearest, a bitcoin fund after a month in which short sellers paid, has about nine dates, 30 needed. For the other five no usable figure was found, which is no evidence against them. Trading coins themselves is excluded |
 | [Commodity hedgers and futures traders](#commodity-hedgers-and-futures-traders-2026-12-30) | 2026-12-30 | None of six passes. The nearest, commodities that speculators just sold where producers hedge most, keeps 41 bps in 16 sessions; 102 are needed beside bills, 169 beside SPY |
 
 ## Interest-rate hedgers and currency funds (2026-12-28)
