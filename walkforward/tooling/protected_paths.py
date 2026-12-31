@@ -2,11 +2,14 @@
 
 The research agent may not change the engine, metrics, evaluator, live trading
 code, promotion gates, their tests, secrets, live configs, CI config or its own
-instructions. CI runs this on every PR from an `agent/` branch:
+instructions. CI runs the copy of this file on the base branch (`.github/workflows/protected-paths.yml`) on
+every PR from an `agent/` branch, and on every other PR that another account than the owner's opened or last
+changed:
 
     python -m walkforward.tooling.protected_paths --base origin/main
 
-Only a human can merge a PR that this check fails.
+It uses only the standard library, because CI runs it as a single file. Only a human can merge a PR that this
+check fails.
 """
 
 from __future__ import annotations
