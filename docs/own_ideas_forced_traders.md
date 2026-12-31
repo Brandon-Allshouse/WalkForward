@@ -396,7 +396,7 @@ Per case and before costs, unless marked. *Kept* = half the published gain. *Nee
 - **Idea 1:** 66 bids for Delaware companies, June 2005 to December 2012 ([Restrepo and Subramanian](https://journals.law.harvard.edu/hblr//wp-content/uploads/sites/87/2015/06/HBLR-5.2.-Restrepo-Subramanian-the-Effect-of-Delaware-Doctrine.pdf), text and table 1 read).
   - *Not a return:* the final offer was on average 17.7% above the first, and 71% of the deals were completed. Nobody could buy at the first offer unless the market traded there; five days later the price stood roughly 2% above it *(e)*.
   - *For a buyer:* from 30 days before the bid the return beyond the market was 20.31% to day 1, 20.70% to day 5 and 20.32% to day 30. So from day 1 to day 30 it was about 0.0 points, and -1.2 in 79 earlier cases (2001 to 2005).
-  - *Break-even:* a purchase 4 to 8% above the first bid, before SPY's return *(e)*. An even chance takes at least 47 years.
+  - *Break-even:* a purchase 4 to 8% above the first bid, before SPY's return *(e)*. With 4% kept, an even chance takes about 40 to 50 years at nine cases a year *(e)*; with 1.3% kept, less than a round trip, no number of years is enough.
   - *Limits of the source:* the table doesn't say whether failed bids count in the 17.7%. Its columns are shifted; the rows were matched with the text. Owners of 35 to 50% are included.
   - *Relatives closed before:* [small cash mergers](ideas_by_topic.md#calendar-flows-and-funds) and "majority owner keeps buying" ([list](own_ideas_long_holds.md#rejected-quickly)).
 - **Idea 2:** bad news about a company's debt moves its large bond first, private savers sell the note later. The rule asks for the same rank and end dates at most three years apart.
