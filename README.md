@@ -423,11 +423,11 @@ docker compose run --rm cli fetch --universe universe         # their daily pric
 make runner-up            # paper trading
 make collect-up           # collects the day's data every evening
 make retrain-up           # nightly data refresh
-make agent-up             # the research agent (optional; needs files that aren't in the repository: manual)
+make agent-up             # the research agent (not from a fresh clone: it needs private files, see the manual)
 make dashboard            # everything at a glance: http://127.0.0.1:8501
 ```
 
-Only the first pair of keys is required. Leave the `ALPACA_MODEL_` keys empty: the model sleeve needs a trained model, which isn't in the repository.
+Only the first pair of keys is required. Leave the `ALPACA_MODEL_` keys empty: the model sleeve needs a trained model, which isn't in the repository. It then runs as a shadow and warns every evening (`model_sleeve failed`); that can be ignored.
 
 All `make` commands above build from the code in the folder. **On the computer where the services run, build nothing in the project folder:** only rehearsed images are installed there ([which commands](docs/manual.md#before-you-build), [runbook](docs/runbook.md)).
 
