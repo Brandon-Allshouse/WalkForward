@@ -17,7 +17,7 @@ Related searches: [interest rates, coins, commodities](own_ideas_rates_coins_com
 | [Forced trades on dates known in advance](#forced-trades-on-dates-known-in-advance-2026-12-30) | 2026-12-30 | None of five passes. Stocks dropped from an index of calm stocks keep 24.5 bps, on old data and not significant; 102 to 114 are needed, 60 to 72 if other indexes bring six dates a year. For two others no figure was found. The last table lists the kinds of dates that were covered before |
 | [Forced trades in foreign funds, indexes and bonds](#forced-trades-in-foreign-funds-indexes-and-bonds-2026-12-30) | 2026-12-30 | None of eight passes; for four there is no usable figure. A Europe fund over a US holiday keeps 15 bps, on old data; 44 to 52 are needed |
 | [Relatives of the two effects that passed](#relatives-of-the-two-effects-that-passed-2026-12-31) | 2026-12-31 | None of ten passes. SPY after a fall before a month's end that is a Friday keeps 70 to 82 bps, derived from data to 2013; 116 to 144 are needed. For three others no figure was found |
-| [Effects that start only above a limit](#effects-that-start-only-above-a-limit-2026-12-31) | 2026-12-31 | None of ten passes; four were checked. A corn future that closes at its daily limit goes on rising, but the fund that can be bought keeps about nothing (derived). The nearest miss, [shares under the short-sale rule after a 10% fall](#short-sales-restricted-after-a-10-fall-sec-rule-201), has no figure against SPY yet and is looked at again |
+| [Effects that start only above a limit](#effects-that-start-only-above-a-limit-2026-12-31) | 2026-12-31 | None of ten passes; four were checked. A corn future that closes at its daily limit goes on rising, but the fund that can be bought keeps about nothing (derived). The nearest miss, [shares under the short-sale rule after a 10% fall](#short-sales-restricted-after-a-10-fall-sec-rule-201), was looked at a third time and is refused: no figure against SPY |
 
 ## Forced traders and whole-dollar prices (2026-12-26)
 
@@ -316,11 +316,22 @@ So the lesson refuses no idea alone; each needs its own figure. No source here s
 
 ### Short sales restricted after a 10% fall (SEC Rule 201)
 
-**No figure against SPY yet; looked at again.** When a share trades 10% below its last close, the rule forbids short sales at the bid for the rest of that day and the whole next day. This is the cleanest limit found: made-up limits at -5, -6, -14 and -15% show no such gain *(p)*.
+**Refused on 2026-12-31: no figure against SPY for stocks that are cheap to trade, after 2015.** This is the third look at an idea refused twice on 2026-12-24. Reading and arithmetic only; no return of this rule was computed. A second reader checked the figures against the paper.
 
-- *Published:* shares just past -10% gained about 35 bps a day more than shares that fell almost as far, 2011 to 2013 ([Barardehi, Bird, Karolyi, Ruchti, 2023](https://www.financialresearch.gov/working-papers/files/OFRwp-23-08-are-short-selling-restrictions-effective.pdf)).
-- *The next day alone:* [refused on 2026-12-24](own_ideas_rejected.md#very-aggressive). Half of the 35 is 17.5 bps; two round trips cost 24 to 32 *(j)*. The first note counted the gain more strictly and kept about 13, against 12 to 16 for one round trip.
-- *On the day of the fall, for hours to one session:* also [refused on 2026-12-24](own_ideas_rejected.md#within-the-day). Buying a crashing share at its widest spread was put at 20 to 40 bps *(j)*, about as much as the published gain.
-- *Not looked at then:* buying minutes after the limit is hit and holding to the next close. The rule then lasts 1.64 sessions on average *(p)*, so 57 bps, half of it 28 *(d)*. That is on the edge of the doubled costs and about 0.9 to 1.0 of a need of 28 to 32, at a swing of 2.5% and 200 days a year *(j)*. This takes 12 to 16 bps for a round trip; at the 20 to 40 above, the 28 wouldn't cover two.
-- *Why it isn't a pass:* the 57 is a lead over shares that fell almost as far, and nothing read says how those did against SPY. The years are old, and all shares are in the figure, not only those that are cheap to trade.
-- *Look again when:* a source gives the gain against the market from after 2015.
+When a share trades 10% below its last close, the rule forbids short sales at the bid for the rest of that day and the whole next day. This is the cleanest limit found: made-up limits at -5, -6, -14 and -15% show no such gain *(p)*.
+
+- *Published:* shares just past -10% gained 5.79 bps more per 65 minutes (error 1.81), about 35 a day, than shares that fell almost as far, 2011 to 2013 ([Barardehi, Bird, Karolyi, Ruchti, 2023](https://www.financialresearch.gov/working-papers/files/OFRwp-23-08-are-short-selling-restrictions-effective.pdf)).
+- *First look, the next day alone:* [refused](own_ideas_rejected.md#very-aggressive). Half of the 35 is 17.5 bps; two round trips cost 24 to 32 *(j)*. The first note counted the gain more strictly and kept about 13, against 12 to 16 for one round trip.
+- *Second look, on the day of the fall, for hours to one session:* [refused](own_ideas_rejected.md#within-the-day). Buying a crashing share at its widest spread was put at 20 to 40 bps *(j)*, about as much as the published gain.
+- *Third look, bought minutes after the limit is hit and held to the next close:* the rule then lasts 1.64 sessions on average *(p)*, so 57 bps (error 18), half of it 28 *(d)*. If fallen shares otherwise only matched SPY, that would be too little:
+
+| Stocks by trading | Round trip *(j)* | Two round trips | Days a year with a case *(j)* | Needed *(d, j)* | Kept |
+|---|---|---|---|---|---|
+| 100 most traded | about 14 bps | 28 | 25 | about 102 | 28 |
+| 500 most traded | about 22 | 44 | 100 | about 57 | 28 |
+| 1,000 most traded | about 32 | 64 | 150 | about 57 | 28 |
+
+- *What is missing:* the 57 is a lead over shares that fell almost as far. Both groups rose until the next close, by about 1.9 to 2.3% and 2.4 to 2.8% *(d)*. The paper doesn't say what the market did in the same hours, days with many falls weigh most, and small companies are in it. If the whole rise were a gain over SPY, half of it would be enough. So the cost alone doesn't decide this; the missing comparison does.
+- *No help from the project's own studies:* the nearest, sharp falls in mid and small companies held for five sessions, came out about 5 bps behind SPY *(m, j)*. It bought at the close of the day after the fall, when the rule ends, and its error is above 10 bps.
+- *Unverified:* round trips are the [measured ordinary spreads](ideas_costs.md#cost-map-what-the-tests-charge-against-real-quotes-2026-12-24) with the purchase at 2.4 times the usual, from [a paper on days with a trigger](https://www.wu.ac.at/fileadmin/wu/d/i/finance/BBS-Papers/WS21-22/20220926_MOLNAR.pdf); no quote after a trigger was measured here. The days and the swings behind the needs (5, 4 and 3.5% a day) are judged. The journal version of 2025 wasn't read.
+- *Look again when:* a source gives the gain of liquid stocks against SPY after a 10% fall, from minutes after it to the next close, on data from after 2015: about 115 bps in the 500 most traded stocks, or about 200 in the 100 most traded.
