@@ -228,7 +228,9 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Large new listings on the fifth trading day | 765 to 1,030 bps for these listings alone | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | End of the quiet period (day 25) | A gain that reaches the need when halved | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Dividends | 300 bps for special ones, 105 for increases | [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
-| Several insiders of one company buying together | About 155 to 225 bps *(e)* in five sessions beyond similar stocks | [details](ideas_dropped.md#old-open-items-put-through-the-entry-check-2026-12-27) |
+| Several insiders of one company buying together | About 155 to 225 bps *(e)* in five sessions beyond similar stocks, or 320 to 460 *(e)* in twenty, counted from the filing | [details](ideas_dropped.md#three-waiting-ideas-published-evidence-from-after-2015-2026-12-30) |
+| Earnings gaps in large companies | 95 bps in five sessions, bought at the next open or later | [details](ideas_dropped.md#three-waiting-ideas-published-evidence-from-after-2015-2026-12-30) |
+| Dividend increases | 105 bps in five sessions from the session after the announcement (first dividends 300 or more), and the announcement dates | [details](ideas_dropped.md#three-waiting-ideas-published-evidence-from-after-2015-2026-12-30) |
 | SPY after unusually many companies' insiders bought | 57 bps in five sessions with 150 cases a year, 102 with 50 | [details](ideas_dropped.md#old-open-items-put-through-the-entry-check-2026-12-27) |
 | Dividend pay dates | 24 to 42 bps on the day, and the dates as known at the time | [details](ideas_dropped.md#old-open-items-put-through-the-entry-check-2026-12-27) |
 | Large stocks on the ex-dividend day itself | 44 bps from the open to the close | [details](ideas_dropped.md#four-ideas-around-results-and-dividends-counted-2026-12-30) |
