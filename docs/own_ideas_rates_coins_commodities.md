@@ -123,7 +123,7 @@ Marks: *(e)* = assumed or judged, *(x)* = search extract or abstract only. *Need
 | Options on single stocks, years | No | **Open, no figure.** The old reason, one contract is larger than the account, is wrong for cheap shares: a one-year call on a $10 share costs roughly $200 *(e)*. A round trip of 10% of the premium *(e)* would ask for a gain of 20% |
 | Event contracts, years (one cell in each table) | Only contracts close to their end | **Open, no figure.** The [published gain](search_map.md#event-contracts-at-alpaca) was measured in the last ten days before closing. [Page and Clemen](https://people.duke.edu/~clemen/bio/Published%20Papers/45.PredictionMarkets-Page&Clemen-EJ-2013.pdf) (2013, read in part) find larger errors far from the end and explain them by the wait for the money. That part is interest, not a gain beyond bills |
 
-**The three designs,** in bps a trade before costs:
+**The three designs,** in bps a trade before costs; needs are for the 10.4 years since 2016 ([when to look again](search_map.md#look-again-when), table C):
 
 | | A. Dollar fund over night | B. Property shares after a fall | C. Short inflation-linked bonds before price data |
 |---|---|---|---|
@@ -135,7 +135,6 @@ Marks: *(e)* = assumed or judged, *(x)* = search extract or abstract only. *Need
 | Kept | 0.5 | - | - |
 | **Need** | **7.2** | **26** beside SPY, before property's own lag | **9.7; weekly 5.9** |
 | Refused because | Too small: less than one round trip, at any swing | No usable figure, and three relatives failed here | No figure |
-| Look again when | After 2015: 14 bps a night | After 2015, property shares and purchases only: 52 bps in three sessions beyond SPY, plus twice property's lag | After 2015, independent: 12 bps in five sessions beyond bills, at least 26 purchases a year |
 
 - **A:** [Krohn, Mueller and Whelan](https://www.bankofcanada.ca/wp-content/uploads/2021/10/swp2021-48.pdf) (table II read), nine currencies against the dollar. From 17:00 to the euro fixing at 08:15 the dollar gained 2.65% a year in 2014 to 2019, or 1.05 bps a night; in 1999 to 2004 it was 2.5. The stretch from 08:15 to 09:31 is missing; the whole time to the London fixing at 11:00 adds 0.6 bps at most. The paper says that returns close to a fixing are usually more than offset by costs, and that longer holds may pay for traders with good conditions. Nine equal currencies aren't UUP's basket.
 - **B:** the failed relatives are `2026-12-21-residual-reversal`, `2026-12-21-small-cap-reversal` and `2026-12-22-frequent-stock-rules`; none looked at property alone. Two papers report that falls of property shares reverse ([1973 to 1995](https://econpapers.repec.org/RePEc:jre:issued:v:18:n:2:1999:p:313-334), [1987 to 2023](https://papers.ssrn.com/abstract=5250691)), without a size in the part seen *(x)*. The only figure is for all industries, 1963 to 2006, bought and sold short: [1.46% a month](https://ideas.repec.org/a/cup/jfinqa/v50y2015i1-2p89-117_00.html) *(x)*. A quarter of it is 0.37%; a month's hold would need about 1.4% *(e)*.
