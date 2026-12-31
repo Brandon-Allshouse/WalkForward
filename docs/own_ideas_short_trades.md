@@ -151,7 +151,7 @@ Eight ideas for the time of day at which trading is cheapest; O4 had been refuse
 | Options sold across bond, gold and stock funds | No study after costs found | none | No figure; four spreads a trade | A study of funds after costs, at the yardstick |
 | Options of single stocks, chosen by a model | A profit after costs, 1996 to 2020 ([paper](https://libra.unine.ch/server/api/core/bitstreams/22f02a64-96bf-4bdb-801d-6734fce4f7c7/content), abstract) | not known | Hundreds of contracts at once, bought and sold; past quotes cost money | A version with few contracts and a limited loss, after 2020 |
 | Short an option-income fund, long its stock | They lag their stocks *(x)* | none; about 0 *(j)* | Mostly just less exposure; about three years of data; a short sale | A figure after hedging and loan fees, over five years |
-| Cash takeovers, 15 at a time | Funds kept 0.6 to 1.8% a year above bills *(x)* | about 0.4; about 6% | [Closed twice](own_ideas_forced_traders.md#known-end-values-against-treasury-bills); one break costs about 1.6% | The [condition there](ideas_by_topic.md#calendar-flows-and-funds): 0.6% a month after costs, after 2010 |
+| Cash takeovers, 15 at a time | Funds kept 0.6 to 1.8% a year above bills *(x)* | about 0.4; about 6% | [Closed twice](own_ideas_small_accounts_new_data.md#known-end-values-against-treasury-bills); one break costs about 1.6% | The [condition there](ideas_by_topic.md#calendar-flows-and-funds): 0.6% a month after costs, after 2010 |
 
 **What this teaches:** a design with enough bets and years nobody has used rarely come together. New ground would be a cheap price history from before 2016 that includes vanished companies. What one costs, and whether its terms allow the project's use, isn't looked up yet.
 

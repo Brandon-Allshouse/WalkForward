@@ -54,9 +54,9 @@ Four desk studies: reading and arithmetic, no return computed from the project's
 - "(extract)": seen only as a search result or page summary. "The usual loss": 58% less after publication.
 - No category is closed. For dropped ideas without a condition in the reports, "Reopen" was worked out from the reason when this list was written.
 
-**The project's own ideas** (later the same night) have pages of their own: [`own_ideas.md`](own_ideas.md) and the five it lists, with the best ones, all rejected ones and the reason for each. None was backtested. A skeptic cut all six chances it reviewed, and all six are dropped, the last one (preferred shares behind their siblings) for probably too few cases. A second round dropped nine of the ten left; none is ready for a test. Holds of months and the calm core on long history were searched too: 2% at best. Twelve well-known approaches: [`known_approaches.md`](known_approaches.md).
+**The project's own ideas** (later the same night) have pages of their own: [`own_ideas.md`](own_ideas.md) and the seven it lists, with the best ones, all rejected ones and the reason for each. None was backtested. A skeptic cut all six chances it reviewed, and all six are dropped, the last one (preferred shares behind their siblings) for probably too few cases. A second round dropped nine of the ten left; none is ready for a test. Holds of months and the calm core on long history were searched too: 2% at best. Twelve well-known approaches: [`known_approaches.md`](known_approaches.md).
 
-**Open, no result yet**
+**Not run, with a condition to come back**
 
 | Idea | Style | Chance | State |
 |---|---|---|---|
@@ -301,7 +301,7 @@ S and X numbers are those of the search. A reason applies to this use, not to th
 | S10 | Korean exports of the first 10 and 20 days | 24 to 36 dates a year, preliminary figures *(k)* |
 
 ### Prices of single company bonds (2026-12-31)
-Checked for the idea of a [listed note behind a bond of the same company](own_ideas_forced_traders.md#advantages-of-a-small-account-2026-12-31); not one of the 56 sources above. The project stores no bond prices. **Free prices exist, but none was found that a program may read on the same day.** The project's reading of the terms, no legal advice.
+Checked for the idea of a [listed note behind a bond of the same company](own_ideas_small_accounts_new_data.md#advantages-of-a-small-account-2026-12-31); not one of the 56 sources above. The project stores no bond prices. **Free prices exist, but none was found that a program may read on the same day.** The project's reading of the terms, no legal advice.
 
 | | FINRA's website | FINRA's data for universities | Open Source Bond Asset Pricing |
 |---|---|---|---|

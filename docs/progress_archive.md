@@ -2157,7 +2157,7 @@ Four small gaps from the review for real money. `fractional_shares` stays off, a
 
 - **New section** in [known approaches](known_approaches.md#holding-for-months-how-it-would-be-tested-and-what-can-be-shown): how a rule that holds for months would be tested, what it would have to earn, and why we don't search for one among single stocks now (our judgement; the category stays open). Checked by simulations on made-up numbers, then attacked by a skeptic.
 - **New sum before any such study:** the gain that a source outside our data supports must give at least an even chance (our choice).
-- **Contractual end values against Treasury bills,** searched the same day by reading, arithmetic and a count: none reaches an even chance, no study ([own ideas](own_ideas_forced_traders.md#known-end-values-against-treasury-bills)).
+- **Contractual end values against Treasury bills,** searched the same day by reading, arithmetic and a count: none reaches an even chance, no study ([own ideas](own_ideas_small_accounts_new_data.md#known-end-values-against-treasury-bills)).
 - **Not run:** a measurement of how much random shares swing around SPY was prepared and dropped, because we expect no result that would change the judgement. No real price was read, nothing was registered.
 - **Nothing to deploy.**
 

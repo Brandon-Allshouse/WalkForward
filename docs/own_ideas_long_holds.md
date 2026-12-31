@@ -79,10 +79,10 @@ For all of them the sum for [holds of months](ideas_entry_check.md#what-a-test-o
 | Shares after a bankruptcy | From 2010 to 2019 no gain beyond the usual risk factors, and less than that for shares traded on an exchange. The gain before came from shares traded over the counter, which Alpaca doesn't sell (Jiang, Wang and Yang, authors' summary read on 2026-12-25; t and number of cases not seen). Also few cases, and gaps in the stored histories |
 | Company buys back a tenth of the volume; buyback seen only in the falling share count; buyback announcements held longer | Buyback funds trail SPY; a textbook factor; the project's own study turns negative |
 | New severance plans for managers; a score that adds up several signs of a sale | One more takeover in a hundred a year; predicted targets earned nothing extra |
-| First investor presentation after years; registration for new shares expires unused | It often wants to sell shares; nobody is forced. Conferences in general were looked at on 2026-12-30 and refused too ([ideas 5a and 5b](own_ideas_forced_traders.md#bank-reports-shareholder-meetings-and-investor-conferences-2026-12-30)) |
+| First investor presentation after years; registration for new shares expires unused | It often wants to sell shares; nobody is forced. Conferences in general were looked at on 2026-12-30 and refused too ([ideas 5a and 5b](own_ideas_small_accounts_new_data.md#bank-reports-shareholder-meetings-and-investor-conferences-2026-12-30)) |
 | Financial investor sold his last share; majority owner keeps buying | 74 cases in ten years; under 30 |
 | Several lockups after a listing, bought after the last | New listings are poor holdings on average |
-| Funds of private loans that go public, holders freed in steps | A clean forced seller, but perhaps 20 cases. Again on 2026-12-31, same verdict ([idea 6](own_ideas_forced_traders.md#advantages-of-a-small-account-2026-12-31)) |
+| Funds of private loans that go public, holders freed in steps | A clean forced seller, but perhaps 20 cases. Again on 2026-12-31, same verdict ([idea 6](own_ideas_small_accounts_new_data.md#advantages-of-a-small-account-2026-12-31)) |
 | Merged SPACs three years later; SPAC held to its deadline | One wave, so one case; beats bills, not SPY |
 | Dividend cut, bought late; first dividend ever | Expected at or below zero |
 | Thrown out of an index, held a year; move to a larger exchange | Published, one or two dates a year; poor returns afterwards |

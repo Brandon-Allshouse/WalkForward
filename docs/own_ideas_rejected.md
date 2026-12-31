@@ -6,7 +6,7 @@ The ideas of 2026-12-24 that were rejected in one line each, by type. Terms, mar
 
 ## All rejected ideas
 
-One line each, for the searches before ["Later the same night"](own_ideas.md#later-the-same-night) (that part has its own lists, on the pages of its searches). *Chance* only where a note gives one. Some ideas appear in several notes; they stand here once, where the notes agree. Finalists that were not taken further are included. The ideas in the two tables of [the best ideas](own_ideas_best.md#the-best-ideas) aren't repeated.
+One line each, for the searches before ["Six more notes of the first night"](own_ideas.md#six-more-notes-of-the-first-night-2026-12-24) (that part has its own lists, on the pages of its searches). *Chance* only where a note gives one. Some ideas appear in several notes; they stand here once, where the notes agree. Finalists that were not taken further are included. The ideas in the two tables of [the best ideas](own_ideas_best.md#the-best-ideas) aren't repeated.
 
 ### Stocks and funds held for days
 
@@ -236,7 +236,7 @@ One line each, for the searches before ["Later the same night"](own_ideas.md#lat
 
 | Idea | Chance | Why not |
 |---|---|---|
-| Reverse split that rounds up | - | **Not recommended,** see [the reasons](own_ideas_forced_traders.md#what-exists-only-because-an-account-is-tiny) |
+| Reverse split that rounds up | - | **Not recommended,** see [the reasons](own_ideas_small_accounts_new_data.md#what-exists-only-because-an-account-is-tiny) |
 | Reverse split that keeps 100 shares for small holders | - | One company; a few dollars, once |
 | Share purchase plans with a 5% discount | - | The plan forbids quick resale |
 | Fund rights offerings | - | $100; the price usually falls |
