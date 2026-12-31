@@ -236,7 +236,7 @@ One line each, for the searches before ["Later the same night"](own_ideas.md#lat
 
 | Idea | Chance | Why not |
 |---|---|---|
-| Reverse split that rounds up | - | **Not recommended,** see [the reasons](own_ideas_forced_traders.md#what-exists-only-because-an-account-is-tiny) |
+| Reverse split that rounds up | - | **Not recommended,** see [the reasons](own_ideas_small_accounts_new_data.md#what-exists-only-because-an-account-is-tiny) |
 | Reverse split that keeps 100 shares for small holders | - | One company; a few dollars, once |
 | Share purchase plans with a 5% discount | - | The plan forbids quick resale |
 | Fund rights offerings | - | $100; the price usually falls |

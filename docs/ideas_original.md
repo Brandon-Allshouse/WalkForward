@@ -180,7 +180,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 | K13 | Equal weights only while the ten largest are over a third | - | Two such periods in a century |
 | K14 | Leave when an inverted curve turns steep again | - | About eight cases since the 1960s, all already known here |
 | K15 | Five weak signs, each moves the SPY share by a tenth *(S)* | - | A lead of 0.4 in Sharpe needed even with 30 years, about 0.1 plausible (estimate) |
-| K16 | Lend shares for a fee | - | SPY earns practically nothing; shares that are dear to borrow lose more than the fee brings ([idea 7, 2026-12-31](own_ideas_forced_traders.md#advantages-of-a-small-account-2026-12-31)) |
+| K16 | Lend shares for a fee | - | SPY earns practically nothing; shares that are dear to borrow lose more than the fee brings ([idea 7, 2026-12-31](own_ideas_small_accounts_new_data.md#advantages-of-a-small-account-2026-12-31)) |
 | K17 | Split between taxed and tax-free accounts | - | Nothing to test |
 | K18 | Short inflation-linked bonds instead of bills | 1.7% | About zero expected (estimate) |
 
@@ -245,7 +245,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 | C9 | EFA opens too low; open to close *(S)* | 9.1 | Sector funds with a low opening gave no usable figure |
 | C10 | EFA lags VGK and EWJ; night | 8 to 11 | The whole gap is 5.6 to 8.3 |
 | C11 | LQD lags Treasuries and stocks; night | 3.6 | Nearest of its kind, above |
-| C12 | New bond issues are digested; LQD Wednesday to Friday | about 9 | No history of issue volume here. *Since 2026-12-28:* SEC filings give one free of charge, but the refusal stands ([count](own_ideas_forced_traders.md#interest-rate-hedgers-and-currency-funds-2026-12-28)) |
+| C12 | New bond issues are digested; LQD Wednesday to Friday | about 9 | No history of issue volume here. *Since 2026-12-28:* SEC filings give one free of charge, but the refusal stands ([count](own_ideas_rates_coins_commodities.md#interest-rate-hedgers-and-currency-funds-2026-12-28)) |
 | C13 | Asia buys the dip in Treasuries; IEF night | 4.4 | Price changes abroad are unbiased (abstract) |
 | C14 | Fright in SPY's last hour; IEF night | 4.5 | No source for a link from stocks |
 | C15 | German bonds rally, IEF lags | - | Both trade nonstop; no figure |

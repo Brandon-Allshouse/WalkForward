@@ -939,7 +939,7 @@ docs/          SPEC.md  progress.md  progress_archive.md  roadmap.md  journal.md
                ideas_backlog.md (way in to: ideas_entry_check.md  ideas_costs.md  ideas_by_topic.md  ideas_engineering.md  ideas_searches.md
                ideas_options.md  ideas_original.md  ideas_dropped.md)  known_approaches.md  known_rules_again.md  search_map.md  manual.md
                own_ideas.md (way in to: own_ideas_best.md  own_ideas_long_holds.md  own_ideas_short_trades.md  own_ideas_forced_traders.md
-               own_ideas_rejected.md)
+               own_ideas_rates_coins_commodities.md  own_ideas_small_accounts_new_data.md  own_ideas_rejected.md)
                broad_universe.md  earnings_coverage.md  runbook.md  live_readiness.md  multiple_testing_proposal.md  deploy.md (milestone 9)
 .github/workflows/  ci.yml  protected-paths.yml
 data/  experiments/  models/  reports/  logs/        (git-ignored, Docker volumes)
