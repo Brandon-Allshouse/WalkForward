@@ -265,6 +265,22 @@ def test_anchors_of_a_page() -> None:
 
 
 @pytest.mark.parametrize(
+    "block",
+    [
+        "````md\n```\n# In\n```\n# In\n````",  # a shorter fence inside
+        "```\n```python\n# In\n```",  # a fence with a language opens, never closes
+        "~~~\n```\n# In\n~~~",
+        "```\n# In\n`````",
+        "```one line```",  # a code span, not a fence
+    ],
+)
+def test_fenced_blocks_end_where_github_ends_them(block: str) -> None:
+    text = f"# Before\n{block}\n# After\n[x](a.md)\n"
+    assert anchors(text) == {"before", "after"}
+    assert [target for _, target in relative_links(text)] == ["a.md"]
+
+
+@pytest.mark.parametrize(
     ("link", "missing_in"),
     [
         ("#road-map", ""),

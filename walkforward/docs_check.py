@@ -10,7 +10,8 @@ Seven things slip easily when studies are written quickly:
 - every relative link in `README.md` and `docs/*.md` leads somewhere, with the exact upper and lower case
   (Windows forgives a wrong case, Linux and GitHub don't);
 - every link to a heading of a Markdown page (`#...`) matches one, by GitHub's rules (headings are the lines
-  that start with `#`; underlined, indented or quoted ones aren't read);
+  that start with `#`; underlined, indented or quoted ones aren't read,
+  and HTML comments aren't skipped);
 - the registry trial count in `README.md` is the newest one in `docs/progress.md`.
 
 `tests/test_docs_check.py` runs it on this repository, so CI fails when a document falls behind. By hand:
@@ -45,7 +46,7 @@ WAITING = "Waiting"
 SHELVED = "Shelved, not run"  # ruled out by its costs or power before any result was looked at
 MEASURED = "Measured"
 
-_FENCE = re.compile(r"^\s*(```|~~~)")
+_FENCE = re.compile(r"^\s*(`{3,}|~{3,})([^`]*)$")
 _CODE_SPAN = re.compile(r"`[^`]*`")
 _LINK_TARGET = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
 _NOT_RELATIVE = re.compile(r"^([a-z][a-z0-9+.-]*:|//)", re.IGNORECASE)
@@ -115,13 +116,17 @@ def base_outcome(outcome: str) -> str:
 
 
 def _unfenced(text: str) -> Iterator[tuple[int, str]]:
-    """Every `(line number, line)` outside fenced code blocks."""
+    """Every `(line number, line)` outside fenced code blocks. A block ends at a bare fence of the same
+    character, at least as long as its first."""
     fence = ""
     for number, line in enumerate(text.splitlines(), start=1):
         found = _FENCE.match(line)
-        if found and fence in ("", found[1]):
-            fence = "" if fence else found[1]
-        elif not fence:
+        if fence:
+            if found and found[1].startswith(fence) and not found[2].strip():
+                fence = ""
+        elif found:
+            fence = found[1]
+        else:
             yield number, line
 
 
