@@ -1,6 +1,6 @@
 # Own ideas: people who must trade, and dates known in advance
 
-Searches from 2026-12-26 to 31 for people who must trade or trade by habit, many of them on a known day: whole-dollar prices, forced sales, tax dates, month end, option expiry, legal waiting periods, index changes, foreign holidays, bonds that must be sold, relatives of the two effects that passed. **None of these ideas passes.**
+Searches from 2026-12-26 to 31 for people who must trade or trade by habit, many of them on a known day: whole-dollar prices, forced sales, tax dates, month end, option expiry, legal waiting periods, index changes, foreign holidays, bonds that must be sold, relatives of the two effects that passed, effects that start only above a limit. **None of these ideas passes.**
 
 Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
 
@@ -17,6 +17,7 @@ Related searches: [interest rates, coins, commodities](own_ideas_rates_coins_com
 | [Forced trades on dates known in advance](#forced-trades-on-dates-known-in-advance-2026-12-30) | 2026-12-30 | None of five passes. Stocks dropped from an index of calm stocks keep 24.5 bps, on old data and not significant; 102 to 114 are needed, 60 to 72 if other indexes bring six dates a year. For two others no figure was found. The last table lists the kinds of dates that were covered before |
 | [Forced trades in foreign funds, indexes and bonds](#forced-trades-in-foreign-funds-indexes-and-bonds-2026-12-30) | 2026-12-30 | None of eight passes; for four there is no usable figure. A Europe fund over a US holiday keeps 15 bps, on old data; 44 to 52 are needed |
 | [Relatives of the two effects that passed](#relatives-of-the-two-effects-that-passed-2026-12-31) | 2026-12-31 | None of ten passes. SPY after a fall before a month's end that is a Friday keeps 70 to 82 bps, derived from data to 2013; 116 to 144 are needed. For three others no figure was found |
+| [Effects that start only above a limit](#effects-that-start-only-above-a-limit-2026-12-31) | 2026-12-31 | None of ten passes; four were checked. A corn future that closes at its daily limit goes on rising, but the fund that can be bought keeps about nothing (derived). The nearest miss, [shares under the short-sale rule after a 10% fall](#short-sales-restricted-after-a-10-fall-sec-rule-201), was looked at a third time and is refused: no figure against SPY |
 
 ## Forced traders and whole-dollar prices (2026-12-26)
 
@@ -233,10 +234,104 @@ In bps a trade, before costs. *Kept* = half the published gain beyond a usual da
 - *the comparison is buying every month, whatever the sign:* then the filter picks the direction. Idea 1 is such a case: t rises about 2.4 to 2.8 times, and it still isn't enough;
 - *costs take much of the gain,* since fewer trades save them. Wilder days under strong pressure work the other way.
 
-So the lesson refuses no idea alone; each needs its own figure. No source here shows a threshold.
+So the lesson refuses no idea alone; each needs its own figure. No source here shows a threshold; [the next search](#effects-that-start-only-above-a-limit-2026-12-31) looked for some.
 
 *Unverified:*
 - The thesis of 2018 and the summary of the 2026 paper refused to open, so only search extracts were read. If a full text shows the rebound alive and moved by a day, ideas 1 and 2 deserve another reading, not a test.
 - No figure for the index after 2013 was found.
 - The gains of ideas 1 to 3 are derived, not published. The swings behind them and behind the needs are assumed: 2.1% for SPY over three sessions, 2.1 to 2.5% for SPY against bonds.
 - "After a fall" is taken as half of all months. "Not tested here before" rests on word searches.
+
+## Effects that start only above a limit (2026-12-31)
+
+**None of ten passes.** The [search before](#relatives-of-the-two-effects-that-passed-2026-12-31) ended with the remark that a filter helps much more if an effect exists only above a threshold. This one looked for such effects: ten mechanisms listed, four checked. The clearest of the four is real. A farm future that closes at its daily price limit goes on moving the same way the next day; after moves just short of the limit it doesn't. But the gain belongs to the locked future, not to the fund that can be bought here. The nearest miss was covered before and has [its own entry](#short-sales-restricted-after-a-10-fall-sec-rule-201). Reading and arithmetic only: no price file opened, no backtest, no trial added. A second reader checked and corrected the text; no verdict turned into a pass. No person has reviewed it.
+
+*(m)* = measured by the project, *(p)* = published and read at the source in part, *(x)* = search extract or abstract only, *(d)* = derived here, *(j)* = judged or from memory. Gains before costs. *Kept* = half the gain. *Needed* = the entry check, with about ten years of data. *Dates* = separate dates a year; many securities on one day count once.
+
+| | The limit, and who must act | Dates a year | Main figure | Verdict | Look again when (buying only, after 2015) |
+|---|---|---|---|---|---|
+| 1 | **A farm future closes at its daily price limit:** buyers who couldn't trade finish the next day | Corn: at most 6.5 before 2016 *(d)*, now 1.5 to 3 *(j)* | Corn future: 57 bps kept, from 114 *(p)*; 146 to 234 needed *(d, j)*. In the fund about zero *(d)* | **Too small** in what can be bought | About 290 to 470 bps for corn, from the *fund's* price at 15:55 on limit days. Not to be expected |
+| 2 | **A company breaks a loan covenant:** lenders gain control and force cuts | About 4 reporting seasons *(j)* | 2.6% kept in six months, from 5.1% *(p)*; at least 3.4% needed before any noise *(m, d)* | **Too small** against SPY | About 15 to 19% a half-year beyond SPY *(d, j)*, from the filing date, vanished companies included. Not to be expected |
+| 3 | **A municipal bond falls below the tax limit for small discounts** (0.25 points per full year to maturity): mutual funds sell just before it, later buyers pay income tax on the discount | A few rate rises in ten years *(j)* | Single bonds: 0.25% a year more yield after tax *(x)*. In a fund: none | **Can't be bought here** (single bonds); **no figure** for a fund | A rebound of about 85 bps in five sessions in a fund |
+| 4 | **Stocks of a commodity run low:** they can't fall below zero, and users need the goods now | 12 | 4.5% a year beyond bills kept, from 8.9% *(p)*, 1971 to 2010; about 14% needed *(d, j)* | **Can't be shown** beside bills, far behind SPY | About 28% a year beyond bills, for clearly low stocks alone. In practice closed |
+| 5 | **Margin accounts in Taiwan or Korea fall below the level at which brokers sell** (130% in Taiwan *(x)*) | 1 to 3 waves *(j)* | None: only press reports on single episodes | **No figure** (one search) | A figure for the buyer |
+| 6 | **An exchange raises the margin on a future:** holders short of cash | Many *(j)* | [One study](https://www.aqr.com/library/working-papers/causes-and-consequences-of-margin-levels-in-futures-markets) finds no effect on prices *(x)*, [another](https://ideas.repec.org/a/eee/finsta/v22y2016icp129-152.html) only slower price changes *(x)* | **Dropped** | No condition named |
+| 7 | **California's carbon auction clears at the legal floor:** unsold permits are held back ([results](https://ww2.arb.ca.gov/node/8832)) | 4 auctions, undersold only in a few spells since 2016 *(x)* | None for returns; nobody must buy | **No figure** | A figure for the buyer |
+| 8 | **A share stays above the level at which a company may force its convertible bonds into shares** (often 130% *(j)*): hedge funds change their short positions | Not counted | The share falls at the call, and [no recovery follows](https://ideas.repec.org/a/bla/finmgt/v36y2007i2p1-21b.html) *(x)* | **Dropped** | No condition named |
+| 9 | **Undelivered shares stay on the exchanges' list for [13 settlement days](https://www.sec.gov/investor/pubs/regsho.htm):** brokers must buy | Many *(j)* | None for the buyer. By a newer rule most must be bought well before day 13 *(p)*; mostly small shares that are dear to trade *(j)* | **No figure;** [refused before](own_ideas_rejected.md#very-aggressive) | A figure for the buyer |
+| 10 | **Loan pools hold too many weak loans, so cash stops flowing to the lowest slice:** the pool must buy loans or repay debt | Few waves *(j)* | Not searched; no free dated data known | **Not searched** | Free dated data, and a figure |
+
+*Covered before and left out:* limits of 4.9% on ownership, index weight limits, fund debt limits, share prices of $1 and $5, the allowance for selling new shares, the 15% limit for illiquid holdings, days at China's price limit, trading pauses.
+
+**The entry check for the four**
+
+| | 1. Corn fund after a limit-up close, one session | 2. After a covenant breach, six months | 3. Municipal bond fund after many bonds crossed the limit | 4. Commodities with low stocks, renewed monthly |
+|---|---|---|---|---|
+| Gain found | Future: 114 bps for corn, 62 for nine commodities *(p)* | 5.1%; companies near the limit 6.5% *(p)* | In a fund: none | 3.45% a year beyond all commodities, 8.9% beyond bills *(p)* |
+| Kept | 57; 31 | 2.6%; 3.3% | Single bonds: about 0.12% a year | 1.7%; 4.5% |
+| Cost of a round trip | 20 bps, perhaps 30 on such days *(j)* | 0.5% *(j)* | 6 bps (charge used here) | About 1% a year *(j)* |
+| Needed | 146 to 234 bps *(d, j)* | At least 3.4%: 0.5% of cost and 2.9% for the group's lag behind SPY *(m, d)*, before noise | About 43 bps for five sessions at two dates a year *(d, j)* | About 14% a year beyond bills *(d, j)* |
+| **Kept / needed** | **0.2 to 0.4** for the future, **about zero** in the fund *(d)* | **0.76; 0.96,** before noise | - | **About 0.3** |
+| Years for an even chance | Future 120 to 350; fund never | Never against SPY | - | About 145 beside bills, never against SPY |
+| Dollars a year over SPY on $1,000 / $5,000 / $10,000, if half is real | Fund: -4 to -8 / -19 to -38 / -38 to -75. With the future's gain: +5 to 10 / +24 to 48 / +48 to 96 | -17 / -85 / -170; near the limit -3 / -15 / -30 | - | About -100 / -500 / -990 *(j)* |
+| Worst case *(j)* | The next day is a limit day down, several percent | Single shares lose everything; the group can halve in a crash | A few percent if rates go on rising | A commodity fund can halve |
+
+- **Dollars** are before tax, with the whole account in each trade; for 1 the money is in SPY the rest of the time. SPY's usual rise is taken off: 5 bps a session, for 4 15.4% a year against bills at about 2% *(j)*. For 1 the assumed swing is 2.5 to 3% on such days, with 1.5 to 3 dates a year.
+- **Tax:** 2 and 3 make short-term gains, taxed as income. Commodity funds are often partnerships with a tax form of their own *(j)*.
+
+**Idea 1: farm futures at the price limit**
+- *Published:* nine commodities, January 1991 to May 2016 ([Janardanan and others](https://www.ou.edu/content/dam/price/Finance/energyfinanceconference/papers/Janardanan-et-al-Limits%20Paper.pdf)). The day after a limit-up close brings +0.62% (t 5.95), without back-to-back limit days +0.38% (t 3.44). Corn +1.14% (t 3.77), wheat +1.06% (t 1.95), soybeans +0.73% (t 1.75). After moves of 90 to 100% of the limit: -0.01% (t -0.13). The gain doesn't reverse within five days.
+- *Dates:* 165 limit-up closes for corn in 25 years, several contracts of one day counted separately. Since May 2014 the limit is reset twice a year at 7% of the price, and the exchange [expected](http://www.cftc.gov/sites/default/files/idc/groups/public/@rulesandproducts/documents/ifdocs/rul022814cbot002.pdf) fewer than three limit days a year, up and down together *(p)*. That is an expectation, not a count.
+- *Against it, the fund already has the move:*
+  1. Contracts that didn't lock don't go on moving: after a limit-up elsewhere on the curve corn +0.03% (t 0.14), all nine +0.02% (t 0.39) *(p)*. A corn fund holds several maturities.
+  2. A [fund prospectus](https://www.sec.gov/Archives/edgar/data/1471824/000165495422004696/tagss-1.htm) says that a contract at its limit may be valued at an estimate of its price without the limit, and that the shares may then trade above or below that value *(p)*. Shares trade until 16:00, after the futures close.
+  3. For corn the paper can't reject that the options' price is right on average (intercept 0.01%, slope 0.50, joint p 0.30). The paper says that options had no limits; until May 2014 grain options had some too *(p)*, though rarely reached.
+- *Limit-down closes:* the fall goes on, -0.63% for all nine (t -4.61). Only a short seller could earn that.
+- *Other goods:* wheat keeps 53 bps and soybeans 37; without back-to-back days neither is clear (t 0.82 and 1.22). Corn, wheat and soybeans together keep about 50; 123 are needed even if their days never coincide *(d, j)*. Cattle, hogs and cotton keep 18 to 36, less than two round trips (40).
+
+**Idea 2: broken covenants**
+- *Published:* 5.1% in the six months after the quarter of the breach (t 2.24), 6.5% near the limit (t 2.43), beyond four known factors, for companies without traded default insurance, loans of 1994 to 2012 ([paper of 2016](https://business.gwu.edu/sites/g/files/zaxdzs5326/files/downloads/GW_Dept-Finance_Seminar_Moral-Hazard-in-Bank-Lending_2016.pdf), table VII). An [older study](https://ideas.repec.org/a/oup/rfinst/v25y2012i6p1713-1761.html) agrees in direction *(x)*; later authors quote it with about 5% a *year* *(x)*.
+- *Against it:* the regression uses company averages over all years, which nobody knows in advance, so it isn't the return of a list that could have been bought. The gain is measured after small size and value are taken off, but the account would hold SPY instead: small and mid companies lagged it by 11.5 bps in five sessions *(m)*, about 2.9% in six months *(d)*. That lag was measured after other events since 2016 and is a stand-in. If it were under 2.1% (near the limit 2.7%), the label would be "can't be shown", since noise asks for another 4 to 6% *(j)*.
+- *Timing:* the months count from the quarter's end, but the breach is public only weeks later, with the report. Bought after three months and held to month 12, 4.5% is kept and 4.9% needed before noise; near the limit 2.5% against 4.9% *(d)*.
+
+**Idea 3: the tax limit for municipal bonds**
+- *Published:* just above the limit weekly sales of a typical bond rise from about $200,000 to over $450,000, mostly by mutual funds, 2010 to 2022 ([Chicago Fed paper](https://www.chicagofed.org/-/media/publications/working-papers/2023/wp2023-05.pdf)). Below it trading dries up. After heavy fund sales, bonds up to one point below the limit yield 0.78 points more in small trades, 0.66 in medium and 0.38 in large ones *(p)*. That is a yield, not a buyer's return.
+- *Two figures for a buyer, both for single bonds:* such bonds yield about 0.25% a year more than comparable ones after the tax ([Ang, Bhansali, Xing](https://ideas.repec.org/a/bla/jfinan/v65y2010i2p565-601.html) *(x)*). In a [draft of 2024](https://sites.temple.edu/lnaveen/files/2024/11/Huayi_Tang_paper.pdf), bonds held most by funds with borrowed money fell 2.93 points behind others by October 2022 and had caught up by about June 2023 *(p)*; one episode, chosen by who held the bonds, not by the limit.
+- *Against it:* no source ties the return of an ordinary or closed-end municipal fund to the limit. If a fifth of a fund were such bonds *(j)*, half of the 0.25% would be 0.025% a year.
+
+**Idea 4: low stocks of commodities**
+- *Published:* the half of the commodities with the lower stocks earned 3.45% a year more than the average commodity (t 2.78), from 1990 on 3.71% (t 2.59), and 8.93% beyond bills ([Gorton, Hayashi, Rouwenhorst](https://www.nber.org/papers/w13249.pdf), table 5 in the [version of 2012](https://www.sba.hub.hit-u.ac.jp/assets/files/research/fs_wp/FS-2012-E-002.pdf)).
+- *Against it:* the paper says that these are largely the commodities with rising prices and dearer near contracts, so commodity carry and momentum, [refused before](ideas_searches.md#one-search-per-trading-style-2026-12-24). It splits all commodities in half and gives no separate return for nearly empty stocks. Few funds hold a single commodity.
+
+**What it teaches: a limit helps the evidence, but it also marks the place where trading stops.**
+- **First ask whether the gain is measured from a price that could be paid.** That ended idea 1, not the noise. In two of the four the effect sits in something that is locked or hard to trade there: futures at the limit, bonds below the tax limit. What can still be bought next to it (options, contracts that didn't lock, the fund's estimated value) already carries the price.
+- **The limit must sit in the security that is bought.** Limits for a whole market give few dates, and single bonds or loans are diluted in a fund.
+
+*Unverified:*
+- Costs, swings and most counts are assumed.
+- The corn fund's own price on limit days was never measured; its gain of about zero is derived. With the future's full kept gain, corn would be "can't be shown", also refused.
+- For idea 3 the full text of the 2010 paper wasn't available. "No figure" for 5, 7 and 9 rests on one search each.
+- "Not covered before" rests on word searches.
+- Search extracts showed market figures from after the research cutoff; they weren't used ([SPEC](SPEC.md) 9.4).
+
+### Short sales restricted after a 10% fall (SEC Rule 201)
+
+**Refused on 2026-12-31: no figure against SPY for stocks that are cheap to trade, after 2015.** This is the third look at an idea refused twice on 2026-12-24. Reading and arithmetic only; no return of this rule was computed. A second reader checked the figures against the paper.
+
+When a share trades 10% below its last close, the rule forbids short sales at the bid for the rest of that day and the whole next day. This is the cleanest limit found: made-up limits at -5, -6, -14 and -15% show no such gain *(p)*.
+
+- *Published:* shares just past -10% gained 5.79 bps more per 65 minutes (error 1.81), about 35 a day, than shares that fell almost as far, 2011 to 2013 ([Barardehi, Bird, Karolyi, Ruchti, 2023](https://www.financialresearch.gov/working-papers/files/OFRwp-23-08-are-short-selling-restrictions-effective.pdf)).
+- *First look, the next day alone:* [refused](own_ideas_rejected.md#very-aggressive). Half of the 35 is 17.5 bps; two round trips cost 24 to 32 *(j)*. The first note counted the gain more strictly and kept about 13, against 12 to 16 for one round trip.
+- *Second look, on the day of the fall, for hours to one session:* [refused](own_ideas_rejected.md#within-the-day). Buying a crashing share at its widest spread was put at 20 to 40 bps *(j)*, about as much as the published gain.
+- *Third look, bought minutes after the limit is hit and held to the next close:* the rule then lasts 1.64 sessions on average *(p)*, so 57 bps (error 18), half of it 28 *(d)*. If fallen shares otherwise only matched SPY, that would be too little:
+
+| Stocks by trading | Round trip *(j)* | Two round trips | Days a year with a case *(j)* | Needed *(d, j)* | Kept |
+|---|---|---|---|---|---|
+| 100 most traded | about 14 bps | 28 | 25 | about 102 | 28 |
+| 500 most traded | about 22 | 44 | 100 | about 57 | 28 |
+| 1,000 most traded | about 32 | 64 | 150 | about 57 | 28 |
+
+- *What is missing:* the 57 is a lead over shares that fell almost as far. Both groups rose until the next close, by about 1.9 to 2.3% and 2.4 to 2.8% *(d)*. The paper doesn't say what the market did in the same hours, days with many falls weigh most, and small companies are in it. If the whole rise were a gain over SPY, half of it would be enough. So the cost alone doesn't decide this; the missing comparison does.
+- *No help from the project's own studies:* the nearest, sharp falls in mid and small companies held for five sessions, came out about 5 bps behind SPY *(m, j)*. It bought at the close of the day after the fall, when the rule ends, and its error is above 10 bps.
+- *Unverified:* round trips are the [measured ordinary spreads](ideas_costs.md#cost-map-what-the-tests-charge-against-real-quotes-2026-12-24) with the purchase at 2.4 times the usual, from [a paper on days with a trigger](https://www.wu.ac.at/fileadmin/wu/d/i/finance/BBS-Papers/WS21-22/20220926_MOLNAR.pdf); no quote after a trigger was measured here. The days and the swings behind the needs (5, 4 and 3.5% a day) are judged. The journal version of 2025 wasn't read.
+- *Look again when:* a source gives the gain of liquid stocks against SPY after a 10% fall, from minutes after it to the next close, on data from after 2015: about 115 bps in the 500 most traded stocks, or about 200 in the 100 most traded.

@@ -63,7 +63,7 @@ One line each, for the searches before ["Six more notes of the first night"](own
 | Large stock paused by the exchange on a calm day | 1 to 2% | Costs 30 to 60 bps; 45 needed after them |
 | The hour of the earnings call | 1% | 3 to 4 bps against 7 to 10 of cost |
 | New issue's offer price as a floor | 1 to 2% | When the support ends, the price falls through |
-| Stock that falls through exactly -10% | 1% | Costs about as much as it brings |
+| Stock that falls through exactly -10% | 1% | Costs about as much as it brings. Held to the next close: refused too, no figure against SPY ([figures](own_ideas_forced_traders.md#short-sales-restricted-after-a-10-fall-sec-rule-201)) |
 | Buy SPY when the model likes many stocks at once | about 1% | Discounted gain below the cost |
 | Buy only when the price runs away | 0.1% | Five minutes later nothing was left |
 | Buy what private traders dumped yesterday | 1% | About 5 to 11 bps against 12, bought and sold short together. Buying only, 1.5 to 3.5 against 16 ([2026-12-31](own_ideas_short_trades.md#quote-sizes-off-exchange-trades-and-average-price-prints-2026-12-31)) |
@@ -103,7 +103,7 @@ One line each, for the searches before ["Six more notes of the first night"](own
 | Options on the last companies to report | - | 8 bps expected; option costs far higher |
 | Bankrupt shares that jump | - | Mostly not tradable; end value usually zero |
 | Same-day index options after morning data | - | Dear, not mispriced |
-| Shorts locked out: the day after a 10% fall, when a rule limits short selling | 2% | About 13 bps left against 12 to 16 of cost |
+| Shorts locked out: the day after a 10% fall, when a rule limits short selling | 2% | Too small for its cost ([figures](own_ideas_forced_traders.md#short-sales-restricted-after-a-10-fall-sec-rule-201)) |
 | Second half of a large new listing's first day | 1 to 2% | 75 bps needed; large listings slightly fell in one paper |
 | Small runner whose company can't sell new shares | 1% | Avoids losers, but shows no winners |
 | Runners that brokers force out before the close | 1% | The direction is unknown; 30 to 60 bps of cost |
