@@ -13,6 +13,8 @@ from fnmatch import fnmatchcase
 from itertools import product
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 LEVELS = {"Level.CRITICAL", "Level.WARN"}
 # Titles without a text of their own, or worded differently in the table: why no row is asked for.
@@ -117,6 +119,8 @@ def without_row(sources: dict[str, str], runbook: str) -> list[str]:
 def test_every_alert_has_a_row() -> None:
     files = sorted((REPO_ROOT / "walkforward").rglob("*.py"))
     sources = {f.relative_to(REPO_ROOT).as_posix(): f.read_text(encoding="utf-8") for f in files}
+    if not (REPO_ROOT / "docs").is_dir():  # the Docker image has no docs/; the other test runs have it
+        pytest.skip("no docs/ in this checkout")
     runbook = (REPO_ROOT / "docs/runbook.md").read_text(encoding="utf-8")
     rows = table_titles(runbook)
     missing = without_row(sources, runbook) + [f"ALSO: `{t}`" for t in ALSO if not has_row(t, rows)]
