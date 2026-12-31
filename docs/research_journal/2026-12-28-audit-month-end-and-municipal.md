@@ -54,7 +54,7 @@ Apart from the limit, the two configs differ from the shadow's only in name, des
 
 **What holds.** The decision uses only closes up to the deciding session, the trade follows at the next open or close (`month_end_switch.py:120-137`; in the studies `laggard`, `old_sample`, `on_top`). Session counts come from the calendar, the month's base is the previous month's last close, and a dividend in between is counted. The unit tests of both strategies pass, the truncation tests among them. The studies' statistics use 10 Newey-West lags, more than the holding time.
 
-**The claim "passed"** stands as written, for 2002 to 2026 in four countries. The entry already says that nothing significant is left since 2016 outside Canada. Its prices can't be checked here.
+**The claim "passed"** stands as written, for 2002 to 2026 in four countries. The entry already says that nothing significant is left since 2016 outside Canada. Its prices can't be checked here (*added 2026-12-30:* [checked since](checks/2026-12-30-recomputation-main-results.md#month-end-abroad), the figures agree).
 
 ## Results: municipal funds
 

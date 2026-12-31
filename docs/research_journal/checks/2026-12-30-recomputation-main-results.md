@@ -2,11 +2,11 @@
 
 **Question.** Do the figures behind the two passes, the champion and the nearest leads come out again when they are computed from stored prices by other code?
 
-**In short.** The headline figures agree and no verdict changes. One published figure was wrong: bought at the next open, the municipal pass is lost at about **29.0 bps a side, not 22.6**. The error had made the result look weaker. No lookahead was found, no wrong fill bar, and no doubled or missing dividend that matters.
+**In short.** The headline figures agree and no verdict changes. One published figure was wrong: bought at the next open, the municipal pass is lost at about **29.0 bps a side, not 22.6**. The error had made the result look weaker. A second one was 1 bp off (+177 instead of +176). No lookahead was found, no wrong fill bar, and no doubled or missing dividend that matters.
 
 **What this is.** An arithmetic check by a second program, on stored results and cached prices. It is no trial and no study: no backtest, no new rule or parameter, nothing written to the registry. All counts stay as they are (32,484 trials, 80 finished studies). That is why this page stands in `checks/`, apart from the studies.
 
-**Prices after the research cutoff were seen once.** While files were being listed, three daily bars each of the funds NEA and MHF were printed, of 9, 10 and 30 December 2026. The cutoff is 2026-06-18. These bars entered no calculation. Every other price table was cut at 2026-06-18 when loaded.
+**Prices after the research cutoff were seen once.** While files were being listed, three daily bars each of the funds NEA and MHF were printed, of 9, 10 and 30 December 2026. The cutoff is 2026-06-18. Both funds are in the basket of the running paper trade, whose measure was fixed on 2026-12-28. These bars entered no calculation, and no rule was changed after them. Every other price table was cut at 2026-06-18 when loaded.
 
 ## How it was done
 
@@ -100,7 +100,7 @@ Earlier checks had left these parts open: the [audit of 2026-12-28](../2026-12-2
 | At 9 / 11 bps a side | about 0.4 / about 0.3 (estimates) | 0.41 / 0.34 | yes |
 | At 8 bps a side (2x costs) | not run | 0.45, +9.0% a year | new |
 
-The rows at 8, 9 and 11 bps keep the picks made at 4 bps. The parameters weren't chosen again at the higher cost.
+The rows at 8, 9 and 11 bps are arithmetic on the stored fills, not new runs: they keep the picks made at 4 bps. The parameters weren't chosen again at the higher cost.
 
 - **0.59 belongs to 15 books held side by side.** A single account, as on paper, corresponds to the mean of 0.51.
 - **Fill bar:** all fills but 21 are at the raw open of the session after the decision, plus 4 bps. The 21 are settlements of vanished stocks.

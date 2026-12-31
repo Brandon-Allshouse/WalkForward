@@ -62,7 +62,7 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 
 Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `small-cap-costs`, `opening-auction-cost`, `daily-closes`, `execution-rescue`, `entry-0945-measured-costs`, `demotion-reference`, `audit-month-end-and-municipal`.
 
-Checks, neither studies nor trials, so not counted: [the main results recomputed by a second program](research_journal/checks/2026-12-30-recomputation-main-results.md) (2026-12-30): the headline figures agree, no verdict changes, one figure of the audit of 2026-12-28 corrected.
+Checks, neither studies nor trials, so not counted: [the main results recomputed by a second program](research_journal/checks/2026-12-30-recomputation-main-results.md) (2026-12-30): the headline figures agree, no verdict changes, two figures of the audit of 2026-12-28 corrected (one of them by 1 bp).
 
 ### Every study
 

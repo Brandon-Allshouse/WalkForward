@@ -32,7 +32,7 @@ Weak leads, none significant enough to trade:
 - **Hedged skew in SPY options** (sell the 0.25-delta put, buy the 0.25-delta call, shares against the delta, five sessions), weak and before costs only: +$6.93 a trade (t 3.74) with interest on
   the short sale, but +$1.20 (t 1.93; since 2020 t 0.76) without it, as in most small accounts, against $11.97 of costs (`2026-12-22-options-second-batch`): falsified as registered.
   Holding it to expiry is ruled out: nothing before costs even with the interest (`2026-12-22-hedged-skew-longer`).
-- **Municipal bond trend:** t 3.85 since 2016 on four funds, nothing before. Without 2020 and 2022 only +0.9% a year (t 1.43) is left since 2016 ([recomputation](research_journal/checks/2026-12-30-recomputation-main-results.md#leads)). About 3.7% a year: a place for idle cash next to a strategy that waits in cash.
+- **Municipal bond trend:** t 3.85 since 2016 on four funds, nothing before. Without 2020 and 2022 only +0.9% a year (t 1.43) is left since 2016 ([recomputation](research_journal/checks/2026-12-30-recomputation-main-results.md#leads)). In total about 3.7% a year since 2016, all years included: a place for idle cash next to a strategy that waits in cash.
 - **Half the champion's size while SPY is volatile** (`volrank80_half`): Sharpe 0.86 vs 0.67, on the old top-100 list at one start date (`2026-12-19-vol-scaled-reversal`). The full gate, `volrank80`, failed its re-test on the cleaned list on 2026-12-23 ("What failed"), so expect little here.
 - **Market-relative gap-ups:** +16.3 bps a trade, Sharpe 0.56 vs SPY 0.78, no better than random entries.
 - **The 15- and 30-minute models** rank stocks better than chance (15 minutes: IC t 15.5), by about as much as trading costs.

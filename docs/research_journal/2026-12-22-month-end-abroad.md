@@ -68,6 +68,6 @@ The rules, the data and the run also lie within a minute of each other in the fi
 
 ## Later note on dividends (added 2026-12-30; the pre-registration above is unchanged)
 
-The pre-registration says that missing dividends "hardly matter" over three sessions. For Japan that doesn't hold. Most companies in the Nikkei go ex-dividend in the last sessions of March and September, inside the held window. The rule held stocks in 24 of 48 such windows (counted).
+The pre-registration says that leaving out dividends "hardly matters over three sessions". For Japan that doesn't hold. Most companies in the Nikkei go ex-dividend in the last sessions of March and September, inside the held window. The rule held stocks in 24 of 48 such windows (counted).
 
 **Estimate, not a measurement:** at an *assumed* dividend of 0.6 to 0.8% each time, Japan is understated by about 0.6 to 0.8 points a year and the four-country average by about 0.2. Since 2016 the average would be about +0.8% a year instead of +0.6%. The real size of these dividends wasn't looked up. No verdict changes ([recomputation](checks/2026-12-30-recomputation-main-results.md#month-end-abroad), which also gives the other figures of this entry again).
