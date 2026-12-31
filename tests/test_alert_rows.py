@@ -25,9 +25,6 @@ BY_HAND = {
     "f\"{title}: {', '.join(map(str, missed))}\"": "in ALSO",
     "missing": "in ALSO",
     "f'alert via {sink.name} failed'": "in ALSO",
-    "'ex-dates'": "named in the last cell of the evening warnings' row",
-    "'promotion'": "named in the last cell of the evening warnings' row",
-    "'universe refresh'": "named in the last cell of the evening warnings' row",
     "f'agent {r.mode} run: {r.outcome}'": "row `agent weekly run ...`",
     "f\"agent {mode} run {('could not start' if known else 'failed')}\"": "row `agent weekly run ...`",
 }
@@ -36,9 +33,11 @@ ALSO = [f"paper job {job} missed" for job in (
     "submit", "fill_check", "intraday", "warm_up", "review", "digest", "backup_check"
 )] + [
     "missed session: *", "missed sessions: *", "demoted, but not in the registry: * -> *", "Daily review *",
-    "alert via discord failed", "retrainer job snapshot", "retrainer job retrain failed",
-    "retrainer job backup failed", "collector job eod failed", "collector job minute failed",
-]  # fmt: skip
+    "alert via discord failed",
+] + [f"{job} {end}" for end in ("failed", "missed") for job in (
+    "retrainer job snapshot", "retrainer job data_refresh", "retrainer job agent_merge",
+    "retrainer job retrain", "retrainer job backup", "collector job eod", "collector job minute",
+)]  # fmt: skip
 
 
 def forms(node: ast.expr, names: dict[str, str]) -> list[str]:
