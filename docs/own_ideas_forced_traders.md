@@ -1,6 +1,6 @@
 # Own ideas: people who must trade, and dates known in advance
 
-Searches from 2026-12-26 to 30 for people who must trade or trade by habit, many of them on a known day: whole-dollar prices, forced sales, tax dates, month end, option expiry, legal waiting periods, index changes, foreign holidays, bonds that must be sold. **None of these ideas passes.**
+Searches from 2026-12-26 to 31 for people who must trade or trade by habit, many of them on a known day: whole-dollar prices, forced sales, tax dates, month end, option expiry, legal waiting periods, index changes, foreign holidays, bonds that must be sold, relatives of the two effects that passed. **None of these ideas passes.**
 
 Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
 
@@ -16,6 +16,7 @@ Related searches: [interest rates, coins, commodities](own_ideas_rates_coins_com
 | [Shares delivered at option expiry, and legal waiting periods](#shares-delivered-at-option-expiry-and-legal-waiting-periods-2026-12-29) | 2026-12-29 | None of six passes. For the nearest, stocks with many exercised calls, no figure for the rebound was found; at most 40 bps could be kept, 82 to 90 are needed. For three others no figure was found either |
 | [Forced trades on dates known in advance](#forced-trades-on-dates-known-in-advance-2026-12-30) | 2026-12-30 | None of five passes. Stocks dropped from an index of calm stocks keep 24.5 bps, on old data and not significant; 102 to 114 are needed, 60 to 72 if other indexes bring six dates a year. For two others no figure was found. The last table lists the kinds of dates that were covered before |
 | [Forced trades in foreign funds, indexes and bonds](#forced-trades-in-foreign-funds-indexes-and-bonds-2026-12-30) | 2026-12-30 | None of eight passes; for four there is no usable figure. A Europe fund over a US holiday keeps 15 bps, on old data; 44 to 52 are needed |
+| [Relatives of the two effects that passed](#relatives-of-the-two-effects-that-passed-2026-12-31) | 2026-12-31 | None of ten passes. SPY after a fall before a month's end that is a Friday keeps 70 to 82 bps, derived from data to 2013; 116 to 144 are needed. For three others no figure was found |
 
 ## Forced traders and whole-dollar prices (2026-12-26)
 
@@ -131,12 +132,12 @@ In bps a trade, before costs. *Kept* = half the published gain. *Needed* = 2.83 
 | Kind of date | State |
 |---|---|
 | Treasury auctions, settlement and coupon dates; fixings, currency hedging, window dressing, payday money | After auctions [tested, not significant](ideas_searches.md#one-search-per-trading-style-2026-12-24); the rest [refused as a group](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
-| Month end; balanced funds that return to fixed shares | Tested in [several](research_journal/2026-12-22-seven-flow-ideas.md) [forms](research_journal/2026-12-22-forced-sellers.md); one only collects data on paper |
+| Month end; balanced funds that return to fixed shares | Tested in [several](research_journal/2026-12-22-seven-flow-ideas.md) [forms](research_journal/2026-12-22-forced-sellers.md); one only collects data as a shadow. [Relatives](#relatives-of-the-two-effects-that-passed-2026-12-31) refused |
 | Futures and commodity rolls | [Refused](own_ideas_rates_coins_commodities.md#commodity-hedgers-and-futures-traders-2026-12-30) |
 | Option expiry and settlement | [Tested](research_journal/2026-12-22-expiry-morning.md) or [refused](#shares-delivered-at-option-expiry-and-legal-waiting-periods-2026-12-29) |
 | Daily reset of leveraged funds; reset of buffer funds | Tested in SPY and QQQ, [refused in sector funds](ideas_searches.md#brief-trades-in-very-liquid-funds-2026-12-25); buffer funds [under 1 bp](own_ideas_rejected.md#options) |
 | Dividend pay dates and ex-dates | [Refused](ideas_dropped.md#old-open-items-put-through-the-entry-check-2026-12-27); the run-up before ex-dates in large companies [failed its test](research_journal/2026-12-22-expected-dates.md) |
-| Tax dates | Municipal funds at New Year run on paper; [others](#five-small-ideas-tax-losses-old-news-month-end-2026-12-28) [refused](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Tax dates | Municipal funds at New Year run on paper; [others](#five-small-ideas-tax-losses-old-news-month-end-2026-12-28) [refused](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22), [relatives](#relatives-of-the-two-effects-that-passed-2026-12-31) too |
 | Index additions and deletions, legal weight limits, unit trusts, lockups, notes tied to a stock; municipal bonds in months of large repayments | Refused: [dropped ideas](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22), [original ideas](ideas_original.md#all-ideas-by-type) (W4, D1, D4, D5, D25) |
 
 ## Forced trades in foreign funds, indexes and bonds (2026-12-30)
@@ -174,3 +175,68 @@ In bps a trade, before costs. *Kept* = half the published gain beyond a usual da
 - **Idea 8:** the premium exists for the US central bank only, not for those of the euro area, Britain and Japan, 1998 to 2016 ([Brusa, Savor, Wilson](https://scholars.depaul.edu/en/publications/one-central-bank-to-rule-them-all-2/) *(x)*).
 - **What it teaches:** [more countries help only if their dates differ, and a fund dilutes a forced trade](own_ideas.md#what-the-searches-taught) (17 and 18).
 - *Not checked:* the spreads of most country funds; the later, published version of the paper behind idea 1; the paper behind idea 8, which couldn't be opened; whether other notes hold these ideas in other words. One search extract named an index return from after the research cutoff; it decided nothing.
+
+## Relatives of the two effects that passed (2026-12-31)
+
+**None of ten passes.** Two effects passed a test here without being proven: the [month's loser abroad](research_journal/2026-12-22-month-end-abroad.md) and [municipal closed-end funds at New Year](research_journal/2026-12-22-forced-sellers.md). This search asked whether a relative of them, or of the project's leads, is better. The nearest, SPY after a fall before a month's end that is a Friday, reaches about 0.5 to 0.7 of its need, by arithmetic on a paper whose data end in 2013. Reading and arithmetic only: no price file opened, no backtest, no trial added. A second reader checked and corrected the text, no verdict changed; no person has reviewed it.
+
+*(m)* = measured by the project, *(p)* = published, *(d)* = derived here from published figures, *(j)* = judged or assumed, *(x)* = seen only in a search extract. In bps a trade, before costs. *Kept* = half the gain. *Needed* = 2.83 errors plus one round trip, with about ten years of dates. T = a month's last session, T-4 = four sessions before it.
+
+**All ten count as further tries on their cousins:** they were looked at only because a relative passed or came near. Ideas 1 to 4 also use the US month ends that the project has already used.
+
+| | Relative | Main figure | Verdict | Look again when (buying only, before costs, after 2015) |
+|---|---|---|---|---|
+| 1 | **SPY after a fall from T-8 to T-4,** held three sessions | 43 to 50 kept *(d)*, 76 to 94 needed | **Can't be shown** | About 150 to 190 in all months after a fall, on days that follow the settlement rule of the time. Hardly to be expected |
+| 2 | **The same, only if the month ends on a Friday** | 70 to 82 kept *(d)*, 116 to 144 needed | **Can't be shown** | About 230 to 290, same condition. Hardly to be expected |
+| 3 | **Month-end switch only when stocks and bonds are far apart** | 44 kept *(d)*, 96 to 114 needed | **Closed relative;** also can't be shown | About 190 to 230, in years or countries not used here |
+| 4 | **Month-end switch only in a quarter's last month** | Effect -0.34, in the quarter's middle month -0.35 *(p)* | **Closed relative:** no stronger than in other months | No condition named |
+| 5 | **Shares of Britain, Switzerland and the Netherlands at month end** | 12, 7.5 and 3 kept *(d)*, about 67 needed *(d, j)* | Britain **can't be shown,** the two others are **too small** | About 135 in three sessions at 12 cases a year, more with fewer |
+| 6 | **Ordinary municipal bond fund at New Year** | 40 kept, from 79 for all of January *(p)*; 99 to 124 needed | **Too small** against SPY, and no forced seller | About 200 to 250 in the first nine sessions, and more than SPY earns in them |
+| 7 | **Bond funds after yields rose from T-8 to T-4** | 2 to 3 kept, about 10 needed for a three-year fund *(d, j)* | **Can't be shown;** with longer bonds both rise and the ratio stays near a quarter | No condition named |
+| 8 | **Listed lenders and preferred shares at New Year** | None found | **No figure;** one date a year. A cousin, taxable closed-end funds, was [refused before](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) | A figure for the buyer |
+| 9 | **Municipal closed-end funds after the April tax date** | None for returns, only [reports of outflows](https://www.fa-mag.com/news/muni-funds-lose-most-cash-since-2022-with-fed-delaying-cuts-77772.html) *(x)* | **No figure;** one date a year | A figure for the buyer |
+| 10 | **Stocks sold by programs that realise tax losses all year** | None for a rebound; [sources](https://www.msci.com/research-and-insights/quick-take/loss-harvesting-no-longer-just-a-year-end-exercise) *(x)* measure only the tax benefit | **No figure** | A figure for the buyer |
+
+**The entry check for four of them**
+
+| | 1. After a fall | 2. Only Friday months | 3. Only wide gaps | 6. Ordinary municipal fund |
+|---|---|---|---|---|
+| Gain found | 85 to 100 *(d)* | 140 to 165 *(d)* | 88 *(d)* | 79 *(p)* |
+| Cost, one round trip | 0.8 *(m)* | 0.8 *(m)* | 1.8, two funds *(m)* | 6 *(j)* |
+| Cases a year | about 6: half of all months *(j)* | about 2.5: half of the Friday months, 53 of 126 from 2016 to June 2026 *(counted)* | about 3.8 *(d)* | 1 |
+| Needed; higher figure | 76; 94 if days after falls are a quarter wilder | 116; 144, the same | 96; 114 with larger swings | 99; 124 with a stricter bar for so few dates *(j)* |
+| **Kept / needed** | **0.45 to 0.66** | **0.49 to 0.71** | **0.39 to 0.46** | **0.32 to 0.40** |
+| Years for an even chance | 24 to 53 | 21 to 43 | 52 to 74 | about 75 against bills, never against SPY |
+| Dollars a year over SPY on $1,000 / $5,000 / $10,000, if half is real | 25 to 30 / 125 to 148 / 250 to 295, *only on top of SPY* | 18 to 21 / 88 to 103 / 175 to 206, *only on top of SPY* | 5 / 26 / 52 | -1 / -6 / -11; about zero with the fund's usual interest |
+
+- **Dollars** are after normal costs and before tax. *On top of SPY* means a fund that moves twice as much as SPY for the three sessions; its own cost isn't taken off. With the money in bills the rest of the time, idea 1 would trail SPY by about $80 a year on $1,000, at SPY's 15.4% a year. Ideas 3 and 6 replace SPY, so its usual 5 bps a session are taken off; for 3 only the half of the cases in which stocks lead counts.
+- **Tax:** all four make short-term gains, taxed as income. Selling SPY for 3 or 6 also brings forward the tax on SPY's own gains, which alone could use up idea 3.
+
+**Ideas 1 and 2**
+- *Published:* for each 1% the US market fell from T-8 to T-4 it gained about 0.35% more from T-3 to T-1 (t 2.5, 1999 to 2013). The correlation is -0.38 (July 1995 to 2013); all 23 countries have the same sign, 20 of them significantly. In months that end on a Friday the average gain is 2.5 times as high and the correlation three times as strong ([Etula, Rinne, Suominen, Vaittinen](https://acris.aalto.fi/ws/portalfiles/portal/40965155/hhz054.pdf), read in part).
+- *Derived:* the paper gives no return for buying only after falls. Its average gain is 25 beyond usual days *(p)*. A usual fall adds about 60 by the correlation or 75 by the slope, if five sessions swing by 2.8% and three by 2.1% *(j)*. In Friday months about 43 are the average and 98 to 121 come from the fall. Friday months without waiting for a fall keep about 21; 82 are needed.
+- *Against it:* the data end in 2013. A [paper of 2025](https://ideas.repec.org/a/eee/finlet/v71y2025ics1544612324014909.html) *(x)* finds the related turn-of-the-month effect gone after 2001, on other days and without a split by falls. The project's [own test of that effect](research_journal/2026-12-21-calendar-effects.md) failed, and its month's loser isn't significant since 2016 (t 1.77) *(m)*.
+- *The days move:* US trades settle a day faster since 5 September 2017 and again since 28 May 2024 *(p)*. By the paper's logic the last useful day to sell moved from T-4 to T-3 and then to T-2. Ten years hold three different rules, and today only T-1 is left of the three sessions. Whether the rebound now runs into the next month isn't measured.
+- *Too few dates:* Friday months after a fall give about 27 dates since 2016; a main test asks for 30.
+- *Later evidence is mixed:* the paper finds the shift in Europe after October 2014, with one year on each side *(p)*. A [thesis of 2018](https://core.ac.uk/download/162136978.pdf) *(x)* found no strong evidence that settlement sets the timing. A [working paper of 2026](https://alphaarchitect.com/momentum-cycle/) *(x)* finds that sales of losing stocks moved a day later after May 2024; that is about losers against winners, not the index.
+
+**Ideas 3 and 4:** one standard deviation of the month-end signal moves stocks by 16.9 and bonds by 2.3 the next day, 1997 to 2023 ([Harvey, Mazzoleni, Melone](https://www.edhec.edu/sites/default/files/2026-03/Scientific%20paper.%20ssrn-5122748.pdf) *(p)*, read in part). The 88 assume the same push on three days *(j, generous)* in months more than one deviation out. By month of the quarter the effect is -0.25, -0.35 and -0.34 *(p)*. Only the authors' other signal grows at the quarter's end, and its relative [failed here](research_journal/2026-12-22-forced-sellers.md) *(m)*.
+
+**Idea 5:** from T-3 to T-1 the indexes earned about 24 more than on usual days in Britain, 15 in Switzerland and 6 in the Netherlands, to 2013 *(d, from the table of the paper behind ideas 1 and 2)*. Two round trips cost about 12 *(j)*. Only after a fall it would be about 80 in Britain and 35 to 40 in the two others *(d, j)*, no better than in the US and dearer to trade. [More countries add no dates](own_ideas.md#what-the-searches-taught) (lesson 17), and the four countries tested have little left since 2016: +0.6% a year, t 0.64 *(m)*. Britain's index was used before, in [another study](research_journal/2026-12-22-combined-effects.md).
+
+**Idea 6:** ordinary municipal funds earned 79 more in January than in other months, 2007 to 2019 (p 0.006). Beyond the municipal bond index only 10 are left (p 0.43), and the authors say that tax sales don't explain it ([Carrion and Zhang](https://bondcasebriefs.com/wp-content/uploads/2021/08/SSRN-id3907044.pdf) *(p)*, read in part). Half the gain is less than the 45 or so that SPY usually earns in nine sessions, and it takes the whole month. The need is a lower limit: against SPY the scatter is larger.
+- *For the New Year trade on paper:* in the same paper the bond index itself gains 63 more in January (p 0.07), and the closed-end funds' January gain falls from 340 to 212 once the index is taken into account. The paper trade is measured beyond an ordinary municipal fund (MUB), which takes that part off. Its fixed measure doesn't change.
+
+**What it teaches: choosing only the months with the strongest pressure adds little, if the gain grows evenly with the pressure.** Then the best filter raises t by at most about 13%, against trading every month in the direction of the signal, and stakes sized by the pressure add about 25% *(d)*. This also assumes normally distributed pressure, equal swings in all months and small costs. It is another case when:
+- *the effect exists only above a threshold:* t rises by 41% if half of the months are kept, 73% at a third, 216% at a tenth *(d)*;
+- *the gain grows faster than the pressure:* about 45% if it grows with the square *(d)*. With rarer, larger extremes and even growth it is about 17%;
+- *the comparison is buying every month, whatever the sign:* then the filter picks the direction. Idea 1 is such a case: t rises about 2.4 to 2.8 times, and it still isn't enough;
+- *costs take much of the gain,* since fewer trades save them. Wilder days under strong pressure work the other way.
+
+So the lesson refuses no idea alone; each needs its own figure. No source here shows a threshold.
+
+*Unverified:*
+- The thesis of 2018 and the summary of the 2026 paper refused to open, so only search extracts were read. If a full text shows the rebound alive and moved by a day, ideas 1 and 2 deserve another reading, not a test.
+- No figure for the index after 2013 was found.
+- The gains of ideas 1 to 3 are derived, not published. The swings behind them and behind the needs are assumed: 2.1% for SPY over three sessions, 2.1 to 2.5% for SPY against bonds.
+- "After a fall" is taken as half of all months. "Not tested here before" rests on word searches.
