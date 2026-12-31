@@ -74,7 +74,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
 | Tue 2027-01-12, from 22:01 (spare day Sat 01-16) | Planned: a version with repairs only |
 | After Thu 2027-01-28, and before the first challenger with a research pass starts its clock | A person decides what a challenger that trades at the open pays in its replay ([known limit](ideas_costs.md#what-the-champions-costs-really-are-2026-12-25)) |
 | Wed 2027-02-10, after 19:00 | One reading, from the nightly copy: did the champion's sales fill early enough on the mornings from 01-06 on? Only then is `buy_after_sells` alone, with today's demotion reference, a candidate for the February version. Else it stays off for this champion ([condition of 2026-12-29](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)) |
-| A version after Wed 2027-02-10, no date yet | Planned, built on a branch, not merged: a daily line with the planned against the actual share invested, and repairs so that one failed request to Alpaca doesn't switch off other protection ([areas](ideas_engineering.md#execution-costs-and-reliability)) |
+| A version after Wed 2027-02-10, no date yet | Planned, built on a branch, not merged: a daily line with the planned against the actual share invested, and repairs so that one failed request to Alpaca doesn't switch off other protection ([areas](ideas_engineering.md#execution-costs-and-reliability)). Also planned: a promotion asks for a passed holdout, not only for the research pass ([why](ideas_engineering.md#five-options-for-finding-more-small-gains-2026-12-31)) |
 
 **No longer planned (decided on 2026-12-28):** the switch `buy_after_sells`, with `same_purchase_rule` and the new demotion reference, on 2027-01-16, and the two looks at it in February. Its condition, written down on 2026-12-26, was missed: 7 of 8 sales complete by 09:35 were needed on 2026-12-28, and 2 were. All three settings stay off, and today's demotion reference stays ([outcome and table](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)).
 
@@ -173,7 +173,7 @@ Dates, figures and known gaps of each: [progress, "Paper sleeves and shadows"](p
 | May new ideas in SPY, QQQ and IWM be tested at a lower cost? | Open since 2026-12-26; no idea waits for it |
 | Interest, fees and tax: seven proposals | Two questions to Alpaca and one to a tax professional before going live; the tax export before the first live dollar |
 | What does a challenger that trades at the open pay in its replay? (last row under "Fixed dates") | After Thu 2027-01-28, before the first such challenger starts its clock |
-| What must a challenger beat in its year on paper? | Not yet: before the first main test that names a strategy config |
+| What must a challenger beat in its year on paper? | The rule stays as it is (decided 2026-12-31); looked at again before the first main test that names a strategy config |
 | May a live account send auction orders? (ask Alpaca) | Before any live step that needs them |
 | How is the computer kept always on? | Before real money |
 | Which outside service raises the alarm when the computer is silent? | Open; not built, no date ([row 4](ideas_engineering.md#execution-costs-and-reliability)) |
@@ -201,7 +201,7 @@ Known gaps beside these: no backup outside this computer (a known risk), the gro
   fractional shares. Not confirmed with Alpaca. The paper account accepts such orders, so success on paper doesn't show that a live account may send them.
 - **From the [review of nine areas](ideas_engineering.md#nine-areas-reviewed-what-deserves-work-and-what-doesnt-2026-12-27): proposals, nothing changed** (2026-12-27, reviewed by no person).
   1. *How many false alarms may the demotion rule give?* On made-up returns it removes a healthy strategy that swings like SPY within a year in about 43% of cases, one that swings like today's half-invested champion in about 70%, like a fully invested one in about 82%. The 15% limit stays; any loosening needs an explicit yes from the owner.
-  2. *Not to be answered yet: what must a challenger beat in its year on paper?* Proposed, in a corrected form: its own benchmark, with any share of SPY taken out, instead of the champion, as long as the champion hasn't passed a main test itself. To be asked before the first main test that names a strategy config is registered.
+  2. *What must a challenger beat in its year on paper? Decided 2026-12-31: the rule stays as it is.* Proposed, in a corrected form: its own benchmark, with any share of SPY taken out, instead of the champion, as long as the champion hasn't passed a main test itself. To be looked at again before the first main test that names a strategy config is registered: with a simulation by the project's own functions, a bar of t 1.35, one year, not two ([figures](ideas_engineering.md#five-options-for-finding-more-small-gains-2026-12-31)).
 - **Real stock costs.** The free plan serves historical SIP quotes, so spreads are measured; real-time SIP needs a paid plan. Paper fills are simulated:
   only real orders measure price improvement, auction fills and impact.
 - **Overfitting metrics.** Probability of backtest overfitting (combinatorially purged CV) next to the deflated Sharpe; the research metrics are protected.
