@@ -66,7 +66,7 @@ One line each, for the searches before ["Six more notes of the first night"](own
 | Stock that falls through exactly -10% | 1% | Costs about as much as it brings |
 | Buy SPY when the model likes many stocks at once | about 1% | Discounted gain below the cost |
 | Buy only when the price runs away | 0.1% | Five minutes later nothing was left |
-| Buy what private traders dumped yesterday | 1% | About 5 to 11 bps against 12 |
+| Buy what private traders dumped yesterday | 1% | About 5 to 11 bps against 12, bought and sold short together. Buying only, 1.5 to 3.5 against 16 ([2026-12-31](own_ideas_short_trades.md#quote-sizes-off-exchange-trades-and-average-price-prints-2026-12-31)) |
 | Midday crashes, the other way round | - | Needs shorting |
 | The last half hour's worst stocks | - | Rests on one year |
 | Morning after forced sales for margin calls | - | No fixed hour known; evidence from China |

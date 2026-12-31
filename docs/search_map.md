@@ -192,6 +192,9 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 |---|---|---|
 | **Within the day** | | |
 | Orders that wait, without a signal | A cost below zero with the missed orders counted, for private investors in large US stocks or funds: at the best quote (0.5 bps in May 2020), or further from the price in another, calm period (-3.7 to -20 in May 2020) | [details](own_ideas_short_trades.md#orders-that-wait-can-they-earn-the-spread-2026-12-26) |
+| Quote sizes as a signal in large stocks | 22 bps in 15 minutes, from sizes at least 15 minutes old | [details](own_ideas_short_trades.md#quote-sizes-off-exchange-trades-and-average-price-prints-2026-12-31) |
+| Large stocks sold heavily off the exchanges the day before | 32 bps from 09:35 to the close | [details](own_ideas_short_trades.md#quote-sizes-off-exchange-trades-and-average-price-prints-2026-12-31) |
+| Large stocks after a large average-price print | 24 bps in the two hours afterwards | [details](own_ideas_short_trades.md#quote-sizes-off-exchange-trades-and-average-price-prints-2026-12-31) |
 | Breakouts of a chip fund | 11 bps a day after costs, on that fund | [details](ideas_searches.md#one-search-per-trading-style-2026-12-24) |
 | Stock funds after a bond auction | 5 bps a trade, from an independent source | [details](ideas_searches.md#one-search-per-trading-style-2026-12-24) |
 | Bond funds before a 30-year auction | 10 bps, auctions after 2020 | [details](ideas_searches.md#one-search-per-trading-style-2026-12-24) |

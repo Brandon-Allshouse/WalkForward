@@ -162,7 +162,7 @@ Dates, figures and known gaps of each: [progress, "Paper sleeves and shadows"](p
 | News | Built (`wf news fetch`), but its history starts 2026-04-29, about 7 weeks before the research cutoff | News counts, once a year has accumulated |
 | Point-in-time sectors, XLC and XLRE bars | Needs a dated source of sectors and two more ETF histories | The sector-relative studies again, without today's map |
 | A main test for holds of weeks to months | **Decided 2026-12-25: not built now.** It would find almost nothing that is known here ([table](ideas_entry_check.md#what-a-test-of-holds-for-months-would-find-2026-12-25)). *Condition:* the small version (about 60 lines of code, protected files, own review) is built once an idea with evidence from outside passes this sum: the part counted of its gain, after costs, is at least about 0.9 times its yearly swing beside SPY (ten years of data). Until then `wf backtest` refuses a main test for holds of more than 7 sessions ([SPEC](SPEC.md) §4); a study script without a strategy config isn't refused, but its pass can't lead to a promotion | None; no idea passes the sum |
-| Quote features (family G) | Need months of quotes. Full-market quotes of past days can be downloaded, so nothing has to be recorded first; not built | Spread and imbalance in the 15-minute ranker |
+| Quote features (family G) | Need months of quotes. Full-market quotes of past days can be downloaded, so nothing has to be recorded first; not built | Spread and imbalance in the 15-minute ranker. Quote sizes alone aren't worth a test ([sum](own_ideas_short_trades.md#quote-sizes-off-exchange-trades-and-average-price-prints-2026-12-31)) |
 
 ## Needs a human decision
 
