@@ -133,7 +133,7 @@ For all of them the sum for [holds of months](ideas_entry_check.md#what-a-test-o
 - **In dollars a year beyond SPY,** at 1x costs, before tax, if the kept gain is real *(c)*, on $1,000 / $5,000 / $10,000: A +8 / 41 / 83 with a tenth of the account a case; B -26 to -75 / -130 to -370 / -260 to -750; C +2 / 12 / 25. Any hold of up to a year is taxed at the income rate; of A's 0.8 points a year about 0.5 to 0.6 stay in the kinder case, almost nothing in the other (general arithmetic, no advice).
 - **What it teaches:** [lesson 21](own_ideas.md#what-the-searches-taught).
 - *A figure from after the research cutoff was seen:* the public factor file used for B runs past the cutoff of 2026-06-30, and its market row for July 2026 was displayed while the text was checked. Only 2010 to 2019 was used, no verdict rests on the row, and it isn't written down here ([noted in the specification](SPEC.md)).
-- *Terms of that file:* the [roadmap](roadmap.md#needs-a-human-decision) says that nothing new is downloaded from this library until a question about its terms is answered. Here it served only for averages of ten years, not for a rule.
+- *Terms of that file:* the [roadmap](roadmap.md#needs-a-human-decision) says that nothing new is downloaded from this library until a question about its terms is answered. This download went against that. It served only for averages of ten years, not for a rule; nothing more is to be taken from there until the question is answered.
 - *Not checked:* quoted spreads of these shares; whether Alpaca trades the preferred shares of D; the portfolio's own exposure in B (the figures are averages of single shares). Mechanisms 7 to 10 got one brief search each.
 
 ## The calm core on long history
