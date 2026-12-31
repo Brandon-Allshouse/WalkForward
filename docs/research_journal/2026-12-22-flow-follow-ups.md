@@ -44,3 +44,5 @@ Mechanism check, no pass rule: the same on other funds of rarely traded assets: 
 Run: 20261222-203836-0d78a9ff. Seven trials; the registry counts 27,197.
 
 **Correction (same day).** Stock returns were dropped on days without a bond yield. Corrected averages: payback +0.6%, t 0.61 (was 0.57); bonds at month end +0.4%, t 1.17 (was 1.11). Nothing else changes by more than 0.3 in t; all still fail.
+
+**Added 2026-12-30 (a diagnostic, not a trial): two years carry most of the municipal trend.** Since 2016 without 2020 it is +2.1% a year (t 3.55). Without 2020 and 2022 it is +0.9% (t 1.43), and below zero at 2x costs ([recomputation](checks/2026-12-30-recomputation-main-results.md#leads)).

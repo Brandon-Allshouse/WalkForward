@@ -62,6 +62,8 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 
 Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `small-cap-costs`, `opening-auction-cost`, `daily-closes`, `execution-rescue`, `entry-0945-measured-costs`, `demotion-reference`, `audit-month-end-and-municipal`.
 
+Checks, neither studies nor trials, so not counted: [the main results recomputed by a second program](research_journal/checks/2026-12-30-recomputation-main-results.md) (2026-12-30): the headline figures agree, no verdict changes, two figures of the audit of 2026-12-28 corrected (one of them by 1 bp).
+
 ### Every study
 
 **Waiting or running** (rules written, no result yet). One: a fixed reading of later days in January 2028.
@@ -160,7 +162,7 @@ Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `
   last two minutes gets that price within 0.1 bps on average, 122 month ends); the versions with SPY otherwise and at three times fail.
 - 2026-12-22 [stocks before expected earnings and dividend dates](research_journal/2026-12-22-expected-dates.md): falsified on the 100 largest. At most 7 bps gross a trade against 12 bps of costs.
 - 2026-12-22 [three flow ideas on unused data](research_journal/2026-12-22-flow-follow-ups.md): all fail. The winner's payback and bonds at month end don't hold abroad; the municipal
-  bond trend is strong since 2016 (t 3.85 on other funds) but absent before. A lead for idle cash only.
+  bond trend is strong since 2016 (t 3.85 on other funds; without 2020 and 2022 t 1.43) but absent before. A lead for idle cash only.
 - 2026-12-22 [seven flow ideas](research_journal/2026-12-22-seven-flow-ideas.md): one passes the two-period screen, the trend in municipal bonds (t 2.79, 3.42). Betting on calm
   with SVXY missed losing 84% in one night by a hair.
 - 2026-12-22 [the breakout on other funds and on top of SPY](research_journal/2026-12-22-breakout-follow-up.md): fails. It loses on IWM and DIA (t -2.73) and adds
