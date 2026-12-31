@@ -180,7 +180,7 @@ The rows not named above stay closed until a source from after 2015, buying only
 | K13 | Equal weights only while the ten largest are over a third | - | Two such periods in a century |
 | K14 | Leave when an inverted curve turns steep again | - | About eight cases since the 1960s, all already known here |
 | K15 | Five weak signs, each moves the SPY share by a tenth *(S)* | - | A lead of 0.4 in Sharpe needed even with 30 years, about 0.1 plausible (estimate) |
-| K16 | Lend shares for a fee | - | SPY earns practically nothing |
+| K16 | Lend shares for a fee | - | SPY earns practically nothing; shares that are dear to borrow lose more than the fee brings ([idea 7, 2026-12-31](own_ideas_forced_traders.md#advantages-of-a-small-account-2026-12-31)) |
 | K17 | Split between taxed and tax-free accounts | - | Nothing to test |
 | K18 | Short inflation-linked bonds instead of bills | 1.7% | About zero expected (estimate) |
 
