@@ -19,8 +19,8 @@ How to install, run and use the system. This text stood in the [README](../READM
 
 - **These build:** `make build`, `runner-up`, `collect-up`, `retrain-up`, `agent-up` and `dashboard`, and every `docker compose` command with `build` or `--build`. All of these `make` commands except `make build` also replace the running container.
 - **`make test` and `make lint` build too,** but only a test image that no service uses. Leave them as well; `make test-local` and `make lint-local` build nothing (they need uv, see [Development](#development)).
-- **These use the images that are there:** `make fetch`, `make agent-run` and `docker compose run --rm cli ...`. Only if an image is missing does Docker build it: then stop and ask Claude. `docker compose stop`, `start` and `restart` build nothing.
-- **After a build by mistake, start nothing and ask Claude:** from then on `docker compose up`, also without `--build`, and `docker compose run` use the new image.
+- **These use the images that are there:** `make fetch`, `make agent-run` and `docker compose run --rm cli ...`. Only if an image is missing does Docker build it: then stop it with Ctrl+C, and start nothing with a new image: only a rehearsed one may be used ([runbook](runbook.md)). `docker compose stop`, `start` and `restart` build nothing.
+- **After a build by mistake, start nothing and leave the running services as they are:** from then on `docker compose up`, also without `--build`, and `docker compose run` use the new image. The rehearsed images need their names back first ([what runs](progress.md#deployments-since-the-night-of-2026-12-23)). There are no steps here for that: leave it to somebody who knows Docker.
 - **The research agent's sessions,** also with `make agent-run`, work on a copy of the newest `main` even without a build ([known](progress.md#deployments-since-the-night-of-2026-12-23)).
 
 On a new computer without running services the steps below hold as written; after a lost disk follow the [runbook](runbook.md#restore-after-a-lost-disk).
@@ -443,7 +443,7 @@ After each rebuild of the broad universe a person runs `uv run python -m walkfor
 
 - Both are part of the daily backup, once it is on, and must never get into git: the repo is public, and the agent works in a clone of it. Where the reserve list exists, research (backtests, studies, features, training, building a universe) stops with an error if one of them is missing or broken.
 - The paper runner, the collector and the nightly data refresh go on with the public rows and send the warning `added corporate actions incomplete` once, at their start; the dashboard shows it among the alerts of the last 24 hours.
-- After repairing the file, restart the service; after a repair of the public table rebuild it (`make retrain-up`, `make runner-up`, `make collect-up`), as `configs/` is part of the image; while nothing may be built ([note](#before-you-build)), ask Claude first.
+- After repairing the file, restart the service; after a repair of the public table rebuild it (`make retrain-up`, `make runner-up`, `make collect-up`), as `configs/` is part of the image; while nothing may be built ([note](#before-you-build)), leave it for the next rehearsed version.
 - **If a training stopped because of it, also run `docker compose run --rm cli retrain`:** the service doesn't try again before the first Saturday of the next month (after January's: February). `python -m walkforward.data.reserve check` fails if one of them is missing or broken, or if one of the public tables (`configs/added_actions.yaml`, `configs/dividend_corrections.yaml`) holds a reserved company; run it before each commit of either and after each `extend`. How the versions that brought these files were deployed: [runbook](runbook.md).
 
 ```bash
