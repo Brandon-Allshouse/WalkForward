@@ -567,7 +567,7 @@ uv run ruff check . && uv run ruff format --check . && uv run mypy && uv run pyt
 # the tests on four workers, as in CI; on the computer that trades only while the market is closed
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 uv run pytest -n 4 --dist worksteal
 
-uv run python -m walkforward.docs_check   # part of the tests: missing studies, differing verdicts, broken links, old trial count
+uv run python -m walkforward.docs_check   # part of the tests: missing studies, differing verdicts, links to a missing file or heading, old trial count
 ```
 
 Conventions:

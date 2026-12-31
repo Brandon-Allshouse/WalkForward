@@ -9,9 +9,11 @@ from pathlib import Path
 import pytest
 
 from walkforward.docs_check import (
+    anchors,
     base_outcome,
     check,
     exists_exactly,
+    heading_anchor,
     main,
     relative_links,
     repo_path,
@@ -43,7 +45,7 @@ OVERVIEW = """### Everything tested
 | What | Verdict | Entry |
 |---|---|---|
 | One | Failed (twice) | [first](docs/research_journal/first.md) |
-| No entry | Failed | [baselines](docs/journal.md#x) |
+| No entry | Failed | [baselines](docs/journal.md#every-study) |
 | Two | Waiting | [second](docs/research_journal/second.md) |
 
 ### Next
@@ -52,7 +54,7 @@ ROW = "| One | Failed (twice) | [first](docs/research_journal/first.md) |\n"
 
 DOCUMENTS = {
     "README.md": OVERVIEW
-    + "[journal](docs/journal.md#studies) [web](https://example.com/x)\nRegistry trial count: 1,200 now.\n",
+    + "[journal](docs/journal.md#index-by-type-and-outcome) [web](https://example.com/x)\nRegistry trial count: 1,200 now.\n",
     "docs/journal.md": TABLE
     + "- [first](research_journal/first.md): failed.\n- [second](research_journal/second.md): waiting.\n",
     "docs/progress.md": "Registry trial count 900.\nLater. Registry\n  trial count 1,200.\n",
@@ -233,6 +235,55 @@ def test_links_skip_code_anchors_and_urls() -> None:
         '![g](<g.png>) [h](h%20i.md#top "Title")\n'
     )
     assert list(relative_links(text)) == [(1, "e.md"), (5, "g.png"), (5, "h i.md")]
+
+
+@pytest.mark.parametrize(
+    ("heading", "anchor"),
+    [  # every pair as GitHub's own rendering gives it
+        ("Red & Blue: 5.5% (a/b)?", "red--blue-55-ab"),
+        ("Red, `snake_case --flag` and **bold** _it_ *star*", "red-snake_case---flag-and-bold-it-star"),
+        ("`__init__` and a_b_c __bold__", "__init__-and-a_b_c-bold"),
+        ("See [the link](x.md#y) now", "see-the-link-now"),
+        ("![pic alt](a.png) picture", "-picture"),
+        ("Plan `<name>` and a|b ~~gone~~ 1 < 2", "plan-name-and-ab-gone-1--2"),
+        ("A <em>tag</em> &amp; entity", "a-tag--entity"),
+        (r"Escaped \*star\* and \_x\_", "escaped-star-and-_x_"),
+        ("Élan café 中 x² ½ \u2013 dash — em", "élan-café-中-x---dash--em"),
+        ("Trailing hashes ##  ", "trailing-hashes"),
+    ],
+)
+def test_heading_anchor(heading: str, anchor: str) -> None:
+    assert heading_anchor(heading) == anchor
+
+
+def test_anchors_of_a_page() -> None:
+    text = (
+        '# Twin\n## Twin\n## Twin 1\n## Twin-1\n<a id="Old"></a> <a name="older"></a> `<a id="code">`\n'
+        "```\n# Fenced\n~~~\n# Fenced too\n```\n#NoSpace\n"
+    )
+    assert anchors(text) == {"twin", "twin-1", "twin-1-1", "twin-1-2", "Old", "older"}
+
+
+@pytest.mark.parametrize(
+    ("link", "missing_in"),
+    [
+        ("#road-map", ""),
+        ("journal.md#every-study", ""),
+        ("../README.md#stocks", ""),
+        ("../configs/x.yaml#L3", ""),  # not Markdown: no headings to compare
+        ("#", ""),
+        ("#roadmap", "docs/roadmap.md"),
+        ("#Road-map", "docs/roadmap.md"),
+        ("journal.md#every-studies", "docs/journal.md"),
+        ("research_journal/first.md#second", "docs/research_journal/first.md"),
+    ],
+)
+def test_link_to_a_heading(root: Path, link: str, missing_in: str) -> None:
+    write(root, "configs/x.yaml", "a: 1\n")
+    write(root, "docs/roadmap.md", f"# Road map\n\n[x]({link})\n")
+    anchor = link.partition("#")[2]
+    message = f"docs/roadmap.md:3: link to #{anchor}: no such heading in {missing_in}"
+    assert check(root) == ([message] if missing_in else [])
 
 
 def test_repo_path() -> None:

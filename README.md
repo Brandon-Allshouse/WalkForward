@@ -402,7 +402,7 @@ A history back to 1926 [wouldn't help](docs/known_approaches.md#would-a-much-lon
 - *Which document counts:* for the rules [`docs/SPEC.md`](docs/SPEC.md); for a study its entry, which outranks every summary; for what is deployed [`docs/progress.md`](docs/progress.md), "Deployments since the night of 2026-12-23".
 - *After a study:* its entry, its line and its place in the index of `docs/journal.md`, its row and the counts on this page, the idea struck through on its `docs/ideas_*.md` page, its place in `docs/roadmap.md`, and the trial count here and in `docs/progress.md`.
 - *After an idea dropped without a test:* one line with the reason on the fitting `docs/own_ideas_*.md` page or in `docs/ideas_dropped.md`; after a whole search also one row under "Searches" above. Details go there, not on this page.
-- *`python -m walkforward.docs_check` finds* studies missing in the journal or here, verdicts and counts that differ from the journal's index, broken links and an old trial count. *It doesn't check* the numbers inside the rows, the backlog or the roadmap.
+- *`python -m walkforward.docs_check` finds* studies missing in the journal or here, verdicts and counts that differ from the journal's index, links to a missing file or heading and an old trial count. *It doesn't check* the numbers inside the rows, the backlog or the roadmap.
 
 ## Using it
 

@@ -1,6 +1,6 @@
 """Check that the documents stay complete and connected.
 
-Six things slip easily when studies are written quickly:
+Seven things slip easily when studies are written quickly:
 
 - every study in `docs/research_journal/` is linked from its index, `docs/journal.md`;
 - its table by type and outcome gives every study one outcome, in backticks and without the date;
@@ -9,6 +9,8 @@ Six things slip easily when studies are written quickly:
   the index gives it (a study with several rows: its best one), and count the studies per verdict correctly;
 - every relative link in `README.md` and `docs/*.md` leads somewhere, with the exact upper and lower case
   (Windows forgives a wrong case, Linux and GitHub don't);
+- every link to a heading of a Markdown page (`#...`) matches one, by GitHub's rules (headings are the lines
+  that start with `#`; underlined, indented or quoted ones aren't read);
 - the registry trial count in `README.md` is the newest one in `docs/progress.md`.
 
 `tests/test_docs_check.py` runs it on this repository, so CI fails when a document falls behind. By hand:
@@ -24,8 +26,11 @@ import argparse
 import posixpath
 import re
 import sys
+import unicodedata
 from collections import Counter, defaultdict
 from collections.abc import Iterator, Sequence
+from functools import cache
+from html import unescape
 from pathlib import Path
 from urllib.parse import unquote
 
@@ -43,9 +48,14 @@ MEASURED = "Measured"
 _FENCE = re.compile(r"^\s*(```|~~~)")
 _CODE_SPAN = re.compile(r"`[^`]*`")
 _LINK_TARGET = re.compile(r"\]\(\s*<?([^)\s>]+)>?(?:\s+\"[^\"]*\")?\s*\)")
-_NOT_RELATIVE = re.compile(r"^([a-z][a-z0-9+.-]*:|//|#)", re.IGNORECASE)
+_NOT_RELATIVE = re.compile(r"^([a-z][a-z0-9+.-]*:|//)", re.IGNORECASE)
 _NAME = re.compile(r"`([^`]+)`(?:\s*\(([^)]*)\))?")
 _HEADING = re.compile(r"^(#+)\s+(.*)$")
+_CLOSING_HASHES = re.compile(r"(\s+#+)?\s*$")
+_INLINE_LINK = re.compile(r"(!?)\[([^\]]*)\]\([^)]*\)")
+_TAG = re.compile(r"</?[a-z][^>]*>", re.IGNORECASE)
+_UNDERSCORES = re.compile(r"(?<![\w\\])(__?)(\S|\S.*?\S)\1(?!\w)")  # _italic_ and __bold__, not snake_case
+_EXPLICIT_ANCHOR = re.compile(r"<a\s[^>]*?\b(?:id|name)=[\"']([^\"']+)", re.IGNORECASE)
 _DATE_PREFIX = re.compile(r"^\d{4}-\d{2}-\d{2}-")
 _VERDICTS = {  # the README's words, best first -> the journal's outcomes
     "Passed, not proven": "Passed its test",
@@ -104,18 +114,62 @@ def base_outcome(outcome: str) -> str:
     return outcome.split(" (", maxsplit=1)[0]
 
 
-def relative_links(text: str) -> Iterator[tuple[int, str]]:
-    """Yield `(line number, target)` of every relative link, without its #anchor; code is skipped."""
-    fenced = False
+def _unfenced(text: str) -> Iterator[tuple[int, str]]:
+    """Every `(line number, line)` outside fenced code blocks."""
+    fence = ""
     for number, line in enumerate(text.splitlines(), start=1):
-        if _FENCE.match(line):
-            fenced = not fenced
-            continue
-        if fenced:
-            continue
-        for target in _LINK_TARGET.findall(_CODE_SPAN.sub("", line)):
-            if not _NOT_RELATIVE.match(target):
-                yield number, unquote(target.split("#", 1)[0])
+        found = _FENCE.match(line)
+        if found and fence in ("", found[1]):
+            fence = "" if fence else found[1]
+        elif not fence:
+            yield number, line
+
+
+def links(text: str) -> Iterator[tuple[int, str, str]]:
+    """Yield `(line number, target, anchor)` of every link inside the repository; code is skipped.
+    The target of a link within the page is empty."""
+    for number, line in _unfenced(text):
+        for link in _LINK_TARGET.findall(_CODE_SPAN.sub("", line)):
+            if not _NOT_RELATIVE.match(link):
+                target, _, anchor = link.partition("#")
+                yield number, unquote(target), unquote(anchor)
+
+
+def relative_links(text: str) -> Iterator[tuple[int, str]]:
+    """Yield `(line number, target)` of every link to another file, without its #anchor."""
+    return ((number, target) for number, target, _ in links(text) if target)
+
+
+def heading_anchor(heading: str) -> str:
+    """The anchor GitHub gives a heading: its visible text in lower case, only letters, digits, `_`, `-`
+    and spaces, each space as a hyphen."""
+    text = _INLINE_LINK.sub(lambda link: "" if link[1] else link[2], _CLOSING_HASHES.sub("", heading))
+    parts = text.split("`")  # every second part is code, where tags and underscores are plain text
+    parts[::2] = [unescape(_UNDERSCORES.sub(r"\2", _TAG.sub("", part))) for part in parts[::2]]
+    kept = (c for c in "".join(parts).lower() if c in " -" or _in_anchor(c))
+    return "".join(kept).replace(" ", "-")
+
+
+def _in_anchor(character: str) -> bool:
+    """Letters, marks, digits and connectors such as `_`; `\\w` would also keep a raised 2 or a half."""
+    category = unicodedata.category(character)
+    return category[0] in "LM" or category in ("Nd", "Pc")
+
+
+def anchors(text: str) -> set[str]:
+    """Every anchor of a Markdown page: its `#` headings (a repeated one gets -1, -2, ...) and `<a id>`."""
+    headings: set[str] = set()
+    explicit: set[str] = set()
+    for _, line in _unfenced(text):
+        if heading := _HEADING.match(line):
+            anchor = unique = heading_anchor(heading[2])
+            repeats = 0
+            while unique in headings:
+                repeats += 1
+                unique = f"{anchor}-{repeats}"
+            headings.add(unique)
+        explicit.update(_EXPLICIT_ANCHOR.findall(_CODE_SPAN.sub("", line)))
+    return headings | explicit
 
 
 def repo_path(document: str, target: str) -> str:
@@ -137,14 +191,30 @@ def exists_exactly(root: Path, path: str) -> bool:
 
 
 def broken_links(root: Path) -> list[str]:
-    """Relative links in the README and `docs/*.md` that lead nowhere."""
-    documents = [README, *(f"docs/{p.name}" for p in sorted((root / "docs").glob("*.md")))]
-    return [
-        f"{document}:{line}: link to {target} leads nowhere (missing, or different upper/lower case)"
-        for document in documents
-        for line, target in relative_links(_read(root, document))
-        if not exists_exactly(root, repo_path(document, target))
-    ]
+    """Links in the README and `docs/*.md` to a file or a heading that doesn't exist."""
+
+    @cache
+    def read(name: str) -> str:
+        return _read(root, name)
+
+    @cache
+    def exists(path: str) -> bool:
+        return exists_exactly(root, path)
+
+    @cache
+    def anchors_of(name: str) -> set[str]:
+        return anchors(read(name))
+
+    problems: list[str] = []
+    for document in [README, *(f"docs/{p.name}" for p in sorted((root / "docs").glob("*.md")))]:
+        for line, target, anchor in links(read(document)):
+            path = repo_path(document, target) if target else document
+            if not exists(path):
+                reason = "leads nowhere (missing, or different upper/lower case)"
+                problems.append(f"{document}:{line}: link to {target} {reason}")
+            elif anchor and path.endswith(".md") and anchor not in anchors_of(path):
+                problems.append(f"{document}:{line}: link to #{anchor}: no such heading in {path}")
+    return problems
 
 
 def journal_problems(root: Path) -> list[str]:
