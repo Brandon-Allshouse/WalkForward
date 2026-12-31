@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -116,14 +117,17 @@ def utc(session: date, hour: int, minute: int = 0, second: int = 0) -> datetime:
 @pytest.fixture(autouse=True)
 def _no_waiting(monkeypatch: pytest.MonkeyPatch) -> None:
     """Sleeves don't really sleep between two looks at the broker (tests of the waits set `runner.sleep`), and
-    their order databases don't wait for the disk: that matters only if the computer loses power."""
+    their order databases don't wait for the disk: that matters only if the computer loses power. Outside the
+    tests both must be on, so that is checked first."""
     defaults = SleeveRunner.__init__.__kwdefaults__
     assert defaults is not None
+    assert defaults["sleep"] is time.sleep
     monkeypatch.setitem(defaults, "sleep", lambda seconds: None)
     start = OrderManager.__init__
 
     def without_sync(self: OrderManager, *args: Any, **kw: Any) -> None:
         start(self, *args, **kw)
+        assert self._db.execute("PRAGMA synchronous").fetchone()[0] == 2  # FULL
         self._db.execute("PRAGMA synchronous=OFF")
 
     monkeypatch.setattr(OrderManager, "__init__", without_sync)
