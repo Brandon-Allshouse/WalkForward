@@ -684,7 +684,7 @@ market (H)** +0.0060 (t 10.9) carry the signal; regime (I) +0.0005 (t 2.3) keep;
 (t −3.7), momentum, mean reversion, volatility, volume/flow and calendar drop (all |gain| ≤ 0.0005).
 
 Follow-up: **ridge_15m_lean** (families A, H and I only, 24 features) raised the IC to **+0.0192 (t 15.5)**,
-the strongest ranking signal so far. But its predicted edge cleared 2× cost only 20 times in five years:
+the strongest ranking signal so far (*note of 2026-12-31:* with prices carried forward; about +0.011 between real trades, [audit](research_journal/2026-12-31-audit-15-minute-ranking.md)). But its predicted edge cleared 2× cost only 20 times in five years:
 Sharpe 0.10 / 0.06 / 0.01, total return +0.2%. That is still no pass.
 
 ### What this says, and next steps

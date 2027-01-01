@@ -2,7 +2,7 @@
 
 **Why this one.** IC +0.0192, t 15.5: it is the largest t in the project, the paper account `model_sleeve` trades on it, and a [reading fixed for January 2028](2026-12-25-model-shadows-second-reading.md) will use the same measure. The [recomputation of 2026-12-30](checks/2026-12-30-recomputation-main-results.md) lists the 15- to 60-minute models as "not rebuilt". Audited before: the two passes (2026-12-28); recomputed: the two passes, the champion and several leads (2026-12-30).
 
-**Outcome: real but overstated.** IC is the mean daily rank correlation; both figures are on the same rows.
+**Outcome: real but overstated.** IC is the mean daily rank correlation; both figures are on nearly the same rows (270 of about 3.3 million differ, [why](#results)).
 - **The same predictions, scored between real trades, keep about 54%** (95% interval 45 to 60%): IC +0.0106 (t 8.7) instead of +0.0198 (t 15.6). This is the figure for the published model. It was computed in review, after the fixed rule had been applied.
 - **A model also trained on those prices keeps 39%** (30 to 48%): IC +0.0078 (t 6.8). This is the comparison fixed before the runs. It changes two things at once, the scoring and the training.
 
@@ -21,15 +21,15 @@ The verdict is the same by either figure. No rule changes and nothing becomes tr
 | `15m`, published | open of bar r+1, carried forward if there was no trade | close of bar r+15, carried forward |
 | `15m_traded` | open of the first bar with a real trade from r+1 to r+15; without one, no result | open of the first bar with a real trade from r+16 on; without one, the session's last close |
 | `15m_traded_wait` | the same, from r+2 on | the same |
-| `15m_carried`, control | as `15m` | as `15m`, but only on the rows where `15m_traded` has a result |
+| `15m_carried`, control | as `15m` | as `15m`, but only on rows where `15m_traded` has a result; none before a stock's first trade of the day |
 
 **Runs, at most 50 window trials**
 1. `ridge_15m_lean`, unchanged: does the published figure come out again? (20)
 2. `ridge_15m_lean_carried`: the control. Features and settings of the published model, windows of 6 months instead of 3 to stay within the limit (10).
-3. `ridge_15m_lean_traded`: the same rows and windows on `15m_traded` (10). Trained on it as well, so the model gets its best chance at tradable prices. *(This expectation was wrong: trained on the published label it ranks better, [also on real trades](#results).)*
+3. `ridge_15m_lean_traded`: the same windows and nearly the same rows on `15m_traded` (10). Trained on it as well, so the model gets its best chance at tradable prices. *(This expectation was wrong: trained on the published label it ranks better, [also on real trades](#results).)*
 4. `ridge_15m_lean_traded_wait`: the same on `15m_traded_wait` (10). It also gives up a minute of real signal, so it is a lower limit for what isn't due to prices jumping between bid and ask.
 
-*Changed after run 1, before any of the others:* runs 3 and 4 were first planned against run 1 (commit c46f408). The reason given then was that about 28 stocks of the stored panel have no minute bars and can't get the new labels. *Corrected in review: that is false.* Every one of the panel's 4,036,381 rows has a row in the label file; the reverse holds, 27 stocks of the label file aren't in the panel. Rows without a result are rows without a purchase, as designed. The control on the same rows is right all the same.
+*Changed after run 1, before any of the others:* runs 3 and 4 were first planned against run 1 (commit c46f408). The reason given then was that about 28 stocks of the stored panel have no minute bars and can't get the new labels. *Corrected in review: that is false.* Every one of the panel's 4,036,381 rows has a row in the label file; the reverse holds, 27 stocks of the label file aren't in the panel. Rows without a result are rows without a purchase, as designed. A control on nearly the same rows is right all the same.
 
 **Verdict, fixed now,** from the mean daily IC of run 3 against run 2:
 - at least 3/4 kept and t at least 2: the ranking stands as published;
@@ -46,7 +46,7 @@ Out of sample 2021-07-27 to 2026-06-16, 1,228 sessions, 50 window trials. t is t
 |---|---|---|---|---|
 | Published, 2026-12-21 | 20261221-010552-15cc7844 | +0.0192 (15.5) | 20 | 0.10 / 0.01 |
 | 1. The same config again | 20270101-010552-15cc7844 | +0.0192 (15.3) | 8 | 0.42 / 0.37 |
-| 2. Control: published prices, rows of run 3 | 20270101-011929-80aeaad2 | **+0.0198 (15.6)** | 6 | -0.45 / -0.45 |
+| 2. Control: published prices, nearly the rows of run 3 | 20270101-011929-80aeaad2 | **+0.0198 (15.6)** | 6 | -0.45 / -0.45 |
 | 3. Between real trades | 20270101-011931-b1c5d642 | **+0.0078 (6.8)** | 0 | no trade |
 | 4. The same, bought from the second minute on | 20270101-012120-482f51e5 | +0.0049 (4.4) | 0 | no trade |
 | SPY | | | | 0.80 |
@@ -69,6 +69,7 @@ Out of sample 2021-07-27 to 2026-06-16, 1,228 sessions, 50 window trials. t is t
 
 - **About 46% of the IC goes with the scoring, another 15 points with training again.** Trained on real trades, the model ranks worse by 0.0028 (paired t 6.2 / 5.2), even on real trades. The cause wasn't found.
 - **The rows left out don't explain it:** 0.8% of them have no real-trade result. On the published label run 1 has 0.01925 on all rows and 0.01935 on those with such a result.
+- **The control's rows aren't exactly those of run 3** (found in review). Before a stock's first trade of the day `15m_traded` can have a result and `15m_carried` has none. In the stored predictions the two runs differ by 270 rows (0.01%). That is too few to change the 54% or the 39% noticeably; the 54% also scores the same predictions, so training can't affect it. How many such rows the training windows before the first test day hold wasn't counted.
 - **Old prices fit as the cause of the scoring part:** the older the last trade at the decision, the more is lost (run 2's predictions). A last price used twice, which adds the jump between bid and ask, is part of it too.
 
 | Age of the last trade at the decision | Published label | Real trades |
@@ -114,5 +115,5 @@ The [fixed reading](2026-12-25-model-shadows-second-reading.md) uses the publish
 
 ## Decision
 - No candidate, no holdout look. The verdict of `cost-edge` stays "Lead", with a note on both figures.
-- The new labels are for research (`wf features labels --horizon 15m_traded`). **Any new intraday model on IEX bars should be judged on them.**
-- With the same code, `wf features labels` reads each stock only for its time in the universe. Before, it stopped at `AI`, whose bars start in 2023. `wf features build` still reads the whole period and would probably stop there too in the copy of the data used here; not tested.
+- The new labels are for research only, and not usable from `main` yet: code and configs wait in PR #183 for the version of February 2027. **Once they are in, any new intraday model on IEX bars should be judged on them.**
+- The same waiting code makes `wf features labels` read each stock only for its time in the universe. The version in `main` reads the whole period, and in the copy of the data used here it stopped at `AI`, whose bars start in 2023. `wf features build` reads the whole period in both versions and would probably stop there too; not tested.
