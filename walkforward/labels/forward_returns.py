@@ -12,7 +12,7 @@ label's information ends (the exit bar's close), used to purge overlapping sampl
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 
 import numpy as np
 import pandas as pd
@@ -27,6 +27,16 @@ DAILY_HORIZONS: dict[str, int] = {"1d": 1, "3d": 3, "5d": 5}
 # minutes, half at 30). Both parts carry one round-trip cost, so their mean does too; the label ends
 # with its longest part (the symbol is occupied until the last slice exits).
 BLENDED_LABELS: dict[str, tuple[str, ...]] = {"15m30m": ("15m", "30m")}
+
+
+# Labels at prices somebody traded at (journal 2026-12-31-audit-15-minute-ranking): (holding minutes,
+# minutes after the decision bar from which the purchase may fill). The labels above carry a price
+# forward through minutes without a trade, so they can "buy" at a price that is minutes old.
+# `15m_carried` is their control: the prices of `15m`, on exactly the rows of `15m_traded`.
+CARRIED = "15m_carried"
+TRADED_HORIZONS: dict[str, tuple[int, int]] = {
+    "15m_traded": (15, 1), "15m_traded_wait": (15, 2), CARRIED: (15, 1),
+}  # fmt: skip
 
 
 def blend_labels(panel: pd.DataFrame, name: str) -> pd.DataFrame:
@@ -102,5 +112,44 @@ def intraday_labels(
         out[f"label_{name}"] = gross - cost
         exit_close = stamps.asi8[np.minimum(exit_row, n - 1)] + MINUTE_NS  # the exit bar's close
         end = pd.DatetimeIndex(pd.to_datetime(exit_close, utc=True)).where(ok)
+        out[f"label_end_{name}"] = end
+    return pd.DataFrame(out, index=stamps[rows])
+
+
+def traded_labels(
+    grid: pd.DataFrame, decision_rows: np.ndarray, cost: float, names: Collection[str]
+) -> pd.DataFrame:
+    """Labels of `TRADED_HORIZONS` that buy and sell only in minutes with a trade.
+
+    `grid`: as for `intraday_labels`, with the boolean column `traded` (the minute had a bar). As an
+    order would fill in the backtest: bought at the open of the first traded bar from `i + wait` on, at
+    the latest in bar `i + h` (else NaN); sold at the open of the first traded bar after `i + h`, or at
+    the session's last close if none follows.
+    """
+    n = len(grid)
+    opens = grid["open"].to_numpy(dtype=float)
+    closes = grid["close"].to_numpy(dtype=float)
+    stamps = pd.DatetimeIndex(grid.index).as_unit("ns")
+    last_of = pd.Series(np.arange(n)).groupby(grid["session"].to_numpy()).transform("max").to_numpy()
+    traded = np.where(grid["traded"].to_numpy(dtype=bool), np.arange(n), n)
+    following = np.append(np.minimum.accumulate(traded[::-1])[::-1], n)  # first traded row >= each row
+    rows = np.asarray(decision_rows, dtype=np.int64)
+    last = last_of[rows]
+    out: dict[str, object] = {}
+    for name in names:
+        minutes, wait = TRADED_HORIZONS[name]
+        entry_row = following[np.minimum(rows + wait, n)]
+        ok = (rows + minutes <= last) & (entry_row <= rows + minutes)
+        exit_row = following[np.minimum(rows + minutes + 1, n)]
+        sold = exit_row <= last
+        exit_row = np.where(sold, exit_row, last)
+        if name == CARRIED:
+            sold = np.zeros(len(rows), dtype=bool)  # at the close of bar i + h, whatever its age
+            entry_row, exit_row = np.minimum(rows + 1, n - 1), np.minimum(rows + minutes, n - 1)
+        gross = np.full(len(rows), np.nan)
+        exits = np.where(sold, opens[exit_row], closes[exit_row])
+        gross[ok] = exits[ok] / opens[entry_row[ok]] - 1
+        out[f"label_{name}"] = gross - cost
+        end = pd.DatetimeIndex(pd.to_datetime(stamps.asi8[exit_row] + MINUTE_NS, utc=True)).where(ok)
         out[f"label_end_{name}"] = end
     return pd.DataFrame(out, index=stamps[rows])

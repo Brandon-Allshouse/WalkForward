@@ -10,7 +10,7 @@ strategy): one code path, so live features equal the training features by constr
 from __future__ import annotations
 
 import bisect
-from datetime import date
+from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
@@ -90,6 +90,18 @@ class Membership:
     def members(self, session: date) -> set[str]:
         i = bisect.bisect_right(self.dates, session) - 1
         return self.always | (self.sets[self.dates[i]] if i >= 0 else set())
+
+    def span(self, symbol: str, start: date, end: date) -> tuple[date, date] | None:
+        """First and last day in `[start, end]` on which `symbol` was a member (gaps in between included)."""
+        if symbol in self.always:
+            return start, end
+        held = [i for i, d in enumerate(self.dates) if symbol in self.sets[d]]
+        if not held:
+            return None
+        after = held[-1] + 1
+        last = self.dates[after] - timedelta(days=1) if after < len(self.dates) else end
+        first, last = max(start, self.dates[held[0]]), min(end, last)
+        return (first, last) if first <= last else None
 
     def symbols_between(self, start: date, end: date) -> list[str]:
         """Every symbol that was a member at some point in `[start, end]`, plus the always-included ones."""

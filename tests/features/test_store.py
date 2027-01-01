@@ -13,6 +13,7 @@ import pytest
 
 from tests.features.conftest import CAL, SESSIONS, noisy_bars
 from walkforward.config import load_system_config
+from walkforward.data.corporate_actions import CacheMissError
 from walkforward.features import store as store_mod
 from walkforward.features.base import Kind
 from walkforward.features.compute import Membership
@@ -144,6 +145,35 @@ def test_extra_labels_join_the_panel(setup) -> None:  # type: ignore[no-untyped-
     assert 0 < len(window) < len(full)
 
 
+def test_traded_labels_join_the_panel(setup) -> None:  # type: ignore[no-untyped-def]
+    builder, fset, st, _ = setup
+    builder.build()
+    builder.build_labels("15m_traded", {}, ["15m_traded"])
+    got = st.load(fset, columns=["label_15m", "label_15m_traded", "label_end_15m_traded"])
+    assert got["label_15m_traded"].notna().any()
+    assert (got["label_15m_traded"].notna() & got["label_15m"].isna()).sum() == 0
+
+
+def test_labels_name_symbols_without_bars(setup, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    builder, fset, st, _ = setup
+    builder.build()
+    stored = builder._minute
+    lines: list[str] = []
+    builder.log = lines.append
+
+    def minute(symbol: str, span: tuple[date, date] | None = None) -> object:
+        if symbol == "SPY":
+            raise CacheMissError("not stored")
+        return stored(symbol, span)
+
+    monkeypatch.setattr(builder, "_minute", minute)
+    builder.build_labels("15m_traded", {}, ["15m_traded"])
+    assert lines[-1] == "no labels for 1 symbols, bars not stored: SPY"
+    got = st.load(fset, columns=["label_15m_traded"])["label_15m_traded"]
+    assert got.xs("SPY", level="symbol").isna().all()
+    assert got.notna().any()
+
+
 def test_extra_labels_refuse_mismatches(setup) -> None:  # type: ignore[no-untyped-def]
     builder, *_ = setup
     with pytest.raises(FileNotFoundError, match="not built"):
@@ -174,6 +204,12 @@ def test_membership_is_point_in_time() -> None:
     assert m.members(date(2027, 2, 2)) == {"SPY", "CCC"}
     assert m.symbols_between(date(2027, 1, 5), date(2027, 1, 30)) == ["AAA", "BBB", "SPY"]
     assert m.symbols_between(date(2027, 2, 5), date(2027, 3, 1)) == ["CCC", "SPY"]
+    first, last = date(2027, 1, 10), date(2027, 3, 1)
+    assert m.span("SPY", first, last) == (first, last)
+    assert m.span("AAA", first, last) == (first, date(2027, 1, 31))
+    assert m.span("CCC", first, last) == (date(2027, 2, 1), last)
+    assert m.span("AAA", date(2027, 2, 5), last) is None
+    assert m.span("ZZZ", first, last) is None
 
 
 def test_rows_outside_membership_are_dropped(setup) -> None:  # type: ignore[no-untyped-def]

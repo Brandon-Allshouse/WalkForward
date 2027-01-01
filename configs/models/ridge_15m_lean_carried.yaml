@@ -1,0 +1,13 @@
+# The control for ridge_15m_lean_traded: the published label's prices on exactly the same rows and
+# windows (journal 2026-12-31-audit-15-minute-ranking). An audit run, not a candidate.
+name: ridge_15m_lean_carried
+description: ridge_15m_lean on the published 15-minute return, rows and windows as in ridge_15m_lean_traded.
+feature_set: configs/features/intraday_v1.yaml
+label: 15m_carried
+model: ridge
+params: {alpha: 100.0}
+tune: {alpha: [10.0, 100.0, 1000.0]}
+seed: 7
+walk_forward: {train_months: 12, test_months: 6, select_by: sharpe}
+drop_families: [B, C, D, E, F, M]
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: true}
