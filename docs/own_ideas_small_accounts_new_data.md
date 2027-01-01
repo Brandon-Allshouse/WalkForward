@@ -1,6 +1,6 @@
 # Own ideas: small accounts, company events and new data
 
-Searches from 2026-12-24 to 31: known end values, offers and advantages for small accounts, routine filings, stored data, new rules and products, bank reports, shareholder meetings and investor conferences. **None of these ideas is ready for a test.**
+Searches from 2026-12-24 to 2027-01-01: known end values, offers and advantages for small accounts, routine filings, stored data, new rules and products (two searches), bank reports, shareholder meetings and investor conferences. **None of these ideas is ready for a test.**
 
 Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
 
@@ -16,6 +16,7 @@ Related searches: [people who must trade](own_ideas_forced_traders.md) and [inte
 | [Looking through the project's own data without self-deception](#looking-through-the-projects-own-data-without-self-deception) | 2026-12-24 | Closed. Only 1 of 13 kinds of routine filing passed the volume check, and that one is uncertain; at least three were asked for |
 | [Starting from the stored data](#starting-from-the-stored-data) | 2026-12-24 | Nothing good enough. The best, a closed-end fund after a payout cut, has 1 to 2% |
 | [Starting from new rules and products](#starting-from-new-rules-and-products) | 2026-12-24 | Nothing good enough. The best, foreign insiders' first visible purchases, has 1 to 2% by its finder |
+| [Effects of recent market rules and products](#effects-of-recent-market-rules-and-products-2027-01-01) | 2027-01-01 | None of ten passes; four were checked. The nearest, shares whose insiders cancelled a plan to sell, keeps about 23 bps in five sessions (derived), about 120 needed; over about 90 days 205 of about 610 |
 | [Bank reports, shareholder meetings and investor conferences](#bank-reports-shareholder-meetings-and-investor-conferences-2026-12-30) | 2026-12-30 | None of five passes. For bank reports no figure was found; the past year's worst stocks before their annual meeting keep 1.7%, on old data, 2.8 to 3.9% needed |
 
 ## Known end values against Treasury bills
@@ -151,6 +152,85 @@ The dollars show the hoped-for case. What the finder really expects is about zer
 - **Yes/no options** pay $100 or nothing. Buy the side priced at $90 to $96 if it is cheaper than the same bet from ordinary options. Up to 250 cases a year, a fee of $0.04 to $0.30 a side plus an unknown spread, hoped for $0.50 a contract.
 - **Also looked at and dropped, among others:** faster entry of huge new listings into the Nasdaq-100, the second yearly Russell rebuild, trading at night on the exchanges since December 2026, more option expiries and longer option hours, private credit funds that cap withdrawals, private funds that list, closing leveraged funds, the end of the $25,000 rule for day trading, and shorter takeover offers. Most have too few cases, are one-off events, or trade at wide spreads. The day-trading rule and the shorter offers bring no new gain, and for the closing funds past values are missing.
 - **Limits:** most sources were seen as extracts only. Gains, noise and most numbers of cases are guesses. Some articles showed prices after the research cutoff; no idea was picked because of them. No skeptic reviewed these ideas; a technical review found the point about 2037.
+
+## Effects of recent market rules and products (2027-01-01)
+
+**None of ten passes.** The question: which effects exist only because of a market rule or product of the last few years, so that older studies can't know them? Ten mechanisms were listed, four checked. The nearest is a new kind of public report: since June 2023 companies must say when an insider *cancels* a plan to sell shares. Reading and arithmetic only: no price file opened, no backtest, no trial added. A second reader checked and corrected the text, no verdict changed; no person has reviewed it.
+
+*(m)* = measured by the project, *(p)* = published and read at the source in part, *(x)* = search extract or summary only, *(d)* = derived here, *(j)* = judged or assumed. Gains per trade, before costs. *Kept* = half the gain. *Needed* = the entry check with ten years of data. *Cases* end at the research cutoff of 2026-06-30.
+
+| | Who must act, and since when | Cases so far | Main figure | Verdict | Look again when (buying only, before costs) |
+|---|---|---|---|---|---|
+| 1 | **An insider cancels a plan to sell;** the next quarterly report says so. Reports since June 2023 *(p)* | About 465 *(d)*, in about 12 reporting seasons | 5 sessions: 23 bps kept, about 120 needed *(d)*. About 90 days: 205 kept, about 610 needed *(d)* | 5 sessions: **too small.** 90 days: **can't be shown** | Counted from the day of the report, beyond SPY: about 240 bps in five sessions, or about 1,220 in 90 days. Hardly to be expected |
+| 2 | **A hacked company** must report within four business days of finding the incident material (8-K, Item 1.05), since [18 December 2023](https://www.sec.gov/newsroom/press-releases/2023-139) *(p)* | About 70 reports *(d)*, from fewer companies | Rebound from day 10 to 20 after the report: 37 bps kept, about 225 needed *(d)* | **Too small:** one round trip costs 36 *(j)* | About 450 bps beyond SPY in seven sessions, at a time after the report fixed beforehand. Not to be expected |
+| 3 | **Double funds on one stock** must sell at the close after a fall; since July 2022 *(x)*. Bought at the close, sold in the morning | Several hundred days *(j)* | At most 7 to 9 bps kept; 22 needed, about 28 after large moves *(d, from assumed sizes)* | **Too small:** less than one round trip, 10.3 *(m)* | About 55 bps from the close to 10:00 after large falls, in the stocks with the largest funds |
+| 4 | **Income funds that sell options on one stock** pay out more than they earn and must cut their position on the payout day; since November 2022 *(x)*. The stock is bought for one night | About 13 dates a year and fund, more since payouts became weekly *(d, j)* | At most 12 bps kept *(d, from assumed sizes)*; about 54 needed with 13 dates a year, 31 with 50 | **No figure,** and the ceiling is too small | About 110 bps in the night after the payout day, over at least 100 dates |
+| 5 | **Month-end sellers can sell one day later,** as trades settle in one day; since [28 May 2024](https://www.swift.com/securities/preparing-t1-settlement/t1-one-year-new-chapter-begins/beyond-settlement) *(x)* | 25 month ends | Not calculated again | **Covered before** | See [the month-end relatives](own_ideas_forced_traders.md#relatives-of-the-two-effects-that-passed-2026-12-31), ideas 1 and 2 |
+| 6 | **Activists must report a 5% stake within five business days,** before that ten days; since February 2024 *(x)* | About 190 *(d)* | Returns after the filing are positive, but [clearly lower than before it](https://ideas.repec.org/a/ids/injbaf/v13y2023i3p277-320.html) *(x)*; no figure seen | **[Refused before](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22)** | No new condition |
+| 7 | **Large passive holders report each quarter** instead of each year; since [30 September 2024](https://www.sec.gov/files/33-11253-fact-sheet.pdf) *(p)* | 7 dates *(d)*, 30 needed | None; nobody has to trade | **Dropped;** first reports of this kind were [refused before](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) | No condition named |
+| 8 | **Smaller round lots for dear stocks,** since [November 2025](https://www.sec.gov/newsroom/press-releases/2024-137) *(x)*. Half-cent ticks and lower exchange fees were [postponed to November 2026](https://www.govinfo.gov/content/pkg/FR-2025-11-17/html/2025-19926.htm), past the cutoff *(p)* | One change, 8 months | None: it changes costs and gives no direction | **Dropped;** round lots were [refused before](#starting-from-the-stored-data) | No condition named |
+| 9 | **A 1% tax on share repurchases,** reduced by shares issued in the same tax year; since [January 2023](https://www.law.cornell.edu/uscode/text/26/4501) *(p)* | 3 year ends | None; nobody is forced | **Dropped:** too few dates | No condition named |
+| 10 | **Exchanges open at night,** since December 2026 | None before the cutoff | None | **Dropped;** [refused before](#starting-from-new-rules-and-products) | No condition named |
+
+*Covered before and left out:* options that expire every day, new Monday and Wednesday options on large stocks, the large quarterly option collar, faster entry of new listings into indexes, the second yearly Russell change, bitcoin funds, foreign insiders' reports, the end of the $25,000 day-trading rule.
+
+**What a young effect means for the evidence**
+- **Few years, so few cases.** The effects behind ideas 1 to 4 have only about 2.5 to 4 years before the cutoff. With today's data the needs of 1 and 2 are about 1.6 to 1.7 times those in the table: about 195 and 980 bps for idea 1, about 390 for idea 2 *(d)*.
+- **Waiting doesn't help these four.** They miss the need with ten years of data too.
+- **Events share dates.** The 465 cancellations fall in about 12 reporting seasons, perhaps 180 to 240 separate filing days *(j)*.
+
+**The entry check for the four**
+
+| | 1. Cancelled plan, 5 sessions | 1. The same, about 90 days | 2. Hacked company, 7 sessions | 3. Double funds, one night | 4. Income funds, one night |
+|---|---|---|---|---|---|
+| Gain found, bps | About 45 *(d)* | About 410 *(d)* | About 73 *(d)* | At most about 14 to 19 *(d)* | At most about 24; about 6 in the most traded stock *(d)* |
+| Kept | 23 | 205 | 37 | 7 to 9 | 12 |
+| Round trip | 15 *(j)*; 6.7 in the project's table | 20 *(j)* | 36 *(j)* | 10.3 *(m)* | 10.3 *(m)* |
+| Lag behind SPY, or SPY's own night | 11.5 *(m)* | 143 *(d)* | 16 *(d)* | 3.8 *(m)* | 3.8 *(m)* |
+| Cases a year | 155 *(d)* | 155, in 4 waves | 28 *(d)* | 150 *(j)* | 13 to 52 *(j)* |
+| Needed | About 120 *(d)* | About 610 (500 to 740) *(d)*; longer than a main test allows | About 225 *(d)* | 22 to 28 | 54 to 31 |
+| **Kept / needed** | **0.19** | **0.34** | **0.16** | **About 0.3** | **About 0.2** with 13 dates a year |
+| Years for an even chance *(d)* | None at a cost of 15; thousands at 6.7 | About 1,100 (650 to 1,900); about 60 if the group didn't lag SPY | None | None | None |
+| Dollars a year over SPY on $1,000 / $5,000 / $10,000, if half is real *(d, j)* | -5 / -27 / -54; at a cost of 6.7 +7 / +37 / +74 | +17 / +84 / +168 | -4 / -21 / -42 | -8 to -11 / -38 to -53 / -77 to -107 | -1 / -5 / -11 |
+
+- **Dollars** are before tax, with 10% of the account in each case and the rest in SPY *(j)*; 40 cases a year for the 90 days. All gains are short-term. Tax of 0.9 to 1.5 points a year would take more than half of the 1.7 points that the 90 days bring.
+- **Beside [month end, New Year and opening gaps](own_ideas_long_holds.md#can-several-small-gains-together-beat-spy)** (-0.2 points a year against SPY with half of each effect kept): only idea 1 could lift the sum above zero, to +1.5 before tax with the 90 days, which can't be shown, or to +0.5 with five sessions at the low cost. The others lower it.
+- **Worst case:** one stock can fall 20 to 50% on one piece of news *(j)*. In ideas 1 to 3 several cases can fall together.
+
+**Idea 1: cancelled selling plans**
+- *Published:* 311 cancellations reported from June 2023 to May 2025 ([Kim, Kim and Rajgopal, 2025](https://accounting.wharton.upenn.edu/wp-content/uploads/2025/10/KimKimRajgopal.pdf), table 9). Counted from the *cancellation*, the stocks beat the average stock by 1.5% in 30 days (t 1.52), 4.5% in 60 (2.77), 6.8% in 90 (2.53) and 10.7% in 180 (2.50).
+- *For a buyer:* the public learns of it 82 days later on average, half of the cases within 83 days and a quarter within 63 *(p)*. Weighted by these delays, about 45 bps are left in five sessions and 410 in 90 days *(d)*. This assumes that the path doesn't depend on the delay.
+- *Only the quarter reported fastest:* about 31 bps kept, about 210 needed *(d)*. Reports within days are too rare: two cases in two years *(p)*.
+- *Against it:* most of the gain comes before anyone outside can know, and the authors say that the delay makes the signal less informative. Nobody is forced to trade. The yardstick is the average stock, not SPY. No source found measures the reaction on the day of the report.
+- *Sales that go through as planned* are followed by flat or slightly positive returns since the rule change ([summary](https://clsbluesky.law.columbia.edu/2025/07/31/insider-trading-after-the-2022-rule-10b5-1-amendment/), *(x)*), so there is no fall to buy either.
+- *Before:* set aside on 2026-12-22 as [too few cases](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22), without a figure for the gain.
+
+**Idea 2: hacked companies**
+- *Published:* 54 reports by 36 companies to November 2025. From the day before to five sessions after, the stocks fell 3.07% (t -2.41), not adjusted for the market: small companies 7.49%, while those above $2 billion rose 0.43% ([preprint of December 2025](https://arxiv.org/html/2512.06144v1), *(x)*).
+- *The rebound:* in 48 reports from July 2024 to June 2025 the stocks stood 3.09% lower after 5 days, 4.40% after 10 and 2.73% after 20 ([study](https://ceur-ws.org/Vol-4092/paper34.pdf), *(p)*). From day 10 to 20 that is +1.75%, or +0.73% beyond funds of the same sector *(d)*. The swing to day 20 is 18%, so this is far from certain.
+- *Older cases:* after 344 breaches from 2005 to 2017 the next 20 days were [typically positive](https://clsbluesky.law.columbia.edu/2019/10/24/do-security-breaches-matter-the-shareholder-perspective/) *(x)*; no percentages were seen.
+- *Against it:* the days 10 to 20 were picked because they rose. In companies cheap enough to trade there is hardly a fall to recover from.
+
+**Idea 3: double funds on one stock**
+- *Published:* one usual step more of forced trading by leveraged funds and option dealers moves a stock by 2.87 bps in the last half hour, and 32% of the funds' part comes back by 10:00 ([Barbon and others](https://www.alexandria.unisg.ch/server/api/core/bitstreams/5a99db31-0d37-4f86-9502-8cb0f3bff4fe/content), *(p)*). The data are from 2012 to 2019, before such funds existed.
+- *Ceiling for today (d, from assumed sizes):* a fund of $5 billion must sell about $500 million after a fall of 5%, 2% of a daily volume of $25 billion. By the usual square-root rule that moves the price by about 42 bps; a third comes back, 14. With $9 billion it is 19. The [largest fund](https://etfdb.com/leveraged-inverse-content-hub/news-drives-single-stock-etfs/) had $6.8 billion at the end of 2025 *(x)*.
+- *The project's own test is a relative, not the same trade:* [rule 5](research_journal/2026-12-22-frequent-stock-rules.md) bought the day's biggest riser at 15:30 and sold at the close, with an edge of +0.7 bps (t 0.15) *(m)*. It tested the push, not the way back after a fall. A push of up to about 10 bps isn't excluded, so the refusal rests on the ceiling, not on this test. The same trade in sector and industry funds was [refused before](ideas_searches.md#brief-trades-in-very-liquid-funds-2026-12-25).
+- *Also against it:* private investors [put new money in after falls](https://alphaarchitect.com/leveraged-etf-flows/) *(x)*, which makes the fund buy when it should sell. That source runs past the research cutoff ([SPEC](SPEC.md) 9.4); no verdict rests on it.
+
+**Idea 4: income funds on one stock**
+- *Size:* 22 such funds paid out $4.8 billion to April 2025, $3.8 billion of it the investors' own money ([analysis](https://jeffreyptak.substack.com/p/smoke-and-mirrors), *(x)*).
+- *Ceiling (d, from assumed volumes):* for the two funds looked at, a payout is about 2% and 0.3% of a day's volume and moves the stock by about 72 and 17 bps. If a third comes back, as in idea 3, that is 24 and 6.
+- *Against it:* no study of the stock's price was found; the nearest covers [option prices](https://afajof.org/management/viewp.php?n=195748) *(x)*. With weekly payouts the effect is about half as large: 6 kept, 31 needed. New money and option income cover part of each payout, and the fund can spread the sale over days.
+- *Refused before:* [the income funds themselves over the payout day](ideas_original.md#all-ideas-by-type) (D7) and [the calls they sell](own_ideas_rejected.md#very-aggressive).
+
+**What it teaches:** [lesson 25](own_ideas.md#what-the-searches-taught).
+
+*Unverified:*
+- Fund sizes, daily volumes and the square-root rule in ideas 3 and 4 are assumed. With twice the effect they would keep 14 to 19 and 24 bps, still below the need.
+- The lag of small and mid companies behind SPY is a stand-in from whole groups. It decides the years of the 90-day version, not its refusal.
+- The range for the 90 days rests on an assumed correlation of 0.02 between cases of one season (0 to 0.05); the real overlap wasn't counted.
+- In the paper on cancelled plans the 90-day and 180-day figures hold different numbers of cases (284 and 245); its days are taken as calendar days.
+- "No figure" for idea 4 means a few searches, no proof. Start dates marked *(x)* weren't checked in the rules themselves.
 
 ## Bank reports, shareholder meetings and investor conferences (2026-12-30)
 
