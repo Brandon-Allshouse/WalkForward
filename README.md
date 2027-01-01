@@ -14,7 +14,7 @@ Studies and searches: as of 2026-12-31. Paper trading: up to the session of 2026
 | **Is money at risk?** | No, only fake money on paper accounts. Real trading is locked and needs a person's approval ([safety](#safety)) |
 | **What runs now?** | Four rules may place paper orders, four more only write down what they would do ([list](#running-now)) |
 | **How is it started?** | With Docker and a free Alpaca paper account ([steps](#using-it)) |
-| **What was tested?** | 80 finished studies: 2 passed but not proven, 9 leads (positive in some part, but not good enough), 60 failed, 9 measurements. One more is waiting, and 9 were closed without a result ([every one with its result](#everything-tested)). Hundreds more ideas were dropped [by reading and arithmetic only](#well-known-approaches-and-ideas-without-a-test) |
+| **What was tested?** | 81 finished studies: 2 passed but not proven, 9 leads (positive in some part, but not good enough), 60 failed, 10 measurements. One more is waiting, and 9 were closed without a result ([every one with its result](#everything-tested)). Hundreds more ideas were dropped [by reading and arithmetic only](#well-known-approaches-and-ideas-without-a-test) |
 | **What comes next?** | A few fixed dates, and the search goes on ([dates](#what-comes-next)). No idea is ready for a decisive test |
 | **Which decisions are open?** | [Open questions](docs/roadmap.md#needs-a-human-decision). A known risk beside them: there is no backup outside this computer |
 
@@ -132,7 +132,7 @@ A study with several rules has several rows and counts once here, at its best ve
 | Passed, not proven | Met the rules written for it, but isn't confirmed | 2 |
 | Lead | Positive in some part; not good enough to trade, and several failed their own test | 9 |
 | Failed | This version doesn't work. The idea's category stays open | 60 |
-| Measured | A measurement or correction, not a strategy | 9 |
+| Measured | A measurement or correction, not a strategy | 10 |
 | Waiting | Rules are written, the result isn't in | 1 |
 | Not run | Closed before a test, mostly because of its costs | 9 |
 
@@ -313,6 +313,7 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | Can cheaper trading rescue a failed idea? | n/a | No, by arithmetic on finished studies | Measured | [execution-rescue](docs/research_journal/2026-12-22-execution-rescue.md) |
 | The champion's limit for demotion, once sales are counted first | n/a | The limit would lie 2.6 to 4.9 points lower, so a demotion by it is less likely. Not in use: the switch it belongs to was decided against on 2026-12-28. The run itself is behind SPY (0.69 vs 0.89, and 0.52 at 2x costs) | Measured | [demotion-reference](docs/research_journal/2026-12-24-demotion-reference.md) |
 | Do the two passed results hold, and do their forward tests measure them? | n/a | No error found that changes them; their figures were [recomputed from prices on 2026-12-30](docs/research_journal/checks/2026-12-30-recomputation-main-results.md) and agree, except two figures of this audit, now corrected (one of them by 1 bp). The month-end shadow must sell SPY every five sessions, which by an estimate takes about 0.8 of 1.2 points a year of its lead (at normal costs 0.73 vs 0.89). The municipal trade isn't significant at twice its assumed costs (t 1.6) | Measured | [audit-month-end-and-municipal](docs/research_journal/2026-12-28-audit-month-end-and-municipal.md) |
+| Does the 15-minute model's ranking hold at prices somebody traded at? | 15 minutes | Partly: scored between real trades, the same predictions keep about 54% of the IC (0.011 instead of 0.020); a model trained on those prices keeps 39% (0.008). The published figure uses old prices in minutes without a trade | Measured | [audit-15-minute-ranking](docs/research_journal/2026-12-31-audit-15-minute-ranking.md) |
 | Rules to fix now and follow on new days | n/a | None: if half of its published gain is real, no known rule has an 80% chance to show it within three years (arithmetic). The bar for an exception is higher now, and counts after costs | Not run | [forward-rules](docs/research_journal/2026-12-27-forward-rules.md) |
 
 ### Well-known approaches and ideas without a test
@@ -464,7 +465,7 @@ flowchart LR
 - **No looking ahead.** A rule sees prices only up to its own moment, and its orders fill later. Asking for later data raises an error.
 - **Costs are always on,** and every result is shown again at doubled costs.
 - **The last six months stay locked** (the [holdout](#words-used-here)), and nothing is tuned on them.
-- **Every try is counted,** because with enough tries something always looks good. Registry trial count: 32,484 with the last finished study (2026-12-28; its two runs are counted in the research agent's copy, merged hourly into the main registry), a lower bound: at least one run was never logged.
+- **Every try is counted,** because with enough tries something always looks good. Registry trial count: 32,534 with the last finished study (2026-12-31; its 50 trials are counted in the research agent's copy, merged hourly into the main registry), a lower bound: at least one run was never logged.
 - **The rules come first.** They are now stored in git before a study runs. For 22 studies of 2026-12-22, both passes among them, git can't show that ([details](docs/results.md)).
 - **New days are the final judge.** A strategy with a passed main test is judged once, on its first 252 sessions after it. None has one, so nothing can be promoted now.
 - **The research agent proposes, a person decides.** It works on a copy of the data without the last six months.

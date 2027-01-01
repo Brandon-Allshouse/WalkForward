@@ -150,3 +150,9 @@ Each one is added here with its date, cause and rows.
 - **The runner without the two shadows has been running since 2026-12-25, 14:02 ET** (condition 3; version d64d2cb). The last evening they calculated was 2026-12-24.
 
 Both were done before their limits, and this entry has been on `main` since the same day (condition 1). So the start stays **2026-12-29**.
+
+## Added on 2026-12-31: what "alive" doesn't say
+
+**Added on 2026-12-31, before any figure of a counted session; no rule above changes.** The figure uses prices carried forward through minutes without an IEX trade. In the research data about half of the 15-minute model's IC came from them (0.020, and 0.011 between real trades: [audit](2026-12-31-audit-15-minute-ranking.md)). "Alive before costs" and "Alive, but weak" therefore don't say that the ranking exists at prices somebody traded at. The 30-minute model wasn't checked.
+
+*For information only:* after the fixed figures have been printed and written here, a separate script scores the same stored predictions of the 15-minute model once more, on the label `15m_traded` (`traded_labels`), with the same sessions, mean and two errors. It is not part of the frozen script, is never run before it, and is no trial. Its result changes no outcome and no decision in the table, whichever way it comes out.

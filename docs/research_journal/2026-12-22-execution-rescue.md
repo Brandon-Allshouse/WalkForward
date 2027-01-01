@@ -8,6 +8,8 @@ The one still open, insider purchases from open to close, already has a register
 **Found on the way, and it matters for other studies:** Alpaca's plan page says opening- and closing-auction orders are *not included* in the commission-free account. They come with a plan that asks for a $30,000 deposit and a commission. Fractional shares can't use them on either plan.
 So "trade it in the auction" is probably not open to a $1,000 account (not confirmed with Alpaca).
 
+**Note of 2026-12-31:** the t of 15.5 in the first row below was measured with prices carried forward. Scored between real trades it is 8.7, or 7.5 with Newey-West errors, so "yes, as a ranking" stands ([audit](2026-12-31-audit-15-minute-ranking.md)).
+
 ## 1. The effects
 
 **The bar.** The best of 250 useless rules is expected to show a t of about 2.8. A plain (Bonferroni) correction at 5% asks for 3.5 in one direction, 3.7 in both. It is a little too strict because our rules resemble each other, and too lenient because more was tried than 250 rules.
