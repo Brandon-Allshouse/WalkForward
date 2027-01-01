@@ -1,8 +1,8 @@
 # Own ideas: long holds and beating SPY
 
-Searches from 2026-12-24 to 31: holds of a week to twelve months, the calm core, several small gains together, what real funds have achieved against SPY, and small effects on trades that are due anyway. Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
+Searches from 2026-12-24 to 2027-01-01: holds of a week to twelve months, the calm core, several small gains together, what real funds have achieved against SPY, small effects on trades that are due anyway, and ideas that trade once a year or never. Terms, marks on sources and what a *chance* means: [how to read it](own_ideas.md#how-to-read-it). All ideas with their status: [own ideas](own_ideas.md#every-idea-and-search).
 
-**On this page:** [three weeks to twelve months](#holding-for-three-weeks-to-twelve-months) · [the usual ideas for 20 to 126 sessions](#the-usual-ideas-for-20-to-126-sessions-one-by-one), [four of them checked](#four-of-them-by-reading-and-arithmetic-2026-12-30) · [ten mechanisms](#ten-mechanisms-for-holds-of-one-week-to-six-months-2026-12-31) · [calm core](#the-calm-core-on-long-history) · [several small gains together](#can-several-small-gains-together-beat-spy), [month end and New Year beside SPY](#month-end-and-new-year-beside-spy-doubled-costs-sharpe-and-tax-2026-12-31) · [real records of funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) · [staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) · [trades that are due anyway](#small-effects-on-trades-that-are-due-anyway-2026-12-31)
+**On this page:** [three weeks to twelve months](#holding-for-three-weeks-to-twelve-months) · [the usual ideas for 20 to 126 sessions](#the-usual-ideas-for-20-to-126-sessions-one-by-one), [four of them checked](#four-of-them-by-reading-and-arithmetic-2026-12-30) · [ten mechanisms](#ten-mechanisms-for-holds-of-one-week-to-six-months-2026-12-31) · [calm core](#the-calm-core-on-long-history) · [several small gains together](#can-several-small-gains-together-beat-spy), [month end and New Year beside SPY](#month-end-and-new-year-beside-spy-doubled-costs-sharpe-and-tax-2026-12-31) · [real records of funds](#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) · [staying close to SPY](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) · [trades that are due anyway](#small-effects-on-trades-that-are-due-anyway-2026-12-31) · [few trades, or another fund in SPY's place](#few-trades-long-holds-or-another-fund-in-spys-place-2027-01-01)
 
 ## Holding for three weeks to twelve months
 
@@ -269,6 +269,7 @@ Points a year beyond SPY, before tax. In brackets: change of the Sharpe ratio (S
 - **How to read it:** all seven were picked by hand from funds that still exist, so the picture is too kind, and the last two were looked up *because* they did well. Six years at t 1.7 prove nothing, but they don't rule out a gain either.
 - **A count that includes closed funds** (123 funds, 2000 to 2019): ahead of index funds before fees, not clearly after fees, and behind the cheapest index funds ([summary](https://corpgov.law.harvard.edu/2021/08/10/are-enhanced-index-funds-enhanced/)).
 - *What would reopen it:* the [search map](search_map.md#look-again-when), table C.
+- *A fund that delays index trades* (2027-01-01): no proof against SPY either; for new money [a choice by fee, tracking and tax](#a-fund-that-delays-index-trades-as-a-choice-for-new-money).
 
 **What is sure is small.** On new money, an S&P 500 fund with a yearly fee of [0.02%](https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-portfolio-sp-500-etf-spym) instead of [SPY's 0.0945%](https://www.ssga.com/us/en/intermediary/etfs/state-street-spdr-sp-500-etf-trust-spy) saves $0.75 a year on $1,000 and $7.45 on $10,000 (calculated). Selling SPY that has a gain for it can cost more tax than it saves. Whether the cheaper fund can be bought in fractions at Alpaca wasn't found. Tax rules can matter more than any of this, but they depend on country, income and other accounts, which aren't known here: see [what is certain](live_readiness.md#what-is-certain-interest-fees-and-tax-2026-12-26) and ask a tax professional. General arithmetic, no advice.
 
@@ -318,3 +319,87 @@ Points a year beyond SPY, before tax. In brackets: change of the Sharpe ratio (S
 - **What it teaches:** [lesson 22](own_ideas.md#what-the-searches-taught). What is certain comes from rules, not from prices: the cheaper fund [above](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) brings more than the lasting part of A or B. For new money, buying on the day it arrives is hard to beat.
 - *A figure from after the research cutoff was seen:* one search result showed the amount of a fund's dividend from after 2026-06-30. It wasn't used, and it isn't written down here ([noted in the specification](SPEC.md)).
 - *Uncertain:* the simulation uses independent normal years, one tax rate and no state tax. C's 30 bps are worked back from a yearly figure with an assumed cost of about 3 bps a hold. D's years rest on seven or 19 New Years.
+
+## Few trades, long holds, or another fund in SPY's place (2027-01-01)
+
+**None of twelve passes as a strategy.** The question: if an idea trades once a year or never, costs hardly matter (at most 0.3 points a year, 0.6 at doubled costs). Is that enough? No: noise decides. The best kept gains are 0.1 to about 1 point a year beyond SPY, where 1.4 to 6.4 are needed (D, without a usable figure, is left out). Twelve mechanisms were listed, four checked. One of them, a fund that delays index trades, is refused as a way to beat SPY, but can be a choice for *new* money ([below](#a-fund-that-delays-index-trades-as-a-choice-for-new-money)). Reading and arithmetic only: no price file opened, no backtest, no trial added. A second reader checked and corrected the text, no verdict changed; no person has reviewed it.
+
+*(m)* = measured by the project, *(p)* = published and read at the source, mostly in part, *(x)* = search extract or summary only, *(d)* = derived here, *(j)* = judged or assumed, *(r)* = from memory. Points a year beyond SPY unless marked. *Kept* = half the published gain. *Needed* = 0.9 times the yearly swing beside SPY plus a year's costs, for an even chance in ten years. Verdicts of the four: A to D below.
+
+| | Who acts, and why the gain might last | Nearest relative here, and the difference | Verdict |
+|---|---|---|---|
+| 1 | **Best employers:** investors undervalue satisfied staff, because it isn't in the accounts | [The quiet book (L3)](ideas_original.md#the-nearest-ones) uses accounts, this staff surveys | **Can't be shown** (A) |
+| 2 | **Index that rebalances late:** index funds must buy when companies issue shares and sell when they buy back | [Cheaper or "enhanced" S&P 500 funds](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) save fees or pick shares; this only avoids forced trades | **Can't be shown;** for new money a choice (B) |
+| 3 | **Very largest companies:** money flowing into index funds lifts them most | [K9](ideas_original.md#all-ideas-by-type): there a legal limit, here inflows | **Closed for another reason** (C) |
+| 4 | **Industries with ever fewer rivals:** margins rise slowly, investors notice late | [Industry momentum](#the-usual-ideas-for-20-to-126-sessions-one-by-one) uses past prices; [concentration](known_rules_again.md) was only useful for avoiding | **No figure** for the bought side (D) |
+| 5 | **Companies with sales abroad:** news from there arrives late | C1, D9, D18: hours to days; here a month | **Dropped:** about 0.8% a month, [bought and sold short together](https://ideas.repec.org/a/oup/rfinst/v28y2015i11p3109-3152..html) *(x)*; new picks every month, no bought side and no later check found |
+| 6 | **Neighbours:** companies with head offices in one region follow each other | D9: customers; here the place | **Dropped:** [5 to 6% a year](https://econpapers.repec.org/RePEc:oup:rfinst:v:33:y:2020:i:10:p:4721-4770.), bought and sold short together *(x)*; new picks every month, bought side not seen |
+| 7 | **Companies in several industries** follow their one-industry rivals late | D9, industry momentum | **No figure** in one search |
+| 8 | **A very large state fund** must buy shares after a fall, once its share is [four points off target](https://www.nbim.no/en/news-and-insights/submissions-to-ministry/2015/the-benchmark-index-for-the-government-pension-fund-global/) *(x, text of 2015)* | Month-end rebalancing: a calendar; here a threshold | **Dropped:** a handful of cases *(j)*, no price effect found |
+| 9 | **Giant new listings** are bought early by funds on the whole market | Index funds buying new listings on day five | **Dropped:** the S&P 500 [waits about a year](https://rationalreminder.ca/podcast/355) *(x)*, so SPY mostly has this advantage already |
+| 10 | **Debt target reached:** a company that promised to cut debt first may then buy back shares | W26 (buybacks), L13 (dividend returns) | **No figure** in one search |
+| 11 | **Pension gap closed:** payments required by law end, cash is free | W10, L17: about bonds | **No figure** in one search. Companies with *large* gaps [did worse for five years](https://ideas.repec.org/a/bla/jfinan/v61y2006i2p921-956.html) *(x, old)*, later explained by [financial distress](https://econpapers.repec.org/RePEc:eee:reveco:v:48:y:2017:i:c:p:116-133) *(x)*: a reason to avoid, not to buy |
+| 12 | **Moved from a growth to a value index:** style funds must swap the shares | Stocks that leave an index; here the company stays in the main one | **No figure** in one search. Full switches are rare *(x)*, one or two dates a year *(j)* |
+
+The codes (C1, D9 and so on) stand in the [list of original ideas](ideas_original.md#all-ideas-by-type). For 5 to 12 no condition for another look was named; "no figure" means one search, no proof.
+
+**The entry check for the four**
+
+| | A. Best employers | B. Late index | C. Fund of the largest 50 to 100 | D. Fewer rivals |
+|---|---|---|---|---|
+| Rule | About 40 listed companies of a yearly list, equal weights, held just over a year | Hold a fund that delays index trades for good, in SPY's place | Hold such a fund for good, in SPY's place | The 10 industries with the largest rise in concentration, renewed each July |
+| Gain found | +1.7 beyond the S&P 500, 2020 to October 2025 *(x)*; after publication 0.9 to 1.8, not significant *(p, student thesis)* | 0.2 to 0.5 beyond the same index, whole market (0.5 *(p)*, the rest *(x)*); 0.13 to 0.23 on the S&P 500's own changes *(p, in a summary)* | 1.2 if inflows go on as from 1996 to 2020 *(d)*; **average really measured -0.7** *(d)* | 5.9 to 6.5 for both sides together, 2001 to 2014 *(p, d)*; the bought side isn't given |
+| Kept | **0.85** (0.7 to 1.35) | **0.10 to 0.25** | **0.6** at best | 1.5 to 3.2, a ceiling *(d, from assumptions)* |
+| Cost a year, 1x / 2x | 0.08 / 0.16 *(j)* | near 0, one purchase | 0.1, a higher fee *(r)* | 0.28 / 0.56 *(j)* |
+| Swing beside SPY | 7 *(j)*; 5.9 to 6.5 *(d)* | 1.5 to 2 *(j)*; 0.8 to 1.0 beside its own ideal *(x)* | 3.7 *(d)* | 10 *(j)* |
+| Needed | 6.4 (5.4 at a swing of 5.9) | 1.4 to 1.8 | 3.4 | 9.3 |
+| **Kept / needed** | **0.13** (0.11 to 0.25) | **0.06 to 0.19** | **0.17** at best | 0.16 to 0.35, no usable figure |
+| Years for an even chance *(d)* | about 660 (170 to 1,000) | 290 to 3,200 | about 470 | about 90 to 570 |
+| Dollars a year over SPY on $1,000 / $5,000 / $10,000, half kept *(d)* | +8 / +38 / +77 | +1 to 2.5 / +5 to 13 / +10 to 25 | +5 / +24 / +48; with the measured average -7 / -35 / -70 | +12 to 30 / +61 to 148 / +122 to 296, a ceiling |
+| Beside [month end, New Year and opening gaps](#can-several-small-gains-together-beat-spy) (-0.2 alone) *(d)* | about +0.4 | about -0.1 to 0 | about +0.2 | about +0.8 to +2.3, a ceiling |
+| Look again when (buying only, before costs, after 2015) | An independent source shows about 13 points with 40 companies, or about 9 with 100 and balanced industries; 8.5 and 6 if it counts only days after the first publication | A fund on the S&P 500's own companies that delays its trades has a live lead of about 1.6 at a swing of 0.9 | *Last* quarter's inflow leads to about 7 points | The bought side alone: about 19 points. Not to be expected |
+
+- **Dollars** are before tax, with the whole account in the idea. *Sharpe (d):* A would lift SPY's 0.85 by about 0.04, C by 0.03, B by 0.01 at most.
+- **Tax** *(general arithmetic, no advice; 15% on gains held over a year)*: A realises gains on about 40% of the account a year. At a gain of 10% that is about 0.6 points a year, most of what is kept; D about 1.0. Part of it is only paid earlier. B and C pay nothing until sold, but leaving SPY with a gain costs tax at once. The three effects in the row above add 0.9 to 1.5 points of their own, more than the combined gain of A, B or C.
+- **Worst case** *(d)*: all four fall with the market. One year in twenty also lags SPY by about 1.65 swings: A 11 to 12 points, B 3, C 6, D 16.
+
+**A. Best employers**
+- *Published:* with equal weights and after known style effects 2.0 to 2.7 points a year, 1984 to 2020 ([study of 2022](https://rpc.cfainstitute.org/research/financial-analysts-journal/2022/employee-satisfaction-long-run-stock-returns), *(p)*, abstract only). Weighted by size the gain wasn't reliable, because a few giants dominate ([summary](https://www.advisorperspectives.com/articles/2022/08/29/the-best-companies-to-work-for-are-also-good-investments), *(x)*).
+- *After publication* (the rule was public [in October 2007](https://web-docs.stern.nyu.edu/salomon/docs/conferences/edmans.pdf)): a [student thesis](https://thesis.eur.nl/pub/73225/Scriptie_DaanKlay_518964_FINAL.pdf), not reviewed, follows the same list from March 2010 to 2023 *(p; a month's figure times 12)*. These are gains after style effects; the plain lead isn't given.
+
+  | Beyond | Equal weights, 4 / 6 style effects | By size, 4 / 6 |
+  |---|---|---|
+  | S&P 500, weighted the same way | 0.9 (t 0.56) / 1.6 (1.03) | 1.0 (t 0.65) / 1.8 (1.16) |
+  | Same industries | 3.4 (t 2.25) / 2.7 (2.00) | 2.0 (t 1.61) / 2.0 (1.57) |
+
+- *Against it:* the lead is clear only against similar industries, not against the S&P 500, which counts here. Gains were largest in two crises *(x)*. A seller's page names [6 points a year](https://www.greatplacetowork.com/resources/blog/100-best-companies-outperform-the-sp500-cumulative-returns) since 1998 *(p, automatic summary)*; half of that is 3, still below 5.4. A fund on this idea [closed in September 2025](https://www.investing.com/etfs/hapy) *(x)*.
+
+**B. Late index**
+- *Published:* index trades cost 46 to 69 bps a year, and indexes that trade less often and later save 50, lower trading costs included ([study of 2026](https://doi.org/10.1016/j.jfineco.2025.104229), *(p)*, abstract only). The saving peaks at a delay of one to two years ([appendix](https://marcosammon.com/images/sammon_shim_online_appendix.pdf), *(p)*). Other figures for yearly instead of quarterly rebalancing: [about 20](https://rationalreminder.ca/podcast/355) and [32 bps](https://www.etfstream.com/news/adverse-selection-costs-in-index-design-hurt-passive-returns-study-shows) *(x)*.
+- *On the S&P 500 itself:* changes made 3 or 12 months late gained 13 or 23 bps ([earlier study](https://quantpedia.com/should-we-rebalance-index-changes-immediately/), *(p)*, in a summary with quotations). Half is 0.07 to 0.12 points.
+- *Against it:* such funds follow the whole market, not the S&P 500, and that difference alone is larger than the gain. Delays of 6 to 12 months were *behind* for the 1990s as a whole *(p)*. Among the funds [that stay close to the S&P 500](#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) is one from the same house: lead at most +0.08 *(p)*.
+
+**C. The largest companies**
+- *Published:* one usual step more inflow into index funds goes with +0.53% for the 50 largest beyond the index (t 3.66), 99 quarters, 1996 to 2020 ([study of 2025](https://personal.lse.ac.uk/vayanos/Papers/PIRMF_RFSf.pdf), *(p)*). With the average inflow that is 1.2 points a year *(d)*.
+- *Against it:* the effect is in the *same* quarter, so it is no signal. The same table shows the 50 largest *behind* the index by 0.17% a quarter (t about -0.9, *(d)*): other forces were stronger. The years after 2020 weren't looked at.
+
+**D. Fewer rivals**
+- *Published:* 2001 to 2014, weighted by size, both sides: 0.54 and 0.49% a month by two measures (t 1.84, 1.73), 0.07% by a third (t 0.23) ([study](http://www.stern.nyu.edu/sites/default/files/assets/documents/Michaely,%20Roni%20-%20Are%20US%20Industries%20Becoming%20More%20Concentrated.pdf), *(p)*).
+- *Against it:* nothing from 1972 to 2000, and no later check of *rising* concentration was found. The good years were picked because concentration rose in them.
+
+### A fund that delays index trades, as a choice for new money
+
+Whether it beats SPY stays unproven: 0.10 to 0.25 points a year kept, 1.4 to 1.8 needed. To choose a fund for new money no such proof is asked for, as there is none for SPY over this fund either. What counts then *(general arithmetic, no advice)*:
+
+- **Fee:** no obstacle if it is about SPY's 0.09%; the fund's own fee wasn't checked.
+- **Tracking:** 1.5 to 2 points a year away from SPY *(j)*. If the kept gain is real, the chance of being ahead after ten years is about 56 to 70% *(d)*. Such a fund also holds small companies; whether they help or hurt isn't known.
+- **Tax:** new money or a tax-free account only. Where a third of the value is gain, selling costs 5% of the value at a rate of 15%, which is 20 to 50 years of the kept gain *(d)*.
+- **The sure alternative:** an S&P 500 fund at 0.02% saves 0.07 points a year without a tracking gap. The late fund's extra over that is about 0.03 to 0.18 points, $3 to $18 a year on $10,000, and unsure *(d)*.
+- **So:** possible for new money, not worth a sale with a large gain, and never counted as a strategy that beats SPY. As a tie-breaker it needs no test.
+
+**What it teaches:** [lessons 26 and 27](own_ideas.md#what-the-searches-taught). Two others were known before: [months remove costs, not doubt, and a lead over similar shares isn't a lead over SPY](own_ideas.md#what-the-six-notes-taught).
+
+*Unverified:*
+- The swings of A and D, B's beside SPY, the shares traded each year and the bought side of D are assumed. With a swing of 5 A reaches 0.15 to 0.3 of its need, with 9 0.09 to 0.17; D at 7 reaches 0.23 to 0.49, at 13 0.13 to 0.27.
+- Of the main studies behind A and B only abstracts, an appendix and theses were read. The 1.7 of A comes from a seller of such lists and wasn't confirmed.
+- Whether a program may use the lists of A, and which list was public on which day, wasn't checked.

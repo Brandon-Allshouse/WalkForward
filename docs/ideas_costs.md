@@ -1,6 +1,6 @@
 # Ideas: what trading costs
 
-Costs and execution: the cost map, funds, the champion, better trading of the same signals, trading near the close. All idea pages: [ideas backlog](ideas_backlog.md#contents).
+Costs and execution: the cost map, funds, the champion, better trading of the same signals, [cheaper ways for the champion](#cheaper-ways-of-trading-the-champion-2027-01-01), trading near the close. All idea pages: [ideas backlog](ideas_backlog.md#contents).
 
 ## Costs and execution (the open question for short-term models)
 - ~~Guard for main tests against `cash`~~: deployed 2026-12-23, 00:22 ET. Bill interest and exposure to long Treasury bonds no longer count as gain (SPEC §7.2). The premiums of short bonds, credit and any other fund that is just held: closed by a third test, beating always holding the same positions (built 2026-12-23). Left to the audit: rules whose look-back plus holding time is more than a year, or that wait for a price; trades within a day, and the positions that study scripts hand in. Timing a single fund that is held half the time or more can hardly pass now, so such ideas are at best leads.
@@ -135,7 +135,7 @@ The other documents point here. Checked in the code; no new backtest.
 | One second after the auction, against its price: the 1,200 orders that the row above comes from ([entry](research_journal/2026-12-22-opening-auction-cost.md)) | 10.6 bps (9.3 to 12.0) |
 
 - **Up to about 15 with the order's own price effect,** 4.2 bps for a $10,000 order. That part is a formula, never measured; for $100 it is 0.4. An order that really fills in the opening auction would cost about 5.5, of which 4.2 is again the formula. The paper champion sends day orders, and whether a real broker gets them into the auction isn't known.
-- **So "2x costs" (8 bps) is about the real spread for the champion, not a stress.** The reference run made for the switch has a Sharpe of 0.69 at 4 bps and 0.52 at 8, against SPY's 0.89. The published 0.59 would be about 0.4 at 9 bps: an estimate by arithmetic, not a run. At the 9.7 bps of [three mornings on paper](#paper-fills-against-the-quote-of-their-moment-2026-12-28-and-29) it would be about 0.39, and 0.34 to 0.47 for 11 to 7.4 bps; for a single account about 0.34 instead of 0.51 (range 0.30 to 0.41). Arithmetic on the stored trades, not a run; which costs bound the range is a judgement (added 2027-01-01). The measured reference stays 0.59 at 4 bps.
+- **So "2x costs" (8 bps) is about the real spread for the champion, not a stress.** The reference run made for the switch has a Sharpe of 0.69 at 4 bps and 0.52 at 8, against SPY's 0.89. The published 0.59 would be about 0.4 at 9 bps: an estimate by arithmetic, not a run. At the 9.7 bps of [three mornings on paper](#paper-fills-against-the-quote-of-their-moment-2026-12-28-and-29) it would be about 0.39, and 0.34 to 0.47 for 11 to 7.4 bps; for a single account about 0.34 instead of 0.51 (range 0.30 to 0.41). Arithmetic on the stored trades, not a run; which costs bound the range is a judgement (added 2027-01-01). Traded at other times: [ways compared](#cheaper-ways-of-trading-the-champion-2027-01-01). The measured reference stays 0.59 at 4 bps.
 - **What isn't known** (2027-01-01):
   - *Three mornings are few.* Alone they don't prove a cost above 4 bps; the larger sample in the table does, for the quoted spread.
   - *What a real account would pay was never measured.* Paper fills at the quote, so the 9.7 is the cost of crossing the spread at that moment. A real order may pay less (price improvement, opening auction) or more (its own effect on the price).
@@ -211,7 +211,7 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 | The same near 15:57, tested once more | **Dropped** ([why](ideas_by_topic.md#regime-gates-gated_strategy-journal-2026-12-18-regime-filters)) | The result was largely known before |
 | Buy at 09:45 | **Tested** twice ([first](research_journal/2026-12-19-delayed-reversal-entry.md), [at measured costs](research_journal/2026-12-23-entry-0945-measured-costs.md)) | +1.4 bps a day (t 2.0), but +0.5 (t 0.8) if both times are charged alike |
 | Buy in the opening auction | **Measured** ([entry](research_journal/2026-12-22-opening-auction-cost.md)) | About 5.5 bps a side for $10,000 orders, most of it from a formula; day orders up to about 15. Probably not open to a commission-free account |
-| Patient limit orders | **Tested on the 30-minute model,** not on the champion ([entry](research_journal/2026-12-22-passive-orders.md)) | Only 13 to 40% of the half-spread was kept; the missed orders ran away by 51 bps |
+| Patient limit orders | **Tested on the 30-minute model;** for the champion only [measured on stored orders](#cheaper-ways-of-trading-the-champion-2027-01-01) (2027-01-01: no saving shown) ([entry](research_journal/2026-12-22-passive-orders.md)) | Only 13 to 40% of the half-spread was kept; the missed orders ran away by 51 bps |
 | Three overlapping books, one renewed each day | **Tested** ([entry](research_journal/2026-12-20-staggered-reversal.md)) | 0.45 against 0.67: it trades more, not less |
 | Hold 1, 3 or 5 sessions | **Tested** in the champion's own search ([config](../configs/strategies/xs_reversal.yaml)) | In other strategies longer holds lost the gain as fast as they saved costs ([desk study](research_journal/2026-12-22-execution-rescue.md)) |
 | Trade one session later | Only a check beside a run ([entry](research_journal/2026-12-24-demotion-reference.md)) | 0.74 against 0.69; no finding |
@@ -219,12 +219,12 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 | Fewer, larger trades | **Dropped** by reasoning ([desk study](research_journal/2026-12-22-execution-rescue.md)) | No fixed fee to save |
 | Weakest funds in the auction, or for the first half hour only | **Tested, failed** ([auction](research_journal/2026-12-22-losers-in-the-auction.md), [half hour](research_journal/2026-12-22-first-half-hour.md)) | The charge takes the gain; the half hour had too little |
 | Buy at the *same* day's close, deciding at about 15:45 | **Never asked** for this signal | +0.4 to +1.5 bps a day after halving *(e)*, 3.1 needed: 37 years at the very best |
-| Keep a loser until it has recovered | **Not tested.** Named as an open variant on 2026-12-20 and not run ([entry](research_journal/2026-12-20-staggered-reversal.md)); a rule like it was tried with [strong nights](research_journal/2026-12-21-overnight-persistence.md) | Saves 0.7 to 3.6 bps a day at today's charge, gives up 0.4 to 3.1 *(e)*; near the close it saves only 0.2 to 0.8. It would also break the limit of five sessions |
+| Keep a loser until it has recovered | **Not tested.** Named as an open variant on 2026-12-20 and not run ([entry](research_journal/2026-12-20-staggered-reversal.md)); a rule like it was tried with [strong nights](research_journal/2026-12-21-overnight-persistence.md) | Saves 0.7 to 3.6 bps a day at today's charge, gives up 0.4 to 3.1 *(e)* ([how often a stock stays among the worst](#cheaper-ways-of-trading-the-champion-2027-01-01)); near the close it saves only 0.2 to 0.8. It would also break the limit of five sessions |
 | Five stocks instead of ten | **Never asked;** more names were weighed ([30 instead of 10](ideas_entry_check.md#less-noise-instead-of-more-gain-2026-12-26)) | Saves nothing; 4 to 6 bps a day needed *(e)* |
-| Trade at midday | **Never asked** for this signal | Saves less than the close; no difference in price was found at 09:45 or at the close |
+| Trade at midday | **Never asked** for this signal; [09:45 to 10:30](#cheaper-ways-of-trading-the-champion-2027-01-01) compared on 2027-01-01 | Saves less than the close; no difference in price was found at 09:45 or at the close |
 | Sell the strong nights at 10:31 instead of at the open | **Never asked** | The round trip falls from 10.3 to 5.3 bps, but the picks earn only 4.8 more than the average stock (6.7 more than SPY's night) |
 
-**What moving to the close would save** *(e)*: 3.9 to 5.6 bps of the account a day if the whole quoted spread is paid (10 to 14 points a year, the most possible), 2.0 to 2.4 if Alpaca improves the price by as much as is published on average (5 to 6 points), 0.5 at the best published figure (about 1 point). Quoted half-spreads of large stocks, 2021 to 2026: 6.4 bps at 09:35, 2.8 at 13:01, 1.6 at 15:57. The champion's own picks just after the open: 8.9 to 10.6.
+**What moving to the close would save** *(e)*, for the version bought in three daily parts ([for the reference runs about 3.1](#cheaper-ways-of-trading-the-champion-2027-01-01)): 3.9 to 5.6 bps of the account a day if the whole quoted spread is paid (10 to 14 points a year, the most possible), 2.0 to 2.4 if Alpaca improves the price by as much as is published on average (5 to 6 points), 0.5 at the best published figure (about 1 point). Quoted half-spreads of large stocks, 2021 to 2026: 6.4 bps at 09:35, 2.8 at 13:01, 1.6 at 15:57. The champion's own picks just after the open: 8.9 to 10.6.
 
 **Why comparing two versions day by day doesn't help:** the price part has been measured, and there was none. The cost part can't be settled that way, because a backtest only gives back the charge that was put in. It takes quotes and real fills; paper fills are made from quotes.
 
@@ -234,6 +234,74 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 
 - *To reopen the same day's close:* a source that measures, after 2010, the first night after a loss over *several days* in the largest stocks, at 19 bps or more beyond the night three sessions later. Half of that is 3.1 bps a day, just what could be shown.
 - *Sources, read in part:* [Lou, Polk and Skouras](https://personal.lse.ac.uk/polk/research/TugOfWar.pdf) (nights after a weak *month*, both sides, 1993 to 2013); [De Groot, Huij and Zhou](https://efmaefm.org/0EFMAMEETINGS/EFMA%20ANNUAL%20MEETINGS/2011-Braga/papers/0259_update.pdf) (keeping losers longer, 100 largest US stocks, 1990 to 2009). Neither uses the project's three-day signal.
+
+### Cheaper ways of trading the champion (2027-01-01)
+
+**The cheapest way is to buy and sell near the next session's close. It doesn't reach SPY, so this champion isn't moved.** This is arithmetic on stored trades, quotes and bars up to 2026-06-18, **not a run**: no backtest, nothing registered, no trial added. A second reader recalculated the close with a program of its own; no person has reviewed it.
+
+- **Sharpe about 0.67 instead of 0.39** *(d)*, SPY 0.85 on the same days. The range is 0.66 to 0.69; 0.67 counts only the smaller spread, 0.69 also the price difference. For orders of $10,000, the size of the paper account's, about 0.61 to 0.63, because a formula, not a measurement, puts the cost at about 3.5 bps a side; by the same formula today's trading would be at about 0.24.
+- **No lookahead:** the signal comes from one session's close, today's fill is at the next open, the compared fill at the close of that *same next* session.
+- **Nearly the whole gain is the smaller spread.** The price itself is the same at both times, as the [test of 2026-12-22](research_journal/2026-12-22-champion-at-the-close.md) had already found (-0.2 bps a day, t -0.18).
+- **Decided on 2027-01-01 (a delegated decision; no person has reviewed it): no move and no study.** [Reasons](#what-was-decided-and-what-a-later-move-would-need).
+
+*(m)* = measured, *(d)* = derived, *(j)* = judged. Costs in bps of the order's value a side. The rows are for the 15 start days held side by side; a single account has about 0.34 today and 0.58 to 0.60 near the close *(d)*. Each bp a side is worth 0.035 of Sharpe (96 times the account traded a year, yearly swing 27.6%). *Waiting* = how the price moved from the open to that moment in the stored trades, purchases and sales together, plus = gain; in brackets its error.
+
+| Way | Cost a side | Waiting, in Sharpe | **Sharpe after costs** *(d)* | State |
+|---|---|---|---|---|
+| As today, from 09:31 on | 9.7 *(m)* | | **0.39** | [Three paper mornings](#paper-fills-against-the-quote-of-their-moment-2026-12-28-and-29); at the larger sample's 9.1 it would be 0.41 |
+| Opening auction, $10,000 orders | 5.5, of which 4.2 by formula | 0 | **0.54** | A small part measured |
+| Opening auction, $100 to $1,000 orders | about 1.7 to 2.6 *(d)* | 0 | **0.64 to 0.67** | Formula; only if the orders get into the auction |
+| 09:45, both sides | 5.0 *(d)* | 0.00 (0.06) | **0.55** | Purchases alone [tested twice](#would-the-same-signals-earn-more-if-they-were-traded-better-2026-12-26); both sides new |
+| 10:00, both sides | 5.2 *(d)* | -0.04 (0.07) | **0.51** | New |
+| 10:30, both sides | 4.0 *(d)* | -0.09 (0.08) | **0.50** | New |
+| **Close, both sides** | **1.6** *(m)* | +0.02 (0.09); in the tested pair -0.02 (0.10) | **0.66 to 0.69;** $10,000 orders 0.61 to 0.63 | Tested before, in a version bought in three daily parts |
+| Limit at the middle of the quote for 10 minutes, then cross | no saving shown | | **not above 0.39** | New |
+| Leave out stocks with a half-spread above 15 bps | about 7.1 | unknown | **at most 0.48** | New |
+| Keep a stock while it is among the 30 worst | 9.7, 22% less trading | unknown | **at most 0.47** | New |
+| Half the turnover | 9.7, half the trading | unknown | **at most 0.56** | New |
+
+"At most" assumes that the picks earn as much as before. The Sharpe itself has an error of about 0.35 from some eight years of returns, more than most of these differences.
+
+**The close, checked day by day** *(d)*
+- **One day carries the whole price part.** Close against open gains +0.23 bps of the account a day (error 1.04). 2025-04-09 alone brings 531 bps, more than the sum of 465. Without it the price part is about zero, so it should be read as zero.
+- **By halves,** today / close / SPY: 0.01 / 0.21 / 0.64 and 0.78 / 1.18 / 1.12.
+- **The 1.6 was measured on the picks** *(m)*: quotes around 15:57 on 132 random full days since 2016, 2,638 purchases and sales (95% range 1.5 to 1.8). It is the quoted half-spread, not the closing auction. Calmest fifth 0.9, most volatile fifth 3.0; dearest day 6.7 (2020-03-18).
+- **Still flattering:** the signal itself was chosen on these years, among 30 to 40 variants.
+- **Other figures on this page** belong to other versions: the 0.67 to 0.82 [near the close](#would-the-same-signals-earn-more-if-they-were-traded-better-2026-12-26) and the saving of 3.9 to 5.6 bps a day are for the version in three daily parts, which trades about 160 times the account a year, not 96. For the reference runs the saving is about 3.1 bps a day, 8 points a year, if the full spread is paid. The 0.48 of the test is at the cost table's higher charge.
+
+**Waiting in the morning** *(m)*: loss of the account in bps a day against the open, plus = loss, error in brackets. 15 stored reference runs, IEX minute prices since 2020-07-27, 1,482 sessions.
+
+| 09:31 | 09:45 | 10:00 | 10:30 | Close |
+|---|---|---|---|---|
+| -0.62 (0.24) | +0.04 (0.64) | +0.46 (0.73) | +1.04 (0.89) | -0.51 (1.33) |
+
+- From 09:45 on nothing differs from zero, so the losers' recovery isn't visible in the first hour, and 10:00 or 10:30 is no better than 09:45.
+- The costs between 09:45 and 10:30 are those of the average large stock plus 4% *(d)*. They weren't measured on the picks.
+
+**Limit at the middle** *(m, rough)*: 839 stored orders. 87% would fill, the missed 13% ran away by 105 bps. Together that is 5.0 bps dearer than crossing at once (95% range 1.8 to 8.4), but all 839 drifted against the orders in those minutes, probably by chance. So no saving is shown; that it is worse isn't proven.
+
+**Leaving out wide spreads** *(m)*: a limit of 15 bps, read one second after the auction, leaves out 22% of the orders and lowers the half-spread of the rest to 6.5. It changes the picks, and it pays only if a stock left out earns less than about 24 bps more a trade than its replacement *(d)*. Nobody has measured that. It works for purchases only. Near the close there is nothing to filter: 0.2% of the quotes are above 15 bps.
+
+**Trading less** *(m)*: at the next rebalance a held stock is again among the 10 worst in 14% of cases, the 20 worst in 25%, the 30 worst in 33%, the 60 worst in 56%. Halving the turnover would mean keeping stocks down to about rank 60 of about 97, which is no longer a reversal rule. A stock kept once is held six sessions; the account allows five. Skipping small adjustments saves almost nothing (3.5% of the turnover).
+
+**No new study.** Leaving out wide spreads, keeping to rank 30 and trading at another time would each take about 30 trials, and none could show its own effect: a backtest only gives back the cost that was put in.
+
+#### What was decided, and what a later move would need
+
+- **Until 2027-02-10 the order settings stay as they are.** Another order type, price limit or sending time before then would make the [written condition for `buy_after_sells`](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments) count as missed.
+- **Afterwards no move either, for this champion.** *For* a move: about 8 points a year that depend on no forecast. *Against* it, and decisive: it still doesn't reach SPY, and it needs new protected code, a new reference and a decision about a loss limit. *(j)*
+- **What would reopen it:** a strategy in large stocks that passes. It is [planned near the close from the start](#would-the-same-signals-earn-more-if-they-were-traded-better-2026-12-26).
+
+A later move would need:
+1. **Orders near the close.** Today all go out at 09:20. The time must follow the calendar's close (13:00 on half days), and the STOP file and halts must be checked again just before sending.
+2. **Another answer for the purchases.** `buy_after_sells` counts minutes after the open, so it doesn't work there; without it purchases are refused while the sales are open. Counting unsold sales as sold (`net_pending_sells`) loosens a limit and needs a human decision.
+3. **A new demotion reference:** at least one trial. Today's comes from a run that buys at the open. At 4 bps charged against 1.6 paid, the new floor would be slightly too kind. The 15% limit stays.
+4. **A check of the trading, not of the return,** with rules fixed here: at least 30 orders on at least five closes; passed if the mean quoted half-spread is at most 4 bps, at least 95% of the orders fill and at least 90% of the account is invested after the close.
+
+**What stored data can't show**
+- Whether a limit order fills (the queue, other exchanges), and whether orders reach an auction. On paper 8 of 10 opening orders expired on 2026-12-17, six of them inside their limits.
+- What a real broker charges. If it improves prices, every saving shrinks: at 52% of the spread paid the close saves about 4.2 bps a side instead of 8.1.
+- Whether $10,000 orders move the price.
 
 ### Does trading near the close bring a closed idea back? (2026-12-26)
 **No.** Near the close funds and large stocks are cheapest to trade, so the finished ideas were held against the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) again, once at today's 4 bps a side and once at the [measured quotes](#what-funds-really-cost-2026-12-26), which are **not** approved. Reading and arithmetic only: no backtest, no new return, nothing registered. Eight more ideas, one of them refused before, failed too: [own ideas](own_ideas_short_trades.md#cheap-trades-near-the-close-2026-12-26).
