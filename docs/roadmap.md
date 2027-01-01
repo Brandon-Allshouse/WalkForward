@@ -1,8 +1,8 @@
 # Research roadmap
 
-**In short (2026-12-30):** nothing is proven to beat SPY after costs, two small effects passed a test but aren't proven, and no idea is ready for a main test. What runs is under [Running](#running-paper-and-forward-data-no-real-money), open decisions under [Needs a human decision](#needs-a-human-decision). Sharpe, t, bps and other words are explained in the [README](../README.md#words-used-here).
+**In short (2027-01-01):** nothing is proven to beat SPY after costs, two small effects passed a test but aren't proven, and no idea is ready for a main test. What runs is under [Running](#running-paper-and-forward-data-no-real-money), open decisions under [Needs a human decision](#needs-a-human-decision). Sharpe, t, bps and other words are explained in the [README](../README.md#words-used-here).
 
-What works, what waits, what runs and what failed, one line each. The results are in [`journal.md`](journal.md), the full
+What came closest, what waits, what runs and what failed, one line each. The results are in [`journal.md`](journal.md), the full
 list of ideas (untested, tested, and dropped without a test) in [`ideas_backlog.md`](ideas_backlog.md). A name such as
 `2026-12-22-options` is a file in [`research_journal/`](research_journal/).
 
@@ -11,7 +11,7 @@ costs, no holdout, every run in the registry, a journal entry even when it fails
 
 **Not provable so far:** for 22 studies of 2026-12-22, both passes below included, git can't show that the rules came before the results. How studies are counted, and which rules were in git first: [last section](#how-studies-are-counted-and-which-rules-were-in-git-first).
 
-## What works
+## What works: nothing proven, what came closest
 
 Nothing is proven to beat SPY after costs and deflation. About 200 trials were run in the afternoon of 2026-12-22 alone, both passes below among them;
 with so many, a few results at a t of about 2 are expected by luck. What comes closest:
@@ -19,7 +19,7 @@ with so many, a few results at a t of about 2 are expected by luck. What comes c
 | Idea | What was found | What is missing |
 |---|---|---|
 | **Month-end rebalancing** (hold the month's loser of stocks and bonds in its last sessions) | Passed on data not used to find it: Germany, Japan, Canada and Australia together since 2002, t 2.97, and 2.15 beyond the US rule (since 2016 -0.2% a year beyond it, t -0.26). **Recent years don't confirm it:** since 2016 +0.6% a year (t 0.64), without Canada -0.2% (t -0.15), Canada alone +2.7% (t 2.58) (`2026-12-22-month-end-abroad`). In the US it failed on 1980-2002 (t 1.00); on top of SPY since 2002 it scores 0.86 vs 0.66 (paired t 2.62, not blind), but the gain since 2016 is not significant (t 1.77; `2026-12-22-month-end-rebalancing`, rebuilt by a second program) | Evidence that it still pays. A shadow without orders runs since 2026-12-22; paper orders would also need changes in protected live files. It must be sold at the last close (at the next open nothing is left since 2016); an ordinary order in the last two minutes got within 0.1 bps of it on average at 122 month ends (`2026-12-22-month-end-tradable`). See "Next" |
-| **Municipal closed-end funds at New Year** (sold for tax in December, back in January) | Passed its written test: +152 bps net beyond MUB over nine sessions, 19 years, t 2.19; without 2009 +91 (t 2.57), without 2008 and 2009 +69 (t 2.35), since 2020 about +56 (t 1.43). The funds are leveraged; net of that exposure the gain is not significant (t 1.58 to 1.90, without 2009 1.20 to 1.68) (`2026-12-22-forced-sellers`) | Proof: it goes to paper to collect data. Spreads are fine: 7.7 bps a side near the close, not the 20 assumed; at the open, where the paper trade buys and sells, they were wider on the two mornings measured: 24.2 bps for the purchases of 2026-12-28, 33.3 for the three of 2026-12-29 ([what that shows](ideas_costs.md#paper-fills-against-the-quote-of-their-moment-2026-12-28-and-29)). That its rule was written before any return was seen can't be proven (above). Only funds that still exist were tested; one trade a year, so it doesn't count as a main strategy. See "Running" |
+| **Municipal closed-end funds at New Year** (sold for tax in December, back in January) | Passed its written test: +152 bps net beyond MUB over nine sessions, 19 years, t 2.19; without 2009 +91 (t 2.57), without 2008 and 2009 +69 (t 2.35), since 2020 about +56 (t 1.43). The funds are leveraged; net of that exposure the gain is not significant (t 1.58 to 1.90, without 2009 1.20 to 1.68) (`2026-12-22-forced-sellers`) | Proof: it goes to paper to collect data. Spreads are fine near the close (7.7 bps a side, not the 20 assumed). At the open, where the paper trade buys and sells, they are close to the limit: 24.2 bps measured for the purchases of 2026-12-28, 33.3 for the three of 2026-12-29, the whole purchase 23.9; the pass is lost at about 29.0 ([what that shows](ideas_costs.md#paper-fills-against-the-quote-of-their-moment-2026-12-28-and-29)). That its rule was written before any return was seen can't be proven (above). Only funds that still exist were tested; one trade a year, so it doesn't count as a main strategy. See "Running" |
 | **Less market exposure in volatile or falling markets** | Volatility and the 200-day trend roughly halve SPY's worst fall (2000 to 2025) for 2.1 and 0.6 points less return a year. A way to size a position, not an edge (`2026-12-22-weekly-market-timing`) | A Sharpe significantly above the market's (paired t at most 1.96) |
 
 Weak leads, none significant enough to trade:
@@ -75,7 +75,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
 | Tue 2027-01-12, from 22:01 (spare day Sat 01-16) | Planned: a version with repairs only |
 | After Thu 2027-01-28, and before the first challenger with a research pass starts its clock | A person decides what a challenger that trades at the open pays in its replay ([known limit](ideas_costs.md#what-the-champions-costs-really-are-2026-12-25)) |
 | Wed 2027-02-10, after 19:00 | One reading, from the nightly copy: did the champion's sales fill early enough on the mornings from 01-06 on? Only then is `buy_after_sells` alone, with today's demotion reference, a candidate for the February version. Else it stays off for this champion ([condition of 2026-12-29](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)) |
-| A version after Wed 2027-02-10, no date yet | Planned, built on a branch, not merged: a daily line with the planned against the actual share invested, and repairs so that one failed request to Alpaca doesn't switch off other protection ([areas](ideas_engineering.md#execution-costs-and-reliability)). Also planned: a promotion asks for a passed holdout, not only for the research pass ([why](ideas_engineering.md#five-options-for-finding-more-small-gains-2026-12-31)) |
+| A version after Wed 2027-02-10, no date yet | Planned, built on a branch, not merged: a daily line with the planned against the actual share invested, and repairs so that one failed request to Alpaca doesn't switch off other protection ([areas](ideas_engineering.md#execution-costs-and-reliability)). Also planned: a promotion asks for a passed holdout, not only for the research pass ([why](ideas_engineering.md#five-options-for-finding-more-small-gains-2026-12-31)). *Order (delegated decision, 2027-01-01):* the failed request and the daily line first, then the holdout check, then the removal of the four shadows ("Running") |
 
 **No longer planned (decided on 2026-12-28):** the switch `buy_after_sells`, with `same_purchase_rule` and the new demotion reference, on 2027-01-16, and the two looks at it in February. Its condition, written down on 2026-12-26, was missed: 7 of 8 sales complete by 09:35 were needed on 2026-12-28, and 2 were. All three settings stay off, and today's demotion reference stays ([outcome and table](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)).
 
@@ -86,7 +86,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
 - **`orb_probe`** measures real fills, on ETFs: all 81 marketable ones up to 2026-12-22. Since the session of 2026-12-24 its orders go out at a fixed second (version 8c8be8d); compare fills before and after separately, and by delay, as the earlier sessions weren't alike ([progress](progress_archive.md#a-fixed-second-for-the-intraday-polls-2026-12-23-merged-with-pr-50-running-since-deployments), "A fixed second for the intraday polls"). **`model_sleeve`** made its first trade on 2026-12-28 (about -$39), far too little to measure stock
   costs. From 2026-12-17 to 22 it made none: its strongest predicted edge was 3.4 bps before costs, and an entry needs more than 4.
 - **`muni_new_year`** (the municipal fund trade above, $1,000 account, once a year, paper only): bought on 2026-12-28 and 2026-12-29, sells at the open of Mon 2027-01-11. It is the one exception to the limit of five sessions. **How it is measured, fixed on 2026-12-28 before the sale:** the funds' return less MUB's, from the open of 2026-12-28 to the open of 2027-01-11, same price source, dividends included on both sides; each fund's quoted spread at purchase and sale is recorded. One year neither confirms nor refutes the effect, and no decision follows from the result alone ([details](research_journal/2026-12-28-audit-month-end-and-municipal.md#how-the-paper-trade-is-measured-fixed-on-2026-12-28-before-the-sale-on-2027-01-11)).
-- **Four shadows without orders:** `overnight_shadow`, `reversal_volrank80_shadow`, `month_end_switch_shadow` and `weakest_funds_shadow`. The last three are leads, not winners, and can't be promoted: that takes a research pass ("Next", 9), which no current shadow has.
+- **Four shadows without orders:** `overnight_shadow`, `reversal_volrank80_shadow`, `month_end_switch_shadow` and `weakest_funds_shadow`. The last three are leads, not winners, and can't be promoted: that takes a research pass ("Next", 9), which no current shadow has. **They are removed in the version after 2027-02-10** (delegated decision, 2027-01-01): they replay stored prices, so their days can be calculated later, and no date hangs on them. Their configs stay. `model_sleeve` stays too: it fetches the minute bars for the reading of 2028-01-10.
 - **Research agent:** four evenings a week, new ideas each as a pull request.
 - **Collecting:** news, earnings filings, asset flags, Treasury bill rates and a sample of real spreads every night.
 
@@ -94,9 +94,8 @@ Dates, figures and known gaps of each: [progress, "Paper sleeves and shadows"](p
 
 ## Next
 
-1. **Month-end trade on paper,** to see whether the effect still exists: abroad there is nothing significant since 2016 outside Canada. Built as `month_end_switch`. No closing-auction order is needed. Its shadow runs ("Running"). Paper orders also need changes in protected live files, and either the loser alone (fits the five-session
-   limit) or a human exemption for SPY. First possible month: January 2027.
-   **The shadow is no longer read as a test of the effect** (since 2026-12-28); it may go on running, and nothing in its settings changes. It sells SPY every five sessions, which by an estimate costs about 0.8 of the roughly 1.2 points a year the switch would have been ahead since May 2016, and even without that a proof would take decades ([audit](research_journal/2026-12-28-audit-month-end-and-municipal.md)).
+1. ~~Month-end trade on paper, January 2027~~: struck (delegated decision, 2027-01-01). With half of the effect kept it would be 0.5 points a year behind SPY (derived), a proof would take about 67 years, and it needs changes in protected live files. The study's verdict stays.
+   **The shadow is no longer read as a test of the effect** (since 2026-12-28); it runs unchanged until it is removed ("Running"). It sells SPY every five sessions, which by an estimate costs about 0.8 of the roughly 1.2 points a year the switch would have been ahead since May 2016, and even without that a proof would take decades ([audit](research_journal/2026-12-28-audit-month-end-and-municipal.md)).
 2. **Strategies that trade often, in stocks, funds and options** (since 2026-12-22). They stand or fall with costs, so start where trading is cheapest. The closest so far is
    the rebound of yesterday's weakest funds (leads above), which its costs still take; its shadow is built ("Running"). In options
    nothing is close: the hedged skew (leads above) is weak even before costs.
@@ -106,10 +105,10 @@ Dates, figures and known gaps of each: [progress, "Paper sleeves and shadows"](p
    A new idea needs an entry of its own, with its chance at measured costs and a sample nobody has looked at. On the costs and gains assumed there, no known effect has more than a 10% chance ([`ideas_searches.md`](ideas_searches.md#which-known-effect-deserves-a-main-test-in-january-2027-2026-12-23), "Which known effect deserves a main test").
    Under "Waiting" is only `model-shadows-second-reading`, with its fixed day in January 2028.
 4. **Costs of volatile large caps.** The intraday table prices a random large cap (7.3 bps a round trip); the stocks the 30-minute model picked cost 9.8.
-   The next intraday study needs a volatility column, or real quotes at its own trades.
+   The next intraday study needs real quotes at its own trades. **The volatility column for this table is parked** (delegated decision, 2027-01-01): it was [dropped on 2026-12-23](research_journal/2026-12-23-dropped-ideas.md). The column proposed for the daily table is [another one](ideas_costs.md#what-the-champions-costs-really-are-2026-12-25).
 5. **An opening multiplier per tier** in the cost table (1.0 for $100M a day and up, only for auction orders; `2026-12-22-opening-auction-cost`). Today's
-   4.5 is too harsh for auctions. Not urgent: strategies are studied at the close.
-6. **Champion variants:** `volrank80` has a shadow ("Running"), which goes first when a place is needed: its re-test failed on 2026-12-23. Two of the six places are free since the model shadows were stopped, so `volrank80_half` could have one; not decided.
+   4.5 is too harsh for auctions. **Parked** (delegated decision, 2027-01-01): strategies are studied at the close.
+6. **Champion variants: none gets a new place.** `volrank80` failed its re-test on 2026-12-23, and its shadow is removed with the others ("Running"). `volrank80_half` gets none (delegated decision, 2027-01-01): costs don't support its lead ([figures](ideas_costs.md#the-half-size-volatility-switch)).
 7. **Decide what the model account does instead.** Its model finds nothing worth its costs, so nothing measures stock costs. Don't simply lower the bar: the signal is weaker than its costs.
 8. **Build the sanity checks of retrained weights** (SPEC §9.1, §12.4) before any model trades real money. Until then the approved weights stay.
 9. **The new rule against lucky results** is in use (SPEC §7.2 and §8.3, [proposal](multiple_testing_proposal.md); deployed 2026-12-22, 22:26 ET). A study names one main test and pays for it from a yearly error budget before it runs, possible from 2027-01-01.
@@ -136,6 +135,8 @@ Dates, figures and known gaps of each: [progress, "Paper sleeves and shadows"](p
 - **Remaining Yahoo files: delete in January 2027** (decided on 2026-12-23). 108 files in `data/odd_ideas` stay until the `muni_new_year` trade has ended, because both passed studies rest on them; then they are deleted. Nothing new is downloaded from Yahoo ([backlog](ideas_engineering.md#still-open), "Yahoo's data").
 
 ### What the tests can show (audited 2026-12-24)
+
+What a t of 2 or 2.83 finds and misses, and the chance of each direction: [check of 2027-01-01](search_map.md#how-much-can-be-found-and-where-2027-01-01).
 
 - **What the project's data can show.** Ten years of prices can prove an extra return only if it is large for its risk: a Sharpe of about 1.0 or more (t 2.5, 80% chance of seeing it), more after many trials. Twenty years lower that to about 0.75. Smaller gains can be real, but the tests could not tell them from luck.
 - **Paper trading finds faults and shows the quoted spread that would be paid.** Real slippage shows only with real money. It does not prove a strategy: even with a true Sharpe of 1.0 it would take about 11 years. A strategy may go to paper on weaker evidence, if that is said.
@@ -179,6 +180,8 @@ Dates, figures and known gaps of each: [progress, "Paper sleeves and shadows"](p
 | How is the computer kept always on? | Before real money |
 | Which outside service raises the alarm when the computer is silent? | Open; not built, no date ([row 4](ideas_engineering.md#execution-costs-and-reliability)) |
 | May the French data library be used to develop trading models? (ask it) | Nothing new is downloaded until there is an answer |
+
+**Open after the [check of 2027-01-01](search_map.md#how-much-can-be-found-and-where-2027-01-01): a person decides, nothing is changed.** The share of SPY; the type of account, and interest on idle cash; whether broad idea searches stop; fewer evenings for the research agent; the place of strategies that trade often ("Next", 2); whether `orb_probe` goes on; what a challenger pays at the open; an exception from the five-session limit for a rule that only lowers risk.
 
 Known gaps beside these: no backup outside this computer (a known risk), the gross limit counts held shares at the last close (to be repaired before real money), real stock costs, and a second measure against overfitting. Each point in full is in the next section.
 

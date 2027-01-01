@@ -170,7 +170,7 @@ Ideas about models, features, portfolio, events, filings, options, the calendar,
   2026-12-19, journal 2026-12-19-vol-scaled-reversal): trading more in high volatility fails (the long-only
   champion is mostly beta in stress); target-vol scaling fails; half gross in the top fifth of volatility
   (`volrank80_half`) is a weak lead (Sharpe 0.86 / 0.90, max DD -44%); in-sample gate selection beats the
-  champion only at 1x. `volrank80` gets the shadow (above); `volrank80_half` could have one of the two places that are free since 2026-12-25; not decided.
+  champion only at 1x. `volrank80` gets the shadow (above); `volrank80_half` gets none (decided 2027-01-01, [roadmap](roadmap.md#next)).
 - Rebalance-phase noise: the reversal's result depends on which session its 1-5-session rebalance cycle
   starts (warm-up 10 vs 300: Sharpe 0.67 vs 0.58). ~~Staggered sub-portfolios~~: falsified 2026-12-20
   (journal 2026-12-20-staggered-reversal): Sharpe 0.45, the daily re-picks churn. ~~Averaging the champion's

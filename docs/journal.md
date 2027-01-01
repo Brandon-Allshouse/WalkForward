@@ -6,7 +6,7 @@ Dated entries: ablations, experiments, decisions.
 
 Each study (pre-registration, trials, results, decision) is a file in
 [`research_journal/`](research_journal/); one item each here, newest first; [`roadmap.md`](roadmap.md) sorts them by
-what works, waits and failed. Results are after costs unless marked gross, and end at or before the research cutoff.
+what came closest, waits and failed. Results are after costs unless marked gross, and end at or before the research cutoff.
 Every study also has a row in the README's tables, with the same outcome.
 `python -m walkforward.docs_check` finds studies missing here or there, and outcomes that differ.
 
@@ -39,7 +39,7 @@ when the agent's trials are merged, not during the 16:30 job or a retrain). 3. R
 
 **Keep the format:** the dashboard's Research overview page reads this file (`monitoring/dashboard_research.py`). It needs the headings "Index by type and outcome"
 and "Every study", the table with outcomes as column titles, the line that starts with "Measurements", and studies written as `- date [title](file): text`, continued on lines
-indented by two spaces. From the roadmap it shows the sections What works, Waiting, Running, Next and Needs a human decision.
+indented by two spaces. From the roadmap it shows the sections whose headings begin with What works, Waiting, Running, Next and Needs a human decision.
 
 ### Index by type and outcome
 
