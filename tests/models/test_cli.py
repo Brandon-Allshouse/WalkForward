@@ -121,13 +121,15 @@ def test_list_and_build(env, monkeypatch) -> None:  # type: ignore[no-untyped-de
 
 def test_add_labels(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     calls: list[tuple[date, str, dict[str, int | None]]] = []
+    traded_calls: list[list[str]] = []
 
     class FakeBuilder:
         def __init__(self, ctx, system, fset, store, *, end, log):  # type: ignore[no-untyped-def]
             self.end = end
 
-        def build_labels(self, name: str, horizons: dict[str, int | None]) -> Path:
+        def build_labels(self, name: str, horizons: dict[str, int | None], traded: list[str]) -> Path:
             calls.append((self.end, name, horizons))
+            traded_calls.append(traded)
             return Path("labels") / f"{name}.parquet"
 
     class FakeStore:
@@ -144,6 +146,10 @@ def test_add_labels(env, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     assert result.exit_code == 0, result.output
     assert "labels 30m" in result.output
     assert calls == [(date(2022, 12, 30), "30m", {"30m": 30})]  # the store's own end: the same rows
+    args = ["features", "labels", "--set", set_path, "--horizon", "30m", "--horizon", "15m_traded"]
+    assert runner.invoke(app, args).exit_code == 0
+    assert calls[-1] == (date(2022, 12, 30), "30m-15m_traded", {"30m": 30})
+    assert traded_calls == [[], ["15m_traded"]]
     bad = runner.invoke(app, ["features", "labels", "--set", set_path, "--horizon", "45m"])
     assert bad.exit_code == 1
     assert "unknown intraday horizons" in bad.output
