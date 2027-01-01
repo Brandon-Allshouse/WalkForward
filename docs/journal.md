@@ -60,7 +60,7 @@ The two passes are not proven: `month-end-abroad` isn't confirmed since 2016, an
 | Combinations | | | `weak-lead-portfolio` | | |
 | Several types at once | | | | | `forward-rules` |
 
-Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `small-cap-costs`, `opening-auction-cost`, `daily-closes`, `execution-rescue`, `entry-0945-measured-costs`, `demotion-reference`, `audit-month-end-and-municipal`.
+Measurements, not tests: `phase-averaged-champion`, `champion-clean-universe`, `small-cap-costs`, `opening-auction-cost`, `daily-closes`, `execution-rescue`, `entry-0945-measured-costs`, `demotion-reference`, `audit-month-end-and-municipal`, `audit-15-minute-ranking`.
 
 Checks, neither studies nor trials, so not counted: [the main results recomputed by a second program](research_journal/checks/2026-12-30-recomputation-main-results.md) (2026-12-30): the headline figures agree, no verdict changes, two figures of the audit of 2026-12-28 corrected (one of them by 1 bp).
 
@@ -90,6 +90,8 @@ Checks, neither studies nor trials, so not counted: [the main results recomputed
 
 **Finished:**
 
+- 2026-12-31 [audit of the 15-minute model's ranking](research_journal/2026-12-31-audit-15-minute-ranking.md): measured, four runs (50 trials). Real but overstated: scored between real trades, the same predictions keep about 54% of the IC (0.011 instead of 0.020; computed in review, after the fixed rule was applied); a model trained on those prices keeps 39% (0.008, the fixed comparison).
+  The published Sharpe of 0.57 at 4 bps depends on the stock list. No verdict changes; the reading of January 2028 uses the overstated measure, and its entry now says so.
 - 2026-12-28 [audit of the two passes](research_journal/2026-12-28-audit-month-end-and-municipal.md): measured, two runs, no verdict changes, no lookahead found. The month-end shadow doesn't run the study's rule unchanged: by an estimate, selling SPY every five sessions costs about 0.8 of the roughly 1.2 points a year by which the switch would have beaten SPY since May 2016
   (at 4 bps a side: Sharpe 0.73 against 0.89, 7.0% a year at 2x costs). The municipal pass is lost at 26.6 bps a side; at 2x costs its t is 1.6. The paper trade differs from the study in four ways; how it is measured is fixed in the entry. Neither study can be reproduced from the registry.
 - 2026-12-24 [stocks, Treasuries and gold all fall on one day](research_journal/2026-12-24-joint-fall.md): falsified, an own idea of the project explored once, three runs. All three bought near that close and held one session: +1.4 bps a trade before costs (t 0.18; 67 trades), where about 30 were needed; -6.6 after 8 bps of costs.

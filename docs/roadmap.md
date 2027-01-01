@@ -35,7 +35,7 @@ Weak leads, none significant enough to trade:
 - **Municipal bond trend:** t 3.85 since 2016 on four funds, nothing before. Without 2020 and 2022 only +0.9% a year (t 1.43) is left since 2016 ([recomputation](research_journal/checks/2026-12-30-recomputation-main-results.md#leads)). In total about 3.7% a year since 2016, all years included: a place for idle cash next to a strategy that waits in cash.
 - **Half the champion's size while SPY is volatile** (`volrank80_half`): Sharpe 0.86 vs 0.67, on the old top-100 list at one start date (`2026-12-19-vol-scaled-reversal`). The full gate, `volrank80`, failed its re-test on the cleaned list on 2026-12-23 ("What failed"), so expect little here.
 - **Market-relative gap-ups:** +16.3 bps a trade, Sharpe 0.56 vs SPY 0.78, no better than random entries.
-- **The 15- and 30-minute models** rank stocks better than chance (15 minutes: IC t 15.5), by about as much as trading costs.
+- **The 15- and 30-minute models** rank stocks better than chance (15 minutes: IC t 15.5), by about as much as trading costs. That t uses prices carried forward; scored between real trades, the same 15-minute predictions keep about 54% of the IC, and a model trained on those prices 39% ([audit](research_journal/2026-12-31-audit-15-minute-ranking.md)). The 30- and 60-minute models weren't checked.
 
 ## Best idea per trading style (search of 2026-12-24)
 
@@ -57,7 +57,7 @@ No category is closed by this. Nearly all of these are known effects, and known 
 
 | Study | Note |
 |---|---|
-| Do the project's 15- and 30-minute models still rank stocks? (`2026-12-25-model-shadows-second-reading`) | One calculation on 2028-01-10 with frozen code, over the 252 sessions from 2026-12-29, ranking before costs only. No claim about money, no promotion. The second attempt: a repair of missing dividends broke the first (`2026-12-23-model-shadows-reading`). No nightly job and no comparison before deployments any more; what to keep until then: [runbook](runbook.md#the-model-reading-in-january-2028-what-to-keep) |
+| Do the project's 15- and 30-minute models still rank stocks? (`2026-12-25-model-shadows-second-reading`) | One calculation on 2028-01-10 with frozen code, over the 252 sessions from 2026-12-29, ranking before costs only. No claim about money, no promotion. Afterwards a separate script, still to be written, gives one figure between real trades, [for information only](research_journal/2026-12-25-model-shadows-second-reading.md#added-on-2026-12-31-what-alive-doesnt-say). The second attempt: a repair of missing dividends broke the first (`2026-12-23-model-shadows-reading`). No nightly job and no comparison before deployments any more; what to keep until then: [runbook](runbook.md#the-model-reading-in-january-2028-what-to-keep) |
 
 **Original ideas** ([`own_ideas.md`](own_ideas.md); by reading, arithmetic and a few measurements of spreads and price moves; none backtested, not in the count of studies): none is ready for a test.
 - *The six best,* checked by a skeptic: all dropped. The last one, preferred shares that fall behind their siblings, passed two checks of its trading costs (mean 21 bps at its signals, line 25) but probably has too few cases (about 318 of 800, range 121 to 816), for about $80 a year on $10,000. That was a judgement, since 800 is just inside the range.
@@ -284,7 +284,7 @@ Looked at and dropped without a test: see [`ideas_dropped.md`](ideas_dropped.md)
 
 ## How studies are counted, and which rules were in git first
 
-**Count (2026-12-28): 80 finished studies**, 71 of them ideas put to a test and 9 measurements or corrections (marked "Measured" in the README).
+**Count (2026-12-31): 81 finished studies**, 71 of them ideas put to a test and 10 measurements or corrections (marked "Measured" in the README).
 
 - *One study* is one file in `docs/research_journal/`, however many rules it holds. It is finished once its results are written, so it is no longer under "Waiting" in the journal.
 - *Not counted:*

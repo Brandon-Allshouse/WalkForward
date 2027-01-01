@@ -36,11 +36,14 @@ This table shows 1x costs only. The 0.67 leaves out a loss on one delisted stock
 ## Own models
 
 **The project's own models** (milestone 5):
-- **15-minute models** rank stocks better than chance, and the signal is stable. The lean
-  price-action/relative/regime model has an IC of +0.019 (t 15.5). But the edge is 1–2 basis points
+- **15-minute models** rank stocks better than chance. The lean
+  price-action/relative/regime model has an IC of +0.019 (t 15.5), measured with
+  prices carried forward through minutes without a trade. Scored between real trades, the same predictions
+  keep about 54% of it, and a model trained on those prices 39%
+  ([audit](research_journal/2026-12-31-audit-15-minute-ranking.md)). The edge is 1–2 basis points
   against an assumed 8 bps round trip, so it barely trades.
 - **What costs would make it work:** that model reaches Sharpe 0.72 at 2 bps round trip and 0.57 at
-  4 bps.
+  4 bps. The 0.57 is fragile: 0.45 without 49 of its 310 stocks, 0.26 when also trained without them.
 - **Measured costs so far:** spreads on liquid ETFs are 0.2–1.4 bps per side. For the 100 largest
   stocks the median is about 5 bps per side at 09:35, 2 around midday and 1 just before the close.
 - **60-minute LightGBM:** +6.5 bps per trade before costs, just short of break-even.
@@ -163,7 +166,7 @@ costs, not significantly, and lost after them.
 Owning bitcoin only while it trends up (aggressive) failed too. The closest of three rules beat a constant mix of equal average exposure, but not significantly enough (t 2.17, 2.39 needed), fell deeper than that mix, and since 2021
 scores below SPY per unit of risk. It is undecided rather than disproved, and not tracked.
 
-Registry trial count: 32,484 with the last finished study (2026-12-28; its two runs are counted in the research agent's copy, which an hourly job merges into the main registry), a lower bound: at least one engine run was never logged, and diagnostic reruns are not counted. Every study is in
+Registry trial count: 32,534 with the last finished study (2026-12-31; its 50 trials are counted in the research agent's copy, which an hourly job merges into the main registry), a lower bound: at least one engine run was never logged, and diagnostic reruns are not counted. Every study is in
 [`docs/research_journal/`](research_journal/),
 indexed in [`docs/journal.md`](journal.md).
 
