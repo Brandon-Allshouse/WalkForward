@@ -157,7 +157,7 @@ Nearly all start before their publication, so half is counted.
 | Results published on Fridays or busy days (2009) | - | Gone |
 | Shares that many have sold short (2005) | -0.16 to -0.40% a month (t -2.2, -4.6) | Alive only as a rule for avoiding |
 | Small analyst changes, tail risk, default risk, limits on financing (two), liquidity (two), mood, consumer confidence, dividend yield as a signal | - | About zero or reversed |
-| Industry concentration, share issues, asset growth in regressions | - | Only by avoiding or selling short |
+| Industry concentration, share issues, asset growth in regressions | - | Only by avoiding or selling short. *Rising* concentration, 2027-01-01: [no figure for the bought side](own_ideas_long_holds.md#few-trades-long-holds-or-another-fund-in-spys-place-2027-01-01) |
 | Insurance premium in options (2009) | SPX t -3.1, QQQ t -4.1 for the buyer | Alive, but it means selling insurance; such rules failed here |
 | Currency carry (2011) | 1.6% a year before, -0.9% after costs | No gain after costs |
 | Value and winners worldwide (2012) | Value 0.01, winners 0.47% a month (t 2.4) | Both sides only |
