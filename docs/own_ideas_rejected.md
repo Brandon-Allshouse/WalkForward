@@ -113,7 +113,7 @@ One line each, for the searches before ["Six more notes of the first night"](own
 | Runners in the morning, on their second day, or after a reverse split | - | The known part is the fall, and selling short isn't possible here |
 | Small company that sells shares overnight, or delivers them | - | New holders keep selling |
 | Forced purchases for undelivered sales | - | They are in the opening price already |
-| Double funds on one stock near the close, also only the largest, or against their value | - | +0.7 bps in the project's test; two spreads |
+| Double funds on one stock near the close, also only the largest, or against their value | - | +0.7 bps beyond the control in the project's test (+0.4 a trade before costs); two spreads. Bought at the close after a fall, held over night: [also refused](own_ideas_small_accounts_new_data.md#effects-of-recent-market-rules-and-products-2027-01-01) |
 | Crash days: SPY at noon with three times the money, or the stock that fell least | - | Lost 117 bps a trade in the project's test; nobody is forced |
 | A denied rumour, a short seller's report, a failed drug trial | - | Too few, or the price is right |
 | Hot sectors' laggards, or the day's winners on brokers' lists | - | Laggards kept lagging; the project would be the late buyer |

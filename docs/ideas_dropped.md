@@ -24,6 +24,7 @@ These are single ideas, not categories: the same one is looked at again only for
 - **Small effects on trades that are due anyway:** ten uses refused on 2026-12-31, among them [which shares are sold first, and a fund after its dividend day](own_ideas_long_holds.md#small-effects-on-trades-that-are-due-anyway-2026-12-31).
 - **Relatives of the month-end and New Year effects:** ten refused on 2026-12-31, among them [SPY after a fall before the month's end, and an ordinary municipal fund at New Year](own_ideas_forced_traders.md#relatives-of-the-two-effects-that-passed-2026-12-31).
 - **Effects that start only above a limit:** ten refused on 2026-12-31, among them [farm futures at their daily price limit, broken loan covenants and commodities with low stocks](own_ideas_forced_traders.md#effects-that-start-only-above-a-limit-2026-12-31). The nearest miss, [shares under the short-sale rule after a 10% fall](own_ideas_forced_traders.md#short-sales-restricted-after-a-10-fall-sec-rule-201), was refused at a third look: no figure against SPY.
+- **Effects of recent market rules and products:** ten refused on 2027-01-01, among them [insiders who cancel a plan to sell, hacked companies, double funds on one stock over night and the stock behind an option-income fund](own_ideas_small_accounts_new_data.md#effects-of-recent-market-rules-and-products-2027-01-01).
 - **Funds and flows:** leveraged-fund flows, commodity rolls and CFTC positions (the US futures regulator's report of who holds futures; both with figures since 2026-12-30: [commodity hedgers](own_ideas_rates_coins_commodities.md#commodity-hedgers-and-futures-traders-2026-12-30)), bitcoin fund flows, volatility funds.
 - **Odd-lot tenders** (holders of under 100 shares are bought out in full): Alpaca charges $100 per voluntary election (fee schedule revised 2026-12-11). In 20 completed offers from March 2023
   to December 2026 (so partly after the research cutoff) the mean gain was +2.7%, about -0.1% without one outlier; after the fee one of the 20 made money.
@@ -113,7 +114,7 @@ These are single ideas, not categories: the same one is looked at again only for
   - Buying ahead of index funds' rebalancing: about 33 bps after decay against 50 needed after costs; few dates, and it needs past holdings.
   - Funds against similar funds: 1 to 2 bps a day, in foreign, illiquid funds.
   - Dividend payment days: +5 bps against 16 needed.
-  - Single-stock leveraged funds' trading at the close: no effect in US stocks.
+  - Single-stock leveraged funds' trading at the close: no effect in US stocks. The way back over night: [refused too](own_ideas_small_accounts_new_data.md#effects-of-recent-market-rules-and-products-2027-01-01).
   - Weekly reversal of lottery-like stocks: needs shorting and trade-level data.
   - Retail order imbalance: about 3% a year.
   - Preferred shares around the rebalance of the PFF fund and on ex-dividend days: no measured effect found, and no data. Preferred shares against their own siblings are a different idea, dropped on 2026-12-24: [`own_ideas_best.md`](own_ideas_best.md#1-the-preferred-share-behind-its-siblings-dropped-8-skeptic-2-to-3-at-the-end-under-1).
@@ -127,7 +128,7 @@ These are single ideas, not categories: the same one is looked at again only for
   - Overnight against day (4.7 a night / -8 to -15): it needs a round trip every day.
   - Ranking by volatility or liquidity (22 / about 3).
   - Expected results dates (41 / -7 to +21), the closest: its large-cap study lost before costs, and its own rules allowed mid caps only after a pass.
-  - Purchases by 10% owners (54 events a year) and cancelled sales plans (311 in total): too few.
+  - Purchases by 10% owners (54 events a year) and cancelled sales plans (311 in total): too few. The second looked at again on 2027-01-01 with a published gain: [refused](own_ideas_small_accounts_new_data.md#effects-of-recent-market-rules-and-products-2027-01-01).
   - *Lessons:* most well-documented effects here are bad news, which a long-only account can't use. And for a long-only basket more events help only up to a point: its own movement against SPY asks for about 15 bps after costs (32 before) per five sessions, even with unlimited events.
   - *To reopen (raised 2026-12-25):* published evidence from after 2015, long only, before costs, over five sessions: at least 100 to 115 bps beyond similar stocks, or 75 to 95 beyond SPY.
 - **Shorting on bad news** (small stocks that jump 30% or more: ["One search per trading style"](ideas_searches.md#one-search-per-trading-style-2026-12-24))**:** rejected 2026-12-22 by reading and arithmetic, no returns looked at. Estimated chance to pass a main test: 1%, at most 3% (a judgement).

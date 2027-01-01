@@ -6,7 +6,7 @@
 
 ## In two minutes
 
-Studies and searches: as of 2026-12-31. Paper trading: up to the session of 2026-12-29, unless another date is given.
+Studies and searches: as of 2027-01-01. Paper trading: up to the session of 2026-12-29, unless another date is given.
 
 | Question | Answer |
 |---|---|
@@ -360,6 +360,7 @@ Ruled out or parked by reading, counting, arithmetic, made-up numbers or (one ro
 | Small effects used only on trades that are due anyway: which shares are sold first, a fund after its dividend day, new money for the month's loser, a municipal fund bought in December | 10 uses, 4 checked | None passes. The largest, selling the shares with the smallest gain first, brings about $0.40 to $0.50 a year on $10,000 once everything is sold and taxed (made-up returns, no advice) ([figures](docs/own_ideas_long_holds.md#small-effects-on-trades-that-are-due-anyway-2026-12-31)) |
 | Relatives of the two effects that passed: SPY after a fall before the month's end, other countries, an ordinary municipal fund at New Year | 10 relatives, each a further try on its cousin | None passes. The nearest, SPY after a fall before a month's end that is a Friday, keeps 70 to 82 bps, derived from data to 2013; 116 to 144 are needed. For three no figure was found ([figures](docs/own_ideas_forced_traders.md#relatives-of-the-two-effects-that-passed-2026-12-31)) |
 | Effects that start only above a limit: farm futures at their daily price limit, broken loan covenants, a tax limit for municipal bonds, commodities with low stocks | 10 mechanisms, 4 checked | None passes. A corn future that closes at its limit goes on rising (half the published gain is 57 bps; 146 to 234 are needed), but the fund that can be bought keeps about nothing (derived). The nearest miss, [shares under the short-sale rule after a 10% fall](docs/own_ideas_forced_traders.md#short-sales-restricted-after-a-10-fall-sec-rule-201), was refused at a third look: no figure against SPY for liquid stocks after 2015 ([figures](docs/own_ideas_forced_traders.md#effects-that-start-only-above-a-limit-2026-12-31)) |
+| Effects of recent market rules and products: insiders who cancel a plan to sell, hacked companies, double funds on one stock, option-income funds on one stock | 10 mechanisms, 4 checked | None passes. Companies must report since 2023 when an insider cancels a plan to sell, but on average 82 days later: half of the gain left for a buyer is about 23 bps in five sessions (derived); about 120 are needed ([figures](docs/own_ideas_small_accounts_new_data.md#effects-of-recent-market-rules-and-products-2027-01-01)) |
 | Corners nobody had looked at, among them yes/no contracts on events | the whole map | No strong evidence of a large gain was found ([search map](docs/search_map.md)) |
 | Is the entry check too strict? | made-up data | It can't see small gains; even two famous effects, cheap stocks and recent winners, would fail it ([how strict it is](docs/ideas_entry_check.md#how-strict-is-this-check-2026-12-25)) |
 
