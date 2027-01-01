@@ -32,7 +32,11 @@ BLENDED_LABELS: dict[str, tuple[str, ...]] = {"15m30m": ("15m", "30m")}
 # Labels at prices somebody traded at (journal 2026-12-31-audit-15-minute-ranking): (holding minutes,
 # minutes after the decision bar from which the purchase may fill). The labels above carry a price
 # forward through minutes without a trade, so they can "buy" at a price that is minutes old.
-TRADED_HORIZONS: dict[str, tuple[int, int]] = {"15m_traded": (15, 1), "15m_traded_wait": (15, 2)}
+# `15m_carried` is their control: the prices of `15m`, on exactly the rows of `15m_traded`.
+CARRIED = "15m_carried"
+TRADED_HORIZONS: dict[str, tuple[int, int]] = {
+    "15m_traded": (15, 1), "15m_traded_wait": (15, 2), CARRIED: (15, 1),
+}  # fmt: skip
 
 
 def blend_labels(panel: pd.DataFrame, name: str) -> pd.DataFrame:
@@ -139,6 +143,9 @@ def traded_labels(
         exit_row = following[np.minimum(rows + minutes + 1, n)]
         sold = exit_row <= last
         exit_row = np.where(sold, exit_row, last)
+        if name == CARRIED:
+            sold = np.zeros(len(rows), dtype=bool)  # at the close of bar i + h, whatever its age
+            entry_row, exit_row = np.minimum(rows + 1, n - 1), np.minimum(rows + minutes, n - 1)
         gross = np.full(len(rows), np.nan)
         exits = np.where(sold, opens[exit_row], closes[exit_row])
         gross[ok] = exits[ok] / opens[entry_row[ok]] - 1

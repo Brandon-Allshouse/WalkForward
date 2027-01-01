@@ -1,7 +1,6 @@
 # ridge_15m_lean_traded, bought one minute later (journal 2026-12-31-audit-15-minute-ranking). The
 # decision's last price and the purchase are then never in neighbouring minutes, so less of the
-# ranking can come from trades that jump between bid and ask. Tested in windows of 6 months instead of
-# 3, only to stay within the session's trial limit. An audit run, not a candidate.
+# ranking can come from trades that jump between bid and ask. An audit run, not a candidate.
 name: ridge_15m_lean_traded_wait
 description: ridge_15m_lean on the return between real IEX trades, bought from the second minute on.
 feature_set: configs/features/intraday_v1.yaml

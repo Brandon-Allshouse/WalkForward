@@ -29,6 +29,7 @@ import pyarrow.parquet as pq  # type: ignore[import-untyped]
 
 from walkforward.config import SystemConfig, normal_symbols
 from walkforward.data.bars import Timeframe
+from walkforward.data.corporate_actions import CacheMissError
 from walkforward.data.service import DataContext, universe_path
 from walkforward.features.base import Kind, SymbolFrame, daily_frame
 from walkforward.features.compute import (
@@ -204,18 +205,20 @@ class DatasetBuilder:
         member = np.array([symbol in self.membership.members(d) for d in sessions])
         return out[member].astype(dict.fromkeys(values, "float32"))
 
-    def _minute(self, symbol: str) -> tuple[SymbolFrame, np.ndarray, pd.DataFrame] | None:
-        """One symbol's minute frame, its decision rows and the adjusted prices labels are made of."""
+    def _minute(
+        self, symbol: str, span: tuple[date, date] | None = None
+    ) -> tuple[SymbolFrame, np.ndarray, pd.DataFrame] | None:
+        """One symbol's minute frame, its decision rows and the adjusted prices labels are made of.
+        `span`: only these days (enough for labels within a session; features need the history)."""
         cfg = self.fset.config
         cache, cal = self.ctx.cache, self.ctx.calendar
-        bars = cache.get_bars([symbol], self.start, self.end, Timeframe.MIN1, feed=cfg.feed, offline=True)
+        start, end = span or (self.start, self.end)
+        bars = cache.get_bars([symbol], start, end, Timeframe.MIN1, feed=cfg.feed, offline=True)
         if bars.empty:
             return None
         actions = self.ctx.actions.read([symbol])
         bars = bars.copy()
-        bars[ADJ_FACTOR] = adjustment_factor(
-            self.ctx, bars, actions, Timeframe.MIN1, cfg.feed, self.start, self.end
-        )
+        bars[ADJ_FACTOR] = adjustment_factor(self.ctx, bars, actions, Timeframe.MIN1, cfg.feed, start, end)
         frame = intraday_frame(bars.droplevel("symbol"), cal)
         grid = frame.df
         rows = decision_rows(grid, cal, cfg.grid_minutes)
@@ -254,16 +257,21 @@ class DatasetBuilder:
         """Add intraday label columns to a built store without rebuilding it: the same decision rows,
         membership and cost as the panel, written to `labels/<name>.parquet` (joined by `load`).
         `horizons` as in INTRADAY_HORIZONS, `traded` names of TRADED_HORIZONS.
-        Build with `end` = the store's manifest end so the rows match the panel's."""
+        Build with `end` = the store's manifest end so the rows match the panel's. Each symbol is read
+        only for its time in the universe; one whose bars aren't stored gets no label, and is named."""
         if self.fset.kind is Kind.DAILY:
             raise ValueError("extra labels are for intraday sets")
         manifest = self.store.manifest(self.fset)
         if not np.isclose(float(str(manifest["label_cost"])), self.cost):
             raise ValueError(f"label cost {self.cost} differs from the store's {manifest['label_cost']}")
-        parts = []
+        parts, absent = [], []
         symbols = self.symbols()
         for i, symbol in enumerate(symbols, 1):
-            minute = self._minute(symbol)
+            try:
+                minute = self._minute(symbol, self.membership.span(symbol, self.start, self.end))
+            except CacheMissError:
+                absent.append(symbol)
+                continue
             if minute is None:
                 continue
             frame, rows, adj = minute
@@ -272,6 +280,8 @@ class DatasetBuilder:
             labels.insert(0, "symbol", symbol)
             parts.append(labels[self._members(symbol, frame, rows)])
             self.log(f"[{i}/{len(symbols)}] {symbol}: labels {', '.join([*horizons, *traded])}")
+        if absent:
+            self.log(f"no labels for {len(absent)} symbols, bars not stored: {', '.join(absent)}")
         if not parts:
             raise ValueError("no rows: is the minute data cached?")
         out = pd.concat(parts)

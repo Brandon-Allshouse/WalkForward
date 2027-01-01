@@ -15,13 +15,17 @@
 | `15m`, published | open of bar r+1, carried forward if there was no trade | close of bar r+15, carried forward |
 | `15m_traded` | open of the first bar with a real trade from r+1 to r+15; without one, no result | open of the first bar with a real trade from r+16 on; without one, the session's last close |
 | `15m_traded_wait` | the same, from r+2 on | the same |
+| `15m_carried`, control | as `15m` | as `15m`, but only on the rows where `15m_traded` has a result |
 
 **Runs, at most 50 window trials**
 1. `ridge_15m_lean`, unchanged: does the published figure come out again? (20)
-2. `ridge_15m_lean_traded`: the same features, windows and settings on `15m_traded` (20). Trained on it as well, so the model gets its best chance at tradable prices.
-3. `ridge_15m_lean_traded_wait`: windows of 6 months, to stay within the limit (10). It also gives up a minute of real signal, so it is a lower limit for what isn't due to prices jumping between bid and ask, and its windows differ from run 2.
+2. `ridge_15m_lean_carried`: the control. Features and settings of the published model, windows of 6 months instead of 3 to stay within the limit (10).
+3. `ridge_15m_lean_traded`: the same rows and windows on `15m_traded` (10). Trained on it as well, so the model gets its best chance at tradable prices.
+4. `ridge_15m_lean_traded_wait`: the same on `15m_traded_wait` (10). It also gives up a minute of real signal, so it is a lower limit for what isn't due to prices jumping between bid and ask.
 
-**Verdict, fixed now,** from the mean daily IC of run 2 against run 1:
+*Changed after run 1, before any of the others:* runs 3 and 4 were first planned against run 1 (commit c46f408). But the stored panel dates from 2026-12-16 and an older stock list, and about 28 of its stocks have no minute bars in this session's data, so they can't get the new labels. Hence the control on the same rows.
+
+**Verdict, fixed now,** from the mean daily IC of run 3 against run 2:
 - at least 3/4 kept and t at least 2: the ranking stands as published;
 - less than 3/4 kept, t at least 2: real but overstated, and the published figure needs a note;
 - t below 2: the ranking can't be shown at tradable prices, even before costs.

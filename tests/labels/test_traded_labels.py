@@ -58,6 +58,23 @@ def test_no_trade_to_buy_and_the_session_end() -> None:
     assert one(set(), 389).isna().all()
 
 
+def test_the_control_has_the_published_prices_on_the_same_rows() -> None:
+    grid = label_grid(minute_grid(noisy_bars(sessions=3), CAL))
+    grid.loc[grid.index[15:32], "traded"] = False  # nothing to buy after the first decision
+    rows = np.arange(14, len(grid), 15)
+    got = traded_labels(grid, rows, COST, ["15m_traded", "15m_carried"])
+    published = intraday_labels(grid, rows, COST, {"15m": 15})
+    has = got["label_15m_traded"].notna()
+    assert not has.iloc[0]
+    assert (got["label_15m_carried"].notna() == has).all()
+    pd.testing.assert_series_equal(
+        got["label_15m_carried"][has], published["label_15m"][has], check_names=False
+    )
+    pd.testing.assert_series_equal(
+        got["label_end_15m_carried"][has], published["label_end_15m"][has], check_names=False
+    )
+
+
 def test_only_bars_up_to_the_label_end_matter() -> None:
     grid = label_grid(minute_grid(noisy_bars(sessions=3), CAL))
     rows = np.arange(14, len(grid) - 20, 97)
