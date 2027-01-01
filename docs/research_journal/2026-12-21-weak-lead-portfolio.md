@@ -160,5 +160,7 @@ equal its trade list, and its 2x column is the same trades less 8 bps.
 - No candidate, no shadow. Do not add the index-ETF overnight strategy to anything at 4 bps a side.
 - The low correlations are worth remembering: a book like this becomes interesting once some sleeve has a real edge after
   costs. Three sleeves near zero do not make one.
+  Added 2026-12-31: month end, New Year and opening gaps in one account were refused by arithmetic, without a run
+  ([figures](../own_ideas_long_holds.md#can-several-small-gains-together-beat-spy)).
 - Registry: 22,979 rows in `trials` (22,711 before; gaps 200, overnight 68), 22,960 of them counted. The two books are two
   further looks that the registry does not hold.

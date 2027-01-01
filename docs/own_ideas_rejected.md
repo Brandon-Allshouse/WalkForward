@@ -227,7 +227,7 @@ One line each, for the searches before ["Six more notes of the first night"](own
 | Yesterday's losers of all kinds | - | They move together; about zero since 2022 |
 | Five start dates side by side | - | Removes luck, adds no gain |
 | All of these searches' yardstick trades in one test | 0.01 to 1% | See ["Can several small gains"](own_ideas_long_holds.md#can-several-small-gains-together-beat-spy) |
-| Six of the project's own near misses in one fixed book | - | Picked on used years; on new days about 14 to 70 years for an even chance, if a third to a half of the gain is real |
+| Six of the project's own near misses in one fixed book | - | Picked on used years; on new days about 14 to 70 years for an even chance, if a third to a half of the gain is real. Three effects in one account, measured against SPY: [also refused](own_ideas_long_holds.md#can-several-small-gains-together-beat-spy) |
 | Leads as votes | - | A related switch failed |
 | Weights by past success | - | Learns too slowly |
 | 5% of the money in very aggressive trades | - | No aggressive rule with a proven gain |

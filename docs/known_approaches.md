@@ -68,7 +68,7 @@ Half the money follows the last 12 months, the other half the last month.
 - **By recent results: no.** Breakout trades after a winner did worse, -9.3 against -6.7 bps (`2026-12-18-regime-filters`).
 
 ### 5. Combining strategies
-- **Tested here:** four leads in one portfolio: Sharpe 0.16 against SPY's 0.76 (`2026-12-21-weak-lead-portfolio`). One account switching between calendar effects failed too (`2026-12-22-combined-effects`).
+- **Tested here:** four leads in one portfolio: Sharpe 0.16 against SPY's 0.76 (`2026-12-21-weak-lead-portfolio`). One account switching between calendar effects failed too (`2026-12-22-combined-effects`). By arithmetic only: [month end, New Year and opening gaps in one account](own_ideas_long_holds.md#can-several-small-gains-together-beat-spy), refused on 2026-12-31.
 - **For:** ten *real* unrelated strategies with small gains would strengthen each other. **Against:** there are none here, and useless ones don't become good by mixing.
 - **The project's rule: prove singly, combine afterwards.**
 

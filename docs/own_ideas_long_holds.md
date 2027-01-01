@@ -198,6 +198,15 @@ The files of Global Factor Data were not opened. Start dates and gaps must be ch
   - *Estimated:* about 1% a year more than SPY before tax if a third of the gain is real, 1.5% if half is. An earlier estimate of the project was lower: about 0.5% from the month end and nothing from New Year, as nine sessions without SPY cost about what the funds are expected to earn.
   - *After tax (general arithmetic, not advice):* if a third to a half is real, a taxable account ends between 0.8 points a year behind SPY and 0.6 ahead, because SPY is sold again and again (income tax rates of 12 to 24%; higher ones cost more). With the earlier estimate it ends behind. A Roth account has no such handicap; whether the trade can run in one at Alpaca isn't checked.
   - *Unproven:* that anything is left today. Since 2016 the switch at month end isn't significant beside SPY (t 1.11). Its shadow and the New Year trade on paper go on unchanged.
+- **Month end, New Year and opening gaps in one account, otherwise SPY: refused, no study (2026-12-31; arithmetic on recorded figures).** In points a year beyond SPY, before tax:
+  - *As seen:* +3.6 at 1x costs, +1.5 at 2x. An even chance to show the +3.6 on new days takes about 43 to 60 years, 80% about 75 to 104. The longer times assume that the three move together a little (correlation 0.2).
+  - *With half of each effect kept:* -0.4 at 1x, -2.5 at 2x, so there is no gain to prove. Break-even with SPY is at about 55% kept. These sums charge 0.1 for the month end lost to New Year. Counted as in the table below, where a lost month end costs nothing once it trails SPY, they would be about -0.2 and -2.3, break-even about 53%. The verdict is the same.
+  - *Picked as winners:* the three are in the sum because their records are positive, among more than 32,000 trials. So half is a rather kind guess, not a measurement.
+  - *The gaps* give 40% of the lead on weak evidence: t 0.73 beyond SPY, and [no better than random entries](research_journal/2026-12-18-relative-gaps.md) at the bar used. They are charged 8.2 bps a round trip; at the 13.3 measured near the open their +1.4 becomes +0.7. Without them it is the pair below.
+  - *Why the near misses above need fewer years:* there each gain is measured against its own yardstick, here against SPY.
+  - *Not verified:* how the three move together when the market falls; the swings, mostly worked back from rounded t values; whether money from SPY sold that morning may pay for the gap trades. Selling and buying back SPY for them isn't charged (about 0.3 points).
+  - *Lesson:* judge a new effect also by what it adds to those at hand. But combining doesn't rescue effects that are too small.
+  - *Look again when* one member passes the main test alone. So far New Year has passed only its own study's test, and the US month end failed on its unseen years (1980 to 2002).
 
 ### Month end and New Year beside SPY: doubled costs, Sharpe and tax (2026-12-31)
 
