@@ -144,6 +144,15 @@ def test_extra_labels_join_the_panel(setup) -> None:  # type: ignore[no-untyped-
     assert 0 < len(window) < len(full)
 
 
+def test_traded_labels_join_the_panel(setup) -> None:  # type: ignore[no-untyped-def]
+    builder, fset, st, _ = setup
+    builder.build()
+    builder.build_labels("15m_traded", {}, ["15m_traded"])
+    got = st.load(fset, columns=["label_15m", "label_15m_traded", "label_end_15m_traded"])
+    assert got["label_15m_traded"].notna().any()
+    assert (got["label_15m_traded"].notna() & got["label_15m"].isna()).sum() == 0
+
+
 def test_extra_labels_refuse_mismatches(setup) -> None:  # type: ignore[no-untyped-def]
     builder, *_ = setup
     with pytest.raises(FileNotFoundError, match="not built"):

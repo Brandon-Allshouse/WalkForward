@@ -36,7 +36,7 @@ from walkforward.features.base import Family
 from walkforward.features.market import market_state
 from walkforward.features.registry import describe, load_feature_set
 from walkforward.features.store import DatasetBuilder, FeatureStore
-from walkforward.labels.forward_returns import INTRADAY_HORIZONS
+from walkforward.labels.forward_returns import INTRADAY_HORIZONS, TRADED_HORIZONS
 from walkforward.live import jobs
 from walkforward.models.registry import load_model_config
 from walkforward.models.retrain import retrain
@@ -143,13 +143,16 @@ def add_labels(
     """Add intraday labels to a built store without rebuilding it (same rows as its panel)."""
     with _session() as (system, ctx):
         fset = load_feature_set(_set_path(feature_set))
-        unknown = [h for h in horizon if h not in INTRADAY_HORIZONS]
+        known = [*INTRADAY_HORIZONS, *TRADED_HORIZONS]
+        unknown = [h for h in horizon if h not in known]
         if unknown:
-            raise ValueError(f"unknown intraday horizons {unknown}; known: {sorted(INTRADAY_HORIZONS)}")
+            raise ValueError(f"unknown intraday horizons {unknown}; known: {sorted(known)}")
         store = FeatureStore(system.data.root / "features")
         end = date.fromisoformat(str(store.manifest(fset)["end"]))  # the panel's rows, not today's cutoff
         builder = DatasetBuilder(ctx, system, fset, store, end=end, log=typer.echo)
-        path = builder.build_labels("-".join(horizon), {h: INTRADAY_HORIZONS[h] for h in horizon})
+        plain = {h: INTRADAY_HORIZONS[h] for h in horizon if h in INTRADAY_HORIZONS}
+        traded = [h for h in horizon if h in TRADED_HORIZONS]
+        path = builder.build_labels("-".join(horizon), plain, traded)
         typer.echo(f"labels {', '.join(horizon)} -> {path}")
 
 

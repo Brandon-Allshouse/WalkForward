@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
 from pathlib import Path
@@ -46,6 +46,7 @@ from walkforward.labels.forward_returns import (
     daily_labels,
     intraday_labels,
     round_trip_cost,
+    traded_labels,
 )
 from walkforward.labels.triple_barrier import triple_barrier
 from walkforward.research.runner import adjustment_factor
@@ -219,8 +220,12 @@ class DatasetBuilder:
         grid = frame.df
         rows = decision_rows(grid, cal, cfg.grid_minutes)
         adj = pd.DataFrame(
-            {"open": frame.adj("open"), "close": frame.close, "session": grid["session"]}, index=grid.index
-        )
+            {
+                "open": frame.adj("open"), "close": frame.close, "session": grid["session"],
+                "traded": grid["stale_minutes"] == 0,
+            },
+            index=grid.index,
+        )  # fmt: skip
         return frame, rows, adj
 
     def _members(self, symbol: str, frame: SymbolFrame, rows: np.ndarray) -> np.ndarray:
@@ -245,9 +250,10 @@ class DatasetBuilder:
         out.insert(0, "symbol", symbol)
         return out[self._members(symbol, frame, rows)].astype(dict.fromkeys(values, "float32"))
 
-    def build_labels(self, name: str, horizons: Mapping[str, int | None]) -> Path:
+    def build_labels(self, name: str, horizons: Mapping[str, int | None], traded: Sequence[str] = ()) -> Path:
         """Add intraday label columns to a built store without rebuilding it: the same decision rows,
         membership and cost as the panel, written to `labels/<name>.parquet` (joined by `load`).
+        `horizons` as in INTRADAY_HORIZONS, `traded` names of TRADED_HORIZONS.
         Build with `end` = the store's manifest end so the rows match the panel's."""
         if self.fset.kind is Kind.DAILY:
             raise ValueError("extra labels are for intraday sets")
@@ -262,9 +268,10 @@ class DatasetBuilder:
                 continue
             frame, rows, adj = minute
             labels = intraday_labels(adj, rows, self.cost, horizons)
+            labels = labels.join(traded_labels(adj, rows, self.cost, traded))
             labels.insert(0, "symbol", symbol)
             parts.append(labels[self._members(symbol, frame, rows)])
-            self.log(f"[{i}/{len(symbols)}] {symbol}: labels {', '.join(horizons)}")
+            self.log(f"[{i}/{len(symbols)}] {symbol}: labels {', '.join([*horizons, *traded])}")
         if not parts:
             raise ValueError("no rows: is the minute data cached?")
         out = pd.concat(parts)

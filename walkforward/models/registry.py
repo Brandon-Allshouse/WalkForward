@@ -53,7 +53,10 @@ class ModelConfig(StrictModel):
     description: str = ""
     feature_set: Path
     # 15m30m: scaled exit, half at 15 minutes and half at 30 (labels.forward_returns.BLENDED_LABELS)
-    label: Literal["15m", "30m", "15m30m", "60m", "close", "1d", "3d", "5d"] = "60m"
+    # 15m_traded, 15m_traded_wait: research only, bought and sold in minutes with a trade (TRADED_HORIZONS)
+    label: Literal[
+        "15m", "30m", "15m30m", "60m", "close", "1d", "3d", "5d", "15m_traded", "15m_traded_wait"
+    ] = "60m"
     model: str = "ridge"
     params: dict[str, Any] = Field(default_factory=dict)
     tune: dict[str, list[Any]] = Field(default_factory=dict)  # chosen by purged CV inside each window

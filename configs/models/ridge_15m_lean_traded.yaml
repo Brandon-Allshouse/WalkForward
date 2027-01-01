@@ -1,0 +1,14 @@
+# ridge_15m_lean with one change: the result is measured at prices somebody traded at. The published
+# label carries the last IEX price forward through minutes without a trade, so it can "buy" at an old
+# price (journal 2026-12-31-audit-15-minute-ranking). An audit run, not a candidate.
+name: ridge_15m_lean_traded
+description: ridge_15m_lean trained and judged on the 15-minute return between real IEX trades.
+feature_set: configs/features/intraday_v1.yaml
+label: 15m_traded
+model: ridge
+params: {alpha: 100.0}
+tune: {alpha: [10.0, 100.0, 1000.0]}
+seed: 7
+walk_forward: {train_months: 12, test_months: 3, select_by: sharpe}
+drop_families: [B, C, D, E, F, M]
+trades: {edge_cost_multiple: 2.0, max_positions: 10, weight: 0.10, long_only: true}
