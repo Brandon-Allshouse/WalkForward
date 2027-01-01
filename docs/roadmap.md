@@ -34,6 +34,7 @@ Weak leads, none significant enough to trade:
   Holding it to expiry is ruled out: nothing before costs even with the interest (`2026-12-22-hedged-skew-longer`).
 - **Municipal bond trend:** t 3.85 since 2016 on four funds, nothing before. Without 2020 and 2022 only +0.9% a year (t 1.43) is left since 2016 ([recomputation](research_journal/checks/2026-12-30-recomputation-main-results.md#leads)). In total about 3.7% a year since 2016, all years included: a place for idle cash next to a strategy that waits in cash.
 - **Half the champion's size while SPY is volatile** (`volrank80_half`): Sharpe 0.86 vs 0.67, on the old top-100 list at one start date (`2026-12-19-vol-scaled-reversal`). The full gate, `volrank80`, failed its re-test on the cleaned list on 2026-12-23 ("What failed"), so expect little here.
+  *By arithmetic, not a run (2027-01-01):* the 0.86 is at 4 bps a side, SPY also 0.86. At the 9.7 quoted just after the open it would be 0.68, or 0.86 with the settings chosen at doubled costs; near the close at 1.6, with real closing prices, 0.75 or 0.93. The error of the difference from SPY is about 0.34, so costs don't support the lead ([figures](ideas_costs.md#the-half-size-volatility-switch)).
 - **Market-relative gap-ups:** +16.3 bps a trade, Sharpe 0.56 vs SPY 0.78, no better than random entries.
 - **The 15- and 30-minute models** rank stocks better than chance (15 minutes: IC t 15.5), by about as much as trading costs. That t uses prices carried forward; scored between real trades, the same 15-minute predictions keep about 54% of the IC, and a model trained on those prices 39% ([audit](research_journal/2026-12-31-audit-15-minute-ranking.md)). The 30- and 60-minute models weren't checked.
 
@@ -231,7 +232,7 @@ something wins. New versions need a new idea and their own written rule, and eve
 - Next to SPY: a market bet with beta 1.1, not a diversifier (`2026-12-21-reversal-overlay`).
 - In mid and small caps: no signal even without costs (`2026-12-21-small-cap-reversal`).
 - At the open, at measured costs: -0.30 (at the close 0.48; `2026-12-22-champion-at-the-close`).
-- In cash while SPY is volatile, on the corrected list: Sharpe 0.69 vs 0.59 without, +0.09 averaged over 15 start dates (0.15 needed), nothing left without 2021 (`2026-12-22-volatility-gate-clean-list`).
+- In cash while SPY is volatile, on the corrected list: Sharpe 0.69 vs 0.59 without (both at 4 bps a side), +0.09 averaged over 15 start dates (0.15 needed), nothing left without 2021 (`2026-12-22-volatility-gate-clean-list`).
 
 **Models**
 - 30-minute label, long-short, overlay on breakouts: keeps more at 8 bps (0.34 vs 0.10), below SPY (`2026-12-17-cost-edge`).

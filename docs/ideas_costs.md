@@ -1,6 +1,6 @@
 # Ideas: what trading costs
 
-Costs and execution: the cost map, funds, the champion, better trading of the same signals, [cheaper ways for the champion](#cheaper-ways-of-trading-the-champion-2027-01-01), trading near the close. All idea pages: [ideas backlog](ideas_backlog.md#contents).
+Costs and execution: the cost map, funds, the champion, better trading of the same signals, [cheaper ways for the champion](#cheaper-ways-of-trading-the-champion-2027-01-01), [whether the measured costs change a verdict](#do-the-measured-costs-change-a-verdict-2027-01-01), trading near the close. All idea pages: [ideas backlog](ideas_backlog.md#contents).
 
 ## Costs and execution (the open question for short-term models)
 - ~~Guard for main tests against `cash`~~: deployed 2026-12-23, 00:22 ET. Bill interest and exposure to long Treasury bonds no longer count as gain (SPEC §7.2). The premiums of short bonds, credit and any other fund that is just held: closed by a third test, beating always holding the same positions (built 2026-12-23). Left to the audit: rules whose look-back plus holding time is more than a year, or that wait for a price; trades within a day, and the positions that study scripts hand in. Timing a single fund that is held half the time or more can hardly pass now, so such ideas are at best leads.
@@ -228,7 +228,7 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 
 **Why comparing two versions day by day doesn't help:** the price part has been measured, and there was none. The cost part can't be settled that way, because a backtest only gives back the charge that was put in. It takes quotes and real fills; paper fills are made from quotes.
 
-**Rule for planning, without a new test:** a strategy in large stocks that passes one day is planned near the close from the start, unless its gain lies in the morning.
+**Rule for planning, without a new test:** a strategy in large stocks that passes one day is planned near the close from the start, unless its gain lies in the morning. *Note, the rule is unchanged:* that the price there is as good as at the open is known for the champion only ([the volatility switch](#do-the-measured-costs-change-a-verdict-2027-01-01), added 2027-01-01).
 
 **The other strategies have little to save.** The breakout probe loses before costs matter, the municipal funds would gain about $1 a year on $1,000, and the weakest funds earn their gain in the morning or over the session, not at the close.
 
@@ -302,6 +302,71 @@ A later move would need:
 - Whether a limit order fills (the queue, other exchanges), and whether orders reach an auction. On paper 8 of 10 opening orders expired on 2026-12-17, six of them inside their limits.
 - What a real broker charges. If it improves prices, every saving shrinks: at 52% of the spread paid the close saves about 4.2 bps a side instead of 8.1.
 - Whether $10,000 orders move the price.
+
+### Do the measured costs change a verdict? (2027-01-01)
+
+**No. No verdict changes, and no new study is worth it** *(j)*. Most tests in large stocks charged 4 bps a side. Measured are 9.7 just after the open ([three paper mornings](#paper-fills-against-the-quote-of-their-moment-2026-12-28-and-29)) and 1.6 near the next close ([the champion's picks](#cheaper-ways-of-trading-the-champion-2027-01-01)). This is arithmetic on stored runs up to 2026-06-22: **no new run, nothing registered, no trial added.** Checked and corrected by a second reader; no person has reviewed it. *(m)* = measured, *(d)* = derived, *(j)* = judged; *(p)* = published here before.
+
+- **Cost didn't decide the refusals of stock runs against SPY** *(d)*. 153 stored runs at single costs were recalculated. At SPY's swing the best is ahead by t 0.65 with free trading and 0.32 at 1.6 bps. The 75 runs made at doubled costs chose other settings; their best has 0.85 and 0.71. At least 2 was asked, 2.83 in a main test.
+- **Luck alone gives more** *(d)*. The best of 80 *independent* useless ideas has a t of 2.4 on average. These runs are variants of few ideas: simulated with their measured correlation, the best useless one has 1.7 on average, and above 3.0 in one case of 20.
+- **In the other direction the error is real:** ideas that trade large stocks at the open were charged too little. All were already behind SPY or failed, except the half-size volatility switch, which was level with it.
+
+**The ten nearest cases.** *A day* = bps of the account a day beyond SPY held at the same swing; *a trade* = bps a trade; errors in brackets. *Now* = 9.7 a side at the open, 1.6 near the close. All figures are *(d)*, from stored fills and daily results, unless marked; the gains a trade before costs behind them are *(p)*.
+
+| Study | Round trip: charged / now | Net gain now | Sharpe: as charged / now / SPY | Needed against SPY | Verdict |
+|---|---|---|---|---|---|
+| 1. Champion's signal at the close | 8 / 3.2; 7 for $10,000 orders | 17.8 or 14 a trade beyond the average stock (7.9) | 0.59 / 0.67 or 0.61 / 0.85 | 26 a trade before costs *(p)* | Unchanged |
+| 2. Champion in cash while SPY is volatile, 15 start days | 8 / 3.2 | -0.4 a day (3.0) | 0.69 / 0.80, **0.50 with real closing prices** / 0.85 | 8.4 a day | Unchanged |
+| 3. The same at half size, old stock list, one start day | 8 / 19.4 at the open, 3.2 at the close | -2.0 or +0.9 a day (3.5) | 0.86 / **0.68** at the open, 0.94 at the close, **0.75 with real closing prices** / 0.86; a second stored run has 0.86, 1.08 and 0.93 | 10 a day | Lead, no support from costs |
+| 4. Strong nights, bought at the close, sold at the open | 8 / 11.3 | -0.8 a trade (3.3) | 0.32 / -0.01 / 0.86 | 17 a trade *(p)* | Unchanged, failed more clearly |
+| 5. Weak nights, bought at the open, sold at the close | 8 / 11.3 | -7.4 a trade (3.8) | -0.37 / -0.65 / 0.86 | Not reached at any cost: Sharpe 0.32 free | Unchanged |
+| 6. After good results, large stocks, 3 sessions | 8 / 19.4 or 3.2 | -1.4 or -0.9 a day (0.95) | 0.44 / 0.29 or 0.50 / 0.85 | 2.7 a day | Unchanged |
+| 7. Before an expected dividend, close to close | 12 / 3.2 | +3.6 a trade, t about 0.7 | Not stored | t 2 in its own rule | Unchanged |
+| 8. The day's ten worst, last half hour | 5.8 / 3.2 to 6 | -1.6 a day or lower (0.95) | -1.5 / about -0.6 at best / 0.89 | 12 a trade *(p)* | Unchanged |
+| 9. Opening gaps beyond the market's | 8 / about 7 | about 17.5 a trade (12), t 1.5 | 0.53 (published 0.56) / about 0.58 / 0.78 | t 2; 2.7 a day | Unchanged, a lead |
+| 10. Other losers: beyond the market's fall; mixed with sector funds; without those after results | 8; 8; 18 / 3.2 | -1.2 (3.6); +0.5 (1.8); -1.2 (2.6) a day | 0.69; 0.82; 0.40 / 0.76; 0.91; 0.80 / 0.86; 0.86; 0.89 | 10; 5.1; 7.3 a day | Unchanged |
+
+- **Near the close these are best cases:** unless marked, they take the price there to be the same as at the open. That is shown for the champion only. For the switch it doesn't appear to hold (next table); for the others it is untested.
+- **Rows 1 to 3 are one signal,** not three chances.
+- **Row 2 would have failed its rule at any cost:** a gain of 0.15 in Sharpe was asked, at 12 of 15 start days, and above zero without any one year. At 1.6 bps it has 0.11, 10 of 15, and -0.02 without 2021; free 0.13, 10 of 15 and zero.
+- **Row 4:** the sale has to be at the open, so the close helps one side only. Its 11.3 is 9.7 + 1.6; the 10.3 [further down](#does-trading-near-the-close-bring-a-closed-idea-back-2026-12-26) uses the larger sample's 8.7 for the open.
+- **Row 6** also failed against random purchases in the same stocks, and those pay the same costs.
+- **Row 9:** the 9.7 doesn't apply, because the first purchase is at 09:46 and nearly all sales are at 15:51 *(m)*. The 4 charged is about right there.
+
+#### The half-size volatility switch
+
+**Cheaper trading doesn't support this lead** (`volrank80_half`). SPY has 0.86; all figures *(d)* except the 0.86 at 4 bps *(p)*.
+
+The first two points are for the run with settings chosen at single costs.
+
+- **At the open:** 0.86 at 4 bps a side, 0.68 at 9.7, so 0.18 below SPY (error 0.35). It is level with SPY only up to about 4.1 bps.
+- **Near the close at 1.6 bps:** 0.94 if the price were the same as at the open, 0.08 above SPY (error 0.35), so not shown to be better. With the real closing prices 0.75, 0.11 below (error 0.33).
+- **Why 0.68 and also 0.86 at 9.7 bps at the open:** two stored runs of the same rule exist, one that chose its settings at single costs (0.68) and one that chose others at doubled costs (0.86), and which of them is nearer the truth can't be said. So the 0.68 is one draw, not a measured loss of the lead.
+- **Its place as a shadow stays [undecided](roadmap.md#next).** Costs give no reason for it *(j)*: one start day, the old stock list, and the full switch failed on the corrected list.
+
+Each stored fill moved from the open to the close of the same session *(d)*; plus = the close is better:
+
+| | Price part, bps a day (error) | First / second half | Sharpe at 1.6 bps: same price / real closing price | SPY |
+|---|---|---|---|---|
+| Champion, 15 start days (check) | +0.2 (1.0) | -0.3 / +0.8 | 0.67 / 0.69 | 0.85 |
+| Full switch, 15 start days | -2.7 (1.5) | -3.5 / -1.9 | 0.80 / **0.50** | 0.85 |
+| Half size, settings chosen at single costs | -2.4 (1.7) | -2.6 / -2.3 | 0.94 / **0.75** | 0.86 |
+| Half size, settings chosen at doubled costs | -2.1 (1.6) | -1.7 / -2.6 | 1.08 / **0.93** | 0.86 |
+
+The worse price isn't proven (t 1.8, 1.4 and 1.3, and the three rows share most of their trades). But it is more than twice the saving, about 1 bp of the account a day, so an equal price can't be assumed for the switch.
+
+#### Other figures, and what wasn't checked
+
+- **Other published Sharpes at 9.7 instead of 4 bps a side** *(d)*: champion 0.39 instead of 0.59, with the full switch 0.42 instead of 0.69, with sales counted first 0.45 instead of 0.69, losers beyond the market's fall 0.52 instead of 0.69, mixed with sector funds 0.59 instead of 0.82 (too low, these funds cost less), losers bought and winners sold short -0.25 instead of 0.20. The published figures stay, as figures at 4 bps.
+- **Studies made by scripts** *(d)*: 156 daily series of funds, coins and market timing, compared with SPY at the same swing since 2008. Here cost did matter for some: a Nasdaq fund's breakout on top of SPY goes from t -4.5 as charged to 2.6 free, with a three-times fund from 0.6 to 2.5, and the municipal bond trend since 2016 from 1.4 to 2.4. Each has a second reason for its refusal, or for staying a lead, that cost doesn't touch. The best of 156 independent useless series would have 2.7 on average. Only the month-end switch is above that (3.2 free, 2.9 as charged); it hardly trades, and it failed its rule on 1980 to 2002.
+- **Not affected:** models within the day, funds (they cost less than 4), options, smaller companies. Insider purchases were charged their own quotes.
+
+**Not checked, or uncertain**
+- The 9.7 comes from three mornings of the champion alone (error 2.7). Using it for other strategies is a judgement.
+- The 1.6 is the quoted half-spread for small orders on the champion's picks. At about 3.5, a formula's figure for $10,000 orders, and with the same price as at the open, row 2 would have 0.71, row 3 0.88 and the sector mix 0.84.
+- The picks are those chosen at 4 bps; other costs might have chosen others. Most early runs use the old stock list, which flatters them slightly.
+- Script studies and models without stored fills were only read, apart from the 156 series. SPY before 2008 isn't in their comparison. The spread of the three-times fund was never measured.
+- 47 stored runs of funds and of trades within the day weren't in the 153. None beats SPY by more than t 0.94 even free, buying SPY itself aside.
 
 ### Does trading near the close bring a closed idea back? (2026-12-26)
 **No.** Near the close funds and large stocks are cheapest to trade, so the finished ideas were held against the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) again, once at today's 4 bps a side and once at the [measured quotes](#what-funds-really-cost-2026-12-26), which are **not** approved. Reading and arithmetic only: no backtest, no new return, nothing registered. Eight more ideas, one of them refused before, failed too: [own ideas](own_ideas_short_trades.md#cheap-trades-near-the-close-2026-12-26).
