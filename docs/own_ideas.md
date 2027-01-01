@@ -39,6 +39,7 @@ More ideas: [backlog](ideas_backlog.md), [184 entries of 2026-12-25](ideas_origi
 | [Holds of three weeks to twelve months: change of passport, quiet seller, missing proxy, bank's third birthday, bank that must buy, end of a truce, and 20 lines of quick rejections (spin-offs, bankruptcies, buybacks, takeovers, loans)](own_ideas_long_holds.md#holding-for-three-weeks-to-twelve-months) | 2026-12-24 | refused | 1 to 2% at best |
 | [The calm core: 24 rules, among them Treasuries on top](own_ideas_long_holds.md#the-calm-core-on-long-history) | 2026-12-24 | refused | About 2% at best |
 | [Several small gains together; the project's own near misses in one book](own_ideas_long_holds.md#can-several-small-gains-together-beat-spy) | 2026-12-24, 26 and 31 | refused | Prove singly, combine afterwards |
+| [Month end, New Year and opening gaps in one account, otherwise SPY](own_ideas_long_holds.md#can-several-small-gains-together-beat-spy) | 2026-12-31 | refused | +3.6 points a year beyond SPY as seen, -0.2 with half of each effect kept; 43 to 60 years for an even chance even if all of it is real |
 | [Real records of rule-based funds](own_ideas_long_holds.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26) | 2026-12-26 | refused | No kind is clearly ahead for its risk |
 | [Staying close to SPY](own_ideas_long_holds.md#staying-close-to-spy-and-the-few-sure-savings-2026-12-27) | 2026-12-27 | refused | Doesn't make a gain easier to prove; the sure savings are small |
 | [The usual long holds: growing profits, raised estimates, earnings drift, strongest industries](own_ideas_long_holds.md#four-of-them-by-reading-and-arithmetic-2026-12-30) | 2026-12-30 | refused | None passes; for such long holds untested here, not failed. The nearest reaches about a quarter of its need |
@@ -138,7 +139,7 @@ Six more notes followed: rules held for months, rules for the calm core on long 
 8. **A higher target doesn't make the proof easier.** Three times the position means three times the gain and three times the noise. A stake of 5% a trade nearly always halves the account at some point, even with a real edge (simulated).
 9. **Calculate a test's power for the same comparison as the test.** In simulations, leave out trades above a price limit; don't cap their price. Never use a later list to decide which securities existed.
 10. **A second reader is worth it.** The skeptic found a wrong comparison, a slip in a simulation, and a published test the finder had missed. All 16 reviewed chances fell.
-11. **Combine only what has passed alone.**
+11. **Combine only what has passed alone.** Judge a new effect also by what it adds to those at hand, but combining doesn't rescue effects that are too small ([three in one account](own_ideas_long_holds.md#can-several-small-gains-together-beat-spy)).
 12. **A usual gap must be estimated in the simulation too,** as the real rule would have to.
 13. **With a hard loss limit, wild trades stay small,** and so does their profit.
 14. **New rules mostly make single dates, not series, and new products usually have professional dealers from the first day.** A new kind of public report is the better place to look: many cases, free, no old studies.
