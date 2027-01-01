@@ -26,7 +26,7 @@ Studies and searches: as of 2027-01-01. Paper trading: up to the session of 2026
 |---|---|
 | **SPY** | The yardstick: a fund that holds the 500 largest US companies |
 | **Study** | One idea (or a few related ones) with rules written down first, then tested on past prices. One file each in [`docs/research_journal/`](docs/research_journal/); a name such as `2026-12-22-options` is its file |
-| **Sharpe** | Gain for the ups and downs taken; higher is better. **(0.54 vs 0.41)** always means: the rule 0.54, SPY 0.41 in the same years, after normal costs. SPY had 0.75 to 0.91 in tests of the years since 2016 (lowest [diversified-core](docs/research_journal/2026-12-22-diversified-core.md), highest [baselines](docs/results.md#baseline-strategies)) and 0.41 to 0.67 in tests that start between 2000 and 2005 ([weekly-market-timing](docs/research_journal/2026-12-22-weekly-market-timing.md), [forced-sellers](docs/research_journal/2026-12-22-forced-sellers.md)) |
+| **Sharpe** | Gain for the ups and downs taken; higher is better. **(0.54 vs 0.41)** always means: the rule 0.54, SPY 0.41 in the same years, after normal costs (the usual 4 bps a side is about half of what is quoted just after the open). SPY had 0.75 to 0.91 in tests of the years since 2016 (lowest [diversified-core](docs/research_journal/2026-12-22-diversified-core.md), highest [baselines](docs/results.md#baseline-strategies)) and 0.41 to 0.67 in tests that start between 2000 and 2005 ([weekly-market-timing](docs/research_journal/2026-12-22-weekly-market-timing.md), [forced-sellers](docs/research_journal/2026-12-22-forced-sellers.md)) |
 | **Could be luck, t** | *t* says how clearly a result differs from luck. At least 2 is required, usually more. A rule can have the higher number and still fail, because the lead could be luck or is gone in recent years |
 | **bps** | Hundredths of a percent; 10 bps of $1,000 is $1. Costs **a side** are paid twice, for buying and for selling |
 | **Worst fall** | The largest loss from a peak to the low after it (also "drawdown") |
@@ -55,7 +55,7 @@ No rule is proven to beat SPY after costs. Rules that own less of the market in 
 | Weights by volatility (risk parity, volatility targeting) | Yes, simple forms | [Smaller falls for a lower return](#long-term-trend-and-asset-allocation); not shown to beat SPY, and behind it in recent years |
 | Combining strategies | Yes, three studies | [All three failed](#combinations) |
 | Options on index funds | Yes, 26 rules | [None passed](#options-on-index-funds); one weak lead, before costs only |
-| Prediction models built here | Yes | [None beat SPY](#prediction-models-built-here). Over 15 to 60 minutes they rank stocks better than chance, but not by enough to pay for trading; over days they don't |
+| Prediction models built here | Yes | [None beat SPY](#prediction-models-built-here). Over 15 to 60 minutes they rank stocks better than chance, but not by enough to pay for trading (for the 15-minute model about half of the ranking is left at real prices); over days they don't |
 | Holding stocks for 1 to 6 months | **No** (at most 20 sessions, as a side check in two studies) | Allowed for research, [no candidate yet](docs/own_ideas_long_holds.md#holding-for-three-weeks-to-twelve-months) |
 
 **Useful pages**
@@ -66,7 +66,7 @@ No rule is proven to beat SPY after costs. Rules that own less of the market in 
 | What came out of the seven directions for longer holds? | [The seven directions](docs/known_approaches.md#seven-directions-for-longer-holds-2026-12-24) |
 | What do interest, fees and tax take from real money? | [What is certain](docs/live_readiness.md#what-is-certain-interest-fees-and-tax-2026-12-26). A rule that sells within a year must earn roughly 1 to 1.5 points a year more than SPY just to end level after US federal tax, more at high tax rates (general arithmetic with an assumed 7 to 9% a year for SPY, not tax advice) |
 | What do the largest funds cost to trade? | [Far less than the tests charge](docs/ideas_costs.md#what-funds-really-cost-2026-12-26); whether new ideas may use lower costs is [an open decision](docs/roadmap.md#needs-a-human-decision) |
-| Would the test rules miss a real winner? | [Usually, if its gain is small](docs/search_map.md#how-often-would-a-real-gain-pass-simulated-2026-12-26) (simulated on made-up returns): a true 4% a year over SPY passes the main test in about 28% of cases, and all steps in about 2.5%, or about 5% if the champion can be demoted meanwhile, which also lets more useless rules through. [Five ways to find more](docs/ideas_engineering.md#five-options-for-finding-more-small-gains-2026-12-31) were compared on 2026-12-31. No rule changes, and no finished study is reopened |
+| Would the test rules miss a real winner? | [Usually, if its gain is small](docs/search_map.md#how-often-would-a-real-gain-pass-simulated-2026-12-26) (simulated on made-up returns): a true 4% a year over SPY passes the main test in about 28% of cases, and all steps in about 2.5%, or about 5% if the champion can be demoted meanwhile, which also lets more useless rules through. [Five ways to find more](docs/ideas_engineering.md#five-options-for-finding-more-small-gains-2026-12-31) change no rule. [What can be found, and where](docs/search_map.md#how-much-can-be-found-and-where-2027-01-01) |
 | How large must an idea's gain be before it is tested? | [The entry check](docs/ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24), and [a map for brief trades](docs/ideas_entry_check.md#brief-trades-in-liquid-funds-and-large-stocks-the-first-gate) |
 
 ### Running now
@@ -80,7 +80,7 @@ None of these is a proven strategy: they run to compare the assumed costs with p
 | **Model sleeve** (`model_sleeve`) | Buys the stocks that the 15-minute model ranks highest, if the expected gain is worth the cost | 2026-12-17 | Yes | The same for stocks. First trade on 2026-12-28: one stock, bought and sold 15 minutes later, about -$39. One trade says nothing about the rule |
 | **Municipal funds at New Year** (`muni_new_year`) | Buys 25 municipal bond funds after December's tax sales and holds them for nine sessions, once a year, with $1,000 | 2026-12-23 | Yes. Bought on 2026-12-28 and 2026-12-29: all 25 funds, about $948 | Passed its test, but not proven; approved for paper trading only, to collect data |
 | **Overnight shadow** (`overnight_shadow`) | Holds index funds only at night | 2026-12-17 | No | Costs ate its gain on past prices; it collects new data |
-| **Champion with a volatility switch** (`reversal_volrank80_shadow`) | The champion, but in cash while SPY swings a lot | 2026-12-23 | No | Was a lead, failed its re-test; the first to go when its place is needed |
+| **Champion with a volatility switch** (`reversal_volrank80_shadow`) | The champion, but in cash while SPY swings a lot | 2026-12-23 | No | Was a lead, failed its re-test; ends with the other shadows ([dates](#what-comes-next)) |
 | **Month-end switch** (`month_end_switch_shadow`) | Holds SPY, and long Treasuries in a month's last sessions if SPY did better that month | 2026-12-23 | No | Collects data only. Since 2026-12-28 no longer read as a test of the month-end effect: forced sales every five sessions take most of its small lead, and a proof would take decades ([audit](docs/research_journal/2026-12-28-audit-month-end-and-municipal.md)) |
 | **Yesterday's weakest funds** (`weakest_funds_shadow`) | Buys yesterday's three weakest of 16 sector and industry funds for one day | 2026-12-24 | No | A lead before costs; failed after them |
 
@@ -92,11 +92,11 @@ None of these is a proven strategy: they run to compare the assumed costs with p
 
 | When | What |
 |---|---|
-| From Fri 2027-01-01 | Main tests become possible. **No idea is ready for one, and none is planned for the first quarter** ([why](docs/ideas_searches.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)). The points aren't spent just to use them |
+| From Fri 2027-01-01 | Main tests become possible. **No idea is ready for one, and none is planned for the first quarter** ([why](docs/ideas_searches.md#which-idea-deserves-a-main-test-in-the-first-quarter-of-2027-2026-12-27)) |
 | Mon 2027-01-11, at the open | The municipal funds are sold |
 | Tue 2027-01-12, evening (spare day Sat 01-16) | Planned: a version with repairs only |
-| January 2027, last sessions | First month in which the month-end trade could go to paper; that also needs changes in protected files |
 | Wed 2027-02-10, evening | One reading: do the champion's sales fill early enough for purchases to wait for them? ([condition](docs/progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)) |
+| After that, no date yet | Planned: [repairs](docs/roadmap.md#waiting-pre-registered-or-written-not-run), and the four shadows end; their days can be calculated later |
 | Once a month | Somebody goes through the list ["Look again when..."](docs/search_map.md#look-again-when) |
 | Mon 2028-01-10 | One calculation: did the two stopped models still rank stocks better than chance? |
 
@@ -112,10 +112,10 @@ As of 2026-12-31. *Built on a branch* means written, but neither merged nor runn
 | **2. Historical data** | Monthly stock lists with vanished companies and what their holders got, partly estimated; missing splits and dividends added; dividends of a ticker's earlier owner left out | [779 wrong closing prices corrected](docs/research_journal/2026-12-22-daily-closes.md), no verdict changed | [Special dividends before 2020 aren't marked, and some histories start only after a bankruptcy](docs/ideas_engineering.md#still-open); some vanished companies are [still missing](docs/broad_universe.md#biases-by-how-much-they-could-flatter-a-backtest) |
 | **3. Trading costs** | Tables by traded volume, price and time of day, from past quotes; order size by a formula | [Large stocks cost 8.7 bps a side at 09:31 and 1.6 at 15:57](docs/ideas_costs.md#cost-map-what-the-tests-charge-against-real-quotes-2026-12-24). The champion is charged 4 | Volatility is in no table. What a real order before the open pays, only real orders can show |
 | **4. Normal fall or lost edge?** | Today's rule for removing (demoting) a champion and gentler ones, on made-up returns | [None tells the two apart within a year](docs/ideas_engineering.md#the-demotion-rule-removes-healthy-strategies-too). Today's removes 43% of healthy ones that swing like SPY, 67 to 73% of those that swing like the champion as simulated | How many false alarms are acceptable; the 15% limit stays. [Repairs of the daily check](docs/progress.md#dry-run-of-the-first-demotion-check-2026-12-30): built on a branch. Bayesian monitoring and change point detection were [not tested](docs/ideas_engineering.md#other-ways-to-detect-a-lost-edge) |
-| **5. Holds of 20 to 126 sessions** | Allowed in research, to explore only. Ideas checked by reading and arithmetic | No study of the project held single stocks that long for a fixed time. The project's own best ideas have a chance of 1 to 2% | Four usual ideas were [checked by reading on 2026-12-30](docs/own_ideas_long_holds.md#four-of-them-by-reading-and-arithmetic-2026-12-30), [ten mechanisms](docs/own_ideas_long_holds.md#ten-mechanisms-for-holds-of-one-week-to-six-months-2026-12-31) on 2026-12-31: none passes. That isn't *failed*: none was tested here for longer than five sessions ([each kind](docs/own_ideas_long_holds.md#the-usual-ideas-for-20-to-126-sessions-one-by-one)) |
-| **6. Original strategies** | More than 500 entries, many related (220 and 184 in the [first two searches](#well-known-approaches-and-ideas-without-a-test), then the later ones), among them [forced buyers and sellers](docs/own_ideas_forced_traders.md), late information and market rules | [None is ready for a test](docs/own_ideas.md#every-idea-and-search). Two effects of forced or regular trades passed a test but aren't proven: municipal funds at New Year, month end abroad | The search goes on |
-| **7. How the research agent chooses** | Its instructions ask for the [entry check](docs/ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) first: expected gain, costs, and what a test could detect | Ideas are dropped before a test, for example [five on 2026-12-23](docs/research_journal/2026-12-23-dropped-ideas.md) | A ranking of its ideas: [looked at on 2026-12-30, not built](docs/ideas_engineering.md#would-a-ranking-of-research-ideas-help-2026-12-30). The sample is too small to show whether it helps, and no idea is ready for a test |
-| **8. Reliability** | Restart after a crash (a service that hangs is only reported; [an automatic restart was decided against on 2026-12-30](docs/progress.md#should-a-hung-service-restart-itself-2026-12-30)); alerts for missed jobs; orders and positions compared with the broker at the start, in the session and in the evening; encrypted backup built | One false halt of the champion, [27 minutes on 2026-12-28](docs/progress.md#the-first-session-with-5b18c82-2026-12-28) | **[The backup is off](docs/runbook.md#set-up-the-backup).** [Protection that survives a failed request](docs/ideas_engineering.md#execution-costs-and-reliability): built on a branch, planned after 2027-02-10. Earlier alerts for a hung job, and a time limit for minute bars: built on a branch. An alarm from outside: not built, needs an outside service that nobody has chosen. A computer that is always on: before real money |
+| **5. Holds of 20 to 126 sessions** | Allowed in research, to explore only. Ideas checked by reading and arithmetic | No study of the project held single stocks that long for a fixed time. The project's own best ideas have a chance of 1 to 2% | Four usual ideas were [checked by reading on 2026-12-30](docs/own_ideas_long_holds.md#four-of-them-by-reading-and-arithmetic-2026-12-30), [ten mechanisms](docs/own_ideas_long_holds.md#ten-mechanisms-for-holds-of-one-week-to-six-months-2026-12-31) on 2026-12-31: none passes. That isn't *failed*: none was tested here for longer than five sessions |
+| **6. Original strategies** | More than 500 entries, many related (220 and 184 in the [first two searches](#well-known-approaches-and-ideas-without-a-test)), among them [forced buyers and sellers](docs/own_ideas_forced_traders.md), late information and market rules | [None is ready for a test](docs/own_ideas.md#every-idea-and-search) | The search goes on |
+| **7. How the research agent chooses** | Its instructions ask for the [entry check](docs/ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) first: expected gain, costs, and what a test could detect | Ideas are dropped before a test, for example [five on 2026-12-23](docs/research_journal/2026-12-23-dropped-ideas.md) | A ranking of its ideas: [looked at on 2026-12-30, not built](docs/ideas_engineering.md#would-a-ranking-of-research-ideas-help-2026-12-30). The sample is too small to show whether it helps |
+| **8. Reliability** | Restart after a crash (a hung service is [only reported](docs/progress.md#should-a-hung-service-restart-itself-2026-12-30)); alerts for missed jobs; orders and positions compared with the broker at the start, in the session and in the evening; encrypted backup built | One false halt of the champion, [27 minutes on 2026-12-28](docs/progress.md#the-first-session-with-5b18c82-2026-12-28) | **[The backup is off](docs/runbook.md#set-up-the-backup).** [Protection that survives a failed request](docs/ideas_engineering.md#execution-costs-and-reliability): built on a branch, planned after 2027-02-10. Earlier alerts for a hung job, and a time limit for minute bars: built on a branch. An alarm from outside: not built, needs an outside service that nobody has chosen. A computer that is always on: before real money |
 
 More on these and other areas: [review of nine areas, 2026-12-27](docs/ideas_engineering.md#nine-areas-reviewed-what-deserves-work-and-what-doesnt-2026-12-27) (calculations and made-up returns, no person checked them).
 
@@ -129,7 +129,7 @@ A study with several rules has several rows and counts once here, at its best ve
 
 | Verdict | What it means | Studies |
 |---|---|---|
-| Passed, not proven | Met the rules written for it, but isn't confirmed | 2 |
+| Passed, not proven | Met the rules written for it, but isn't confirmed. At t 2 about 1.6 of 71 useless ideas would pass by luck (derived; independent, one try each) | 2 |
 | Lead | Positive in some part; not good enough to trade, and several failed their own test | 9 |
 | Failed | This version doesn't work. The idea's category stays open | 60 |
 | Measured | A measurement or correction, not a strategy | 10 |
@@ -312,9 +312,9 @@ The first models, and eleven tests of which groups of inputs help, are in the [a
 | Wrong closing prices in the stored data | n/a | 779 corrected; no verdict changed | Measured | [daily-closes](docs/research_journal/2026-12-22-daily-closes.md) |
 | Can cheaper trading rescue a failed idea? | n/a | No, by arithmetic on finished studies | Measured | [execution-rescue](docs/research_journal/2026-12-22-execution-rescue.md) |
 | The champion's limit for demotion, once sales are counted first | n/a | The limit would lie 2.6 to 4.9 points lower, so a demotion by it is less likely. Not in use: the switch it belongs to was decided against on 2026-12-28. The run itself is behind SPY (0.69 at 4 bps a side vs 0.89, and 0.52 at 2x costs) | Measured | [demotion-reference](docs/research_journal/2026-12-24-demotion-reference.md) |
-| Do the two passed results hold, and do their forward tests measure them? | n/a | No error found that changes them; their figures were [recomputed from prices on 2026-12-30](docs/research_journal/checks/2026-12-30-recomputation-main-results.md) and agree, except two figures of this audit, now corrected (one of them by 1 bp). The month-end shadow must sell SPY every five sessions, which by an estimate takes about 0.8 of 1.2 points a year of its lead (at normal costs 0.73 vs 0.89). The municipal trade isn't significant at twice its assumed costs (t 1.6) | Measured | [audit-month-end-and-municipal](docs/research_journal/2026-12-28-audit-month-end-and-municipal.md) |
+| Do the two passed results hold, and do their forward tests measure them? | n/a | No error found that changes them; their figures were [recomputed from prices on 2026-12-30](docs/research_journal/checks/2026-12-30-recomputation-main-results.md) and agree, except two figures, now corrected. The month-end shadow must sell SPY every five sessions, which by an estimate takes about 0.8 of 1.2 points a year of its lead (at normal costs 0.73 vs 0.89). The municipal trade isn't significant at twice its assumed costs (t 1.6) | Measured | [audit-month-end-and-municipal](docs/research_journal/2026-12-28-audit-month-end-and-municipal.md) |
 | Does the 15-minute model's ranking hold at prices somebody traded at? | 15 minutes | Partly: scored between real trades, the same predictions keep about 54% of the IC (0.011 instead of 0.020); a model trained on those prices keeps 39% (0.008). The published figure uses old prices in minutes without a trade | Measured | [audit-15-minute-ranking](docs/research_journal/2026-12-31-audit-15-minute-ranking.md) |
-| Rules to fix now and follow on new days | n/a | None: if half of its published gain is real, no known rule has an 80% chance to show it within three years (arithmetic). The bar for an exception is higher now, and counts after costs | Not run | [forward-rules](docs/research_journal/2026-12-27-forward-rules.md) |
+| Rules to fix now and follow on new days | n/a | None: if half of its published gain is real, no known rule has an 80% chance to show it within three years (arithmetic) | Not run | [forward-rules](docs/research_journal/2026-12-27-forward-rules.md) |
 
 ### Well-known approaches and ideas without a test
 
@@ -393,7 +393,7 @@ A history back to 1926 [wouldn't help](docs/known_approaches.md#would-a-much-lon
 | Has this been tested, and how did it end? | The tables above, then the entry linked in the row |
 | What exactly were the rules, numbers and doubts of a study? | Its entry in [`docs/research_journal/`](docs/research_journal/) |
 | All studies with a summary each, newest first | [`docs/journal.md`](docs/journal.md) |
-| What works, waits, runs and comes next? | [`docs/roadmap.md`](docs/roadmap.md) |
+| What came closest, waits, runs and comes next? | [`docs/roadmap.md`](docs/roadmap.md) |
 | Has somebody already thought of this idea? | [`docs/ideas_backlog.md`](docs/ideas_backlog.md) with the pages it lists, [`docs/own_ideas.md`](docs/own_ideas.md) with its seven pages, [`docs/known_approaches.md`](docs/known_approaches.md), [`docs/known_rules_again.md`](docs/known_rules_again.md) |
 | Which corners have been searched, and what would reopen a question? | [`docs/search_map.md`](docs/search_map.md) |
 | What was built, decided and deployed, and when? | [`docs/progress.md`](docs/progress.md); from 2026-12-15 to 23: [`docs/progress_archive.md`](docs/progress_archive.md) |
@@ -458,8 +458,10 @@ More: [the day by the clock](docs/manual.md#running-it-every-day) · [stopping a
 flowchart LR
     A[Market data<br/>Alpaca] --> B[Strategies + models]
     B --> C[Test on past prices<br/>costs on, no look ahead]
-    C --> D[Paper trading<br/>champion, probes, shadows]
-    D --> E{Beats the champion<br/>on new days?}
+    C --> M{Main test<br/>passed?}
+    M -->|yes| D[Paper trading]
+    M -.->|no: only to measure<br/>or as the yardstick| D
+    D --> E{Main test passed, and<br/>beats the champion<br/>on new days?}
     E -->|yes| D
     E -.->|years later, a person approves| F[Real trading, small amount]
 ```
@@ -469,7 +471,7 @@ flowchart LR
 - **The last six months stay locked** (the [holdout](#words-used-here)), and nothing is tuned on them.
 - **Every try is counted,** because with enough tries something always looks good. Registry trial count: 32,534 with the last finished study (2026-12-31; its 50 trials are counted in the research agent's copy, merged hourly into the main registry), a lower bound: at least one run was never logged.
 - **The rules come first.** They are now stored in git before a study runs. For 22 studies of 2026-12-22, both passes among them, git can't show that ([details](docs/results.md)).
-- **New days are the final judge.** A strategy with a passed main test is judged once, on its first 252 sessions after it. None has one, so nothing can be promoted now.
+- **New days are the last hurdle:** they can stop a rule, they don't prove one. A strategy with a passed main test is judged once, on its first 252 sessions after it. None has one, so nothing can be promoted now.
 - **The research agent proposes, a person decides.** It works on a copy of the data without the last six months.
 
 Step by step: [architecture](docs/architecture.md#from-data-to-paper-trading-step-by-step). Built so far: all parts up to the research agent and a lean dashboard; readiness for real money isn't started ([milestones](docs/architecture.md#milestones)).

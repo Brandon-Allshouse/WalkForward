@@ -16,6 +16,7 @@ A map of the whole search (as of 2027-01-01). It adds no test: documents, publis
 | Which blanks were filled last? | [The other nine](#the-other-nine-blanks) (2026-12-26), [nine cells and three designs](own_ideas_rates_coins_commodities.md#blank-cells-of-the-search-map-2026-12-31) (2026-12-31) |
 | What could still be tested with the project's own data? | [Three tests, and why not now](#three-tests-that-the-stored-data-allow-and-why-they-arent-run) |
 | What would bring a closed idea back? | [Look again when...](#look-again-when) |
+| How large is the chance of each direction, and what does a t of 2 or 2.83 miss? | [How much can be found](#how-much-can-be-found-and-where-2027-01-01) |
 | What could never pass here? | [The project's own rules](#what-the-projects-own-rules-make-impossible-to-pass) |
 
 ## The map
@@ -330,7 +331,7 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | Industries with ever fewer rivals | After 2015, the bought side alone, before costs: about 19% a year beyond SPY. Not to be expected | [details](own_ideas_long_holds.md#few-trades-long-holds-or-another-fund-in-spys-place-2027-01-01) |
 | Which shares are sold first; S&P 500 fund after its dividend day | No figure and no test needed, both are tax arithmetic. The first is worth a look when an account is much larger or sells regularly; the second is only a tie-breaker | [details](own_ideas_long_holds.md#small-effects-on-trades-that-are-due-anyway-2026-12-31) |
 | Month's loser for new money; municipal fund bought in December because one is wanted anyway | The first: the row on the month-end cycle or on Treasuries at the month's end; the saved cost alone isn't enough. The second: such funds are to be held for another reason, or many more New Years on paper | [details](own_ideas_long_holds.md#small-effects-on-trades-that-are-due-anyway-2026-12-31) |
-| The cheaper of two nearly equal bond funds; the order of the champion's purchases | After 2015, before costs, a measured gain per purchase: from buying the cheaper fund instead of its twin, or from buying the better ranked of several large stocks first. Halved, it must pass the entry check. No figure was found for either | [details](own_ideas_long_holds.md#small-effects-on-trades-that-are-due-anyway-2026-12-31) |
+| The cheaper of two nearly equal bond funds; the order of the champion's purchases | After 2015, before costs, a measured gain per purchase: from buying the cheaper fund instead of its twin, or from buying the better ranked of several large stocks first. Halved, it must pass the entry check. No figure was found for the bond funds; for the order of purchases about 0.27 bps by arithmetic, half 0.13, which can't be shown | [details](own_ideas_long_holds.md#small-effects-on-trades-that-are-due-anyway-2026-12-31) |
 | Trend futures and similar funds | A Sharpe of 0.5 beyond stocks and bonds after costs, after 2010 | [details](ideas_entry_check.md#how-big-must-an-edge-be-idea-search-2026-12-22) |
 | A calm mix with borrowed money | A gain over SPY at the same fall after fees, without resting on gold | [details](known_approaches.md#can-a-calm-mix-with-borrowed-money-beat-spy-2026-12-26) |
 | **Options, short sales, events** | | |
@@ -391,6 +392,36 @@ Could the procedure find more small gains without more lucky ones? [Five options
 - *In one year:* nothing realistic. The yearly gain would have to be almost three times as large as its yearly swing beside SPY.
 - *In three years:* only a gain of about 1.6 times that swing, for example 11% a year at a swing of 7%.
 - *In ten years:* a gain of about 0.9 times that swing: roughly 3% a year for a rule that stays very close to SPY (swing 3%), 6% at a swing of 7%. This counts the first of the main test's three parts; with all of them the chance is lower for rules that trade often ([figures](ideas_engineering.md#safeguards-and-new-data)).
+
+### How much can be found, and where? (2027-01-01)
+Reading and arithmetic, checked and corrected by a second reader; no person has reviewed it. *(m)* measured, *(d)* derived, *(j)* judged. No rule, limit or verdict changes.
+
+**Nothing tested gives a reason to replace SPY, and no direction has more than a few percent chance of a shown lead over it within two years** *(j)*. That says how little ten years of data can show, not that no gain exists.
+
+| Direction | Gain a year on $10,000 | Is it real? | Shown within two years? |
+|---|---|---|---|
+| SPY at a fixed share, the rest earning interest | No lead over SPY. Avoided: the [extra for tax](live_readiness.md#what-tax-takes-from-short-holds) that an always invested rule selling within a year must earn, $90 to $150 *(d)*. Interest of up to 3.82% on a 40% idle part: $153 before tax, against cash without interest *(d)* | Nearly sure, if the account is eligible; the rate can change any day | Yes, by arithmetic |
+| An account without yearly tax | About 0.8 points a year on average over ten years in the example behind the link, little of it in the first years *(d)*; nothing at a long-term rate of 0% | Sure under today's law, [with limits](live_readiness.md#what-tax-takes-from-short-holds) | Yes, by arithmetic |
+| Municipal funds at New Year, with idle cash | $56 before tax (+56 bps beyond MUB since 2020, t 1.43 *(m)*), $28 if half is real; in SPY's place about 0 *(d)* | 1 in 4 *(j)* | No: 30 dates needed, 2037 |
+| Bond funds that will pay out, against bills | $85 if it works *(j)* | 15% by its finder (6 to 38%), 5 to 7% after the discount for finders *(d)* | Unlikely: 48 cases in ten years |
+| Large new listings before index funds buy | Unknown; a source must show 765 bps | 1 to 2% *(j)* | No |
+
+General arithmetic, no tax or investment advice. On $1,000 about a tenth of each.
+
+**What a bar finds and misses.** One simple one-sided test, ten years, 80 useless ideas, a true gain of 4% a year *(d)*. *Swing* = how much the lead over SPY varies in a year:
+
+| Bar | Useless ideas that pass, of 80 | True gain found, swing 10% / 5% | Passes that are real (swing 10%), if 5 / 10 / 20% of all ideas are |
+|---|---|---|---|
+| t 1.65 | 4.0 | 35 / 81% | 27 / 44 / 64% |
+| t 2 | 1.8 | 23 / 70% | 35 / 53 / 72% |
+| t 2.83 | 0.2 | 6 / 38% | 57 / 74 / 86% |
+
+- **From 2.83 down to 2,** at a swing of 10%: four times the real finds, ten times the false ones. At a swing of 5% only 1.8 times the real finds. With twenty years of data t 2 finds 42% and t 2.83 15% (swing 10%).
+- **What follows** *(j)*: ideas with a small swing beside SPY, or longer data, help more than a lower bar. The 6% in the table is the hard case; for a mix of rules the simulation above finds a true 4% in 28% of cases.
+- **The two passes** had t 2.97 and 2.19. Of 71 useless ideas about 1.6 would reach t 2 by luck, if independent and with one try each *(d)*; the first is less likely luck alone. How many ideas are real isn't known.
+- **Lower risk is another question than a gain.** The 200-day trend on the US market, 2000 to 2025: 7.5% a year, worst fall 24%; SPY 8.1% and 55%; a constant mix with the same average share fell 43% *(m)*, for about 6.8% a year *(d)*. Its lead has t 0.76 and rests on three or four crashes, before tax, and since 1927 its worst fall was 37%. It may not fall less next time.
+- **Where the tests are kind:** they are before tax. "2x costs" is 8 bps a side, but 9.7 is quoted just after the open (*(m)*, error 2.7, 20 orders on three mornings), so there it is about the normal quoted cost, not a stress. What a real order pays isn't measured.
+- **Limits:** normal, independent results and a gain that doesn't fade are assumed, and the main test's two other parts, stricter still, are left out.
 
 ## What was not checked
 - The letters of the map and the 476 reasons are one agent's judgement. An auditor drew 20 cells: all ten "tested" ones were tested, but three of ten "blank" ones had been touched before; these and a few other cells are corrected. "Blank" rests on a word search, so an idea in other words may be hidden.

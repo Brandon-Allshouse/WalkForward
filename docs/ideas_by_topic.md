@@ -165,12 +165,12 @@ Ideas about models, features, portfolio, events, filings, options, the calendar,
   only ~77% confidence: a lead, not an edge.
 - A forward shadow of `xs_reversal_long_volrank80` (no orders), to see whether the gate's drawdown cut holds
   out of sample: deployed since 2026-12-22, 20:49 ET (`reversal_volrank80_shadow`). Its re-test on the corrected list failed on 2026-12-23 (+0.09 in Sharpe, 0.15 needed; journal
-  2026-12-22-volatility-gate-clean-list): the first to go when a place is needed, and no other thresholds.
+  2026-12-22-volatility-gate-clean-list): removed with the other shadows in the version after 2027-02-10, and no other thresholds.
 - ~~The opposite direction (trade more in stress), exposure scaling, gate selection per window~~ (tested
   2026-12-19, journal 2026-12-19-vol-scaled-reversal): trading more in high volatility fails (the long-only
   champion is mostly beta in stress); target-vol scaling fails; half gross in the top fifth of volatility
   (`volrank80_half`) is a weak lead (Sharpe 0.86 / 0.90, max DD -44%); in-sample gate selection beats the
-  champion only at 1x. `volrank80` gets the shadow (above); `volrank80_half` could have one of the two places that are free since 2026-12-25; not decided.
+  champion only at 1x. `volrank80` gets the shadow (above); `volrank80_half` gets none (delegated decision, 2027-01-01, [roadmap](roadmap.md#next)).
 - Rebalance-phase noise: the reversal's result depends on which session its 1-5-session rebalance cycle
   starts (warm-up 10 vs 300: Sharpe 0.67 vs 0.58). ~~Staggered sub-portfolios~~: falsified 2026-12-20
   (journal 2026-12-20-staggered-reversal): Sharpe 0.45, the daily re-picks churn. ~~Averaging the champion's

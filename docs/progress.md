@@ -1,6 +1,6 @@
 # Progress
 
-## Current status (2026-12-30)
+## Current status (2027-01-01)
 
 **In short:** paper trading runs every market day; no real money is used. Which version runs, and since when: [deployments](#deployments-since-the-night-of-2026-12-23). Nothing tested is proven to beat SPY, and no idea is ready for a main test. For a plain overview read the [README](../README.md) first (it also explains Sharpe, t and bps); this page is the detailed log.
 
@@ -44,8 +44,8 @@
   that this one trade may be held longer than five sessions (it needs nine), once a year, on paper only, to collect data. The limit stays for everything else.
   It decided at the close of Thu 2026-12-24, bought at the open of Mon 2026-12-28 (22 of 25 funds in full, 3 in part) and Tue 2026-12-29 (10 more shares), and sells at the open of Mon 2027-01-11. The account was checked on 2026-12-22: $1,000 in cash, no positions, no open orders, all 25 funds tradable.
   Limits and known gaps: [Municipal New Year sleeve](progress_archive.md#municipal-new-year-sleeve-2026-12-22-deployed-1827-et).
-- **Three more shadows, deployed since 2026-12-22, 20:49 ET (they count from 2026-12-23, the last from 2026-12-24):** `reversal_volrank80_shadow` (the champion, in cash while SPY is volatile; failed its re-test on 2026-12-23, so the first to go when a place is needed), `month_end_switch_shadow` (SPY, or TLT at month end when SPY won
-  the month) and `weakest_funds_shadow` (yesterday's three weakest of 16 sector and industry funds, open to open; failed after costs, about zero since June 2022). All are leads, not winners. They can't be promoted: that takes a research pass ("Next", 9), which no current shadow has. So they only collect evidence, the last one probably for years, and it can't measure what a real auction order costs.
+- **Three more shadows, deployed since 2026-12-22, 20:49 ET (they count from 2026-12-23, the last from 2026-12-24):** `reversal_volrank80_shadow` (the champion, in cash while SPY is volatile; failed its re-test on 2026-12-23), `month_end_switch_shadow` (SPY, or TLT at month end when SPY won
+  the month) and `weakest_funds_shadow` (yesterday's three weakest of 16 sector and industry funds, open to open; failed after costs, about zero since June 2022). All are leads, not winners. They can't be promoted: that takes a research pass ("Next", 9), which no current shadow has. So they only collect evidence, until all four shadows are removed in the version after 2027-02-10 (delegated decision, 2027-01-01, [roadmap](roadmap.md#running-paper-and-forward-data-no-real-money)). The last one can't measure what a real auction order costs.
   The limit was raised from 3 to 6 on 2026-12-22 (`paper.max_challengers`); 4 of the 6 places are taken since the two model shadows were stopped on 2026-12-25.
 - **Research agent:** four evenings a week (Sunday, Monday, Wednesday, Thursday), new ideas each as a pull request; Mondays audit the project's own best results. Its data includes mid and small caps, earnings filings and insider purchases.
   Its snapshot without later listings is deployed; first full run on 2026-12-22 checked, nothing after the cutoff found. Since 2026-12-22, 22:26 ET, it sees only its own results in a separate folder; small gaps remain
@@ -54,10 +54,10 @@
 
 ### Research and the research agent
 
-- **Month-end rebalancing** passed in four other countries together (`2026-12-22-month-end-abroad`), but since 2016 nothing is significant outside Canada. Not on paper: its shadow is deployed since 2026-12-22, 20:49 ET. Paper orders need changes in protected live files and a decision on the holding limit.
+- **Month-end rebalancing** passed in four other countries together (`2026-12-22-month-end-abroad`), but since 2016 nothing is significant outside Canada. Not on paper: its shadow is deployed since 2026-12-22, 20:49 ET. Paper orders are no longer planned (delegated decision, 2027-01-01, [roadmap](roadmap.md#next)).
 - **Municipal closed-end funds at New Year** passed too (`2026-12-22-forced-sellers`), but not significantly net of the funds' leverage. Approved by the owner for paper only, to collect data, once a year, as the one exception to the five-session limit. Measured spreads are fine near the close (7.7 bps a side); just after the open of 2026-12-28 they were 24.2, and the whole purchase of both mornings cost 23.9 bps against the middle of the quotes, 20 assumed ([comparison](ideas_costs.md#paper-fills-against-the-quote-of-their-moment-2026-12-28-and-29)). Its sleeve `muni_new_year` decided for the first time on Thu 2026-12-24 and bought on Mon 2026-12-28 ([how it works](progress_archive.md#municipal-new-year-sleeve-2026-12-22-deployed-1827-et)).
 - **Older leads:** the volatility-rank gate on the reversal (switched off or at half gross in the top fifth of SPY volatility), market-relative gap-ups, and buying the reversal at 09:45 (falsified, t 1.70, mostly the open rebalance's under-investment; at measured costs its Sharpe is 0.86 against SPY's 1.14).
-- **What works, waits and failed:** [roadmap](roadmap.md). Every study: [journal](journal.md).
+- **What came closest, waits and failed:** [roadmap](roadmap.md). Every study: [journal](journal.md).
 - Written, not run yet: one calculation with the two frozen models, on 2028-01-10 (`docs/journal.md`, "Waiting"). The SPAC study (2026-12-23-spac-trust-value) was dropped on 2026-12-24, before the test. Filing gaps and insider purchases were both closed on 2026-12-23, so **no candidate is left for a main test in January 2027.** The points stay unspent (`docs/roadmap.md`, "Next", 3).
 - Open question: what the system's own orders cost (paper fills can't tell, they are simulated and since 2026-12-23 never change a cost; `wf costs calibrate` only compares them, from 200 marketable fills; the daily sleeves' next-day fills no longer count). Quoted spreads are measured:
   `configs/costs/us_stocks.yaml` and `us_stocks_intraday.yaml`, from historical SIP quotes.
@@ -145,6 +145,7 @@ Reading, arithmetic, counts and simulations on made-up numbers, oldest first. No
 - **Few trades, long holds, or another fund in SPY's place (2027-01-01):** twelve mechanisms by reading and arithmetic; no price data opened, no study, no trial added; checked and corrected by a second reader. None passes as a strategy: 0.1 to about 1 point a year kept, 1.4 to 6.4 needed. A fund that delays index trades can be a choice for new money, by fee, tracking and tax ([figures and limits](own_ideas_long_holds.md#few-trades-long-holds-or-another-fund-in-spys-place-2027-01-01)).
 - **Cheaper ways of trading the champion (2027-01-01):** arithmetic on stored trades and quotes, not a run; no trial added. At the next session's close its Sharpe would be about 0.67 (0.66 to 0.69) instead of 0.39, SPY 0.85. No move for this champion; its order settings stay as they are to 2027-02-10 ([figures and limits](ideas_costs.md#cheaper-ways-of-trading-the-champion-2027-01-01)).
 - **Do the measured costs change a verdict? (2027-01-01):** no. Arithmetic on stored runs at 9.7 bps a side just after the open and 1.6 near the close; no new run, no trial added; checked and corrected by a second reader. The half-size volatility switch stays a lead without support from costs ([figures and limits](ideas_costs.md#do-the-measured-costs-change-a-verdict-2027-01-01)).
+- **Check of the plan (2027-01-01):** reading and arithmetic, no run, no trial added; checked and corrected by a second reader; no person has reviewed it. No direction has more than a few percent chance of a shown lead over SPY within two years (judged). No verdict, limit or gate changes; month end on paper is struck, the four shadows go in the version after 2027-02-10, a volatility column and an opening multiplier for the cost tables are parked (delegated decisions, [roadmap](roadmap.md#next); [figures](search_map.md#how-much-can-be-found-and-where-2027-01-01)).
 
 ## Research log (since 2026-12-20, oldest first)
 
