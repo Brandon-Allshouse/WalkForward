@@ -322,7 +322,7 @@ Points a year beyond SPY, before tax. In brackets: change of the Sharpe ratio (S
 
 ## Few trades, long holds, or another fund in SPY's place (2027-01-01)
 
-**None of twelve passes as a strategy.** The question: if an idea trades once a year or never, costs hardly matter (0.1 to 0.3 points a year, at most 0.6 at doubled costs). Is that enough? No: noise decides. The best kept gains are 0.1 to about 1 point a year beyond SPY, where 1.4 to 6.4 are needed (D, without a usable figure, is left out). Twelve mechanisms were listed, four checked. One of them, a fund that delays index trades, is refused as a way to beat SPY, but can be a choice for *new* money ([below](#a-fund-that-delays-index-trades-as-a-choice-for-new-money)). Reading and arithmetic only: no price file opened, no backtest, no trial added. A second reader checked and corrected the text, no verdict changed; no person has reviewed it.
+**None of twelve passes as a strategy.** The question: if an idea trades once a year or never, costs hardly matter (at most 0.3 points a year, 0.6 at doubled costs). Is that enough? No: noise decides. The best kept gains are 0.1 to about 1 point a year beyond SPY, where 1.4 to 6.4 are needed (D, without a usable figure, is left out). Twelve mechanisms were listed, four checked. One of them, a fund that delays index trades, is refused as a way to beat SPY, but can be a choice for *new* money ([below](#a-fund-that-delays-index-trades-as-a-choice-for-new-money)). Reading and arithmetic only: no price file opened, no backtest, no trial added. A second reader checked and corrected the text, no verdict changed; no person has reviewed it.
 
 *(m)* = measured by the project, *(p)* = published and read at the source, mostly in part, *(x)* = search extract or summary only, *(d)* = derived here, *(j)* = judged or assumed, *(r)* = from memory. Points a year beyond SPY unless marked. *Kept* = half the published gain. *Needed* = 0.9 times the yearly swing beside SPY plus a year's costs, for an even chance in ten years. Verdicts of the four: A to D below.
 
@@ -352,7 +352,7 @@ The codes (C1, D9 and so on) stand in the [list of original ideas](ideas_origina
 | Kept | **0.85** (0.7 to 1.35) | **0.10 to 0.25** | **0.6** at best | 1.5 to 3.2, a ceiling *(d, from assumptions)* |
 | Cost a year, 1x / 2x | 0.08 / 0.16 *(j)* | near 0, one purchase | 0.1, a higher fee *(r)* | 0.28 / 0.56 *(j)* |
 | Swing beside SPY | 7 *(j)*; 5.9 to 6.5 *(d)* | 1.5 to 2 *(j)*; 0.8 to 1.0 beside its own ideal *(x)* | 3.7 *(d)* | 10 *(j)* |
-| Needed | 6.4 (5.4 at a swing of 5.9) | 1.4 to 1.8 | 3.5 | 9.3 |
+| Needed | 6.4 (5.4 at a swing of 5.9) | 1.4 to 1.8 | 3.4 | 9.3 |
 | **Kept / needed** | **0.13** (0.11 to 0.25) | **0.06 to 0.19** | **0.17** at best | 0.16 to 0.35, no usable figure |
 | Years for an even chance *(d)* | about 660 (170 to 1,000) | 290 to 3,200 | about 470 | about 90 to 570 |
 | Dollars a year over SPY on $1,000 / $5,000 / $10,000, half kept *(d)* | +8 / +38 / +77 | +1 to 2.5 / +5 to 13 / +10 to 25 | +5 / +24 / +48; with the measured average -7 / -35 / -70 | +12 to 30 / +61 to 148 / +122 to 296, a ceiling |
@@ -397,7 +397,7 @@ Whether it beats SPY stays unproven: 0.10 to 0.25 points a year kept, 1.4 to 1.8
 - **The sure alternative:** an S&P 500 fund at 0.02% saves 0.07 points a year without a tracking gap. The late fund's extra over that is about 0.03 to 0.18 points, $3 to $18 a year on $10,000, and unsure *(d)*.
 - **So:** possible for new money, not worth a sale with a large gain, and never counted as a strategy that beats SPY. As a tie-breaker it needs no test.
 
-**What it teaches:** [lessons 26 to 28](own_ideas.md#what-the-searches-taught). That few trades remove the cost but not the doubt was known before ([months remove costs, not doubt](own_ideas.md#what-the-six-notes-taught)).
+**What it teaches:** [lessons 26 and 27](own_ideas.md#what-the-searches-taught). Two others were known before: [months remove costs, not doubt, and a lead over similar shares isn't a lead over SPY](own_ideas.md#what-the-six-notes-taught).
 
 *Unverified:*
 - The swings of A and D, B's beside SPY, the shares traded each year and the bought side of D are assumed. With a swing of 5 A reaches 0.15 to 0.3 of its need, with 9 0.09 to 0.17; D at 7 reaches 0.23 to 0.49, at 13 0.13 to 0.27.

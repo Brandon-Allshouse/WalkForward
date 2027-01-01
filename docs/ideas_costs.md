@@ -239,10 +239,10 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 
 **The cheapest way is to buy and sell near the next session's close. It doesn't reach SPY, so this champion isn't moved.** This is arithmetic on stored trades, quotes and bars up to 2026-06-18, **not a run**: no backtest, nothing registered, no trial added. A second reader recalculated the close with a program of its own; no person has reviewed it.
 
-- **Sharpe about 0.67 (0.66 to 0.69) instead of 0.39** *(d)*, SPY 0.85 on the same days. For orders of $10,000, the size of the paper account's, about 0.61 to 0.63, because a formula, not a measurement, puts the cost at about 3.5 bps a side; by the same formula today's trading would be at about 0.24.
+- **Sharpe about 0.67 instead of 0.39** *(d)*, SPY 0.85 on the same days. The range is 0.66 to 0.69; 0.67 counts only the smaller spread, 0.69 also the price difference. For orders of $10,000, the size of the paper account's, about 0.61 to 0.63, because a formula, not a measurement, puts the cost at about 3.5 bps a side; by the same formula today's trading would be at about 0.24.
 - **No lookahead:** the signal comes from one session's close, today's fill is at the next open, the compared fill at the close of that *same next* session.
 - **Nearly the whole gain is the smaller spread.** The price itself is the same at both times, as the [test of 2026-12-22](research_journal/2026-12-22-champion-at-the-close.md) had already found (-0.2 bps a day, t -0.18).
-- **Decided (2027-01-01; no person has reviewed it): no move and no study.** [Reasons](#what-was-decided-and-what-a-later-move-would-need).
+- **Decided on 2027-01-01 (a delegated decision; no person has reviewed it): no move and no study.** [Reasons](#what-was-decided-and-what-a-later-move-would-need).
 
 *(m)* = measured, *(d)* = derived, *(j)* = judged. Costs in bps of the order's value a side. The rows are for the 15 start days held side by side; a single account has about 0.34 today and 0.58 to 0.60 near the close *(d)*. Each bp a side is worth 0.035 of Sharpe (96 times the account traded a year, yearly swing 27.6%). *Waiting* = how the price moved from the open to that moment in the stored trades, purchases and sales together, plus = gain; in brackets its error.
 
@@ -263,7 +263,6 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 "At most" assumes that the picks earn as much as before. The Sharpe itself has an error of about 0.35 from some eight years of returns, more than most of these differences.
 
 **The close, checked day by day** *(d)*
-- **Level:** 0.39 today; 0.69 at the close at 1.6 bps a side; 0.67 with the price part set to zero.
 - **One day carries the whole price part.** Close against open gains +0.23 bps of the account a day (error 1.04). 2025-04-09 alone brings 531 bps, more than the sum of 465. Without it the price part is about zero, so it should be read as zero.
 - **By halves,** today / close / SPY: 0.01 / 0.21 / 0.64 and 0.78 / 1.18 / 1.12.
 - **The 1.6 was measured on the picks** *(m)*: quotes around 15:57 on 132 random full days since 2016, 2,638 purchases and sales (95% range 1.5 to 1.8). It is the quoted half-spread, not the closing auction. Calmest fifth 0.9, most volatile fifth 3.0; dearest day 6.7 (2020-03-18).
@@ -289,7 +288,7 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 
 #### What was decided, and what a later move would need
 
-- **Until 2027-02-10 the order settings stay as they are.** Another order type, price limit or sending time before then would end the [written condition for `buy_after_sells`](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments).
+- **Until 2027-02-10 the order settings stay as they are.** Another order type, price limit or sending time before then would make the [written condition for `buy_after_sells`](progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments) count as missed.
 - **Afterwards no move either, for this champion.** *For* a move: about 8 points a year that depend on no forecast. *Against* it, and decisive: it still doesn't reach SPY, and it needs new protected code, a new reference and a decision about a loss limit. *(j)*
 - **What would reopen it:** a strategy in large stocks that passes. It is [planned near the close from the start](#would-the-same-signals-earn-more-if-they-were-traded-better-2026-12-26).
 

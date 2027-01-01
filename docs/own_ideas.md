@@ -125,7 +125,7 @@ Six more notes followed: rules held for months, rules for the calm core on long 
 
 - **Months remove costs, not doubt.** Instead of the spread, the movement of small companies against SPY decides.
 - **Do the takeover arithmetic first:** extra odds times 36%. Under 10 extra points in six months there is no strategy against SPY.
-- **Similar shares make a gain easier to see, not bigger.** Passing against them doesn't mean that the account earns more than SPY.
+- **Similar shares make a gain easier to see, not bigger.** Passing against them doesn't mean that the account earns more than SPY. Example added 2027-01-01: a list of best employers was clearly ahead of similar industries (t 2.25), not of the S&P 500 (t 0.56), in the same years ([details](own_ideas_long_holds.md#few-trades-long-holds-or-another-fund-in-spys-place-2027-01-01)).
 - **Count the cases and the unusual trading before looking at a return.** It costs nothing and usually ends the idea.
 - **No number may come from memory.** Everybody knows when the crashes were. Allowed are a cost, a zero, a plain half or quarter.
 
@@ -157,8 +157,7 @@ Six more notes followed: rules held for months, rules for the calm core on long 
 24. **A limit helps the evidence, but it also marks the place where trading stops.** So first ask whether the gain is measured from a price that could be paid. A future locked at its price limit goes on moving; what can still be bought next to it already carries the price ([ten mechanisms](own_ideas_forced_traders.md#effects-that-start-only-above-a-limit-2026-12-31)).
 25. **A report that is public for the first time helps only if it comes in time.** Cancelled selling plans become public 82 days later on average, after more than half of the gain of 180 days. So look up the delay first, and count the gain from the day of the report, not of the event. A young rule also has few years behind it: with about three years of data the need is about 1.6 times that of ten ([ten mechanisms](own_ideas_small_accounts_new_data.md#effects-of-recent-market-rules-and-products-2027-01-01)).
 26. **Two questions, two yardsticks.** "Does it beat SPY?" needs the full proof. "Which fund for new money?" needs only fee, tracking and tax, but then the choice may not be called a gain ([example](own_ideas_long_holds.md#a-fund-that-delays-index-trades-as-a-choice-for-new-money)).
-27. **Measure against what the account would hold otherwise.** A list of best employers was clearly ahead of similar industries (t 2.25) and not of the S&P 500 (t 0.56), in the same years ([details](own_ideas_long_holds.md#few-trades-long-holds-or-another-fund-in-spys-place-2027-01-01)).
-28. **An effect of money flows in the same quarter isn't a signal.** Look first at the average return in the same table: it shows what a holder really got ([the largest companies](own_ideas_long_holds.md#few-trades-long-holds-or-another-fund-in-spys-place-2027-01-01)).
+27. **An effect of money flows in the same quarter isn't a signal.** Look first at the average return in the same table: it shows what a holder really got ([the largest companies](own_ideas_long_holds.md#few-trades-long-holds-or-another-fund-in-spys-place-2027-01-01)).
 
 *Already built because of this:* `research/placebo.py`, which estimates how often a useless rule would pass a study's own bars ([SPEC](SPEC.md) 7.2).
 
