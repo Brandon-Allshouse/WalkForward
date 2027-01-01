@@ -580,13 +580,13 @@ Nothing is broken: this follows from how purchases are checked, and there is no 
 
 The champion, its shadow with the volatility switch and the model sleeve choose from a list of 100 stocks that changes with each month's first session. The running version, b142bb8, doesn't build it in time, although `stock universe refreshed` sounds fine: without this step they decide with last month's list, for almost the whole month.
 
-**When:** after the alert `stock universe refreshed` or `universe refresh failed` on the evening of the month's last session (the `Daily summary` comes earlier and isn't enough), and before 09:00 New York time of the new month's first session. Next: **before Mon 2027-01-04, 09:00.**
+**When:** after the alert `stock universe refreshed` or `universe refresh failed` on the evening of the month's last session (the `Daily summary` comes earlier and isn't enough), and before 09:00 New York time of the new month's first session. January's list is built ([progress](progress.md#deployments-since-the-night-of-2026-12-23)); step 3 still holds for it while b142bb8 runs. Next: **before Mon 2027-02-01, 09:00,** if b142bb8 still runs on the evening of Fri 2027-01-29. The version [planned for 2027-01-12](roadmap.md#waiting-pre-registered-or-written-not-run) builds the list itself; by hand then only after `universe refresh failed`.
 
-1. `docker compose run --rm cli universe build --end 2027-01-04` (always the new month's first session; without `--end` it doesn't help). The services keep running; nothing is restarted. It takes minutes and can be repeated.
-2. Open `data/universe/universe.md`: its third line must say `to 2027-01-04`, and the next one `min 100, max 100`.
+1. `docker compose run --rm cli universe build --end <first session of the new month>`, for February `--end 2027-02-01` (without `--end` it doesn't help). The services keep running; nothing is restarted. It takes minutes and can be repeated.
+2. Open `data/universe/universe.md`: its third line must say `to <that date>`, and the next one `min 100, max 100`.
 3. After that don't run `paper eod --date` for the old month: it would remove the new list again. If it happened, repeat step 1.
 
-Too late? Build it anyway, and write down which sessions were decided with the old list. Tried on a copy with partly made-up prices, not in a container. A lasting repair is written, but not installed; no person has reviewed it.
+Too late? Build it anyway, and write down which sessions were decided with the old list. January's list was built this way on 2027-01-01. A lasting repair is written, but not installed; no person has reviewed it.
 
 ### Stored prices are missing
 
