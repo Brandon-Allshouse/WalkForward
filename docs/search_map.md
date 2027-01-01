@@ -152,7 +152,7 @@ Of the cells dropped only by reading, these would tell most. Each would be an ex
 3. **Table C: search one group a month,** row by row, and note "looked, nothing" with the date in [`progress.md`](progress.md): within the day in February 2027, one night to ten days in March, weeks to years in April, options and short sales in May, then from the start again. January belongs to the last group, the one hardly to be expected.
 
 - **Dates count the six months** that research stays behind today: prices of a day may be read only half a year later.
-- **Not listed:** ideas without a clear trigger, and conditions without a figure or that wait for a build; they stay on the pages of their ideas.
+- **Not listed:** ideas without a clear trigger, conditions that wait for a build, and most without a figure (the exceptions are marked *First figure*); they stay on the pages of their ideas.
 - **Taken out on 2027-01-01:** small gaps on company filings and SPACs below trust value, both closed by decision ([filings](ideas_by_topic.md#filings-and-options), [SPACs](ideas_by_topic.md#calendar-flows-and-funds)).
 
 **A. A fee, a product or a date**
@@ -163,9 +163,9 @@ Of the cells dropped only by reading, these would tell most. Each would be an ex
 | Coins picked by the week | Taker fees are 10 bps or less at this account's size (25 on 2026-12-26; 10 only from $100 million a month), **and** a gain is published (table C) | Alpaca's crypto fees; [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | Small stocks that jump 30% or more, sold short | From about **March 2027** there are three months of flags; the count also needs prices, readable from **late September 2027.** Count how many Alpaca had marked easy to borrow the evening before. Under 10%: closed for good | The project's own nightly flags; [details](ideas_searches.md#one-search-per-trading-style-2026-12-24) |
 | Company results on the prediction exchange (S11) | Two years of its prices: **February 2029** (its page opened on 2026-08-04) | Its page for results; [details](ideas_searches.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25) |
-| Korea fund after yesterday's move in US chips | Two years of data, readable from **late November 2028.** Closed for good if Korea caps the size of these funds. Since July 2026 it has only [suspended new ones for a time](https://www.fsc.go.kr/eng/pr010101/87354) and raised the deposit and the smallest order | The project's prices; [details](ideas_searches.md#one-search-per-trading-style-2026-12-24) |
+| Korea fund after yesterday's move in US chips | Two years of data, readable from **late November 2028.** Closed for good if Korea caps the size of these funds. Since July 2026 it has only [suspended new ones for a time](https://www.fsc.go.kr/eng/pr010101/87354) and announced a higher deposit and a larger smallest order | The project's prices; [details](ideas_searches.md#one-search-per-trading-style-2026-12-24) |
 | Against the Fed statement's move, at the press conference | 16 press conferences of the new chair, readable from about **November 2028** *(e)*, with the same sign **and** an average of at least 75 bps | Fed calendar; [details](ideas_searches.md#one-search-per-trading-style-2026-12-24) |
-| Trading after hours on filings | The mean evening half-spread of these stocks is below 50 bps | The same; [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
+| Trading after hours on filings | The mean evening half-spread of these stocks is below 50 bps | Past quotes, measured again (no returns); [details](ideas_dropped.md#looked-at-and-dropped-without-a-test-2026-12-22) |
 | A calm mix with borrowed money | Borrowing costs at most 0.5 points more than bills **and** ten-year Treasuries pay at least 2 points more than bills | Alpaca's margin rate, Treasury yields; [details](known_approaches.md#can-a-calm-mix-with-borrowed-money-beat-spy-2026-12-26) |
 | Rewards for waiting orders on the event exchange | Open to customers of futures brokers (not on 2027-01-01), **and** a year of payments is published. The program now ends on 2027-06-01: read the page again then | The exchange's help page; [details](own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
 | Buy bitcoin, sell the future | The premium on the regulated US exchange stays 12 points a year above bills for three months *(e)*, **and** the project's account may sell futures | Press, the exchange's own page; [details](own_ideas_forced_traders.md#who-is-forced-to-trade-fifteen-mechanisms-2026-12-27) |
@@ -187,7 +187,7 @@ Of the cells dropped only by reading, these would tell most. Each would be an ex
 
 **C. A published figure**
 
-Unless the row says otherwise: buying only, before costs, on data from after 2015. The figures are what the source must show, usually twice the need, because only half is counted. *First figure* = none is known yet; any published gain for the buyer goes to the entry check. The linked entry has the exact conditions and decides.
+Unless the row says otherwise: buying only, before costs, on data from after 2015. The figures are what the source must show, usually twice the need, because only half is counted. *First figure* = none is known yet; any published gain for the buyer goes to the entry check. *2% a year* (rule-based funds, good companies, the calm mix) is a judgement and only a reason to look: where the lead over SPY swings by 6 to 8% a year, the entry check needs about 5 to 7% a year after halving, for an even chance in ten years. The linked entry has the exact conditions and decides.
 
 | Idea | The source must show at least | More |
 |---|---|---|
@@ -278,7 +278,7 @@ Unless the row says otherwise: buying only, before costs, on data from after 201
 | **Weeks to years** | | |
 | The quiet book (L3) | 2.2% a year in a live record, as close to the S&P 500 | [details](ideas_original.md#the-nearest-ones) |
 | Stocks that funds must trim (W4) | 4.6% or 22% a year (by the way it is built), in years the paper didn't use | [details](ideas_original.md#the-nearest-ones) |
-| Storm bonds beside SPY (K1) | 6.5% a year above bills after fees, over ten years, **and** a rule for when to hold them. For the US-listed fund, started in April 2025, not before April 2035 | [details](ideas_original.md#the-nearest-ones) |
+| Storm bonds beside SPY (K1) | 6.5% a year above bills after fees, over ten years, **and** a rule for when to hold them. For the US-listed fund, started in April 2025, not before October 2035 | [details](ideas_original.md#the-nearest-ones) |
 | Visa employers (N1); patents (N2); state orders (N3) | 5%; 14%; about 18% a year (the first two beyond the industry) | [details](ideas_searches.md#new-kinds-of-data-that-few-small-traders-use-2026-12-25) |
 | Cash targets in mergers, small ones | 0.6% a month after costs, after 2010 | [details](ideas_by_topic.md#calendar-flows-and-funds) |
 | A book of several small gains | At least nine unrelated ideas (15 if they move together by 0.05), each with a figure of its own that, halved, is 0.3 of its yearly swing *after* costs. That is only an even chance in the first part of the main test; the other conditions are in the link. The project's own near misses don't count | [details](ideas_original.md#one-book-of-several-small-gains-2026-12-25) |
