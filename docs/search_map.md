@@ -394,14 +394,14 @@ Could the procedure find more small gains without more lucky ones? [Five options
 - *In ten years:* a gain of about 0.9 times that swing: roughly 3% a year for a rule that stays very close to SPY (swing 3%), 6% at a swing of 7%. This counts the first of the main test's three parts; with all of them the chance is lower for rules that trade often ([figures](ideas_engineering.md#safeguards-and-new-data)).
 
 ### How much can be found, and where? (2027-01-01)
-Reading and arithmetic, checked and corrected by a second reader, by no person. *(m)* measured, *(d)* derived, *(j)* judged. No rule, limit or verdict changes.
+Reading and arithmetic, checked and corrected by a second reader; no person has reviewed it. *(m)* measured, *(d)* derived, *(j)* judged. No rule, limit or verdict changes.
 
 **Nothing tested gives a reason to replace SPY, and no direction has more than a few percent chance of a shown lead over it within two years** *(j)*. That says how little ten years of data can show, not that no gain exists.
 
 | Direction | Gain a year on $10,000 | Is it real? | Shown within two years? |
 |---|---|---|---|
-| SPY at a fixed share, the rest earning interest | No lead over SPY. Avoided: $90 to $150 of extra that an always invested rule selling within a year must earn for tax *(d)*. Interest of up to 3.82% on a 40% idle part: $153, after tax $116 to $134 *(d)* | Nearly sure, if the account is eligible; the rate can change any day | Yes, by arithmetic |
-| An account without yearly tax | About 0.8 points a year on average over ten years, at 7% and rates of 22% / 15% *(d)*; about $18 in the first year; nothing at a long-term rate of 0% | Sure under today's law, [with limits](live_readiness.md#what-tax-takes-from-short-holds) | Yes, by arithmetic |
+| SPY at a fixed share, the rest earning interest | No lead over SPY. Avoided: the [extra for tax](live_readiness.md#what-tax-takes-from-short-holds) that an always invested rule selling within a year must earn, $90 to $150 *(d)*. Interest of up to 3.82% on a 40% idle part: $153 before tax, against cash without interest *(d)* | Nearly sure, if the account is eligible; the rate can change any day | Yes, by arithmetic |
+| An account without yearly tax | About 0.8 points a year on average over ten years in the example behind the link, little of it in the first years *(d)*; nothing at a long-term rate of 0% | Sure under today's law, [with limits](live_readiness.md#what-tax-takes-from-short-holds) | Yes, by arithmetic |
 | Municipal funds at New Year, with idle cash | $56 before tax (+56 bps beyond MUB since 2020, t 1.43 *(m)*), $28 if half is real; in SPY's place about 0 *(d)* | 1 in 4 *(j)* | No: 30 dates needed, 2037 |
 | Bond funds that will pay out, against bills | $85 if it works *(j)* | 15% by its finder (6 to 38%), 5 to 7% after the discount for finders *(d)* | Unlikely: 48 cases in ten years |
 | Large new listings before index funds buy | Unknown; a source must show 765 bps | 1 to 2% *(j)* | No |
@@ -417,7 +417,7 @@ General arithmetic, no tax or investment advice. On $1,000 about a tenth of each
 | t 2.83 | 0.2 | 6 / 38% | 57 / 74 / 86% |
 
 - **From 2.83 down to 2,** at a swing of 10%: four times the real finds, ten times the false ones. At a swing of 5% only 1.8 times the real finds. With twenty years of data t 2 finds 42% and t 2.83 15% (swing 10%).
-- **What follows** *(j)*: ideas with a small swing beside SPY, or longer data, help more than a lower bar. The 6% is the hard case; for a mix of rules the simulation above finds a true 4% in 28% of cases.
+- **What follows** *(j)*: ideas with a small swing beside SPY, or longer data, help more than a lower bar. The 6% in the table is the hard case; for a mix of rules the simulation above finds a true 4% in 28% of cases.
 - **The two passes** had t 2.97 and 2.19. Of 71 useless ideas about 1.6 would reach t 2 by luck, if independent and with one try each *(d)*; the first is less likely luck alone. How many ideas are real isn't known.
 - **Lower risk is another question than a gain.** The 200-day trend on the US market, 2000 to 2025: 7.5% a year, worst fall 24%; SPY 8.1% and 55%; a constant mix with the same average share fell 43% *(m)*, for about 6.8% a year *(d)*. Its lead has t 0.76 and rests on three or four crashes, before tax, and since 1927 its worst fall was 37%. It may not fall less next time.
 - **Where the tests are kind:** they are before tax. "2x costs" is 8 bps a side, but 9.7 is quoted just after the open (*(m)*, error 2.7, 20 orders on three mornings), so there it is about the normal quoted cost, not a stress. What a real order pays isn't measured.

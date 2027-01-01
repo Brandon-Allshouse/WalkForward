@@ -181,7 +181,7 @@ What a t of 2 or 2.83 finds and misses, and the chance of each direction: [check
 | Which outside service raises the alarm when the computer is silent? | Open; not built, no date ([row 4](ideas_engineering.md#execution-costs-and-reliability)) |
 | May the French data library be used to develop trading models? (ask it) | Nothing new is downloaded until there is an answer |
 
-**Open after the [check of 2027-01-01](search_map.md#how-much-can-be-found-and-where-2027-01-01): a person decides, nothing is changed.** The share of SPY; the type of account, and interest on idle cash; whether broad idea searches stop; fewer evenings for the research agent; the place of strategies that trade often ("Next", 2); whether `orb_probe` goes on; what a challenger pays at the open; an exception from the five-session limit for a rule that only lowers risk.
+**Open after the [check of 2027-01-01](search_map.md#how-much-can-be-found-and-where-2027-01-01): a person decides, nothing is changed.** Beside the table: the type of account, and interest on idle cash; whether broad idea searches stop; fewer evenings for the research agent; the place of strategies that trade often ("Next", 2); whether `orb_probe` goes on; an exception from the five-session limit for a rule that only lowers risk.
 
 Known gaps beside these: no backup outside this computer (a known risk), the gross limit counts held shares at the last close (to be repaired before real money), real stock costs, and a second measure against overfitting. Each point in full is in the next section.
 
