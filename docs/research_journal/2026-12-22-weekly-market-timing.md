@@ -59,3 +59,34 @@ Compound returns after costs, before taxes.
 The 2x fund is a model.
 
 Run: 20261222-193938-4337a2c1. Six trials; the registry counts 27,134.
+
+## Added on 2027-01-01: the trend rule against a constant mix
+
+Arithmetic on this study's stored daily results: no new rule, run or trial. Everything above, the label "only lowers risk" and the verdict stay as they are. *(m)* measured by this study, *(d)* derived now from its stored series, *(j)* judged.
+*Mix* = SPY and Treasury bills at a constant share of 73% SPY, the rule's own average. That share is known only afterwards, but the one known before 2000 (72%) or 2010 (71%) gives nearly the same mix (6.7% and 10.5% a year) *(d)*.
+
+**In one sentence:** since 1927 the 200-day rule fell less than a constant mix of stocks and bills in most large falls (13 of 16), but from 2010 to 2025 it earned less (8.9% against 10.8% a year before tax) with a similar worst fall (24% and 25%), and neither difference in gain can be told from chance.
+
+Each cell: rule / mix / SPY.
+
+| Period | Gain a year before tax | After tax, 12% income / 0% long-term | After tax, 24% / 15% | Worst fall, before tax |
+|---|---|---|---|---|
+| 2000 to 2025 | 7.5 / 6.8 / 8.1% | 7.5 / 6.7 / 8.1% | 6.5 / 6.0 / 7.3% | 24 / 43 / 55% |
+| 2010 to 2025 | 8.9 / 10.8 / 14.1% | not calculated | 7.7 / 9.7 / 12.9% | 24 / 25 / 34% |
+| 1927 to 2026, US market in SPY's place | 9.4 / 8.2 / 9.8% | not calculated | not calculated | 37 / 72 / 84% |
+
+*(m)*: the first and third row before tax, without the mix's gains. *(d)*: everything else. After costs of 4 bps a side. The first row runs from 2000-08-22 to 2025-12-12, because the average needs 200 sessions first. The mix is reset daily without costs before tax, yearly after tax; reset yearly with costs it gains the same 6.8%.
+
+- **The gain since 2000 rests on two slumps** *(d)*. Without 2000-03 and late 2007-09 the rule gained 8.5% a year, the mix 10.6% (the remaining years joined, so rough). The lead over the mix is 0.4 points a year on average, give or take 2.4; from 2010 to 2025 the deficit is 1.8, give or take 2.4. That period was also picked afterwards and holds no slump like those two.
+- **The start flatters the rule** *(d)*. Its record on SPY begins five months after the high of March 2000. On the whole US market it fell 22% from that high to the bottom of 2002, not 6% as on SPY from the later start (mix 36%). From that high to June 2026 it gained 7.2% a year, the mix 7.0%.
+- **The worst fall is uncertain too** *(d)*: 2000 to 2025 it was 19 points smaller than the mix's, give or take 11; in 7 to 15% of redrawn records the rule had no advantage.
+- **All 16 falls over 20% since 1927** *(d)*: on average 8.9 points smaller than the mix's (error 2.6). This is the sample in which the rule was found. The ten since 1970: 7.1 points (error 3.1); without 2000 and 2007 4.8 (error 3.2), smaller in 5 of 8, so not clear. In 1987, 1998 and 2018 the rule fell 3 to 5 points more than the mix.
+- **At the same swings instead of the same share** *(d)*: 7.5% a year against 5.9% for that mix, 2000 to 2025. This lead could be luck (t 0.76 *(m)*).
+- **Years behind** *(d)*: from 2001 to 2025 the rule was behind SPY in 16 of 25 years and behind the mix in 12. From 2009 to 2025 it stayed behind both. Of 42 exits 33 were false: stocks did better than bills while it was out.
+- **Tax** *(d)*: a simulated account, US federal tax only, with losses set off, wash sales, dividends of 1.8% a year (assumed) and everything sold at the end. State tax and the fee of a bill fund are left out. The period decides which is ahead, not the tax.
+- **A stricter test can't be run now** *(j)*: it would need falls in ten or more other countries over 50 years, which the project doesn't have. Even then a simulation showed a strong effect on the deepest fall in only 47% of cases (12 countries) *(d)*.
+- **For the rule:** few long slumps came after 2010, and there it helps. To fall only 24% from 2000 to 2025 a mix could have held just 40% SPY, for 4.8% a year *(d)*.
+
+**Data.** The years before 2000, the US market to 2026 and all bill rates come from [Kenneth French's library](https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/data_library.html), the file stored for this study; SPY from the stored closes named above. French's data may be used "as academics would, to produce summary statistics, charts, and figures", and may not be passed on; trading rules aren't mentioned (the project's reading, not legal advice; [table of sources](../own_ideas_long_holds.md#the-calm-core-on-long-history)). Most of that time an index could not be bought.
+
+**Checked** on 2027-01-01 by a second program from the stored prices: signal, timing, dividends, bill interest, falls and tax of the 200-day rule. **Not recomputed:** the 47%, and the other rules the source compares (volatility switch, trend on five funds, risk parity, month-end switch), which are left out here.
