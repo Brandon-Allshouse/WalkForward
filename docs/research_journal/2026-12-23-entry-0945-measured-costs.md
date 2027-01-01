@@ -54,6 +54,8 @@ Averages of the three start dates, the range in brackets; the registry runs are 
 - **My planning was off:** the difference was far less noisy than assumed (standard error 0.7 bps a day, not 3.4), because the old study compared books with different amounts invested. The true gain in price is also smaller than its 8 bps an entry suggested: 0.53 a day is about 1.6 bps a rebalance.
 - One start date alone would have misled: 09:45 scores 0.46 to 0.68 over all sessions depending on it.
 
+*Note of 2026-12-31:* the 0.86 and the leaderboard's 0.99 are also on different stocks: the copy of the data used for this run leaves out closed days of reserved companies (SPEC 9.4), the leaderboard's run had them. How much of the gap comes from that wasn't measured. The verdict rests on the distance to SPY.
+
 **Decision.** The leaderboard's first place is not a lead: quote 0.86 and 0.57 beside SPY's 1.14 and 1.01 instead of 0.99. No holdout candidate, no shadow. The entry time stays open only as a question about our own opening fills: if the paper champion's purchases at the open turn out to cost clearly more than 5 bps a side, 09:45 is the cheaper choice. That needs fills, not another backtest.
 
 **Runs** (21 trials; the registry counts 32,478). Start dates in the order 10, 11, 12:

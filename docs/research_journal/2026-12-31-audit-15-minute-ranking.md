@@ -97,7 +97,7 @@ Out of sample 2021-07-27 to 2026-06-16, 1,228 sessions, 50 window trials. t is t
 
 ## What doesn't
 1. **"IC +0.0192, t 15.5" as the strength of a ranking somebody could use.** Scored between real trades it is about +0.011, and +0.008 if also trained on them. The published label allows it: `intraday_labels` reads the entry from `opens[entry_row]`, which `minute_grid` has filled with the last close where no trade took place.
-2. **"Its 4 bps figure (Sharpe 0.57, 1,454 trades) is the most credible positive number we have"** ([cost-edge](2026-12-17-cost-edge.md)). It depends on the stock list. The copy of the data used for the reruns lacks 49 of the 310 stocks of the published run (144,203 of 3,491,297 rows, 4.1%; AAOI, CAR and MSTR among them). The stored predictions without these 49 give 0.45; trained without them too (run 1), 0.26. The control, with windows of six months, gives -0.22. So 0.57 is fragile; that it is too high isn't shown. On the common rows the IC is equal (0.01926 published, 0.01925 run 1). At 8 bps there are 20 and 8 trades, so nothing should be read from those Sharpes.
+2. **"Its 4 bps figure (Sharpe 0.57, 1,454 trades) is the most credible positive number we have"** ([cost-edge](2026-12-17-cost-edge.md)). It depends on the stock list. The copy of the data used for the reruns lacks 49 of the 310 stocks of the published run (144,203 of 3,491,297 rows, 4.1%). The stored predictions without these 49 give 0.45; trained without them too (run 1), 0.26. The control, with windows of six months, gives -0.22. So 0.57 is fragile; that it is too high isn't shown. On the common rows the IC is equal (0.01926 published, 0.01925 run 1). At 8 bps there are 20 and 8 trades, so nothing should be read from those Sharpes.
 3. **The model's families were chosen on the same test windows that it is judged on** ([ablation](../progress_archive.md) of 2026-12-16: IC +0.0153 with all families, +0.0192 with the three kept). So part of the published figure is selection. How much wasn't measured; it touches runs 1 to 4 alike.
 
 ## What it means for the reading of January 2028
@@ -107,7 +107,7 @@ The [fixed reading](2026-12-25-model-shadows-second-reading.md) uses the publish
 
 ## Limits
 - *Open: why training on real trades ranks worse.*
-- *Open: why the 49 stocks are missing from the copy of the panel.* Both panels were built on 2026-12-16, so an older stock list doesn't explain it.
+- *Why the panel is smaller:* the copy of the data used for research leaves out closed days of reserved companies on purpose (SPEC 9.4), and their feature rows of the first 30 sessions after an opening (`configs/system.yaml`). Of the 310 stocks of the published run, 49 are missing and 38 lack some rows. None of the 144,203 missing rows has another cause. The published run is older than the reserve, so it broke no rule. A rerun in that copy is therefore on other stocks than a published figure; only runs on the same copy can be compared.
 - *Entry against exit:* between real trades the sale comes later too, usually by a minute. How much of the loss comes from each side wasn't separated.
 - *Jumps between bid and ask* can still be in the figures between real trades. Bought from the second minute on there are fewer, but the hold is shorter and starts later, so +0.0049 is a cautious figure, not the true one.
 - *The 30- and 60-minute models* use the same kind of label and weren't checked. With a longer hold an old entry price should weigh less; that is a guess.
@@ -116,4 +116,4 @@ The [fixed reading](2026-12-25-model-shadows-second-reading.md) uses the publish
 ## Decision
 - No candidate, no holdout look. The verdict of `cost-edge` stays "Lead", with a note on both figures.
 - The new labels are for research only, and not usable from `main` yet: code and configs wait in PR #183 for the version of February 2027. **Once they are in, any new intraday model on IEX bars should be judged on them.**
-- The same waiting code makes `wf features labels` read each stock only for its time in the universe. The version in `main` reads the whole period, and in the copy of the data used here it stopped at `AI`, whose bars start in 2023. `wf features build` reads the whole period in both versions and would probably stop there too; not tested.
+- The same waiting code makes `wf features labels` read each stock only for its time in the universe. The version in `main` reads the whole period, and in the copy of the data used here it stopped at a stock that is only partly stored there. `wf features build` reads the whole period in both versions and would probably stop there too; not tested.
