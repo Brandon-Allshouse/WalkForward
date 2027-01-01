@@ -228,7 +228,7 @@ The higher yearly gains come with almost twice SPY's swings. These years also fl
 
 **Why comparing two versions day by day doesn't help:** the price part has been measured, and there was none. The cost part can't be settled that way, because a backtest only gives back the charge that was put in. It takes quotes and real fills; paper fills are made from quotes.
 
-**Rule for planning, without a new test:** a strategy in large stocks that passes one day is planned near the close from the start, unless its gain lies in the night or the morning. That the price there is as good as at the open is known for the champion only ([the volatility switch](#do-the-measured-costs-change-a-verdict-2027-01-01), added 2027-01-01).
+**Rule for planning, without a new test:** a strategy in large stocks that passes one day is planned near the close from the start, unless its gain lies in the morning. *Note, the rule is unchanged:* that the price there is as good as at the open is known for the champion only ([the volatility switch](#do-the-measured-costs-change-a-verdict-2027-01-01), added 2027-01-01).
 
 **The other strategies have little to save.** The breakout probe loses before costs matter, the municipal funds would gain about $1 a year on $1,000, and the weakest funds earn their gain in the morning or over the session, not at the close.
 
@@ -317,9 +317,9 @@ A later move would need:
 |---|---|---|---|---|---|
 | 1. Champion's signal at the close | 8 / 3.2; 7 for $10,000 orders | 17.8 or 14 a trade beyond the average stock (7.9) | 0.59 / 0.67 or 0.61 / 0.85 | 26 a trade before costs *(p)* | Unchanged |
 | 2. Champion in cash while SPY is volatile, 15 start days | 8 / 3.2 | -0.4 a day (3.0) | 0.69 / 0.80, **0.50 with real closing prices** / 0.85 | 8.4 a day | Unchanged |
-| 3. The same at half size, old stock list, one start day | 8 / 19.4 at the open, 3.2 at the close | -2.0 or +0.9 a day (3.5) | 0.86 / **0.68** at the open, 0.94 at the close, **0.75 with real closing prices** / 0.86 | 10 a day | Lead, no support from costs |
+| 3. The same at half size, old stock list, one start day | 8 / 19.4 at the open, 3.2 at the close | -2.0 or +0.9 a day (3.5) | 0.86 / **0.68** at the open, 0.94 at the close, **0.75 with real closing prices** / 0.86; a second stored run has 0.86, 1.08 and 0.93 | 10 a day | Lead, no support from costs |
 | 4. Strong nights, bought at the close, sold at the open | 8 / 11.3 | -0.8 a trade (3.3) | 0.32 / -0.01 / 0.86 | 17 a trade *(p)* | Unchanged, failed more clearly |
-| 5. Weak nights, bought at the open, sold at the close | 8 / 11.3 | -7.4 a trade (3.8) | -0.37 / -0.65 / 0.86 | Not reached at any cost: 0.32 free | Unchanged |
+| 5. Weak nights, bought at the open, sold at the close | 8 / 11.3 | -7.4 a trade (3.8) | -0.37 / -0.65 / 0.86 | Not reached at any cost: Sharpe 0.32 free | Unchanged |
 | 6. After good results, large stocks, 3 sessions | 8 / 19.4 or 3.2 | -1.4 or -0.9 a day (0.95) | 0.44 / 0.29 or 0.50 / 0.85 | 2.7 a day | Unchanged |
 | 7. Before an expected dividend, close to close | 12 / 3.2 | +3.6 a trade, t about 0.7 | Not stored | t 2 in its own rule | Unchanged |
 | 8. The day's ten worst, last half hour | 5.8 / 3.2 to 6 | -1.6 a day or lower (0.95) | -1.5 / about -0.6 at best / 0.89 | 12 a trade *(p)* | Unchanged |
@@ -337,9 +337,11 @@ A later move would need:
 
 **Cheaper trading doesn't support this lead** (`volrank80_half`). SPY has 0.86; all figures *(d)* except the 0.86 at 4 bps *(p)*.
 
+The first two points are for the run with settings chosen at single costs.
+
 - **At the open:** 0.86 at 4 bps a side, 0.68 at 9.7, so 0.18 below SPY (error 0.35). It is level with SPY only up to about 4.1 bps.
 - **Near the close at 1.6 bps:** 0.94 if the price were the same as at the open, 0.08 above SPY (error 0.35), so not shown to be better. With the real closing prices 0.75, 0.11 below (error 0.33).
-- **Why 0.68 and also 0.86 at 9.7 bps:** two stored runs of the same rule exist, one that chose its settings at single costs (0.68) and one that chose others at doubled costs (0.86), and which of them is nearer the truth can't be said. So the 0.68 is one draw, not a measured loss of the lead.
+- **Why 0.68 and also 0.86 at 9.7 bps at the open:** two stored runs of the same rule exist, one that chose its settings at single costs (0.68) and one that chose others at doubled costs (0.86), and which of them is nearer the truth can't be said. So the 0.68 is one draw, not a measured loss of the lead.
 - **Its place as a shadow stays [undecided](roadmap.md#next).** Costs give no reason for it *(j)*: one start day, the old stock list, and the full switch failed on the corrected list.
 
 Each stored fill moved from the open to the close of the same session *(d)*; plus = the close is better:
