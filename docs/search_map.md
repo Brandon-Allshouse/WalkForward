@@ -4,7 +4,7 @@ A map of the whole search (as of 2027-01-01). It adds no test: documents, publis
 
 - **What the search says:** no strong evidence of a large gain was found. That is not the same as "nothing works": the project's tests can't see small gains ([what the rules shut out](#what-the-projects-own-rules-make-impossible-to-pass)).
 - **Nearly every kind of idea has been touched at least once,** but only about 4 in 10 cells of the maps were tested with the project's data; most others were dropped by reading or arithmetic. None of the ten blanks looked at on 2026-12-26 looks better than the places already known; seven of them were read twice that night.
-- **What to do with that:** no more wide searches by type for now. Once a month somebody goes through the list ["Look again when..."](#look-again-when).
+- **What to do with that:** no more wide searches by type for now. The list ["Look again when..."](#look-again-when) is gone through by its calendar.
 - **Real funds don't point to a missed corner either:** no kind of rule-based fund that a private person can buy is clearly ahead of SPY for its risk ([figures](own_ideas_long_holds.md#live-records-did-any-kind-of-rule-based-fund-beat-spy-2026-12-26)).
 - **No category is closed,** only single ideas.
 
@@ -145,11 +145,34 @@ Of the cells dropped only by reading, these would tell most. Each would be an ex
 **Three more, looked at briefly:** bonds just cut to junk (compared with other junk funds, not with SPY), several coins by their trend (a round trip costs 60 to 115 bps, and the project's own bitcoin rule failed), and a small fixed share of bitcoin (a decision, not a strategy).
 
 ## Look again when...
-**Once a month, first weekend, about an hour.** A trigger that is met is no pass: the idea goes back to the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) with the new figure. Running tests and their dates are in the [roadmap](roadmap.md#waiting-pre-registered-or-written-not-run). *Last round:* 2027-01-01, no idea came back ([result](progress.md#desk-searches-and-decisions-since-2026-12-24)).
+**First weekend of the months below.** A trigger that is met is no pass: the idea goes back to the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24) with the new figure. Running tests and their dates are in the [roadmap](roadmap.md#waiting-pre-registered-or-written-not-run). *Last rounds:* all tables and then January's group, both on 2027-01-01; no idea came back ([results](progress.md#desk-searches-and-decisions-since-2026-12-24)).
 
-1. **Table A:** read the pages and compare the dates.
-2. **Table B:** a person says whether anything has changed.
-3. **Table C: search one group a month,** row by row, and note "looked, nothing" with the date in [`progress.md`](progress.md): within the day in February 2027, one night to ten days in March, weeks to years in April, options and short sales in May, then from the start again. January belongs to the last group, the one hardly to be expected.
+**Order since 2027-01-01 (delegated decision).** Nearly all entries of table C were then at most ten days old, so a search for newer studies could hardly find anything.
+
+- **A new study or figure (table C):** searched six months after the entry at the earliest, one group a month. A row younger than that waits for its group's next turn.
+- **A fee, a rule, a product, data or the account (tables A and B):** at the known date, otherwise once a quarter. For table B a person says whether anything has changed.
+- **Rows of table C that ask for both:** the figure first, in the group's month; the other part only once the figure is found, because neither is enough alone.
+- **Every look is noted** in [`progress.md`](progress.md) with its date, also when nothing was found.
+
+| Month | What is looked at |
+|---|---|
+| March, June, September, December, every year | Tables A and B: all rows without a date, and those that can close early (Korea fund). Also the trading cost of the smallest stocks (table C, last group) |
+| March 2027 | Small stocks that jump: three months of flags |
+| June 2027 | Rewards for waiting orders: the program's page after 2027-06-01 |
+| July 2027 | Table C, within the day |
+| August 2027 | Table C, one night to ten days |
+| September 2027 | Table C, weeks to years |
+| October 2027 | Table C, options, short sales and events; small stocks that jump: prices |
+| November 2027 | Price step of half a cent, due on the first business day (the day's losers among the smallest stocks) |
+| January 2028, then every January | Table C, hardly to be expected |
+| February to May 2028 | Table C, the first four groups again, in the same order; after that each group again after six months or more |
+| November and December 2028, February 2029 | Fed press conferences; Korea fund; company results on the prediction exchange |
+| October 2035 | Storm bonds: ten years of the US-listed fund |
+
+**January's group, looked at on 2027-01-01** (24 conditions, 18 searches, 6 pages opened; no price file, no run): **none met, 1 not met, 23 not decided.** Not decided means that no opened source settles it, not that no study exists. 11 ideas had a search of their own, 13 shared one.
+
+- *Not met:* the day's losers among the smallest stocks. The price step stays one cent until the first business day of November 2027 ([SEC order of 2026-06-11](https://www.sec.gov/files/rules/exorders/2026/34-105656.pdf); later orders not checked). A spread of one cent costs 3 bps a round trip only from a share price of about $33, half a cent from about $17. On a $10 share they cost 10 and 5, so the half cent alone wouldn't be enough there.
+- *Not decided, first noted as not met:* the S&P 500's strongest stocks as a fund. The reason given rested on figures from after the research cutoff; it is withdrawn ([SPEC](SPEC.md) 9.4).
 
 - **Dates count the six months** that research stays behind today: prices of a day may be read only half a year later.
 - **Not listed:** ideas without a clear trigger, conditions that wait for a build, and most without a figure (the exceptions are marked *First figure*); they stay on the pages of their ideas.

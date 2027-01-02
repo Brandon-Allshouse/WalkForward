@@ -97,7 +97,7 @@ None of these is a proven strategy: they run to compare the assumed costs with p
 | Tue 2027-01-12, evening (spare day Sat 01-16) | Planned: a version with repairs only |
 | Wed 2027-02-10, evening | One reading: do the champion's sales fill early enough for purchases to wait for them? ([condition](docs/progress.md#purchases-that-wait-for-the-mornings-sales-2026-12-23-merged-with-pr-65-off-running-since-deployments)) |
 | After that, no date yet | Planned: [repairs](docs/roadmap.md#waiting-pre-registered-or-written-not-run), and the four shadows end; their days can be calculated later |
-| Once a month | Somebody goes through the list ["Look again when..."](docs/search_map.md#look-again-when) |
+| In set months, next March 2027 | Somebody goes through the list ["Look again when..."](docs/search_map.md#look-again-when); searches for new studies start in July 2027 |
 | Mon 2028-01-10 | One calculation: did the two stopped models still rank stocks better than chance? |
 
 More: [roadmap](docs/roadmap.md). Ideas that just missed the bar aren't followed on new days, because a clear answer would take many years ([figures](docs/ideas_entry_check.md#why-near-misses-arent-followed-on-new-days-2026-12-26)); nor is any new rule ([decision of 2026-12-27](docs/research_journal/2026-12-27-forward-rules.md)).

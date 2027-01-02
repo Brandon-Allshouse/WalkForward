@@ -46,7 +46,7 @@ The two reviews of main tests for early 2027, and the searches by trading style,
   - *Next step, without a price:* read the full paper. Below the condition it stays closed. At or above it, first measure spreads on days 2 and 5. Even then it is about an even chance.
 - **A fixed book of weak ideas:** no, as [before](ideas_original.md#one-book-of-several-small-gains-2026-12-25). It takes at least nine unrelated ideas with figures of their own; three fit the rules, and nearly all their gain is the new listings.
 - **Everything else:** holds above seven sessions can't have a main test that leads to a promotion; the two frozen models are read once, on 2028-01-10; within the day and in options costs exceed the half that is counted in every class of the [entry check](ideas_entry_check.md#entry-check-for-new-ideas-what-could-be-shown-2026-12-24).
-- *Not checked:* the paper's tables. New sources were looked for only for these three ideas; the list ["Look again when..."](search_map.md#look-again-when) is gone through once a month anyway.
+- *Not checked:* the paper's tables. New sources were looked for only for these three ideas; the list ["Look again when..."](search_map.md#look-again-when) is gone through by its calendar anyway.
 
 ## One search per trading style (2026-12-24)
 Four desk studies: reading and arithmetic, no return computed from the project's data, no trial logged. They are not finished studies and don't count as such.
