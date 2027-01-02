@@ -41,7 +41,9 @@ This table shows 1x costs only. The 0.67 leaves out a loss on one delisted stock
   prices carried forward through minutes without a trade. Scored between real trades, the same predictions
   keep about 54% of it, and a model trained on those prices 39%
   ([audit](research_journal/2026-12-31-audit-15-minute-ranking.md)). The edge is 1–2 basis points
-  against an assumed 8 bps round trip, so it barely trades.
+  against an assumed 8 bps round trip, so it barely trades. Trained on real trades, the best tenth
+  earns 0.79 bps more than the worst; the few trades it picks earn 2.4 or 4.5 bps, much of it the market's
+  own move ([three figures, what each measures](research_journal/2026-12-31-audit-15-minute-ranking.md#results)).
 - **What costs would make it work:** that model reaches Sharpe 0.72 at 2 bps round trip and 0.57 at
   4 bps. The 0.57 is fragile: 0.45 without 49 of its 310 stocks, 0.26 when also trained without them.
 - **Measured costs so far:** spreads on liquid ETFs are 0.2–1.4 bps per side. For the 100 largest

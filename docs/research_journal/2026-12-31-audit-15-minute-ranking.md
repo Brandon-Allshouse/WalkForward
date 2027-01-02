@@ -68,6 +68,9 @@ Out of sample 2021-07-27 to 2026-06-16, 1,228 sessions, 50 window trials. t is t
 | Run 4, trained on it | the same | 0.0049 | 4.4 / 4.1 |
 
 - **About 46% of the IC goes with the scoring, another 15 points with training again.** Trained on real trades, the model ranks worse by 0.0028 (paired t 6.2 / 5.2), even on real trades. The cause wasn't found.
+  - *Added 2027-01-01, from the stored predictions, no training and no trial:* partly explained, cause not proven. Most of the loss (0.0022 of 0.0028) is there inside the training periods too (measured), so it isn't mainly chance in the weights. Likely reason (judged): the fit minimises squared error over all rows, the IC counts ranks and every moment equally. No run has tested this. No fault was found in the code read; the labels weren't rebuilt from the bars.
+  - *No difference in money is shown* (measured): between real trades, before costs, the best tenth earns 0.81 to 0.82 bps more than the worst when trained on the published label, 0.78 to 0.79 when trained on real trades (difference 0.02, 95% interval -0.14 to +0.19). An exact tie isn't shown either.
+  - *A study that would test the reason isn't planned:* the same model trained on each result's rank among the stocks of its moment (10 trials). It would change no decision, because about 0.8 bps before costs is far below the round trips of 2 to 4 bps examined (judged), and no unseen data before July 2026 is left for it.
 - **The rows left out don't explain it:** 0.8% of them have no real-trade result. On the published label run 1 has 0.01925 on all rows and 0.01935 on those with such a result.
 - **The control's rows aren't exactly those of run 3** (found in review). Before a stock's first trade of the day `15m_traded` can have a result and `15m_carried` has none. In the stored predictions the two runs differ by 270 rows (0.01%). That is too few to change the 54% or the 39% noticeably; the 54% also scores the same predictions, so training can't affect it. How many such rows the training windows before the first test day hold wasn't counted.
 - **Old prices fit as the cause of the scoring part:** the older the last trade at the decision, the more is lost (run 2's predictions). A last price used twice, which adds the jump between bid and ask, is part of it too.
@@ -90,6 +93,18 @@ Out of sample 2021-07-27 to 2026-06-16, 1,228 sessions, 50 window trials. t is t
 | 4 bps | 10.7 / 0.57 | 6.9 / 0.26 | 1.7 / -0.22 | 4.5 / 0.05 |
 | Trades at 2 / 4 bps | 19,014 / 1,454 | 17,296 / 1,231 | 18,557 / 1,260 | 18,737 / 1,492 |
 
+*Added 2027-01-01:* **three profit figures of run 3 that measure different things** (measured, between real trades, before costs; t in brackets):
+
+| | Best minus worst tenth | Purchases, 2 bps bar | Purchases, 4 bps bar |
+|---|---|---|---|
+| What it is | top tenth of the ranking minus bottom tenth, at every moment; two sides | purchases only, predicted gain above twice the cost, at most 10 held | the same |
+| Share of rows | 20% | 0.56% | 0.04% |
+| Return, bps | 0.79 (4.3) | 2.42 (2.3) | 4.51 (0.9) |
+| of it, against the other stocks at that moment | all | 1.31 (1.8) | 0.86 (0.3) |
+| of it, the whole market's move | none | 1.12 (2.2) | 3.65 (1.6) |
+
+The purchases are the most extreme predictions and contain the market's own move, which the tenths leave out. The 4.5 can't be told from zero.
+
 ## What holds
 - **The published IC comes out again,** to the fourth digit, on 49 fewer stocks (see [below](#what-doesnt), 2).
 - **There is a ranking at real trades,** also a minute later. Chance doesn't explain a t of 4.4 to 8.7.
@@ -106,7 +121,7 @@ The [fixed reading](2026-12-25-model-shadows-second-reading.md) uses the publish
 `model_sleeve` is no better off: its orders fill at the market's price, not at IEX's last one.
 
 ## Limits
-- *Open: why training on real trades ranks worse.*
+- *Open: why training on real trades ranks worse.* Since 2027-01-01 partly explained, see the note under [Results](#results).
 - *Why the panel is smaller:* the copy of the data used for research leaves out closed days of reserved companies on purpose (SPEC 9.4), and their feature rows of the first 30 sessions after an opening (`configs/system.yaml`). Of the 310 stocks of the published run, 49 are missing and 38 lack some rows. None of the 144,203 missing rows has another cause. The published run is older than the reserve, so it broke no rule. A rerun in that copy is therefore on other stocks than a published figure; only runs on the same copy can be compared.
 - *Entry against exit:* between real trades the sale comes later too, usually by a minute. How much of the loss comes from each side wasn't separated.
 - *Jumps between bid and ask* can still be in the figures between real trades. Bought from the second minute on there are fewer, but the hold is shorter and starts later, so +0.0049 is a cautious figure, not the true one.
